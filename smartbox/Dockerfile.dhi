@@ -12,7 +12,7 @@ COPY ftw_drivers/ ./ftw_drivers/
 COPY LICENSE ./LICENSE
 COPY i18n/ ./i18n/
 
-FROM dhi.io/python:3.11-debian13@sha256:1bb857892e25f7df5c34a6bd5f8695a450e85c8ab8511c02f98ad9282943435e
+FROM dhi.io/python:3.11-debian13@sha256:a4a5e72c08cb333c3f9bcc16d89f1669e2f7ee163691569cd239768148add498
 # Retain access to existing root-owned volumes; nonroot requires an ownership migration.
 USER 0
 ARG APP_VERSION=dev
