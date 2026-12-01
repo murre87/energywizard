@@ -417,7 +417,9 @@ function timelineChart(elId, d) {
   const lanes = d.lanes, n = labels.length;
   const laneData = [];
   lanes.forEach((ln, li) => ln.values.forEach((v, i) => { if (v != null && v > 0.02) laneData.push([i, li, v, d.future[i] ? 1 : 0]); }));
-  const futArea = nowIdx >= 0 ? [[{ xAxis: labels[nowIdx], itemStyle: { color: "rgba(148,163,184,.08)" } }, { xAxis: labels[n - 1] }]] : [];
+  // Index, inte etikett: etiketterna är bara klockslag ("14") och upprepas över dygnen, så ECharts slog upp sista
+  // förekomsten och "nu"-linjen och skuggningen hamnade ett dygn fram.
+  const futArea = nowIdx >= 0 ? [[{ xAxis: nowIdx, itemStyle: { color: "rgba(148,163,184,.08)" } }, { xAxis: n - 1 }]] : [];
   // Mobil: smalare etikettkolumn, färre klockslag och axelnamnen i förklaringen (förut överlappade allt)
   const narrow = el.clientWidth < 560, L = narrow ? 70 : 120, R = narrow ? 30 : 52;
   const short = (t) => (narrow && t.length > 9 ? t.split(" ")[0].slice(0, 9) : t);
@@ -452,7 +454,7 @@ function timelineChart(elId, d) {
     series: [
       { name: "Sol", type: "bar", color: "#fbbf24", xAxisIndex: 0, yAxisIndex: 1, data: d.solar_kw.map((v, i) => ({ value: v, itemStyle: { color: "#fbbf24", opacity: d.future[i] ? 0.35 : 0.75 } })), barWidth: "70%" },
       { name: "Elpris", type: "line", color: "#38bdf8", step: "middle", xAxisIndex: 0, yAxisIndex: 0, data: d.price, symbol: "none", lineStyle: { color: "#38bdf8", width: 2 },
-        markLine: nowIdx >= 0 ? { symbol: "none", label: { formatter: "nu", color: mut, position: "insideStartTop" }, lineStyle: { color: mut, type: "dashed" }, data: [{ xAxis: labels[nowIdx] }] } : undefined,
+        markLine: nowIdx >= 0 ? { symbol: "none", label: { formatter: "nu", color: mut, position: "insideStartTop" }, lineStyle: { color: mut, type: "dashed" }, data: [{ xAxis: nowIdx }] } : undefined,
         markArea: { silent: true, data: futArea } },
       { type: "custom", xAxisIndex: 1, yAxisIndex: 2, data: laneData, renderItem: (params, api) => {
           const i = api.value(0), li = api.value(1), v = api.value(2), fut = api.value(3);
