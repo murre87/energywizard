@@ -1,0 +1,1 @@
+- **En avstängd plugg räknar en uppskattad besparing (#217).** När EnergyWizard själv slår av en plugg och just då läser en effekt, räknas den effekten gånger tiden och köppriset. Saknas effekten, eller är den över 4000 W, räknas ingenting. En lucka över 15 minuter räknas inte. Omstarten nollställer räkneverket. Inget slås av eller på annorlunda än förut.

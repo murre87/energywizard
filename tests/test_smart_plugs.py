@@ -491,3 +491,125 @@ def test_adapter_presence_cut_respects_shadow(monkeypatch):
     run(c,.2,T+300,('switch.tv',))
     post.assert_not_called()
     assert c.state=={}
+
+
+def _off_with_power(watts, price=3.0):
+    c = Controller(config(power='sensor.tv_power'))
+    read = Mock(return_value=snapshot())
+    write = Mock(return_value=snapshot('off', 'ew-off'))
+    c.tick(price, T, read, write, power=lambda _e: watts)
+    c.tick(price, T + 300, read, write, power=lambda _e: watts)
+    read.return_value = snapshot('off', 'ew-off')
+    return c, read, write
+
+
+def test_owned_off_estimates_watt_hours_and_import_cost():
+    c, read, write = _off_with_power(40)
+    assert c.saved['switch.tv']['open'] is True
+    assert c.saved['switch.tv']['wh'] == 0
+    c.tick(2, T + 900, read, write, power=lambda _e: 0)
+    row = c.saved['switch.tv']
+    assert row['wh'] == pytest.approx(40 * 600 / 3600)
+    assert row['cost'] == pytest.approx(row['wh'] / 1000 * 2)
+    assert write.call_count == 1
+
+
+def test_missing_power_and_an_implausible_reading_do_not_invent_savings():
+    blind = Controller(config())
+    read = Mock(return_value=snapshot())
+    write = Mock(return_value=snapshot('off', 'ew-off'))
+    blind.tick(3, T, read, write)
+    blind.tick(3, T + 300, read, write)
+    read.return_value = snapshot('off', 'ew-off')
+    blind.tick(3, T + 900, read, write)
+    assert blind.saved == {}
+    unknown, read, write = _off_with_power(None)
+    read.return_value = snapshot('off', 'ew-off')
+    unknown.tick(2, T + 900, read, write, power=lambda _e: None)
+    assert unknown.saved == {}
+    huge, read, write = _off_with_power(5000)
+    assert huge.state['switch.tv']['owned'] is True
+    assert huge.saved == {}
+    edge, read, write = _off_with_power(4000)
+    assert edge.saved['switch.tv']['watts'] == 4000
+
+
+def test_missing_price_and_a_long_gap_are_not_priced():
+    c, read, write = _off_with_power(40)
+    c.tick(None, T + 900, read, write, power=lambda _e: 40)
+    assert c.saved['switch.tv']['wh'] == 0
+    assert c.saved['switch.tv']['accounted'] == T + 900
+    c.tick(2, T + 1500, read, write, power=lambda _e: 40)
+    assert c.saved['switch.tv']['wh'] == pytest.approx(40 * 600 / 3600)
+    jumped, read, write = _off_with_power(40)
+    jumped.tick(2, T + 300 + 901, read, write, power=lambda _e: 40)
+    assert jumped.saved['switch.tv']['wh'] == 0
+    assert jumped.saved['switch.tv']['open'] is True
+    write.assert_called_once_with('switch.tv', False)
+
+
+def test_restore_stops_the_estimate_and_a_manual_change_drops_the_gap():
+    c, read, write = _off_with_power(40, price=3)
+    write.return_value = snapshot('on', 'ew-on')
+    c.tick(0.5, T + 900, read, write, power=lambda _e: 40)
+    held = c.saved['switch.tv']['wh']
+    assert held == pytest.approx(40 * 600 / 3600)
+    assert c.saved['switch.tv']['open'] is False
+    read.return_value = snapshot('on', 'ew-on')
+    c.tick(0.5, T + 1500, read, write, power=lambda _e: 40)
+    assert c.saved['switch.tv']['wh'] == held
+    manual, read, write = _off_with_power(40)
+    read.return_value = snapshot('on', 'person')
+    manual.tick(2, T + 900, read, write, power=lambda _e: 40)
+    assert manual.saved['switch.tv']['wh'] == 0
+    assert manual.saved['switch.tv']['open'] is False
+    assert manual.state['switch.tv']['paused'] is True
+
+
+def test_shadow_keeps_what_was_counted_and_adds_nothing():
+    c, read, write = _off_with_power(40)
+    c.tick(2, T + 900, read, write, power=lambda _e: 40)
+    held = c.saved['switch.tv']['wh']
+    c.tick(2, T + 1200, read, write, shadow=True, power=lambda _e: 40)
+    assert c.state == {}
+    assert c.saved['switch.tv']['open'] is False
+    assert c.saved['switch.tv']['wh'] == held
+    write.assert_called_once_with('switch.tv', False)
+
+
+def test_a_second_off_period_adds_to_the_same_estimate():
+    c, read, write = _off_with_power(40)
+    c.tick(2, T + 900, read, write, power=lambda _e: 40)
+    write.return_value = snapshot('on', 'ew-on')
+    c.tick(0.5, T + 1500, read, write, power=lambda _e: 40)
+    banked = c.saved['switch.tv']['wh']
+    assert c.saved['switch.tv']['open'] is False
+    read.return_value = snapshot('on', 'ew-on')
+    write.return_value = snapshot('off', 'ew-off-2')
+    c.tick(3, T + 1800, read, write, power=lambda _e: 10)
+    read.return_value = snapshot('off', 'ew-off-2')
+    c.tick(3, T + 2400, read, write, power=lambda _e: 99)
+    row = c.saved['switch.tv']
+    assert row['watts'] == 10 and row['open'] is True
+    assert row['wh'] == pytest.approx(banked + 10 * 600 / 3600)
+
+
+def test_adapter_logs_when_the_estimate_starts(monkeypatch, capsys):
+    import homeassistant as ha
+    import shadow
+    monkeypatch.setattr(shadow, 'active', lambda: False)
+    bodies = {'switch.tv': snapshot(), 'sensor.tv_power': {
+        'entity_id': 'sensor.tv_power', 'state': '40', 'attributes': {'unit_of_measurement': 'W'}}}
+
+    def get(url, **kwargs):
+        entity = url.rsplit('/', 1)[-1]
+        return Mock(json=Mock(return_value=bodies[entity]))
+
+    post = Mock(return_value=Mock(json=Mock(return_value=[snapshot('off', 'ew-off')])))
+    monkeypatch.setattr(ha.requests, 'get', get)
+    monkeypatch.setattr(ha.requests, 'post', post)
+    c = Controller(config(power='sensor.tv_power'))
+    run(c, 3, T)
+    run(c, 3, T + 300)
+    assert 'savings estimate started at 40 W' in capsys.readouterr().out
+    assert c.saved['switch.tv']['open'] is True

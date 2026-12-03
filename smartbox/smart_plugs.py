@@ -2,6 +2,10 @@
 
 A configured power sensor can report standby. ``standby_off: true`` may switch
 that plug off. Otherwise the reading never switches the plug.
+
+A finite reading of at most 4000 W on the tick that turns a plug off starts a
+process-local savings estimate. Later ticks add that power times the import
+price. The estimate never switches a plug.
 """
 from datetime import datetime
 import math
@@ -35,7 +39,7 @@ def policy_price(spot,strategy,at,transform):
 
 class Controller:
     def __init__(self,config):
-        self.devices=[];self.state={};self.standby={}
+        self.devices=[];self.state={};self.standby={};self.saved={}
         if not isinstance(config,dict) or config.get('enabled') is not True:return
         devices=config.get('devices',[])
         if not isinstance(devices,list) or len(devices)>32:raise ValueError('At most 32 smart plugs supported')
@@ -93,6 +97,8 @@ class Controller:
                 reading=power(sensor)
             except Exception:
                 identity,reading=None,None
+            if identity and identity[0]=='on' and finite(reading):
+                self._watts_now[entity]=reading
             low=bool(identity and identity[0]=='on' and finite(reading) and reading<=device['standby_w'])
             prev=self.standby.get(entity)
             if not low:
@@ -106,6 +112,36 @@ class Controller:
                 else:noted=True
             self.standby[entity]={'since':since,'noted':noted}
 
+    def _stop_savings(self,entity):
+        row=self.saved.get(entity)
+        if row:row['open']=False
+
+    def _skip_savings_span(self,now):
+        """A missing price covers this span. Do not price it as zero or as the next price."""
+        if not finite(now):return
+        for row in self.saved.values():
+            if row.get('open') and now>=row.get('accounted',now):
+                row['accounted']=now
+
+    def _accrue(self,entity,now,price):
+        row=self.saved.get(entity)
+        if not row or not row.get('open') or not finite(now) or not finite(price):return
+        gap=now-row['accounted']
+        if gap<=0:return
+        row['accounted']=now
+        if gap>900:return
+        wh=row['watts']*gap/3600
+        row['wh']+=wh
+        row['cost']+=wh/1000*price
+
+    def _start_savings(self,entity,now):
+        """The watts just read while the plug was still on. Above 4000 W is not an estimate."""
+        reading=self._watts_now.get(entity)
+        if not finite(reading) or reading>4000:return
+        prev=self.saved.get(entity) or {}
+        self.saved[entity]={'wh':float(prev.get('wh') or 0),'cost':float(prev.get('cost') or 0),
+                            'watts':reading,'open':True,'accounted':now}
+
     def tick(self,price,now,read,write,shadow=False,cut=(),power=None,record=None):
         """read is a fresh HA GET; write returns the changed state, never an ACK.
 
@@ -115,29 +151,42 @@ class Controller:
         Standby is a log line unless standby_off is set. Shadow mode never writes.
         A plug switched off for standby stays off when the price falls. A presence off
         is switched back on once presence no longer wants it off and the price is not high.
+        Savings count only after a confirmed off, and only from the power read on that tick.
         """
+        self._watts_now={}
         self._note_standby(now,read,power,record)
         if shadow:
+            for entity in list(self.saved):
+                self._stop_savings(entity)
             self.state.clear()
             return
-        if not finite(price) or not finite(now):return
+        if not finite(price) or not finite(now):
+            self._skip_savings_span(now)
+            return
         cutting=set(cut)
         for device in self.devices:
             entity=device['entity']
             previous=self.state.get(entity)
-            if previous and previous.get('paused'):continue
+            if previous and previous.get('paused'):
+                self._stop_savings(entity)
+                continue
             try:identity=self.identity(read(entity))
             except Exception:identity=None
             if identity and datetime.fromisoformat(identity[2]).timestamp()>now+5:identity=None
             if identity is None:
-                if previous:self.state[entity]={'paused':True}
+                if previous:
+                    self.state[entity]={'paused':True}
+                    self._stop_savings(entity)
                 continue
             if previous is None:
                 self.state[entity]={'identity':identity,'since':now,'owned':False}
                 continue
             if identity!=previous['identity'] or now<previous['since']:
                 self.state[entity]={'paused':True}
+                self._stop_savings(entity)
                 continue
+            if previous.get('owned') and identity[0]=='off':
+                self._accrue(entity,now,price)
             turn_on=None
             reason=None
             if identity[0]=='on' and entity in cutting and now-previous['since']>=device['on_s']:
@@ -164,6 +213,7 @@ class Controller:
             # A failed/ambiguous transport may have changed the relay. Do not
             # retry it or infer restoration authority from the next observation.
             self.state[entity]={'paused':True}
+            self._stop_savings(entity)
             try:changed=self.identity(write(entity,turn_on))
             except Exception:continue
             expected='on' if turn_on else 'off'
@@ -171,6 +221,7 @@ class Controller:
                 nxt={'identity':changed,'since':now,'owned':not turn_on}
                 if reason and not turn_on:nxt['reason']=reason
                 self.state[entity]=nxt
+                if not turn_on:self._start_savings(entity,now)
 
 
 def run(controller,price,now,cut=()):
@@ -199,8 +250,14 @@ def run(controller,price,now,cut=()):
         print(f'Smart plug {entity}: {detail}')
     powered=any(device.get('power') for device in controller.devices)
     before={entity:dict(state) for entity,state in controller.state.items()}
+    before_saved={entity:row.get('open') for entity,row in controller.saved.items()}
     controller.tick(price,now,read,write,shadow=shadow.active(),cut=cut,
                     power=read_power if powered else None,record=record if powered else None)
+    for entity,row in controller.saved.items():
+        if row.get('open') and not before_saved.get(entity):
+            print(f"Smart plug {entity}: savings estimate started at {row['watts']:.0f} W")
+        elif before_saved.get(entity) and not row.get('open') and (row.get('wh') or row.get('cost')):
+            print(f"Smart plug {entity}: savings estimate {row['wh']:.1f} Wh, {row['cost']:.2f}")
     for entity,state in controller.state.items():
         if state.get('paused') and not before.get(entity,{}).get('paused'):
             print(f'Smart plug {entity}: suspended until restart; state or command ownership is uncertain')

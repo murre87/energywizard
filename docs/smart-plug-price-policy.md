@@ -112,6 +112,14 @@ Shadow mode sends no plug calls.
 Invalid occupancy settings disable the notes and this switch, and leave the
 price policy running.
 
+While EnergyWizard itself holds a plug off, a finite power reading from that
+same tick — at most 4000 W — is treated as if it had continued. Each later tick
+with a finite import price adds watt-hours and cost in the contract currency.
+A missing price, a gap longer than 15 minutes, shadow mode or a suspended plug
+adds nothing for that span. No reading means no estimate, not zero. Totals stay
+in the process and clear on restart. They do not switch anything, and they are
+not a measured difference on the meter.
+
 This is a price-policy milestone, not the complete #217 feature. It does not learn
-standby power, calculate savings, coordinate fuse/phase restoration budgets, or provide
+standby power, coordinate fuse/phase restoration budgets, or provide
 setup/status dashboard controls. No runtime device has been tested or enrolled by this change.
