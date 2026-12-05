@@ -272,11 +272,15 @@ def hot_water_items(status, now):
              "detail": "Planerat tidsfönster för varmvatten."}]
 
 
-def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_mode=None, battery_rows=None, currency="SEK", symbol="kr", *, hot_water=None):
+def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_mode=None, battery_rows=None, currency="SEK", symbol="kr", *, hot_water=None, heat=True):
     """{'headline': str, 'items': [...], 'note': str}. items sorterade på starttid, de som
-    pågår nu markerade active=True."""
+    pågår nu markerade active=True.
+
+    heat=False: installationen har ingen värmepump. Värmeperioderna ("Värmen sänks", "Huset laddas med värme") räknas
+    bara ur elpriset och skulle beskriva något som inte händer, så de och noten om värmepumpen utelämnas."""
     now = _local(now)
-    items = ev_items(ev_rows, prices, now, currency, symbol) + heat_items(prices, now, strategy_fn, cheap_hours_count, current_mode, currency, symbol) \
+    heat_rows = heat_items(prices, now, strategy_fn, cheap_hours_count, current_mode, currency, symbol) if heat else []
+    items = ev_items(ev_rows, prices, now, currency, symbol) + heat_rows \
         + battery_items(battery_rows, now, currency, symbol) + hot_water_items(hot_water, now)
     items = [i for i in items if datetime.fromisoformat(i["start"]) < now + HORIZON]
     items.sort(key=lambda i: (i["start"], i["kind"] != "ev"))
@@ -292,6 +296,10 @@ def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_
         parts = ["Just nu: ", _t(active[0]), " (", active[0]['when'], ")."]
     elif upcoming:
         parts = ["Härnäst ", upcoming[0]['when'], ": ", _t(upcoming[0]), "."]
+    elif any(_local(t).date() > now.date() for t, _ in prices or []):
+        # Morgondagens priser finns redan: planen är tom för att inget behöver göras (t.ex. ingen värmepump och
+        # ingen elbil som ska laddas), inte för att priserna saknas.
+        parts = ["Inget planerat."]
     else:
         parts = ["Inget planerat än - priserna för imorgon kommer vid 13-tiden."]
     return {
@@ -299,5 +307,5 @@ def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_
         "headline_parts": parts,  # Separate labels/times/titles for DOM translation.
         "items": items,
         "note": ("Värmepumpens perioder är grundläget enligt elpriset. Vid kyla flyttas gränsen uppåt, "
-                 "och komfortgolv, varmvatten och effektvakten går alltid före."),
+                 "och komfortgolv, varmvatten och effektvakten går alltid före.") if heat else "",
     }

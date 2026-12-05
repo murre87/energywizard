@@ -168,3 +168,39 @@ def test_shared_plan_only_includes_fresh_opted_in_hot_water(engine, monkeypatch,
         plan = plan_service.compute(conn, now)
         assert any(item["kind"] == "hot_water" for item in plan["items"]) == (enabled and age_s == 0)
         conn.execute(text("DELETE FROM overrides WHERE device=:device"), {"device": hot_water_status.DEVICE})
+
+
+@pytest.mark.parametrize("cfg,has_heat", [
+    ({"heat_pump": {"enabled": False}}, False),
+    ({"heat_pump": {"enabled": True, "driver": "generic_climate"}}, True),
+])
+def test_utan_varmepump_varken_varmeperioder_i_planen_eller_i_klockan(engine, monkeypatch, cfg, has_heat):
+    """Installation utan värmepump: planen visade 'Värmen sänks' och klockan 'Värmen sänkt' fast ingen pump finns.
+    Med värmepump är båda som förut."""
+    import house_config
+    import plan_clock
+    import plan_service
+    seed(engine, ev=False, battery=False)
+    monkeypatch.setattr(house_config, "load_house_config", lambda _: cfg)
+    now = datetime.now(TZ)
+    with engine.connect() as c:
+        plan = plan_service.compute(c, now)
+    with engine.connect() as c:
+        clock = plan_clock.load(c, now)
+    assert any(i["kind"] == "heat" for i in plan["items"]) is has_heat
+    assert bool(plan["note"]) is has_heat
+    assert clock["slots"], "testdata ska ge en klocka"
+    assert any(s["heat"] for s in clock["slots"]) is has_heat
+
+
+def test_klockan_visar_varmen_som_forut_nar_configen_inte_gar_att_lasa(engine, monkeypatch):
+    import house_config
+    import plan_clock
+    seed(engine, ev=False, battery=False)
+
+    def broken(_):
+        raise OSError("ingen config")
+    monkeypatch.setattr(house_config, "load_house_config", broken)
+    with engine.connect() as c:
+        clock = plan_clock.load(c, datetime.now(TZ))
+    assert any(s["heat"] for s in clock["slots"])

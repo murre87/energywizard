@@ -118,6 +118,49 @@ def test_sammanfattning_har_rubrik_och_ar_sorterad():
     assert "grundläget" in b["note"]
 
 
+def test_utan_varmepump_visas_inga_varmeperioder():
+    """Installation utan värmepump: 'Värmen sänks' / 'Huset laddas med värme' beskrev något som inte händer."""
+    rows = [("tesla", datetime(2026, 11, 2, 2, 0) + timedelta(minutes=15 * i), 11.0) for i in range(4)]
+    b = build_brief(DAY.replace(hour=1), _prices(WINTER), rows, nordpool.calculate_day_strategy, 8, heat=False)
+    assert [i["kind"] for i in b["items"]] == ["ev"]
+    assert not any("Värmen" in i["title"] or "värme" in i["title"] for i in b["items"])
+    assert b["headline"] == "Härnäst 02:00–03:00: Tesla laddar."
+    assert b["note"] == ""
+    assert ''.join(b["headline_parts"]) == b["headline"]
+
+
+def test_utan_varmepump_och_utan_annan_plan():
+    """Bara dagens priser: morgondagens kommer vid 13-tiden. Båda dagarna: inget att göra, inget att vänta på."""
+    b = build_brief(DAY, _prices(WINTER), [], nordpool.calculate_day_strategy, 8, heat=False)
+    assert b["items"] == [] and b["headline"] == "Inget planerat än - priserna för imorgon kommer vid 13-tiden."
+    both = _prices(WINTER) + _prices(WINTER, DAY + timedelta(days=1))
+    b = build_brief(DAY.replace(hour=15), both, [], nordpool.calculate_day_strategy, 8, heat=False)
+    assert b["items"] == [] and b["headline"] == "Inget planerat."
+    assert ''.join(b["headline_parts"]) == b["headline"]
+
+
+def test_med_varmepump_som_forut():
+    a = build_brief(DAY.replace(hour=1), _prices(WINTER), [], nordpool.calculate_day_strategy, 8)
+    b = build_brief(DAY.replace(hour=1), _prices(WINTER), [], nordpool.calculate_day_strategy, 8, heat=True)
+    assert a == b and any(i["kind"] == "heat" for i in a["items"]) and "grundläget" in a["note"]
+
+
+@pytest.mark.parametrize("cfg, expected", [
+    ({}, False),
+    ({"heat_pump": {"enabled": False}}, False),
+    ({"heat_pump": {"enabled": True}}, False),                                   # ingen drivrutin -> NullHeatPumpDriver
+    ({"heat_pump": {"enabled": True, "driver": "finns_inte"}}, False),
+    ({"heat_pump": {"enabled": True, "driver": "generic_climate"}}, True),
+    ({"heat_pump": {"enabled": True, "driver": "thermia_husdata"}}, True),
+])
+def test_has_heat_pump_samma_villkor_som_drivrutinen(cfg, expected):
+    import house_config
+    assert house_config.has_heat_pump(cfg) is expected
+    built = house_config.build_heat_pump_driver(cfg) if not expected else None
+    if built is not None:
+        assert isinstance(built, house_config.NullHeatPumpDriver)
+
+
 def test_utan_priser_och_plan():
     b = build_brief(DAY, [], [], nordpool.calculate_day_strategy, 8)
     assert b["items"] == [] and "Inget planerat" in b["headline"]

@@ -8,6 +8,7 @@ värmelägen och solprognos som tidslinjen (timeline.py).
 from datetime import datetime, timedelta, timezone
 import calendar
 import math
+import os
 import zoneinfo
 
 import plan_brief
@@ -102,6 +103,15 @@ def build(now, prices, ev_rows=(), bat_rows=(), heat_modes=None, solar_w=None, f
     return {"ok": True, "now": now.astimezone(SWE).isoformat(), "slots": slots}
 
 
+def _has_heat_pump():
+    """Som plan_service: en installation vars config inte går att läsa visar värmen som förut."""
+    try:
+        import house_config
+        return house_config.has_heat_pump(house_config.load_house_config(os.environ.get("HOUSE_CONFIG_PATH", "/house_config.yaml")))
+    except Exception:
+        return True
+
+
 def load(conn, now=None, cars=None):
     """Läser databasen. cars: [{'id','name'}] ur installationen (namn och ordning till klockans förklaring)."""
     from sqlalchemy import text
@@ -118,21 +128,22 @@ def load(conn, now=None, cars=None):
         ev_rows = []
     bat_rows = plan_brief.load_battery_rows(conn)
     heat_modes = {}
-    try:
-        cheap = conn.execute(text("SELECT cheap_hours_count FROM system_settings WHERE id = 1")).scalar() or 8
-        mode_now = conn.execute(text("SELECT active_mode FROM sensor_log WHERE active_mode IS NOT NULL "
-                                     "ORDER BY timestamp DESC LIMIT 1")).scalar()
-        q_today = conn.execute(text("SELECT time_start, sek_per_kwh FROM elpriser WHERE time_start >= :a ORDER BY time_start"),
-                               {"a": q0.replace(hour=0, minute=0)}).fetchall()
-        for it in plan_brief.heat_items([(t, float(p)) for t, p in q_today if p is not None], now,
-                                        nordpool.calculate_day_strategy, int(cheap), mode_now):
-            s, e = datetime.fromisoformat(it["start"]), datetime.fromisoformat(it["end"])
-            s = s.replace(minute=0, second=0, microsecond=0)
-            while s < e:
-                heat_modes.setdefault(s.astimezone(SWE), it["mode"])
-                s += timedelta(hours=1)
-    except Exception:
-        conn.rollback()
+    if _has_heat_pump():                  # ingen värmepump: inga "Värmer på huset"/"Värmen sänkt" i klockan
+        try:
+            cheap = conn.execute(text("SELECT cheap_hours_count FROM system_settings WHERE id = 1")).scalar() or 8
+            mode_now = conn.execute(text("SELECT active_mode FROM sensor_log WHERE active_mode IS NOT NULL "
+                                         "ORDER BY timestamp DESC LIMIT 1")).scalar()
+            q_today = conn.execute(text("SELECT time_start, sek_per_kwh FROM elpriser WHERE time_start >= :a ORDER BY time_start"),
+                                   {"a": q0.replace(hour=0, minute=0)}).fetchall()
+            for it in plan_brief.heat_items([(t, float(p)) for t, p in q_today if p is not None], now,
+                                            nordpool.calculate_day_strategy, int(cheap), mode_now):
+                s, e = datetime.fromisoformat(it["start"]), datetime.fromisoformat(it["end"])
+                s = s.replace(minute=0, second=0, microsecond=0)
+                while s < e:
+                    heat_modes.setdefault(s.astimezone(SWE), it["mode"])
+                    s += timedelta(hours=1)
+        except Exception:
+            conn.rollback()
     solar, location = {}, None
     try:
         import weather

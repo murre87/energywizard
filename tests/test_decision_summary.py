@@ -117,6 +117,53 @@ def test_kompressorlaset_visar_borvardet_nar_det_andrar_det():
     assert "22.0" not in pump["text"]
 
 
+LOCK_LOG = [
+    "⏸️ Grundläge: Gråzon (1.76 kr). Ligger kvar i läge 'EXPENSIVE'.",
+    "🏠 Prio 5 (HUS): Utan innegivare: dyr el - sänker värmen 2°C (sänkt i 0 min, högst 3 h i sträck).",
+    "🦠 Prio 7 (LEGIONELLA): Varmvattnet har aldrig mätts på 60°C sedan start (gräns 14 dagar).",
+    "⚙️ Prio 8 (KOMPRESSOR): Anti-Short-Cycle -> Låst i läge EXPENSIVE till 10:30, börvärde 20.0 °C.",
+]
+
+
+def test_utan_varmepump_visas_inget_varmepumpsblock():
+    """Installation utan värmepump och beredare: gpm.py loggar ändå grundläget, kompressorlåset och legionella.
+    Rubriken var 'Värmepump: Anti-Short-Cycle – Låst i läge EXPENSIVE ...' fast ingen pump finns."""
+    missing = {"varmepump", "varmvatten"}
+    s = summarize(LOCK_LOG, {"ev": {}}, missing=missing)
+    assert [i["key"] for i in s["items"]] == []
+    assert "Värmepump" not in s["headline"] and "Anti-Short-Cycle" not in s["headline"]
+    ev = "🚗 Prio 3 (EV): Ingen bil ansluten som kräver laddning (0A)."
+    s = summarize(LOCK_LOG + [ev], {"ev": {}}, missing=missing)
+    assert [i["key"] for i in s["items"]] == ["elbil"] and s["headline"].startswith("Elbil:")
+
+
+def test_med_varmepump_ar_allt_som_forut():
+    s = summarize(LOCK_LOG)
+    assert [i["key"] for i in s["items"]] == ["varmepump", "varmvatten"]
+    assert s["headline"].startswith("Värmepump: Anti-Short-Cycle") and "20.0" in s["headline"]
+
+
+def test_missing_devices_ur_installationen():
+    from decision_summary import missing_devices
+    assert missing_devices(heat_pump=False, hot_water=False, spa=False) == {"varmepump", "varmvatten", "spabad"}
+    assert missing_devices(heat_pump=True, hot_water=True, spa=True) == set()
+    assert missing_devices(heat_pump=False, hot_water=True, spa=True) == {"varmepump"}   # bara beredare (t.ex. NIBE VV)
+
+
+def test_riktig_gpm_utan_varmepump_ger_ingen_varmepumpsrubrik():
+    """Motorn på riktigt: ett lägesbyte låser kompressorn, nästa varv loggar låset med börvärde."""
+    from gpm import GlobalPriorityManager
+    g = GlobalPriorityManager()
+    base = {"all_prices": [0.3] * 32 + [2.0] * 64, "dynamic_limit": 1.0, "hysteresis": 0.1, "car_ids": [],
+            "peak_shaving_enabled": False, "outdoor_avg_5d": 0.0, "has_spa": False}
+    g.evaluate(dict(base, now=datetime(2026, 12, 5, 9, 0), current_price=0.3))
+    actions = g.evaluate(dict(base, now=datetime(2026, 12, 5, 9, 5), current_price=2.0))
+    assert any("Anti-Short-Cycle" in l for l in actions["log"])           # motorn loggar låset ...
+    s = summarize(actions["log"], actions, missing={"varmepump", "varmvatten", "spabad"})
+    assert not any(i["key"] in ("varmepump", "varmvatten") for i in s["items"])
+    assert "Värmepump" not in s["headline"]                              # ... men översikten visar det inte
+
+
 def test_skuggraden_ar_inget_beslut():
     log = [
         "🔴 Grundläge: Dyr el (2.79 kr >= 1.85 kr). Värmepump styrs ner till sparläge.",

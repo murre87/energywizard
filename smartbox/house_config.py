@@ -271,6 +271,13 @@ def charger_vehicle_entities(cfg: dict) -> dict:
     return out
 
 
+def has_heat_pump(cfg: dict) -> bool:
+    """Finns en värmepump i installationen? Samma villkor som build_heat_pump_driver: påslagen och en känd drivrutin
+    (annars blir det NullHeatPumpDriver). Utan att bygga drivrutinen, så att webben kan fråga utan att ansluta till pumpen."""
+    hp = (cfg or {}).get("heat_pump") or {}
+    return bool(hp.get("enabled")) and HEAT_PUMP_DRIVER_REGISTRY.get(hp.get("driver"), NullHeatPumpDriver) is not NullHeatPumpDriver
+
+
 def build_heat_pump_driver(cfg: dict) -> HeatPumpDriver:
     hp = (cfg.get("heat_pump") or {})
     if not hp.get("enabled"):

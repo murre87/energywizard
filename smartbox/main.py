@@ -241,6 +241,10 @@ hot_water_driver = _build_or_null("Varmvattnet", lambda cfg: house_config.build_
 solar_driver = _build_or_null("Solcellerna", house_config.build_solar_driver, house_config.NullSolarDriver)
 spa_driver = _build_or_null("Spabadet", house_config.build_spa_driver, house_config.NullSpaDriver)
 HAS_SPA = not isinstance(spa_driver, house_config.NullSpaDriver)   # inget spa i installationen: ingen spa-bevakning eller -styrning
+# Översikten ("vad görs nu") visar inte block för enheter som saknas: gpm.py loggar värmepumpens beslut ändå.
+_SUMMARY_MISSING = decision_summary.missing_devices(
+    heat_pump=not isinstance(heat_pump_driver, house_config.NullHeatPumpDriver),
+    hot_water=not isinstance(hot_water_driver, house_config.NullHeatPumpDriver), spa=HAS_SPA)
 _spa_filter = spa_filter.Policy(((house_cfg.get("spa") or {}).get("filter")))
 if _spa_filter.enabled:
     print(f"Spabadets filtercykel: {'styr' if _spa_filter.control else 'skugga'}")
@@ -3148,7 +3152,7 @@ while True:
             # 🔧 KVARTS-TASK – Exekvera modbus & tyngre uppgifter
             # ============================================================
             _summary = decision_summary.summarize(gpm_actions["log"], gpm_actions,
-                                                  hot_water=_hw_summary_status, now=now)
+                                                  hot_water=_hw_summary_status, now=now, missing=_SUMMARY_MISSING)
             current_decision = _summary["headline"]
             current_decision_items = _summary["items"]
             if _space_heat.enabled:
