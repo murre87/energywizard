@@ -21,9 +21,12 @@ does not require myUplink credentials or automatically fall back to the cloud.
 - Read the device's point dictionary and check matching metadata/value identities,
   integer types, sentinels, units and declared divisor before returning a value.
 - For discovered S1155/S1255 products, use NIBE's documented input register map:
-  outdoor 1, supply 5, return 7, hot-water top 8, room 26 and compressor state 1100.
+  outdoor 1, supply 5, return 7, hot-water top 8, room 26, operating priority
+  1028 and compressor state 1100.
   Match the returned register type/address, not a guessed local variable ID. Missing
   sensors stay unknown. Other models require explicit bindings; no shared map is assumed.
+  Priority 20 identifies domestic hot water. Missing or unrecognized priority
+  leaves the hot-water valve state unknown.
 - Support configured room target, water start/stop, heating-season threshold and
   operating-mode writes. No write bindings or operating-mode values are supplied
   automatically. Every real write reads current metadata, validates writability,

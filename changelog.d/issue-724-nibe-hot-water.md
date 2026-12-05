@@ -1,0 +1,1 @@
+- **NIBE visar varmvatten som varmvatten (#724).** Den lokala drivrutinen läser driftprioriteten. När pumpen laddar varmvatten visas den uppmätta eleffekten på varmvattenkortet, och driftläge och värmemodell får samma uppmätta status.

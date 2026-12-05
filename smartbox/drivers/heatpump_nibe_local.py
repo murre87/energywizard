@@ -32,7 +32,10 @@ _TLS_PIN_SHA256 = os.environ.get("NIBE_LOCAL_TLS_PIN_SHA256", "")
 _FIELDS = ("indoor_temp", "outdoor_temp", "forward_temp", "return_temp", "water_temp",
            "degree_minutes", "compressor_running", "compressor_power_kw", "operating_mode",
            "compressor_frequency_hz", "compressor_power_w", "heat_produced_kwh_1h", "electric_used_kwh_1h",
-           "hot_water_power_w")
+           "hot_water_power_w", "operating_priority")
+# NIBE S-series input register 1028: off, hot water, heat, pool, cooling.
+_HOT_WATER_PRIORITY = 20
+_PRIORITY_VALUES = {10, _HOT_WATER_PRIORITY, 30, 40, 60}
 # Mätvärden som visas på Värmepump-fliken (aldrig skrivbara). Registren är lästa ur en riktig S1255 (2026-11-06):
 # frekvens/el ur kompressorn, och pumpens egen energilogg för senaste timmen (producerad värme / använd el -> COP).
 _METRIC_REGISTERS = {"compressor_frequency_hz": {"register": 1046, "unit": "Hz"},
@@ -298,6 +301,7 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
         if _PRESET_MODELS.search(self._product):
             bindings.update({k: {"register": reg, "unit": "°C"} for k, reg in _TEMPERATURE_REGISTERS.items()})
             bindings["compressor_running"] = {"register": 1100}
+            bindings["operating_priority"] = {"register": 1028}
             bindings.update(_METRIC_REGISTERS)
         bindings.update(self._bindings)
         for field in _FIELDS:
@@ -308,6 +312,8 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
                 value = _number(point)
                 if field == "compressor_running":
                     value = bool(value) if value in (0, 1) else None
+                elif field == "operating_priority":
+                    value = int(value) if value in _PRIORITY_VALUES else None
                 elif field == "operating_mode":
                     keys = [k for k, v in self._modes.items() if v == value]
                     value = (int(keys[0]) if keys[0].isdigit() else keys[0]) if len(keys) == 1 else None
@@ -326,6 +332,8 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
                 result[field] = value
             except LocalRestError:
                 pass
+        prio = result.get("operating_priority")
+        result["hotwater_valve"] = None if prio is None else int(prio == _HOT_WATER_PRIORITY)
         result.update(_raw_point_count=len(points), _received_at=datetime.now(timezone.utc).isoformat(),
                       _timestamp_basis="local_receipt")
         result["water_temp_observation"] = temperature(result["water_temp"], result["_received_at"], "local_receipt")

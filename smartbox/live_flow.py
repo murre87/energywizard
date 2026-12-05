@@ -94,8 +94,13 @@ def nodes(row, decision_items=None, cars=None, has_spa=None, pump_w=None, manual
     comp = _f(r.get("compressor_running"))
     if comp is not None or r.get("compressor_power_kw") is not None:
         kw = _f(r.get("compressor_power_kw")) or 0.0
+        electrical_w = _f(r.get("compressor_power_w"))
         if pump_w is not None and math.isfinite(pump_w):           # uppmätt el går före kompressorns värmeeffekt
-            kw = max(pump_w, 0.0) / 1000.0
+            electrical_w = max(pump_w, 0.0)
+            kw = electrical_w / 1000.0
+        running = (comp or 0) > 0 or kw > 0.1
+        valve = _f(r.get("hotwater_valve"))
+        confirmed_hot_water = valve == 1 and ((comp or 0) > 0 or (comp is None and (electrical_w or 0) > 100))
         indoor = _f(r.get("indoor_temp"))
         # Tillsatsen (elpatron) för pumpar som rapporterar den (Thermia Diplomat via Husdata): steg 1/2 eller "ingen tillsats"
         a1, a2, apct = _f(r.get("add_heat_1")), _f(r.get("add_heat_2")), _f(r.get("add_heat_pct"))
@@ -103,16 +108,17 @@ def nodes(row, decision_items=None, cars=None, has_spa=None, pump_w=None, manual
         if a1 is not None or a2 is not None:
             steps = [str(i + 1) for i, v in enumerate((a1, a2)) if v and v > 0]
             aux = (f"tillsats {' + '.join(steps)}" + (f" {apct:.0f} %" if apct else "")) if steps else "ingen tillsats"
-        add("varmepump", "Värmepump", "🌡️", kw * 1000.0, (comp or 0) > 0 or kw > 0.1,
+        add("varmepump", "Värmepump", "🌡️", 0.0 if confirmed_hot_water else kw * 1000.0, running and not confirmed_hot_water,
             # #184: utan kompressorgivare vet vi inte om pumpen går - då står inget läge (förut "Vilar")
-            " · ".join(p for p in ("Går" if (comp or 0) > 0 or kw > 0.1 else "Vilar" if comp is not None else "",
+            " · ".join(p for p in ("Varmvatten" if confirmed_hot_water else "Går" if running else "Vilar" if comp is not None else "",
                                    f"inne {indoor:.1f} °C" if indoor is not None else "", aux) if p),
             "varmepump")
         wt = _f(r.get("water_temp"))
-        if wt is not None:
-            heating_water = (comp or 0) > 0 and _f(r.get("water_mode")) == WATER_ON
-            add("varmvatten", "Varmvatten", "💧", None, heating_water,
-                f"{wt:.0f} °C" + (" · värms" if heating_water else ""), "varmepump")
+        if wt is not None or confirmed_hot_water:
+            heating_water = confirmed_hot_water if valve in (0, 1) else (comp or 0) > 0 and _f(r.get("water_mode")) == WATER_ON
+            detail = "–" if wt is None else f"{wt:.0f} °C"
+            add("varmvatten", "Varmvatten", "💧", electrical_w if confirmed_hot_water else None, heating_water,
+                detail + (" · värms" if heating_water else ""), "varmepump")
 
     spa_t = _f(r.get("spa_temp"))
     if has_spa is not False and (spa_t is not None or r.get("spa_power_w") is not None):

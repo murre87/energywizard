@@ -524,3 +524,18 @@ def test_andra_modeller_far_inga_matvarden(heater):
     heater.product = "NIBE VVM S320"
     heater.points["41046"] = point(41046, 1046, 52, divisor=1, unit="Hz")
     assert nibe.NibeLocalHeatPumpDriver().read_sensors().get("compressor_frequency_hz") is None
+
+
+# --- driftprioritet (register 1028) -> hotwater_valve ---
+@pytest.mark.parametrize("raw,valve", [(20, 1), (30, 0), (10, 0), (40, 0), (60, 0)])
+def test_priority_register_tells_hot_water_from_heating(heater, raw, valve):
+    heater.points["9001"] = point(9001, 1028, raw, divisor=1, unit="")
+    values = nibe.NibeLocalHeatPumpDriver().read_sensors()
+    assert values["operating_priority"] == raw and values["hotwater_valve"] == valve
+
+
+def test_unknown_or_missing_priority_is_unknown_not_heating(heater):
+    assert nibe.NibeLocalHeatPumpDriver().read_sensors()["hotwater_valve"] is None          # registret finns inte
+    heater.points["9001"] = point(9001, 1028, 77, divisor=1, unit="")
+    values = nibe.NibeLocalHeatPumpDriver().read_sensors()
+    assert values["operating_priority"] is None and values["hotwater_valve"] is None        # okänt värde gissas inte
