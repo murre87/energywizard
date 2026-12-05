@@ -1,5 +1,6 @@
 requests
 fastapi
+opentelemetry-api<1.46   # 1.46.0 (2026-12-04) gjorde get_logger(version, ...) nyckelordsbaserat; fastapi 0.165.1 skickar dem positionellt -> 500 på varje anrop
 psycopg[binary]>=3.3.9
 psycopg_pool>=3.3.3
 pandas

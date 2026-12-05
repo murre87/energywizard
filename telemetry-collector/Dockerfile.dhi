@@ -4,7 +4,7 @@ WORKDIR /app
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH" PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m pip install --no-cache-dir --only-binary=:all: pip==26.3 setuptools==84.2.1 wheel==0.46.3 \
-    && pip install --no-cache-dir fastapi "uvicorn[standard]"
+    && pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]"
 COPY . .
 
 FROM dhi.io/python:3.11-debian13@sha256:a4a5e72c08cb333c3f9bcc16d89f1669e2f7ee163691569cd239768148add498

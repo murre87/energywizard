@@ -4,7 +4,7 @@ WORKDIR /ew
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH" PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m pip install --no-cache-dir --only-binary=:all: pip==26.3 setuptools==84.2.1 wheel==0.46.3 \
-    && pip install --no-cache-dir fastapi "uvicorn[standard]" requests sqlalchemy "psycopg[binary]" pillow pandas "numpy<2.4" psycopg_pool
+    && pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]" requests sqlalchemy "psycopg[binary]" pillow pandas "numpy<2.4" psycopg_pool
 COPY ewapp/ .
 COPY smartbox/ /opt/energywizard/smartbox/
 RUN python make_icons.py

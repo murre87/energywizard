@@ -111,7 +111,9 @@ def nodes(row, decision_items=None, cars=None, has_spa=None, pump_w=None, manual
         wt = _f(r.get("water_temp"))
         if wt is not None:
             heating_water = (comp or 0) > 0 and _f(r.get("water_mode")) == WATER_ON
-            add("varmvatten", "Varmvatten", "💧", None, heating_water,
+            # Emil 2026-12-04: varje ruta visar watt. Tanken värms av pumpen, så när den gör varmvatten är det pumpens el
+            # (samma watt som i pumprutan, inte en last till), annars 0 W.
+            add("varmvatten", "Varmvatten", "💧", kw * 1000.0 if heating_water else 0.0, heating_water,
                 f"{wt:.0f} °C" + (" · värms" if heating_water else ""), "varmepump")
 
     spa_t = _f(r.get("spa_temp"))

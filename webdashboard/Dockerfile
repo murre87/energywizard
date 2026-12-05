@@ -8,7 +8,7 @@ RUN apt-get update && apt-get upgrade -y \
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 WORKDIR /wd
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]" requests sqlalchemy "psycopg[binary]" psycopg_pool pandas "numpy<2.4" PyYAML pymodbus
+RUN pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]" requests sqlalchemy "psycopg[binary]" psycopg_pool pandas "numpy<2.4" PyYAML pymodbus
 COPY webdashboard/ .
 COPY smartbox/ /opt/energywizard/smartbox/
 EXPOSE 8503

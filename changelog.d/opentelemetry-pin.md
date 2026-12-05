@@ -1,0 +1,1 @@
+- **Webben, appen och tillägget svarar igen efter en ny bild.** opentelemetry-api 1.46.0 (släppt 2026-12-04) gick inte ihop med fastapi 0.165.1, så varje sida gav fel 500. Versionen är låst under 1.46 tills fastapi är uppdaterad.

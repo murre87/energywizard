@@ -5,8 +5,9 @@
  *   - källorna (sol, nät, batteri) till vänster, huset i mitten, det som drar el till höger
  *   - varje ruta: namn, en stor siffra och ett statusord ("köper", "producerar", "laddar ur", "går" ...)
  *   - prickarna rör sig åt det håll elen går (in mot huset från källorna, ut från huset till förbrukarna)
- *   - värmepumpens w i datan är värmeeffekten (el × COP), inte vad den drar, så pump, varmvatten och spa visar
- *     temperaturen ur detaljen i stället för watt
+ *   - 2026-12-04 (Emil: man ska alltid se hur många watt varje sak drar): alla rutor har effekten som stor siffra.
+ *     Temperatur, laddnivå och tillsats står i hörnet uppe till höger. Text som inte ryms trycks ihop
+ *     (textLength) i stället för att klippas eller krocka med grannen.
  *
  * Data: api/flow (smartbox/live_flow.py). Användning:
  *   EWLiveFlow.svg(data, { compact: true|false, attrs: (node) => 'data-...', hubAttrs: 'data-...' })
@@ -17,17 +18,37 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
-  function status(n) {
+  function status(n, compact) {
     const w = n.w || 0;
     if (n.key === "nat") return w < -50 ? "säljer" : w > 50 ? "köper" : "i balans";
     if (n.key === "sol") return w > 50 ? "producerar" : "vilar";
     if (n.key === "batteri") return w < -30 ? "laddar ur" : w > 30 ? "laddar" : "vilar";
     if (n.key.startsWith("ev_")) return n.manual ? "ladda nu" : n.active ? "laddar" : (n.detail || "").replace(/\s*·.*$/, "").toLowerCase() || "laddar inte";
-    const parts = (n.detail || "").split("·").map((x) => x.trim()).filter(Boolean);
-    if (parts.length > 1) return parts[0].toLowerCase();
-    return n.active ? (n.key === "varmvatten" ? "värms" : "går") : "";
+    const parts = parts_(n);
+    if (n.key === "varmepump") {
+      // Tillsatsen (elpatronen) står i statusraden: effekten och färgen visar redan om pumpen går.
+      // Den smala appen kortar den och visar bara en tillsats som är på ("ingen tillsats" är det normala).
+      const aux = parts.find((x) => /tillsats/i.test(x));
+      if (aux && !compact) return aux;
+      if (aux && /^tillsats\s/i.test(aux)) return aux.replace(/\s*\+\s*/g, "+").replace(/\s+\d+ %$/, "").replace(/^tillsats\s/i, "tills. ");
+      return n.active ? "går" : parts.some((x) => /^vilar$/i.test(x)) ? "vilar" : "";
+    }
+    if (n.key === "varmvatten") return n.active ? "värms" : "";
+    if (n.key === "spabad") return n.active ? "värms" : "vilar";
+    return n.active ? "går" : "vilar";
   }
-  const showsPower = (n, isLeft) => isLeft || n.key.startsWith("ev_");
+  const parts_ = (n) => (n.detail || "").split("·").map((x) => x.trim()).filter(Boolean);
+  // Hörnet uppe till höger: laddnivå för bil och batteri, temperatur för varmvatten och spa.
+  function corner(n, compact) {
+    const parts = parts_(n);
+    if (n.key === "batteri" || n.key.startsWith("ev_")) { const m = (n.detail || "").match(/·\s*(\d+ %)$/); return m ? m[1] : ""; }
+    if (n.key === "varmepump") return "";                 // inne-temperaturen har en egen ruta, tillsatsen står i statusraden
+    const t = parts.find((x) => /°C/.test(x));
+    return t ? t.replace(/^inne\s*/i, "").replace(/(\d)\.(\d)/, "$1,$2") : "";
+  }
+  const tw = (txt, fs) => Array.from(String(txt)).reduce((a, ch) => a + (/[\ufe00-\ufe0f\u200d]/.test(ch) ? 0 : ch.codePointAt(0) > 0x2000 ? 1.25 : 0.56) * fs, 0);
+  // Ryms inte texten blir teckenstorleken mindre (aldrig större), så den varken klipps eller går in i grannen
+  const fs_ = (txt, fs, max) => { const t = tw(txt, fs); return t > max ? Math.max(6, Math.floor(fs * max / t * 10) / 10) : fs; };
   const color = (n) => n.key === "nat" ? ((n.w || 0) < -50 ? COL.natut : COL.nat) : n.key.startsWith("ev_") ? COL.ev : (COL[n.key] || "#94a3b8");
   const inward = (n) => n.role === "source" || (n.role === "grid" && (n.w || 0) > 50) || (n.role === "battery" && (n.w || 0) < -30);
 
@@ -55,23 +76,27 @@
         const k = Math.abs(n.w || 1000) / 1000, dur = Math.max(0.8, 3.2 - k * 0.35).toFixed(2), cnt = k > 3 ? 3 : 2;
         for (let j = 0; j < cnt; j++) dots += `<circle data-flow-key="dot-${esc(n.key)}-${j}" r="${((c ? 2.6 : 3.5) + Math.min(2, k / 2)).toFixed(1)}" fill="${col}"><animateMotion dur="${dur}s" begin="${(-j * dur / cnt).toFixed(2)}s" repeatCount="indefinite" keyPoints="${inward(n) ? "0;1" : "1;0"}" keyTimes="0;1" calcMode="linear"><mpath href="#${id}"/></animateMotion></circle>`;
       }
-      const big = showsPower(n, isL) ? kw(n.w) : esc((n.detail || "").split("·").pop().trim().replace(/^inne\s*/i, ""));
-      const st = esc(status(n)).slice(0, c ? 14 : 22), at = opts.attrs ? opts.attrs(n) : "";
-      const soc = n.key === "batteri" || n.key.startsWith("ev_") ? (n.detail || "").match(/·\s*(\d+ %)$/) : null;
-      const p = c ? 10 : 14;
+      const big = kw(n.w), stRaw = status(n, c), at = opts.attrs ? opts.attrs(n) : "";
+      const st = esc(isL ? stRaw.slice(0, c ? 14 : 22) : stRaw);
+      const cn = corner(n, c), soc = n.key === "batteri" && cn ? [cn, cn] : null;
+      const p = c ? 10 : 14, inner = w - 2 * p + 4, gap = c ? 5 : 8;
       const label = (opts.icons === false ? "" : n.icon + " ") + (c ? n.label.split(" ")[0] : n.label);
-      const labelFit = soc && !isL && label.length * G.fs.rlab * .6 > w - 2 * p - 38
-        ? ` textLength="${w - 2 * p - 38}" lengthAdjust="spacingAndGlyphs"` : "";
+      // Högerrutorna: hörnet (kort: "57 °C", "23 %") får högst knappt halva raden, namnet resten. Effekten först,
+      // statusordet resten.
+      const cnW = cn ? Math.min(tw(cn, G.fs.rst), inner * .45) + gap : 0, cnFs = fs_(cn, G.fs.rst, inner * .45);
+      const labFs = fs_(label, G.fs.rlab, inner - cnW);
+      const bigW = tw(n.w == null ? "–" : (Math.abs(n.w) >= 1000 ? f1(Math.abs(n.w) / 1000) : String(Math.round(Math.abs(n.w)))), G.fs.rbig) + tw(" kW", G.fs.unit);
+      const stFs = fs_(stRaw, G.fs.rst, inner - bigW - gap);
       cards += `<g data-flow-key="card-${esc(n.key)}" ${at} transform="translate(${n.x},${(n.y - n.h / 2).toFixed(1)})" style="cursor:pointer">
         <rect width="${w}" height="${n.h}" rx="${c ? 12 : 16}" fill="var(--card2, var(--card))" stroke="${n.active ? col : "var(--line)"}" stroke-width="${n.active ? 1.6 : 1}"/>`
         + (isL ? `<text x="${p}" y="${c ? 20 : 26}" font-size="${G.fs.lab}" fill="${col}" font-weight="700">${opts.icons === false ? "" : esc(n.icon) + " "}${esc(n.label)}</text>
         <text x="${p}" y="${c ? 42 : 55}" font-size="${G.fs.big}" font-weight="800" fill="var(--txt)">${kw(n.w)}</text>
         <text x="${w - p + 2}" y="${c ? 20 : 55}" font-size="${G.fs.st}" fill="var(--mut)" text-anchor="end">${st}</text>
         ${soc ? `<text x="${w - p + 2}" y="${c ? 42 : 26}" font-size="${G.fs.st}" fill="var(--txt)" text-anchor="end">${esc(soc[1])}</text>` : ""}`
-        : `<text x="${p - 1}" y="${c ? 16 : 24}" font-size="${G.fs.rlab}" fill="${n.active ? col : "var(--mut)"}" font-weight="700"${labelFit}>${esc(label)}</text>
-        ${soc ? `<text x="${w - p + 3}" y="${c ? 16 : 24}" font-size="${G.fs.rst}" fill="var(--txt)" text-anchor="end">${esc(soc[1])}</text>` : ""}
+        : `<text x="${p - 1}" y="${c ? 16 : 24}" font-size="${labFs}" fill="${n.active ? col : "var(--mut)"}" font-weight="700">${esc(label)}</text>
+        ${cn ? `<text x="${w - p + 3}" y="${c ? 16 : 24}" font-size="${cnFs}" fill="var(--txt)" text-anchor="end">${esc(cn)}</text>` : ""}
         <text x="${p - 1}" y="${c ? 33 : 47}" font-size="${G.fs.rbig}" font-weight="700" fill="var(--txt)">${big}</text>
-        <text x="${w - p + 3}" y="${c ? 33 : 47}" font-size="${G.fs.rst}" fill="var(--mut)" text-anchor="end">${st}</text>`) + `</g>`;
+        ${st ? `<text x="${w - p + 3}" y="${c ? 33 : 47}" font-size="${stFs}" fill="var(--mut)" text-anchor="end">${st}</text>` : ""}`) + `</g>`;
     });
     const hk = house && house.w != null ? f1(house.w / 1000) : "–", s = G.hub * 2;
     const hubSvg = `<g data-flow-key="hub" ${opts.hubAttrs || ""} style="cursor:pointer" transform="translate(${hub.x - G.hub},${hub.y - G.hub})"><rect width="${s}" height="${s}" rx="${c ? 18 : 26}" fill="var(--card2, var(--card))" stroke="var(--acc)" stroke-width="${c ? 1.6 : 2}"/>

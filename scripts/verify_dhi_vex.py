@@ -18,7 +18,8 @@ from urllib.request import urlopen
 
 KEY_URL = 'https://registry.scout.docker.com/keyring/dhi/latest.pub'
 COMPONENTS = ('smartbox', 'webdashboard', 'ewapp', 'telemetry-collector')
-SCOUT_TIMEOUT = 420  # Runtime images can have dozens of individually signed VEX attestations.
+SCOUT_TIMEOUT = 900  # Runtime images can have dozens of individually signed VEX attestations; 420 s ran out
+#                     (2026-12-04/05: runtime key-only fetches took 418 s and more). Job limit is 20 min.
 
 
 def pinned_bases(root):

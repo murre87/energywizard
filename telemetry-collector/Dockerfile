@@ -6,7 +6,7 @@ RUN apt-get update && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/* \
     && python -m pip install --no-cache-dir --only-binary=:all: --upgrade pip==26.3 setuptools==84.2.1 wheel==0.46.3
 WORKDIR /app
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
+RUN pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]"
 COPY . .
 EXPOSE 8504
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8504"]

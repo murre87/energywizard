@@ -3465,5 +3465,13 @@
  "skickas från nästa version": "odesílá se od další verze",
  "Kunde inte svara på begäran": "Na žádost se nepodařilo odpovědět",
  "Bara ägaren kan se det här": "Toto vidí jen vlastník",
- "Bara ägaren kan svara på begäran": "Na žádost může odpovědět jen vlastník"
+ "Bara ägaren kan svara på begäran": "Na žádost může odpovědět jen vlastník",
+ "ingen tillsats": "bez dotopu",
+ "tillsats #": "dotop #",
+ "tillsats # %": "dotop # %",
+ "tillsats # + #": "dotop # + #",
+ "tillsats # + # # %": "dotop # + # # %",
+ "tillsats # # %": "dotop # # %",
+ "tills. #": "dotop #",
+ "tills. #+#": "dotop #+#"
 }

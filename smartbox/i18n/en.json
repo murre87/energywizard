@@ -3465,5 +3465,13 @@
  "skickas från nästa version": "sent from the next version",
  "Kunde inte svara på begäran": "Could not answer the request",
  "Bara ägaren kan se det här": "Only the owner can see this",
- "Bara ägaren kan svara på begäran": "Only the owner can answer the request"
+ "Bara ägaren kan svara på begäran": "Only the owner can answer the request",
+ "ingen tillsats": "no aux heat",
+ "tillsats #": "aux heat #",
+ "tillsats # %": "aux heat # %",
+ "tillsats # + #": "aux heat # + #",
+ "tillsats # + # # %": "aux heat # + # # %",
+ "tillsats # # %": "aux heat # # %",
+ "tills. #": "aux #",
+ "tills. #+#": "aux #+#"
 }

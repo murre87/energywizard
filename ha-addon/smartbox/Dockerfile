@@ -50,7 +50,7 @@ RUN cp -r /src/smartbox /smartbox \
 # Motorns beroenden + det gränssnitten installerar i sina egna Dockerfiles
 # (ewapp/Dockerfile, webdashboard/Dockerfile) - samma paket, en gemensam miljö.
 RUN pip install --no-cache-dir -r /smartbox/requirements.txt \
-    && pip install --no-cache-dir fastapi "uvicorn[standard]" requests sqlalchemy \
+    && pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]" requests sqlalchemy \
         "psycopg[binary]" psycopg_pool pandas "numpy<2.4" PyYAML pymodbus pillow
 
 # ewapp/Dockerfile genererar PWA-ikonerna vid bygge - samma steg här.
