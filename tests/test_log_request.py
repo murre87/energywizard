@@ -140,3 +140,19 @@ def test_loopen_fragar_hogst_var_femtonde_minut(monkeypatch):
     telemetry.maybe_poll_log_request({}, now=t0 + timedelta(minutes=16))
     assert len(started) == 2 and started[0] == telemetry._poll_log_request
     telemetry._last_log_poll = None
+
+
+def test_felen_ar_egna_typer_med_fasta_texter(monkeypatch):
+    # kodskanning #39: webbappen svarar med fasta texter per feltyp, aldrig str(e)
+    assert issubclass(telemetry.NoPendingLogRequest, ValueError)
+    assert issubclass(telemetry.InvalidLogDecision, ValueError)
+    store, posts = _store(), []
+    store["pending"] = {"id": 4, "at": "då"}
+    _wire(monkeypatch, store, True, {"id": 4}, posts)
+    try:
+        telemetry.answer_log_request({}, "kanske")
+    except telemetry.InvalidLogDecision:
+        pass
+    else:
+        raise AssertionError("väntade InvalidLogDecision")
+    assert posts == []

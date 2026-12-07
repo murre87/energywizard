@@ -232,3 +232,24 @@ def test_svar_pa_loggbegaran_bara_for_agaren(monkeypatch):
     assert asyncio.run(mod.support_approval_get(MagicMock()))["approval_required"] is False
     mod.AUTH.session = lambda request: ("family", "elin")
     assert asyncio.run(mod.support_approval_get(MagicMock())).status_code == 403
+
+
+def test_svar_pa_loggbegaran_visar_bara_fasta_feltexter(monkeypatch):
+    # kodskanning #39: undantagets egen text får aldrig nå webbläsaren
+    mod = _reload_app()
+    import telemetry
+
+    class Req:
+        async def json(self):
+            return {"decision": "send"}
+
+    mod.AUTH.session = lambda request: ("owner", "owner")
+    for exc, status, text in [
+        (telemetry.NoPendingLogRequest("hemlig detalj"), 409, "Ingen begäran väntar"),
+        (telemetry.InvalidLogDecision("hemlig detalj"), 409, "Ogiltigt svar"),
+        (ValueError("hemlig detalj"), 502, "Kunde inte svara på begäran"),
+    ]:
+        monkeypatch.setattr(telemetry, "answer_log_request", lambda cfg, decision, exc=exc: (_ for _ in ()).throw(exc))
+        r = asyncio.run(mod.api_support_request(Req()))
+        assert r.status_code == status
+        assert json.loads(r.body) == {"error": text}

@@ -371,12 +371,20 @@ def maybe_poll_log_request(cfg: dict, now: datetime | None = None) -> None:
     threading.Thread(target=_poll_log_request, args=(cfg,), daemon=True, name="telemetry-log-request").start()
 
 
+class NoPendingLogRequest(ValueError):
+    """Ingen begäran om den fullständiga loggen väntar på svar."""
+
+
+class InvalidLogDecision(ValueError):
+    """Svaret var varken send eller deny."""
+
+
 def answer_log_request(cfg: dict | None, decision: str) -> dict:
     """Ägarens svar på en väntande begäran. send skickar den sanerade loggen. deny skickar ingen text."""
     import support_bundle
     waiting = support_bundle.pending()
     if not waiting:
-        raise ValueError("Ingen begäran väntar")
+        raise NoPendingLogRequest("Ingen begäran väntar")
     decision = str(decision or "")
     if decision == "deny":
         r = requests.post(f"{ENDPOINT}/api/log-request/answer", timeout=15,
@@ -386,7 +394,7 @@ def answer_log_request(cfg: dict | None, decision: str) -> dict:
         _note_log_request("Avvisade begäran om den fullständiga loggen.")
         return {"ok": True, "decision": "deny"}
     if decision != "send":
-        raise ValueError("Ogiltigt svar")
+        raise InvalidLogDecision("Ogiltigt svar")
     ref = send_support_bundle(_full_log_text(), cfg, request_id=int(waiting["id"]))
     support_bundle.clear_pending()
     _note_log_request(f"Skickade den fullständiga loggen efter godkännande. Referens {ref}.")

@@ -1,0 +1,1 @@
+- **Svaret på en loggbegäran visar bara fasta felmeddelanden (kodskanning #39).** När ägaren svarar på en begäran om den fullständiga loggen får webbläsaren aldrig undantagets egen text, bara "Ingen begäran väntar", "Ogiltigt svar" eller ett allmänt fel.

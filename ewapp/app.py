@@ -1329,8 +1329,11 @@ async def support_request_answer(request: Request):
         hc = {}
     try:
         return telemetry.answer_log_request(hc, str(body.get("decision") or ""))
-    except ValueError as e:
-        raise HTTPException(409, str(e)) from None
+    # Fasta texter: undantagets egen text skickas aldrig till klienten (CodeQL py/stack-trace-exposure).
+    except telemetry.NoPendingLogRequest:
+        raise HTTPException(409, "Ingen begäran väntar") from None
+    except telemetry.InvalidLogDecision:
+        raise HTTPException(409, "Ogiltigt svar") from None
     except Exception:
         raise HTTPException(502, "Kunde inte svara på begäran") from None
 

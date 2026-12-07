@@ -802,8 +802,11 @@ async def api_support_request(request: Request):
         cfg = {}
     try:
         return telemetry.answer_log_request(cfg, str(body.get("decision") or ""))
-    except ValueError as e:
-        return JSONResponse({"error": str(e)}, status_code=409)
+    # Fasta texter: undantagets egen text skickas aldrig till webbläsaren (CodeQL py/stack-trace-exposure).
+    except telemetry.NoPendingLogRequest:
+        return JSONResponse({"error": "Ingen begäran väntar"}, status_code=409)
+    except telemetry.InvalidLogDecision:
+        return JSONResponse({"error": "Ogiltigt svar"}, status_code=409)
     except Exception:
         return JSONResponse({"error": "Kunde inte svara på begäran"}, status_code=502)
 
