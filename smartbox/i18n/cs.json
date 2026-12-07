@@ -3464,6 +3464,8 @@
  "denna månad": "tento měsíc",
  "skickas från nästa version": "odesílá se od další verze",
  "Kunde inte svara på begäran": "Na žádost se nepodařilo odpovědět",
+ "Ingen begäran väntar": "Žádná žádost nečeká",
+ "Ogiltigt svar": "Neplatná odpověď",
  "Bara ägaren kan se det här": "Toto vidí jen vlastník",
  "Bara ägaren kan svara på begäran": "Na žádost může odpovědět jen vlastník"
 }

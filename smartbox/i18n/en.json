@@ -3464,6 +3464,8 @@
  "denna månad": "this month",
  "skickas från nästa version": "sent from the next version",
  "Kunde inte svara på begäran": "Could not answer the request",
+ "Ingen begäran väntar": "No request is waiting",
+ "Ogiltigt svar": "Invalid answer",
  "Bara ägaren kan se det här": "Only the owner can see this",
  "Bara ägaren kan svara på begäran": "Only the owner can answer the request"
 }
