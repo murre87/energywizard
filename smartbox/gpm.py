@@ -442,10 +442,11 @@ class GlobalPriorityManager:
         cooling_rate = state.get('predicted_cooling_rate', 0.0)
         
         # --- 1. TVILLING-JUSTERAD PRISGRÄNS ---
+        _scale = nordpool.price_scale()       # tilläggen är kalibrerade i kronor (granskningen 2026-12-08: skala per valuta)
         if cooling_rate > 0.15:
-            dyn_limit += 0.30
+            dyn_limit += 0.30 * _scale
         elif cooling_rate > 0.05:
-            dyn_limit += 0.10
+            dyn_limit += 0.10 * _scale
 
         # --- 2. HYSTERES & GRÅZON FÖR VÄRMEPUMPEN ---
         # Detta garanterar att pumpen inte stänger av och på hela tiden.

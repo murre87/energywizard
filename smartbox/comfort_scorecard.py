@@ -4,7 +4,7 @@ Facit för EnergyWizards syfte (Emil 2026-12-08): flytta förbrukningen till bil
 eller varmvattnet tar slut. Kortet i Ekonomivyn ställer därför priset och komforten sida vid sida, för de senaste 7 och
 30 dygnen och för de 30 dygnen före dem (så att en ändring i styrningen syns som före/efter).
 
-Pris (samma bas som tajmningsbesparingen i savings.py, med moms):
+Pris (samma bas som tajmningsbesparingen i savings.py: spot + tidstariff, med moms):
   - betalt snittpris  = köpt el viktad per minut med priset
   - dygnsmedel        = rakt snitt av timpriserna
   - vanligt hushåll   = timpriserna viktade med savings.PROFILE
@@ -60,7 +60,7 @@ def hour_rows(conn, indoor_min, indoor_max, days=61):
                                                         "wl": WATER_LOW}).fetchall()
 
 
-def build_days(rows, vat=1.0):
+def build_days(rows, vat=1.0, tou=False):
     """Timrader -> {dag: {...}} med summor per dygn. Tillsatsräknaren är kumulativ: ökningen från föregående timme med
     värde räknas på den timmen (0-2 h per timme, två steg; ett omstartat räknarvärde räknas inte)."""
     by_day = {}
@@ -80,6 +80,8 @@ def build_days(rows, vat=1.0):
     out = {}
     for key, day in by_day.items():
         priced = [x for x in day["hours"] if x[1] is not None]
+        if tou:
+            priced = savings.with_tou(date.fromisoformat(key), priced)
         prof = savings.profile_day(priced, min_hours=12) if priced else None
         flat = sum(x[1] for x in priced) / len(priced) if len(priced) >= 12 else None
         aux_exp = None
@@ -142,7 +144,7 @@ def cached(conn, today, indoor_min, indoor_max, ttl=600):
     key = (str(today), float(indoor_min), float(indoor_max))
     if _cache["val"] is not None and _cache["key"] == key and time.time() - _cache["t"] < ttl:
         return _cache["val"]
-    val = summarize(build_days(hour_rows(conn, indoor_min, indoor_max), vat=savings.vat_factor()), today)
+    val = summarize(build_days(hour_rows(conn, indoor_min, indoor_max), vat=savings.vat_factor(), tou=True), today)
     val.update(indoor_min=float(indoor_min), indoor_max=float(indoor_max), water_low=WATER_LOW)
     _cache.update(t=time.time(), key=key, val=val)
     return val

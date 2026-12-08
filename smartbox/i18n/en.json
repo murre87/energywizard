@@ -3468,7 +3468,7 @@
  "Ogiltigt svar": "Invalid answer",
  "Bara ägaren kan se det här": "Only the owner can see this",
  "Bara ägaren kan svara på begäran": "Only the owner can answer the request",
- "Betalade vi mindre utan att huset blev kallare? Spotpris inklusive moms.": "Did we pay less without the house getting colder? Spot price including VAT.",
+ "Betalade vi mindre utan att huset blev kallare? Spotpris med tidstariff, inklusive moms.": "Did we pay less without the house getting colder? Spot price with time-of-use tariff, including VAT.",
  "Komfortbandet": "Comfort band",
  "Innetemperaturen är medianen av rumsgivarna.": "Indoor temperature is the median of the room sensors.",
  "Elpatron i dyr el": "Immersion heater at expensive prices",

@@ -1145,7 +1145,7 @@ function econComfortCard(c) {
   const body = rows.map(([label, f]) => `<tr><td style="padding:4px 8px">${label}</td>${cols.map(([k]) => `<td style="text-align:right;padding:4px 8px" data-noi18n>${c[k] ? f(c[k]) : "–"}</td>`).join("")}</tr>`).join("");
   const band = `<span data-noi18n>${fmt(c.indoor_min, 1, "")}–${fmt(c.indoor_max, 1, " °C")}</span>`;
   return `<div class="card" style="margin-bottom:16px"><h2>⚖️ Pris och komfort</h2>
-    <div class="note"><span>Betalade vi mindre utan att huset blev kallare? Spotpris inklusive moms.</span> <span>Komfortbandet</span> ${band}. <span>Innetemperaturen är medianen av rumsgivarna.</span></div>
+    <div class="note"><span>Betalade vi mindre utan att huset blev kallare? Spotpris med tidstariff, inklusive moms.</span> <span>Komfortbandet</span> ${band}. <span>Innetemperaturen är medianen av rumsgivarna.</span></div>
     <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
 

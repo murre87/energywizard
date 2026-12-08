@@ -1,0 +1,2 @@
+- **Sparat genom tajmning räknar med tidstariffen.** Besparingen och Pris och komfort-kortet jämför nu spotpris plus tidstariff, samma pris som styrningen använder, så att flyttad förbrukning från dyra tariffimmar syns.
+- **Prisgränserna skalas efter valuta.** Gränsen för billig dag, hysteresen, kylningstillägget och elbilens poängvikter var kalibrerade i kronor. I euro, tjeckiska kronor och andra valutor räknas de nu om, så att en vanlig dag i euro inte längre klassas som billig. I SEK är allt som förut.

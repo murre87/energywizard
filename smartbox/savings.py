@@ -51,6 +51,31 @@ def vat_factor() -> float:
         return 1.25
 
 
+def with_tou(day, hours):
+    """Lägger tidstariffen (spotprisets bas, nordpool.tou_spot_extra) på timpriserna och kostnaden, så att tajmningen
+    räknas på det man betalar, med samma prismodell som styrningen (granskningen 2026-12-08). hours = [(timme, pris,
+    kWh, kostnad)] för dygnet day (datum). Utan tidstariff: oförändrat."""
+    try:
+        import nordpool
+        from datetime import datetime
+        from local_sql import installation_timezone
+        c = nordpool.cost_settings()
+        if not c.get("tou_extra"):
+            return hours
+        tz = installation_timezone()
+        out = []
+        for h, p, k, cost in hours:
+            if p is None:
+                out.append((h, p, k, cost))
+                continue
+            extra = nordpool.tou_spot_extra(datetime(day.year, day.month, day.day, int(h), tzinfo=tz), c)
+            out.append((h, float(p) + extra, k, float(cost or 0) + float(k or 0) * extra))
+        return out
+    except Exception as e:
+        print(f"Tidstariffen kunde inte räknas in i tajmningen: {e}")
+        return hours
+
+
 def profile_day(hours, min_hours=12):
     """hours = [(timme, snittpris, köpt kWh, faktisk kostnad)] för ett dygn -> (kWh, profilpris, betalt snittpris) eller
     None. Profilpriset = vad en kWh kostar i snitt med en vanlig hushållsprofil; timmar utan pris viktas om bort."""
@@ -73,7 +98,7 @@ def daily_rows(conn, days=40, min_hours=12):
     vf = vat_factor()
     out = []
     for d in sorted(by_day):
-        r = profile_day(by_day[d], min_hours)
+        r = profile_day(with_tou(d, by_day[d]), min_hours)
         if r:
             row = build_day(d.isoformat(), r[0], r[1], r[2], vat=vf)
             if row:

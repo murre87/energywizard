@@ -138,7 +138,7 @@ def check_spa_schedule_plan(now, target_dt, curr_temp, target_temp, model_interc
         if peak_shaving:
             _hl = nordpool.high_load_window()
             _high = [nordpool.is_high_load_time(t, _hl) for t in _aware]
-            df_plan.loc[_high, 'score'] += HIGH_LOAD_EV_PENALTY
+            df_plan.loc[_high, 'score'] += HIGH_LOAD_EV_PENALTY * nordpool.price_scale(_cost)
         df_plan['hours_from_target'] = (target_dt_naive - df_plan['t_slot']).dt.total_seconds() / 3600.0
         # Tidstillägget (+0,05 kr/h före badtiden) är borttaget 2026-11-20: det gjorde en dyr timme nära badtiden
         # "billigare" än en billig timme långt före. Valet ska bara gå på pris (och sol).
@@ -413,7 +413,9 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
     _cost = nordpool.cost_settings()
     df_plan['score'] = [nordpool.planning_buy_price(float(p), t.to_pydatetime(), _cost) if p == p else p
                         for p, t in zip(df_plan['price'], df_plan['t_slot'])]
-    df_plan['score'] = df_plan['score'] - (df_plan['solar_w'] / 4000.0)
+    # Vikterna (sol, höglast, 6 A-fällan) är kalibrerade i kronor: price_scale räknar om dem till installationens valuta.
+    _scale = nordpool.price_scale(_cost)
+    df_plan['score'] = df_plan['score'] - (df_plan['solar_w'] / 4000.0) * _scale
 
     # Prognoskolumner för VISNING (grafen) – ren tilläggsdata, påverkar inte allokeringen nedan.
     # husets_forbrukning = inlärd baslastprofil per kvart; sol = redan beräknad solprognos ovan.
@@ -428,7 +430,7 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
     if cfg.get("peak_shaving_enabled", True):
         _hl = nordpool.high_load_window()
         _high = [nordpool.is_high_load_time(t.to_pydatetime(), _hl) for t in df_plan['t_slot']]
-        df_plan.loc[_high, 'score'] += HIGH_LOAD_EV_PENALTY
+        df_plan.loc[_high, 'score'] += HIGH_LOAD_EV_PENALTY * _scale
 
     for cid in car_ids:
         df_plan[f'{cid}_kw'] = 0.0
@@ -478,7 +480,7 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
         if available_kw >= 1.38:
             # Straffa låga strömstyrkor för att undvika "The 6A Trap".
             # Vid 11kW = 0 straff. Vid 4.14kW = +0.165 straff till score.
-            eff_penalty = 0.10 * ((11.0 / available_kw) - 1.0)
+            eff_penalty = 0.10 * _scale * ((11.0 / available_kw) - 1.0)
             score += max(0.0, eff_penalty)
             
         return score
