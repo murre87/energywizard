@@ -62,6 +62,26 @@ def _utan_borvarde(step):
     return out
 
 
+HEAT_KEYS = ("pump_mode", "pump_target_temp")
+
+
+def _laset_respekterar(g_step, diff):
+    """Granskningen 2026-12-08 (avsiktlig ändring, Emil: rätta alla): kompressorlåset skriver inte längre tillbaka ett fast
+    börvärde när läget är detsamma, och släpper för bortaläge, sommarläge, överhettningsskydd och kallhus-räddning. Facit
+    gjordes före det. Från första sådana avvikelse jämförs värmepumpens läge, börvärde och värmeraderna i loggen inte
+    längre i scenariot (de följer av låset); allt annat (bilar, spa, varmvatten, batteri ...) måste fortfarande stämma."""
+    if not set(diff) <= {"pump_target_temp", "pump_mode", "log"}:
+        return False
+    lines = [l for l in g_step.get("log") or [] if isinstance(l, str) and "Prio 8 (KOMPRESSOR)" in l]
+    return any("Låset släpper" in l or ("Anti-Short-Cycle" in l and ", börvärde " not in l) for l in lines)
+
+
+def _utan_varme(step):
+    out = {k: v for k, v in step.items() if k not in HEAT_KEYS}
+    if isinstance(step.get("log"), list):
+        out["log"] = [l for l in step["log"] if not (isinstance(l, str) and any(t in l for t in ("Prio 5 (HUS)", "Prio 5b", "Prio 8", "Prio 9 (WATCHDOG)")))]
+    return out
+
 def test_samma_beslut_som_fore_ombyggnaden(monkeypatch):
     # Facit skrevs med låstider i UTC. Testet gäller besluten, så visningstiden låses till UTC (1.2.100 visar husets tid).
     import zoneinfo
@@ -76,9 +96,14 @@ def test_samma_beslut_som_fore_ombyggnaden(monkeypatch):
         if _avsiktligt_andrad(states[i], e_seq) or _morgongolv(states[i]):
             continue
         compared += 1
+        heat_free = False
         for k, (g, e) in enumerate(zip(g_seq, e_seq)):
             g = {kk: vv for kk, vv in g.items() if kk in e}         # nya nycklar får finnas, gamla måste stämma
             g, e = _utan_borvarde(g), _utan_borvarde(e)
+            if g != e and not heat_free and _laset_respekterar(g, {kk for kk in set(g) | set(e) if g.get(kk) != e.get(kk)}):
+                heat_free = True
+            if heat_free:
+                g, e = _utan_varme(g), _utan_varme(e)
             if g != e:
                 diff = {kk: (g.get(kk), e.get(kk)) for kk in set(g) | set(e) if g.get(kk) != e.get(kk)}
                 if _okänt_fasläge_först(states[i], k, diff):
@@ -87,3 +112,4 @@ def test_samma_beslut_som_fore_ombyggnaden(monkeypatch):
                 pytest.fail(f"scenario {i} varv {k}: {json.dumps(diff, ensure_ascii=False)[:1500]}")
     # 105 före 1.2.101; okänt fasläge tar bort 39 (jämförs fram till fasbytet), 66 kvar som jämförs helt
     assert compared >= 60, f"för få jämförda scenarier: {compared}"
+    print(f"jämförda scenarier: {compared}")

@@ -1,0 +1,2 @@
+- **Kompressorlåset kör inte längre över bortaläge, sommarstopp, överhettningsskydd och kallhus-räddning.** Låset hindrar fortfarande att läget växlar fram och tillbaka, men börvärdet som reglerna valt står kvar, och ett överordnat läge får igenom sitt läge direkt i stället för efter 45–60 minuter.
+- **Kallhus-räddningen rampar i stället för att hoppa.** När huset är kallt höjs börvärdet med snabbrampen (dubbla steget) och inte över pumpens inlärda kapacitetstak när elen kostar, så att elpatronen inte drar igång i onödan. Aldrig under komfortgolvet.
