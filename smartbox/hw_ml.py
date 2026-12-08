@@ -35,8 +35,11 @@ def next_draw(profile, now, hours=12):
     return None
 
 
-def choose_start(now, mode, profile, prices_today, quarter_index):
-    """(startvärde °C, förklaring). prices_today: dagens kvartspriser (96 st), quarter_index: nuvarande kvart."""
+def choose_start(now, mode, profile, prices_today, quarter_index, prices_tomorrow=None):
+    """(startvärde °C, förklaring). prices_today: dagens kvartspriser (96 st, helst spot + tidstariff), quarter_index:
+    nuvarande kvart. prices_tomorrow: morgondagens kvartspriser när de är publicerade (annars None): då ser valet över
+    midnatt, så att kvällen inte fyller tanken när nattens kvartar inför morgonduschen är billigare (granskningen
+    2026-12-08). Okända priser gissas aldrig."""
     draw = next_draw(profile, now)
     if mode == "EXPENSIVE":
         soon = draw is not None and draw - now <= timedelta(hours=2)
@@ -44,12 +47,15 @@ def choose_start(now, mode, profile, prices_today, quarter_index):
             return START_NORMAL_EXPENSIVE, f"dyrt, men en tappning väntas kl {draw:%H}"
         return START_LOW, "dyrt och ingen tappning väntas de närmaste 2 timmarna"
     if draw is not None and prices_today and 0 <= quarter_index < len(prices_today):
-        end = min(len(prices_today), quarter_index + max(1, int((draw - now).total_seconds() // 900)) + 1)
-        window = [p for p in prices_today[quarter_index:end] if p is not None]
+        prices = list(prices_today) + list(prices_tomorrow or [])
+        end = min(len(prices), quarter_index + max(1, int((draw - now).total_seconds() // 900)) + 1)
+        window = [p for p in prices[quarter_index:end] if p is not None]
         if window:
             limit = sorted(window)[max(0, int(len(window) * CHEAP_SHARE) - 1)]
-            if prices_today[quarter_index] is not None and prices_today[quarter_index] <= limit:
+            if prices[quarter_index] is not None and prices[quarter_index] <= limit:
                 return START_FILL, f"billigt och bland de billigaste kvartarna före nästa troliga tappning kl {draw:%H}"
+            if end > len(prices_today):
+                return START_NORMAL_CHEAP, f"billigt, men nattens kvartar före tappningen kl {draw:%H} är billigare - väntar med att fylla"
     return START_NORMAL_CHEAP, "billigt"
 
 

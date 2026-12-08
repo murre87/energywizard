@@ -3,7 +3,7 @@
   "$id": "https://github.com/murre87/energywizard/contracts/driver-state.schema.json",
   "title": "Driver state (drivers -> core)",
   "description": "Vad en drivrutin lämnar till Core, per typ. Alla fält är valfria (null = okänt eller saknas hos märket). Okända fält tillåts (drivrutiner lägger till egna), men de kända fälten har bestämda typer. Nycklar som börjar med _ är leveransdata (tidsstämplar, antal punkter) och ingår inte i kontraktet utöver att de får finnas. Kontraktstyper skapas av contracts.normalize_driver_state, som gör om de få kända sluddriga typerna (heltal som bool, statuskod som text).",
-  "x-api-version": "1.2.0",
+  "x-api-version": "1.3.0",
   "$defs": {
     "num": {"type": ["number", "null"]},
     "observation": {

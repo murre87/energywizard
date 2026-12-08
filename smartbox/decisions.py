@@ -59,7 +59,7 @@ def is_price_low(current_price):
     return current_price <= PRICE_LOW_THRESHOLD
 
 
-def check_spa_schedule_plan(now, target_dt, curr_temp, target_temp, model_intercept, model_slope_out, model_slope_spa, cooling_k, spa_max_temp, outdoor_temp, spa_low_temp=15.0):  # FIX: tog bort oanvänd param spa_normal_temp
+def check_spa_schedule_plan(now, target_dt, curr_temp, target_temp, model_intercept, model_slope_out, model_slope_spa, cooling_k, spa_max_temp, outdoor_temp, spa_low_temp=15.0, peak_shaving=True):  # FIX: tog bort oanvänd param spa_normal_temp
     """Kollar om nuvarande timme är vald för uppvärmning baserat på pris och framtida solprognos."""
     # Spa drivers return None while the water-temperature sensor is unavailable (#230).
     # A schedule needs a measured starting temperature; wait for the next valid reading.
@@ -126,7 +126,19 @@ def check_spa_schedule_plan(now, target_dt, curr_temp, target_temp, model_interc
             df_plan['solar_w'] = 0
             df_plan['temp'] = outdoor_temp
 
-        df_plan['score'] = df_plan['price']
+        # Granskningen 2026-12-08: kvartarna jämförs på vad man betalar (spot + tidstariff, nordpool.planning_buy_price), som
+        # värmepumpen och elbilen, och effekttariffens höglasttid undviks när effektvakten är på (samma straff som elbilen:
+        # en ny månadstopp kostar mer än nästan alla prisskillnader inom ett dygn). Utan tidstariff och höglast: som förut.
+        import nordpool
+        _cost = nordpool.cost_settings()
+        _tz = installation_timezone()
+        _aware = [t.to_pydatetime().replace(tzinfo=_tz) for t in df_plan['t_slot']]
+        df_plan['score'] = [nordpool.planning_buy_price(float(p), t, _cost) if p == p else p
+                            for p, t in zip(df_plan['price'], _aware)]
+        if peak_shaving:
+            _hl = nordpool.high_load_window()
+            _high = [nordpool.is_high_load_time(t, _hl) for t in _aware]
+            df_plan.loc[_high, 'score'] += HIGH_LOAD_EV_PENALTY
         df_plan['hours_from_target'] = (target_dt_naive - df_plan['t_slot']).dt.total_seconds() / 3600.0
         # Tidstillägget (+0,05 kr/h före badtiden) är borttaget 2026-11-20: det gjorde en dyr timme nära badtiden
         # "billigare" än en billig timme långt före. Valet ska bara gå på pris (och sol).
@@ -161,7 +173,10 @@ def check_spa_schedule_plan(now, target_dt, curr_temp, target_temp, model_interc
                 temp_at_target = ct
                 for i, r in df_plan.iterrows():
                     if r['is_heating']:
-                        current_heating_rate = learning.predict_heating_rate(outdoor_temp, ct, model_intercept, model_slope_out, model_slope_spa)
+                        # Prognosens utetemperatur för just den kvarten (granskningen 2026-12-08): med nuvarande temperatur
+                        # underskattades uppvärmningstiden en varm dag inför en kall natt. Saknas prognos: nuvarande, som förut.
+                        t_out = r['temp'] if r['temp'] == r['temp'] and r['temp'] is not None else outdoor_temp
+                        current_heating_rate = learning.predict_heating_rate(t_out, ct, model_intercept, model_slope_out, model_slope_spa)
                         ct += (current_heating_rate * 0.25)
                         max_t = float(spa_max_temp) if r['solar_w'] > 1500 else float(target_temp)
                         if ct > max_t:

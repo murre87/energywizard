@@ -5,7 +5,7 @@ En liten HTTP-tjänst på loopback som håller en egen GlobalPriorityManager och
     POST /decide   planner-input (JSON)  ->  planner-decision (JSON)
                    eller {"input": planner-input, "state": planner-state} -> planner-decision: motorn får då Core:s tillstånd först (steg 4d)
     POST /reset    ny motor (tom historik), för tester och omstart
-    GET  /health   {"ok": true, "calls": N, "api_version": "1.2.0", "pid": N}
+    GET  /health   {"ok": true, "calls": N, "api_version": "1.3.0", "pid": N}
 
 Bara stdlib (ThreadingHTTPServer): inga nya beroenden i imagen, och tjänsten lyssnar bara på 127.0.0.1. Motorn är tillståndsfull (den minns mellan
 varven), så ALLA anrop går genom samma instans under lås. I skuggläge är tjänsten tyst: notiser skickas inte (gpm.notifier ersätts), så den kan

@@ -3,7 +3,7 @@
   "$id": "https://github.com/murre87/energywizard/contracts/battery-plan.schema.json",
   "title": "Battery plan (planner -> core)",
   "description": "Batteriets plan i kvartsrutor (i dag battery_plan.plan_from_db): kostnad mot baslinjen, besparing, balanseringsläge och en rad per ruta. Facit är de planer som testerna bygger. Valfria nycklar finns bara i vissa planvarianter (jämförelse, simulering, styrning).",
-  "x-api-version": "1.2.0",
+  "x-api-version": "1.3.0",
   "type": "object",
   "required": ["allow_export", "balance_deferred", "baseline_cost", "cost", "input_quality", "reversal_cost_sek", "rows", "saving_kr", "style", "wear_cost_sek"],
   "additionalProperties": false,

@@ -2169,7 +2169,8 @@ while True:
                         now, target_dt, gecko_data.get("current_temp", 38.0) if gecko_data else 38.0, 
                         _spa_sched_temp, h_intercept, h_slope_out, h_slope_spa, cooling_k, 
                         cfg.get("spa_max_temp", 40.0),
-                        outdoor_temp or 0.0, cfg.get("spa_low_temp", 15.0)
+                        outdoor_temp or 0.0, cfg.get("spa_low_temp", 15.0),
+                        peak_shaving=cfg.get("peak_shaving_enabled", True)
                     )
                     last_spa_schedule_eval_time = now
             else:
@@ -2422,6 +2423,7 @@ while True:
                 'heat_stop_outdoor': (pump_data.get('heat_stop_outdoor') if pump_data else None),  # pumpens egen värmestopp-tröskel (reg 19) → GPM samverkar i stället för hårdkodad gräns
                 'hysteresis': strategy.get("hysteresis", 0.10), 'dynamic_limit': dynamic_limit if dynamic_limit else 99.0,
                 'all_prices_tou': strategy.get("prices_tou"),    # spot + tidstariff per kvart (#179), för pumpens prisval
+                'prices_tomorrow_tou': nordpool.tomorrow_prices_tou(now),   # morgondagens dito när de är publicerade, annars None (varmvatten-ML över midnatt)
                 'max_fuse_a': cfg.get('fuse_size_a', decisions.MAX_FUSE_A), 'house_load_a': house_load_excluding_ev_a, 'ev_actual_a': 0,
                 'ev_fuse_cap_a': ev_fuse_cap_a, 'ev_load_cap_a': ev_load_cap_a,
                 'current_solar_limit_pct': current_solar_limit_pct, 'current_target_limit': current_target_limit,

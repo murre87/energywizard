@@ -1,0 +1,3 @@
+- **Varmvatten och spabad räknar på det du faktiskt betalar.** AI Dusch, varmvatten-ML och spabadets schema jämför nu spotpris plus tidstariff, som värmepumpen och elbilen redan gör. Spabadet undviker effekttariffens höglasttid när effektvakten är på.
+- **Varmvatten-ML ser över midnatt.** När morgondagens priser är publicerade väntar den på nattens billigaste kvartar inför morgonduschen i stället för att fylla tanken på kvällen.
+- **Spabadet räknar med prognosens utetemperatur.** Uppvärmningstiden beräknas med den prognostiserade temperaturen för varje kvart, så badet hinner bli varmt även en kall natt efter en varm dag.

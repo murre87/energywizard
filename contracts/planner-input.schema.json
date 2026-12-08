@@ -3,7 +3,7 @@
  "$id": "https://github.com/murre87/energywizard/contracts/planner-input.schema.json",
  "title": "Planner input (core -> planner)",
  "description": "Allt som Core lämnar till planeringen (i dag dict:en gpm_state som main.py bygger varje varv och GlobalPriorityManager.evaluate läser). Det är det DELADE TILLSTÅNDET som uppdelningen måste göra uttryckligt. x-evidence säger hur säker typen är: golden = uppmätt i de 2 600 scenarierna, main-code = läst ur main.py:s uttryck, scenario = typen kommer från de utökade scenarierna (tests/gpm_ext_gen.py) med värden som liknar det main.py skickar, unverified = inte verifierad ännu. x-covered-by-scenarios = nyckeln förekommer i facit-scenarierna (tests/gpm_golden_gen.py eller tests/gpm_ext_gen.py). Alla nycklar är valfria (gpm använder .get med standardvärden och en helt tom indata fungerar); null betyder att en givare saknas eller är okänd. tests/test_contracts_input.py jämför nyckeluppsättningen mot koden åt båda håll.",
- "x-api-version": "1.2.0",
+ "x-api-version": "1.3.0",
  "type": "object",
  "required": [],
  "properties": {
@@ -410,6 +410,15 @@
     "null"
    ],
    "x-evidence": "main-code",
+   "x-covered-by-scenarios": true
+  },
+  "prices_tomorrow_tou": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "x-evidence": "main-code",
+   "description": "Morgondagens kvartspriser (spot + tidstariff, samma bas som all_prices_tou) när de är publicerade, annars null. Varmvatten-ML ser över midnatt med dem.",
    "x-covered-by-scenarios": true
   },
   "away_mode_active": {

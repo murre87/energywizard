@@ -974,6 +974,43 @@ def quarter_price_profile(rows, start, end):
     return result
 
 
+_tomorrow_cache = {"q": None, "v": None}
+
+
+def tomorrow_prices_tou(now=None):
+    """Morgondagens kvartspriser i spotprisets bas med tidstariffen (planning_buy_price), samma form som dagens
+    strategy["prices_tou"], eller None innan de är publicerade (~13). Gissar aldrig: ett dygn som inte täcks helt ger None.
+    Används av varmvatten-ML för att se över midnatt (granskningen 2026-12-08)."""
+    now = now or datetime.now(price_timezone())
+    q = now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0)
+    if _tomorrow_cache["q"] == q:
+        return _tomorrow_cache["v"]
+    v = _tomorrow_prices_tou(now)
+    _tomorrow_cache.update(q=q, v=v)
+    return v
+
+
+def _tomorrow_prices_tou(now):
+    start = now.astimezone(price_timezone()).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    end = (start + timedelta(days=1, hours=2)).replace(hour=0)       # nästa midnatt, även över sommartid/normaltid
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT time_start, time_end, sek_per_kwh FROM elpriser "
+                            "WHERE time_end > %s AND time_start < %s ORDER BY time_start ASC", (start, end))
+                rows = cur.fetchall()
+    except Exception as e:
+        print(f"Morgondagens priser kunde inte läsas: {e}")
+        return None
+    rows = [r for r in rows if r[1] is not None and r[2] is not None]
+    if not rows or min(r[0] for r in rows) > start or max(r[1] for r in rows) < end:
+        return None
+    prices = quarter_price_profile(rows, start, end)
+    c = cost_settings()
+    t0 = start.astimezone(timezone.utc)
+    return [round(planning_buy_price(p, t0 + timedelta(minutes=15 * i), c), 5) for i, p in enumerate(prices)]
+
+
 def get_price_info(cheap_hours_count=8):
     """Huvudfunktion: returnerar (current_price, dynamic_limit, strategy, all_prices)."""
     init_db()

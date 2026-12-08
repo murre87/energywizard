@@ -46,3 +46,43 @@ def test_motorn_skugga_ändrar_inget_och_legionella_går_före():
     assert på["water_target_temp"] == 35.0                  # start 30
     leg = GlobalPriorityManager().evaluate({**base, "hw_ml": "på", "days_since_legionella": 30, "legionella_max_days": 14})
     assert leg["water_target_temp"] == 60.0
+
+
+MORGON = {(d, h): (0.8 if h == 7 else 0.1) for d in range(7) for h in range(24)}   # duschar kl 07
+
+
+def test_kvallen_vantar_pa_nattens_billigare_kvartar():
+    """Granskningen 2026-12-08: kl 22 såg ML bara resten av dagen och fyllde tanken, fast natten var billigare."""
+    nu = datetime(2026, 11, 16, 22, 0, tzinfo=Z)
+    idag = [1.0] * 96
+    idag[22 * 4:] = [0.6] * 8                              # kvällen är billigast av det som återstår idag
+    imorgon = [1.0] * 96
+    imorgon[2 * 4:5 * 4] = [0.2] * 12                      # 02-05 billigare
+    assert hw_ml.choose_start(nu, "CHEAP", MORGON, idag, 88)[0] == 50.0                 # utan morgondagen: fyller nu
+    start, why = hw_ml.choose_start(nu, "CHEAP", MORGON, idag, 88, imorgon)
+    assert start == 45.0 and "nattens kvartar" in why
+    nu3 = datetime(2026, 11, 17, 3, 0, tzinfo=Z)           # klockan 03: bland de billigaste -> fyller
+    assert hw_ml.choose_start(nu3, "CHEAP", MORGON, imorgon, 12)[0] == 50.0
+
+
+def test_morgondagen_okand_som_forut():
+    nu = datetime(2026, 11, 16, 22, 0, tzinfo=Z)
+    idag = [1.0] * 96
+    idag[22 * 4:] = [0.6] * 8
+    assert hw_ml.choose_start(nu, "CHEAP", MORGON, idag, 88, None)[0] == 50.0
+
+
+def test_motorn_anvander_tidstariffens_pris_och_morgondagen():
+    from gpm import GlobalPriorityManager
+    nu = datetime(2026, 11, 16, 22, 0)
+    spot = [0.5] * 96                                       # rått spotpris: allt lika -> fyller
+    tou = [1.0] * 96
+    tou[88:] = [0.6] * 8
+    imorgon = [1.0] * 96
+    imorgon[8:20] = [0.2] * 12
+    st = {"now": nu, "car_ids": [], "indoor_temp": 21.0, "indoor_min": 19.0, "indoor_max": 22.0, "temp_cheap": 22.0,
+          "temp_expensive": 20.0, "current_price": 0.5, "dynamic_limit": 1.0, "hysteresis": 0.1, "outdoor_avg_5d": 2.0,
+          "heat_stop_outdoor": 17.0, "water_temp": 50.0, "hw_profile": MORGON, "hw_ml": "på",
+          "all_prices": spot, "all_prices_tou": tou, "prices_tomorrow_tou": imorgon}
+    a = GlobalPriorityManager().evaluate(st)
+    assert a["hw_ml_start"] == 45.0 and any("nattens kvartar" in l for l in a["log"])
