@@ -1123,6 +1123,32 @@ function econSavedTile(t, money) {
   return statTile("🎯 Sparat", (sum >= 0 ? "+" : "") + money(sum), sub);
 }
 
+// Pris & komfort (smartbox/comfort_scorecard.py): betalt snittpris och komforten sida vid sida, 7 och 30 dygn och de 30 före.
+function econComfortCard(c) {
+  if (!c) return "";
+  const cols = [["week", "7 dagar"], ["month", "30 dagar"], ["before", "30 dagar innan"]];
+  const price = (v) => v == null ? "–" : fmtKrOre(v);
+  const pct = (v) => fmt(v, 1, " %");
+  const hours = (v) => fmt(v, 1, " h");
+  const rows = [
+    ["Betalt snittpris", (p) => price(p.paid_avg)],
+    ["Dygnsmedel", (p) => price(p.flat_avg)],
+    ["Vanligt hushåll", (p) => price(p.profile_avg)],
+    ["Lägre än dygnsmedel", (p) => pct(p.below_flat_pct)],
+    ["Tid i komfortbandet", (p) => pct(p.in_band_pct)],
+    ["Tid under golvet", (p) => hours(p.below_h)],
+    ["Tid över taket", (p) => hours(p.above_h)],
+    ["Varmvatten under 40 °C", (p) => hours(p.water_low_h)],
+    ["Elpatron i dyr el", (p) => fmt(p.aux_expensive_h, 0, " h")],
+  ];
+  const head = cols.map(([, label]) => `<th style="text-align:right;padding:4px 8px">${label}</th>`).join("");
+  const body = rows.map(([label, f]) => `<tr><td style="padding:4px 8px">${label}</td>${cols.map(([k]) => `<td style="text-align:right;padding:4px 8px" data-noi18n>${c[k] ? f(c[k]) : "–"}</td>`).join("")}</tr>`).join("");
+  const band = `<span data-noi18n>${fmt(c.indoor_min, 1, "")}–${fmt(c.indoor_max, 1, " °C")}</span>`;
+  return `<div class="card" style="margin-bottom:16px"><h2>⚖️ Pris och komfort</h2>
+    <div class="note"><span>Betalade vi mindre utan att huset blev kallare? Spotpris inklusive moms.</span> <span>Komfortbandet</span> ${band}. <span>Innetemperaturen är medianen av rumsgivarna.</span></div>
+    <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
+
 function electricitySupportHtml(d) {
   if (!d.available) return '<div class="note">Elstödet kan inte beräknas just nu.</div>';
   const amount = d.estimate_kr == null ? "" : `<div><b>${fmt(d.estimate_kr, 2, " kr")}</b></div>`;
@@ -1232,6 +1258,7 @@ async function renderEkonomi() {
       ${statTile("💰 Netto", money(m.net), econPeriod === "all" ? `köpt minus sålt · ${m.days} dagar med data` : "köpt minus sålt")}
       ${econSavedTile(t, money)}
     </div>
+    ${econComfortCard(d.comfort)}
     ${d.electricity_support_area ? `<div class="card" style="margin-bottom:16px">
       <h2><span>Uppskattat elstöd denna månad</span> · <span data-noi18n>${esc(d.electricity_support_area)}</span></h2>
       <div class="note"><span>En uppskattning enligt regeringens förslag. Eventuellt stöd betalas ut separat.</span>

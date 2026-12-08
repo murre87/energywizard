@@ -1718,6 +1718,15 @@ async def api_economy():
         everything, _benefit = savings.cached(c, today)          # bakgrundstråd: blockerar inte sidan
         everything_money = savings.money_cached()               # fylls av samma tråd; None tills den är klar (då visas ingen period "Totalt")
         long_money, long_timing = savings.history_cached()      # fylls av samma tråd; (None, None) tills den är klar
+        comfort = None
+        try:                                                    # Pris & komfort-facit: får aldrig stoppa resten av sidan
+            import comfort_scorecard
+            band = c.execute(text("SELECT indoor_min, indoor_max FROM system_settings WHERE id = 1")).fetchone()
+            lo = float(band[0]) if band and band[0] is not None else 19.0
+            hi = float(band[1]) if band and band[1] is not None else 22.5
+            comfort = comfort_scorecard.cached(c, today, lo, hi)
+        except Exception as e:
+            print(f"Pris & komfort kunde inte räknas: {e}")
     span = savings.price_span(today_prices)
     spot, buy = span["spot"], span["buy"]
     settings = nordpool.cost_settings()
@@ -1729,7 +1738,8 @@ async def api_economy():
             "electricity_support_area": eligible_area(settings, now),
             "money": savings.money_periods(money, today, everything_money),
             "timing": savings.present_periods(savings.summarize_periods(timing, today, everything), today, settings, now),
-            "history": savings.present_history(savings.history_buckets(long_money, long_timing, today), today)}
+            "history": savings.present_history(savings.history_buckets(long_money, long_timing, today), today),
+            "comfort": comfort}
 
 
 @app.get("/api/economy/electricity-support")
