@@ -1,1 +1,0 @@
-- **Pris och komfort i Ekonomivyn.** Ett nytt kort visar betalt snittpris mot dygnsmedel och ett vanligt hushåll, sida vid sida med tid i komfortbandet, tid under golvet och över taket, varmvatten under 40 °C och elpatron i dyr el. För de senaste 7 och 30 dygnen och de 30 dygnen före dem, så att en ändring i styrningen syns som före och efter.

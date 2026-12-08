@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.224 (2026-12-08)
+- **Pris och komfort i Ekonomivyn.** Ett nytt kort visar betalt snittpris mot dygnsmedel och ett vanligt hushåll, sida vid sida med tid i komfortbandet, tid under golvet och över taket, varmvatten under 40 °C och elpatron i dyr el. För de senaste 7 och 30 dygnen och de 30 dygnen före dem, så att en ändring i styrningen syns som före och efter.
+
 ## 1.2.223 (2026-12-07)
 - **Svaret på en loggbegäran visar bara fasta felmeddelanden (kodskanning #39).** När ägaren svarar på en begäran om den fullständiga loggen får webbläsaren aldrig undantagets egen text, bara "Ingen begäran väntar", "Ogiltigt svar" eller ett allmänt fel.
 - **NIBE visar varmvatten som varmvatten (#724).** Den lokala drivrutinen läser driftprioriteten. När pumpen laddar varmvatten visas den uppmätta eleffekten på varmvattenkortet, och driftläge och värmemodell får samma uppmätta status.
