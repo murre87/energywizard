@@ -38,6 +38,9 @@ def test_manual_charge_cars_survives_a_database_error():
 
 
 def test_both_surfaces_pass_the_manual_cars_to_the_flow():
+    # Flödet räknas på ett ställe (smartbox/read_services.compute_flow) som båda ytorna anropar.
+    shared = (ROOT / "smartbox" / "read_services.py").read_text(encoding="utf-8")
+    assert "live_flow.manual_charge_cars(conn)" in shared and "manual_cars=manual" in shared
     for f in ("ewapp/app.py", "webdashboard/app.py"):
         src = (ROOT / f).read_text(encoding="utf-8")
-        assert "live_flow.manual_charge_cars(c)" in src and "manual_cars=manual" in src, f
+        assert "read_services.compute_flow(c," in src, f

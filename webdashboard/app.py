@@ -1654,7 +1654,9 @@ async def api_car():
                                                         "time": s["target_time"].strftime("%H:%M") if s["target_time"] else "07:00",
                                                         "soc": int(s["target_soc"] or 100)}
     from datetime import datetime
-    now = datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm"))
+    import read_services
+    tz = read_services.local_tz()
+    now = datetime.now(tz)
     goals = {g["car"]: g for g in _car_goals([(s["car_id"], int(s["day_of_week"]), s["target_time"], s["target_soc"])
                                                for s in sched if s["enabled"]], now)}
     for car in cars:
@@ -1662,9 +1664,9 @@ async def api_car():
     return {"ok": True, "cars": cars, "session_kwh": _n(row.get("ev_session_kwh")),
             "current_a": _n(row.get("ev_current_a")), "dynamic_limit_a": _n(row.get("ev_dynamic_limit_a")),
             "current_target_limit": _n(row.get("current_target_limit")), "schedule": week,
-            # Laddplanen per kvart (naiv svensk lokaltid i ev_plan_slots) + elpriset, för grafen
+            # Laddplanen per kvart (naiv lokaltid i ev_plan_slots) + elpriset, för grafen
             "plan": [{"car": r[0], "t": r[1].isoformat(), "kw": _n(r[2]), "soc0": _n(r[3]), "soc1": _n(r[4])} for r in slots],
-            "plan_prices": [{"t": t.astimezone(zoneinfo.ZoneInfo("Europe/Stockholm")).replace(tzinfo=None).isoformat(), "p": float(p)} for t, p in plan_prices if p is not None]}
+            "plan_prices": [{"t": t.astimezone(tz).replace(tzinfo=None).isoformat(), "p": float(p)} for t, p in plan_prices if p is not None]}
 
 
 @app.get("/api/solar")
@@ -1937,19 +1939,18 @@ async def api_easee_history_save(request: Request):
 @app.get("/api/savings")
 async def api_savings():
     """Besparingskortet: per dag de senaste ~40 dygnen + Idag / 7 dagar / Månad. Samma formel
-    som den publika sidan och HA-sensorn - se smartbox/savings.py."""
-    import nordpool
-    import savings
+    som den publika sidan och HA-sensorn - se smartbox/savings.py (och read_services.py)."""
+    import contracts
+    import core_read
+    import read_services
     from datetime import datetime
-    import zoneinfo
-    now = datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm"))
-    today = now.date().isoformat()
-    with ENGINE.connect() as c:
-        rows = savings.daily_rows(c, days=40)
-        everything, benefit = savings.cached(c, today)       # bakgrundstråd, blockerar inte sidan
-    return {"ok": True, "today": today, "days": rows[-31:],
-            "periods": savings.present_periods(savings.summarize_periods(rows, today, everything), today, nordpool.cost_settings(), now),
-            "benefit": benefit}
+    now = datetime.now(read_services.local_tz())
+
+    def local(now=None, _wall=now):
+        with ENGINE.connect() as c:
+            return read_services.compute_savings(c, now or _wall, include_days=True)
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(lambda: core_read.serve("savings", "savings", local, plain=contracts.plain))
 
 
 @app.get("/api/plan")
@@ -1962,8 +1963,7 @@ async def api_plan():
     import nordpool
     import plan_service
     from datetime import datetime
-    import zoneinfo
-    now = datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm"))
+    now = datetime.now(plan_service.local_tz())
 
     def local(now=None, _wall=now):           # core_read anropar med now=<ögonblicksbildens tid>
         with ENGINE.connect() as c:
@@ -2018,27 +2018,15 @@ def _car_goals(sched, now):
 
 @app.get("/api/flow")
 async def api_flow():
-    """Översiktens levande bild: vad som drar/ger el just nu, bara det huset har (live_flow.py)."""
-    import live_flow
-    import plan_brief
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
+    """Översiktens levande bild: vad som drar/ger el just nu, bara det huset har (read_services.py / live_flow.py)."""
+    import read_services
     with ENGINE.connect() as c:
-        row = _latest_row(c)
-        pump_w = live_flow.latest_pump_w(c)
-        manual = live_flow.manual_charge_cars(c)
-        battery_rows = plan_brief.load_battery_rows(c) if row and row.get("battery_soc") is not None else []
-    if row is None:
-        return {"ok": False, "error": "Ingen data i sensor_log än"}
-    cars, has_spa, _has_heat = _house_parts()
-    d = live_flow.nodes(row, _json_list(row.get("decision_summary")), cars=cars, has_spa=has_spa, pump_w=pump_w, manual_cars=manual)
-    battery_plan = plan_brief.battery_items(battery_rows, datetime.now(ZoneInfo("Europe/Stockholm")))
-    next_export = next((item for item in battery_plan if item["action"] == "export"), None)
-    upcoming = battery_plan[:1]
-    if next_export and next_export not in upcoming:
-        upcoming.append(next_export)
-    return {"ok": True, "ts": str(row.get("sthlm_time"))[:16], "battery_sign": _battery_sign_hint(row),
-            "battery_plan": upcoming, **d}
+        res = read_services.compute_flow(c, house_config_path=HOUSE_CONFIG_FILE, include_battery_plan=True, ts_slice=(0, 16))
+    if isinstance(res, dict):
+        return res
+    out, row = res
+    out["battery_sign"] = _battery_sign_hint(row)
+    return out
 
 
 def _battery_sign_hint(row):
@@ -2122,11 +2110,18 @@ def _house_parts():
 
 @app.get("/api/planclock")
 async def api_planclock():
-    """Den dragbara planklockan: en rad per kvart 24 h framåt (smartbox/plan_clock.py, samma som mobilappen)."""
-    import plan_clock
+    """Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som mobilappen)."""
+    import read_services
     cars, _spa, _heat = _house_parts()
     with ENGINE.connect() as c:
-        return plan_clock.load(c, cars=[{"id": cid, "name": n} for cid, n, _col in (cars or [])])
+        return read_services.compute_planclock(c, cars=[{"id": cid, "name": n} for cid, n, _col in (cars or [])])
+
+
+@app.get("/ew_common.js")
+async def ew_common_js():
+    import plan_clock
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ew_common.js"),
+                        media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/planclock.js")
@@ -2333,7 +2328,7 @@ async def api_spa():
             "force_heat": bool(cfg.get("spa_force_heat")), "eco": ov.get("spa_force_eco") == "on",
             "normal_temp": _n(cfg.get("spa_normal_temp")), "max_temp": _n(cfg.get("spa_max_temp")), "low_temp": _n(cfg.get("spa_low_temp")),
             "ready_enabled": bool(cfg.get("spa_schedule_enabled")),
-            "ready_at": cfg["spa_target_datetime"].astimezone(zoneinfo.ZoneInfo("Europe/Stockholm")).strftime("%Y-%m-%dT%H:%M") if cfg.get("spa_target_datetime") else None,
+            "ready_at": cfg["spa_target_datetime"].astimezone(__import__("read_services").local_tz()).strftime("%Y-%m-%dT%H:%M") if cfg.get("spa_target_datetime") else None,
             "ready_temp": _n(cfg.get("spa_target_temp")),
             "bath_suggestion": _bath_suggestion(), "bath_windows": _bath_windows(), "bath_mode": ew_settings.get("spa_bath_mode") or "bath",
             "history": [{"t": h.isoformat(), "temp": _n(a), "target": _n(b), "heating": _n(hr)} for h, a, b, hr in hist]}
@@ -2342,10 +2337,10 @@ async def api_spa():
 def _bath_suggestion():
     """Förslag på badtider ur de bad som loggats (smartbox/spa_bath_learn.py)."""
     try:
+        import read_services
         import spa_bath_learn
         from datetime import datetime
-        import zoneinfo
-        return spa_bath_learn.suggest(ew_settings.get("spa_bath_log"), datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm")).replace(tzinfo=None))
+        return spa_bath_learn.suggest(ew_settings.get("spa_bath_log"), datetime.now(read_services.local_tz()).replace(tzinfo=None))
     except Exception:
         return None
 
@@ -3269,11 +3264,12 @@ def _index_html() -> str:
     """index.html med versionsmärkta app.js/style.css (?v=innehållets hash). #167: Home Assistant-appen på iOS visade en
     sparad, gammal style.css trots Cache-Control: no-cache - ett nytt filnamn per version hämtas alltid på nytt."""
     import hashlib
-    files = ("static/index.html", "static/app.js", "static/style.css")
+    assets = ("app.js", "charts.js", "news_systest.js", "style.css")
+    files = ("static/index.html", *(f"static/{name}" for name in assets))
     key = tuple(os.path.getmtime(f) for f in files)
     if _INDEX_CACHE["key"] != key:
         html = open(files[0], encoding="utf-8").read()
-        for name in ("app.js", "style.css"):
+        for name in assets:
             v = hashlib.sha1(open(f"static/{name}", "rb").read()).hexdigest()[:10]
             html = html.replace(f'"static/{name}"', f'"static/{name}?v={v}"')
         _INDEX_CACHE.update(key=key, html=html)

@@ -34,14 +34,16 @@ class CoreApi:
             def log_message(self, *a):
                 pass
 
-            def _send(self, code, obj):
-                body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            def _send_bytes(self, code, body):
                 self.send_response(code)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
+
+            def _send(self, code, obj):
+                self._send_bytes(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
 
             def _authed(self):
                 got = self.headers.get("Authorization", "")
@@ -54,11 +56,11 @@ class CoreApi:
                 if not self._authed():
                     return self._send(401, {"error": "unauthorized: missing or invalid token"})
                 if path == "/v1/snapshot":
-                    return self._send(200, {"snapshots": api.snapshots()})
+                    return self._send_bytes(200, api._snapshots_bytes())
                 m = re.fullmatch(r"/v1/snapshot/([^/]+)", path)
                 if m and _NAME.match(m.group(1)):
-                    snap = api.snapshots().get(m.group(1))
-                    return self._send(200, snap) if snap else self._send(404, {"error": "snapshot not found (yet)"})
+                    body = api._snapshot_bytes(m.group(1))
+                    return self._send_bytes(200, body) if body is not None else self._send(404, {"error": "snapshot not found (yet)"})
                 return self._send(404, {"error": "unknown path"})
 
             def _no(self):
@@ -79,22 +81,45 @@ class CoreApi:
         self._server.server_close()
 
     def publish(self, name, data):
-        """Lägger upp senaste värdet för name. Kastar aldrig och blockerar inte motorn (ett lås över en dict-skrivning)."""
+        """Lägger upp senaste värdet för name som oföränderlig JSON. Kastar aldrig och blockerar inte motorn."""
         try:
             if not _NAME.match(str(name)):
                 return False
-            json.dumps(data, ensure_ascii=False)                 # måste gå att skicka: annars hellre ingenting än ett trasigt svar
+            data_json = json.dumps(data, ensure_ascii=False)     # serialiseras en gång: skyddar mot senare mutering och dubbel serialisering
+            ts = self._clock()
+            ts_iso = datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds")
             with self._lock:
-                self._snaps[name] = (self._clock(), data)
+                self._snaps[name] = (ts, ts_iso, data_json)
             return True
         except Exception:
             return False
 
+    def _snapshot_bytes(self, name):
+        now = self._clock()
+        with self._lock:
+            entry = self._snaps.get(name)
+        if entry is None:
+            return None
+        t, ts_iso, data_json = entry
+        age = round(now - t, 1)
+        return f'{{"age_s": {age}, "ts": {json.dumps(ts_iso)}, "data": {data_json}}}'.encode("utf-8")
+
+    def _snapshots_bytes(self):
+        now = self._clock()
+        with self._lock:
+            items = list(self._snaps.items())
+        parts = []
+        for n, (t, ts_iso, data_json) in items:
+            age = round(now - t, 1)
+            parts.append(f'{json.dumps(n)}: {{"age_s": {age}, "ts": {json.dumps(ts_iso)}, "data": {data_json}}}')
+        return ('{"snapshots": {' + ", ".join(parts) + "}}").encode("utf-8")
+
     def snapshots(self):
         now = self._clock()
         with self._lock:
-            return {n: {"age_s": round(now - t, 1), "ts": datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="seconds"), "data": d}
-                    for n, (t, d) in self._snaps.items()}
+            items = list(self._snaps.items())
+        return {n: {"age_s": round(now - t, 1), "ts": ts_iso, "data": json.loads(data_json)}
+                for n, (t, ts_iso, data_json) in items}
 
     def health(self):
         with self._lock:

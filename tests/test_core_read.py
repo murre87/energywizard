@@ -170,3 +170,37 @@ def test_endpointens_lokala_funktion_klarar_klientens_anrop_med_now():
     assert [a.arg for a in local.args.args][0] == "now"
     assert any(isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "run_in_threadpool" or getattr(getattr(n, "func", None), "id", "") == "run_in_threadpool"
                for n in ast.walk(fn))                                   # nätanropet körs inte i händelseslingan
+
+
+def test_skugga_i_bakgrunden_blockerar_inte_och_hoppar_över_överlapp(core):
+    core.publish("plan", {"v": 1})
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow_local(now=None):
+        if now is not None:
+            started.set()
+            release.wait(timeout=2.0)
+        return {"v": 1}
+
+    env = {**core.env, "EW_CORE_READ": "shadow", "EW_CORE_SHADOW_ASYNC": "1"}
+    t0 = time.monotonic()
+    assert core_read.serve("plan", "plan", slow_local, env=env) == {"v": 1}
+    assert time.monotonic() - t0 < 0.5                                  # svaret väntar inte på skuggjämförelsen
+    assert started.wait(timeout=1.5)
+    assert core_read.serve("plan", "plan", slow_local, env=env) == {"v": 1}
+    assert core_read.stats("plan").get("shadow_skipped", 0) >= 1        # högst en bakgrundsjämförelse per område åt gången
+    release.set()
+    deadline = time.monotonic() + 2.0
+    while core_read.stats("plan").get("identical", 0) < 1 and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert core_read.stats("plan").get("identical") == 1
+
+
+def test_local_tz_använder_installationens_tidszon(monkeypatch):
+    from zoneinfo import ZoneInfo
+    import types
+    fake_np = types.SimpleNamespace(price_timezone=lambda: ZoneInfo("Europe/Prague"))
+    monkeypatch.setitem(sys.modules, "nordpool", fake_np)
+    assert core_read._local_tz() == ZoneInfo("Europe/Prague")
+

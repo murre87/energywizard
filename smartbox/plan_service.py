@@ -10,6 +10,14 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo("Europe/Stockholm")
 
 
+def local_tz():
+    try:
+        import nordpool
+        return nordpool.price_timezone()
+    except Exception:
+        return TZ
+
+
 def load_prices(conn):
     """Dagens och morgondagens elpriser (kvartar) från midnatt lokal tid, som [(starttid, kr/kWh)]."""
     from local_sql import local_sql
@@ -28,7 +36,7 @@ def compute(conn, now=None):
     import hot_water_runtime
     import hot_water_status
     from sqlalchemy import text
-    now = now or datetime.now(TZ)
+    now = now or datetime.now(local_tz())
     prices = load_prices(conn)
     try:
         ev_rows = conn.execute(text("SELECT car_id, t_slot, kw FROM ev_plan_slots")).fetchall()

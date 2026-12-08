@@ -104,8 +104,15 @@ import car_climate_watch # Följer upp bilens värme från appen tills den fakti
 import fuse_guard        # Termisk säkringsmodell: elbilarna mot huvudsäkringen (I² med 60 s tidskonstant)
 import os
 
-# Tidszon för Sverige
+# Tidszon (reserv: Sverige; i drift hämtas installationens tidszon via nordpool.price_timezone())
 SWE_TZ = zoneinfo.ZoneInfo("Europe/Stockholm")
+
+
+def _local_tz():
+    try:
+        return nordpool.price_timezone()
+    except Exception:
+        return SWE_TZ
 
 EV_MIN_CHARGE_AMPS = 6
 EV_MAX_CHARGE_AMPS = 20
@@ -160,22 +167,38 @@ except Exception as _ce:
     _core_api = None
     print(f"⚠️ Core-API startade inte: {_ce}")
 def _core_api_publish(actions):
-    """Core-API (steg 6a/6b): senaste beslutet (planner-decision-kontraktet) och planen framåt i klartext, samma som appen och webben räknar. Kastar aldrig."""
+    """Core-API (steg 6a/6b): senaste beslutet, planen, besparingen och realtidsflödet. Kastar aldrig."""
     _core_api.publish("decision", contracts.decision_to_wire(actions))
     try:
         import plan_service
+        import read_services
         from database_engine import engine as _plan_engine
-        _plan_now = datetime.now(plan_service.TZ)
+        _plan_now = datetime.now(plan_service.local_tz())
         with _plan_engine.connect() as _plan_c:
             _plan_data = contracts.plain(plan_service.compute(_plan_c, _plan_now))
         _plan_data["computed_at"] = _plan_now.isoformat()                     # exakt vilken tid planen räknades för (klienterna jämför mot den)
         _core_api.publish("plan", _plan_data)
+        try:
+            with _plan_engine.connect() as _sav_c:
+                _sav_data = contracts.plain(read_services.compute_savings(_sav_c, _plan_now, include_days=True))
+            _sav_data["computed_at"] = _plan_now.isoformat()
+            _core_api.publish("savings", _sav_data)
+        except Exception as _se:
+            print(f"⚠️ Core-API: kunde inte publicera besparingen: {_se}")
+        try:
+            with _plan_engine.connect() as _fl_c:
+                _fl_res = read_services.compute_flow(_fl_c, house_config_path=HOUSE_CONFIG_PATH, include_battery_plan=True, now=_plan_now)
+            _fl_data = contracts.plain(_fl_res[0] if isinstance(_fl_res, tuple) else _fl_res)
+            _fl_data["computed_at"] = _plan_now.isoformat()
+            _core_api.publish("flow", _fl_data)
+        except Exception as _fe:
+            print(f"⚠️ Core-API: kunde inte publicera flödet: {_fe}")
     except Exception as _pe:
         print(f"⚠️ Core-API: kunde inte publicera planen: {_pe}")
 
 
 _planner = planner_bridge.Bridge()      # EW_PLANNER_MODE: local (standard, ingen skillnad) eller shadow (jämför med planerarens egen process, påverkar inget)
-last_heartbeat = datetime.now(SWE_TZ)
+last_heartbeat = datetime.now(_local_tz())
 
 # ============================================================
 # 🔌 EnergyWizard Open: house_config.yaml + drivrutinsinstanser
@@ -491,13 +514,13 @@ last_solar_notified_state = False
 solar_limit_debounce_counter = 0 
 last_solar_notify_time = None
 # FIX: init till dagens datum så midnattsreset av spa-tvångsvärme INTE triggas direkt vid uppstart
-last_midnight_reset_date = datetime.now(SWE_TZ).date()
+last_midnight_reset_date = datetime.now(_local_tz()).date()
 last_spa_open_alert_time = None
 spa_reboot_stage = 0
 spa_offline_since = None
 last_pump_zero_notify_time = None
 last_peak_shaving_notify_time = None
-last_valid_ha_temp_time = datetime.now(SWE_TZ)
+last_valid_ha_temp_time = datetime.now(_local_tz())
 _climate_hold = {}                 # håll bilen varm efter sluttiden: tillstånd per bil (#598)
 last_valid_ha_temp = None          # senaste innetemp ur rumsgivarna (indoor_hold.py)
 
@@ -1094,7 +1117,7 @@ def get_last_legionella(target_temp):
                 cur.execute("SELECT MAX(timestamp) FROM sensor_log WHERE water_temp >= %s", (target_temp - 0.5,))
                 row = cur.fetchone()
         if row and row[0]:
-            return hot_water_hygiene.last_event(row[0], reset).astimezone(SWE_TZ)
+            return hot_water_hygiene.last_event(row[0], reset).astimezone(_local_tz())
     except Exception as e:
         print(f"Kunde inte hämta legionellahistorik: {e}")
     return hot_water_hygiene.last_event(None, reset)
@@ -1116,96 +1139,264 @@ def _on_loop_recover(text):
 
 heartbeat.start_watch(_on_loop_stall, _on_loop_recover)
 
+def _run_fast_tick(now):
+    """SNABB TASK – var 10:e sekund: HA-tillstånd, batteri-keepalive, mätare och säkringsskyddets nödbroms."""
+    homeassistant.update_states()
+    weather.refresh_location()       # hemmets position ur zone.home/inställning (väder + GPS-hemkomst)
+
+    # Håll vid liv i 10-sekundersloopen, inte bara i kvartsstyrningen: Solis RC släpper efter sin RC Timeout
+    # (standard 5 min) och kvartsloopen hann inte före den - laddning/håll föll tillbaka till växelriktarens läge.
+    # Reservnivåns håll förnyas också (#615). Övriga säkerhetsregler förnyas inte. Bara drivrutiner med
+    # keepalive_s (den självbegränsar); FTW:s vakthund sköts redan i kvartsstyrningen.
+    if (battery_cfg["control"] == "styr" and getattr(battery_driver, "_keepalive", None)
+            and battery_control.keepalive_allowed(_battery.get("decision_rule"), _battery.get("last"))
+            and not system_test.active()):
+        try:
+            battery_driver.refresh()
+        except Exception as _bre:
+            print(f"⚠️ Batteriets håll-vid-liv hoppade över: {_bre}")
+
+    _trip_grid = {}
+    tibber = homeassistant.read_power_meter()
+    if tibber is not None and not _bat_meter_freeze.update(tibber["net_power_w"], time.time()):
+        _meter_ok_at["t"] = tibber.get('sample_at', time.time())
+        fast_net.append(tibber["net_power_w"])
+        # Fasströmmar är valfria (en mätare med bara nettoeffekt har inga) - då får säkrings-
+        # modellen ingen data och gpm.py använder den gamla formeln.
+        if None not in (tibber["l1_a"], tibber["l2_a"], tibber["l3_a"]):
+            fast_hl1.append(tibber["l1_a"])
+            fast_hl2.append(tibber["l2_a"])
+            fast_hl3.append(tibber["l3_a"])
+            fuse_model.update([tibber["l1_a"], tibber["l2_a"], tibber["l3_a"]], ts=tibber.get('phase_sample_at'))
+        # Reserv för effektvakten när mätaren saknar en timsensor: köpt energi denna timme,
+        # integrerad ur nettoeffekten (10-sekundersloopen).
+        _hk = now.replace(minute=0, second=0, microsecond=0)
+        if _hour_import.get("h") != _hk:
+            _hour_import.update(h=_hk, wh=0.0, t=None)
+        _t = time.time()
+        if _hour_import["t"] is not None:
+            _hour_import["wh"] += max(0.0, tibber["net_power_w"]) * min(60.0, _t - _hour_import["t"]) / 3600.0
+        _hour_import["t"] = _t
+        # Nödbroms, nätsidan: en fas över 1,2 × säkringen. Beräknas här men skickas först efter lastsidans
+        # kontroll nedan, så att båda mätpunkterna ger ETT beslut (lägsta gränsen per bil), inte två avdrag.
+        try:
+            _trip_grid = fuse_guard.fast_trip_limits(fuse_model, _fuse_cfg["fuse_a"],
+                                                     {c: v for c, v in last_sent_ev_limit.items() if c in _fuse_charger_ids},
+                                                     margin_a=_fuse_cfg["margin_a"], min_charge_a=EV_MIN_CHARGE_AMPS)
+        except Exception as _fe:
+            print(f"⚠️ Säkringsskyddets nödbroms (nät) hoppade över: {_fe}")
+
+    # Lastsidans mätpunkt (valfri). Körs oberoende av nätmätaren; en tyst/frusen lastmätare ger ingen nödbroms
+    # (bara en färsk avläsning används) och minutloopen faller då tillbaka på ett försiktigt tak.
+    _trip_load = {}
+    if load_model is not None:
+        try:
+            _lm = homeassistant.read_load_meter()
+            if _lm is not None:
+                load_model.update([_lm["l1_a"], _lm["l2_a"], _lm["l3_a"]])
+                _trip_load = fuse_guard.fast_trip_limits(load_model, LOAD_FUSE_A,
+                                                         {c: v for c, v in last_sent_ev_limit.items() if c in _fuse_charger_ids},
+                                                         margin_a=_fuse_cfg["margin_a"], min_charge_a=EV_MIN_CHARGE_AMPS)
+        except Exception as _le:
+            print(f"⚠️ Säkringsskyddets nödbroms (last) hoppade över: {_le}")
+
+    # Gemensam nödbroms för båda mätpunkterna.
+    try:
+        for _car, _amps in fuse_guard.merge_trip_limits(_trip_grid, _trip_load).items():
+            _reason = f"Säkringsskydd: fas över {fuse_guard.TRIP_FACTOR} × säkringen"
+            if charger_set_limit(_fuse_charger_ids[_car], _amps, reason=_reason):
+                last_sent_ev_limit[_car] = _amps
+                print(f"🚨 {_reason} - stryper {_car} till {_amps} A direkt.")
+    except Exception as _fe:
+        print(f"⚠️ Säkringsskyddets nödbroms hoppade över: {_fe}")
+
+
+def _run_sponsor_notice(now):
+    """En gång i timmen: månadens sponsornotis i HA (om den är på och inte skickad)."""
+    try:
+        import sponsor, i18n_routes
+        if sponsor.send_ha_notice(homeassistant.call_service, i18n_routes.default_language(), now.replace(tzinfo=None)):
+            print("❤️ Skickade månadens sponsornotis till Home Assistant (kan stängas av i inställningarna).")
+    except Exception as _se:
+        print(f"⚠️ Sponsornotisen hoppades över: {_se}")
+
+
+def _evaluate_away_recovery(now, cfg, away_mode_enabled, away_return_date, indoor_temp, outdoor_temp, wind_speed):
+    """Beräknar om huset ska börja återhämta värmen inför hemkomst från bortaläge, eller stänga av bortaläget."""
+    global last_away_recovery_notified
+    away_recovering = False
+    if away_mode_enabled and away_return_date:
+        if away_return_date.tzinfo is None:
+            away_return_date = away_return_date.replace(tzinfo=_local_tz())
+
+        if now < away_return_date:
+            indoor_target = cfg.get("temp_cheap", 21.0)
+            current_indoor = indoor_temp if indoor_temp else 15.0
+            delta_t = max(0.0, indoor_target - current_indoor)
+
+            heating_model = learning.get_house_heating_model()
+            if heating_model is not None:
+                heating_rate = learning.predict_house_heating_rate(
+                    outdoor_temp or 0.0, wind_speed or 2.0, current_indoor, heating_model
+                )
+            else:
+                heating_rate = 0.3
+            t_heat_house = delta_t / heating_rate if heating_rate > 0 else 0
+
+            if heating_model is None and wind_speed and wind_speed > 7.0:
+                t_heat_house *= 1.15
+
+            total_recovery_hours = t_heat_house + 1.0
+            t_start = away_return_date - timedelta(hours=total_recovery_hours)
+
+            t_start_price = (nordpool.forecast_price_at(t_start)[0] or 0.5)
+            best_early_start = t_start
+            best_early_price = t_start_price
+
+            for offset in range(1, 7):
+                check_time = t_start - timedelta(hours=offset)
+                if check_time < now:
+                    break
+                p = nordpool.forecast_price_at(check_time)[0]
+                if p is not None and p < best_early_price:
+                    best_early_price, best_early_start = p, check_time
+
+            if best_early_price <= t_start_price * 0.75:
+                t_start = best_early_start
+
+            if now >= t_start:
+                away_recovering = True
+                if last_away_recovery_notified != away_return_date.date():
+                    notifier.notify_away_recovery_started(t_start, away_return_date)
+                    last_away_recovery_notified = away_return_date.date()
+        else:
+            try:
+                with logger.get_db() as conn_main, conn_main.cursor() as cur_main:
+                    cur_main.execute("UPDATE system_settings SET away_mode_enabled = FALSE WHERE id = 1")
+                    conn_main.commit()
+
+                lights_str = cfg.get("away_lights_on_return", "")
+                if lights_str:
+                    light_entities = [l.strip() for l in lights_str.split(",") if l.strip()]
+                    if light_entities:
+                        homeassistant.turn_on_lights(light_entities)
+                        notifier.send_emil("💡 Välkommen hem!", "Bortaläget har avaktiverats och dina utvalda lampor har tänts.")
+            except Exception as e:
+                print(f"Fel vid inaktivering av bortaläge: {e}")
+            away_mode_enabled = False
+    return away_recovering, away_mode_enabled
+
+
+def _process_charge_now_timeouts(all_overrides, car_soc):
+    """#394: 'Ladda nu till X %' - avsluta vid målet, urdragen kabel eller efter 24 h."""
+    for _c in car_ids:
+        try:
+            _cn_known = time.time() - _CN_STARTED > 180          # laddarnas läge är känt först efter ett par varv
+            _cn_end, _cn_why = charge_now.should_end(all_overrides, _c, car_soc.get(_c),
+                bool(ev_connection_state[_c]['connected']) or not _cn_known, time.time(),
+                completed=bool(ev_connection_state[_c].get('charge_completed') or ev_connection_state[_c].get('stopped_self')))
+            if _cn_end:
+                _cn_t = charge_now.target(all_overrides, _c)
+                for _k, _v in charge_now.clear_keys(_c).items():
+                    logger.set_override(_k, _v)
+                    all_overrides[_k] = _v
+                _cn_name = (CAR_SPECS.get(_c) or {}).get("name") or _c
+                _cn_txt = {"target": f"🔌 {_cn_name} har nått {_cn_t} % - Ladda nu är klart och planen tar över.",
+                           "unplugged": f"🔌 {_cn_name}: kabeln drogs ur - Ladda nu avslutades.",
+                           "timeout": f"🔌 {_cn_name}: Ladda nu avslutades efter 24 timmar - planen tar över.",
+                           "full": f"🔌 {_cn_name} är fulladdad - Ladda nu är klart och planen tar över."}.get(_cn_why)
+                if _cn_txt:
+                    print(_cn_txt)
+                    if _cn_why in ("target", "full"):
+                        notifier.send_emil("🔌 Ladda nu klart", _cn_txt.split(" ", 1)[1])
+        except Exception as _cne:
+            print(f"⚠️ Ladda nu-kontrollen ({_c}): {_cne}")
+
+
+def _run_load_breakdown_and_alerts(now, _charger_list, car_charger_data, avg_tot, spa_power_w,
+                                   house_consumption_w, solar_prod_w, avg_net, avg_hl1, avg_hl2, avg_hl3):
+    """Förklara husets effekt med uppmätta laster, logga load_breakdown och larma vid lång oförklarad last."""
+    global last_unexplained_start, last_unexplained_notify
+    try:
+        _ev_w = sum(((d or {}).get("power_kw") or 0.0) for d in _charger_list) * 1000.0
+        _pump_w = avg_tot if avg_tot else 0.0
+        _spa_w = spa_power_w or 0.0
+        _laddar = [CAR_SPECS.get(_c, {}).get("name", _c) for _c in car_ids
+                   if (d := car_charger_data.get(_c)) and ((d.get("power_kw") or 0.0) > 0.3 or str(d.get("status")) == "charging")]
+        _laddar_txt = " + ".join(_laddar) if _laddar else "Ingen"
+        if _solar_persist.get("laddar") != _laddar_txt:
+            from database_engine import engine as _eng
+            from sqlalchemy import text as _tx
+            with _eng.begin() as _c:
+                _c.execute(_tx("INSERT INTO overrides (device, mode, updated_at) VALUES ('ev_charging_car', :m, NOW()) ON CONFLICT (device) DO UPDATE SET mode = EXCLUDED.mode, updated_at = NOW()"), {"m": _laddar_txt})
+            _solar_persist["laddar"] = _laddar_txt
+        _extra = []
+        _used_power = set()
+        for _ld in list(house_config.custom_loads(house_cfg)) + electric_heat_control.loads((house_cfg or {}).get("electric_heat")):
+            if any(_e in _used_power for _e in _ld["entities"]):
+                continue
+            _vals = [homeassistant.get_power_w(_e) for _e in _ld["entities"]]
+            _vals = [v for v in _vals if isinstance(v, (int, float)) and math.isfinite(v)]
+            if _vals:
+                _extra.append({"name": _ld["name"], "w": round(max(0.0, sum(_vals)))})
+            _used_power.update(_ld["entities"])
+        _extra.extend(electric_heat.measured(
+            (house_cfg or {}).get("electric_heat"),
+            lambda _e, _used=_used_power: None if _e in _used else homeassistant.get_power_w(_e)))
+        _known_w = _ev_w + _pump_w + _spa_w + sum(x["w"] for x in _extra)
+        _total_w = max(_known_w, max(0.0, house_consumption_w))
+        _pv_hist.append(round(solar_prod_w or 0))
+        del _pv_hist[:-5]
+        _pv_frozen = len(_pv_hist) == 5 and len(set(_pv_hist)) == 1 and _pv_hist[0] > 0
+        _meter_frozen = _meter_freeze.frozen(avg_net, (avg_hl1, avg_hl2, avg_hl3), time.time())
+        _lc = health.load_check(
+            _total_w, _known_w, avg_net, (avg_hl1, avg_hl2, avg_hl3), _pv_frozen,
+            meter_frozen=_meter_frozen, hot_water_expected=_hot_water_runtime.heating_expected(time.time()),
+        )
+        _unexpl_w = _lc["unexplained_w"]
+        logger.log_load_breakdown(_total_w, _ev_w, _pump_w, _spa_w, _unexpl_w, extra=_extra)
+        if _lc["alert"]:
+            if last_unexplained_start is None:
+                last_unexplained_start = now
+            elif (now - last_unexplained_start) >= timedelta(minutes=10):
+                if last_unexplained_notify is None or (now - last_unexplained_notify) > timedelta(hours=2):
+                    notifier.alert_unexplained_load(_unexpl_w/1000, _total_w/1000, _ev_w/1000, _pump_w/1000, _spa_w/1000,
+                                                    phases=(avg_hl1, avg_hl2, avg_hl3), gross_import_kw=_lc["gross_import_w"]/1000,
+                                                    grid_lb_kw=_lc["grid_lb_w"]/1000, pv_frozen=_pv_frozen)
+                    last_unexplained_notify = now
+        else:
+            last_unexplained_start = None
+    except Exception as _lbe:
+        print(f"last-nedbrytning hoppade över: {_lbe}")
+
+
+def _run_weekly_mpc_backtest():
+    """Veckovis MPC-skugg-backtest (systemets självvalidering). Körs bara om senaste är >7 dygn gammal."""
+    try:
+        _mpc_age = mpc.last_backtest_age_days()
+        if _mpc_age is None or _mpc_age >= 7.0:
+            print("🔮 Kör veckovis MPC-backtest (skuggläge, självvalidering)...")
+            with heartbeat.long_task("mpc_backtest", 3600):     # tung och med flit lång: inget falsklarm
+                mpc.run_and_store_backtest(days=30)
+    except Exception as _mpce:
+        print(f"MPC-backtest hoppade över: {_mpce}")
+
+
 while True:
     try:
         heartbeat.beat()                # en motor som hänger sig syns som ohälsosam (docker ps)
-        now = datetime.now(SWE_TZ)
+        now = datetime.now(_local_tz())
         current_minute = now.minute
         current_quarter = now.minute // 15
 
-        # ============================================================
-        # 🏃 SNABB TASK – var 10:e sekund
-        # ============================================================
-        homeassistant.update_states()
-        weather.refresh_location()       # hemmets position ur zone.home/inställning (väder + GPS-hemkomst)
-
-        # Håll vid liv i 10-sekundersloopen, inte bara i kvartsstyrningen: Solis RC släpper efter sin RC Timeout
-        # (standard 5 min) och kvartsloopen hann inte före den - laddning/håll föll tillbaka till växelriktarens läge.
-        # Reservnivåns håll förnyas också (#615). Övriga säkerhetsregler förnyas inte. Bara drivrutiner med
-        # keepalive_s (den självbegränsar); FTW:s vakthund sköts redan i kvartsstyrningen.
-        if (battery_cfg["control"] == "styr" and getattr(battery_driver, "_keepalive", None)
-                and battery_control.keepalive_allowed(_battery.get("decision_rule"), _battery.get("last"))
-                and not system_test.active()):
-            try:
-                battery_driver.refresh()
-            except Exception as _bre:
-                print(f"⚠️ Batteriets håll-vid-liv hoppade över: {_bre}")
-
-        _trip_grid = {}
-        tibber = homeassistant.read_power_meter()
-        if tibber is not None and not _bat_meter_freeze.update(tibber["net_power_w"], time.time()):
-            _meter_ok_at["t"] = tibber.get('sample_at', time.time())
-            fast_net.append(tibber["net_power_w"])
-            # Fasströmmar är valfria (en mätare med bara nettoeffekt har inga) - då får säkrings-
-            # modellen ingen data och gpm.py använder den gamla formeln.
-            if None not in (tibber["l1_a"], tibber["l2_a"], tibber["l3_a"]):
-                fast_hl1.append(tibber["l1_a"])
-                fast_hl2.append(tibber["l2_a"])
-                fast_hl3.append(tibber["l3_a"])
-                fuse_model.update([tibber["l1_a"], tibber["l2_a"], tibber["l3_a"]], ts=tibber.get('phase_sample_at'))
-            # Reserv för effektvakten när mätaren saknar en timsensor: köpt energi denna timme,
-            # integrerad ur nettoeffekten (10-sekundersloopen).
-            _hk = now.replace(minute=0, second=0, microsecond=0)
-            if _hour_import.get("h") != _hk:
-                _hour_import.update(h=_hk, wh=0.0, t=None)
-            _t = time.time()
-            if _hour_import["t"] is not None:
-                _hour_import["wh"] += max(0.0, tibber["net_power_w"]) * min(60.0, _t - _hour_import["t"]) / 3600.0
-            _hour_import["t"] = _t
-            # Nödbroms, nätsidan: en fas över 1,2 × säkringen. Beräknas här men skickas först efter lastsidans
-            # kontroll nedan, så att båda mätpunkterna ger ETT beslut (lägsta gränsen per bil), inte två avdrag.
-            try:
-                _trip_grid = fuse_guard.fast_trip_limits(fuse_model, _fuse_cfg["fuse_a"],
-                                                         {c: v for c, v in last_sent_ev_limit.items() if c in _fuse_charger_ids},
-                                                         margin_a=_fuse_cfg["margin_a"], min_charge_a=EV_MIN_CHARGE_AMPS)
-            except Exception as _fe:
-                print(f"⚠️ Säkringsskyddets nödbroms (nät) hoppade över: {_fe}")
-
-        # Lastsidans mätpunkt (valfri). Körs oberoende av nätmätaren; en tyst/frusen lastmätare ger ingen nödbroms
-        # (bara en färsk avläsning används) och minutloopen faller då tillbaka på ett försiktigt tak.
-        _trip_load = {}
-        if load_model is not None:
-            try:
-                _lm = homeassistant.read_load_meter()
-                if _lm is not None:
-                    load_model.update([_lm["l1_a"], _lm["l2_a"], _lm["l3_a"]])
-                    _trip_load = fuse_guard.fast_trip_limits(load_model, LOAD_FUSE_A,
-                                                             {c: v for c, v in last_sent_ev_limit.items() if c in _fuse_charger_ids},
-                                                             margin_a=_fuse_cfg["margin_a"], min_charge_a=EV_MIN_CHARGE_AMPS)
-            except Exception as _le:
-                print(f"⚠️ Säkringsskyddets nödbroms (last) hoppade över: {_le}")
-
-        # Gemensam nödbroms för båda mätpunkterna.
-        try:
-            for _car, _amps in fuse_guard.merge_trip_limits(_trip_grid, _trip_load).items():
-                _reason = f"Säkringsskydd: fas över {fuse_guard.TRIP_FACTOR} × säkringen"
-                if charger_set_limit(_fuse_charger_ids[_car], _amps, reason=_reason):
-                    last_sent_ev_limit[_car] = _amps
-                    print(f"🚨 {_reason} - stryper {_car} till {_amps} A direkt.")
-        except Exception as _fe:
-            print(f"⚠️ Säkringsskyddets nödbroms hoppade över: {_fe}")
+        _run_fast_tick(now)
 
         # ============================================================
         # 📝 1-MINUTS-TASK – Samla och Spara data
         # ============================================================
         if current_minute != last_minute:
             if current_minute == 7:      # en gång i timmen: månadens sponsornotis i HA (om den är på och inte skickad)
-                try:
-                    import sponsor, i18n_routes
-                    if sponsor.send_ha_notice(homeassistant.call_service, i18n_routes.default_language(), now.replace(tzinfo=None)):
-                        print("❤️ Skickade månadens sponsornotis till Home Assistant (kan stängas av i inställningarna).")
-                except Exception as _se:
-                    print(f"⚠️ Sponsornotisen hoppades över: {_se}")
+                _run_sponsor_notice(now)
             cfg = settings.get_settings()
             all_overrides = logger.get_all_overrides()
             if timed_override.expired(all_overrides, "hotwater", time.time()):     # #397: tiden gick ut -> Auto
@@ -1881,7 +2072,7 @@ while True:
                             notifier.send_emil("✅ Sensor tillbaka", f"{_lbl} rapporterar igen (borta i {health.fmt_duration(_age)}).")
                 _lev = _link_watch.update(homeassistant.last_update_ok, now)
                 if _lev:
-                    notifier.send_emil("🔌 Home Assistant var onåbar", f"Home Assistant var borta i {health.fmt_duration(_lev[1])} (från kl {_lev[2].astimezone(SWE_TZ):%H:%M}). Under tiden kunde smartbox inte läsa sensorer eller styra bilklimat, spa och notiser via HA. Nu fungerar det igen.")
+                    notifier.send_emil("🔌 Home Assistant var onåbar", f"Home Assistant var borta i {health.fmt_duration(_lev[1])} (från kl {_lev[2].astimezone(_local_tz()):%H:%M}). Under tiden kunde smartbox inte läsa sensorer eller styra bilklimat, spa och notiser via HA. Nu fungerar det igen.")
             except Exception as _he:
                 print(f"⚠️ Hälsokoll misslyckades: {_he}")
 
@@ -2193,68 +2384,9 @@ while True:
             expected_energy_wh = house_consumption_w * 1.0
             
             # --- BORTALÄGE ---
-            away_recovering = False
-            if away_mode_enabled and away_return_date:
-                if away_return_date.tzinfo is None:
-                    away_return_date = away_return_date.replace(tzinfo=SWE_TZ)
-                    
-                if now < away_return_date:
-                    indoor_target = cfg.get("temp_cheap", 21.0)
-                    current_indoor = indoor_temp if indoor_temp else 15.0
-                    delta_t = max(0.0, indoor_target - current_indoor)
-                    
-                    heating_model = learning.get_house_heating_model()
-                    if heating_model is not None:
-                        heating_rate = learning.predict_house_heating_rate(
-                            outdoor_temp or 0.0, wind_speed or 2.0, current_indoor, heating_model
-                        )
-                    else:
-                        heating_rate = 0.3
-                    t_heat_house = delta_t / heating_rate if heating_rate > 0 else 0
-                    
-                    if heating_model is None and wind_speed and wind_speed > 7.0:
-                        t_heat_house *= 1.15
-
-                    total_recovery_hours = t_heat_house + 1.0
-                    t_start = away_return_date - timedelta(hours=total_recovery_hours)
-                    
-                    # Använd prisprognosen (publicerat pris om det finns, annars modellerad form)
-                    # så att en återhämtning som planeras BORTOM Nordpools horisont inte faller
-                    # tillbaka på platt 0.5 kr utan får dygnsformen.
-                    t_start_price = (nordpool.forecast_price_at(t_start)[0] or 0.5)
-                    best_early_start = t_start
-                    best_early_price = t_start_price
-
-                    for offset in range(1, 7):
-                        check_time = t_start - timedelta(hours=offset)
-                        if check_time < now: break
-                        p = nordpool.forecast_price_at(check_time)[0]
-                        if p is not None and p < best_early_price:
-                            best_early_price, best_early_start = p, check_time
-                            
-                    if best_early_price <= t_start_price * 0.75:
-                        t_start = best_early_start
-                        
-                    if now >= t_start:
-                        away_recovering = True
-                        if last_away_recovery_notified != away_return_date.date():
-                            notifier.notify_away_recovery_started(t_start, away_return_date)
-                            last_away_recovery_notified = away_return_date.date()
-                else:
-                    try:
-                        with logger.get_db() as conn_main, conn_main.cursor() as cur_main:
-                            cur_main.execute("UPDATE system_settings SET away_mode_enabled = FALSE WHERE id = 1")
-                            conn_main.commit()
-                        
-                        lights_str = cfg.get("away_lights_on_return", "")
-                        if lights_str:
-                            light_entities = [l.strip() for l in lights_str.split(",") if l.strip()]
-                            if light_entities:
-                                homeassistant.turn_on_lights(light_entities)
-                                notifier.send_emil("💡 Välkommen hem!", "Bortaläget har avaktiverats och dina utvalda lampor har tänts.")
-                    except Exception as e:
-                        print(f"Fel vid inaktivering av bortaläge: {e}")
-                    away_mode_enabled = False
+            away_recovering, away_mode_enabled = _evaluate_away_recovery(
+                now, cfg, away_mode_enabled, away_return_date, indoor_temp, outdoor_temp, wind_speed
+            )
             
             dynamic_base_load_profile = learning.get_base_load_profile()
 
@@ -2431,28 +2563,7 @@ while True:
                 # Bilarna ur installationen: vilka som finns och deras laddboxars faser/maxström (gpm har inga bilnamn)
                 'car_ids': list(car_ids), 'car_specs': CAR_SPECS, 'has_spa': HAS_SPA,
             }
-            for _c in car_ids:      # #394: "Ladda nu till X %" - avsluta vid målet, urdragen kabel eller efter 24 h
-                try:
-                    _cn_known = time.time() - _CN_STARTED > 180          # laddarnas läge är känt först efter ett par varv
-                    _cn_end, _cn_why = charge_now.should_end(all_overrides, _c, car_soc.get(_c),
-                        bool(ev_connection_state[_c]['connected']) or not _cn_known, time.time(),
-                        completed=bool(ev_connection_state[_c].get('charge_completed') or ev_connection_state[_c].get('stopped_self')))
-                    if _cn_end:
-                        _cn_t = charge_now.target(all_overrides, _c)
-                        for _k, _v in charge_now.clear_keys(_c).items():
-                            logger.set_override(_k, _v)
-                            all_overrides[_k] = _v
-                        _cn_name = (CAR_SPECS.get(_c) or {}).get("name") or _c
-                        _cn_txt = {"target": f"🔌 {_cn_name} har nått {_cn_t} % - Ladda nu är klart och planen tar över.",
-                                   "unplugged": f"🔌 {_cn_name}: kabeln drogs ur - Ladda nu avslutades.",
-                                   "timeout": f"🔌 {_cn_name}: Ladda nu avslutades efter 24 timmar - planen tar över.",
-                                   "full": f"🔌 {_cn_name} är fulladdad - Ladda nu är klart och planen tar över."}.get(_cn_why)
-                        if _cn_txt:
-                            print(_cn_txt)
-                            if _cn_why in ("target", "full"):
-                                notifier.send_emil("🔌 Ladda nu klart", _cn_txt.split(" ", 1)[1])
-                except Exception as _cne:
-                    print(f"⚠️ Ladda nu-kontrollen ({_c}): {_cne}")
+            _process_charge_now_timeouts(all_overrides, car_soc)
             for _c in car_ids:      # per bil: <bil>_soc, _connected, _phases ... (samma nycklar gpm alltid läst)
                 gpm_state.update({
                     f'{_c}_soc': car_soc.get(_c),
@@ -3338,85 +3449,12 @@ while True:
                 except Exception as _nce:
                     print(f"Nattladdning hoppade över: {_nce}")
 
-            # ── LAST-NEDBRYTNING: förklara husets effekt med det vi FAKTISKT mäter ────────
-            # total = elbil + värmepump + spa + OFÖRKLARAT (ugn/bastu/tvätt/…).
-            try:
-                _ev_w   = sum(((d or {}).get("power_kw") or 0.0) for d in _charger_list) * 1000.0
-                # OBS: compressor_power_kw är VÄRME-uteffekt (el×COP), INTE el. Pumpens faktiska
-                # EL-effekt är avg_tot (~2200 W när kompressorn går, annars 0). Använd den här.
-                _pump_w = avg_tot if avg_tot else 0.0
-                _spa_w  = spa_power_w or 0.0
-                # Vilken bil laddar? Publiceras som sensor.smartbox_elbil_laddar (energiflödet i HA visar annars bara "Elbil").
-                _laddar = [CAR_SPECS.get(_c, {}).get("name", _c) for _c in car_ids
-                           if (d := car_charger_data.get(_c)) and ((d.get("power_kw") or 0.0) > 0.3 or str(d.get("status")) == "charging")]
-                _laddar_txt = " + ".join(_laddar) if _laddar else "Ingen"
-                if _solar_persist.get("laddar") != _laddar_txt:
-                    from database_engine import engine as _eng
-                    from sqlalchemy import text as _tx
-                    with _eng.begin() as _c:
-                        _c.execute(_tx("INSERT INTO overrides (device, mode, updated_at) VALUES ('ev_charging_car', :m, NOW()) ON CONFLICT (device) DO UPDATE SET mode = EXCLUDED.mode, updated_at = NOW()"), {"m": _laddar_txt})
-                    _solar_persist["laddar"] = _laddar_txt
-                # #192: egna laster (loads: i installationen) räknas som förklarad last och loggas var för sig.
-                # Elvärmens effektgivare (#431) förklaras på samma sätt, om de inte redan ligger i loads.
-                _extra = []
-                _used_power = set()
-                for _ld in list(house_config.custom_loads(house_cfg)) + electric_heat_control.loads((house_cfg or {}).get("electric_heat")):
-                    if any(_e in _used_power for _e in _ld["entities"]):
-                        continue
-                    _vals = [homeassistant.get_power_w(_e) for _e in _ld["entities"]]
-                    _vals = [v for v in _vals if isinstance(v, (int, float)) and math.isfinite(v)]
-                    if _vals:
-                        _extra.append({"name": _ld["name"], "w": round(max(0.0, sum(_vals)))})
-                    _used_power.update(_ld["entities"])
-                # #431: elementens egen effekt är förklarad last. En givare som redan ligger under loads räknas en gång.
-                _extra.extend(electric_heat.measured(
-                    (house_cfg or {}).get("electric_heat"),
-                    lambda _e, _used=_used_power: None if _e in _used else homeassistant.get_power_w(_e)))
-                _known_w = _ev_w + _pump_w + _spa_w + sum(x["w"] for x in _extra)
-                # Robust total: aldrig mindre än de uppmätta lasterna (skyddar mot glitchande
-                # pv-sensor som annars kan göra house_consumption_w falskt negativ → 0).
-                _total_w = max(_known_w, max(0.0, house_consumption_w))
-                # Oförklarad last är bara meningsfull vid nätimport; vid export täcker solen lasten
-                # och den (glitchiga) pv-sensorn kan annars ge falsk "oförklarad" last.
-                # EXTRA KONTROLL med fasströmmarna (oberoende av solsensorn): nätimporten är alltid verklig
-                # förbrukning -> solfri nedre gräns. Fastfryst solvärde (oförändrat 5 min) -> använd bara fas-gränsen.
-                _pv_hist.append(round(solar_prod_w or 0))
-                del _pv_hist[:-5]
-                _pv_frozen = len(_pv_hist) == 5 and len(set(_pv_hist)) == 1 and _pv_hist[0] > 0
-                _meter_frozen = _meter_freeze.frozen(avg_net, (avg_hl1, avg_hl2, avg_hl3), time.time())
-                _lc = health.load_check(
-                    _total_w, _known_w, avg_net, (avg_hl1, avg_hl2, avg_hl3), _pv_frozen,
-                    meter_frozen=_meter_frozen, hot_water_expected=_hot_water_runtime.heating_expected(time.time()),
-                )
-                _unexpl_w = _lc["unexplained_w"]
-                logger.log_load_breakdown(_total_w, _ev_w, _pump_w, _spa_w, _unexpl_w, extra=_extra)
-                # Oförklarad-last-notis – OBEROENDE av peak-shaving. >2 kW oförklarat i 10+ min,
-                # men BARA vid nätimport (net>0): då är hög last relevant OCH beräkningen pålitlig
-                # (vid export täcker solen lasten och pv-sensorbrus kan annars ge falsklarm).
-                if _lc["alert"]:
-                    if last_unexplained_start is None:
-                        last_unexplained_start = now
-                    elif (now - last_unexplained_start) >= timedelta(minutes=10):
-                        if last_unexplained_notify is None or (now - last_unexplained_notify) > timedelta(hours=2):
-                            notifier.alert_unexplained_load(_unexpl_w/1000, _total_w/1000, _ev_w/1000, _pump_w/1000, _spa_w/1000,
-                                                            phases=(avg_hl1, avg_hl2, avg_hl3), gross_import_kw=_lc["gross_import_w"]/1000,
-                                                            grid_lb_kw=_lc["grid_lb_w"]/1000, pv_frozen=_pv_frozen)
-                            last_unexplained_notify = now
-                else:
-                    last_unexplained_start = None
-            except Exception as _lbe:
-                print(f"last-nedbrytning hoppade över: {_lbe}")
-
-            # Veckovis MPC-skugg-backtest (systemets självvalidering). Åldern kollas billigt varje
-            # minut; själva backtesten (som tränar modeller) körs bara om senaste är >7 dygn gammal.
-            try:
-                _mpc_age = mpc.last_backtest_age_days()
-                if _mpc_age is None or _mpc_age >= 7.0:
-                    print("🔮 Kör veckovis MPC-backtest (skuggläge, självvalidering)...")
-                    with heartbeat.long_task("mpc_backtest", 3600):     # tung och med flit lång: inget falsklarm
-                        mpc.run_and_store_backtest(days=30)
-            except Exception as _mpce:
-                print(f"MPC-backtest hoppade över: {_mpce}")
+            # ── LAST-NEDBRYTNING & MPC-SKUGG-BACKTEST ─────────────────────────────────────
+            _run_load_breakdown_and_alerts(
+                now, _charger_list, car_charger_data, avg_tot, spa_power_w,
+                house_consumption_w, solar_prod_w, avg_net, avg_hl1, avg_hl2, avg_hl3,
+            )
+            _run_weekly_mpc_backtest()
 
         time.sleep(10)
     except Exception as e:

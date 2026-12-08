@@ -9,6 +9,7 @@ let currentPage = null;
 // html[data-ambient][data-tod]), inte en egen plattare stil. localStorage-nycklarna är
 // delade namn med ewapp men EGEN lagring (skild origin) - "0" = avstängt av användaren.
 (function applyAmbientTheme() {
+  if (typeof window !== "undefined" && window.EWCommon && window.EWCommon.applyAmbientTheme) { window.EWCommon.applyAmbientTheme(document); return; }
   const de = document.documentElement;
   const todOf = (h) => (h >= 5 && h < 10 ? "morning" : h >= 10 && h < 16 ? "day" : h >= 16 && h < 21 ? "evening" : "night");
   let glass = "1", amb = "1";
@@ -104,48 +105,7 @@ function savingsCardHtml(d) {
     </div>`;
 }
 
-// Kostnad per dag (Ekonomi): uppåt = kostnad, nedåt (grönt) = dagar då solen gav mer än elen kostade.
-function costBars(elId, days, sym, onPick) {
-  const el = document.getElementById(elId);
-  if (!el || !days.length) return;
-  const chart = echarts.init(el, null, { renderer: "svg" });
-  const css = getComputedStyle(document.documentElement);
-  const blue = css.getPropertyValue("--acc2").trim() || "#38bdf8", good = css.getPropertyValue("--acc").trim() || "#22d3a0";
-  const axis = (r) => r.label || r.day.slice(5);
-  chart.setOption({
-    grid: { left: 44, right: 4, top: 6, bottom: 30 },
-    tooltip: { trigger: "axis", formatter: (ps) => { const r = days[ps[0].dataIndex];
-      if (!r || r.net == null) return `${r ? axis(r) : ""}<br>Ingen mätdata`;
-      return `${axis(r)}<br>Köpt ${r.cost.toFixed(2)} ${sym} (${r.bought_kwh.toFixed(1)} kWh)<br>Sålt ${r.income.toFixed(2)} ${sym}<br><b>Netto ${r.net.toFixed(2)} ${sym}</b>`; } },
-    xAxis: { type: "category", data: days.map(axis), axisLabel: { color: "#93a0b8" } },
-    yAxis: { type: "value", splitLine: { lineStyle: { color: "rgba(255,255,255,.08)" } }, axisLabel: { color: "#93a0b8" } },
-    series: [{ type: "bar", data: days.map((r) => ({ value: r.net == null ? null : r.net, itemStyle: { color: r.net == null ? "transparent" : r.net >= 0 ? blue : good, borderRadius: r.net != null && r.net < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0] } })), barMaxWidth: 14 }],
-  });
-  if (onPick) chart.on("click", (p) => { const r = days[p.dataIndex]; if (r) onPick(r); });
-  window.addEventListener("resize", () => chart.resize());
-}
-
-function savingsBars(elId, days, height, onPick) {
-  const el = document.getElementById(elId);
-  if (!el || !days || !days.length) return;
-  const chart = echarts.init(el, null, { renderer: "svg" });
-  const css = getComputedStyle(document.documentElement);
-  const good = css.getPropertyValue("--acc").trim() || "#22d3a0", bad = css.getPropertyValue("--bad").trim() || "#f87171";
-  chart.setOption({
-    grid: { left: height ? 40 : 4, right: 4, top: 6, bottom: height ? 30 : 4 },
-    tooltip: { trigger: "axis", formatter: (ps) => {
-      const r = days[ps[0].dataIndex];
-      const name = r ? (r.label || r.day.slice(5)) : ps[0].name;
-      if (!r || r.saved_kr == null) return `${name}: Ingen mätdata`;
-      return `${name}: ${r.saved_kr >= 0 ? "+" : ""}${r.saved_kr.toFixed(2)} ${moneyUnit()}`;
-    } },
-    xAxis: { type: "category", data: days.map((r) => r.label || r.day.slice(5)), show: !!height, axisLabel: { color: "#93a0b8" } },
-    yAxis: { type: "value", show: !!height, splitLine: { lineStyle: { color: "rgba(255,255,255,.08)" } }, axisLabel: { color: "#93a0b8" } },
-    series: [{ type: "bar", data: days.map((r) => ({ value: r.saved_kr == null ? null : r.saved_kr, itemStyle: { color: r.saved_kr == null ? "transparent" : r.saved_kr >= 0 ? good : bad, borderRadius: r.saved_kr != null && r.saved_kr < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0] } })), barMaxWidth: 14 }],
-  });
-  if (onPick) chart.on("click", (p) => { const r = days[p.dataIndex]; if (r) onPick(r); });
-  new ResizeObserver(() => chart.resize()).observe(el);
-}
+// Kostnad per dag och besparingsgrafer (costBars, savingsBars) ligger i static/charts.js.
 
 async function mountSavings(slotId, again) {
   const slot = document.getElementById(slotId);
@@ -1815,9 +1775,9 @@ async function renderAviseringar() {
   if (nl && nl.ok && window.EWJournal && currentPage === "aviseringar") document.getElementById("main").insertAdjacentHTML("beforeend", `<div class="card" id="notifylog">${EWJournal.notifyHtml(nl)}</div>`);
 }
 
-// Klockslag är alltid 24-timmars TT:MM (som i Sverige), oavsett språk och webbläsarens inställning. <input type="time">
-// visar AM/PM i en engelsk webbläsare och klipper texten på smala skärmar, så tider är vanliga textfält med klassen hhmm.
+// Klockslag (24h TT:MM) och HTML-escapning delas med ewapp via ew_common.js (reserv här för fristående testkörningar).
 function normTid(v) {
+  if (typeof window !== "undefined" && window.EWCommon && window.EWCommon.normTid) return window.EWCommon.normTid(v);
   const d = String(v == null ? "" : v).replace(/\D/g, "");
   if (!d) return "";
   let h, m;
@@ -1825,20 +1785,27 @@ function normTid(v) {
   if (h > 23 || m > 59) return null;
   return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
 }
-document.addEventListener("focusin", (e) => { const t = e.target; if (t.classList && t.classList.contains("hhmm")) t.dataset.prev = t.value; });
-document.addEventListener("input", (e) => {
-  const t = e.target; if (!t.classList || !t.classList.contains("hhmm")) return;
-  const d = t.value.replace(/\D/g, "").slice(0, 4);
-  t.value = d.length > 2 ? d.slice(0, 2) + ":" + d.slice(2) : d;
-});
-document.addEventListener("change", (e) => {
-  const t = e.target; if (!t.classList || !t.classList.contains("hhmm")) return;
-  const n = normTid(t.value);
-  if (n === null) { t.value = t.dataset.prev || ""; return; }                    // ogiltig tid: förra värdet behålls
-  if (n !== t.value) { t.value = n; }
-}, true);
+if (typeof window !== "undefined" && window.EWCommon && window.EWCommon.bindHhmmInputs) {
+  window.EWCommon.bindHhmmInputs(document);
+} else {
+  document.addEventListener("focusin", (e) => { const t = e.target; if (t.classList && t.classList.contains("hhmm")) t.dataset.prev = t.value; });
+  document.addEventListener("input", (e) => {
+    const t = e.target; if (!t.classList || !t.classList.contains("hhmm")) return;
+    const d = t.value.replace(/\D/g, "").slice(0, 4);
+    t.value = d.length > 2 ? d.slice(0, 2) + ":" + d.slice(2) : d;
+  });
+  document.addEventListener("change", (e) => {
+    const t = e.target; if (!t.classList || !t.classList.contains("hhmm")) return;
+    const n = normTid(t.value);
+    if (n === null) { t.value = t.dataset.prev || ""; return; }
+    if (n !== t.value) { t.value = n; }
+  }, true);
+}
 
-function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function esc(s) {
+  if (typeof window !== "undefined" && window.EWCommon && window.EWCommon.esc) return window.EWCommon.esc(s);
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
 let _toastT = null;
 function toast(msg) {
@@ -2680,109 +2647,7 @@ async function renderVarmepump() {
   };
 }
 
-// ---- Nyheter (2026-11-24, Emil): veckobreven som en egen flik för alla roller (api/news/issues, samma text som i mejlet) ----
-async function renderNyheter() {
-  const main = document.getElementById("main");
-  main.innerHTML = `<div class="placeholder">Laddar…</div>`;
-  let d;
-  try { d = await api("api/news/issues?lang=" + ((window.I18N && I18N.lang) || "sv")); }
-  catch (e) { main.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">Nyheter</h2><div class="note"><span>Kunde inte hämta nyheterna just nu.</span></div></div>`; return; }
-  const issues = d.issues || [];
-  const cards = issues.length ? issues.map((i) => `<div class="card" style="margin-bottom:16px" data-noi18n><h2 style="margin:0 0 4px">${esc(I18N.tr("Vecka"))} ${esc(String(i.id).split("-w")[1] || "")}${i.period ? ` · ${esc(i.period)}` : ""}</h2>
-      ${i.versions ? `<div class="note" style="margin-bottom:10px">${esc(I18N.tr("version"))} ${esc(i.versions)}</div>` : ""}
-      ${(i.items || []).map(([t, x]) => `<div style="margin:10px 0"><b>${esc(t)}</b><div class="note" style="margin-top:2px">${esc(x)}</div></div>`).join("")}</div>`).join("")
-    : `<div class="card"><h2 style="margin:0 0 8px">Nyheter</h2><div class="note"><span>Inga veckobrev ännu. Det första kommer på en torsdag kl 11.</span></div></div>`;
-  main.innerHTML = `<div id="newscard-top"></div>${cards}`;
-  newsCard(document.getElementById("newscard-top"), {});
-}
-
-// ---- Veckobrevet (2026-11-24, Emil): valfri e-post för nyheterna, i installationsguiden och under System (smartbox/news_signup.py) ----
-async function newsCard(host, opts) {
-  if (!host) return;
-  opts = opts || {};
-  let st;
-  try { st = await api("api/news"); } catch (e) { host.innerHTML = ""; return; }
-  if (opts.guide && (st.status !== "none")) { host.innerHTML = ""; return; }                // redan anmäld: inget extra steg i guiden
-  const em = esc(st.email || "");
-  const body = st.status === "confirmed"
-    ? `<div class="note"><span>Du får veckobrevet till</span> <b data-noi18n>${em}</b> <span>varje torsdag kl 11.</span></div><div style="margin-top:8px"><button class="icobtn" id="newscancel">Avsluta prenumerationen</button></div>`
-    : st.status === "pending"
-      ? `<div class="note"><span>Vi har skickat ett mejl till</span> <b data-noi18n>${em}</b><span>. Klicka på länken i mejlet för att bekräfta. Hittar du det inte, titta i skräpposten.</span></div><div style="margin-top:8px"><button class="icobtn" id="newscancel">Ändra adress</button></div>`
-      : `<div class="note" style="margin-bottom:8px"><span>En kort sammanfattning av nyheterna i EnergyWizard, varje torsdag kl 11. Du skriver bara in din e-postadress och bekräftar via ett mejl. Du kan avsluta när du vill med länken i varje brev.</span></div>
-         <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="newsmail" type="email" inputmode="email" autocomplete="email" placeholder="din@epost.se" style="flex:1;min-width:200px"><button class="icobtn" id="newssub">Anmäl</button></div>
-         <div class="note" style="margin-top:8px"><span>Personuppgiftsansvarig är EnergyWizards skapare. Adressen används bara för veckobrevet, lämnas inte vidare och raderas när du avslutar. Den kopplas inte till telemetrin.</span></div>`;
-  host.innerHTML = `<div class="card" style="margin-bottom:16px"><h2 style="margin:0 0 8px">${opts.guide ? "Valfritt: få nyheterna via e-post" : "Veckobrev med nyheter"}</h2>${body}<div id="newsmsg" class="note" style="margin-top:6px;color:var(--bad)"></div></div>`;
-  const msg = (t) => { const m = document.getElementById("newsmsg"); if (m) m.textContent = window.I18N ? I18N.tr(t) : t; };
-  const sub = document.getElementById("newssub");
-  if (sub) sub.onclick = async () => {
-    sub.disabled = true;
-    try { await postJSON("api/news/subscribe", { email: (document.getElementById("newsmail") || {}).value || "", lang: (window.I18N && I18N.lang) || "sv" }); newsCard(host, opts); }
-    catch (e) { msg(e.message || "Kunde inte anmäla."); sub.disabled = false; }
-  };
-  const cancel = document.getElementById("newscancel");
-  if (cancel) cancel.onclick = async () => {
-    cancel.disabled = true;
-    try { await postJSON("api/news/cancel", {}); newsCard(host, opts); } catch (e) { msg(e.message || "Kunde inte avsluta."); cancel.disabled = false; }
-  };
-}
-
-// ---- "Testa ditt system" (smartbox/system_test.py, system_check.py): erbjuds som sista steg efter installationsguiden och under System ----
-let sysTestTimer = null;
-const SYS_ICON = { ok: "✅", warn: "⚠️", fail: "❌" };
-function sysReadsHtml(reads) {
-  return (reads || []).map((g) => {
-    const n = g.items.length, ok = g.items.filter((i) => i.status === "ok").length;
-    return `<details${g.worst !== "ok" ? " open" : ""} style="margin:4px 0"><summary style="cursor:pointer">${SYS_ICON[g.worst] || ""} <b>${esc(g.device)}</b> <span class="note" data-noi18n>${ok}/${n}</span></summary>
-      ${g.items.map((i) => `<div class="setrow" style="padding:3px 0 3px 22px;gap:10px"><span>${SYS_ICON[i.status] || ""} <span>${esc(i.label)}</span></span> <span class="note">${esc(i.note || "")}</span></div>`).join("")}</details>`;
-  }).join("");
-}
-async function systemTestCard(host, opts) {
-  if (!host) return;
-  opts = opts || {};
-  clearTimeout(sysTestTimer);
-  let d;
-  try { d = await api("api/system_test"); } catch (e) { host.innerHTML = ""; return; }
-  const st = opts.fresh ? null : (d.status || null), running = !opts.fresh && (!!(st && st.state === "running") || d.requested);
-  const icon = (r) => r.ok === true ? "✅" : r.ok === false ? "❌" : "➖";
-  const steps = ((st && st.steps) || []).map((r) => `<div class="setrow" style="gap:10px"><span>${icon(r)} <b>${esc(r.name)}</b></span> <span class="note">${esc(r.note || "")}</span></div>`).join("");
-  const reads = sysReadsHtml(st && st.reads);
-  let body;
-  if (running) {
-    body = `<div class="note" style="margin-bottom:6px"><span>Testet pågår. Låt installationen vara, det tar några minuter.</span></div>${reads ? `<div style="margin-top:8px"><b>Läsningar</b></div>${reads}` : ""}${steps ? `<div style="margin-top:8px"><b>Styrning</b></div>${steps}` : ""}`;
-  } else if (st && (st.state === "done" || st.state === "failed")) {
-    body = `<div style="font-weight:700;margin-bottom:6px">${esc(st.summary || "")}</div>
-      ${reads ? `<div style="margin-top:8px"><b>Läsningar</b></div>${reads}` : ""}${steps ? `<div style="margin-top:8px"><b>Styrning</b></div>${steps}` : ""}
-      ${steps ? '<div class="note" style="margin-top:6px"><span>Det som ändrades under testet har satts tillbaka.</span></div>' : ""}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="icobtn" id="systestagain">Kör om testet</button><button class="icobtn" id="systestsend">Skicka resultatet till utvecklaren</button></div><div class="note" id="systestref"></div>`;
-  } else {
-    const boxes = (d.tests || []).map((t, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;${t.eligible ? "" : "opacity:.55"}"><input type="checkbox" class="systestpick" data-id="${esc(t.id)}" ${t.eligible ? "checked" : "disabled"}><span><span data-noi18n>${esc(t.label)}</span>${t.eligible ? "" : `<span class="note" style="display:block" data-noi18n>${esc(t.reason || "")}</span>`}</span></label>`).join("");
-    body = `<div style="margin-bottom:8px">${opts.guide ? "Installationen och alla dina val är sparade. " : ""}Som sista steg kontrollerar EnergyWizard allt du har valt. Först läser den av alla valda enheter och sensorer, utan att ändra något. Sedan kan den prova styrningen av det du kryssar i nedan, och sätter tillbaka allt den ändrat.</div>
-      ${boxes ? `<div style="margin:8px 0"><b>Styrtester</b>${boxes}</div>` : `<div class="note" style="margin:8px 0"><span>Inga styrbara enheter är valda, så bara läsningarna kontrolleras.</span></div>`}
-      <div class="note" style="margin-bottom:10px"><span>Du kan hoppa över det och göra det senare under System. Det tar några minuter och skickar riktiga kommandon även i skuggläge, men bara för det du kryssat i.</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="icobtn" id="systestgo">Starta testet</button>${opts.guide ? '<button class="icobtn" id="systestskip">Hoppa över</button>' : ""}</div>`;
-  }
-  host.innerHTML = `<div class="card" style="margin-bottom:16px;${opts.guide ? "border-color:var(--acc)" : ""}"><h2 style="margin:0 0 8px">${opts.guide ? "Sista steget: testa ditt system" : "Testa ditt system"}</h2>${body}</div>`;
-  const again = document.getElementById("systestagain");
-  if (again) again.onclick = () => { host.innerHTML = ""; systemTestCard(host, Object.assign({}, opts, { fresh: true })); };
-  const go = document.getElementById("systestgo");
-  if (go) go.onclick = async () => {
-    const picked = [...host.querySelectorAll(".systestpick:checked")].map((x) => x.dataset.id);
-    const hasControl = picked.length > 0;
-    if (hasControl && !confirm("Testet skickar riktiga kommandon till det du kryssat i, även i skuggläge, och sätter tillbaka allt efteråt. Fortsätta?")) return;
-    go.disabled = true;
-    try { await postJSON("api/system_test/start", { confirm: true, tests: picked }); } catch (e) { alert(e.message || "Kunde inte starta testet"); }
-    setTimeout(() => systemTestCard(host, Object.assign({}, opts, { fresh: false })), 3000);
-  };
-  const skip = document.getElementById("systestskip");
-  if (skip) skip.onclick = () => { host.innerHTML = ""; };
-  const send = document.getElementById("systestsend");
-  if (send) send.onclick = async () => {
-    send.disabled = true;
-    try { const r = await postJSON("api/support/send", {}); document.getElementById("systestref").innerHTML = `Skickat. Din referens: <b data-noi18n>${esc(r.ref || "")}</b>. Skriv den i ett ärende på GitHub.`; }
-    catch (e) { document.getElementById("systestref").textContent = "Kunde inte skicka."; send.disabled = false; }
-  };
-  if (running) sysTestTimer = setTimeout(() => { if (document.body.contains(host)) systemTestCard(host, opts); }, 4000);
-}
+// Nyheter, veckobrev och "Testa ditt system" (renderNyheter, newsCard, sysReadsHtml, systemTestCard) ligger i static/news_systest.js.
 
 async function renderSystem() {
   const main = document.getElementById("main");

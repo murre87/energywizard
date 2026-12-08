@@ -16,6 +16,14 @@ import car_log
 
 SWE_TZ = zoneinfo.ZoneInfo("Europe/Stockholm")
 
+
+def _local_tz():
+    try:
+        import nordpool
+        return nordpool.price_timezone()
+    except Exception:
+        return SWE_TZ
+
 DB_HOST = os.environ.get("POSTGRES_HOST", "postgres-smartbox")
 DB_USER = os.environ.get("POSTGRES_USER")
 DB_PASS = os.environ.get("POSTGRES_PASSWORD")
@@ -341,7 +349,7 @@ def log_status(
     energy_evidence: dict = None
 ):
     try:
-        now = datetime.now(SWE_TZ)
+        now = datetime.now(_local_tz())
         p   = pump     or {}
         raw_evidence = energy_source_evidence.log_value(energy_evidence)
         s   = solar    or {}
@@ -813,7 +821,7 @@ def get_monthly_power_peaks():
     Returnerar dict med de olika topparna (Baslast och Höglast).
     """
     global _cached_monthly_peaks, _cached_monthly_peaks_time
-    now = datetime.now(SWE_TZ)
+    now = datetime.now(_local_tz())
     
     if _cached_monthly_peaks and _cached_monthly_peaks_time and (now - _cached_monthly_peaks_time).total_seconds() < 900:
         return _cached_monthly_peaks

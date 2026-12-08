@@ -10,6 +10,14 @@ import zoneinfo
 
 SWE_TZ = zoneinfo.ZoneInfo("Europe/Stockholm")
 
+
+def _local_tz():
+    try:
+        import nordpool
+        return nordpool.price_timezone()
+    except Exception:
+        return SWE_TZ
+
 DB_HOST = os.environ.get("POSTGRES_HOST", "postgres-smartbox")
 DB_USER = os.environ.get("POSTGRES_USER")
 DB_PASS = os.environ.get("POSTGRES_PASSWORD")
@@ -154,7 +162,7 @@ def update_forecast():
             if temp is None:
                 continue
             # Open-Meteo med timezone=UTC ger naiva UTC-tider ("2026-06-29T14:00").
-            dt = datetime.fromisoformat(t_raw).replace(tzinfo=zoneinfo.ZoneInfo("UTC")).astimezone(SWE_TZ)
+            dt = datetime.fromisoformat(t_raw).replace(tzinfo=zoneinfo.ZoneInfo("UTC")).astimezone(_local_tz())
 
             cloud_pct = _at(clouds, i)            # redan procent (0–100)
             wind      = _at(winds, i)             # m/s (windspeed_unit=ms)
@@ -223,7 +231,7 @@ def get_weather_at(dt):
     return 0.0, 0.0, 0.0, 0.0
 
 def get_current_weather():
-    cloud, wind, temp, wind_dir = get_weather_at(datetime.now(SWE_TZ))
+    cloud, wind, temp, wind_dir = get_weather_at(datetime.now(_local_tz()))
     return cloud, wind, wind_dir, temp
 
 def estimate_solar_w(cloud_cover_pct, dt):
@@ -308,7 +316,7 @@ def sun_outlook(start, hours):
 
 
 def get_solar_forecast_now_and_next():
-    now       = datetime.now(SWE_TZ)
+    now       = datetime.now(_local_tz())
     next_hour = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
 
     cloud_now,  _, _, _ = get_weather_at(now)

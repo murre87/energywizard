@@ -17,9 +17,20 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 MODES = ("off", "shadow", "on")
+_DEFAULT_TZ = ZoneInfo("Europe/Stockholm")
 _stats = {}
 _lock = threading.Lock()
 _last_log = {}
+_shadow_inflight = set()
+
+
+def _local_tz():
+    """Installationens lokala tidszon (från nordpool.price_timezone), med svensk tid som reserv."""
+    try:
+        import nordpool
+        return nordpool.price_timezone()
+    except Exception:
+        return _DEFAULT_TZ
 
 
 def mode(area, env=None):
@@ -82,9 +93,12 @@ def diff_paths(a, b, path="", limit=8):
 
 def _log(area, text, every_s=900.0):
     now = time.monotonic()
-    if now - _last_log.get(area + text[:20], -1e9) >= every_s:
-        _last_log[area + text[:20]] = now
-        print(text, flush=True)
+    key = area + text[:20]
+    with _lock:
+        if now - _last_log.get(key, -1e9) < every_s:
+            return
+        _last_log[key] = now
+    print(text, flush=True)
 
 
 def _ts(snap):
@@ -92,7 +106,7 @@ def _ts(snap):
     try:
         data = snap.get("data")
         t = datetime.fromisoformat((data.get("computed_at") if isinstance(data, dict) else None) or snap["ts"])
-        return t.astimezone(ZoneInfo("Europe/Stockholm"))
+        return t.astimezone(_local_tz())
     except Exception:
         return None
 
@@ -102,30 +116,58 @@ def _strip(data):
     return {k: v for k, v in data.items() if k != "computed_at"} if isinstance(data, dict) else data
 
 
+def _compare_shadow(area, name, local, local_fn, plain, env, snap=None):
+    try:
+        if snap is None:
+            snap = fetch(name, env)
+        if snap is None:
+            _count(area, "core_missing")
+        else:
+            same_time = _ts(snap)
+            other = plain(local_fn(now=same_time)) if same_time else plain(local)
+            d = diff_paths(_strip(other), _strip(plain(snap["data"])))
+            _count(area, "identical" if not d else "diff")
+            if d:
+                _log(area, f"🧪 Core-läsning ({area}, skugga): {len(d)} skillnader mot Core: " + "; ".join(d[:4]), every_s=600.0)
+        s = stats(area)
+        _log(area, f"🧪 Core-läsning ({area}, skugga): {s.get('identical', 0)} lika, {s.get('diff', 0)} olika, {s.get('core_missing', 0)} utan svar från Core")
+    except Exception as e:
+        _count(area, "error")
+        _log(area, f"⚠️ Core-läsning ({area}, skugga): jämförelsen misslyckades ({type(e).__name__}: {str(e)[:120]}). Användaren får det lokala svaret som vanligt.", every_s=600.0)
+
+
+def _shadow_async_enabled(env):
+    e = os.environ if env is None else env
+    return str(e.get("EW_CORE_SHADOW_ASYNC", "")).strip().lower() in ("1", "true", "yes", "på")
+
+
 def serve(area, name, local_fn, plain=lambda x: x, env=None):
     """Svaret för området. local_fn(now=None) är den gamla vägen (räknar ur databasen); plain gör dess svar jämförbart (JSON-säkert)."""
     m = mode(area, env)
     if m == "off":
         return local_fn()
-    snap = fetch(name, env)
     if m == "shadow":
         local = local_fn()
-        try:
-            if snap is None:
-                _count(area, "core_missing")
-            else:
-                same_time = _ts(snap)
-                other = plain(local_fn(now=same_time)) if same_time else plain(local)
-                d = diff_paths(_strip(other), _strip(plain(snap["data"])))
-                _count(area, "identical" if not d else "diff")
-                if d:
-                    _log(area, f"🧪 Core-läsning ({area}, skugga): {len(d)} skillnader mot Core: " + "; ".join(d[:4]), every_s=600.0)
-            s = stats(area)
-            _log(area, f"🧪 Core-läsning ({area}, skugga): {s.get('identical', 0)} lika, {s.get('diff', 0)} olika, {s.get('core_missing', 0)} utan svar från Core")
-        except Exception as e:
-            _count(area, "error")
-            _log(area, f"⚠️ Core-läsning ({area}, skugga): jämförelsen misslyckades ({type(e).__name__}: {str(e)[:120]}). Användaren får det lokala svaret som vanligt.", every_s=600.0)
+        if _shadow_async_enabled(env):
+            with _lock:
+                if area in _shadow_inflight:
+                    _stats.setdefault(area, {})["shadow_skipped"] = _stats.setdefault(area, {}).get("shadow_skipped", 0) + 1
+                    return local
+                _shadow_inflight.add(area)
+
+            def _bg():
+                try:
+                    _compare_shadow(area, name, local, local_fn, plain, env)
+                finally:
+                    with _lock:
+                        _shadow_inflight.discard(area)
+
+            threading.Thread(target=_bg, name=f"core-shadow-{area}", daemon=True).start()
+            return local
+        snap = fetch(name, env)
+        _compare_shadow(area, name, local, local_fn, plain, env, snap=snap)
         return local
+    snap = fetch(name, env)
     max_age = float((env or os.environ).get("EW_CORE_MAX_AGE_S", "180") or 180)
     if snap is not None and snap["age_s"] <= max_age:
         _count(area, "from_core")

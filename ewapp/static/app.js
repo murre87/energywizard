@@ -1,6 +1,6 @@
-// Klockslag är alltid 24-timmars TT:MM (som i Sverige), oavsett språk och webbläsarens inställning. <input type="time">
-// visar AM/PM i en engelsk webbläsare och klipper texten på smala skärmar, så tider är vanliga textfält med klassen hhmm.
+// Klockslag (24h TT:MM), localStorage och HTML-escapning delas med webdashboard via ew_common.js (reserv här för fristående testkörningar).
 function normTid(v) {
+  if (typeof window !== "undefined" && window.EWCommon && window.EWCommon.normTid) return window.EWCommon.normTid(v);
   const d = String(v == null ? "" : v).replace(/\D/g, "");
   if (!d) return "";
   let h, m;
@@ -8,30 +8,37 @@ function normTid(v) {
   if (h > 23 || m > 59) return null;
   return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
 }
-document.addEventListener("focusin", (e) => { const t = e.target; if (t.classList && t.classList.contains("hhmm")) t.dataset.prev = t.value; });
-document.addEventListener("input", (e) => {
-  const t = e.target; if (!t.classList || !t.classList.contains("hhmm")) return;
-  const d = t.value.replace(/\D/g, "").slice(0, 4);
-  t.value = d.length > 2 ? d.slice(0, 2) + ":" + d.slice(2) : d;
-});
-document.addEventListener("change", (e) => {
-  const t = e.target; if (!t.classList || !t.classList.contains("hhmm")) return;
-  const n = normTid(t.value);
-  if (n === null) { t.value = t.dataset.prev || ""; return; }                    // ogiltig tid: förra värdet behålls
-  if (n !== t.value) { t.value = n; }
-}, true);
+if (typeof window !== "undefined" && window.EWCommon && window.EWCommon.bindHhmmInputs) {
+  window.EWCommon.bindHhmmInputs(document);
+} else {
+  document.addEventListener("focusin", (e) => { const t = e.target; if (t.classList && t.classList.contains("hhmm")) t.dataset.prev = t.value; });
+  document.addEventListener("input", (e) => {
+    const t = e.target; if (!t.classList || !t.classList.contains("hhmm")) return;
+    const d = t.value.replace(/\D/g, "").slice(0, 4);
+    t.value = d.length > 2 ? d.slice(0, 2) + ":" + d.slice(2) : d;
+  });
+  document.addEventListener("change", (e) => {
+    const t = e.target; if (!t.classList || !t.classList.contains("hhmm")) return;
+    const n = normTid(t.value);
+    if (n === null) { t.value = t.dataset.prev || ""; return; }                    // ogiltig tid: förra värdet behålls
+    if (n !== t.value) { t.value = n; }
+  }, true);
+}
 
 // EnergyWizard Mobil – fem flikar (Hem, Bil, Hus, Plan, Historik). Bil och Hus får plats utan scroll (fit() gömmer detaljer stegvis);
 // Hem, Plan och Historik får scrolla. Poll medan sidan syns.
 const $ = (s) => document.querySelector(s), app = $("#app");
-const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const LS = {
+  get: (k, d) => (typeof window !== "undefined" && window.EWCommon && window.EWCommon.storageGet ? window.EWCommon.storageGet(k, d) : (() => { try { return localStorage.getItem(k) ?? d; } catch { return d; } })()),
+  set: (k, v) => { if (typeof window !== "undefined" && window.EWCommon && window.EWCommon.storageSet) window.EWCommon.storageSet(k, v); else { try { localStorage.setItem(k, v); } catch {} } },
+};
 let FL = null;                     // "Just nu"-flödet på Hem (api/flow, samma som webbens Översikt)
 let PC = null, PCAt = 0, PCNEW = false, PCEL = null, PCH = null;   // planklockan (planclock.js) - samma DOM-nod mellan omritningar så att visaren inte hoppar
 let LJ = null, VIEWAS = LS.get("ew_viewas", ""), GR = null, ME = "", ROLE = "owner", EN = null, S = null, H = null, page = LS.get("ew_page", "bil"), busy = false, timer = null, installEvt = null, SCH = null, CLIM = null, schCar = "", HIST = null, SET = null, PL = null, SV = null, HX = null, JR = null, jBack = 1, EC = null, ecAt = 0, TL = null, TLAt = 0;
 let svPeriod = LS.get("ew_sv_period", "week"), hxPeriod = LS.get("ew_hx_period", "today"), hxRange = LS.get("ew_hx_range", "24h");
 // gamla flikar (före fem-flik-layouten) pekas om så ingen hamnar på en tom sida
 page = ({ ljus: "hem", energi: "hem", schema: "plan", grafer: "historik" })[page] || page;
-const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (x) => (typeof window !== "undefined" && window.EWCommon && window.EWCommon.esc ? window.EWCommon.esc(x) : String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])));
 const buzz = (n = 15) => { try { navigator.vibrate && navigator.vibrate(n); } catch {} };
 // haptik: en liten vibration direkt när fingret nuddar en knapp (Android; iPhone saknar vibrations-API i webbläsaren, där ger tryckeffekten i CSS återkopplingen)
 document.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" && e.target.closest("button, [data-a], [data-v], .tab, .sw")) buzz(8); }, { passive: true });

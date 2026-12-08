@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.join(ROOT, "smartbox"))
 
 import i18n_py
 
-FILES = [os.path.join(ROOT, "ewapp", "static", "app.js"), os.path.join(ROOT, "webdashboard", "static", "app.js")] + \
+FILES = [os.path.join(ROOT, app, "static", f) for app in ("ewapp", "webdashboard")
+         for f in sorted(os.listdir(os.path.join(ROOT, app, "static"))) if f.endswith(".js") and f != "sw.js"] + \
     [os.path.join(ROOT, "smartbox", "static", f) for f in sorted(os.listdir(os.path.join(ROOT, "smartbox", "static"))) if f.endswith(".js")]
 FILES += [os.path.join(ROOT, app, 'static', f) for app in ('ewapp', 'webdashboard')
           for f in sorted(os.listdir(os.path.join(ROOT, app, 'static'))) if f.endswith('.html')]

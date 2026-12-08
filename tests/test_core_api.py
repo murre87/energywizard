@@ -97,3 +97,14 @@ def test_motorn_publicerar_beslutet_och_startar_det_bara_på_begäran():
     assert "_core_api = core_api.from_env()" in src
     assert '_core_api.publish("decision", contracts.decision_to_wire(actions))' in src and "_core_api_publish(gpm_actions) if _core_api else None" in src
     assert src.index("gpm_actions = _planner.evaluate(") < src.index("_core_api_publish(gpm_actions)")
+
+
+def test_publicerad_ögonblicksbild_påverkas_inte_av_senare_ändring(api):
+    payload = {"pump_mode": "CHEAP", "nested": [1, 2]}
+    assert api.publish("decision", payload) is True
+    payload["pump_mode"] = "MUTATED"
+    payload["nested"].append(3)
+    code, snap = get(api, "/v1/snapshot/decision")
+    assert code == 200 and snap["data"] == {"pump_mode": "CHEAP", "nested": [1, 2]}
+    assert api.snapshots()["decision"]["data"] == {"pump_mode": "CHEAP", "nested": [1, 2]}
+

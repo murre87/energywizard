@@ -685,28 +685,14 @@ def api_control_journal(back: int = 1):
 
 @app.get("/api/flow")
 def api_flow(request: Request):
-    """Hemskärmens "Just nu": vad som ger och drar el, samma bild som webbens Översikt (live_flow.py). Inloggning: mellanlagret."""
-    import json as _json
-    import live_flow
+    """Hemskärmens "Just nu": vad som ger och drar el, samma bild som webbens Översikt (read_services.py / live_flow.py). Inloggning: mellanlagret."""
+    import read_services
     with ENGINE.connect() as c:
-        row = c.execute(text(local_sql("SELECT *, timestamp AT TIME ZONE __EW_TIMEZONE__ AS sthlm_time FROM sensor_log "
-                             "ORDER BY timestamp DESC LIMIT 1"))).mappings().first()
-    if row is None:
+        res = read_services.compute_flow(c, house_config_path=HOUSE_CONFIG_PATH, include_battery_plan=False, ts_slice=(11, 16))
+    if isinstance(res, dict):
         return {"ok": False}
-    row = dict(row)
-    with ENGINE.connect() as c:
-        pump_w = live_flow.latest_pump_w(c)
-        manual = live_flow.manual_charge_cars(c)
-    try:
-        items = _json.loads(row.get("decision_summary") or "[]")
-    except (TypeError, ValueError):
-        items = []
-    try:
-        hc = HC.load_house_config(HOUSE_CONFIG_PATH)
-    except Exception:
-        hc = {}
-    cars, has_spa, _heat = live_flow.house_parts(hc)
-    return {"ok": True, "ts": str(row.get("sthlm_time"))[11:16], **live_flow.nodes(row, items if isinstance(items, list) else [], cars=cars, has_spa=has_spa, pump_w=pump_w, manual_cars=manual)}
+    out, _row = res
+    return out
 
 
 @app.get("/api/state")
@@ -1229,29 +1215,31 @@ def energyhistory(range: str = "24h"):
 
 @app.get("/api/savings")
 def savings_api(request: Request):
-    """Hem-fliken: besparing Idag/7 dagar/Månad (smartbox/savings.py, samma formel som webben).
+    """Hem-fliken: besparing Idag/7 dagar/Månad (read_services.py / savings.py, samma formel som webben).
     Bara för ägaren - familj och gäster ser inga kronor."""
     if _role(request) != "owner":
         return {"ok": False, "hidden": True}
-    import savings
-    today = dt.datetime.now(TZ).date().isoformat()
+    import contracts
+    import core_read
+    import read_services
+    tz = read_services.local_tz()
+
+    def local(now=None):
+        with ENGINE.connect() as c:
+            return read_services.compute_savings(c, now or dt.datetime.now(tz), include_days=True)
+    base = core_read.serve("savings", "savings", local, plain=contracts.plain)
+    battery = None
     with ENGINE.connect() as c:
-        rows = savings.daily_rows(c, days=40)
-        battery = None
         try:                                       # #398: mot batteriet i självförbrukningsläge (bara med husbatteri)
             bcfg = HC.battery_settings(HC.load_house_config(HOUSE_CONFIG_PATH))
             if bcfg.get("control") != "av":
                 import battery_baseline
-                battery = battery_baseline.periods(c, bcfg, dt.datetime.now(TZ).date(), TZ)
+                battery = battery_baseline.periods(c, bcfg, dt.datetime.now(tz).date(), tz)
         except Exception as e:
             print(f"⚠️ Jämförelse mot självförbrukning: {e}")
             c.rollback()
-        everything, benefit = savings.cached(c, today)       # bakgrundstråd, blockerar inte sidan
-    import nordpool
-    now = dt.datetime.now(TZ)
-    return {"ok": True, "today": today,
-            "periods": savings.present_periods(savings.summarize_periods(rows, today, everything), today, nordpool.cost_settings(), now),
-            "battery_vs_selfuse": battery, "benefit": benefit}
+    return {"ok": True, "today": base.get("today"), "periods": base.get("periods"),
+            "battery_vs_selfuse": battery, "benefit": base.get("benefit")}
 
 
 @app.get("/api/plan")
@@ -1417,10 +1405,17 @@ async def notify_prefs_set(request: Request):
 
 @app.get("/api/planclock")
 def planclock_api():
-    """Den dragbara planklockan: en rad per kvart 24 h framåt (smartbox/plan_clock.py, samma som webben)."""
-    import plan_clock
+    """Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som webben)."""
+    import read_services
     with ENGINE.connect() as c:
-        return plan_clock.load(c, cars=[{"id": k, "name": v["name"]} for k, v in CARS.items()])
+        return read_services.compute_planclock(c, cars=[{"id": k, "name": v["name"]} for k, v in CARS.items()])
+
+
+@app.get("/ew_common.js")
+def ew_common_js():
+    import plan_clock
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ew_common.js"),
+                        media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/planclock.js")
