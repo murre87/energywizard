@@ -18,6 +18,10 @@
  *   Läser solar (produktion och prognos) och batt (laddnivå, effekt, plan) på samma sensor.
  *
  * Tider visas alltid som 24-timmarsklocka (TT:MM), aldrig AM/PM.
+ *
+ * Alla sex korten har en visuell redigerare (getConfigElement, #558): sensor, titel och språk på alla,
+ * startflik på Hemmet, bilens id på Bil, startperiod på Ekonomi och Visa knappar där kortet har knappar.
+ * YAML fungerar som förut; redigeraren skriver samma nycklar och lämnar standardvärdena ute.
  */
 const EW_VERSION = "0.1.0";
 
@@ -29,6 +33,8 @@ const EW_TEXT = {
         awayWhy: { manual: "Pumpen står i manuellt driftläge. Frostskyddet skickas inte till pumpen förrän det är av.", shadow: "Skuggläge är på. Läget sparas, men börvärdena skickas inte." },
         heatModes: { "Auto": "Auto", "Varm": "Varm", "Sänkt": "Sänkt" }, heatHint: "Auto följer elpriset. Varm håller börvärdet för billig el, Sänkt det för dyr el.",
         heatWhy: { manual: "Pumpen står i manuellt driftläge. Auto, Varm och Sänkt gäller inte förrän det är av.", shadow: "Skuggläge är på. Läget sparas i planen, men börvärdet skickas inte till pumpen." },
+        summer: "Sommarstrategi", summerModes: { "Endast varmvatten": "Endast varmvatten", "Sänkt värmestopp": "Sänkt värmestopp", "Av": "Av" },
+        summerHint: "Styr pumpen när det är sommar: endast varmvatten, sänkt värmestopp med Auto kvar, eller av (rör ingenting).",
         cmdFailed: "Kommandot gick inte att utföra.",
         perKwh: "kWh", price: "Pris nu", cheapest: "Billigast", dearest: "Dyrast", sun: "Sol", charging: "Laddar", noCars: "Inga elbilar i installationen.",
         why: "Varför", house: "Hemmet", ago: (m) => `${m} min sedan`,
@@ -53,6 +59,8 @@ const EW_TEXT = {
         awayWhy: { manual: "The pump is in manual mode. Frost protection is not sent to the pump until that is off.", shadow: "Shadow mode is on. The mode is saved, but the setpoints are not sent." },
         heatModes: { "Auto": "Auto", "Varm": "Warm", "Sänkt": "Lowered" }, heatHint: "Auto follows the electricity price. Warm keeps the cheap setpoint, Lowered the expensive one.",
         heatWhy: { manual: "The pump is in manual mode. Auto, Warm and Lowered do nothing until that is off.", shadow: "Shadow mode is on. The mode is saved in the plan, but the setpoint is not sent to the pump." },
+        summer: "Summer strategy", summerModes: { "Endast varmvatten": "Hot water only", "Sänkt värmestopp": "Lowered heat stop", "Av": "Off" },
+        summerHint: "Controls the pump in summer: hot water only, a lowered heat stop with Auto kept, or off (touches nothing).",
         cmdFailed: "The command could not be carried out.",
         perKwh: "kWh", price: "Price now", cheapest: "Cheapest", dearest: "Most expensive", sun: "Sun", charging: "Charging", noCars: "No EVs in the installation.",
         why: "Why", house: "House", ago: (m) => `${m} min ago`,
@@ -93,6 +101,12 @@ function awayCtl(hass, config, t) {
   const why = (sel.attributes.blocked && t.awayWhy && t.awayWhy[sel.attributes.blocked]) || t.awayHint;
   return `<div class="seg" style="justify-content:flex-start;padding:8px 0 2px">${sel.attributes.options.map((o) => `<button class="${o === sel.state ? "on" : ""}" data-select="select.energywizard_away_mode" data-option="${esc(o)}">${esc((t.awayModes && t.awayModes[o]) || o)}</button>`).join("")}</div>
     <div class="why" style="margin-top:2px">${esc(why)}</div>`;
+}
+function selectCtl(hass, config, entity, labels, hint) {
+  const sel = hass && hass.states ? hass.states[entity] : null;
+  if (!sel || !sel.attributes || !Array.isArray(sel.attributes.options) || (config && config.controls === false)) return "";
+  return `<div class="seg" style="justify-content:flex-start;padding:8px 0 2px">${sel.attributes.options.map((o) => `<button class="${o === sel.state ? "on" : ""}" data-select="${entity}" data-option="${esc(o)}">${esc((labels && labels[o]) || o)}</button>`).join("")}</div>
+    <div class="why" style="margin-top:2px">${esc(hint)}</div>`;
 }
 function cmdFail(root, b, err, t) {
   b.disabled = false; b.style.opacity = "";
@@ -158,9 +172,140 @@ svg text { font-family: var(--paper-font-body1_-_font-family, system-ui, sans-se
 .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
 `;
 
+// ---- Visuell kortredigerare (#558) ----
+// HA visar den när man redigerar kortet i gränssnittet. I HA används ha-form med samma väljare som
+// inbyggda kort; utanför HA (preview.html) faller den tillbaka på vanliga fält, så den går att prova där.
+const EW_EDITOR_FIELDS = {
+  house: ["entity", "title", "tab", "language", "controls"],
+  heat: ["entity", "title", "language", "controls"],
+  car: ["entity", "title", "car", "language", "controls"],
+  economy: ["entity", "title", "period", "language"],
+  battery: ["entity", "title", "language"],
+  bath: ["entity", "title", "language"],
+};
+const EW_EDITOR_TEXT = {
+  sv: { entity: "Sensor", title: "Titel (valfritt)", language: "Språk", controls: "Visa knappar", tab: "Startflik",
+        car: "Bilens id (valfritt, tomt = alla bilar)", period: "Startperiod", haLang: "Home Assistants språk",
+        tabNow: "Nu", tabPlan: "Plan", tabCars: "Bilar", today: "Idag", week: "7 dagar", month: "Månad" },
+  en: { entity: "Sensor", title: "Title (optional)", language: "Language", controls: "Show buttons", tab: "Start tab",
+        car: "Car id (optional, empty = all cars)", period: "Start period", haLang: "Home Assistant's language",
+        tabNow: "Now", tabPlan: "Plan", tabCars: "Cars", today: "Today", week: "7 days", month: "Month" },
+};
+const EW_EDITOR_DEFAULTS = { entity: "sensor.energywizard_kort", tab: "now", period: "today", controls: true };
+
+// Standardvärden och tomma fält lämnas ute ur konfigurationen, så YAML:en förblir kort. type behålls alltid.
+function ewCleanConfig(config) {
+  const out = { ...(config || {}) };
+  for (const k of Object.keys(out)) if (out[k] === "" || out[k] == null) delete out[k];
+  for (const k of Object.keys(EW_EDITOR_DEFAULTS)) if (out[k] === EW_EDITOR_DEFAULTS[k]) delete out[k];
+  return out;
+}
+
+function ewEditorSchema(fields, lang) {
+  const t = EW_EDITOR_TEXT[lang] || EW_EDITOR_TEXT.sv;
+  const sel = (options) => ({ select: { mode: "dropdown", options } });
+  const byName = {
+    entity: { name: "entity", selector: { entity: { domain: "sensor" } } },
+    title: { name: "title", selector: { text: {} } },
+    car: { name: "car", selector: { text: {} } },
+    tab: { name: "tab", selector: sel([{ value: "now", label: t.tabNow }, { value: "plan", label: t.tabPlan }, { value: "cars", label: t.tabCars }]) },
+    period: { name: "period", selector: sel([{ value: "today", label: t.today }, { value: "week", label: t.week }, { value: "month", label: t.month }]) },
+    language: { name: "language", selector: sel([{ value: "", label: t.haLang }, { value: "sv", label: "Svenska" }, { value: "en", label: "English" }]) },
+    controls: { name: "controls", selector: { boolean: {} } },
+  };
+  return fields.map((f) => byName[f]).filter(Boolean);
+}
+
+class EnergyWizardCardEditor extends HTMLElement {
+  setConfig(config) { this._config = config || {}; this._render(); }
+  set hass(hass) {
+    this._hass = hass;
+    const form = this.querySelector && this.querySelector("ha-form");
+    if (form) form.hass = hass;
+    // HA kan sätta konfigurationen före hass: då ritades etiketterna på standardspråket och
+    // måste ritas om när HA:s språk blir känt.
+    if (this._config && this._lang() !== this._renderedLang) this._render();
+    else if (!form && this._config) this._render();
+  }
+  _lang() {
+    const lang = ((this._config && this._config.language) || (this._hass && (this._hass.language || (this._hass.locale && this._hass.locale.language))) || "sv").slice(0, 2);
+    return EW_EDITOR_TEXT[lang] ? lang : "sv";
+  }
+  _data() {
+    const all = { ...EW_EDITOR_DEFAULTS, language: "", title: "", car: "", ...(this._config || {}) };
+    // Ogiltiga YAML-värden visas som standardvalet i väljaren i stället för tomt, och skrivs
+    // rättade vid nästa ändring. sv-SE räknas som sv.
+    if (!["now", "plan", "cars"].includes(all.tab)) all.tab = "now";
+    if (!["today", "week", "month"].includes(all.period)) all.period = "today";
+    const lang2 = String(all.language || "").slice(0, 2);
+    all.language = lang2 === "sv" || lang2 === "en" ? lang2 : "";
+    const data = {};
+    for (const f of this._fields || []) data[f] = all[f];
+    return data;
+  }
+  _changed(value) {
+    const before = this._lang();
+    const config = ewCleanConfig({ ...(this._config || {}), ...(value || {}) });
+    this._config = config;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+    // Språkbytet ska slå igenom på redigerarens egna etiketter direkt, inte först när
+    // dialogen öppnas igen.
+    if (this._lang() !== before) this._render();
+  }
+  _render() {
+    if (!this._fields) return;
+    const lang = this._lang(), t = EW_EDITOR_TEXT[lang], data = this._data();
+    this._renderedLang = lang;
+    if (customElements.get("ha-form")) {
+      const existing = this.querySelector && this.querySelector("ha-form");
+      if (existing) {
+        existing.hass = this._hass;
+        existing.data = data;
+        existing.schema = ewEditorSchema(this._fields, lang);
+        existing.computeLabel = (schema) => t[schema.name] || schema.name;
+        return;
+      }
+      this.innerHTML = "";
+      const form = document.createElement("ha-form");
+      form.hass = this._hass;
+      form.data = data;
+      form.schema = ewEditorSchema(this._fields, lang);
+      form.computeLabel = (schema) => t[schema.name] || schema.name;
+      form.addEventListener("value-changed", (ev) => this._changed(ev.detail.value));
+      this.appendChild(form);
+      return;
+    }
+    // Fallback utan HA (preview.html): samma fält som vanliga inmatningar.
+    const opts = { tab: [["now", t.tabNow], ["plan", t.tabPlan], ["cars", t.tabCars]],
+                   period: [["today", t.today], ["week", t.week], ["month", t.month]],
+                   language: [["", t.haLang], ["sv", "Svenska"], ["en", "English"]] };
+    const field = (name) => {
+      if (name === "controls") return `<label class="ew-ed-row"><span>${esc(t[name])}</span><input type="checkbox" data-field="${name}" ${data[name] ? "checked" : ""}></label>`;
+      if (opts[name]) return `<label class="ew-ed-row"><span>${esc(t[name])}</span><select data-field="${name}">${opts[name].map(([v, l]) => `<option value="${esc(v)}" ${v === data[name] ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+      return `<label class="ew-ed-row"><span>${esc(t[name])}</span><input type="text" data-field="${name}" value="${esc(data[name] || "")}"></label>`;
+    };
+    this.innerHTML = `<style>.ew-ed-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;font-size:.9rem}
+      .ew-ed-row input[type=text],.ew-ed-row select{flex:1;max-width:240px;padding:6px;font:inherit}</style>`
+      + this._fields.map(field).join("");
+    this.querySelectorAll("[data-field]").forEach((el) => el.addEventListener("change", () => {
+      const value = {};
+      this.querySelectorAll("[data-field]").forEach((x) => { value[x.dataset.field] = x.type === "checkbox" ? x.checked : x.value; });
+      this._changed(value);
+    }));
+  }
+}
+if (!customElements.get("energywizard-card-editor")) customElements.define("energywizard-card-editor", EnergyWizardCardEditor);
+
+function ewConfigElement(fields) {
+  const el = document.createElement("energywizard-card-editor");
+  el._fields = fields;
+  return el;
+}
+
 class EnergyWizardHouseCard extends HTMLElement {
   setConfig(config) {
     this._config = { entity: "sensor.energywizard_kort", tab: "now", ...(config || {}) };
+    if (!["now", "plan", "cars"].includes(this._config.tab)) this._config.tab = "now";
     this._tab = this._config.tab;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._render();
@@ -172,6 +317,7 @@ class EnergyWizardHouseCard extends HTMLElement {
     if (key !== this._key) { this._key = key; this._render(); }
   }
   getCardSize() { return 6; }
+  static getConfigElement() { return ewConfigElement(EW_EDITOR_FIELDS.house); }
   static getStubConfig() { return { entity: "sensor.energywizard_kort" }; }
 
   _t() {
@@ -365,6 +511,7 @@ class EnergyWizardBase extends HTMLElement {
     if (key !== this._key) { this._key = key; this._render(); }
   }
   getCardSize() { return 5; }
+  static getConfigElement() { return ewConfigElement(this.EDITOR_FIELDS || EW_EDITOR_FIELDS.battery); }
   _t() {
     const lang = (this._config.language || (this._hass && (this._hass.language || (this._hass.locale && this._hass.locale.language))) || "sv").slice(0, 2);
     return EW_TEXT[lang] || EW_TEXT.sv;
@@ -416,8 +563,9 @@ function priceStrip(slots, wins, unit, t, H = 120) {
 }
 
 // Värme: termostatratt (inomhus, bandet mellan golv och tak) och dygnets billiga/dyra pass.
-// Med MQTT visar kortet Auto, Varm och Sänkt från select.energywizard_heat_mode och Hemma och Borta från
-// select.energywizard_away_mode (#557). Utan väljarna läser det bara.
+// Med MQTT visar kortet Auto, Varm och Sänkt från select.energywizard_heat_mode, sommarstrategin från
+// select.energywizard_summer_strategy och Hemma och Borta från select.energywizard_away_mode (#557).
+// Utan väljarna läser det bara.
 class EnergyWizardHeatCard extends EnergyWizardBase {
   static getStubConfig() { return { entity: "sensor.energywizard_kort" }; }
   _title(t) { return t.heat; }
@@ -444,9 +592,10 @@ class EnergyWizardHeatCard extends EnergyWizardBase {
       + `<text class="m" x="${cx}" y="${cy + 38}" text-anchor="middle" font-size="12">${hasBand ? esc(t.within) + " " + f1(h.floor) + "–" + f1(h.max) + " °C" : ""}</text>`;
     const dial = `<svg viewBox="0 0 300 250" role="img" aria-label="${esc(t.heat)}">${g}</svg>`;
     const sel = this._hass && this._hass.states ? this._hass.states["select.energywizard_heat_mode"] : null;
-    const heatCtl = sel && sel.attributes && Array.isArray(sel.attributes.options) && this._config.controls !== false
-      ? `<div class="seg" style="justify-content:flex-start;padding:8px 0 2px">${sel.attributes.options.map((o) => `<button class="${o === sel.state ? "on" : ""}" data-select="select.energywizard_heat_mode" data-option="${esc(o)}">${esc((t.heatModes && t.heatModes[o]) || o)}</button>`).join("")}</div>
-         <div class="why" style="margin-top:2px">${esc((sel.attributes.blocked && t.heatWhy && t.heatWhy[sel.attributes.blocked]) || t.heatHint)}</div>` : "";
+    const heatCtl = selectCtl(this._hass, this._config, "select.energywizard_heat_mode", t.heatModes,
+      (sel && sel.attributes && sel.attributes.blocked && t.heatWhy && t.heatWhy[sel.attributes.blocked]) || t.heatHint);
+    const summerCtl = selectCtl(this._hass, this._config, "select.energywizard_summer_strategy", t.summerModes,
+      `${t.summer}: ${t.summerHint}`);
     const facts = [h.outdoor != null ? `${esc(t.outdoor)} ${f1(h.outdoor)} °C` : "", h.setpoint != null ? `${esc(t.setpoint)} ${f1(h.setpoint)} °C` : "",
       h.cop ? `COP ${f1(h.cop)}` : ""].filter(Boolean).join(" · ");
     const water = h.water != null ? `<div class="row"><span class="dot ${h.water >= (h.water_set || 99) - 3 ? "on" : ""}"></span><div style="flex:1"><div class="n">💧 ${esc(t.water)}</div></div><div class="n">${h.water} °C${h.water_set ? ` <span class="d">/ ${h.water_set}</span>` : ""}</div></div>` : "";
@@ -457,7 +606,7 @@ class EnergyWizardHeatCard extends EnergyWizardBase {
     if (cur) { const sw = rows.find((s) => s[0] > cur[0] && s[3] !== cur[3]);
       if (sw) nextTxt = (cur[3] === "E" ? t.dearUntil : t.cheapUntil)(hhmm(sw[0])) + ", " + (cur[3] === "E" ? t.thenCheap : t.thenDear); }
     const strip = priceStrip(a.slots || [], [], unit, t, 110);
-    return `${dial}${heatCtl}${ctl}<div class="why" style="text-align:center">${facts}</div>${water}${strip}${nextTxt ? `<div class="why">${esc(nextTxt)}</div>` : ""}`;
+    return `${dial}${heatCtl}${summerCtl}${ctl}<div class="why" style="text-align:center">${facts}</div>${water}${strip}${nextTxt ? `<div class="why">${esc(nextTxt)}</div>` : ""}`;
   }
 }
 
@@ -597,6 +746,12 @@ class EnergyWizardBathCard extends EnergyWizardBase {
     return html + (heat ? `<div class="why">${esc(heat)}</div>` : "");
   }
 }
+
+EnergyWizardHeatCard.EDITOR_FIELDS = EW_EDITOR_FIELDS.heat;
+EnergyWizardCarCard.EDITOR_FIELDS = EW_EDITOR_FIELDS.car;
+EnergyWizardEconomyCard.EDITOR_FIELDS = EW_EDITOR_FIELDS.economy;
+EnergyWizardBatteryCard.EDITOR_FIELDS = EW_EDITOR_FIELDS.battery;
+EnergyWizardBathCard.EDITOR_FIELDS = EW_EDITOR_FIELDS.bath;
 
 if (!customElements.get("energywizard-house-card")) customElements.define("energywizard-house-card", EnergyWizardHouseCard);
 if (!customElements.get("energywizard-economy-card")) customElements.define("energywizard-economy-card", EnergyWizardEconomyCard);

@@ -1,0 +1,1 @@
+- **HA-kortens källa återställd (#736).** Den visuella redigeraren och sommarstrategi-väljaren finns åter i `ha-cards/energywizard-cards.js`, i synk med `dist/` inför publiceringen som eget arkiv.
