@@ -44,7 +44,7 @@ if (cs.includes("Elnät") || cs.includes("Värmepump") || cs.includes(">Köper")
 if (!cs.includes("Odebírá") || !cs.includes("Volvo EX40")) throw new Error("cs status eller bilnamn: " + cs);
 if (!cs.includes('aria-label="Tok energie"')) throw new Error("cs aria");
 if (!cs.includes("Pumpen väntar på billigare el.")) throw new Error("varför-texten ska lämnas");
-if (!cs.includes("Teď") || cs.includes(">Nu<")) throw new Error("cs flik");
+if (!cs.includes(">Nu<")) throw new Error("korttexterna hör till #823, fliken ska inte bytas här");
 const house = window.customCards.find((c) => c.type === "energywizard-house-card");
 if (!house || house.name !== "EnergyWizard: Dům") throw new Error("kortväljare cs: " + (house && house.name));
 
@@ -58,13 +58,6 @@ const sv = card("sv");
 if (!sv.includes("Elnät") || !sv.includes("Köper") || !sv.includes("Värmepump")) throw new Error("sv: " + sv);
 if (!sv.includes('aria-label="Energiflöde"')) throw new Error("sv aria");
 if (window.customCards.find((c) => c.type === "energywizard-house-card").name !== "EnergyWizard: Hemmet") throw new Error("kortväljare sv");
-
-const ed = registry.get("energywizard-house-card").getConfigElement();
-ed.hass = { language: "cs", states: {} };
-ed.setConfig({ type: "custom:energywizard-house-card", language: "cs-CZ" });
-if (ed._data().language !== "cs") throw new Error("cs-CZ: " + ed._data().language);
-const formLang = ed._lang();
-if (formLang !== "cs") throw new Error("redigerarens språk: " + formLang);
 console.log("lang-ok");
 """
 
