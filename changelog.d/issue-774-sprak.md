@@ -1,0 +1,1 @@
+- **Korten talar tjeckiska, och flödet heter samma sak på engelska och tjeckiska (#774).** Home Assistant på engelska eller tjeckiska visar kortens texter, flödets namn och kortväljaren på det språket. Bilens namn lämnas. Förklaringen om varför motorn gör som den gör är kvar på det språk motorn skrev.

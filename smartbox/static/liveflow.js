@@ -15,6 +15,21 @@
 (function () {
   "use strict";
   const COL = { sol: "#fbbf24", nat: "#38bdf8", natut: "#22d3a0", batteri: "#2dd4bf", varmepump: "#fb923c", varmvatten: "#60a5fa", spabad: "#a78bfa", ev: "#22d3a0" };
+  // #774: namnet följer nyckeln. Bilens namn är ett egennamn och lämnas. Svenska etiketter från servern visas när språket är sv.
+  const FLOW_NAME = {
+    sv: { sol: "Sol", nat: "Elnät", hus: "Hemmet", batteri: "Batteri", varmepump: "Värmepump", varmvatten: "Varmvatten", spabad: "Spabad" },
+    en: { sol: "Solar", nat: "Grid", hus: "House", batteri: "Battery", varmepump: "Heat pump", varmvatten: "Hot water", spabad: "Spa" },
+    cs: { sol: "Slunce", nat: "Síť", hus: "Dům", batteri: "Baterie", varmepump: "Tepelné čerpadlo", varmvatten: "Teplá voda", spabad: "Vířivka" },
+  };
+  const FLOW_ARIA = { sv: "Elen just nu", en: "Electricity right now", cs: "Elektřina právě teď" };
+  function flowLang() {
+    const lang = (window.I18N && window.I18N.lang) || "sv";
+    return FLOW_NAME[String(lang).slice(0, 2)] ? String(lang).slice(0, 2) : "sv";
+  }
+  function flowName(n) {
+    const map = FLOW_NAME[flowLang()];
+    return (n && map[n.key]) || (n && n.label) || "";
+  }
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
@@ -81,7 +96,9 @@
       const st = esc(isL ? stRaw.slice(0, c ? 14 : 22) : stRaw);
       const cn = corner(n, c), soc = n.key === "batteri" && cn ? [cn, cn] : null;
       const p = c ? 10 : 14, inner = w - 2 * p + 4, gap = c ? 5 : 8;
-      const label = (opts.icons === false ? "" : n.icon + " ") + (c ? n.label.split(" ")[0] : n.label);
+      const name = flowName(n);
+      const shown = c && String(n.key).startsWith("ev_") ? name.split(" ")[0] : name;
+      const label = (opts.icons === false ? "" : n.icon + " ") + shown;
       // Högerrutorna: hörnet (kort: "57 °C", "23 %") får högst knappt halva raden, namnet resten. Effekten först,
       // statusordet resten.
       const cnW = cn ? Math.min(tw(cn, G.fs.rst), inner * .45) + gap : 0, cnFs = fs_(cn, G.fs.rst, inner * .45);
@@ -90,7 +107,7 @@
       const stFs = fs_(stRaw, G.fs.rst, inner - bigW - gap);
       cards += `<g data-flow-key="card-${esc(n.key)}" ${at} transform="translate(${n.x},${(n.y - n.h / 2).toFixed(1)})" style="cursor:pointer">
         <rect width="${w}" height="${n.h}" rx="${c ? 12 : 16}" fill="var(--card2, var(--card))" stroke="${n.active ? col : "var(--line)"}" stroke-width="${n.active ? 1.6 : 1}"/>`
-        + (isL ? `<text x="${p}" y="${c ? 20 : 26}" font-size="${G.fs.lab}" fill="${col}" font-weight="700">${opts.icons === false ? "" : esc(n.icon) + " "}${esc(n.label)}</text>
+        + (isL ? `<text x="${p}" y="${c ? 20 : 26}" font-size="${G.fs.lab}" fill="${col}" font-weight="700">${opts.icons === false ? "" : esc(n.icon) + " "}${esc(name)}</text>
         <text x="${p}" y="${c ? 42 : 55}" font-size="${G.fs.big}" font-weight="800" fill="var(--txt)">${kw(n.w)}</text>
         <text x="${w - p + 2}" y="${c ? 20 : 55}" font-size="${G.fs.st}" fill="var(--mut)" text-anchor="end">${st}</text>
         ${soc ? `<text x="${w - p + 2}" y="${c ? 42 : 26}" font-size="${G.fs.st}" fill="var(--txt)" text-anchor="end">${esc(soc[1])}</text>` : ""}`
@@ -103,7 +120,7 @@
     const hubSvg = `<g data-flow-key="hub" ${opts.hubAttrs || ""} style="cursor:pointer" transform="translate(${hub.x - G.hub},${hub.y - G.hub})"><rect width="${s}" height="${s}" rx="${c ? 18 : 26}" fill="var(--card2, var(--card))" stroke="var(--acc)" stroke-width="${c ? 1.6 : 2}"/>
       <path d="M${s * .32} ${s * .47} L${s / 2} ${s * .31} L${s * .68} ${s * .47} V${s * .68} H${s * .32} Z" fill="none" stroke="var(--acc)" stroke-width="${c ? 2 : 2.5}" stroke-linejoin="round"/>
       <text x="${s / 2}" y="${s * .9}" text-anchor="middle" font-size="${G.fs.hub}" font-weight="800" fill="var(--txt)">${hk} kW</text></g>`;
-    return `<svg viewBox="0 0 ${G.W} ${H}" style="width:100%;height:auto;display:block${c ? "" : `;max-width:${G.W * 1.1}px;margin:0 auto`}" role="img" aria-label="Elen just nu">${paths}${dots}${hubSvg}${cards}</svg>`;
+    return `<svg viewBox="0 0 ${G.W} ${H}" style="width:100%;height:auto;display:block${c ? "" : `;max-width:${G.W * 1.1}px;margin:0 auto`}" role="img" aria-label="${esc(FLOW_ARIA[flowLang()])}">${paths}${dots}${hubSvg}${cards}</svg>`;
   }
   // Preserve SVG/SMIL element identity across polls so active dots keep moving.
   function patch(current, next) {
@@ -155,5 +172,5 @@
     if (current && next) patch(current, next);
     else container.replaceChildren(...template.content.childNodes);
   }
-  window.EWLiveFlow = { svg, status, update };
+  window.EWLiveFlow = { svg, status, update, name: flowName };
 })();

@@ -38,7 +38,7 @@ type: custom:energywizard-house-card
 entity: sensor.energywizard_kort   # valfritt, det här är standard
 title: Hemmet                      # valfritt
 tab: now                           # now | plan | cars, startflik (valfritt)
-language: sv                       # sv | en, annars HA:s språk
+language: sv                       # sv | en | cs, annars HA:s språk
 controls: true                     # false döljer knapparna
 ```
 

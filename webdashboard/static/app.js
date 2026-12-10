@@ -355,7 +355,8 @@ async function mountFlow(slotId) {
     if (document.getElementById(slotId) !== slot) return;
     if (!d.ok) return;
     const batteryUpcoming = batteryUpcomingHtml(d.battery_plan);
-    const whyRows = d.nodes.filter((n) => d.why[n.key] || (n.key === "batteri" && batteryUpcoming)).map((n) => `<div style="display:flex;gap:10px;align-items:baseline;padding-top:8px;border-top:1px solid var(--line)"><span>${esc(n.icon)}</span><div><b>${esc(n.label)}</b> <span class="note" style="font-size:.9rem">${esc(d.why[n.key] || "")}</span>${n.key === "batteri" ? batteryUpcoming : ""}</div></div>`).join("");
+    const flowName = (n) => (window.EWLiveFlow && EWLiveFlow.name ? EWLiveFlow.name(n) : n.label);
+    const whyRows = d.nodes.filter((n) => d.why[n.key] || (n.key === "batteri" && batteryUpcoming)).map((n) => `<div style="display:flex;gap:10px;align-items:baseline;padding-top:8px;border-top:1px solid var(--line)"><span>${esc(n.icon)}</span><div><b>${esc(flowName(n))}</b> <span class="note" style="font-size:.9rem">${esc(d.why[n.key] || "")}</span>${n.key === "batteri" ? batteryUpcoming : ""}</div></div>`).join("");
     // #166: batterisensorn verkar ha omvänt tecken (huset räknas negativt) - föreslå att vända det
     const bs = d.battery_sign, kw = (w) => (w / 1000).toFixed(1).replace(".", ",");
     const parts = bs ? `Sol ${kw(bs.pv_w)} + nät ${kw(bs.net_w)}${bs.battery_w != null ? ` − batteri ${kw(bs.battery_w)}` : ""} = ${kw(bs.house_w)} kW.` : "";

@@ -8,7 +8,7 @@
  *   entity: sensor.energywizard_kort     # valfritt, det här är standard
  *   title: Hemmet                        # valfritt
  *   tab: now                             # now | plan | cars (startflik, valfritt)
- *   language: sv                         # sv | en, annars HA:s språk
+ *   language: sv                         # sv | en | cs, annars HA:s språk
  *
  * Ekonomi: type: custom:energywizard-economy-card
  *   period: today                        # today | week | month, startperiod (valfritt)
@@ -51,7 +51,10 @@ const EW_TEXT = {
         solarBattery: "Sol och batteri", sunNow: "Sol nu", forecastToday: "Prognos idag", forecastTomorrow: "Imorgon",
         batteryName: "Batteri", powerNow: "Effekt nu", noPlant: "Ingen sol eller batteri i installationen.", noBatPlan: "Ingen plan",
         forecastNote: "Prognosen är resten av dagens och morgondagens plan, inte ett helt dygn.",
-        batPlan: { charge: "Laddar", discharge: "Laddar ur", hold: "Sparar", idle: "Vilar", export: "Säljer", auto: "Självförbrukning", standby: "Standby" } },
+        batPlan: { charge: "Laddar", discharge: "Laddar ur", hold: "Sparar", idle: "Vilar", export: "Säljer", auto: "Självförbrukning", standby: "Standby" },
+        grid: "Elnät", heatPump: "Värmepump", selling: "Säljer", buying: "Köper", balanced: "i balans", producing: "producerar", resting: "vilar",
+        chargingWord: "Laddar", discharging: "Laddar ur", running: "Går", heating: "värms", noAux: "ingen tillsats", aux: "tillsats", indoor: "inne", estimated: "uppskattad",
+        ariaFlow: "Energiflöde", ariaPlan: "Plan", ariaPrice: "Elpris", ariaPricePlan: "Elpris och plan" },
   en: { now: "Now", plan: "Plan", cars: "Cars", cheap: "cheap", dear: "expensive", unknown: "unknown", noData: "No data from EnergyWizard yet.",
         missing: (e) => `Cannot find ${e}. Is EnergyWizard updated and connected to Home Assistant?`, stale: "Old data", clock: "Clock", skyline: "Skyline",
         heat: "Heating", water: "Hot water", outdoor: "Outdoors", setpoint: "Setpoint", within: "within", cheapUntil: (h) => `Cheap until ${h}`, dearUntil: (h) => `Expensive until ${h}`, thenCheap: "then cheap", thenDear: "then expensive", noHeat: "No heating data yet.", noPlan: "No planned session", plannedAt: "Planned charging", battery: "Charge level", notCharging: "Not charging", modes: { "Auto": "Auto", "Ladda nu": "Charge now", "Pausa": "Pause" }, modeHint: "Auto = the AI plan decides. Charge now charges until the car is full or the cable is unplugged.",
@@ -77,12 +80,84 @@ const EW_TEXT = {
         solarBattery: "Solar and battery", sunNow: "Solar now", forecastToday: "Forecast today", forecastTomorrow: "Tomorrow",
         batteryName: "Battery", powerNow: "Power now", noPlant: "No solar or battery in the installation.", noBatPlan: "No plan",
         forecastNote: "The forecast is the rest of today's and tomorrow's plan, not a full day.",
-        batPlan: { charge: "Charging", discharge: "Discharging", hold: "Saving", idle: "Idle", export: "Selling", auto: "Self-consumption", standby: "Standby" } },
+        batPlan: { charge: "Charging", discharge: "Discharging", hold: "Saving", idle: "Idle", export: "Selling", auto: "Self-consumption", standby: "Standby" },
+        grid: "Grid", heatPump: "Heat pump", selling: "Selling", buying: "Buying", balanced: "balanced", producing: "producing", resting: "idle",
+        chargingWord: "Charging", discharging: "Discharging", running: "Running", heating: "Heating", noAux: "no aux heat", aux: "aux", indoor: "indoors", estimated: "estimated",
+        ariaFlow: "Energy flow", ariaPlan: "Plan", ariaPrice: "Electricity price", ariaPricePlan: "Electricity price and plan" },
+  cs: { now: "Teď", plan: "Plán", cars: "Auta", cheap: "levné", dear: "drahé", unknown: "neznámé", noData: "Z EnergyWizard zatím nejsou žádná data.",
+        missing: (e) => `Nelze najít ${e}. Je EnergyWizard aktualizovaný a připojený k Home Assistant?`, stale: "Stará data", clock: "Hodiny", skyline: "Silueta",
+        heat: "Vytápění", water: "Teplá voda", outdoor: "Venku", setpoint: "Požadovaná teplota", within: "v rozmezí", cheapUntil: (h) => `Levné do ${h}`, dearUntil: (h) => `Drahé do ${h}`, thenCheap: "potom levné", thenDear: "potom drahé", noHeat: "Zatím žádná data o vytápění.", noPlan: "Žádné plánované nabíjení", plannedAt: "Plánované nabíjení", battery: "Úroveň nabití", notCharging: "Nenabíjí se", modes: { "Auto": "Auto", "Ladda nu": "Nabíjet teď", "Pausa": "Pozastavit" }, modeHint: "Auto = rozhoduje plán. Nabíjet teď nabíjí, dokud není auto plné nebo se neodpojí kabel.",
+        awayModes: { "Hemma": "Domov", "Borta": "Mimo domov" }, awayHint: "Mimo domov chrání dům proti mrazu na 15 °C, vypne teplou vodu a nechá vířivku vychladnout. Domov se zase řídí plánem.",
+        awayWhy: { manual: "Čerpadlo je v ručním režimu. Ochrana proti mrazu se nepošle, dokud se režim nevypne.", shadow: "Stínový režim je zapnutý. Režim se uloží, ale požadované teploty se nepošlou." },
+        heatModes: { "Auto": "Auto", "Varm": "Teplo", "Sänkt": "Snížená" }, heatHint: "Auto sleduje cenu elektřiny. Teplo drží požadovanou teplotu pro levnou elektřinu, Snížená tu pro drahou.",
+        heatWhy: { manual: "Čerpadlo je v ručním režimu. Auto, Teplo a Snížená neplatí, dokud se režim nevypne.", shadow: "Stínový režim je zapnutý. Režim se uloží do plánu, ale požadovaná teplota se na čerpadlo nepošle." },
+        summer: "Letní strategie", summerModes: { "Endast varmvatten": "Jen teplá voda", "Sänkt värmestopp": "Snížená tepelná uzávěra", "Av": "Vypnuto" },
+        summerHint: "Řídí čerpadlo v létě: jen teplá voda, snížená tepelná uzávěra s ponechaným Auto, nebo vypnuto (ničím nehýbe).",
+        cmdFailed: "Příkaz se nepodařilo provést.",
+        perKwh: "kWh", price: "Cena teď", cheapest: "Nejlevnější", dearest: "Nejdražší", sun: "Slunce", charging: "Nabíjení", noCars: "V instalaci nejsou žádná auta.",
+        why: "Proč", house: "Dům", ago: (m) => `před ${m} min`,
+        bathTitle: "Teplá voda a vířivka", spa: "Vířivka", nextBath: "Další koupání", bathingUntil: "Koupání do",
+        heatNow: "Udržuje koupel teplou", heatBefore: "Ohřev je naplánovaný před koupáním", heatLater: "Ohřev zatím není naplánovaný",
+        noBath: "Zatím žádná data o teplé vodě ani vířivce.",
+        days: ["po", "út", "st", "čt", "pá", "so", "ne"],
+        economy: "Ekonomika", today: "Dnes", week: "7 dní", month: "Měsíc", bought: "Nakoupená elektřina", sold: "Prodaná elektřina", net: "Netto",
+        netHint: "nakoupeno minus prodáno", avgFees: "průměrná cena včetně poplatků", avgSold: "průměrná cena",
+        savedTiming: "Ušetřeno načasováním", savedWithSupport: "Ušetřeno", timingShort: "načasováním", supportEstimate: "odhadovaná podpora elektřiny",
+        cheaper: (p) => `${p} % levněji než běžná domácnost`,
+        savedBat: "Oproti vlastní spotřebě", noEco: "Zatím žádná ekonomická data. Aktualizujte EnergyWizard.",
+        ecoNote: "Stejná čísla jako na stránce Ekonomika. Dny bez ceny nebo výkonu se nepočítají jako nula.",
+        solarBattery: "Slunce a baterie", sunNow: "Slunce teď", forecastToday: "Předpověď dnes", forecastTomorrow: "Zítra",
+        batteryName: "Baterie", powerNow: "Výkon teď", noPlant: "V instalaci není slunce ani baterie.", noBatPlan: "Žádný plán",
+        forecastNote: "Předpověď je zbytek dnešního a zítřejšího plánu, ne celý den.",
+        batPlan: { charge: "Nabíjí", discharge: "Vybíjí", hold: "Šetří", idle: "V klidu", export: "Prodává", auto: "Vlastní spotřeba", standby: "Pohotovost" },
+        grid: "Síť", heatPump: "Tepelné čerpadlo", selling: "Prodává", buying: "Odebírá", balanced: "v rovnováze", producing: "vyrábí", resting: "v klidu",
+        chargingWord: "Nabíjí", discharging: "Vybíjí", running: "Běží", heating: "Ohřívá se", noAux: "bez dotopu", aux: "dotop", indoor: "uvnitř", estimated: "odhad",
+        ariaFlow: "Tok energie", ariaPlan: "Plán", ariaPrice: "Cena elektřiny", ariaPricePlan: "Cena elektřiny a plán" },
 };
 
 // Färg per nod. Följer HA:s tema för text och bakgrund, men energifärgerna är desamma i ljust och mörkt.
 const EW_COLOR = { sol: "#f5b301", nat: "#8e6bd8", hus: "#7b61ff", varmepump: "#ef5350", varmvatten: "#29a3f5", spabad: "#26c6da", ev: "#ff9f1a", batteri: "#2ec4a6" };
 const colorOf = (k) => EW_COLOR[k] || (String(k).startsWith("ev_") ? EW_COLOR.ev : "#9aa0a6");
+
+// #774: flödets namn följer nyckeln (sol, nat, hus …), inte den svenska etiketten från sensorn.
+// Bilens namn är ett egennamn och lämnas. Förklaringen om varför motorn gör som den gör översätts inte här.
+function flowName(n, t) {
+  const k = String((n && n.k) || "");
+  if (k.startsWith("ev_")) return (n && n.l) || "";
+  const names = { sol: t.sun, nat: t.grid, hus: t.house, batteri: t.batteryName, varmepump: t.heatPump, varmvatten: t.water, spabad: t.spa };
+  return names[k] || (n && n.l) || "";
+}
+function flowStatus(n, t) {
+  const k = String((n && n.k) || "");
+  const w = Number(n && n.w) || 0;
+  const d = String((n && n.d) || "");
+  let word = "";
+  if (k === "nat") word = w < -50 ? t.selling : w > 50 ? t.buying : t.balanced;
+  else if (k === "sol") word = w > 50 ? t.producing : t.resting;
+  else if (k === "batteri") word = w < -30 ? t.discharging : w > 30 ? t.chargingWord : t.resting;
+  else if (k.startsWith("ev_")) word = n.on ? t.chargingWord : t.notCharging;
+  else if (k === "varmepump") word = /varmvatten/i.test(d) ? t.water : n.on ? t.running : /vilar/i.test(d) ? t.resting : "";
+  else if (k === "varmvatten" || k === "spabad") word = n.on ? t.heating : "";
+  const bits = [];
+  if (word) bits.push(word);
+  if (k === "varmepump") {
+    if (/ingen tillsats/i.test(d)) bits.push(t.noAux);
+    else { const aux = /tillsats\s+([^·]+)/i.exec(d); if (aux) bits.push(t.aux + " " + aux[1].trim()); }
+    if (/uppskattad/i.test(d)) bits.push(t.estimated);
+  }
+  const temp = /(-?\d+(?:[.,]\d+)?)\s*°C/.exec(d);
+  if (temp && (k === "varmvatten" || k === "spabad" || k === "varmepump")) bits.push((k === "varmepump" ? t.indoor + " " : "") + temp[1].replace(".", ",") + " °C");
+  const soc = /(\d{1,3})\s?%/.exec(d);
+  if (soc && (k === "batteri" || k.startsWith("ev_"))) bits.push(soc[1] + " %");
+  return bits.join(" · ");
+}
+function nodeStatus(n, t) {
+  let status = t === EW_TEXT.sv
+    ? String(n.d || "").replace(/\d+(\.\d+)?\s?k?W\b\s*·?\s*/gi, "").replace(/^[\s·]+|[\s·]+$/g, "")
+    : flowStatus(n, t);
+  if (status.length > 24) status = status.slice(0, 23) + "…";
+  return status;
+}
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hhmm = (epoch) => { const d = new Date(epoch * 1000); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
@@ -190,7 +265,11 @@ const EW_EDITOR_TEXT = {
   en: { entity: "Sensor", title: "Title (optional)", language: "Language", controls: "Show buttons", tab: "Start tab",
         car: "Car id (optional, empty = all cars)", period: "Start period", haLang: "Home Assistant's language",
         tabNow: "Now", tabPlan: "Plan", tabCars: "Cars", today: "Today", week: "7 days", month: "Month" },
+  cs: { entity: "Senzor", title: "Název (volitelné)", language: "Jazyk", controls: "Zobrazit tlačítka", tab: "Výchozí karta",
+        car: "ID auta (volitelné, prázdné = všechna auta)", period: "Výchozí období", haLang: "Jazyk Home Assistanta",
+        tabNow: "Teď", tabPlan: "Plán", tabCars: "Auta", today: "Dnes", week: "7 dní", month: "Měsíc" },
 };
+const EW_LANGS = [["sv", "Svenska"], ["en", "English"], ["cs", "Čeština"]];
 const EW_EDITOR_DEFAULTS = { entity: "sensor.energywizard_kort", tab: "now", period: "today", controls: true };
 
 // Standardvärden och tomma fält lämnas ute ur konfigurationen, så YAML:en förblir kort. type behålls alltid.
@@ -210,7 +289,7 @@ function ewEditorSchema(fields, lang) {
     car: { name: "car", selector: { text: {} } },
     tab: { name: "tab", selector: sel([{ value: "now", label: t.tabNow }, { value: "plan", label: t.tabPlan }, { value: "cars", label: t.tabCars }]) },
     period: { name: "period", selector: sel([{ value: "today", label: t.today }, { value: "week", label: t.week }, { value: "month", label: t.month }]) },
-    language: { name: "language", selector: sel([{ value: "", label: t.haLang }, { value: "sv", label: "Svenska" }, { value: "en", label: "English" }]) },
+    language: { name: "language", selector: sel([{ value: "", label: t.haLang }, ...EW_LANGS.map(([value, label]) => ({ value, label }))]) },
     controls: { name: "controls", selector: { boolean: {} } },
   };
   return fields.map((f) => byName[f]).filter(Boolean);
@@ -220,6 +299,7 @@ class EnergyWizardCardEditor extends HTMLElement {
   setConfig(config) { this._config = config || {}; this._render(); }
   set hass(hass) {
     this._hass = hass;
+    publishCards(ewUiLang(hass, null));
     const form = this.querySelector && this.querySelector("ha-form");
     if (form) form.hass = hass;
     // HA kan sätta konfigurationen före hass: då ritades etiketterna på standardspråket och
@@ -238,7 +318,7 @@ class EnergyWizardCardEditor extends HTMLElement {
     if (!["now", "plan", "cars"].includes(all.tab)) all.tab = "now";
     if (!["today", "week", "month"].includes(all.period)) all.period = "today";
     const lang2 = String(all.language || "").slice(0, 2);
-    all.language = lang2 === "sv" || lang2 === "en" ? lang2 : "";
+    all.language = EW_TEXT[lang2] ? lang2 : "";
     const data = {};
     for (const f of this._fields || []) data[f] = all[f];
     return data;
@@ -278,7 +358,7 @@ class EnergyWizardCardEditor extends HTMLElement {
     // Fallback utan HA (preview.html): samma fält som vanliga inmatningar.
     const opts = { tab: [["now", t.tabNow], ["plan", t.tabPlan], ["cars", t.tabCars]],
                    period: [["today", t.today], ["week", t.week], ["month", t.month]],
-                   language: [["", t.haLang], ["sv", "Svenska"], ["en", "English"]] };
+                   language: [["", t.haLang], ...EW_LANGS] };
     const field = (name) => {
       if (name === "controls") return `<label class="ew-ed-row"><span>${esc(t[name])}</span><input type="checkbox" data-field="${name}" ${data[name] ? "checked" : ""}></label>`;
       if (opts[name]) return `<label class="ew-ed-row"><span>${esc(t[name])}</span><select data-field="${name}">${opts[name].map(([v, l]) => `<option value="${esc(v)}" ${v === data[name] ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
@@ -312,6 +392,7 @@ class EnergyWizardHouseCard extends HTMLElement {
   }
   set hass(hass) {
     this._hass = hass;
+    publishCards(ewUiLang(hass, null));
     const st = hass && hass.states ? hass.states[this._config.entity] : null;
     const key = (st ? st.last_updated + "|" + (st.attributes && st.attributes.ts) : "missing") + "|" + selectKey(hass);
     if (key !== this._key) { this._key = key; this._render(); }
@@ -370,10 +451,9 @@ class EnergyWizardHouseCard extends HTMLElement {
     const left = [sun, grid].filter(Boolean);
     const leftPos = {}; left.forEach((n, i) => { leftPos[n.k] = (H / (left.length + 1)) * (i + 1) - BOXH / 2; });
     const boxText = (n) => {
-      // Tre rader: namn, värde, status. Statusen utan watt-siffran (den står redan som värde) och kortad.
-      let status = String(n.d || "").replace(/\d+(\.\d+)?\s?k?W\b\s*·?\s*/gi, "").replace(/^[\s·]+|[\s·]+$/g, "");
-      if (status.length > 24) status = status.slice(0, 23) + "…";
-      const name = String(n.l || ""), nm = name.length > 18 ? name.slice(0, 17) + "…" : name;
+      // Tre rader: namn, värde, status. Namnet följer nyckeln. Statusen utan watt-siffran (den står redan som värde) och kortad.
+      const status = nodeStatus(n, t);
+      const name = flowName(n, t), nm = name.length > 18 ? name.slice(0, 17) + "…" : name;
       return `<text class="b-l" x="10" y="18" fill="${colorOf(n.k)}">${esc(nm)}</text>
         <text class="b-w" x="10" y="42">${n.w == null ? "–" : (Math.abs(n.w) >= 1000 ? (n.w / 1000).toFixed(1) + '<tspan class="b-u"> kW</tspan>' : Math.round(n.w) + '<tspan class="b-u"> W</tspan>')}</text>
         <text class="b-s m" x="10" y="58">${esc(status)}</text>`;
@@ -400,7 +480,7 @@ class EnergyWizardHouseCard extends HTMLElement {
       <text class="b-w" x="${hx + hubBox / 2}" y="${hubY + hubBox / 2 + 18}" text-anchor="middle" font-size="13">${esc(hubKw)}</text>`;
     const reasons = Object.values(a.why || {}).filter(Boolean);
     const why = reasons.length ? `<div class="why"><b>${esc(t.why)}:</b> ${esc([...new Set(reasons)][0])}</div>` : "";
-    return `${ctl}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Energiflöde">${lines}${boxes}</svg>${why}`;
+    return `${ctl}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t.ariaFlow)}">${lines}${boxes}</svg>${why}`;
   }
 
   // Planlockan i appens stil: ett streck per kvart runt en urtavla, längden efter priset. Bilen som laddar får egen färg,
@@ -415,7 +495,7 @@ class EnergyWizardHouseCard extends HTMLElement {
     const sunMax = Math.max(1, ...rows.map((r) => r[4] || 0));
     const ang = (epoch) => { const d = new Date(epoch * 1000); return ((d.getHours() + d.getMinutes() / 60) / 24) * 2 * Math.PI - Math.PI / 2; };
     const pt = (an, r) => [C + r * Math.cos(an), C + r * Math.sin(an)], f1 = (n) => n.toFixed(1);
-    let svg = `<svg viewBox="0 0 400 400" role="img" aria-label="Plan">`;
+    let svg = `<svg viewBox="0 0 400 400" role="img" aria-label="${esc(t.ariaPlan)}">`;
     const runs = []; let cur = [];
     rows.forEach((r) => { const w = r[4] || 0; if (w > sunMax * 0.04) cur.push([ang(r[0]), 3 + 15 * (w / sunMax)]); else if (cur.length) { runs.push(cur); cur = []; } });
     if (cur.length) runs.push(cur);
@@ -477,7 +557,7 @@ class EnergyWizardHouseCard extends HTMLElement {
     ticks.forEach((v) => { lab += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="currentColor" stroke-opacity=".12"/><text class="m" x="${L - 4}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" font-size="9">${Number.isInteger(v) ? v : v.toFixed(2).replace(/0$/, "")}</text>`; });
     rows.forEach((r, i) => { const m = new Date(r[0] * 1000).getMinutes(), hr = new Date(r[0] * 1000).getHours(); if (m === 0 && hr % 6 === 0) lab += `<text class="m" x="${(L + i * bw).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9">${String(hr).padStart(2, "0")}:00</text>`; });
     const cheap = rows.reduce((m, r) => (r[1] < m[1] ? r : m), rows[0]), dear = rows.reduce((m, r) => (r[1] > m[1] ? r : m), rows[0]);
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Elpris och plan">${lab}${bars}${sun}${ev}
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t.ariaPricePlan)}">${lab}${bars}${sun}${ev}
         <line x1="${L}" x2="${L}" y1="${T}" y2="${T + h}" stroke="var(--primary-text-color)" stroke-width="2"/></svg>
       <div class="legend"><span><i style="background:#2ec4a6"></i>${esc(t.cheap)}</span><span><i style="background:#ef5350"></i>${esc(t.dear)}</span>
         <span><i style="background:#f5b301"></i>${esc(t.sun)}</span><span><i style="background:#ff9f1a"></i>${esc(t.charging)}</span></div>
@@ -489,8 +569,9 @@ class EnergyWizardHouseCard extends HTMLElement {
     if (!cars.length) return `<div class="msg">${esc(t.noCars)}</div>`;
     return cars.map((c) => { const m = /(\d{1,3})\s?%/.exec(c.d || ""), soc = m ? Math.min(100, +m[1]) : null;
       const bar = soc == null ? "" : `<div class="soc"><div style="width:${soc}%;background:${c.on ? "#2ec4a6" : "#9aa0a6"}"></div></div>`;
+      const detail = t === EW_TEXT.sv ? (c.d || "") : nodeStatus(c, t);
       return `<div class="row"><span class="dot ${c.on ? "on" : ""}"></span><div style="flex:1;min-width:0">
-        <div class="n">${esc(c.i || "🚗")} ${esc(c.l)}</div><div class="d">${esc(c.d || "")}</div>${bar}
+        <div class="n">${esc(c.i || "🚗")} ${esc(flowName(c, t))}</div><div class="d">${esc(detail)}</div>${bar}
         ${a.why && a.why[c.k] ? `<div class="d" style="margin-top:2px">${esc(a.why[c.k])}</div>` : ""}</div>
         <div class="n">${c.w == null ? "" : esc(kw(c.w))}</div></div>`; }).join("");
   }
@@ -506,6 +587,7 @@ class EnergyWizardBase extends HTMLElement {
   }
   set hass(hass) {
     this._hass = hass;
+    publishCards(ewUiLang(hass, null));
     const st = hass && hass.states ? hass.states[this._config.entity] : null;
     const key = (st ? st.last_updated + "|" + (st.attributes && st.attributes.ts) : "missing") + "|" + selectKey(hass);
     if (key !== this._key) { this._key = key; this._render(); }
@@ -559,7 +641,7 @@ function priceStrip(slots, wins, unit, t, H = 120) {
   for (let v = 0; v <= top + 1e-6; v += step) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="currentColor" stroke-opacity=".1"/><text class="m" x="${L - 4}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" font-size="9">${Number.isInteger(v) ? v : v.toFixed(2).replace(/0$/, "")}</text>`;
   r.forEach((x, i) => { const d = new Date(x[0] * 1000); if (d.getMinutes() === 0 && d.getHours() % 6 === 0) g += `<text class="m" x="${(L + i * bw).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9">${String(d.getHours()).padStart(2, "0")}:00</text>`; });
   g += `<line x1="${L}" x2="${L}" y1="${T}" y2="${T + h}" stroke="var(--primary-text-color)" stroke-width="2"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Elpris">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t.ariaPrice)}">${g}</svg>`;
 }
 
 // Värme: termostatratt (inomhus, bandet mellan golv och tak) och dygnets billiga/dyra pass.
@@ -759,18 +841,62 @@ if (!customElements.get("energywizard-bath-card")) customElements.define("energy
 if (!customElements.get("energywizard-heat-card")) customElements.define("energywizard-heat-card", EnergyWizardHeatCard);
 if (!customElements.get("energywizard-car-card")) customElements.define("energywizard-car-card", EnergyWizardCarCard);
 if (!customElements.get("energywizard-battery-card")) customElements.define("energywizard-battery-card", EnergyWizardBatteryCard);
-window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c.type === "energywizard-house-card")) {
-  window.customCards.push({ type: "energywizard-house-card", name: "EnergyWizard: Hemmet", preview: true,
-    description: "Energiflöde, elpris med plan och bilar. Läser sensor.energywizard_kort." });
+function ewPickLang(raw) {
+  const lang = String(raw || "").slice(0, 2);
+  return EW_TEXT[lang] ? lang : "";
 }
+function ewStoredLang() {
+  try {
+    const html = typeof document !== "undefined" && document.documentElement && document.documentElement.lang;
+    const fromHtml = ewPickLang(html);
+    if (fromHtml) return fromHtml;
+  } catch (e) {}
+  try {
+    const saved = localStorage.getItem("selectedLanguage");
+    const fromStore = ewPickLang(saved);
+    if (fromStore) return fromStore;
+  } catch (e) {}
+  return "";
+}
+function ewUiLang(hass, config) {
+  return ewPickLang(config && config.language) || ewPickLang(hass && (hass.language || (hass.locale && hass.locale.language))) || ewStoredLang() || "sv";
+}
+const EW_CARDS = {
+  sv: [
+    ["energywizard-house-card", "EnergyWizard: Hemmet", "Energiflöde, elpris med plan och bilar. Läser sensor.energywizard_kort."],
+    ["energywizard-heat-card", "EnergyWizard: Värme", "Termostatratt med inomhustemperatur och band, varmvatten och dygnets billiga och dyra pass."],
+    ["energywizard-car-card", "EnergyWizard: Bil", "Laddnivå, status och planerade laddpass över elpriset, per bil."],
+    ["energywizard-economy-card", "EnergyWizard: Ekonomi", "Köpt och såld el idag, 7 dagar och månad, med snittpris, sparat genom tajmning och mot självförbrukning."],
+    ["energywizard-battery-card", "EnergyWizard: Sol och batteri", "Solproduktion nu och prognos, batteriets laddnivå och om planen laddar, sparar eller laddar ur."],
+    ["energywizard-bath-card", "EnergyWizard: Varmvatten och spabad", "Tank- och badtemperatur, nästa badtid och om uppvärmningen är planerad."],
+  ],
+  en: [
+    ["energywizard-house-card", "EnergyWizard: House", "Energy flow, electricity price with the plan, and cars. Reads sensor.energywizard_kort."],
+    ["energywizard-heat-card", "EnergyWizard: Heating", "Thermostat dial with indoor temperature and band, hot water, and the day's cheap and expensive periods."],
+    ["energywizard-car-card", "EnergyWizard: Car", "Charge level, status and planned charging sessions over the electricity price, per car."],
+    ["energywizard-economy-card", "EnergyWizard: Economy", "Electricity bought and sold today, over 7 days and this month, with average price, saved by timing and versus self-consumption."],
+    ["energywizard-battery-card", "EnergyWizard: Solar and battery", "Solar production now and the forecast, the battery's charge level, and whether the plan is charging, saving or discharging."],
+    ["energywizard-bath-card", "EnergyWizard: Hot water and spa", "Tank and bath temperature, the next bath, and whether heating is planned."],
+  ],
+  cs: [
+    ["energywizard-house-card", "EnergyWizard: Dům", "Tok energie, cena elektřiny s plánem a auta. Čte sensor.energywizard_kort."],
+    ["energywizard-heat-card", "EnergyWizard: Vytápění", "Termostat s vnitřní teplotou a pásmem, teplá voda a levné a drahé úseky dne."],
+    ["energywizard-car-card", "EnergyWizard: Auto", "Úroveň nabití, stav a plánované nabíjení podle ceny elektřiny, pro každé auto."],
+    ["energywizard-economy-card", "EnergyWizard: Ekonomika", "Nakoupená a prodaná elektřina dnes, za 7 dní a tento měsíc, s průměrnou cenou, úsporou načasováním a oproti vlastní spotřebě."],
+    ["energywizard-battery-card", "EnergyWizard: Slunce a baterie", "Výroba ze slunce teď a předpověď, úroveň nabití baterie a jestli plán nabíjí, šetří nebo vybíjí."],
+    ["energywizard-bath-card", "EnergyWizard: Teplá voda a vířivka", "Teplota zásobníku a koupele, další koupání a jestli je ohřev naplánovaný."],
+  ],
+};
+function publishCards(lang) {
+  const rows = EW_CARDS[lang] || EW_CARDS.sv;
+  window.customCards = window.customCards || [];
+  for (const [type, name, description] of rows) {
+    let hit = window.customCards.find((c) => c.type === type);
+    if (!hit) { hit = { type, preview: true }; window.customCards.push(hit); }
+    hit.name = name;
+    hit.description = description;
+    hit.preview = true;
+  }
+}
+publishCards(ewStoredLang() || "sv");
 console.info(`%c EnergyWizard %c ${EW_VERSION} `, "background:#f5b301;color:#000;font-weight:700;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
-
-for (const [type, name, description] of [
-  ["energywizard-heat-card", "EnergyWizard: Värme", "Termostatratt med inomhustemperatur och band, varmvatten och dygnets billiga och dyra pass."],
-  ["energywizard-car-card", "EnergyWizard: Bil", "Laddnivå, status och planerade laddpass över elpriset, per bil."],
-  ["energywizard-economy-card", "EnergyWizard: Ekonomi", "Köpt och såld el idag, 7 dagar och månad, med snittpris, sparat genom tajmning och mot självförbrukning."],
-  ["energywizard-battery-card", "EnergyWizard: Sol och batteri", "Solproduktion nu och prognos, batteriets laddnivå och om planen laddar, sparar eller laddar ur."],
-  ["energywizard-bath-card", "EnergyWizard: Varmvatten och spabad", "Tank- och badtemperatur, nästa badtid och om uppvärmningen är planerad."]]) {
-  if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, preview: true, description });
-}
