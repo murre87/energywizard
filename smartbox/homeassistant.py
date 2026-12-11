@@ -682,6 +682,14 @@ def press_button(entity_id: str, timeout: float = 5):
         # varning (2026-11-06: en ⚠️ var 30:e minut för Leafens uppdateringsknapp).
         print(f"ℹ️ {entity_id}: tryckt, svaret från bilens moln dröjer")
         return False
+    except requests.HTTPError as e:
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        if status in (500, 502, 503, 504):
+            # #866: molnintegrationer (t.ex. NissanConnect) kan kasta 500/502/503/504 i HA vid molnhicka
+            print(f"⚠️ {entity_id}: HA/molnintegration svarade med HTTP {status} (tillfälligt)")
+            return False
+        _fail(f"Kunde inte trycka på {entity_id}: {e}", e)
+        return False
     except Exception as e:
         _fail(f"Kunde inte trycka på {entity_id}: {e}", e)
         return False
@@ -738,41 +746,20 @@ def toggle_spa_plug(turn_on: bool, entity: str | None = None):
 def set_climate_temperature(entity_id: str, target_c: float) -> bool:
     """Genuint generisk climate.set_temperature på en valfri entitet - samma
     HA-tjänst set_car_climate() redan använder, men utan bilspecifik loggning/
-    hvac_mode-växling. Återanvänds av generiska drivrutiner (t.ex. värmepump)."""
-    try:
-        r = requests.post(
-            f"{_BASE}/services/climate/set_temperature",
-            headers=_HEADERS,
-            json={"entity_id": entity_id, "temperature": target_c},
-            timeout=10,
-            verify=_VERIFY,
-        )
-        r.raise_for_status()
-        return True
-    except Exception as e:
-        _fail(f"Fel vid climate.set_temperature på {entity_id}: {e}", e)
-        return False
+    hvac_mode-växling. Återanvänds av generiska drivrutiner (t.ex. värmepump).
+    #866: går via _call_service() för omprövning vid tillfällig HA-timeout/502-504."""
+    return _call_service(entity_id, "climate/set_temperature",
+                         {"entity_id": entity_id, "temperature": target_c})
 
 
 def set_switch(entity_id: str, turn_on: bool) -> bool:
     """Genuint generisk switch.turn_on/turn_off på en valfri entitet - samma HA-anrop
     som toggle_spa_plug/turn_on_charger redan gör var för sig mot
     hårdkodade entiteter, men återanvändbar av GENERISKA drivrutiner (laddare m.fl.)
-    som får sin entitet från husets config istället."""
+    som får sin entitet från husets config istället.
+    #866: går via _call_service() för omprövning vid tillfällig HA-timeout/502-504."""
     service = "turn_on" if turn_on else "turn_off"
-    try:
-        r = requests.post(
-            f"{_BASE}/services/switch/{service}",
-            headers=_HEADERS,
-            json={"entity_id": entity_id},
-            timeout=5,
-            verify=_VERIFY,
-        )
-        r.raise_for_status()
-        return True
-    except Exception as e:
-        _fail(f"Fel vid switch.{service} på {entity_id}: {e}", e)
-        return False
+    return _call_service(entity_id, f"switch/{service}", {"entity_id": entity_id})
 
 
 def get_attribute(entity_id: str, attribute: str):
@@ -788,20 +775,10 @@ def get_attribute(entity_id: str, attribute: str):
 def call_service(domain: str, service: str, data: dict) -> bool:
     """Genuint generiskt tjänsteanrop (POST /api/services/<domain>/<service>) för drivrutiner som
     styrs via en integrations egna tjänster istället för en entitet - t.ex. huawei_solar:s
-    exportgräns eller HA:s inbyggda modbus.write_register."""
-    try:
-        r = requests.post(
-            f"{_BASE}/services/{domain}/{service}",
-            headers=_HEADERS,
-            json=data,
-            timeout=10,
-            verify=_VERIFY,
-        )
-        r.raise_for_status()
-        return True
-    except Exception as e:
-        _fail(f"Fel vid {domain}.{service}: {e}", e)
-        return False
+    exportgräns eller HA:s inbyggda modbus.write_register.
+    #866: går via _call_service() för omprövning vid tillfällig HA-timeout/502-504."""
+    target = str((data or {}).get("entity_id") or domain)
+    return _call_service(target, f"{domain}/{service}", data)
 
 
 def _already(entity_id: str, want) -> bool:
