@@ -148,6 +148,18 @@ integrationernas källkod och väntar på en betatestare med riktig hårdvara.
 | 🔌 **Laddbox** | ✅ Easee · OCPP (t.ex. Charge Amps, cFos, FoxESS) · Sungrow via ha-modbus-manager ([docs](docs/sungrow-wallbox.md), ej provad på hårdvara) · generisk (`switch`/`number`) |
 | 🛁 **Spabad** | ✅ Gecko · Balboa · Shelly-relä |
 
+### Alla fabrikat
+
+Bara tillverkarna, utan modellnamn. Detaljerna, vad som styrs och vad som bara läses, står i tabellen ovan och på [sajten](https://murre87.github.io/energywizard/#utrustning).
+
+- **🌡️ Värmepump:** Atlantic · Bosch · Daikin · IVT · NIBE · Panasonic · Thermia · alla med en klimatentitet i Home Assistant
+- **🔋 Husbatteri:** AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron
+- **☀️ Solceller:** AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron
+- **⚡ Elmätare:** HomeWizard · Tibber · alla P1/HAN-mätare som finns i Home Assistant
+- **🚗 Elbil:** Nissan · Tesla · alla bilar som finns i Home Assistant (t.ex. Kia, Škoda, Volkswagen, Volvo)
+- **🔌 Laddbox:** Charge Amps · cFos · Easee · Fox ESS · Sungrow · alla OCPP-laddboxar
+- **🛁 Spabad:** Balboa · Gecko · Shelly (relä)
+
 Hur batteriet fungerar beroende på dina val, med bilder:
 [Har du ett husbatteri?](https://murre87.github.io/energywizard/kunskapsbank/husbatteri.html) ·
 värmepumparna: [Så styrs värmepumpen](https://murre87.github.io/energywizard/kunskapsbank/styra-varmepump-efter-elpris.html).

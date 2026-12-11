@@ -1,0 +1,1 @@
+- **Alla fabrikat på en lista.** README (svenska och engelska) och sajten har nu en lista med alla tillverkare som stöds per delsystem, utan modellnamn.

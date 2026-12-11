@@ -113,6 +113,18 @@ code and waits for a beta tester with real hardware.
 | 🔌 **Charger** | ✅ Easee · OCPP (e.g. Charge Amps, cFos, FoxESS) · generic (`switch`/`number`) |
 | 🛁 **Spa** | ✅ Gecko · Balboa · Shelly relay |
 
+### All brands
+
+Manufacturers only, no model names. Details on what is controlled and what is only read are in the table above and on the [website](https://murre87.github.io/energywizard/en/#utrustning).
+
+- **🌡️ Heat pump:** Atlantic · Bosch · Daikin · IVT · NIBE · Panasonic · Thermia · anything with a climate entity in Home Assistant
+- **🔋 Home battery:** AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron
+- **☀️ Solar:** AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron
+- **⚡ Power meter:** HomeWizard · Tibber · any P1/HAN meter in Home Assistant
+- **🚗 EV:** Nissan · Tesla · any car in Home Assistant (e.g. Kia, Škoda, Volkswagen, Volvo)
+- **🔌 Charger:** Charge Amps · cFos · Easee · Fox ESS · Sungrow · any OCPP charger
+- **🛁 Spa:** Balboa · Gecko · Shelly (relay)
+
 How the battery behaves depending on your choices, with pictures:
 [Do you have a home battery?](https://murre87.github.io/energywizard/en/kunskapsbank/home-battery.html) ·
 heat pumps: [Controlling a heat pump by price](https://murre87.github.io/energywizard/en/kunskapsbank/controlling-a-heat-pump-by-price.html).
