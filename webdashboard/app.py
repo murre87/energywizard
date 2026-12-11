@@ -893,6 +893,61 @@ async def shadow_set(request: Request):
     return {"ok": True}
 
 
+_CLOUD_PLANNER_URL = os.environ.get("EW_PLANNER_URL", "").strip().rstrip("/") or "https://energywizzard.profitalgos.com/planner"
+
+
+def _planner_cloud_status() -> dict:
+    try:
+        env_remote = os.environ.get("EW_PLANNER_MODE", "").strip().lower() == "remote"
+        saved_tok = bool(ew_settings.get("planner_token"))
+        return {
+            "active": bool(env_remote or saved_tok),
+            "email": ew_settings.get("planner_email") or None,
+        }
+    except Exception:
+        return {"active": False, "email": None}
+
+
+@app.post("/api/planner/register")
+async def planner_register(request: Request):
+    """1-klicks gratis beta-registrering mot EnergyWizards molnoptimerare (energywizard-planner)."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan aktivera molnoptimeraren"}, status_code=403)
+    body = await request.json()
+    email = str((body or {}).get("email") or "").strip()
+    if "@" not in email or "." not in email.partition("@")[2] or len(email) > 160:
+        return JSONResponse({"error": "Ange en giltig e-postadress"}, status_code=400)
+    try:
+        import telemetry
+        hid = telemetry.house_hash(house_config.load_house_config(HOUSE_CONFIG_FILE), create=True)
+    except Exception:
+        import secrets
+        hid = secrets.token_hex(8)
+    url = _CLOUD_PLANNER_URL
+    try:
+        r = requests.post(
+            f"{url}/register",
+            json={"house_hash": hid, "email": email},
+            timeout=12,
+        )
+        if r.status_code != 200:
+            return JSONResponse({"error": f"Kunde inte registrera (HTTP {r.status_code})"}, status_code=502)
+        data = r.json()
+        key = str(data.get("api_key") or "").strip()
+        if not key:
+            return JSONResponse({"error": "Fick ingen nyckel från molnoptimeraren"}, status_code=502)
+    except Exception as e:
+        return JSONResponse({"error": f"Kunde inte nå molnoptimeraren: {type(e).__name__}"}, status_code=502)
+    ew_settings.update(
+        planner_mode="remote",
+        planner_url=url,
+        planner_token=key,
+        planner_email=email,
+    )
+    return {"ok": True, "plan": data.get("plan") or "beta_free"}
+
+
 _PRICE_KEYS = ("price_country", "price_area", "price_vat_pct", "price_buy_extra", "price_sell_extra", "price_sell_vat",
                "price_sell_factor", "price_sell_negative_factor",
                "price_currency", "price_timezone", "price_final", "price_current_entity", "price_ha_entity", "price_tou_extra", "price_tou_hours", "price_tou_months", "price_tou_weekdays",
@@ -1725,6 +1780,7 @@ async def overview(request: Request):
         "has_meter": _has_power_meter(),
         "has_heat_pump": _has_heat_pump(),
         "has_indoor_sensor": row.get("indoor_temp") is not None,
+        "planner_cloud": _planner_cloud_status(),
         "sthlm_time": str(row["sthlm_time"]),
         "price_24h": [{"t": r[0].isoformat(), "p": float(r[1])} for r in price_hist],
         "heat_battery": _heat_battery(row),

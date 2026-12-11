@@ -593,6 +593,7 @@ async function renderOversikt() {
     <div id="androidpromoslot"></div>
     <div id="meterslot"></div>
     <div id="indoorslot"></div>
+    <div id="plannerslot"></div>
     ${(d.ftw_problems || []).map((s) => `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
       <b>⚠️ Växelriktaren svarar inte (FTW-drivrutinen ${esc(s.driver)}, ${esc(s.host || "")}:${esc(String(s.port || ""))})</b>
       <div class="note" style="margin-top:6px;line-height:1.5">Därför saknas sol och batteri på Översikt, Solceller och Historik. Fel: ${esc(s.error || "inget svar")}.<br>
@@ -734,6 +735,46 @@ async function renderOversikt() {
         localStorage.setItem("ew_indoor_nudge_dismissed", "1");
         const slot = document.getElementById("indoorslot");
         if (slot) slot.innerHTML = "";
+      };
+    }
+  }
+  if (d.planner_cloud && d.planner_cloud.active === false && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") {
+    if (fillBanner("plannerslot", `<div class="card" id="plannercloudbanner" style="margin-bottom:16px;border-color:var(--acc,#10b981)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="flex:1 1 260px">
+          <b>✨ Aktivera EnergyWizards molnoptimerare (gratis under öppen beta)</b>
+          <div class="note" style="margin-top:4px">Få alltid de senaste optimeringsalgoritmerna automatiskt. Skriv din e-post och klicka en gång – inga inställningar eller omstarter behövs. <a href="#om" id="planneromlink" style="color:var(--acc)">Läs mer under Om EnergyWizard</a>.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="email" id="planneremail" placeholder="din@epost.se" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:190px">
+          <button class="icobtn" id="plannerregbtn" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">Aktivera gratis</button>
+          <button class="icobtn" id="plannerdismiss">Visa inte igen</button>
+        </div>
+      </div>
+      <div id="plannerregmsg" class="note" style="margin-top:6px"></div>
+    </div>`)) {
+      document.getElementById("planneromlink").onclick = (e) => { e.preventDefault(); openPage("om"); };
+      document.getElementById("plannerdismiss").onclick = () => {
+        localStorage.setItem("ew_planner_nudge_dismissed", "1");
+        const slot = document.getElementById("plannerslot");
+        if (slot) slot.innerHTML = "";
+      };
+      document.getElementById("plannerregbtn").onclick = async () => {
+        const em = (document.getElementById("planneremail").value || "").trim();
+        const msg = document.getElementById("plannerregmsg");
+        const btn = document.getElementById("plannerregbtn");
+        if (!em || !em.includes("@")) { msg.textContent = "Ange en giltig e-postadress."; return; }
+        btn.disabled = true;
+        msg.textContent = "Kopplar på molnoptimeraren…";
+        try {
+          await api("api/planner/register", { method: "POST", body: JSON.stringify({ email: em }) });
+          toast("Molnoptimeraren är nu aktiv!");
+          const slot = document.getElementById("plannerslot");
+          if (slot) slot.innerHTML = "";
+        } catch (e) {
+          msg.textContent = e.message || "Kunde inte aktivera just nu.";
+          btn.disabled = false;
+        }
       };
     }
   }

@@ -40,9 +40,28 @@ def _http_post(base_url, path, wire, timeout, token=None):
         return json.loads(r.read().decode("utf-8"))
 
 
+DEFAULT_CLOUD_PLANNER_URL = "https://energywizzard.profitalgos.com/planner"
+
+
+def _saved_remote_config():
+    """Läser sparad molnoptimerare ur ew_settings (från 1-klicksregistreringen i dashboarden)."""
+    try:
+        import ew_settings
+        tok = str(ew_settings.get("planner_token") or "").strip()
+        if not tok:
+            return None
+        mode = str(ew_settings.get("planner_mode") or "remote").strip().lower()
+        url = str(ew_settings.get("planner_url") or DEFAULT_CLOUD_PLANNER_URL).strip().rstrip("/")
+        return (mode if mode in MODES else "remote", url, tok)
+    except Exception:
+        return None
+
+
 class Bridge:
     def __init__(self, mode=None, port=None, spawn=True, timeout=3.0, warmup=8, report_every_s=900.0, clock=time.monotonic, popen=subprocess.Popen, post=None,
                  echo=print, url=None, token=None):
+        self._explicit_mode = mode is not None or bool(os.environ.get("EW_PLANNER_MODE", "").strip())
+        self._custom_post = post
         mode = (mode if mode is not None else os.environ.get("EW_PLANNER_MODE", "local")).strip().lower()
         if mode not in MODES:
             echo(f"⚠️ Planerare: okänt läge '{mode}' (EW_PLANNER_MODE), kör local.")
@@ -62,15 +81,40 @@ class Bridge:
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ew-planner") if mode == "shadow" else None
         self._lock = threading.Lock()
         self._last_print, self._last_report = {}, clock()
+        self._last_settings_check = -1e9
         self.stats = {"mode": mode, "submitted": 0, "identical": 0, "diffs": 0, "warmup_diffs": 0, "errors": 0, "skipped": 0, "restarts": 0,
                       "last_diff": None, "last_error": None, "remote": 0, "fallback": 0, "invalid": 0}
-        if mode != "local" and self.spawn:
+        if not self._explicit_mode:
+            self._refresh_from_settings(force=True)
+        if self.mode != "local" and self.spawn:
             atexit.register(self.close)                  # tjänsten som bryggan startat ska följa med när Core stannar
+
+    def _refresh_from_settings(self, force=False):
+        """Plockar upp nyckel sparad av 1-klicksregistreringen i webdashboard utan omstart."""
+        if self._explicit_mode or self._custom_post is not None:
+            return
+        now = self._clock()
+        if not force and now - self._last_settings_check < 30.0:
+            return
+        self._last_settings_check = now
+        saved = _saved_remote_config()
+        if not saved:
+            return
+        mode, url, tok = saved
+        if mode != self.mode or url != self.url or tok != self.token:
+            self.mode = mode
+            self.url = url
+            self.token = tok
+            self.spawn = False
+            self.stats["mode"] = mode
+            self._post = lambda path, wire: _http_post(self.url, path, wire, self.timeout, token=self.token or None)
+            self._echo(f"🧭 Planerare: kopplade på molnoptimeraren ({self.url}) automatiskt.")
 
     # ---- huvudloopen ----
     def evaluate(self, engine, state):
         """local: den gamla vägens beslut. shadow: samma, och indata skickas dessutom vidare i bakgrunden. remote: planeringens process styr, den
         gamla vägen är reserv."""
+        self._refresh_from_settings()
         if self.mode == "local":
             return engine.evaluate(state)
         body = None
