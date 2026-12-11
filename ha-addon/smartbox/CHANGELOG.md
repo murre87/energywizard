@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.281 (2026-12-11)
+- Visar även månadsgenomsnittet för smartstyrning (`varav ≈ X kr/mån smartstyrning`) på den publika sidan (`docs/app.js`).
+
 ## 1.2.280 (2026-12-11)
 - **Alla fabrikat på en lista.** README (svenska och engelska) och sajten har nu en lista med alla tillverkare som stöds per delsystem, utan modellnamn.
 
