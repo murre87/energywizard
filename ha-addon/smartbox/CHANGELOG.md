@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.278 (2026-12-11)
+- Förbättrade hemsidans design och pedagogik (`docs/index.html`, `docs/en/index.html`, `docs/site.css`, `docs/app.js`): tydligare hero med primära CTA:er och snabbvalslänkar, sök- och kategorifiltrering samt statusfärgade chips i utrustningssektionen (`#utrustning`), balanserade 2-kolumnskort i `#nytt` och "Hur det fungerar".
+
 ## 1.2.277 (2026-12-11)
 - Webbdashboard (`wd2`): ny dynamisk husbild ur `/api/flow` med gitterstolpe för elnät, solpaneler på taket, en laddstolpe och bil per laddbox, spabad med ånga samt klickbar navigering till respektive sida.
 
