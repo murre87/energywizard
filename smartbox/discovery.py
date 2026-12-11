@@ -40,9 +40,12 @@ CAR_MAKER_START = re.compile(r"^(" + CAR_MAKERS.pattern + r")(?-i:(?![a-zåäö]
 CAR_MODEL_START = re.compile(r"^(" + CAR_MAKERS.pattern.replace("|mini", "").replace("|smart", "") + r")(?-i:(?![a-zåäö]))", re.I)
 # Har batteri-% och ofta positionsspårare, men är aldrig elbil eller husbatteri (telemetri 2026-11-13, #393)
 NOT_CAR_OR_HOME_BATTERY = re.compile(
-    r"^_tz|\b(aqara|lumi|mammotion|husqvarna|automower|worx|landroid|segway|navimow|ecovacs|roborock|dreame|irobot|"
-    r"roomba|apc|eaton|cyberpower|lenovo|teclast|pritom|tractive|tuya|ikea|sonoff|shelly|philips|signify|netatmo|"
-    r"verisure|ajax|ring|nest|garmin|fitbit|withings|airthings|ecowitt|frient|zbeacon|athom|smartthings)\b", re.I)
+    r"^_tz|\b(aqara|lumi|mammotion|yuka|luba|husqvarna|automower|worx|landroid|segway|navimow|ecovacs|roborock|dreame|irobot|"
+    r"roomba|apc|eaton|cyberpower|lenovo|tb\d{3}|teclast|pritom|tractive|tuya|ikea|sonoff|shelly|philips|signify|netatmo|"
+    r"verisure|ajax|ring|nest|garmin|fitbit|withings|airthings|ecowitt|frient|zbeacon|athom|smartthings|"
+    r"pixel|iphone|ipad|galaxy|mobile_app)\b", re.I)
+# Prognostjänster (inte fysiska mätare eller växelriktare) — får aldrig väljas som elmätare eller solgivare.
+FORECAST_SERVICES = re.compile(r"forecast\.?solar|solcast|open.?meteo|met\.no|weather|väder|prognos", re.I)
 # Givare som bara en bil har (räckvidd, mätarställning, laddkabel/laddlucka, laddgräns). En positionsspårare
 # ensam räcker inte: telefoner och plattor med HA-appen, hundhalsband och gräsklippare har också en.
 CAR_EVIDENCE = re.compile(r"range|räckvidd|odometer|mätarställning|plugged|plug\b|laddkabel|laddlucka|charge ?port|"
@@ -849,7 +852,9 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             continue
         maker = ents[0].get("m") or ""
         model = ents[0].get("mo") or ""
-        if _has(maker, PHONE_MAKERS) or _has(maker, NOT_CAR_OR_HOME_BATTERY) or _has(model, NOT_CAR_OR_HOME_BATTERY):
+        dname = ents[0].get("dn") or ""
+        if (_has(maker, PHONE_MAKERS) or _has(maker, NOT_CAR_OR_HOME_BATTERY)
+                or _has(model, NOT_CAR_OR_HOME_BATTERY) or _has(dname, NOT_CAR_OR_HOME_BATTERY)):
             continue
         tracker = next((x for x in ents if x["e"].startswith("device_tracker.")), None)
         stationary = tracker is None and any(_has(f"{x.get('n') or ''} {x.get('dn') or ''} {x.get('mo') or ''}", STATIONARY_BATTERY)
@@ -880,7 +885,8 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     # får komma från en sådan enhet.
     _meter_dev = re.compile(r"tibber|homewizard|husdata|easee equalizer|\bp1\b|\bhan\b|kaifa|aidon|kamstrup|landis", re.I)
     power_sol = [e for e in power
-                 if not (_has(_candidate(e), _meter_dev) and not _has(_candidate(e), INVERTER_MAKERS))
+                 if not _has(_candidate(e) + " " + (e.get("e") or ""), FORECAST_SERVICES)
+                 and not (_has(_candidate(e), _meter_dev) and not _has(_candidate(e), INVERTER_MAKERS))
                  and not _NOT_PV.search(_measurement_name(e))
                  and (_has(e.get("n"), SOLAR) or _PV_INPUT.search(_measurement_name(e))
                       or _has(_candidate(e), INVERTER_MAKERS))]
@@ -965,7 +971,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     emaldo_grid = re.compile(r"(^|\.)power_store_grid_power$", re.I)
     emaldo_load = re.compile(r"(^|\.)power_store_(consumption|additional_load_power|other_load_power)$", re.I)
     for e in power:
-        if _has(e["e"], emaldo_load):
+        if _has(e["e"], emaldo_load) or _has(_candidate(e) + " " + (e.get("e") or ""), FORECAST_SERVICES):
             continue
         if e is solar_e or not (_has(_candidate(e) + " " + (e.get("n") or ""), GRID) or _has(e["e"], emaldo_grid)) \
                 or (_has(e.get("n"), not_total) and not _has(e["e"], emaldo_grid)):
@@ -1212,7 +1218,8 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                                                                   or _has(_candidate(head), INVERTER_MAKERS)
                                                                   or _has(_candidate(head), re.compile(r"luna|sun2000|inverter|växelriktare", re.I)))):
             continue
-        if _has(maker, NOT_CAR_OR_HOME_BATTERY) or _has(head.get("mo"), NOT_CAR_OR_HOME_BATTERY):
+        if (_has(maker, NOT_CAR_OR_HOME_BATTERY) or _has(head.get("mo"), NOT_CAR_OR_HOME_BATTERY)
+                or _has(head.get("dn"), NOT_CAR_OR_HOME_BATTERY)):
             continue
         is_known_brand = _has(_candidate(head), BATTERY_MAKERS)
         soc_e = next((x for x in ents if x["e"].startswith("sensor.") and x.get("u") == "%"

@@ -125,6 +125,43 @@ def _first_entity(section: dict) -> str | None:
     return None
 
 
+_VIN_RE = None
+_STREET_RE = None
+_NIBE_MODEL_PREFIX_RE = None
+
+
+def _scrub_device_label(text: str) -> str:
+    """Rensa bort personuppgifter som användare skrivit in i HA:s enhets-/modellnamn:
+    17-teckens VIN/chassinummer, nordiska/europeiska gatuadresser och fria namn efter NIBE/SMO-modellkoder."""
+    global _VIN_RE, _STREET_RE, _NIBE_MODEL_PREFIX_RE
+    if not text:
+        return ""
+    import re
+    if _VIN_RE is None:
+        _VIN_RE = re.compile(r"[\s\-_/]*\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}\b")
+        _STREET_RE = re.compile(
+            r"\b[A-Za-zÅÄÖåäöÆØæøÜüÉé\-]{2,}(?:vägen|väg|gatan|gata|stigen|stig|gränd|gränden|allé|allén|"
+            r"torget|platsen|backen|kullen|gärdet|ängen|street|road|avenue|lane|strasse|straße|weg|platz|straat|laan|veien|vei|gate)\b"
+            r"(?:\s+\d+[A-Za-z]?)?",
+            re.I,
+        )
+        # NIBE/SMO myUplink lägger ofta till husets/personens namn efter själva modellkoden (t.ex. "20 Förnamn Efternamn", "CU 3x400V Gatan 44")
+        _NIBE_MODEL_PREFIX_RE = re.compile(
+            r"^((?:CU|EM|SMO|VVM|F\d{3,4}|S\d{4})(?:[\s\-]+\d+[A-Za-z0-9\-]*)*(?:\s+(?:CU|EM|3[xX]400V))*)\s+[A-ZÅÄÖ][a-zåäö]+(?:\s+[A-ZÅÄÖ][a-zåäö]+)+$"
+        )
+    s = _VIN_RE.sub("", text)
+    s = _STREET_RE.sub("", s)
+    s = re.sub(r"\s+", " ", s).strip(" -_.")
+    m = _NIBE_MODEL_PREFIX_RE.match(s)
+    if m:
+        s = m.group(1).strip(" -_.")
+    # Även enbart "20 Förnamn Efternamn" (när tillverkaren redan är "SMO" och modellen börjar på siffran)
+    m2 = re.match(r"^(\d{2,4}(?:-[A-Za-z0-9]+)?)\s+[A-ZÅÄÖ][a-zåäö]{2,}\s+[A-ZÅÄÖ][a-zåäö]{2,}$", s)
+    if m2:
+        s = m2.group(1)
+    return s.strip(" -_.")
+
+
 def _brand(section: dict, maker_fn) -> str:
     """Tillverkaren (HA:s enhetsregister) för sektionens första entitet - bara märkesnamnet, aldrig entiteten."""
     e = _first_entity(section)
@@ -136,7 +173,7 @@ def _brand(section: dict, maker_fn) -> str:
         return ""
     m, _, model = m.partition("|")                     # _ha_maker: "tillverkare|modell"
     clean = lambda x, n: "".join(ch for ch in x if ch.isalnum() or ch in " -_.")[:n].strip()
-    m, model = clean(m, 40), clean(model, 40)
+    m, model = clean(_scrub_device_label(m), 40), clean(_scrub_device_label(model), 40)
     if model and m and model.lower().startswith(m.lower()):
         model = model[len(m):].strip()
     return (f"@{m}" + (f"#{model}" if model else "")) if m else ""

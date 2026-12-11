@@ -76,8 +76,8 @@ def test_telemetry_collector_filtrerar_extrem_manadsoutlier(tmp_path, monkeypatc
 
     out = asyncio.run(mod.stats(_Req()))
     sek = out["savings"]["SEK"]
-    # 25 630 ska filtreras bort ur total_monthly_avg: (1200 + 2000) / 2 = 1600
+    # 25 630 markerar huset som savings_suspect -> exkluderas ur både total- och styrningssnittet
     assert sek["total_monthly_houses"] == 2
     assert sek["total_monthly_avg"] == 1600
-    assert sek["steering_monthly_houses"] == 3
-    assert sek["steering_monthly_avg"] == round((400 + 600 + 10) / 3)
+    assert sek["steering_monthly_houses"] == 2
+    assert sek["steering_monthly_avg"] == 500

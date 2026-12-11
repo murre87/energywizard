@@ -3211,10 +3211,12 @@ async function renderInstalls() {
     const errRow = tmpRow + `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:0 0 26px">${errs.length ? "⚠️" : "✅"}</span>
         <span class="note" style="flex:0 0 clamp(84px,30%,120px)">Fel senaste dygnet</span><span style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere${errs.length ? ";color:#c0392b" : ""}">${errs.length ? errs.map(esc).join("<br>") : `<span class="note">inga</span>`}</span></div>`;
     const sv = h.savings;
-    const savedRow = `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:0 0 26px">💰</span>
-        <span class="note" style="flex:0 0 clamp(84px,30%,120px)">Sparat (snitt/mån)</span><span style="flex:1 1 0;min-width:0;overflow-wrap:anywhere">${sv
-          ? `${sv.total_monthly != null ? `Total <b>${esc(money(sv.total_monthly, sv.currency))}/mån</b> · ` : ""}${sv.steering_monthly != null ? `Smartstyrning <b>${esc(money(sv.steering_monthly, sv.currency))}/mån</b> · ` : ""}${sv.total_monthly == null && sv.month != null ? `<b>${esc(money(sv.month, sv.currency))}</b> denna månad${sv.month_days ? ` <span class="note">(${sv.month_days} dygn)</span>` : ""} · ` : ""}<b>${esc(money(sv.total_benefit != null ? sv.total_benefit : (sv.total || 0), sv.currency))}</b> totalt sedan ${esc(sv.since || "start")}`
-          : `<span class="note">skickas från nästa version</span>`}</span></div>`;
+    const savedRow = `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:0 0 26px">${h.savings_suspect ? "⚠️" : h.shadow ? "🕶️" : "💰"}</span>
+        <span class="note" style="flex:0 0 clamp(84px,30%,120px)">Sparat (snitt/mån)</span><span style="flex:1 1 0;min-width:0;overflow-wrap:anywhere">${h.savings_suspect
+          ? `<span style="color:var(--warn)">Orimligt värde (troligt sensorfel)</span>`
+          : sv
+            ? `${sv.total_monthly != null ? `Total <b>${esc(money(sv.total_monthly, sv.currency))}/mån</b> · ` : ""}${sv.steering_monthly != null ? `${h.shadow ? "Befintlig styrning" : "Smartstyrning"} <b>${esc(money(sv.steering_monthly, sv.currency))}/mån</b> · ` : ""}${sv.total_monthly == null && sv.month != null ? `<b>${esc(money(sv.month, sv.currency))}</b> denna månad${sv.month_days ? ` <span class="note">(${sv.month_days} dygn)</span>` : ""} · ` : ""}<b>${esc(money(sv.total_benefit != null ? sv.total_benefit : (sv.total || 0), sv.currency))}</b> totalt sedan ${esc(sv.since || "start")}`
+            : `<span class="note">skickas från nästa version</span>`}</span></div>`;
     const verRow = h.version ? `<div class="note" style="padding-top:6px">Version ${esc(h.version)}</div>` : "";
     return `<div class="card" style="padding:14px${h.mine ? ";border-color:var(--acc)" : ""}${errs.length ? ";box-shadow:0 0 0 2px #e74c3c55" : ""}">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:6px">
@@ -3242,19 +3244,20 @@ async function renderInstalls() {
   const CUR = { SEK: "kr", NOK: "kr", DKK: "kr", EUR: "€" };
   const money = (v, cur) => `${Math.round(v).toLocaleString("sv-SE")} ${CUR[cur] || cur || "kr"}`;
   const savedShort = (h) => { const s = h.savings; if (!s) return "";
+    if (h.savings_suspect) return `⚠️ sensorfel?`;
     if (s.total_monthly != null || s.steering_monthly != null) {
       const p = [];
       if (s.total_monthly != null) p.push(`Total ${money(s.total_monthly, s.currency)}/mån`);
-      if (s.steering_monthly != null) p.push(`Styrning ${money(s.steering_monthly, s.currency)}/mån`);
-      return `💰 ${p.join(" · ")}`;
+      if (s.steering_monthly != null) p.push(`${h.shadow ? "Befintlig styrning" : "Styrning"} ${money(s.steering_monthly, s.currency)}/mån`);
+      return `${h.shadow ? "🕶️" : "💰"} ${p.join(" · ")}`;
     }
     return s.month != null ? `💰 ${money(s.month, s.currency)}/mån` : s.total != null ? `💰 ${money(s.total, s.currency)} totalt` : ""; };
   const withErr = houses.filter((h) => realErr(h).length);
   const tile = (n, t, col) => `<div style="flex:1 1 130px;min-width:0"><div style="font-size:clamp(1.28rem,5vw,1.85rem);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums${col ? ";color:" + col : ""}">${n}</div><div class="note">${t}</div></div>`;
   const savTiles = Object.entries(d.savings || {}).map(([cur, t]) => {
     const out = [];
-    if (t.total_monthly_avg != null) out.push(tile(`${money(t.total_monthly_avg, cur)}/mån`, `total nytta i snitt (${t.total_monthly_houses} hus)`, "var(--acc)"));
-    if (t.steering_monthly_avg != null) out.push(tile(`${money(t.steering_monthly_avg, cur)}/mån`, `endast smartstyrning i snitt (${t.steering_monthly_houses} hus)`, "var(--acc2)"));
+    if (t.total_monthly_avg != null) out.push(tile(`${money(t.total_monthly_avg, cur)}/mån`, `total nytta i snitt (${t.total_monthly_houses} skarpa hus)`, "var(--acc)"));
+    if (t.steering_monthly_avg != null) out.push(tile(`${money(t.steering_monthly_avg, cur)}/mån`, `endast smartstyrning i snitt (${t.steering_monthly_houses} skarpa hus)`, "var(--acc2)"));
     if (!out.length) out.push(tile(money(t.month, cur), `sparat denna månad (${t.houses} hus, ${money(t.total, cur)} sedan start)`, "var(--acc)"));
     return out.join("");
   }).join("");

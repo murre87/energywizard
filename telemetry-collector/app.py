@@ -206,13 +206,44 @@ def _clean_savings(v) -> str | None:
     return json.dumps(out) if out["total"] is not None or out["month"] is not None or out.get("total_monthly") is not None else None
 
 
+def _scrub_driver_tag(tag: str) -> str:
+    """Rensa bort eventuella personuppgifter (VIN, gatuadress, personnamn efter NIBE/SMO-modell)
+    som äldre klienter kan ha skickat i @tillverkare#modell-delen av en drivrutinstagg."""
+    if not tag or "@" not in tag:
+        return tag
+    import re
+    head, _, rest = tag.partition("@")
+    maker, sep, model = rest.partition("#")
+    def _clean(s: str) -> str:
+        s = re.sub(r"[\s\-_/]*\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}\b", "", s)
+        s = re.sub(
+            r"\b[A-Za-zÅÄÖåäöÆØæøÜüÉé\-]{2,}(?:vägen|väg|gatan|gata|stigen|stig|gränd|gränden|allé|allén|"
+            r"torget|platsen|backen|kullen|gärdet|ängen|street|road|avenue|lane|strasse|straße|weg|platz|straat|laan|veien|vei|gate)\b"
+            r"(?:\s+\d+[A-Za-z]?)?",
+            "", s, flags=re.I,
+        )
+        s = re.sub(r"\s+", " ", s).strip(" -_.")
+        m = re.match(r"^((?:CU|EM|SMO|VVM|F\d{3,4}|S\d{4})(?:[\s\-]+\d+[A-Za-z0-9\-]*)*(?:\s+(?:CU|EM|3[xX]400V))*)\s+[A-ZÅÄÖ][a-zåäö]+(?:\s+[A-ZÅÄÖ][a-zåäö]+)+$", s)
+        if m:
+            s = m.group(1).strip(" -_.")
+        m2 = re.match(r"^(\d{2,4}(?:-[A-Za-z0-9]+)?)\s+[A-ZÅÄÖ][a-zåäö]{2,}\s+[A-ZÅÄÖ][a-zåäö]{2,}$", s)
+        if m2:
+            s = m2.group(1)
+        return s.strip(" -_.")
+    maker = _clean(maker)
+    model = _clean(model) if sep else ""
+    if not maker:
+        return head
+    return f"{head}@{maker}#{model}" if model else f"{head}@{maker}"
+
+
 @app.post("/ingest/drivers")
 async def ingest_drivers(request: Request):
     body = await request.json()
     house = _str_field(body, "house", 64)
     version = _str_field(body, "version", 64)
     is_ping = body.get("ping") is True
-    raw_drivers = [str(x) for x in (body.get("drivers") or [])]
+    raw_drivers = [_scrub_driver_tag(str(x)) for x in (body.get("drivers") or [])]
     drivers_str = PING_MARK if is_ping else ",".join(raw_drivers)[:2000]
     is_new_house = False
     switched_to_live = False
@@ -601,7 +632,7 @@ async def stats(request: Request, me: str = ""):
             except ValueError:
                 pass
         if _is_real_house(house):
-            latest[house] = (version, [d for d in (drivers or "").split(",") if d and d != PING_MARK],
+            latest[house] = (version, [_scrub_driver_tag(d) for d in (drivers or "").split(",") if d and d != PING_MARK],
                              drivers == PING_MARK)
             last_seen[house] = at
     trials = [h for h in latest if _is_trial(first.get(h) or "", last_seen.get(h) or "")]
@@ -635,6 +666,20 @@ async def stats(request: Request, me: str = ""):
             equipment[cat][rest] = equipment[cat].get(rest, 0) + 1
     # Per installation, anonymt (Hus 1, 2 ... i den ordning de dök upp) - inga husidentiteter i svaret.
     # me = anroparens eget hash (webben räknar fram det ur sin house_id) markerar "ditt hus".
+    _max_monthly = {"SEK": 15000, "NOK": 15000, "DKK": 10000, "CZK": 35000, "EUR": 1500, "GBP": 1500, "USD": 1500, "AUD": 2500}
+    def _is_suspect(sv, devs):
+        if not sv:
+            return False
+        cur = sv.get("currency") or "SEK"
+        cap = _max_monthly.get(cur, 15000)
+        if sv.get("total_monthly") is not None and abs(sv["total_monthly"]) > cap:
+            return True
+        if sv.get("steering_monthly") is not None and abs(sv["steering_monthly"]) > cap:
+            return True
+        meters = devs.get("meter") or []
+        if any("forecast.solar" in m.lower() or "solcast" in m.lower() for m in meters):
+            return True
+        return False
     houses = []
     since = {h: min([first.get(h) or ""] + [first.get(o) or "" for o in merged.get(h, [])]) for h in latest}
     for i, h in enumerate(sorted(latest, key=lambda x: since[x]), start=1):
@@ -642,6 +687,7 @@ async def stats(request: Request, me: str = ""):
         for d in latest[h][1]:
             cat, _, rest = d.partition(":")
             devs.setdefault(cat, []).append(_norm(rest))
+        sv = saved.get(h) or next((saved[o] for o in merged.get(h, []) if o in saved), None)
         houses.append({"label": f"Hus {i}", "since": since[h][:10],
                        "reinstalls": len(merged.get(h, [])), "last_seen": last_seen.get(h), "current": _current(latest[h][0]),
                        "mine": bool(me) and (h == me or me in merged.get(h, [])), "devices": devs,
@@ -651,8 +697,8 @@ async def stats(request: Request, me: str = ""):
                        # när huset uppdaterats, i stället för att ligga kvar ett dygn
                        "version": latest[h][0], "errors": sorted({e for v, e in errs.get(h, []) if v == latest[h][0]}),
                        # Vad prisstyrningen sparat (avrundat, husets valuta), None tills huset kör en version som skickar det
-                       "savings": saved.get(h) or next((saved[o] for o in merged.get(h, []) if o in saved), None)})
-    _max_monthly = {"SEK": 15000, "NOK": 15000, "DKK": 10000, "CZK": 35000, "EUR": 1500, "GBP": 1500, "USD": 1500, "AUD": 2500}
+                       "savings": sv,
+                       "savings_suspect": _is_suspect(sv, devs)})
     savings_sum = {}                                    # summa och månadssnitt per valuta över husen som rapporterat
     for hh in houses:
         sv = hh["savings"]
@@ -667,12 +713,14 @@ async def stats(request: Request, me: str = ""):
             t["month"] += sv.get("month") or 0
             t["total"] += sv.get("total") or 0
             t["houses"] += 1
-            if sv.get("total_monthly") is not None and abs(sv["total_monthly"]) <= cap:
-                t["total_monthly_sum"] += sv["total_monthly"]
-                t["total_monthly_houses"] += 1
-            if sv.get("steering_monthly") is not None and abs(sv["steering_monthly"]) <= cap:
-                t["steering_monthly_sum"] += sv["steering_monthly"]
-                t["steering_monthly_houses"] += 1
+            # Månadssnittet räknas bara på skarpa hus utan uppenbart sensorfel (skuggläge mäter husets befintliga styrning)
+            if not hh["shadow"] and not hh["savings_suspect"]:
+                if sv.get("total_monthly") is not None and abs(sv["total_monthly"]) <= cap:
+                    t["total_monthly_sum"] += sv["total_monthly"]
+                    t["total_monthly_houses"] += 1
+                if sv.get("steering_monthly") is not None and abs(sv["steering_monthly"]) <= cap:
+                    t["steering_monthly_sum"] += sv["steering_monthly"]
+                    t["steering_monthly_houses"] += 1
     for t in savings_sum.values():
         tsum, tn = t.pop("total_monthly_sum"), t.pop("total_monthly_houses")
         ssum, sn = t.pop("steering_monthly_sum"), t.pop("steering_monthly_houses")

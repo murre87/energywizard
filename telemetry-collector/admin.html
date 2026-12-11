@@ -112,16 +112,18 @@ function overview() {
   <div class="mute" style="margin-top:12px">${d.trial_runs} korta testkörningar och ${d.merged_reinstalls} ominstallationer räknas inte som egna hus.</div>`;
 }
 // Vad prisstyrningen sparat (avrundat, husets valuta). Ren text, escapas där den används.
-function savedTxt(s) {
+function savedTxt(s, h) {
   if (!s) return "";
+  if (h && h.savings_suspect) return "⚠️ Orimlig besparing (troligt sensorfel)";
   const cur = s.currency || "";
+  const sh = h && h.shadow;
   const parts = [];
   if (s.total_monthly != null) parts.push("Total " + s.total_monthly + " " + cur + "/mån");
-  if (s.steering_monthly != null) parts.push("Styrning " + s.steering_monthly + " " + cur + "/mån");
+  if (s.steering_monthly != null) parts.push((sh ? "Befintlig styrning " : "Styrning ") + s.steering_monthly + " " + cur + "/mån");
   if (!parts.length && s.month != null) parts.push(s.month + " " + cur + " denna månad");
   if (s.total_benefit != null) parts.push(s.total_benefit + " " + cur + " totalt sedan " + (s.since || "start"));
   else if (s.total != null) parts.push(s.total + " " + cur + " sedan " + (s.since || "start"));
-  return "💰 " + parts.join(" · ");
+  return (sh ? "🕶️ " : "💰 ") + parts.join(" · ");
 }
 function houses() {
   const q = Q.toLowerCase();
@@ -132,7 +134,7 @@ function houses() {
     return `<div class="card dev"><div class="top"><span class="dot ${bad ? "bad" : old ? "warn" : "ok"}"></span><span class="id">${esc(h.label)}</span>
       <span class="pill v">${esc(h.version || "okänd")}</span>${h.ping_only ? "" : h.shadow ? '<span class="pill w">🕶️ Skuggläge</span>' : '<span class="pill m">⚡ Skarp styrning</span>'}${h.mine ? '<span class="pill m">ditt hus</span>' : ""}${h.reinstalls ? `<span class="pill">${h.reinstalls} ominstallation${h.reinstalls > 1 ? "er" : ""}</span>` : ""}</div>
       <div class="seen">Sedan ${esc(h.since)} · hördes ${ago(h.last_seen)}${old ? " · äldre version" : ""}</div>
-      <div class="seen">${esc(savedTxt(h.savings))}</div>
+      <div class="seen">${esc(savedTxt(h.savings, h))}</div>
       ${bad ? `<div class="pills">${h.errors.map((e) => `<span class="pill e">${esc(e)}</span>`).join("")}</div>` : ""}
       <div class="pills">${h.ping_only ? '<span class="pill w">bara livstecken (telemetrin av)</span>' : devs || '<span class="pill w">inga enheter valda</span>'}</div></div>`;
   };
