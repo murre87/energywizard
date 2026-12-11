@@ -96,6 +96,9 @@ r = call("GET", "/mobile/")
 assert r["status"] == 307 and r["header"]("location") == ["../"], r
 r = call("GET", "/mobile/api/state")
 assert r["status"] == 401 and not CALLS, r
+# Android-appens WebView ska inte hamna på dashboarden: 401 så appen bootstrapar om.
+r = call("GET", "/mobile/", headers={"User-Agent": "Mozilla/5.0 (Linux; Android 15) EnergyWizardAndroid/0.3.2"})
+assert r["status"] == 401 and not CALLS, r
 r = call("GET", "/mobile")
 assert r["status"] == 307 and r["header"]("location") == ["mobile/"], r
 

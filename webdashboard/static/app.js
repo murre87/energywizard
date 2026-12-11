@@ -652,7 +652,7 @@ async function renderOversikt() {
       🕶️ <b>Skuggläge:</b> <span>${esc(I18N.tr(shadowScopeText(sh)))}</span> <a href="#" id="shadowgo">Se vad den hade gjort</a></div>`)) return;
     document.getElementById("shadowgo").onclick = (e) => { e.preventDefault(); openPage("installningar"); };
   }).catch(() => {});
-  if (localStorage.getItem("ew_android_promo_dismissed") !== "1") {
+  if (localStorage.getItem("ew_android_promo_dismissed") !== "1" && !/EnergyWizardAndroid\//.test(navigator.userAgent)) {
     if (fillBanner("androidpromoslot", `<div class="card" id="androidpromobanner" style="margin-bottom:16px;border-color:var(--acc,#22d3a0)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div>
