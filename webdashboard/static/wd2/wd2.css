@@ -118,7 +118,7 @@ html.w2m .sidebar.open { display:flex; }
 /* ---------- Fintech-odometer (sifferhjul) + månadssnitt-piller ---------- */
 .ew-odo { display:inline-flex; align-items:baseline; font-variant-numeric:tabular-nums; line-height:1.15; }
 .ew-odo-d { display:inline-block; height:1.15em; overflow:hidden; vertical-align:bottom; }
-.ew-odo-s { display:flex; flex-direction:column; transition:transform 650ms cubic-bezier(.22,1,.36,1); will-change:transform; }
+.ew-odo-s { display:flex; flex-direction:column; transition:transform 950ms cubic-bezier(.16,1,.3,1); will-change:transform; }
 .ew-odo-s > span { height:1.15em; line-height:1.15em; display:block; text-align:center; }
 .ew-odo-c { display:inline-block; line-height:1.15em; }
 .w2-sav-pills { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }

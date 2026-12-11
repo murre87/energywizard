@@ -335,16 +335,20 @@ function applyEwOdo() {
   if (reduced || _ewOdoPrev === text || typeof requestAnimationFrame !== "function") { el.textContent = text; _ewOdoPrev = text; return; }
   const prev = _ewOdoPrev;
   _ewOdoPrev = text;
-  const digits = "0123456789".split("").map((n) => `<span>${n}</span>`).join("");
+  const firstRoll = !prev;
+  const seq = firstRoll ? "01234567890123456789" : "0123456789";
+  const digits = seq.split("").map((n) => `<span>${n}</span>`).join("");
+  let dIdx = 0;
   const html = [...text].map((ch, idx) => {
     if (ch < "0" || ch > "9") return `<span class="ew-odo-c">${ch === " " ? "&nbsp;" : ch}</span>`;
-    const pCh = prev && prev[idx] >= "0" && prev[idx] <= "9" ? Number(prev[idx]) : 0;
-    return `<span class="ew-odo-d"><span class="ew-odo-s" data-to="${ch}" style="transform:translateY(-${pCh * 1.15}em)">${digits}</span></span>`;
+    const pCh = !firstRoll && prev[idx] >= "0" && prev[idx] <= "9" ? Number(prev[idx]) : 0;
+    const to = firstRoll ? (10 + Number(ch)) : Number(ch);
+    const delay = firstRoll ? (dIdx++ * 55) : (dIdx++ * 25);
+    return `<span class="ew-odo-d"><span class="ew-odo-s" data-to="${to}" style="transform:translateY(-${pCh * 1.15}em);transition-delay:${delay}ms">${digits}</span></span>`;
   }).join("");
   el.innerHTML = `<span class="ew-odo">${html}</span>`;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    el.querySelectorAll(".ew-odo-s").forEach((s) => { s.style.transform = `translateY(-${Number(s.dataset.to) * 1.15}em)`; });
-  }));
+  void el.offsetHeight;
+  el.querySelectorAll(".ew-odo-s").forEach((s) => { s.style.transform = `translateY(-${Number(s.dataset.to) * 1.15}em)`; });
 }
 function svLine() {                                       // besparingen på en rad – bara ägaren (servern svarar hidden för andra)
   if (!SV || !SV.ok) return "";

@@ -73,24 +73,29 @@ function benefitRowsHtml(b) {
     <div class="note" style="margin-top:4px">Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.</div>
     ${b.support_pending ? `<div class="note" style="margin-top:4px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}`;
 }
-// Ren fintech-odometer (sifferhjul utan 3D-effekter). Rullar mjukt vid första inladdning och vid periodbyte.
+// Ren fintech-odometer (sifferhjul). Rullar tydligt vid första inladdning (två varv med lätt fördröjning per siffra)
+// och mjukt vid periodbyte (Idag / 7 dagar / Månad / Totalt). Respekterar prefers-reduced-motion.
 const _odoPrev = {};
-function renderOdometer(el, text, key) {
-  if (!el) return;
+function renderOdometer(el, text, key, forceFromZero = false) {
+  if (!el || !text) return;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const prev = _odoPrev[key];
+  const prev = forceFromZero ? null : _odoPrev[key];
   _odoPrev[key] = text;
   if (reduced) { el.textContent = text; return; }
-  const digits = "0123456789".split("").map((n) => `<span>${n}</span>`).join("");
+  const firstRoll = !prev;
+  const seq = firstRoll ? "01234567890123456789" : "0123456789";
+  const digits = seq.split("").map((n) => `<span>${n}</span>`).join("");
+  let dIdx = 0;
   const html = [...text].map((ch, idx) => {
     if (ch < "0" || ch > "9") return `<span class="ew-odo-c">${ch === " " ? "&nbsp;" : ch}</span>`;
-    const pCh = prev && prev[idx] >= "0" && prev[idx] <= "9" ? Number(prev[idx]) : 0;
-    return `<span class="ew-odo-d"><span class="ew-odo-s" data-to="${ch}" style="transform:translateY(-${pCh * 1.15}em)">${digits}</span></span>`;
+    const pCh = !firstRoll && prev[idx] >= "0" && prev[idx] <= "9" ? Number(prev[idx]) : 0;
+    const to = firstRoll ? (10 + Number(ch)) : Number(ch);
+    const delay = firstRoll ? (dIdx++ * 55) : (dIdx++ * 25);
+    return `<span class="ew-odo-d"><span class="ew-odo-s" data-to="${to}" style="transform:translateY(-${pCh * 1.15}em);transition-delay:${delay}ms">${digits}</span></span>`;
   }).join("");
   el.innerHTML = `<span class="ew-odo">${html}</span>`;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    el.querySelectorAll(".ew-odo-s").forEach((s) => { s.style.transform = `translateY(-${Number(s.dataset.to) * 1.15}em)`; });
-  }));
+  void el.offsetHeight;
+  el.querySelectorAll(".ew-odo-s").forEach((s) => { s.style.transform = `translateY(-${Number(s.dataset.to) * 1.15}em)`; });
 }
 
 function savAvgPillsHtml(b) {
