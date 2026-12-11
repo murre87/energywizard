@@ -136,7 +136,7 @@
     const items = Array.isArray(d.decision_items) ? d.decision_items : [];
     const head = `<div class="card w2-status"><span class="w2-dot ${mode[0]}"></span><div style="min-width:0">
       <h1>${E(mode[1])}</h1>
-      <div class="sub">Spotpris ${N(d.price, 2)} ${unit}/kWh${d.indoor_temp != null ? ` · Inne ${N(d.indoor_temp, 1)} °C (mål ${N(d.indoor_target, 1)})` : ""}${d.outdoor_temp != null ? ` · Ute ${N(d.outdoor_temp, 1)} °C` : ""}</div>
+      <div class="sub w2-sub-chips"><span>Spotpris ${N(d.price, 2)} ${unit}/kWh</span>${d.indoor_temp != null ? `<span>Inne ${N(d.indoor_temp, 1)} °C (mål ${N(d.indoor_target, 1)})</span>` : ""}${d.outdoor_temp != null ? `<span>Ute ${N(d.outdoor_temp, 1)} °C</span>` : ""}</div>
       ${d.decision || items.length ? `<details class="w2-why"><summary>Visa motorns motivering</summary><div class="body">${d.decision ? (typeof decisionHeadlineHtml === "function" ? decisionHeadlineHtml(d.decision) : E(d.decision)) : ""}${items.length ? `<ul>${items.map((i) => `<li>${E(typeof i === "string" ? i : i.text || i.title || JSON.stringify(i))}</li>`).join("")}</ul>` : ""}</div></details>` : ""}
     </div></div>`;
     const card = dh.closest(".card");
