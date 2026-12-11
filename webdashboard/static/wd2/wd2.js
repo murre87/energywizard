@@ -116,6 +116,28 @@
     applyTheme(theme);
   };
   $("logoutbtn").innerHTML = ico("out") + "<span>Logga ut</span>";
+  const topbar = document.querySelector(".topbar");
+  const hdrTemps = document.createElement("div");
+  hdrTemps.id = "w2-temps";
+  hdrTemps.className = "w2-hdr-temps";
+  hdrTemps.hidden = true;
+  if (topbar) {
+    const mobLink = topbar.querySelector('a[href="mobile/"]');
+    topbar.insertBefore(hdrTemps, mobLink || $("themebtn") || null);
+  }
+  function updateHeaderTemps(d) {
+    if (!d || !d.ok) return;
+    const parts = [];
+    if (d.indoor_temp != null) parts.push(`<span>Inne <b>${N(d.indoor_temp, 1)}°</b></span>`);
+    if (d.outdoor_temp != null) parts.push(`<span>Ute <b>${N(d.outdoor_temp, 1)}°</b></span>`);
+    if (!parts.length) { hdrTemps.hidden = true; return; }
+    hdrTemps.innerHTML = parts.join('<span class="sep">·</span>');
+    hdrTemps.hidden = false;
+  }
+  if (typeof api === "function") {
+    api("api/overview").then(updateHeaderTemps).catch(() => {});
+    setInterval(() => { api("api/overview").then(updateHeaderTemps).catch(() => {}); }, 60000);
+  }
 
   // ---------- Översikt: kort rubrik + KPI + hus, klassiska korten under ----------
   const classicOversikt = window.renderOversikt;
@@ -131,6 +153,7 @@
     if (!dh || currentPage !== "oversikt") return;
     const [d, sav, jour, cons, flow] = await Promise.all([ok(api("api/overview")), ok(api("api/savings")), ok(api("api/control-journal?back=0")), ok(api("api/consumption")), ok(api("api/flow"))]);
     if (!d || !d.ok || currentPage !== "oversikt") return;
+    updateHeaderTemps(d);
     const unit = typeof moneyUnit === "function" ? moneyUnit() : "kr";
     const mode = d.mode === "CHEAP" ? ["cheap", "Billig el nu – huset laddar värme och elbil"] : d.mode === "EXPENSIVE" ? ["exp", "Dyr el nu – huset drar ner och använder lagrad värme"] : ["", "Normal drift"];
     const items = Array.isArray(d.decision_items) ? d.decision_items : [];
