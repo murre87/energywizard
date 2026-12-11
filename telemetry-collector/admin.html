@@ -129,9 +129,8 @@ function houses() {
   const card = (h) => {
     const bad = h.errors.length, old = h.current === false;
     const devs = Object.entries(h.devices).map(([c, v]) => v.map((x) => `<span class="pill">${esc(c)}: ${esc(x)}</span>`).join("")).join("");
-    const modePill = h.ping_only ? "" : (h.shadow ? '<span class="pill w">🕶️ Skuggläge</span>' : '<span class="pill m">⚡ Skarp styrning</span>');
     return `<div class="card dev"><div class="top"><span class="dot ${bad ? "bad" : old ? "warn" : "ok"}"></span><span class="id">${esc(h.label)}</span>
-      <span class="pill v">${esc(h.version || "okänd")}</span>${modePill}${h.mine ? '<span class="pill m">ditt hus</span>' : ""}${h.reinstalls ? `<span class="pill">${h.reinstalls} ominstallation${h.reinstalls > 1 ? "er" : ""}</span>` : ""}</div>
+      <span class="pill v">${esc(h.version || "okänd")}</span>${h.ping_only ? "" : h.shadow ? '<span class="pill w">🕶️ Skuggläge</span>' : '<span class="pill m">⚡ Skarp styrning</span>'}${h.mine ? '<span class="pill m">ditt hus</span>' : ""}${h.reinstalls ? `<span class="pill">${h.reinstalls} ominstallation${h.reinstalls > 1 ? "er" : ""}</span>` : ""}</div>
       <div class="seen">Sedan ${esc(h.since)} · hördes ${ago(h.last_seen)}${old ? " · äldre version" : ""}</div>
       <div class="seen">${esc(savedTxt(h.savings))}</div>
       ${bad ? `<div class="pills">${h.errors.map((e) => `<span class="pill e">${esc(e)}</span>`).join("")}</div>` : ""}
