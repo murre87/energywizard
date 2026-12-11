@@ -1721,13 +1721,20 @@ async def overview(request: Request):
         "high_load_source": high_load_source,
         # FTW-enheter som inte svarar eller inte ger sol/batteri (#184-#186: tomma flikar utan förklaring)
         "ftw_problems": [s for s in (ew_settings.get("ftw_status") or []) if isinstance(s, dict) and not s.get("ok")],
-        "has_meter": bool((house_config.load_house_config(HOUSE_CONFIG_FILE).get("power_meter") or {}).get("entities")
-                          or (house_config.load_house_config(HOUSE_CONFIG_FILE).get("power_meter") or {}).get("driver")),
+        "has_meter": _has_power_meter(),
         "sthlm_time": str(row["sthlm_time"]),
         "price_24h": [{"t": r[0].isoformat(), "p": float(r[1])} for r in price_hist],
         "heat_battery": _heat_battery(row),
         "pump": _pump_block(row, duty_today),
     }
+
+
+def _has_power_meter():
+    try:
+        pm = (house_config.load_house_config(HOUSE_CONFIG_FILE) or {}).get("power_meter") or {}
+        return bool(pm.get("entities") or pm.get("driver"))
+    except Exception:
+        return None
 
 
 def _pump_duty_today(conn):
