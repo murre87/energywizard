@@ -35,6 +35,7 @@ from drivers.heatpump_myuplink import MyUplinkHeatPumpDriver
 from drivers.heatpump_nibe_local import NibeLocalHeatPumpDriver, NibeHotWaterOnlyDriver
 from drivers.heatpump_thermia import ThermiaHusdataHeatPumpDriver
 from drivers.heatpump_rego6xx import Rego6xxHeatPumpDriver
+from drivers.heatpump_ohmigo import OhmigoHeatPumpDriver
 from drivers.solar import NullSolarDriver, SolarDriver
 from drivers.solar_generic import GenericNumberSolarDriver
 from drivers.solar_ferroamp import FerroampSolarDriver
@@ -63,6 +64,8 @@ HEAT_PUMP_DRIVER_REGISTRY = {
     # Panasonic Aquarea via HeishaMon, lokalt över HTTP (host i house_config.yaml). ALDRIG verifierad mot en riktig
     # pump, bara mot HeishaMons källkod; se drivers/heatpump_heishamon.py.
     "heishamon": HeishaMonHeatPumpDriver,
+    # Ohmigo / falsk utetemperatur via HA number-entitet (#600), med elpatron-skydd.
+    "ohmigo": OhmigoHeatPumpDriver,
     # Thermia via ThermIQ-MQTT och ThermIQ:s HA-integration (prefix "thermiq_mqtt_<id>"). ALDRIG verifierad mot en
     # riktig pump, bara mot integrationens källkod; se drivers/heatpump_thermiq.py.
     "thermiq": ThermIQHeatPumpDriver,
@@ -306,6 +309,16 @@ def build_heat_pump_driver(cfg: dict) -> HeatPumpDriver:
         return ThermIQHeatPumpDriver(prefix=hp.get("prefix"))
     if driver_cls is Rego6xxHeatPumpDriver:
         return Rego6xxHeatPumpDriver(entities=(hp.get("entities") or {}), cfg=hp)
+    if driver_cls is OhmigoHeatPumpDriver:
+        return OhmigoHeatPumpDriver(
+            entities=(hp.get("entities") or {}),
+            neutral_room_temp=float(hp.get("neutral_room_temp", 21.0)),
+            gain=float(hp.get("gain", 2.5)),
+            max_boost_c=float(hp.get("max_boost_c", 5.0)),
+            max_brake_c=float(hp.get("max_brake_c", 12.0)),
+            min_fake_temp=float(hp.get("min_fake_temp", -15.0)),
+            max_fake_temp=float(hp.get("max_fake_temp", 25.0)),
+        )
     return driver_cls()
 
 

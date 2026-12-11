@@ -1075,6 +1075,28 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                          "driver_known": True, "entities": bt, "entity_count": len(bt),
                          "note": f"NIBE via Home Assistant. Läser {', '.join(sorted(bt))}. Rumsbörvärdet väljs för hand för att styra."}
     if heat_pump is None:
+        # #600: Ohmigo / OhmOnWiFi / falsk utetemperatur i Home Assistant (number.* eller input_number.*)
+        ohm_re = re.compile(r"ohmigo|ohmonwifi|fake[ _-]?outdoor", re.I)
+        ohm_e = next(
+            (x for x in entities if x["e"].startswith(("number.", "input_number.")) and _has(_candidate(x), ohm_re)),
+            None,
+        )
+        if ohm_e:
+            out_e = next((x for x in entities if x["e"].startswith("sensor.") and _is_temperature(x)
+                          and _has(_candidate(x), re.compile(r"outdoor|utetemp|utomhus|outside", re.I))), None)
+            ohm_ents = {"fake_outdoor_temp": ohm_e["e"]}
+            if out_e:
+                ohm_ents["outdoor_temp"] = out_e["e"]
+            heat_pump = {
+                "device_name": ohm_e.get("dn") or ohm_e.get("n") or "Ohmigo (Home Assistant)",
+                "maker": ohm_e.get("m") or "Ohmigo",
+                "driver": "ohmigo",
+                "driver_known": True,
+                "entities": ohm_ents,
+                "entity_count": len(ohm_ents),
+                "note": f"Ohmigo / falsk utetemperatur via Home Assistant ({ohm_e['e']}). Styr värmepumpen via utegivaringången med inbyggt elpatron-skydd.",
+            }
+    if heat_pump is None:
         # HA-skanningen gav inget, men pumpen kan redan prata Modbus DIREKT med smartbox
         # (husets PUMP_IP, går aldrig via HA) - kolla om den faktiskt svarar innan vi ger
         # upp, istället för att visa en onödig återvändsgränd.
