@@ -811,10 +811,11 @@ async function renderElbil() {
     return `<div class="card" style="margin-top:12px;padding:12px">
       <div class="note">Kupévärme</div>
       <div class="note" style="margin:6px 0 8px">Varm till klockan, upp till två tider per dag och olika varje dag (till exempel morgon och hemresa). Bilen ska vara hemma eller inkopplad.</div>
-      ${WD.map((d, i) => `<div class="clrow" style="display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--line);flex-wrap:wrap">
-        <span style="width:34px;font-weight:600">${d}</span>
-        ${[0, 1].map((k) => { const x = (wk[i] || [])[k] || { enabled: false, time: "07:00" }; return `<label class="switch" style="flex:none"><input type="checkbox" class="cl-en" data-car="${c.id}" data-day="${i}" data-k="${k}" ${x.enabled ? "checked" : ""}><span class="slider"></span></label>
-        <input type="text" inputmode="numeric" maxlength="5" placeholder="TT:MM" autocomplete="off" class="cl-t hhmm" data-car="${c.id}" data-day="${i}" data-k="${k}" value="${esc(x.time)}" style="flex:0 0 5.2em;width:5.2em;min-width:0;text-align:center">`; }).join("")}
+      ${WD.map((d, i) => `<div class="clrow" style="display:flex;align-items:center;gap:6px 10px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap">
+        <span style="width:34px;font-weight:600;flex:none">${d}</span>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;flex:1 1 200px;min-width:0">
+          ${[0, 1].map((k) => { const x = (wk[i] || [])[k] || { enabled: false, time: "07:00" }; return `<span style="display:inline-flex;align-items:center;gap:6px;flex:none"><label class="switch" style="flex:none"><input type="checkbox" class="cl-en" data-car="${c.id}" data-day="${i}" data-k="${k}" ${x.enabled ? "checked" : ""}><span class="slider"></span></label><input type="text" inputmode="numeric" maxlength="5" placeholder="TT:MM" autocomplete="off" class="cl-t hhmm" data-car="${c.id}" data-day="${i}" data-k="${k}" value="${esc(x.time)}" style="flex:0 0 5.2em;width:5.2em;min-width:0;text-align:center"></span>`; }).join("")}
+        </div>
       </div>`).join("")}
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap"><span>Temperatur</span>
         <input type="number" class="cl-c" data-car="${c.id}" min="15" max="28" step="0.5" value="${esc(h.temp)}" style="width:72px"> <span>°C</span></div>
@@ -1256,12 +1257,12 @@ function econComfortCard(c) {
     ["Varmvatten under 40 °C", (p) => hours(p.water_low_h)],
     ["Elpatron i dyr el", (p) => fmt(p.aux_expensive_h, 0, " h")],
   ];
-  const head = cols.map(([, label]) => `<th style="text-align:right;padding:4px 8px">${label}</th>`).join("");
-  const body = rows.map(([label, f]) => `<tr><td style="padding:4px 8px">${label}</td>${cols.map(([k]) => `<td style="text-align:right;padding:4px 8px" data-noi18n>${c[k] ? f(c[k]) : "–"}</td>`).join("")}</tr>`).join("");
+  const head = cols.map(([, label]) => `<th style="text-align:right;padding:4px 6px;white-space:nowrap">${label}</th>`).join("");
+  const body = rows.map(([label, f]) => `<tr><td style="padding:4px 6px">${label}</td>${cols.map(([k]) => `<td style="text-align:right;padding:4px 6px;white-space:nowrap;font-variant-numeric:tabular-nums" data-noi18n>${c[k] ? f(c[k]) : "–"}</td>`).join("")}</tr>`).join("");
   const band = `<span data-noi18n>${fmt(c.indoor_min, 1, "")}–${fmt(c.indoor_max, 1, " °C")}</span>`;
   return `<div class="card" style="margin-bottom:16px"><h2>⚖️ Pris och komfort</h2>
     <div class="note"><span>Betalade vi mindre utan att huset blev kallare? Spotpris med tidstariff, inklusive moms.</span> <span>Komfortbandet</span> ${band}. <span>Innetemperaturen är medianen av rumsgivarna.</span> <span>Elpatron merkostnad är extra el jämfört med kompressorns COP och dras av i nettobesparingen.</span></div>
-    <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+    <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:clamp(.8rem,2.9vw,.92rem)"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
 
 function electricitySupportHtml(d) {
@@ -3207,7 +3208,7 @@ async function renderInstalls() {
     }
     return s.month != null ? `💰 ${money(s.month, s.currency)}/mån` : s.total != null ? `💰 ${money(s.total, s.currency)} totalt` : ""; };
   const withErr = houses.filter((h) => realErr(h).length);
-  const tile = (n, t, col) => `<div style="flex:1 1 120px"><div style="font-size:1.9rem;font-weight:800${col ? ";color:" + col : ""}">${n}</div><div class="note">${t}</div></div>`;
+  const tile = (n, t, col) => `<div style="flex:1 1 130px;min-width:0"><div style="font-size:clamp(1.28rem,5vw,1.85rem);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums${col ? ";color:" + col : ""}">${n}</div><div class="note">${t}</div></div>`;
   const savTiles = Object.entries(d.savings || {}).map(([cur, t]) => {
     const out = [];
     if (t.total_monthly_avg != null) out.push(tile(`${money(t.total_monthly_avg, cur)}/mån`, `total nytta i snitt (${t.total_monthly_houses} hus)`, "var(--acc)"));
@@ -3233,10 +3234,10 @@ async function renderInstalls() {
   const draw = () => {
     const list = houses.filter((h) => flt === "alla" || (flt === "fel" && realErr(h).length) || (flt === "gamla" && h.current === false) || (flt === "nya" && isNew(h)));
     const rows = list.map((h) => { const e = realErr(h); return `<details class="card" style="padding:0;margin-bottom:8px${e.length ? ";box-shadow:0 0 0 2px #e74c3c55" : h.mine ? ";border-color:var(--acc)" : ""}">
-      <summary style="cursor:pointer;list-style:none;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px">
+      <summary style="cursor:pointer;list-style:none;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 14px">
         <b style="flex:0 0 auto">${e.length ? "⚠️" : "✅"} <span data-noi18n>${esc(h.label)}</span>${h.mine ? ' <span class="note">(ditt)</span>' : ""}</b>
         <span style="flex:1 1 200px;min-width:0">${esc(short(h))}</span>
-        ${savedShort(h) ? `<span style="flex:0 0 auto;white-space:nowrap;font-weight:600;color:var(--acc)">${esc(savedShort(h))}</span>` : ""}
+        ${savedShort(h) ? `<span style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-weight:600;color:var(--acc)">${esc(savedShort(h))}</span>` : ""}
         <span class="note" style="flex:0 0 auto;white-space:nowrap">${h.current === false ? '<span style="color:var(--warn)">äldre version</span>' : "aktuell"} · hörd ${ago(h.last_seen)} sedan${isNew(h) ? ' · <b style="color:var(--acc)">ny</b>' : ""}</span>
         ${e.length ? `<span style="flex:1 1 100%;color:#e74c3c;font-size:.9rem;overflow-wrap:anywhere">${e.map(esc).join(" · ")}</span>` : ""}
       </summary><div style="padding:0 14px 12px">${cardHtml(h)}</div></details>`; }).join("") || `<div class="note">Inga hus i det här urvalet.</div>`;
@@ -3565,7 +3566,7 @@ async function renderApp() {
         För att appen ska fungera även när du är borta (4G/5G) behöver du <b>öppna samma port som för webbdashboarden</b> i din router:
         <ul style="margin:8px 0 6px 18px;padding:0">
           <li><b>Port 8503</b> (EnergyWizards webbdashboard), eller <b>port 443 (HTTPS)</b> om du kör en reverse proxy med eget certifikat framför port 8503.</li>
-          <li><b>Ingen separat app-port (8502) behövs</b> – Android-appen använder samma port och samma adress som webbdashboarden under <code>/mobile</code> (just nu: <code>${esc(mobileUrl)}</code>, port <code>${esc(activePort)}</code>).</li>
+          <li><b>Ingen separat app-port (8502) behövs</b> – Android-appen använder samma port och samma adress som webbdashboarden under <code>/mobile</code> (just nu: <code style="overflow-wrap:anywhere;word-break:break-word">${esc(mobileUrl)}</code>, port <code>${esc(activePort)}</code>).</li>
           <li>Extern adress i appen kräver <b>HTTPS</b>.</li>
         </ul>
       </div>
