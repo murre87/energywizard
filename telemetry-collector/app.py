@@ -96,7 +96,9 @@ def _notify_shadow_to_live(house: str, version: str, drivers: list[str]) -> None
             print(f"❌ Kunde inte skicka skarp-styrning-mejl: {e}")
     if HA_NOTIFY_URL and HA_NOTIFY_TOKEN and HA_NOTIFY_SERVICE:
         try:
+            import ssl
             import urllib.request
+            ctx = ssl._create_unverified_context() if os.environ.get("HA_NOTIFY_VERIFY_SSL", "true").strip().lower() in ("0", "false", "no") else None
             req = urllib.request.Request(
                 f"{HA_NOTIFY_URL}/api/services/{HA_NOTIFY_SERVICE}",
                 data=json.dumps({
@@ -110,7 +112,7 @@ def _notify_shadow_to_live(house: str, version: str, drivers: list[str]) -> None
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=8):
+            with urllib.request.urlopen(req, timeout=8, context=ctx):
                 pass
         except Exception as e:
             print(f"❌ Kunde inte skicka skarp-styrning-push till HA: {e}")
