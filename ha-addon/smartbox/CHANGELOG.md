@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.279 (2026-12-11)
+- Synkade den publika statistikexporten (`scripts/export_public_stats.py` och `docs/app.js`) med samma `total_benefit()`-beräkning som appen och webbgränssnittet (inklusive såld solel, spabadets eco-styrning, undviken minusprisexport och uppskattat elstöd).
+
 ## 1.2.278 (2026-12-11)
 - Förbättrade hemsidans design och pedagogik (`docs/index.html`, `docs/en/index.html`, `docs/site.css`, `docs/app.js`): tydligare hero med primära CTA:er och snabbvalslänkar, sök- och kategorifiltrering samt statusfärgade chips i utrustningssektionen (`#utrustning`), balanserade 2-kolumnskort i `#nytt` och "Hur det fungerar".
 
