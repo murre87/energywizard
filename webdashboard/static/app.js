@@ -4334,6 +4334,8 @@ function openPage(id, opts) {
     renderVarmepump();
   } else if (id === "nyheter") {
     renderNyheter();
+  } else if (id === "om") {
+    renderOm();
   } else if (id === "system") {
     renderSystem();
   } else if (id === "installationer") {
@@ -4365,6 +4367,26 @@ function openPage(id, opts) {
   } else {
     document.getElementById("main").innerHTML = `<div class="placeholder">"${PAGES.find(p => p.id === id)?.name}" byggs i en senare fas.</div>`;
   }
+}
+
+function renderOm() {
+  const main = document.getElementById("main");
+  main.innerHTML = `
+    <div class="card" style="max-width:780px;line-height:1.6">
+      <h2 style="margin-top:0">💡 Om EnergyWizard</h2>
+      <p><b>Byggt på riktigt – för riktiga hus.</b> EnergyWizard började hemma hos mig ur en enkel frustration: jag hade värmepump, solceller, elbil och spabad, men inget system som pratade med alla delar samtidigt och hade ett enda mål – så lågt snittpris (kr/kWh) som möjligt utan att tappa komfort.</p>
+      <p>Idag hjälper EnergyWizard över 100 hushåll i flera länder. Systemet är helt fritt från reklam och säljer aldrig din data.</p>
+      <h3 style="margin:18px 0 6px">Varför vi har en molnoptimerare (energywizard-planner)</h3>
+      <p>Att bygga, testa och vidareutveckla EnergyWizard i den här takten har kostat hundratals timmar och riktiga pengar ur egen ficka – bland annat <b>miljoner och åter miljoner AI-tokens</b>, löpande testning mot riktig hårdvara och serverdrift.</p>
+      <p>För att projektet ska kunna leva vidare och fortsätta utvecklas långsiktigt – utan reklam och utan riskkapitalbolag som säljer användardata – har vi valt en tydlig uppdelning:</p>
+      <ul style="padding-left:20px;margin:8px 0 14px">
+        <li style="margin-bottom:8px"><b>Alltid öppet och lokalt hos dig (AGPL-3.0):</b> Drivrutiner, Home Assistant-koppling, din egen historik/data och alla säkerhetsspärrar (huvudsäkringsskydd, kompressorskydd och temperaturgolv) körs 100 % lokalt på din egen utrustning. Om internet någon gång går ner fortsätter huset fungera tryggt på lokalt basläge.</li>
+        <li><b>Molnoptimeraren (energywizard-planner):</b> Här bygger vi den avancerade optimeringen framöver (värmepumps-MPC, smartare spabads-, elbil- och batteriplanering). Ditt hus skickar bara ett anonymt läge och får tillbaka optimerade börvärden – snabbt och säkert.</li>
+      </ul>
+      <h3 style="margin:18px 0 6px">Gratis under öppen beta (Early Access)</h3>
+      <p>Under betaperioden är molnoptimeraren helt gratis. På sikt kommer den att finansieras med en låg månadsavgift, men tanken är självklar: den ska alltid vara en liten bråkdel av vad EnergyWizard sparar åt dig varje månad.</p>
+      <p class="note" style="margin-top:16px">Tack för att du är med och testar, rapporterar och hjälper till att göra EnergyWizard bättre! / Emil</p>
+    </div>`;
 }
 
 // ---------- Startguiden (första start): lösenord -> Home Assistant -> prylar ----------

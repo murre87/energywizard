@@ -180,6 +180,7 @@ PAGES = [
     {"id": "installningar", "name": "Inställningar", "icon": "⚙️", "built": True, "group": "System"},
     {"id": "aviseringar", "name": "Aviseringar", "icon": "🔔", "built": True, "group": "System", "menu": False, "fold": "installningar"},
     {"id": "nyheter", "name": "Nyheter", "icon": "📰", "built": True, "group": "System"},
+    {"id": "om", "name": "Om EnergyWizard", "icon": "💡", "built": True, "group": "System"},
     {"id": "system", "name": "System", "icon": "🛠️", "built": True, "group": "System"},
 ]
 
