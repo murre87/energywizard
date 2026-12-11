@@ -3691,5 +3691,12 @@
   "Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.": "Price timing and eco control are what EnergyWizard controls. The solar items are what your solar panels produce, and the total adds all items together.",
   "Total ekonomisk nytta": "Total economic benefit",
   "{kwh} kWh köpt för {paid} {currency}, mot {baseline} {currency} utan styrning (inkl. moms)": "{kwh} kWh bought for {paid} {currency}, compared with {baseline} {currency} without control (incl. VAT)",
-  "Sparat (snitt/mån)": "Saved (avg/month)"
+  "Sparat (snitt/mån)": "Saved (avg/month)",
+  "Kopiera anslutningslänk": "Copy connection link",
+  "Anslutningslänken kopierad": "Connection link copied",
+  "Skapa anslutningslänk & QR-kod": "Create connection link & QR code",
+  "⬇️ Ladda ner Android-appen (APK)": "⬇️ Download Android app (APK)",
+  "– öppna eller kopiera anslutningslänken, eller skanna QR-koden med EnergyWizard-appen.": "– open or copy the connection link, or scan the QR code with the EnergyWizard app.",
+  "Be husets ägare logga in och skapa en anslutningslänk eller QR-kod här för att para din telefon.": "Ask the house owner to sign in and create a connection link or QR code here to pair your phone.",
+  "Skapa en anslutningslänk och QR-kod för att koppla upp EnergyWizard-appen på Android-telefonen. Öppna länken direkt på telefonen, kopiera den, eller skanna QR-koden. Telefonen får en egen enhetstoken som du kan återkalla här när som helst.": "Create a connection link and QR code to connect the EnergyWizard app on your Android phone. Open the link directly on your phone, copy it, or scan the QR code. The phone gets its own device token, which you can revoke here at any time."
 }

@@ -3520,17 +3520,20 @@ async function mountPairAndroid() {
       // registrerar schemat som deep link (AndroidManifest). På dator
       // utelämnas knappen, där är QR/kopiera rätt väg.
       const openInApp = /Android/i.test(navigator.userAgent)
-        ? `<div style="margin-top:8px"><a class="icobtn" id="pairopen" href="${esc(res.pairing_uri)}">Öppna i Android-appen</a></div>`
+        ? `<a class="icobtn" id="pairopen" href="${esc(res.pairing_uri)}" style="text-decoration:none;font-weight:700">Öppna i Android-appen</a>`
         : "";
       box.innerHTML = `
         <div style="display:inline-block;padding:12px;background:#fff;border-radius:12px" id="pairqr"></div>
-        <div class="note" style="margin-top:8px"><b>Visas bara en gång</b> – skanna nu med EnergyWizard-appen.</div>
-        ${openInApp}
-        <button class="icobtn" id="paircopy" style="margin-top:8px">Kopiera parningslänk</button>`;
+        <div class="note" style="margin-top:8px"><b>Visas bara en gång</b> – öppna eller kopiera anslutningslänken, eller skanna QR-koden med EnergyWizard-appen.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          ${openInApp}
+          <button class="icobtn" id="paircopy">Kopiera anslutningslänk</button>
+          <a class="icobtn" href="${ANDROID_APK_URL}" target="_blank" rel="noopener" style="text-decoration:none">⬇️ Ladda ner Android-appen (APK)</a>
+        </div>`;
       const svgDoc = new DOMParser().parseFromString(res.qr_svg, "image/svg+xml");
       document.getElementById("pairqr").appendChild(document.importNode(svgDoc.documentElement, true));
       document.getElementById("paircopy").onclick = async () => {
-        try { await navigator.clipboard.writeText(res.pairing_uri); toast("Parningslänken kopierad"); }
+        try { await navigator.clipboard.writeText(res.pairing_uri); toast("Anslutningslänken kopierad"); }
         catch (e) { toast("⚠️ Kunde inte kopiera"); }
       };
       renderList((await api("api/tokens")).tokens || []);
@@ -3570,12 +3573,20 @@ async function renderApp() {
 
     <div class="card" style="margin-bottom:16px" id="pairowneronly" hidden>
       <div style="font-size:1.1rem;font-weight:700">🔗 Para Android-app</div>
-      <div class="note" style="margin-top:4px">Be husets ägare logga in och skapa en QR-kod här för att para din telefon.</div>
+      <div class="note" style="margin-top:4px">Be husets ägare logga in och skapa en anslutningslänk eller QR-kod här för att para din telefon.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <a class="icobtn" href="${ANDROID_APK_URL}" target="_blank" rel="noopener" style="text-decoration:none">⬇️ Ladda ner Android-appen (APK)</a>
+        <a class="note" href="${ANDROID_RELEASES_URL}" target="_blank" rel="noopener">Alla versioner på GitHub</a>
+      </div>
     </div>
 
     <div class="card" style="margin-bottom:16px" id="paircard" hidden>
       <div style="font-size:1.1rem;font-weight:700">🔗 Para Android-app</div>
-      <div class="note" style="margin-top:4px">Skapa en QR-kod och skanna den med EnergyWizard-appen på Android-telefonen. Telefonen får en egen enhetstoken som du kan återkalla här när som helst.</div>
+      <div class="note" style="margin-top:4px">Skapa en anslutningslänk och QR-kod för att koppla upp EnergyWizard-appen på Android-telefonen. Öppna länken direkt på telefonen, kopiera den, eller skanna QR-koden. Telefonen får en egen enhetstoken som du kan återkalla här när som helst.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <a class="icobtn" href="${ANDROID_APK_URL}" target="_blank" rel="noopener" style="text-decoration:none;font-weight:700">⬇️ Ladda ner Android-appen (APK)</a>
+        <a class="note" href="${ANDROID_RELEASES_URL}" target="_blank" rel="noopener">Alla versioner på GitHub</a>
+      </div>
       <div style="display:grid;gap:10px;margin-top:12px;max-width:520px">
         <label>Enhetsnamn
           <input id="pairname" type="text" maxlength="80" placeholder="Min Android"></label>
@@ -3589,7 +3600,7 @@ async function renderApp() {
           <input id="pairremote" type="url" placeholder="https://din-adress.se/mobile"></label>
         <label>Lokal adress (valfri – samma port 8503 som webbdashboarden)
           <input id="pairlocal" type="url" placeholder="http://energywizard.local:8503/mobile"></label>
-        <div><button class="icobtn" id="pairbtn">Skapa QR-kod</button></div>
+        <div><button class="icobtn" id="pairbtn">Skapa anslutningslänk &amp; QR-kod</button></div>
       </div>
       <div id="pairresult" style="margin-top:14px"></div>
       <div id="pairlist" style="margin-top:14px"></div>

@@ -3691,5 +3691,12 @@
   "Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.": "Cenové časování a eco řízení řídí EnergyWizard. Solární položky jsou přínos fotovoltaiky a součet sčítá všechny položky.",
   "Total ekonomisk nytta": "Celkový ekonomický přínos",
   "{kwh} kWh köpt för {paid} {currency}, mot {baseline} {currency} utan styrning (inkl. moms)": "{kwh} kWh nakoupeno za {paid} {currency} oproti {baseline} {currency} bez řízení (včetně DPH)",
-  "Sparat (snitt/mån)": "Ušetřeno (průměr/měs.)"
+  "Sparat (snitt/mån)": "Ušetřeno (průměr/měs.)",
+  "Kopiera anslutningslänk": "Kopírovat odkaz pro připojení",
+  "Anslutningslänken kopierad": "Odkaz pro připojení zkopírován",
+  "Skapa anslutningslänk & QR-kod": "Vytvořit odkaz pro připojení a QR kód",
+  "⬇️ Ladda ner Android-appen (APK)": "⬇️ Stáhnout aplikaci pro Android (APK)",
+  "– öppna eller kopiera anslutningslänken, eller skanna QR-koden med EnergyWizard-appen.": "– otevřete nebo zkopírujte odkaz pro připojení, nebo naskenujte QR kód aplikací EnergyWizard.",
+  "Be husets ägare logga in och skapa en anslutningslänk eller QR-kod här för att para din telefon.": "Požádejte vlastníka domu, aby se přihlásil a vytvořil zde odkaz pro připojení nebo QR kód pro spárování telefonu.",
+  "Skapa en anslutningslänk och QR-kod för att koppla upp EnergyWizard-appen på Android-telefonen. Öppna länken direkt på telefonen, kopiera den, eller skanna QR-koden. Telefonen får en egen enhetstoken som du kan återkalla här när som helst.": "Vytvořte odkaz pro připojení a QR kód pro připojení aplikace EnergyWizard v telefonu Android. Otevřete odkaz přímo v telefonu, zkopírujte jej nebo naskenujte QR kód. Telefon získá vlastní token zařízení, který můžete kdykoli odvolat."
 }
