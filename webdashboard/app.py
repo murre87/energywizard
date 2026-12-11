@@ -317,8 +317,11 @@ async def mobile_app(path: str, request: Request):
     if role is None and request.cookies.get("ew"):
         role, user = mobile_proxy.verify_ewapp_cookie(request.cookies.get("ew", ""), secret)
     if role is None:
-        if not path:      # webbläsarnavigering: till dashboardens inloggning (relativt, Ingress-säkert)
-            return RedirectResponse("../", status_code=307)
+        # Android-appen (UA EnergyWizardAndroid/) får 401 i stället: appen bootstrapar
+        # då om sin kaka. En 307 till "../" lämnade WebViewn på webbdashboarden, med
+        # dubbla menyer och "finns som Android-app"-banner inne i appen.
+        if not path and "EnergyWizardAndroid/" not in request.headers.get("user-agent", ""):
+            return RedirectResponse("../", status_code=307)   # webbläsare: till inloggningen (relativt, Ingress-säkert)
         return JSONResponse({"detail": "Inte inloggad"}, status_code=401)
     if _is_fleet_admin(role, user):
         return JSONResponse({"detail": "Flottkonto: du ser bara Installationer, inte det här huset"}, status_code=403)
