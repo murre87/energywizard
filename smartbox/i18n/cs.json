@@ -3710,5 +3710,8 @@
   "🕶️ skuggläge": "🕶️ stínový režim",
   "⚡ skarp": "⚡ ostré",
   "⚡ Skarp styrning (#)": "⚡ Ostré řízení (#)",
-  "🕶️ Skuggläge (#)": "🕶️ Stínový režim (#)"
+  "🕶️ Skuggläge (#)": "🕶️ Stínový režim (#)",
+  "🔌 Koppla in en elmätare för full besparing och säkringsskydd": "🔌 Připojte elektroměr pro plné úspory a ochranu hlavního jističe",
+  "Utan elmätare kan EnergyWizard inte visa din verkliga besparing i kr, skydda huvudsäkringen eller kapa effekttoppar. Vanligast är Tibber Pulse och HomeWizard P1.": "Bez elektroměru nemůže EnergyWizard zobrazit skutečné úspory, chránit hlavní jistič ani omezovat výkonové špičky. Nejběžnější jsou Tibber Pulse a HomeWizard P1.",
+  "Koppla elmätare": "Připojit elektroměr"
 }

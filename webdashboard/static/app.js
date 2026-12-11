@@ -591,6 +591,7 @@ async function renderOversikt() {
     <div id="alertslot"></div>
     <div id="updslot"></div>
     <div id="androidpromoslot"></div>
+    <div id="meterslot"></div>
     ${(d.ftw_problems || []).map((s) => `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
       <b>⚠️ Växelriktaren svarar inte (FTW-drivrutinen ${esc(s.driver)}, ${esc(s.host || "")}:${esc(String(s.port || ""))})</b>
       <div class="note" style="margin-top:6px;line-height:1.5">Därför saknas sol och batteri på Översikt, Solceller och Historik. Fel: ${esc(s.error || "inget svar")}.<br>
@@ -689,6 +690,27 @@ async function renderOversikt() {
       document.getElementById("androidpromodismiss").onclick = () => {
         localStorage.setItem("ew_android_promo_dismissed", "1");
         const slot = document.getElementById("androidpromoslot");
+        if (slot) slot.innerHTML = "";
+      };
+    }
+  }
+  if (d.has_meter === false && localStorage.getItem("ew_meter_nudge_dismissed") !== "1") {
+    if (fillBanner("meterslot", `<div class="card" id="meterbanner" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <b>🔌 Koppla in en elmätare för full besparing och säkringsskydd</b>
+          <div class="note" style="margin-top:4px">Utan elmätare kan EnergyWizard inte visa din verkliga besparing i kr, skydda huvudsäkringen eller kapa effekttoppar. Vanligast är Tibber Pulse och HomeWizard P1.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="icobtn" id="meteropen" style="font-weight:700">Koppla elmätare</button>
+          <button class="icobtn" id="meterdismiss">Visa inte igen</button>
+        </div>
+      </div>
+    </div>`)) {
+      document.getElementById("meteropen").onclick = () => openPage("installningar");
+      document.getElementById("meterdismiss").onclick = () => {
+        localStorage.setItem("ew_meter_nudge_dismissed", "1");
+        const slot = document.getElementById("meterslot");
         if (slot) slot.innerHTML = "";
       };
     }

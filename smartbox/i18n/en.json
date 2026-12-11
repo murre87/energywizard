@@ -3710,5 +3710,8 @@
   "🕶️ skuggläge": "🕶️ shadow mode",
   "⚡ skarp": "⚡ live",
   "⚡ Skarp styrning (#)": "⚡ Active control (#)",
-  "🕶️ Skuggläge (#)": "🕶️ Shadow mode (#)"
+  "🕶️ Skuggläge (#)": "🕶️ Shadow mode (#)",
+  "🔌 Koppla in en elmätare för full besparing och säkringsskydd": "🔌 Connect a power meter for full savings and fuse protection",
+  "Utan elmätare kan EnergyWizard inte visa din verkliga besparing i kr, skydda huvudsäkringen eller kapa effekttoppar. Vanligast är Tibber Pulse och HomeWizard P1.": "Without a power meter, EnergyWizard cannot show your real savings, protect your main fuse, or shave power peaks. Most common are Tibber Pulse and HomeWizard P1.",
+  "Koppla elmätare": "Connect power meter"
 }
