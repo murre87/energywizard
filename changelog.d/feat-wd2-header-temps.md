@@ -1,0 +1,1 @@
+- Visar inne- och utetemperatur (`Inne X° · Ute Y°`) direkt i toppraden i `wd2` (`webdashboard/static/wd2/wd2.js`, `webdashboard/static/wd2/wd2.css`).
