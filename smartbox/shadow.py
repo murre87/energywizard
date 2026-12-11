@@ -98,3 +98,112 @@ class FakeResponse:
 
     def json(self):
         return []
+
+
+SHADOW_NUDGE_AFTER_DAYS = 3
+SHADOW_NUDGE_REPEAT_DAYS = 7
+
+
+def estimate_monthly_potential(house_cfg: dict) -> tuple[int, list[str]]:
+    """Konservativ månadsuppskattning (i SEK-skala, skalas sedan med nordpool.price_scale)
+    utifrån husets inkopplade utrustning, plus lista på utrustning i klartext."""
+    cfg = house_cfg or {}
+    est_sek = 0
+    eq: list[str] = []
+    if cfg.get("evs") or cfg.get("chargers"):
+        est_sek += 250
+        eq.append("elbil")
+    bat = cfg.get("battery") or {}
+    if bat.get("enabled") or bat.get("driver"):
+        est_sek += 250
+        eq.append("batteri")
+    hp = cfg.get("heat_pump") or {}
+    if hp.get("enabled") or hp.get("driver"):
+        est_sek += 150
+        eq.append("värmepump")
+    spa = cfg.get("spa") or {}
+    if spa.get("enabled") or spa.get("driver"):
+        est_sek += 100
+        eq.append("spabad")
+    if est_sek == 0:
+        est_sek = 200
+        eq.append("dina enheter")
+    try:
+        import nordpool
+        scale = float(nordpool.price_scale() or 1.0)
+    except Exception:
+        scale = 1.0
+    return max(10, int(round((est_sek * scale) / 10.0) * 10)), eq
+
+
+def _shadow_action_count_7d() -> int:
+    try:
+        from logger import get_db
+        with get_db() as conn, conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM shadow_actions WHERE ts >= now() - interval '7 days'")
+            row = cur.fetchone()
+            return int(row[0] or 0) if row else 0
+    except Exception:
+        return 0
+
+
+def maybe_nudge(house_cfg: dict, now_ts: float | None = None, local_hour: int | None = None, send_fn=None) -> bool:
+    """Skickar en snitsig, icke-spammig påminnelse till hushåll i skuggläge efter 3 dygn
+    (högst en gång i veckan, dagtid) om hur mycket de hade kunnat spara och exakt hur
+    de slår på skarp styrning (#862)."""
+    if not active():
+        return False
+    if os.environ.get("SHADOW_MODE", "").strip().lower() in ("1", "true", "ja", "yes"):
+        return False
+    ts = float(now_ts if now_ts is not None else time.time())
+    if local_hour is None:
+        try:
+            import datetime
+            import nordpool
+            local_hour = datetime.datetime.now(nordpool.price_timezone()).hour
+        except Exception:
+            local_hour = time.localtime(ts).tm_hour
+    if not (10 <= int(local_hour) <= 20):
+        return False
+    try:
+        import ew_settings
+    except Exception:
+        return False
+    since = float(ew_settings.get("shadow_since", 0) or 0)
+    if since <= 0:
+        ew_settings.update(shadow_since=int(ts))
+        return False
+    if (ts - since) < SHADOW_NUDGE_AFTER_DAYS * 86400:
+        return False
+    last = float(ew_settings.get("shadow_nudge_last_at", 0) or 0)
+    if last > 0 and (ts - last) < SHADOW_NUDGE_REPEAT_DAYS * 86400:
+        return False
+    est, eq = estimate_monthly_potential(house_cfg)
+    try:
+        import nordpool
+        unit = (nordpool.cost_settings() or {}).get("currency") or "kr"
+        if unit == "SEK":
+            unit = "kr"
+    except Exception:
+        unit = "kr"
+    eq_str = ", ".join(eq[:-1]) + " och " + eq[-1] if len(eq) > 1 else eq[0]
+    n_act = _shadow_action_count_7d()
+    act_txt = f" ({n_act} planerade styrbeslut bara senaste veckan)" if n_act >= 5 else ""
+    title = "⚡ Dags att låta EnergyWizard spara pengar?"
+    msg = (
+        f"Du kör i skuggläge – med {eq_str} hade EnergyWizard uppskattningsvis sparat "
+        f"ca {est} {unit}/mån{act_txt}. Öppna EnergyWizard → tryck på '⚡ Slå på skarp styrning' "
+        f"överst (eller Inställningar → Styrning → Skuggläge) så kör vi! 🚀"
+    )
+    sender = send_fn
+    if sender is None:
+        try:
+            import notifier
+            sender = lambda t, m: notifier.send_emil(t, m, {"tag": "shadow_nudge"}, key="system")
+        except Exception:
+            return False
+    if sender(title, msg):
+        ew_settings.update(shadow_nudge_last_at=int(ts))
+        return True
+    return False
+

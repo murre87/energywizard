@@ -3704,5 +3704,11 @@
   "Ingen besparing sker förrän skuggläget stängs av.": "Žádné úspory nevznikají, dokud není stínový režim vypnut.",
   "Vill du stänga av skuggläget och slå på skarp styrning? EnergyWizard börjar då styra dina inkopplade enheter automatiskt.": "Chcete vypnout stínový režim a zapnout ostré řízení? EnergyWizard pak začne automaticky řídit vaše připojená zařízení.",
   "Skarp styrning är nu på!": "Ostré řízení je nyní zapnuto!",
-  "Kunde inte ändra skuggläget": "Nepodařilo se změnit stínový režim"
+  "Kunde inte ändra skuggläget": "Nepodařilo se změnit stínový režim",
+  "⚡ skarp styrning": "⚡ ostré řízení",
+  "🕶️ i skuggläge": "🕶️ ve stínovém režimu",
+  "🕶️ skuggläge": "🕶️ stínový režim",
+  "⚡ skarp": "⚡ ostré",
+  "⚡ Skarp styrning (#)": "⚡ Ostré řízení (#)",
+  "🕶️ Skuggläge (#)": "🕶️ Stínový režim (#)"
 }

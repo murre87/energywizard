@@ -64,6 +64,58 @@ def _send_new_install_email(house: str, version: str) -> None:
     except Exception as e:
         print(f"❌ Kunde inte skicka ny-installation-mejl: {e}")
 
+
+HA_NOTIFY_URL = os.environ.get("HA_NOTIFY_URL", "").strip().rstrip("/")
+HA_NOTIFY_TOKEN = os.environ.get("HA_NOTIFY_TOKEN", "").strip()
+HA_NOTIFY_SERVICE = os.environ.get("HA_NOTIFY_SERVICE", "notify/mobile_app_emils_telefon").strip().lstrip("/")
+
+
+def _notify_shadow_to_live(house: str, version: str, drivers: list[str]) -> None:
+    """Meddela Emil direkt via mejl och valfri HA-pushnotis när ett hushåll växlar
+    från Skuggläge (mode:shadow) till skarp styrning (#862)."""
+    eq = [d for d in (drivers or []) if not d.startswith(("mode:", "size:", "temp:", "indoor:"))][:8]
+    eq_str = ", ".join(eq) or "okänd utrustning"
+    title = "⚡ Hushåll slog på skarp styrning!"
+    body_txt = (
+        f"Hus {house[:8]} (v{version}) gick precis från Skuggläge → Skarp styrning!\n"
+        f"Utrustning: {eq_str}\n"
+        f"Tid: {datetime.now(timezone.utc).isoformat()}\n"
+    )
+    if SMTP_HOST and ALERT_EMAIL_TO:
+        try:
+            msg = MIMEText(body_txt)
+            msg["Subject"] = title
+            msg["From"] = SMTP_FROM
+            msg["To"] = ALERT_EMAIL_TO
+            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as s:
+                s.starttls()
+                if SMTP_USER:
+                    s.login(SMTP_USER, SMTP_PASSWORD)
+                s.send_message(msg)
+        except Exception as e:
+            print(f"❌ Kunde inte skicka skarp-styrning-mejl: {e}")
+    if HA_NOTIFY_URL and HA_NOTIFY_TOKEN and HA_NOTIFY_SERVICE:
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                f"{HA_NOTIFY_URL}/api/services/{HA_NOTIFY_SERVICE}",
+                data=json.dumps({
+                    "title": title,
+                    "message": f"Hus {house[:8]} (v{version}) slog på skarp styrning! ({eq_str})",
+                    "data": {"tag": f"ew_live_{house[:8]}"},
+                }).encode("utf-8"),
+                headers={
+                    "Authorization": f"Bearer {HA_NOTIFY_TOKEN}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8):
+                pass
+        except Exception as e:
+            print(f"❌ Kunde inte skicka skarp-styrning-push till HA: {e}")
+
+
 app = FastAPI(title="EnergyWizard Telemetri-samlare")
 
 
@@ -157,8 +209,22 @@ async def ingest_drivers(request: Request):
     body = await request.json()
     house = _str_field(body, "house", 64)
     version = _str_field(body, "version", 64)
+    is_ping = body.get("ping") is True
+    raw_drivers = [str(x) for x in (body.get("drivers") or [])]
+    drivers_str = PING_MARK if is_ping else ",".join(raw_drivers)[:2000]
     is_new_house = False
+    switched_to_live = False
     with _db() as c:
+        if house and not is_ping:
+            prev = c.execute(
+                "SELECT drivers FROM driver_snapshots WHERE house = ? AND drivers != ? ORDER BY id DESC LIMIT 1",
+                (house, PING_MARK),
+            ).fetchone()
+            if prev and prev[0]:
+                prev_tags = {t.strip() for t in str(prev[0]).split(",") if t.strip()}
+                now_tags = {t.strip() for t in raw_drivers if t.strip()}
+                if "mode:shadow" in prev_tags and "mode:shadow" not in now_tags:
+                    switched_to_live = True
         c.execute(
             "INSERT INTO driver_snapshots (received_at, house, version, drivers, ts, savings) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -166,7 +232,7 @@ async def ingest_drivers(request: Request):
                 house,
                 version,
                 # Anonymt livstecken (telemetrin av, smartbox/telemetry.py send_ping): bara ID + version
-                PING_MARK if body.get("ping") is True else ",".join(str(x) for x in (body.get("drivers") or []))[:2000],
+                drivers_str,
                 _str_field(body, "ts", 64),
                 _clean_savings(body.get("savings")),
             ),
@@ -179,6 +245,8 @@ async def ingest_drivers(request: Request):
                 is_new_house = True
     if is_new_house:
         _send_new_install_email(house, version)
+    if switched_to_live:
+        _notify_shadow_to_live(house, version, raw_drivers)
     return {"ok": True}
 
 
@@ -575,6 +643,7 @@ async def stats(request: Request, me: str = ""):
         houses.append({"label": f"Hus {i}", "since": since[h][:10],
                        "reinstalls": len(merged.get(h, [])), "last_seen": last_seen.get(h), "current": _current(latest[h][0]),
                        "mine": bool(me) and (h == me or me in merged.get(h, [])), "devices": devs,
+                       "shadow": "mode:shadow" in latest[h][1],
                        "ping_only": latest[h][2],     # bara anonymt livstecken (telemetrin av): ID + version
                        # Bara fel från husets nuvarande version: ett fel som rättats i en senare version försvinner
                        # när huset uppdaterats, i stället för att ligga kvar ett dygn
@@ -614,8 +683,12 @@ async def stats(request: Request, me: str = ""):
     week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     label_of = {h: f"Hus {i}" for i, h in enumerate(sorted(latest, key=lambda x: since[x]), start=1)}
     dups = [{"a": label_of[a], "b": label_of[b], "parts": n} for a, b, n in _suspected_duplicates(latest, first)]
+    shadow_houses = sum(1 for hh in houses if not hh["ping_only"] and hh["shadow"])
+    live_houses = sum(1 for hh in houses if not hh["ping_only"] and not hh["shadow"])
     return {
         "active": len(latest),
+        "live_houses": live_houses,
+        "shadow_houses": shadow_houses,
         "trial_runs": len(trials),
         "suspected_duplicates": dups,
         "active_days": ACTIVE_DAYS,

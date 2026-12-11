@@ -3704,5 +3704,11 @@
   "Ingen besparing sker förrän skuggläget stängs av.": "No savings occur until shadow mode is turned off.",
   "Vill du stänga av skuggläget och slå på skarp styrning? EnergyWizard börjar då styra dina inkopplade enheter automatiskt.": "Do you want to turn off shadow mode and enable active control? EnergyWizard will then automatically control your connected devices.",
   "Skarp styrning är nu på!": "Active control is now enabled!",
-  "Kunde inte ändra skuggläget": "Could not change shadow mode"
+  "Kunde inte ändra skuggläget": "Could not change shadow mode",
+  "⚡ skarp styrning": "⚡ active control",
+  "🕶️ i skuggläge": "🕶️ in shadow mode",
+  "🕶️ skuggläge": "🕶️ shadow mode",
+  "⚡ skarp": "⚡ live",
+  "⚡ Skarp styrning (#)": "⚡ Active control (#)",
+  "🕶️ Skuggläge (#)": "🕶️ Shadow mode (#)"
 }

@@ -878,7 +878,17 @@ async def shadow_set(request: Request):
     role, _ = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"error": "Bara ägaren kan slå på eller av skuggläget"}, status_code=403)
-    ew_settings.update(shadow_mode=bool((await request.json()).get("active")) or None)
+    was_active = bool(ew_settings.get("shadow_mode", False))
+    new_active = bool((await request.json()).get("active"))
+    ew_settings.update(shadow_mode=new_active or None)
+    if was_active and not new_active:
+        def _report_live():
+            try:
+                import telemetry
+                telemetry.send_driver_snapshot(house_config.load_house_config(HOUSE_CONFIG_FILE))
+            except Exception:
+                pass
+        threading.Thread(target=_report_live, daemon=True).start()
     return {"ok": True}
 
 

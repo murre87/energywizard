@@ -3236,8 +3236,11 @@ async function renderInstalls() {
     if (!out.length) out.push(tile(money(t.month, cur), `sparat denna månad (${t.houses} hus, ${money(t.total, cur)} sedan start)`, "var(--acc)"));
     return out.join("");
   }).join("");
+  const liveCnt = houses.filter((h) => !h.ping_only && !h.shadow).length;
+  const shadowCnt = houses.filter((h) => !h.ping_only && h.shadow).length;
+  const modeTiles = `${tile(d.live_houses != null ? d.live_houses : liveCnt, "⚡ skarp styrning", "var(--acc)")}${tile(d.shadow_houses != null ? d.shadow_houses : shadowCnt, "🕶️ i skuggläge", "var(--warn)")}`;
   const head = `<div class="card" style="margin-bottom:16px"><div style="font-size:1.1rem;font-weight:700">👥 Installationer</div>
-    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px">${tile(d.active, `aktiva (${d.active_days} dygn)`)}${tile(d.new_last_7d, "nya senaste veckan")}
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px">${tile(d.active, `aktiva (${d.active_days} dygn)`)}${modeTiles}${tile(d.new_last_7d, "nya senaste veckan")}
     ${tile(withErr.length, "med fel just nu", withErr.length ? "#e74c3c" : "var(--acc)")}${tile(`${d.current_versions != null ? d.current_versions : "–"}/${d.active}`, "kör en aktuell version")}
     ${savTiles}</div>
     <div class="note" style="margin-top:8px">Anonymt numrerade i den ordning de kom. Bara drivrutin och märke, aldrig vem eller var. Tillfälliga nätverksfel (Home Assistant eller ett moln svarade inte en stund) räknas inte som fel.</div></div>`;
@@ -3252,16 +3255,16 @@ async function renderInstalls() {
     ${groups.some((g) => TRANS.test(g.key)) ? `<details style="margin-top:6px"><summary class="note" style="cursor:pointer">${groups.filter((g) => TRANS.test(g.key)).length} tillfälliga nätverksfel</summary>${groups.filter((g) => TRANS.test(g.key)).map(gRow).join("")}</details>` : ""}</div>` : "";
   let flt = "alla";
   const draw = () => {
-    const list = houses.filter((h) => flt === "alla" || (flt === "fel" && realErr(h).length) || (flt === "gamla" && h.current === false) || (flt === "nya" && isNew(h)));
-    const rows = list.map((h) => { const e = realErr(h); return `<details class="card" style="padding:0;margin-bottom:8px${e.length ? ";box-shadow:0 0 0 2px #e74c3c55" : h.mine ? ";border-color:var(--acc)" : ""}">
+    const list = houses.filter((h) => flt === "alla" || (flt === "skarp" && !h.ping_only && !h.shadow) || (flt === "skugga" && !h.ping_only && h.shadow) || (flt === "fel" && realErr(h).length) || (flt === "gamla" && h.current === false) || (flt === "nya" && isNew(h)));
+    const rows = list.map((h) => { const e = realErr(h); const mBadge = h.ping_only ? "" : (h.shadow ? ' <span class="badge">🕶️ skuggläge</span>' : ' <span class="badge on">⚡ skarp</span>'); return `<details class="card" style="padding:0;margin-bottom:8px${e.length ? ";box-shadow:0 0 0 2px #e74c3c55" : h.mine ? ";border-color:var(--acc)" : ""}">
       <summary style="cursor:pointer;list-style:none;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 14px">
-        <b style="flex:0 0 auto">${e.length ? "⚠️" : "✅"} <span data-noi18n>${esc(h.label)}</span>${h.mine ? ' <span class="note">(ditt)</span>' : ""}</b>
+        <b style="flex:0 0 auto">${e.length ? "⚠️" : "✅"} <span data-noi18n>${esc(h.label)}</span>${mBadge}${h.mine ? ' <span class="note">(ditt)</span>' : ""}</b>
         <span style="flex:1 1 200px;min-width:0">${esc(short(h))}</span>
         ${savedShort(h) ? `<span style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-weight:600;color:var(--acc)">${esc(savedShort(h))}</span>` : ""}
         <span class="note" style="flex:0 0 auto;white-space:nowrap">${h.current === false ? '<span style="color:var(--warn)">äldre version</span>' : "aktuell"} · hörd ${ago(h.last_seen)} sedan${isNew(h) ? ' · <b style="color:var(--acc)">ny</b>' : ""}</span>
         ${e.length ? `<span style="flex:1 1 100%;color:#e74c3c;font-size:.9rem;overflow-wrap:anywhere">${e.map(esc).join(" · ")}</span>` : ""}
       </summary><div style="padding:0 14px 12px">${cardHtml(h)}</div></details>`; }).join("") || `<div class="note">Inga hus i det här urvalet.</div>`;
-    main.innerHTML = head + errCard + `<div class="seg" id="instflt" style="margin-bottom:10px;flex-wrap:wrap">${[["alla", `Alla (${houses.length})`], ["fel", `Med fel (${withErr.length})`], ["gamla", `Äldre version (${houses.filter((h) => h.current === false).length})`], ["nya", `Nya 2 dygn (${houses.filter(isNew).length})`]]
+    main.innerHTML = head + errCard + `<div class="seg" id="instflt" style="margin-bottom:10px;flex-wrap:wrap">${[["alla", `Alla (${houses.length})`], ["skarp", `⚡ Skarp styrning (${liveCnt})`], ["skugga", `🕶️ Skuggläge (${shadowCnt})`], ["fel", `Med fel (${withErr.length})`], ["gamla", `Äldre version (${houses.filter((h) => h.current === false).length})`], ["nya", `Nya 2 dygn (${houses.filter(isNew).length})`]]
       .map(([k, l]) => `<button data-v="${k}" class="${k === flt ? "on" : ""}">${l}</button>`).join("")}</div>` + rows
       + `<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Totalt per märke</summary><div style="margin-top:10px">${installsCard(d)}</div></details>`;
     main.querySelectorAll("#instflt button").forEach((b) => b.onclick = () => { flt = b.dataset.v; draw(); });
