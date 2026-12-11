@@ -145,12 +145,38 @@ class Bridge:
         export = getattr(engine, "export_state", None)
         return {"input": wire, "state": export()} if callable(export) else wire
 
+    def _set_planner_status(self, status: str):
+        if getattr(self, "_last_saved_status", None) == status:
+            return
+        self._last_saved_status = status
+        try:
+            import ew_settings
+            ew_settings.update(planner_status=status)
+        except Exception:
+            pass
+
     def _remote(self, body, local_actions):
         """Beslutet från planeringens process, eller den gamla vägens om tjänsten inte svarar eller svaret inte går att lita på."""
+        import urllib.error
+        if getattr(self, "_pause_until", 0.0) > self._clock():
+            self._fallback("prenumeration inaktiv")
+            return local_actions
         local = contracts.decision_to_wire(local_actions)
         try:
             self._ensure_started()
             remote = self._post("/decide", body)
+        except urllib.error.HTTPError as e:
+            if e.code == 402:
+                self._pause_until = self._clock() + 600.0
+                self._set_planner_status("payment_required")
+                self._rate_limited("402", "⚠️ Planerare: prenumeration inaktiv (HTTP 402) – lokalt basläge styr tills vidare.")
+                self._fallback("prenumeration inaktiv")
+                return local_actions
+            starting = self._clock() < self._starting_until
+            if not starting:
+                self._error(f"HTTPError: HTTP {e.code}")
+            self._fallback("tjänsten startar" if starting else f"HTTP {e.code}")
+            return local_actions
         except Exception as e:
             starting = self._clock() < self._starting_until
             if not starting:
@@ -163,6 +189,7 @@ class Bridge:
             self._rate_limited("invalid", f"⚠️ Planerare: svaret har andra nycklar än den gamla vägens ({sorted(set(remote) ^ set(local))[:4] if isinstance(remote, dict) else 'inte ett objekt'}), den gamla vägen styr det här varvet.")
             self._fallback("ogiltigt svar")
             return local_actions
+        self._set_planner_status("active")
         diffs = parity.diff(local, remote)
         with self._lock:
             self.stats["remote"] += 1

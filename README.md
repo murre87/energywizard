@@ -1,4 +1,4 @@
-# EnergyWizard Open
+# EnergyWizard
 
 Versionskontroll för Docker/Kubernetes med schemalagda och manuella kontroller:
 [konfigurationsguide](docs/image-updates.md).
@@ -13,12 +13,22 @@ Versionskontroll för Docker/Kubernetes med schemalagda och manuella kontroller:
 
 > **Syfte:** Ett system som syftar till att få så lågt snittpris (kr/kWh) som möjligt utan att tappa komfort.
 
-**Ett öppet styrsystem som fattar minut-för-minut-beslut för hela huset efter
-elpriset** - inte en punktlösning för en enda sak. Elbilsladdning, värmepump,
+> [!IMPORTANT]
+> **Om detta repo & den privata optimeringsmotorn (`energywizard-planner`):**
+> **Detta publika repo används inte längre för utveckling av själva styr- och optimeringsmotorn.**
+> - **Detta repo (AGPL-3.0, öppet & lokalt):** Hårdvarudrivrutiner, Home Assistant-integration, dashboard, mobilapp, din egen historik/databas och alla **lokala säkerhetsspärrar** (huvudsäkringsskydd, kompressorskydd, temperaturgolv och automatisk lokal fallback).
+> - **Optimeringsmotorn (`energywizard-planner`, privat molntjänst):** All ny och avancerad styrning utvecklas exklusivt i vår privata motor — bl.a. **top-of-the-art Värmepumps-MPC (Model Predictive Control)** med 6–24 timmars dynamisk programmering, adaptiv spabadsförvärmning, samt smart elbil-, batteri- och varmvattenoptimering.
+> - **Så får du tillgång (helt gratis under öppen beta / Early Access):**
+>   1. Installera EnergyWizard via **Home Assistant Add-on** eller **Docker** nedan.
+>   2. Öppna dashboarden → skriv din e-post i kortet **"Aktivera EnergyWizards molnoptimerare"** och klicka **"Aktivera gratis"** (1-klicksregistrering, inga manuella nycklar eller omstarter!).
+>   3. Android-appen (signerad APK) laddas ner direkt från [murre87.github.io/energywizard](https://murre87.github.io/energywizard/#android).
+> - *Varför privat motor?* Utvecklingen har kostat hundratals timmar, miljoner och åter miljoner AI-tokens, testning mot riktig hårdvara och serverdrift. Under öppen beta är motorn helt gratis; på sikt finansieras den via en låg månadsavgift (en liten bråkdel av vad EnergyWizard sparar åt huset) – helt utan reklam och utan försäljning av användardata.
+
+**Ett komplett energistyrsystem som fattar minut-för-minut-beslut för hela huset efter
+elpriset** – inte en punktlösning för en enda sak. Elbilsladdning, värmepump,
 solcellsexport, husbatteri, spabad och huvudsäkringen koordineras tillsammans, byggt
 ovanpå [Home Assistant](https://www.home-assistant.io/) så det pratar med
-hårdvara som redan fungerar där istället för att uppfinna ny protokollkod.
-Öppen källkod, gratis, inget abonnemang.
+hårdvara som redan fungerar där.
 
 ![EnergyWizard webdashboard - Översikt](docs/skarmdumpar/webdashboard-oversikt.png)
 

@@ -900,12 +900,19 @@ def _planner_cloud_status() -> dict:
     try:
         env_remote = os.environ.get("EW_PLANNER_MODE", "").strip().lower() == "remote"
         saved_tok = bool(ew_settings.get("planner_token"))
+        active = bool(env_remote or saved_tok)
         return {
-            "active": bool(env_remote or saved_tok),
+            "active": active,
+            "status": ew_settings.get("planner_status") or ("active" if active else "inactive"),
             "email": ew_settings.get("planner_email") or None,
         }
     except Exception:
-        return {"active": False, "email": None}
+        return {"active": False, "status": "inactive", "email": None}
+
+
+@app.get("/api/planner/status")
+async def planner_status(request: Request):
+    return _planner_cloud_status()
 
 
 @app.post("/api/planner/register")
@@ -944,8 +951,35 @@ async def planner_register(request: Request):
         planner_url=url,
         planner_token=key,
         planner_email=email,
+        planner_status="active",
     )
     return {"ok": True, "plan": data.get("plan") or "beta_free"}
+
+
+@app.post("/api/planner/portal")
+async def planner_portal(request: Request):
+    """Öppnar Stripes kundportal (kortbyte/kvitton/uppsägning) när Stripe är påslaget på planner-servern."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan hantera kontot"}, status_code=403)
+    tok = str(ew_settings.get("planner_token") or os.environ.get("EW_PLANNER_TOKEN") or "").strip()
+    if not tok:
+        return JSONResponse({"error": "Ingen molnnyckel konfigurerad"}, status_code=400)
+    body = await request.json()
+    ret = str((body or {}).get("return_url") or "").strip() or "https://murre87.github.io/energywizard/"
+    url = str(ew_settings.get("planner_url") or _CLOUD_PLANNER_URL).strip().rstrip("/")
+    try:
+        r = requests.post(
+            f"{url}/billing/portal",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"return_url": ret},
+            timeout=12,
+        )
+        if r.status_code != 200:
+            return JSONResponse({"error": f"Kundportalen inte tillgänglig (HTTP {r.status_code})"}, status_code=r.status_code)
+        return r.json()
+    except Exception as e:
+        return JSONResponse({"error": f"Kunde inte nå molnoptimeraren: {type(e).__name__}"}, status_code=502)
 
 
 _PRICE_KEYS = ("price_country", "price_area", "price_vat_pct", "price_buy_extra", "price_sell_extra", "price_sell_vat",

@@ -34,3 +34,35 @@ def test_planner_bridge_picks_up_saved_token_without_restart(monkeypatch):
         assert b.url == "https://energywizzard.profitalgos.com/planner"
         assert b.token == "ewp_test_token_123"
         assert b.spawn is False
+
+
+def test_planner_bridge_handles_402_with_backoff_and_fallback():
+    import urllib.error
+    import planner_bridge
+
+    t = [1000.0]
+    calls = [0]
+    statuses = []
+
+    def fake_post(path, wire):
+        calls[0] += 1
+        raise urllib.error.HTTPError("https://x/decide", 402, "Payment Required", {}, None)
+
+    class _DummyEngine:
+        def evaluate(self, state):
+            return {"pump_target_temp": 21.0, "pump_mode": "CHEAP", "log": []}
+
+    b = planner_bridge.Bridge(mode="remote", url="https://x", token="ewp_1", post=fake_post, clock=lambda: t[0])
+    b._set_planner_status = lambda s: statuses.append(s)
+
+    # Första anropet får 402 -> faller snällt tillbaka till lokalt beslut och pausar 10 min
+    res1 = b.evaluate(_DummyEngine(), {"current_price": 1.0})
+    assert res1["pump_target_temp"] == 21.0
+    assert calls[0] == 1
+    assert statuses == ["payment_required"]
+
+    # Andra anropet 60 s senare -> slår inte mot servern igen (backoff aktiv), lokalt styr tryggt
+    t[0] = 1060.0
+    res2 = b.evaluate(_DummyEngine(), {"current_price": 1.0})
+    assert res2["pump_target_temp"] == 21.0
+    assert calls[0] == 1

@@ -1,4 +1,4 @@
-# EnergyWizard Open
+# EnergyWizard
 
 **🇸🇪 [Svenska](README.md) · 🇬🇧 English**
 
@@ -10,11 +10,21 @@
 
 > **Purpose:** A system aimed at achieving the lowest possible average price per kWh without losing comfort.
 
-**An open control system that makes minute-by-minute decisions for the whole house based on
-the electricity price** - not a point solution for a single thing. EV charging, heat pump, solar
+> [!IMPORTANT]
+> **About this repository & the private optimization engine (`energywizard-planner`):**
+> **This public repository is no longer used for developing the optimization and steering engine.**
+> - **This repository (AGPL-3.0, open & local):** Hardware drivers, Home Assistant integration, web dashboard, local database, and all **local safety guards** (main fuse protection, compressor protection, temperature floor, and automatic local fallback).
+> - **The optimization engine (`energywizard-planner`, private cloud API):** All new and advanced optimization is developed exclusively in our private engine — including **state-of-the-art Heat Pump MPC (Model Predictive Control)** using 6–24h dynamic programming, adaptive spa thermal preheating, and coordinated EV, battery, and hot-water optimization.
+> - **How to get access (completely free during open beta / Early Access):**
+>   1. Install EnergyWizard via the **Home Assistant Add-on** or **Docker** below.
+>   2. Open the dashboard → enter your email in the **"Activate EnergyWizard Cloud Optimizer"** card and click **"Activate for free"** (1-click registration, no manual keys or restarts!).
+>   3. Download the signed Android APK directly from [murre87.github.io/energywizard](https://murre87.github.io/energywizard/en/#android).
+> - *Why a private engine?* Building and testing EnergyWizard at this pace has cost hundreds of hours, millions upon millions of AI tokens, real hardware testing, and server operations. During open beta it is completely free; long-term it will be funded by a low monthly fee (a small fraction of what EnergyWizard saves each month) – with zero ads and zero data selling.
+
+**A complete home energy control system that makes minute-by-minute decisions for the whole house based on
+the electricity price** – not a point solution for a single device. EV charging, heat pump, solar
 export, home battery, spa and the main fuse are coordinated together, built on top of
-[Home Assistant](https://www.home-assistant.io/) so it talks to hardware that already works there
-instead of inventing new protocol code. Open source, free, no subscription.
+[Home Assistant](https://www.home-assistant.io/) so it talks to hardware that already works there.
 
 ![EnergyWizard web dashboard - Overview](docs/skarmdumpar/webdashboard-oversikt.png)
 

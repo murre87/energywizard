@@ -4410,11 +4410,25 @@ function openPage(id, opts) {
   }
 }
 
-function renderOm() {
+async function renderOm() {
   const main = document.getElementById("main");
+  const st = await api("api/planner/status").catch(() => ({ active: false }));
+  const statusBox = st.active
+    ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--acc,#10b981);background:rgba(16,185,129,.08)">
+        <b>✅ Molnoptimeraren är aktiv (Gratis öppen beta)</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
+      </div>`
+    : `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--acc,#10b981)">
+        <b>✨ Aktivera molnoptimeraren gratis (öppen beta)</b>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+          <input type="email" id="omplanneremail" placeholder="din@epost.se" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:200px">
+          <button class="icobtn" id="omplannerbtn" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">Aktivera gratis</button>
+        </div>
+        <div id="omplannermsg" class="note" style="margin-top:6px"></div>
+      </div>`;
   main.innerHTML = `
     <div class="card" style="max-width:780px;line-height:1.6">
       <h2 style="margin-top:0">💡 Om EnergyWizard</h2>
+      ${statusBox}
       <p><b>Byggt på riktigt – för riktiga hus.</b> EnergyWizard började hemma hos mig ur en enkel frustration: jag hade värmepump, solceller, elbil och spabad, men inget system som pratade med alla delar samtidigt och hade ett enda mål – så lågt snittpris (kr/kWh) som möjligt utan att tappa komfort.</p>
       <p>Idag hjälper EnergyWizard över 100 hushåll i flera länder. Systemet är helt fritt från reklam och säljer aldrig din data.</p>
       <h3 style="margin:18px 0 6px">Varför vi har en molnoptimerare (energywizard-planner)</h3>
@@ -4428,6 +4442,24 @@ function renderOm() {
       <p>Under betaperioden är molnoptimeraren helt gratis. På sikt kommer den att finansieras med en låg månadsavgift, men tanken är självklar: den ska alltid vara en liten bråkdel av vad EnergyWizard sparar åt dig varje månad.</p>
       <p class="note" style="margin-top:16px">Tack för att du är med och testar, rapporterar och hjälper till att göra EnergyWizard bättre! / Emil</p>
     </div>`;
+  const btn = document.getElementById("omplannerbtn");
+  if (btn) {
+    btn.onclick = async () => {
+      const em = (document.getElementById("omplanneremail").value || "").trim();
+      const msg = document.getElementById("omplannermsg");
+      if (!em || !em.includes("@")) { msg.textContent = "Ange en giltig e-postadress."; return; }
+      btn.disabled = true;
+      msg.textContent = "Kopplar på molnoptimeraren…";
+      try {
+        await api("api/planner/register", { method: "POST", body: JSON.stringify({ email: em }) });
+        toast("Molnoptimeraren är nu aktiv!");
+        renderOm();
+      } catch (e) {
+        msg.textContent = e.message || "Kunde inte aktivera just nu.";
+        btn.disabled = false;
+      }
+    };
+  }
 }
 
 // ---------- Startguiden (första start): lösenord -> Home Assistant -> prylar ----------
