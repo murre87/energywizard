@@ -108,7 +108,8 @@ const BENEFIT_LABELS = {
 function render(d) {
   const since = d.since ? new Date(d.since).toLocaleDateString(T.locale) : "–";
   const monAvg = d.saved_kr_per_month_avg != null ? d.saved_kr_per_month_avg : (d.days_covered >= 14 ? Math.round(d.total_saved_kr * 30.4375 / d.days_covered) : null);
-  const monTag = monAvg != null ? `<span class="tag">${LANG === "en" ? `Avg. ${monAvg.toFixed(0)} kr/month` : `Snitt ${monAvg.toFixed(0)} kr/mån`}</span> ` : "";
+  const monTag = monAvg != null ? `<span class="tag">${LANG === "en" ? `≈ ${Math.round(monAvg).toLocaleString(T.locale)} kr/month` : `≈ ${Math.round(monAvg).toLocaleString(T.locale)} kr/mån`}</span>` : "";
+  const steerTag = d.steering_kr_per_month_avg != null ? `<span class="tag">${LANG === "en" ? `of which ≈ ${Math.round(d.steering_kr_per_month_avg).toLocaleString(T.locale)} kr/month smart control` : `varav ≈ ${Math.round(d.steering_kr_per_month_avg).toLocaleString(T.locale)} kr/mån smartstyrning`}</span>` : "";
   const totalTxt = `${Math.round(d.total_saved_kr).toLocaleString(T.locale)} kr`;
   const itemsHtml = Array.isArray(d.benefit_items) && d.benefit_items.length
     ? `<div style="margin-top:10px">${d.benefit_items.map((it) => {
@@ -124,7 +125,7 @@ function render(d) {
       <div class="note">${T.savedSince(since, d.days_covered)}</div>
       <div class="stat"><span id="pub-odo" data-val="${totalTxt}">${totalTxt}</span> <small>${T.total}</small></div>
       ${itemsHtml}
-      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${monTag}<span class="tag">${T.avg(d.saved_kr_per_year_avg.toFixed(0))}</span></div>
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${monTag}<span class="tag">${T.avg(Math.round(d.saved_kr_per_year_avg).toLocaleString(T.locale))}</span>${steerTag}</div>
     </div>
     ${d.solar ? `
     <div class="card">

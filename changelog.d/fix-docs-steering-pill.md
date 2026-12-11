@@ -1,0 +1,1 @@
+- Visar även månadsgenomsnittet för smartstyrning (`varav ≈ X kr/mån smartstyrning`) på den publika sidan (`docs/app.js`).
