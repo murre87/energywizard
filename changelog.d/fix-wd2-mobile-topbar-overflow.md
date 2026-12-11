@@ -1,1 +1,0 @@
-- Fixade mobilvyn i `wd2` (`webdashboard/static/wd2/wd2.css`): kompakta ikonknappar i toppraden så `Översikt` inte kapas och `Logga ut` inte radbryts, samt `minmax(0,1fr)` + `overflow-x: clip` så korten inte klipps i högerkanten.

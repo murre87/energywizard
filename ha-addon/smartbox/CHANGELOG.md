@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.282 (2026-12-11)
+- Fixade mobilvyn i `wd2` (`webdashboard/static/wd2/wd2.css`): kompakta ikonknappar i toppraden så `Översikt` inte kapas och `Logga ut` inte radbryts, samt `minmax(0,1fr)` + `overflow-x: clip` så korten inte klipps i högerkanten.
+
 ## 1.2.281 (2026-12-11)
 - Visar även månadsgenomsnittet för smartstyrning (`varav ≈ X kr/mån smartstyrning`) på den publika sidan (`docs/app.js`).
 
