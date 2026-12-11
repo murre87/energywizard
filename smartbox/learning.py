@@ -6,6 +6,8 @@ from local_sql import local_sql
 import pandas as pd
 import numpy as np
 import pickle
+import threading
+import time
 import traceback
 import logger as sm_logger # Använd alias för att undvika namnkonflikt
 import warnings
@@ -349,11 +351,14 @@ def predict_cooling_rate(outdoor_temp, spa_temp, k):
     rate = k * (spa_temp - outdoor_temp)
     return max(0.1, min(rate, 2.0)) # Samma rimlighetsgränser som förut
 
-def get_house_cooling_rate_model(max_age_hours=24, force_recalculation=False):
-    """
-    Hämtar en Random Forest-modell för hur snabbt HUSETS innetemperatur faller 
-    när värmepumpen vilar (pump_heat_running = 0), baserat på utetemp och vindhastighet.
-    """
+_cooling_model_lock = threading.Lock()
+_cooling_model_cache = {"model": None, "checked_at": 0.0, "inflight": False}
+_COOLING_MEM_TTL_S = 3600.0
+_COOLING_NONE_TTL_S = 6 * 3600.0
+
+
+def _train_or_load_cooling_model(max_age_hours=24, force_recalculation=False):
+    """Laddar cachad modell från DB eller tränar ny Random Forest-modell (kan ta flera sekunder)."""
     from datetime import datetime, timedelta
     from sklearn.ensemble import RandomForestRegressor
     
@@ -467,6 +472,46 @@ def get_house_cooling_rate_model(max_age_hours=24, force_recalculation=False):
         print(f"❌ Fel vid beräkning av husets värmeförlust: {e}")
         traceback.print_exc()
         return None
+
+
+def _refresh_cooling_model_bg(max_age_hours):
+    try:
+        model = _train_or_load_cooling_model(max_age_hours=max_age_hours, force_recalculation=False)
+        with _cooling_model_lock:
+            _cooling_model_cache["model"] = model
+            _cooling_model_cache["checked_at"] = time.monotonic()
+    finally:
+        with _cooling_model_lock:
+            _cooling_model_cache["inflight"] = False
+
+
+def get_house_cooling_rate_model(max_age_hours=24, force_recalculation=False):
+    """Hämtar husets värmeförlustmodell utan att någonsin blockera huvudloopen (#737).
+    Vid force_recalculation=True tränas modellen synkront och uppdaterar cachen; annars
+    returneras minnescachen direkt och föråldrad modell läses/tränas i en bakgrundstråd."""
+    if force_recalculation:
+        model = _train_or_load_cooling_model(max_age_hours=max_age_hours, force_recalculation=True)
+        with _cooling_model_lock:
+            _cooling_model_cache["model"] = model
+            _cooling_model_cache["checked_at"] = time.monotonic()
+        return model
+    now_m = time.monotonic()
+    with _cooling_model_lock:
+        model = _cooling_model_cache["model"]
+        checked_at = _cooling_model_cache["checked_at"]
+        ttl = _COOLING_MEM_TTL_S if model is not None else _COOLING_NONE_TTL_S
+        if checked_at > 0 and (now_m - checked_at) < ttl:
+            return model
+        if not _cooling_model_cache["inflight"]:
+            _cooling_model_cache["inflight"] = True
+            threading.Thread(
+                target=_refresh_cooling_model_bg,
+                args=(max_age_hours,),
+                daemon=True,
+                name="ew-cooling-model",
+            ).start()
+        return model
+
 
 def predict_house_cooling_rate(outdoor_temp, wind_speed, solar_w, solar_w_roll_3h, hour, model):
     """ Förutspår husets avsvalningstakt (negativ = uppvärmning) vid given temp, vind och sol med ML. """
