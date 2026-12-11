@@ -36,17 +36,41 @@ html[data-ambient] body, body { background:var(--bg); }
 .w2-kpi .good { color:var(--acc); } .w2-kpi .bad { color:var(--bad); } .w2-kpi .warn { color:var(--warn); }
 .w2-bar { height:6px; border-radius:6px; background:var(--line); margin-top:8px; overflow:hidden; }
 .w2-bar > i { display:block; height:100%; background:var(--acc); border-radius:6px; }
-.w2-two { display:grid; grid-template-columns:1.15fr 1fr; gap:16px; margin-bottom:16px; }
-.w2-house { width:100%; height:auto; display:block; }
-.w2-house .ln { stroke:var(--mut); fill:none; stroke-width:1.6; stroke-linejoin:round; }
-.w2-house text { fill:var(--txt); font:600 11px Inter, system-ui, sans-serif; }
-.w2-house text.m { fill:var(--mut); font-weight:500; font-size:10px; }
-.w2-house .hb { fill:var(--acc2); opacity:.85; }
-.w2-house .pv { fill:var(--warn); }
-.w2-house .flow { stroke:var(--acc); stroke-width:2; stroke-dasharray:5 5; animation:w2dash 1.2s linear infinite; fill:none; }
-.w2-house .flow.out { stroke:var(--acc2); }
-@keyframes w2dash { to { stroke-dashoffset:-20; } }
-@media (prefers-reduced-motion: reduce) { .w2-house .flow { animation:none; } }
+.w2-two { display:grid; grid-template-columns:1fr; gap:16px; margin-bottom:16px; }
+.w2-house { width:100%; height:auto; display:block; margin:0 auto; }
+.w2-house .st { stroke:var(--mut); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.w2-house text { font-family:Inter, system-ui, sans-serif; }
+.w2-house .th { fill:var(--txt); font-weight:600; font-size:15px; }
+.w2-house .ts { fill:var(--mut); font-weight:500; font-size:13px; }
+.w2-house .tv { fill:var(--txt); font-weight:700; font-size:17px; }
+.w2-house .n { cursor:pointer; }
+.w2-house .fillm { fill:var(--mut); } .w2-house .filla { fill:var(--acc); } .w2-house .fillb { fill:var(--bad); }
+.w2-house .fillc { fill:var(--acc2); } .w2-house .fillw { fill:var(--warn); opacity:.8; }
+.w2-house .cell { fill:transparent; stroke:none; } .w2-house .cell.on { fill:var(--acc); opacity:.13; }
+.w2-house .pan { fill:var(--line); stroke:var(--mut); stroke-width:1.2; } .w2-house .pan.on { fill:var(--warn); fill-opacity:.8; stroke:var(--warn); }
+.w2-house .panl { stroke:var(--mut); stroke-width:.7; opacity:.6; }
+.w2-house .sun { fill:var(--warn); fill-opacity:.3; stroke:var(--warn); stroke-opacity:.5; } .w2-house .sun.on { fill-opacity:1; stroke-opacity:1; }
+.w2-house .sunr { stroke:var(--warn); stroke-width:1.4; stroke-linecap:round; opacity:.4; fill:none; } .w2-house .sunr.on { opacity:1; }
+.w2-house .car { fill:var(--line); stroke:var(--mut); stroke-width:1.5; stroke-linejoin:round; } .w2-house .car.on { fill:var(--acc); fill-opacity:.8; stroke:var(--acc); }
+.w2-house .win { fill:var(--acc2); fill-opacity:.35; stroke:var(--mut); stroke-width:1; } .w2-house .lamp { fill:var(--warn); } .w2-house .hub { fill:var(--bg); }
+.w2-house .cab { fill:none; stroke:var(--mut); stroke-width:1.5; stroke-dasharray:3 3; stroke-linecap:round; }
+.w2-house .tub { fill:var(--line); stroke:var(--mut); stroke-width:1.5; } .w2-house .tub.on { stroke:var(--bad); }
+.w2-house .water { fill:var(--acc2); fill-opacity:.45; stroke:var(--mut); stroke-width:1.2; } .w2-house .water.on { fill:var(--bad); fill-opacity:.5; }
+.w2-house .steam { fill:none; stroke:var(--mut); stroke-width:1.5; stroke-linecap:round; animation:w2steam 2s ease-in-out infinite; }
+.w2-house .wire { fill:none; stroke:var(--mut); stroke-width:1.6; opacity:.55; }
+.w2-house .flow { fill:none; stroke-width:2.4; stroke-dasharray:6 6; stroke-linecap:round; animation:w2dash 1s linear infinite; }
+.w2-house .flow.buy { stroke:var(--acc2); } .w2-house .flow.sell { stroke:var(--acc); } .w2-house .flow.rev { animation-direction:reverse; }
+.w2-house .w2spin { animation:w2spin 2.5s linear infinite; }
+@keyframes w2dash { to { stroke-dashoffset:-12; } }
+@keyframes w2spin { to { transform:rotate(360deg); } }
+@keyframes w2steam { 0%,100% { opacity:.15; } 50% { opacity:.7; } }
+@media (prefers-reduced-motion: reduce) { .w2-house .flow, .w2-house .w2spin, .w2-house .steam { animation:none; } }
+.w2-chips { display:none; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.w2-chip { font-size:.8rem; padding:4px 9px; border-radius:999px; border:1px solid var(--line); color:var(--mut); }
+.w2-chip.on { border-color:var(--acc); color:var(--txt); }
+html.w2m .w2-chips { display:flex; }
+#flowslot .flow-graphic { display:none; }
+#flowslot:has(.flow-notes:empty) { display:none; }
 .w2-dev { display:grid; gap:0; }
 .w2-dev .row { display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:11px 0; border-top:1px solid var(--line); align-items:center; }
 .w2-dev .row:first-child { border-top:0; }
