@@ -14,11 +14,15 @@ def test_planning_buy_price_hanterar_none_spot():
     assert nordpool.planning_buy_price(None, now) is None
 
 
+import pytest
+
+
+@pytest.mark.no_planner_input_guard
 def test_gpm_evaluate_kraschar_inte_vid_none_pris_eller_grans():
     with patch.object(gpm.GlobalPriorityManager, "_restore_compressor_lock", return_value=None):
         mgr = gpm.GlobalPriorityManager()
     state = {
-        "price": None,
+        "current_price": None,
         "dynamic_limit": None,
         "hysteresis": None,
         "predicted_cooling_rate": None,

@@ -96,6 +96,25 @@ def _utan_varme(step):
         out["log"] = [l for l in step["log"] if not (isinstance(l, str) and any(t in l for t in ("Prio 5 (HUS)", "Prio 5b", "Prio 8", "Prio 9 (WATCHDOG)")))]
     return out
 
+def _normaliserad_spa_859(g, e):
+    """#859 (2026-12-11, avsiktlig ändring): spabadets normaldrift förvärmer nu +1 °C på dygnets billigaste kvartil
+    och sänker / aktiverar Eco vid dyra pristoppar. Facit gjordes före det; vid sådant avsiktligt spabeslut
+    normaliseras enbart spabadets mål/eco/Prio 4-loggrad, allt annat måste stämma exakt."""
+    gl = g.get("log") or []
+    spa_new = any(isinstance(l, str) and ("Förvärmer spabadet" in l or "och aktiverar Eco" in l or "Prio 4 (SPA): Prisspik" in l) for l in gl)
+    if not spa_new:
+        return g, e
+    g2, e2 = dict(g), dict(e)
+    for k in ("spa_target", "spa_eco"):
+        g2.pop(k, None)
+        e2.pop(k, None)
+    if isinstance(g2.get("log"), list):
+        g2["log"] = [l for l in g2["log"] if not (isinstance(l, str) and "Prio 4 (SPA):" in l)]
+    if isinstance(e2.get("log"), list):
+        e2["log"] = [l for l in e2["log"] if not (isinstance(l, str) and "Prio 4 (SPA):" in l)]
+    return g2, e2
+
+
 def test_samma_beslut_som_fore_ombyggnaden(monkeypatch):
     # Facit skrevs med låstider i UTC. Testet gäller besluten, så visningstiden låses till UTC (1.2.100 visar husets tid).
     import zoneinfo
@@ -114,6 +133,7 @@ def test_samma_beslut_som_fore_ombyggnaden(monkeypatch):
         for k, (g, e) in enumerate(zip(g_seq, e_seq)):
             g = {kk: vv for kk, vv in g.items() if kk in e}         # nya nycklar får finnas, gamla måste stämma
             g, e = _normaliserad_solrad(_utan_borvarde(g)), _normaliserad_solrad(_utan_borvarde(e))
+            g, e = _normaliserad_spa_859(g, e)
             if g != e and not heat_free and _laset_respekterar(g, {kk for kk in set(g) | set(e) if g.get(kk) != e.get(kk)}):
                 heat_free = True
             if heat_free:
