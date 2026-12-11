@@ -180,6 +180,14 @@ def _latest_heating_backtest(conn):
 
 
 def main():
+    import savings
+    from datetime import datetime
+    try:
+        from zoneinfo import ZoneInfo
+        today = datetime.now(ZoneInfo(os.environ.get("TZ", "Europe/Stockholm"))).date().isoformat()
+    except Exception:
+        today = datetime.utcnow().date().isoformat()
+
     with ENGINE.connect() as conn:
         _old_saved, _old_kwh, days, first_day = _total_saving(conn)
         total_saved, total_kwh, would_cost, timing_month = _timing_profile(conn)
@@ -187,27 +195,36 @@ def main():
         solar = {"value_kr": round(solar_kr, 0), "kwh": round(solar_kwh, 0)} if solar_kwh else None
         flexible = _solar_timed_flexible_load(conn)
         heating = _latest_heating_backtest(conn)
+        benefit = savings.total_benefit(conn, today)
         r0 = lambda v: (round(float(v or 0), 0) + 0.0)
         monthly = [{"month": m, "timing_kr": r0(timing_month.get(m)), "solar_kr": r0(solar_month.get(m))}
                    for m in sorted(set(timing_month) | set(solar_month))]
 
-    years_covered = max(days / 365.0, 1 / 365.0)
-    months_covered = max(days / 30.4375, 1 / 30.4375)
-    combined_saved = total_saved + (solar["value_kr"] if solar else 0)
+    days_cov = benefit.get("days") or days
+    years_covered = max(days_cov / 365.0, 1 / 365.0)
+    months_covered = max(days_cov / 30.4375, 1 / 30.4375)
+    combined_saved = benefit.get("total_kr")
+    if combined_saved is None:
+        combined_saved = round(total_saved, 0) + (solar["value_kr"] if solar else 0)
+    steering_saved = benefit.get("steering_kr")
+    if steering_saved is None:
+        steering_saved = round(total_saved, 0)
     data = {
         "generated_at": __import__("datetime").datetime.utcnow().isoformat() + "Z",
-        "since": first_day.date().isoformat() if first_day else None,
-        "days_covered": days,
+        "since": benefit.get("since") or (first_day.date().isoformat() if first_day else None),
+        "days_covered": days_cov,
         "total_kwh_bought": round(total_kwh, 0),
         "price_timing_saved_kr": round(total_saved, 0),
         "price_timing_pct_cheaper": round(100 * total_saved / would_cost, 0) if would_cost else None,
-        "method": "household_profile_incl_vat",
+        "method": "total_benefit_incl_vat",
         "solar": solar,
         "solar_flexible_load": flexible,
+        "benefit_items": benefit.get("items") or [],
+        "steering_kr": steering_saved,
         "total_saved_kr": round(combined_saved, 0),
-        "saved_kr_per_month_avg": round(combined_saved / months_covered, 0),
-        "steering_kr_per_month_avg": round(total_saved / months_covered, 0),
-        "saved_kr_per_year_avg": round(combined_saved / years_covered, 0),
+        "saved_kr_per_month_avg": benefit.get("monthly_kr", round(combined_saved / months_covered, 0)),
+        "steering_kr_per_month_avg": benefit.get("steering_monthly_kr", round(steering_saved / months_covered, 0)),
+        "saved_kr_per_year_avg": benefit.get("yearly_kr", round(combined_saved / years_covered, 0)),
         "heating": heating,
         "monthly": monthly,
     }
