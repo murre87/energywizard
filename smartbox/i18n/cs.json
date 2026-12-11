@@ -3698,5 +3698,11 @@
   "⬇️ Ladda ner Android-appen (APK)": "⬇️ Stáhnout aplikaci pro Android (APK)",
   "– öppna eller kopiera anslutningslänken, eller skanna QR-koden med EnergyWizard-appen.": "– otevřete nebo zkopírujte odkaz pro připojení, nebo naskenujte QR kód aplikací EnergyWizard.",
   "Be husets ägare logga in och skapa en anslutningslänk eller QR-kod här för att para din telefon.": "Požádejte vlastníka domu, aby se přihlásil a vytvořil zde odkaz pro připojení nebo QR kód pro spárování telefonu.",
-  "Skapa en anslutningslänk och QR-kod för att koppla upp EnergyWizard-appen på Android-telefonen. Öppna länken direkt på telefonen, kopiera den, eller skanna QR-koden. Telefonen får en egen enhetstoken som du kan återkalla här när som helst.": "Vytvořte odkaz pro připojení a QR kód pro připojení aplikace EnergyWizard v telefonu Android. Otevřete odkaz přímo v telefonu, zkopírujte jej nebo naskenujte QR kód. Telefon získá vlastní token zařízení, který můžete kdykoli odvolat."
+  "Skapa en anslutningslänk och QR-kod för att koppla upp EnergyWizard-appen på Android-telefonen. Öppna länken direkt på telefonen, kopiera den, eller skanna QR-koden. Telefonen får en egen enhetstoken som du kan återkalla här när som helst.": "Vytvořte odkaz pro připojení a QR kód pro připojení aplikace EnergyWizard v telefonu Android. Otevřete odkaz přímo v telefonu, zkopírujte jej nebo naskenujte QR kód. Telefon získá vlastní token zařízení, který můžete kdykoli odvolat.",
+  "⚡ Slå på skarp styrning": "⚡ Zapnout ostré řízení",
+  "Slå på skarp styrning": "Zapnout ostré řízení",
+  "Ingen besparing sker förrän skuggläget stängs av.": "Žádné úspory nevznikají, dokud není stínový režim vypnut.",
+  "Vill du stänga av skuggläget och slå på skarp styrning? EnergyWizard börjar då styra dina inkopplade enheter automatiskt.": "Chcete vypnout stínový režim a zapnout ostré řízení? EnergyWizard pak začne automaticky řídit vaše připojená zařízení.",
+  "Skarp styrning är nu på!": "Ostré řízení je nyní zapnuto!",
+  "Kunde inte ändra skuggläget": "Nepodařilo se změnit stínový režim"
 }

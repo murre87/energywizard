@@ -648,9 +648,29 @@ async function renderOversikt() {
   }).catch(() => {});
   api("api/shadow").then((sh) => {                       // skuggläget syns i sin plats överst, så ingen tror att huset styrs
     if (!sh || !sh.active) return;
+    const actBtn = sh.forced_by_env ? "" : `<button type="button" class="icobtn" id="shadowactivate" style="font-weight:700">⚡ Slå på skarp styrning</button>`;
     if (!fillBanner("shadowslot", `<div class="card" id="shadowbanner" style="margin-bottom:16px;border-color:var(--warn)">
-      🕶️ <b>Skuggläge:</b> <span>${esc(I18N.tr(shadowScopeText(sh)))}</span> <a href="#" id="shadowgo">Se vad den hade gjort</a></div>`)) return;
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>🕶️ <b>Skuggläge:</b> <span>${esc(I18N.tr(shadowScopeText(sh)))}</span>
+          <span class="note">Ingen besparing sker förrän skuggläget stängs av.</span>
+          <a href="#" id="shadowgo" style="margin-left:6px">Se vad den hade gjort</a></div>
+        ${actBtn}
+      </div></div>`)) return;
     document.getElementById("shadowgo").onclick = (e) => { e.preventDefault(); openPage("installningar"); };
+    const btn = document.getElementById("shadowactivate");
+    if (btn) btn.onclick = async () => {
+      if (!confirm(I18N.tr("Vill du stänga av skuggläget och slå på skarp styrning? EnergyWizard börjar då styra dina inkopplade enheter automatiskt."))) return;
+      btn.disabled = true;
+      try {
+        await postJSON("api/shadow", { active: false });
+        const slot = document.getElementById("shadowslot");
+        if (slot) slot.innerHTML = "";
+        toast("Skarp styrning är nu på!");
+      } catch (e) {
+        btn.disabled = false;
+        toast(e.message || "Kunde inte ändra skuggläget");
+      }
+    };
   }).catch(() => {});
   if (localStorage.getItem("ew_android_promo_dismissed") !== "1" && !/EnergyWizardAndroid\//.test(navigator.userAgent)) {
     if (fillBanner("androidpromoslot", `<div class="card" id="androidpromobanner" style="margin-bottom:16px;border-color:var(--acc,#22d3a0)">

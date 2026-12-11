@@ -3698,5 +3698,11 @@
   "⬇️ Ladda ner Android-appen (APK)": "⬇️ Download Android app (APK)",
   "– öppna eller kopiera anslutningslänken, eller skanna QR-koden med EnergyWizard-appen.": "– open or copy the connection link, or scan the QR code with the EnergyWizard app.",
   "Be husets ägare logga in och skapa en anslutningslänk eller QR-kod här för att para din telefon.": "Ask the house owner to sign in and create a connection link or QR code here to pair your phone.",
-  "Skapa en anslutningslänk och QR-kod för att koppla upp EnergyWizard-appen på Android-telefonen. Öppna länken direkt på telefonen, kopiera den, eller skanna QR-koden. Telefonen får en egen enhetstoken som du kan återkalla här när som helst.": "Create a connection link and QR code to connect the EnergyWizard app on your Android phone. Open the link directly on your phone, copy it, or scan the QR code. The phone gets its own device token, which you can revoke here at any time."
+  "Skapa en anslutningslänk och QR-kod för att koppla upp EnergyWizard-appen på Android-telefonen. Öppna länken direkt på telefonen, kopiera den, eller skanna QR-koden. Telefonen får en egen enhetstoken som du kan återkalla här när som helst.": "Create a connection link and QR code to connect the EnergyWizard app on your Android phone. Open the link directly on your phone, copy it, or scan the QR code. The phone gets its own device token, which you can revoke here at any time.",
+  "⚡ Slå på skarp styrning": "⚡ Enable active control",
+  "Slå på skarp styrning": "Enable active control",
+  "Ingen besparing sker förrän skuggläget stängs av.": "No savings occur until shadow mode is turned off.",
+  "Vill du stänga av skuggläget och slå på skarp styrning? EnergyWizard börjar då styra dina inkopplade enheter automatiskt.": "Do you want to turn off shadow mode and enable active control? EnergyWizard will then automatically control your connected devices.",
+  "Skarp styrning är nu på!": "Active control is now enabled!",
+  "Kunde inte ändra skuggläget": "Could not change shadow mode"
 }
