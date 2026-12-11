@@ -3322,11 +3322,20 @@ while True:
                 
                 actual_pump_setpoint = pump_data.get("room_temp_setpoint") if pump_data else None
                 needs_update = False
-                _journal.append(control_journal.check_pump(current_chosen_temp / 10.0, actual_pump_setpoint))
+                # #865: logga bara journalavvikelse när vi redan skickat detta börvärde i ett tidigare varv
+                # (inte samma minut som vi precis byter måltemp, innan set_room_temp ens hunnit anropas).
+                if last_sent_temp == current_chosen_temp:
+                    _journal.append(control_journal.check_pump(current_chosen_temp / 10.0, actual_pump_setpoint))
                 if actual_pump_setpoint is not None:
-                    # > 5 tiondelar: pumpar som sparar hela grader (Thermia läser tillbaka 16,5 som 16) ska inte få samma
-                    # värde omskrivet varje minut (sett 2026-11-06: 16,5 °C skrevs 07:41-07:51 varje minut)
-                    if abs(round(actual_pump_setpoint * 10) - current_chosen_temp) > 5: needs_update = True
+                    # #865: pumpar som lagrar hela grader (Thermia/Husdata läser tillbaka 18,7 som 18,0) ska inte
+                    # få samma värde omskrivet via Modbus varje minut när vi redan skickat det.
+                    _quant_ok = (
+                        last_sent_temp == current_chosen_temp
+                        and actual_pump_setpoint == int(actual_pump_setpoint)
+                        and 0.0 <= (current_chosen_temp / 10.0 - actual_pump_setpoint) < 1.0
+                    )
+                    if not _quant_ok and abs(round(actual_pump_setpoint * 10) - current_chosen_temp) > 5:
+                        needs_update = True
                 elif last_sent_temp != current_chosen_temp:
                     needs_update = True
                 

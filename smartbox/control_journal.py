@@ -47,7 +47,10 @@ def check_pump(ordered_c, actual_c):
     a, o = _f(actual_c), _f(ordered_c)
     if a is None or o is None:
         return None
-    ok = abs(a - o) <= PUMP_MARGIN_C
+    # #865: pumpar som lagrar hela grader (t.ex. Thermia/Husdata) trunkerar 18,7 -> 18,0 °C.
+    # Verkliga 1,0 °C-avvikelser (t.ex. 21,0 vs 20,0) fångas fortfarande (kräver strikt < 1.0).
+    quantized_ok = (a == int(a)) and (0.0 <= (o - a) < 1.0)
+    ok = abs(a - o) <= PUMP_MARGIN_C or quantized_ok
     return ("Värmepump", ok, f"{o:.1f} °C", f"{a:.1f} °C", None if ok else "Pumpen har en annan måltemperatur")
 
 

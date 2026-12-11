@@ -22,6 +22,11 @@ def test_elbil():
 def test_pump_och_batteri():
     assert cj.check_pump(21.0, 20.6)[1] is True
     assert cj.check_pump(21.0, 19.0)[1] is False
+    # #865: Thermia/Husdata lagrar hela grader (18,7 -> 18,0 OK, men 21,0 vs 20,0 är verklig 1,0-avvikelse)
+    assert cj.check_pump(18.7, 18.0)[1] is True
+    assert cj.check_pump(20.9, 20.0)[1] is True
+    assert cj.check_pump(21.0, 20.0)[1] is False
+    assert cj.check_pump(18.0, 19.0)[1] is False
     assert cj.check_pump(21.0, None) is None
     assert cj.check_battery("checking", "", "charge") is None
     assert cj.check_battery("not_following", "Laddar inte", "charge")[4] == "Laddar inte"
