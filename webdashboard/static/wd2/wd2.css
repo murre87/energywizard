@@ -113,19 +113,24 @@ html.w2m .w2-chips { display:flex; }
 
 /* Mobil: html.w2m sätts av wd2.js när skärmen är smal - även när Chrome visar "datorversion" (då gäller inte
    @media, så klassen + zoom ger ändå mobilvyn). */
-html.w2m #shell.on { grid-template-columns:1fr; grid-template-areas:"top" "main"; }
-html.w2m main { padding:18px 14px 50px; }
+html.w2m, html.w2m body { overflow-x:clip; }
+html.w2m #shell.on { grid-template-columns:minmax(0,1fr); grid-template-areas:"top" "main"; }
+html.w2m main { padding:14px 12px 50px; min-width:0; }
+html.w2m main > * { min-width:0; max-width:100%; }
 html.w2m .sidebar { position:fixed; inset:60px 0 0 0; z-index:32; transform:none; width:min(var(--sidebar-w), 82vw); box-shadow:var(--shadow); background:var(--bg); }
 html.w2m #sidebarbackdrop.open { display:block; position:fixed; inset:60px 0 0 0; z-index:31; background:rgba(0,0,0,.5); }
 html.w2m .sidebar.open .navitem:not(.on) { color:var(--txt); }
 html.w2m .w2-dev .row { grid-template-columns:1fr auto; }
 html.w2m main .card { padding:16px; }
-html.w2m .topbar { padding:0 12px; }
+html.w2m .topbar { padding:0 10px; gap:6px; min-width:0; }
 html.w2m #menubtn { display:none !important; }
 html.w2m #classicbtn { display:none; }
 html.w2m .running-version { display:none; }
-html.w2m .brand-block { min-width:0; }
-html.w2m #pagetitle { font-size:1.02rem; font-weight:700; }
+html.w2m .brand-block { min-width:0; flex:1 1 auto; }
+html.w2m .brand { min-width:0; overflow:hidden; }
+html.w2m #pagetitle { font-size:1.02rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.w2m .topbar .icobtn { padding:0 9px; height:34px; min-width:34px; font-size:.8rem; white-space:nowrap; flex:none; }
+html.w2m .topbar a[href="mobile/"] span, html.w2m #logoutbtn span { display:none; }
 html.w2m .bnav { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:31; background:var(--bg); border-top:1px solid var(--line); padding:6px 6px calc(6px + env(safe-area-inset-bottom)); }
 html.w2m .bnav button { display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:0; color:var(--mut); font:inherit; font-size:.7rem; font-weight:600; padding:6px 2px; border-radius:10px; cursor:pointer; }
 html.w2m .bnav button .ic { width:23px; height:23px; }
