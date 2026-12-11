@@ -592,6 +592,7 @@ async function renderOversikt() {
     <div id="updslot"></div>
     <div id="androidpromoslot"></div>
     <div id="meterslot"></div>
+    <div id="indoorslot"></div>
     ${(d.ftw_problems || []).map((s) => `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
       <b>⚠️ Växelriktaren svarar inte (FTW-drivrutinen ${esc(s.driver)}, ${esc(s.host || "")}:${esc(String(s.port || ""))})</b>
       <div class="note" style="margin-top:6px;line-height:1.5">Därför saknas sol och batteri på Översikt, Solceller och Historik. Fel: ${esc(s.error || "inget svar")}.<br>
@@ -711,6 +712,27 @@ async function renderOversikt() {
       document.getElementById("meterdismiss").onclick = () => {
         localStorage.setItem("ew_meter_nudge_dismissed", "1");
         const slot = document.getElementById("meterslot");
+        if (slot) slot.innerHTML = "";
+      };
+    }
+  }
+  if (d.has_heat_pump === true && d.has_indoor_sensor === false && localStorage.getItem("ew_indoor_nudge_dismissed") !== "1") {
+    if (fillBanner("indoorslot", `<div class="card" id="indoorbanner" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <b>🌡️ Lägg till en innetemperaturgivare för smartare värmepumpsstyrning</b>
+          <div class="note" style="margin-top:4px">Med en innegivare (t.ex. IKEA, Aqara, Shelly eller värmepumpens rumsgivare) kan EnergyWizard förvärma huset före dyra timmar utan att det blir för varmt eller kallt.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="icobtn" id="indooropen" style="font-weight:700">Välj givare</button>
+          <button class="icobtn" id="indoordismiss">Visa inte igen</button>
+        </div>
+      </div>
+    </div>`)) {
+      document.getElementById("indooropen").onclick = () => openPage("installningar");
+      document.getElementById("indoordismiss").onclick = () => {
+        localStorage.setItem("ew_indoor_nudge_dismissed", "1");
+        const slot = document.getElementById("indoorslot");
         if (slot) slot.innerHTML = "";
       };
     }
