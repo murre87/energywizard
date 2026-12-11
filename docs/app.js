@@ -84,18 +84,47 @@ function renderZones(z) {
     </div>`;
 }
 
+const BENEFIT_LABELS = {
+  sv: {
+    timing: "Prisstyrning av köpt el",
+    solar_self: "Solel som huset använt",
+    solar_sold: "Såld solel",
+    spa_eco: "Spabadets eco-styrning",
+    neg_export: "Undviken minusprisexport",
+    peak_shaving: "Effektkapning",
+    support: "Uppskattat elstöd",
+  },
+  en: {
+    timing: "Price timing of bought power",
+    solar_self: "Self-consumed solar",
+    solar_sold: "Sold solar",
+    spa_eco: "Spa eco control",
+    neg_export: "Avoided negative-price export",
+    peak_shaving: "Peak shaving",
+    support: "Estimated electricity support",
+  },
+}[LANG];
+
 function render(d) {
   const since = d.since ? new Date(d.since).toLocaleDateString(T.locale) : "–";
   const monAvg = d.saved_kr_per_month_avg != null ? d.saved_kr_per_month_avg : (d.days_covered >= 14 ? Math.round(d.total_saved_kr * 30.4375 / d.days_covered) : null);
   const monTag = monAvg != null ? `<span class="tag">${LANG === "en" ? `Avg. ${monAvg.toFixed(0)} kr/month` : `Snitt ${monAvg.toFixed(0)} kr/mån`}</span> ` : "";
   const totalTxt = `${Math.round(d.total_saved_kr).toLocaleString(T.locale)} kr`;
+  const itemsHtml = Array.isArray(d.benefit_items) && d.benefit_items.length
+    ? `<div style="margin-top:10px">${d.benefit_items.map((it) => {
+        const kr = Math.round(it.kr || 0);
+        const sgn = kr > 0 ? "+" : kr < 0 ? "−" : "";
+        const kwh = it.kwh ? ` <small style="color:var(--mut)">(${Math.round(it.kwh).toLocaleString(T.locale)} kWh)</small>` : "";
+        return `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid var(--line);font-size:.9rem"><span>${BENEFIT_LABELS[it.key] || it.key}${kwh}</span><b style="white-space:nowrap;font-variant-numeric:tabular-nums">${sgn}${Math.abs(kr).toLocaleString(T.locale)} kr</b></div>`;
+      }).join("")}</div>`
+    : `<div class="note">${T.breakdown(d.price_timing_saved_kr.toFixed(0), d.solar ? d.solar.value_kr.toFixed(0) : "0", d.price_timing_pct_cheaper != null ? d.price_timing_pct_cheaper.toFixed(0) : null)}</div>`;
   const el = document.getElementById("stats");
   el.innerHTML = `
     <div class="card">
       <div class="note">${T.savedSince(since, d.days_covered)}</div>
       <div class="stat"><span id="pub-odo" data-val="${totalTxt}">${totalTxt}</span> <small>${T.total}</small></div>
-      <div class="note">${T.breakdown(d.price_timing_saved_kr.toFixed(0), d.solar ? d.solar.value_kr.toFixed(0) : "0", d.price_timing_pct_cheaper != null ? d.price_timing_pct_cheaper.toFixed(0) : null)}</div>
-      <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${monTag}<span class="tag">${T.avg(d.saved_kr_per_year_avg.toFixed(0))}</span></div>
+      ${itemsHtml}
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${monTag}<span class="tag">${T.avg(d.saved_kr_per_year_avg.toFixed(0))}</span></div>
     </div>
     ${d.solar ? `
     <div class="card">

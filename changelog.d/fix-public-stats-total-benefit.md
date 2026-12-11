@@ -1,0 +1,1 @@
+- Synkade den publika statistikexporten (`scripts/export_public_stats.py` och `docs/app.js`) med samma `total_benefit()`-beräkning som appen och webbgränssnittet (inklusive såld solel, spabadets eco-styrning, undviken minusprisexport och uppskattat elstöd).
