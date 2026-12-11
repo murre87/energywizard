@@ -1055,31 +1055,44 @@ class GlobalPriorityManager:
                 actions["log"].append(f"🛁 Prio 4 (SPA): {_bn} -> Badet vilar på eco-golvet tills det är dags att värma." if _bn else
                                       "🛁 Prio 4 (SPA): Schema aktivt -> Avvaktar billigare/mer soliga timmar. Badet vilar i Economy Mode för att spara el.")
         else:
-            # NYTT: Normaldrift och Prisspiks-skydd (Imiterar decisions.py logik)
+            # Normaldrift med aktiv termisk buffert (#859): förvärm +1 °C på dygnets billigaste timmar
+            # och sänk / vila i Eco under dygnets dyraste timmar när dagen har prisspridning.
             all_p = state.get('all_prices_tou') or state.get('all_prices')   # spot + tidstariff (#179)
             is_prisspik = False
-            if price > 0 and all_p:
-                # ML/data-förbättring #1: spread-adaptiv spik via dagens percentiler i stället
-                # för fast ×1.4. Spik = priset ligger i dygnets dyraste topp (>=85:e percentilen)
-                # OCH dagen faktiskt har spridning (annars är "spiken" bara brus på en platt dag).
-                day_p85 = _percentile(all_p, 85)
+            is_topp = False
+            is_billig_spa = False
+            if price is not None and price_cmp is not None and price > 0 and all_p:
+                day_p25 = _percentile(all_p, 25)
                 day_p50 = _percentile(all_p, 50)
+                day_p75 = _percentile(all_p, 75)
+                day_p85 = _percentile(all_p, 85)
                 if day_p85 is not None and day_p50 is not None and price_cmp >= day_p85 and day_p85 > day_p50 * 1.10:
                     is_prisspik = True
-                    
+                    is_topp = True
+                elif day_p75 is not None and day_p50 is not None and price_cmp >= day_p75 and day_p75 > day_p50 * 1.10:
+                    is_prisspik = True
+                elif day_p25 is not None and day_p75 is not None and price_cmp <= day_p25 and day_p75 > day_p25 * 1.15:
+                    is_billig_spa = True
+
             if is_prisspik:
                 spa_save = spa_normal_temp - 2.0
                 spa_hold = electricity_support.comfort_setpoint(
                     spa_normal_temp, spa_save, price, state.get("support_rate"))
                 actions["spa_target"] = spa_hold
-                actions["spa_eco"] = False
+                actions["spa_eco"] = bool(is_topp)
                 if abs(spa_hold - spa_save) >= 0.05:
                     actions["log"].append(
                         f"🛁 Prio 4 (SPA): Prisspik. Elstödet gör en sparad kWh värd mindre, "
                         f"så badet sänks till {spa_hold:.1f} °C i stället för {spa_save:.1f} °C. "
                         f"Timpriserna för schemat är desamma.")
                 else:
-                    actions["log"].append(f"🛁 Prio 4 (SPA): Prisspik! Elpriset är högt. Sänker badet 2°C tillfälligt för att spara el.")
+                    actions["log"].append(f"🛁 Prio 4 (SPA): Prisspik! Elpriset är högt. Sänker badet 2°C{' och aktiverar Eco' if is_topp else ''} för att spara el.")
+            elif is_billig_spa:
+                spa_max = float(state.get('spa_max_temp', 40.0) or 40.0)
+                spa_pre = min(spa_normal_temp + 1.0, spa_max)
+                actions["spa_target"] = spa_pre
+                actions["spa_eco"] = False
+                actions["log"].append(f"🛁 Prio 4 (SPA): Billig timme -> Förvärmer spabadet till {spa_pre:.1f}°C (termisk buffert inför dyrare timmar).")
             else:
                 # Standard Normaldrift - Håller badet varmt (inte Economy mode)
                 actions["spa_target"] = spa_normal_temp
