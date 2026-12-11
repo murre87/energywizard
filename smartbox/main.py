@@ -773,6 +773,36 @@ def _check_ev_stall(car_id, amps, charger_data, charger_id, phase_switch_active,
                 key="elbil",
             )
 
+
+_ev_unpaused = {}
+EV_UNPAUSED_CURRENT_A = 1.5
+EV_UNPAUSED_RETRY_MIN = 2.0
+
+
+def _check_ev_unpaused(car_id, amps, charger_data, charger_id, phase_switch_active, now_dt):
+    """Paus-vakt (#860): om vi beordrat paus (0 A) men laddaren ändå fortsätter dra ström
+    ('Laddade trots paus'), skickas ett nytt stoppkommando (0 A) efter 2 min istället för
+    att bilen fortsätter ladda på dyra timmar."""
+    if amps > 0 or phase_switch_active:
+        _ev_unpaused[car_id] = None
+        return False
+    actual_a = charger_data.get("current_a") if charger_data else None
+    if actual_a is None or actual_a < EV_UNPAUSED_CURRENT_A:
+        _ev_unpaused[car_id] = None
+        return False
+    since = _ev_unpaused.get(car_id)
+    if since is None:
+        _ev_unpaused[car_id] = now_dt
+        return False
+    unpaused_min = (now_dt - since).total_seconds() / 60.0
+    if unpaused_min >= EV_UNPAUSED_RETRY_MIN:
+        status = charger_data.get("status") if charger_data else None
+        print(f"⚠️ {car_id.capitalize()}: Paus (0A) beordrad men laddaren drar {actual_a:.1f}A i {unpaused_min:.0f} min (status={status!r}). Skickar nytt stoppkommando (0A).")
+        charger_set_limit(charger_id, 0, reason="paus-omförsök")
+        _ev_unpaused[car_id] = now_dt
+        return True
+    return False
+
 def _solar_yield(actions, avg_net_w, battery_w):
     """#430: namnet på en last som står före husbatteriet i ordningen för överskott och vill ha det (går redan, eller kan
     starta på överskottet inklusive det batteriet laddar med just nu), annars None. Batteriet vilar då. En högre last som
@@ -3190,6 +3220,7 @@ while True:
                         if ev_amps[car_id] > 0 and charger_data.get("status") in ["awaiting_start", "paused", "off"]:
                             charger_turn_on(charger_id)
                         _check_ev_stall(car_id, ev_amps[car_id], charger_data, charger_id, ev_phase_switch_active[car_id], now)
+                        _check_ev_unpaused(car_id, ev_amps[car_id], charger_data, charger_id, ev_phase_switch_active[car_id], now)
                     try:                    # #385: varför bilen får mindre än vi bad om (visas i appen)
                         _ln = charger_limit.explain(last_sent_ev_limit.get(car_id), charger_data) or ""
                         if _ln != (all_overrides.get(f"{car_id}_limit_note") or ""):
