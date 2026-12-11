@@ -230,11 +230,12 @@ def total_benefit(conn, today):
         import nordpool
         rows = conn.execute(text("""
             SELECT date_trunc('hour', timestamp) AS h, sum(pv_power_w + LEAST(net_power, 0)) / 60000.0 AS kwh, avg(price) AS p
-            FROM sensor_log WHERE pv_power_w IS NOT NULL AND net_power IS NOT NULL AND price IS NOT NULL AND pv_power_w > 0
+            FROM sensor_log WHERE pv_power_w IS NOT NULL AND net_power IS NOT NULL AND price IS NOT NULL
+              AND pv_power_w > 0 AND pv_power_w <= 60000
             GROUP BY 1""")).fetchall()
         kr = kwh = 0.0
         for h, k, p in rows:
-            if k is None or p is None or k <= 0:
+            if k is None or p is None or k <= 0 or float(k) > 60.0:
                 continue
             kr += float(k) * nordpool.full_buy_cost(float(p), h)
             kwh += float(k)
@@ -243,7 +244,7 @@ def total_benefit(conn, today):
             sold = conn.execute(text(f"""
                 SELECT sum(GREATEST(-net_power, 0) * {nordpool.sql_sell_income_expr('price')}) / 60000.0,
                        sum(GREATEST(-net_power, 0)) / 60000.0
-                FROM sensor_log WHERE net_power IS NOT NULL AND price IS NOT NULL""")).fetchone()
+                FROM sensor_log WHERE net_power IS NOT NULL AND price IS NOT NULL AND net_power >= -60000""")).fetchone()
             if sold and sold[1] and float(sold[1]) > 1:
                 items.append({"key": "solar_sold", "kr": round(float(sold[0] or 0), 0), "kwh": round(float(sold[1]), 0)})
             f = conn.execute(text("""

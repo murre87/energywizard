@@ -581,11 +581,14 @@ async def stats(request: Request, me: str = ""):
                        "version": latest[h][0], "errors": sorted({e for v, e in errs.get(h, []) if v == latest[h][0]}),
                        # Vad prisstyrningen sparat (avrundat, husets valuta), None tills huset kör en version som skickar det
                        "savings": saved.get(h) or next((saved[o] for o in merged.get(h, []) if o in saved), None)})
+    _max_monthly = {"SEK": 15000, "NOK": 15000, "DKK": 10000, "CZK": 35000, "EUR": 1500, "GBP": 1500, "USD": 1500, "AUD": 2500}
     savings_sum = {}                                    # summa och månadssnitt per valuta över husen som rapporterat
     for hh in houses:
         sv = hh["savings"]
         if sv and sv.get("currency"):
-            t = savings_sum.setdefault(sv["currency"], {
+            cur = sv["currency"]
+            cap = _max_monthly.get(cur, 15000)
+            t = savings_sum.setdefault(cur, {
                 "month": 0, "total": 0, "houses": 0,
                 "total_monthly_sum": 0, "total_monthly_houses": 0,
                 "steering_monthly_sum": 0, "steering_monthly_houses": 0,
@@ -593,10 +596,10 @@ async def stats(request: Request, me: str = ""):
             t["month"] += sv.get("month") or 0
             t["total"] += sv.get("total") or 0
             t["houses"] += 1
-            if sv.get("total_monthly") is not None:
+            if sv.get("total_monthly") is not None and abs(sv["total_monthly"]) <= cap:
                 t["total_monthly_sum"] += sv["total_monthly"]
                 t["total_monthly_houses"] += 1
-            if sv.get("steering_monthly") is not None:
+            if sv.get("steering_monthly") is not None and abs(sv["steering_monthly"]) <= cap:
                 t["steering_monthly_sum"] += sv["steering_monthly"]
                 t["steering_monthly_houses"] += 1
     for t in savings_sum.values():
