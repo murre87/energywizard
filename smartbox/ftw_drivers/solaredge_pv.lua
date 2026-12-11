@@ -13,7 +13,7 @@ DRIVER = {
   id           = "solaredge_pv",
   name         = "SolarEdge inverter (PV only)",
   manufacturer = "SolarEdge",
-  version      = "1.2.2",
+  version      = "1.2.4",
   protocols    = { "modbus" },
   capabilities = { "pv", "pv-curtail" },
   description  = "SolarEdge HD-Wave / StorEdge PV-only via Modbus TCP (SunSpec) with PV active-power-limit curtail.",
@@ -91,7 +91,9 @@ local function pow10(sf)
     return 1
 end
 
+-- A value or scale factor that did not answer gives no reading, never 0.
 local function scale(value, sf)
+    if value == nil or sf == nil then return nil end
     return value * pow10(sf)
 end
 
@@ -99,30 +101,63 @@ end
 -- as long as the driver keeps asking. The host counts those failures against
 -- the poll whether or not the pcall caught them, so a driver that keeps
 -- reporting telemetry while permanently failing one read gets the whole site
--- marked offline. Give a register three chances, then leave it alone until
--- restart. Three rather than one: a single failure is not proof, the link may
--- just have been slow.
+-- marked offline. Give a register three chances, then ask it again every
+-- five minutes rather than never. Three rather than one: a single failure is
+-- not proof, the link may just have been slow. Core keeps a poll fresh when
+-- the device refuses one read and others answer, so one refused read in sixty
+-- polls is cheap, and a register that answers again is back within minutes
+-- instead of after a restart.
 --
 -- The Model 103 block read below is deliberately left out of this: when it
 -- fails the driver emits nothing at all, which is the honest outcome and costs
 -- no false "device is fine" claim. Bounding it would silence the driver
 -- permanently after three transient blips instead of letting it recover.
+--
+-- FTW Core keys the device on the serial number, and its saved forecast
+-- receipt holds it, so read_serial asks only in a poll whose Model 103 read
+-- answered: an inverter asleep at start-up does not use up its tries. The
+-- MPPT reads are asked only in such a poll too.
 local GIVE_UP_AFTER = 3
+local RETRY_EVERY_MS = 5 * 60 * 1000
 local read_failures = {}
+local last_try_ms = {}
+
+local REG_SN = 40052
+
+-- Every register asked for, not just the first. A short reply leaves the rest
+-- nil, and a value without its scale factor is not a reading.
+local function complete(regs, count)
+    if regs == nil then return false end
+    for i = 1, count do
+        if regs[i] == nil then return false end
+    end
+    return true
+end
 
 local function probe_read(addr, count, kind)
-    if (read_failures[addr] or 0) >= GIVE_UP_AFTER then return nil end
+    local failures = read_failures[addr] or 0
+    local now_ms = host.millis()
+    if failures >= GIVE_UP_AFTER
+        and now_ms - last_try_ms[addr] < RETRY_EVERY_MS then
+        return nil
+    end
+    last_try_ms[addr] = now_ms
     local ok, regs = pcall(host.modbus_read, addr, count, kind)
-    if ok and regs and regs[1] ~= nil then
+    if ok and complete(regs, count) then
+        if failures >= GIVE_UP_AFTER then
+            host.log("info", string.format(
+                "SolarEdge-PV: register %d answers again", addr))
+        end
         read_failures[addr] = nil
         return regs
     end
-    local failures = (read_failures[addr] or 0) + 1
+    failures = failures + 1
     read_failures[addr] = failures
     if failures == GIVE_UP_AFTER then
         host.log("info", string.format(
-            "SolarEdge-PV: register %d did not answer %d times; leaving it alone " ..
-            "until restart", addr, GIVE_UP_AFTER))
+            "SolarEdge-PV: register %d did not answer %d times; asking again "
+            .. "every %d minutes", addr, GIVE_UP_AFTER,
+            math.floor(RETRY_EVERY_MS / 60000)))
     end
     return nil
 end
@@ -162,6 +197,22 @@ local function decode_ascii(regs, n)
     return s
 end
 
+-- Serial number (SunSpec common block, 40052-40067). Called only after the
+-- Model 103 block has answered in this poll, so an inverter that is asleep or
+-- held by another Modbus client does not use up the serial's three chances;
+-- they go on reads the inverter is answering.
+local function read_serial()
+    if sn_read then return end
+    local sn_regs = probe_read(REG_SN, 16, "holding")
+    if sn_regs then
+        local sn = decode_ascii(sn_regs, 16)
+        if #sn > 0 then
+            host.set_sn(sn)
+            sn_read = true
+        end
+    end
+end
+
 ----------------------------------------------------------------------------
 -- Lifecycle
 ----------------------------------------------------------------------------
@@ -181,18 +232,6 @@ function driver_init(config)
 end
 
 function driver_poll()
-    -- ---- Serial number (SunSpec common block, one-shot) ----
-    if not sn_read then
-        local sn_regs = probe_read(40052, 16, "holding")
-        if sn_regs then
-            local sn = decode_ascii(sn_regs, 16)
-            if #sn > 0 then
-                host.set_sn(sn)
-                sn_read = true
-            end
-        end
-    end
-
     -- ---- Model 103 in one shot: value + SF reads are atomic ----
     local regs = read_inverter_block()
     if regs == nil then
@@ -218,25 +257,31 @@ function driver_poll()
 
     -- MPPT readings live outside Model 103 (in SolarEdge's proprietary
     -- block past the standard inverter model), so they need their own
-    -- reads. These are occasional / optional, so failures are silent.
-    local mppt_a_sf, mppt_v_sf = 0, 0
+    -- reads. Many models do not have them. A value whose register, or whose
+    -- scale factor, did not answer is left out: 0 V would read as a string
+    -- that produces nothing, which is a claim, not an absence.
+    local mppt_a_sf, mppt_v_sf = nil, nil
     local mppt_sf_regs = probe_read(40123, 2, "holding")
     if mppt_sf_regs then
         mppt_a_sf = host.decode_i16(mppt_sf_regs[1])
         mppt_v_sf = host.decode_i16(mppt_sf_regs[2])
     end
-    local mppt1_a, mppt1_v = 0, 0
+    local mppt1_a, mppt1_v = nil, nil
     local m1_regs = probe_read(40140, 2, "holding")
     if m1_regs then
         mppt1_a = scale(m1_regs[1], mppt_a_sf)
         mppt1_v = scale(m1_regs[2], mppt_v_sf)
     end
-    local mppt2_a, mppt2_v = 0, 0
+    local mppt2_a, mppt2_v = nil, nil
     local m2_regs = probe_read(40160, 2, "holding")
     if m2_regs then
         mppt2_a = scale(m2_regs[1], mppt_a_sf)
         mppt2_v = scale(m2_regs[2], mppt_v_sf)
     end
+
+    -- Read last: a serial read that times out starts the host's reconnect
+    -- backoff, which would skip any read after it.
+    read_serial()
 
     -- Emit PV (site convention: generation is negative W)
     host.emit("pv", {
@@ -248,12 +293,15 @@ function driver_poll()
         lifetime_wh = lifetime_wh,
         temp_c      = temp_c,
     })
-    host.emit_metric("pv_mppt1_v",      mppt1_v)
-    host.emit_metric("pv_mppt1_a",      mppt1_a)
-    host.emit_metric("pv_mppt2_v",      mppt2_v)
-    host.emit_metric("pv_mppt2_a",      mppt2_a)
-    host.emit_metric("inverter_temp_c", temp_c)
-    host.emit_metric("grid_hz",         hz)
+    local function metric(name, value)
+        if value ~= nil then host.emit_metric(name, value) end
+    end
+    metric("pv_mppt1_v",      mppt1_v)
+    metric("pv_mppt1_a",      mppt1_a)
+    metric("pv_mppt2_v",      mppt2_v)
+    metric("pv_mppt2_a",      mppt2_a)
+    metric("inverter_temp_c", temp_c)
+    metric("grid_hz",         hz)
 
     return 5000
 end

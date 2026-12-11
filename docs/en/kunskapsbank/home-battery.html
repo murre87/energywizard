@@ -68,6 +68,8 @@
     <tr><td>Felicity Solar (<a href="https://github.com/partach/ha_felicity">ha_felicity</a>)</td><td>✅</td><td>no, the integration's own scheduler does it (see below)</td></tr>
     <tr><td>Ferroamp EnergyHub</td><td>✅ local Modbus</td><td>off by default</td></tr>
     <tr><td>Deye, Sunsynk, Sigenergy and Solinteg</td><td>✅ directly on the network, when Home Assistant can read but not control</td><td>off. Not run on real hardware</td></tr>
+    <tr><td>SAJ (H2/HS2/HS3 and eManager C1 Pro)</td><td>✅ directly on the network via FTW (reading verified on live HS3)</td><td>off</td></tr>
+    <tr><td>Atmoce, Sofar Solar, KSTAR, VARTA and AlphaESS</td><td>✅ directly on the network via FTW</td><td>off. Not run on real hardware</td></tr>
     <tr><td>Pixii</td><td>✅ directly on the network, the battery only</td><td>off. Not run on real hardware</td></tr>
     <tr><td>GivEnergy, Pylontech and others</td><td>✅</td><td>if you map the modes yourself (example at the bottom)</td></tr>
   </table>
@@ -77,9 +79,10 @@
 
   <h3>Direct reading when Home Assistant cannot control</h3>
   <p>The setup guide suggests this for Deye, Sunsynk, Sigenergy, Solinteg and Pixii when Home Assistant
-  can read the device but cannot control the battery. You fill in the IP address. Deye, Sunsynk, Sigenergy and
-  Solinteg can also read solar production. Pixii reads only the battery. Control stays off, and none of
-  these drivers has been run on real hardware, so start in shadow mode. Turn control on yourself if you want to try it.</p>
+  can read the device but cannot control the battery, and also includes all bundled FTW drivers in the dropdown
+  (such as SAJ H2/HS2/HS3, SAJ eManager, Atmoce, Sofar, KSTAR, VARTA and AlphaESS). You fill in the IP address. Deye, Sunsynk, Sigenergy and
+  Solinteg can also read solar production (as can SAJ, Atmoce, Sofar, KSTAR and AlphaESS). Pixii reads only the battery. Control stays off, and none of
+  these control paths has been run on real hardware (SAJ HS3 reading has been run on real hardware), so start in shadow mode. Turn control on yourself if you want to try it.</p>
 
   <h3>The rules (in priority order)</h3>
   <ol>

@@ -68,6 +68,8 @@
     <tr><td>Felicity Solar (<a href="https://github.com/partach/ha_felicity">ha_felicity</a>)</td><td>✅</td><td>nej, integrationens egen styrning sköter det (se nedan)</td></tr>
     <tr><td>Ferroamp EnergyHub</td><td>✅ lokal Modbus</td><td>av som standard, se <a href="vaxelriktare.html">växelriktarsidan</a></td></tr>
     <tr><td>Deye, Sunsynk, Sigenergy och Solinteg</td><td>✅ direkt i nätverket, när Home Assistant kan läsa men inte styra</td><td>av. Inte provad på riktig hårdvara</td></tr>
+    <tr><td>SAJ (H2/HS2/HS3 och eManager C1 Pro)</td><td>✅ direkt i nätverket via FTW (läsning provad på riktig HS3)</td><td>av</td></tr>
+    <tr><td>Atmoce, Sofar Solar, KSTAR, VARTA och AlphaESS</td><td>✅ direkt i nätverket via FTW</td><td>av. Inte provad på riktig hårdvara</td></tr>
     <tr><td>Pixii</td><td>✅ direkt i nätverket, bara batteriet</td><td>av. Inte provad på riktig hårdvara</td></tr>
     <tr><td>GivEnergy, Pylontech m.fl.</td><td>✅</td><td>om du kopplar lägena själv (exempel längst ner)</td></tr>
   </table>
@@ -77,9 +79,10 @@
 
   <h3>Direktläsning när Home Assistant inte kan styra</h3>
   <p>Guiden föreslår det här för Deye, Sunsynk, Sigenergy, Solinteg och Pixii när Home Assistant
-  kan läsa enheten men inte styra batteriet. Du fyller i IP-adressen. Deye, Sunsynk, Sigenergy och Solinteg
-  kan också läsa solproduktionen. Pixii läser bara batteriet. Styrningen är av, och ingen av
-  drivrutinerna är provad på riktig hårdvara, så börja i skuggläge. Vill du prova styrning slår du på den själv.</p>
+  kan läsa enheten men inte styra batteriet, och innehåller även alla medföljande FTW-drivrutiner i listan
+  (bl.a. SAJ H2/HS2/HS3, SAJ eManager, Atmoce, Sofar, KSTAR, VARTA och AlphaESS). Du fyller i IP-adressen. Deye, Sunsynk, Sigenergy och Solinteg
+  kan också läsa solproduktionen (liksom SAJ, Atmoce, Sofar, KSTAR och AlphaESS). Pixii läser bara batteriet. Styrningen är av, och ingen av
+  drivrutinerna är provad på riktig hårdvara (utom läsning på SAJ HS3), så börja i skuggläge. Vill du prova styrning slår du på den själv.</p>
 
   <h3>Reglerna (i prioritetsordning)</h3>
   <ol>

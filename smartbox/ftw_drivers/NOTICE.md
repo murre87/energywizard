@@ -1,9 +1,9 @@
 # FTW-drivrutiner / FTW drivers
 
-**Svenska.** Lua-drivrutinerna här (91 st) kommer från [srcfl/device-drivers](https://github.com/srcfl/device-drivers),
+**Svenska.** Lua-drivrutinerna här (98 st) kommer från [srcfl/device-drivers](https://github.com/srcfl/device-drivers),
 Copyright 2026 Sourceful Labs AB and contributors, commit
-[`e07d27038e83`](https://github.com/srcfl/device-drivers/tree/e07d27038e83e431cc01c1cd988ffcb1997355c0) (hämtade
-2026-11-05). De används och sprids enligt upstreams licens: **GNU AGPL-3.0 only**, med de villkor och notiser som står i
+[`5b2a82827bc5`](https://github.com/srcfl/device-drivers/tree/5b2a82827bc59d827e9a844be8ce5a6f460f7f20) (hämtade
+2026-12-11). De används och sprids enligt upstreams licens: **GNU AGPL-3.0 only**, med de villkor och notiser som står i
 upstreams filer, som följer med här oförändrade:
 
 - [`UPSTREAM-LICENSE`](UPSTREAM-LICENSE) – licenstexten (AGPL-3.0 med Energyplan-undantaget)
@@ -21,11 +21,11 @@ påstod att Sourceful gett sitt OK. Det var en övertolkning av ett vänligt sva
 | `ferroamp.lua` | 2026-11-14 | EnergyWizard: preserve aggregate SOC receipt time independently of power; latched EnergyHub SOC keeps its own receipt and ESO aggregates use the oldest contributing receipt. No control changes. | |
 | `ferroamp.lua` | 2026-11-14 | EnergyWizard: propagate oldest contributing MQTT receipt time for battery power; cached polls and unknown/retained receipts never acquire new timestamps. | |
 | `ferroamp.lua` | 2026-11-13 | EnergyWizard #343: source-dated per-ESO SOC telemetry and explicit scheduled-maintenance charge context above the normal 95% dispatch margin. Default dispatch and BMS protection remain unchanged. | |
-| `deye-svk.lua` | 2026-11-09 | Skydd mot nil-SoC vid misslyckad poll i energiheadroom-beräkningen (samma skydd som i `50-125k-svk*.lua`). Av lazgeo, #215. Skickad till källan: [srcfl/device-drivers#224](https://github.com/srcfl/device-drivers/pull/224). | `101713e` |
-| `deye-svk.lua` | 2026-11-12 | `read_rated_w` och `detect_hv` indexerar inte en nil-tabell när Modbus svarar `(nil, fel)` utan att kasta. Det gav `LuaError` i `driver_poll` varje varv tills märkeffekten var känd (#297). | |
-| `saj.lua` | 2026-12-05 | EnergyWizard: some H2-family firmware reports an all-zero BMS block (BatNum = BatOnline = Bat1SOC = 0) while a pack is fitted and running (seen on a live HS3; HS3 added to `tested_models`, reading verified). When the BMS block says "no pack", the inverter's own battery voltage (0x4069, at least 40 V) counts as a pack, with SoC from BatEnergyPercent (0x406F). PV-only and AS2 read 0 V and stay silent on the battery stream. Read-only, no control changes. | |
+| `deye-svk.lua` | 2026-11-09 | Tidigare lokal ändring (nu uppströms i 0.2.3/0.2.4): skydd mot nil-SoC (#215, [srcfl/device-drivers#224](https://github.com/srcfl/device-drivers/pull/224)) och skydd mot nil-tabell i `modbus_read` (#297, [srcfl/device-drivers#350](https://github.com/srcfl/device-drivers/pull/350)). | |
+| `saj.lua` | 2026-12-05 | Tidigare lokal ändring (nu uppströms i 1.4.0/1.4.1): reservavläsning via växelriktarens batterispänning på H2/HS3 när BMS-blocket bara svarar nollor ([srcfl/device-drivers#351](https://github.com/srcfl/device-drivers/pull/351)). | |
+| `heishamon.lua` | 2026-11-10 | Tidigare lokal ändring (nu uppströms i 0.8.2): `control: false` för rent läsläge ([srcfl/device-drivers#238](https://github.com/srcfl/device-drivers/pull/238)). | |
 
-Drivrutinerna körs av `smartbox/lua_host.py` och används via `smartbox/drivers/ftw_device.py` (`driver: ftw` för
+Drivrutinerna körs av `smartbox/drivers/lua_host.py` och används via `smartbox/drivers/ftw_device.py` (`driver: ftw` för
 batteri och solceller i house_config.yaml). Styrning (laddning, urladdning, exportbegränsning) är avstängd för alla
 drivrutiner som inte finns i `FTW_CONTROL_VERIFIED` i ftw_device.py, om inte installationen uttryckligen sätter
 `control_unverified: true`. Läsning fungerar för alla.
@@ -33,10 +33,10 @@ drivrutiner som inte finns i `FTW_CONTROL_VERIFIED` i ftw_device.py, om inte ins
 Rättningar och förbättringar av drivrutinerna skickas i första hand till källan,
 [srcfl/device-drivers](https://github.com/srcfl/device-drivers), och nya versioner hämtas därifrån.
 
-**English.** The Lua drivers here (91) come from [srcfl/device-drivers](https://github.com/srcfl/device-drivers),
-Copyright 2026 Sourceful Labs AB and contributors, commit `e07d27038e83` (fetched 2026-11-05). They are used and
+**English.** The Lua drivers here (98) come from [srcfl/device-drivers](https://github.com/srcfl/device-drivers),
+Copyright 2026 Sourceful Labs AB and contributors, commit `5b2a82827bc5` (fetched 2026-12-11). They are used and
 distributed under the upstream license, **GNU AGPL-3.0 only**, with the terms and notices in the upstream files that
 are included here unchanged (`UPSTREAM-LICENSE`, `UPSTREAM-NOTICE`, `UPSTREAM-LICENSING.md`,
 `UPSTREAM-THIRD_PARTY_NOTICES.md`). No separate permission from Sourceful exists or is claimed beyond the license.
-Changes from upstream are listed in the table above (`deye-svk.lua`: nil-SoC guard #215, and the #297 guard so a failed Modbus read does not crash `driver_poll`), and fixes
-are sent upstream as pull requests.
+Remaining local changes from upstream are carried on `ferroamp.lua` as listed in the table above (previous local fixes
+for `deye-svk.lua`, `saj.lua`, and `heishamon.lua` have been merged upstream), and fixes are sent upstream as pull requests.

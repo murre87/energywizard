@@ -64,7 +64,7 @@ DRIVER = {
     id = "deye-svk",
     name = "Deye SUN hybrid — lean SvK fast-poll variant",
     manufacturer = "Deye",
-    version = "0.2.2",
+    version = "0.2.4",
     protocols = { "modbus" },
     capabilities = { "battery" },
     read_only = false,
@@ -188,20 +188,20 @@ local function write_seq(label, writes)
     return true
 end
 
--- host.modbus_read returns (nil, err) without raising when the bus
--- fails. pcall is then true and the register table is nil. Indexing
--- it is a LuaError in driver_poll on every cycle while rated power
--- is still unknown (#297).
-local function read_regs(addr, count, kind)
+-- Device-type detection (reg 0). 0x0600 / 0x06xx = HV three-phase
+-- storage per V105.3 page 5.
+-- host.modbus_read returns (nil, err) without raising when the read
+-- fails, so pcall reports success with a nil table. Indexing that table
+-- raised a Lua error in driver_poll on every poll until the rated power
+-- was known.
+local function read_block(addr, count, kind)
     local ok, regs = pcall(host.modbus_read, addr, count, kind)
-    if not ok or regs == nil then return nil end
+    if not ok or type(regs) ~= "table" then return nil end
     return regs
 end
 
--- Device-type detection (reg 0). 0x0600 / 0x06xx = HV three-phase
--- storage per V105.3 page 5.
 local function detect_hv()
-    local regs = read_regs(0, 1, "holding")
+    local regs = read_block(0, 1, "holding")
     local v = regs and regs[1]
     if type(v) ~= "number" then return end
     is_hv = (v == 6) or (math.floor(v / 256) == 6)
@@ -209,13 +209,11 @@ end
 
 -- Rated inverter power from regs 20-21 (U32 LE × 0.1 W → W).
 local function read_rated_w()
-    local regs = read_regs(20, 2, "holding")
+    local regs = read_block(20, 2, "holding")
     if regs == nil or type(regs[1]) ~= "number" or type(regs[2]) ~= "number" then
         return 0
     end
-    local raw = host.decode_u32_le(regs[1], regs[2])
-    if type(raw) ~= "number" then return 0 end
-    return raw * 0.1
+    return host.decode_u32_le(regs[1], regs[2]) * 0.1
 end
 
 -- ---------------------------------------------------------------------
@@ -248,8 +246,8 @@ function driver_init(config)
     -- serial link may need to stabilise after inverter boot.
     local sn = nil
     for attempt = 1, 3 do
-        local ok_sn, sn_regs = pcall(host.modbus_read, 3, 8, "holding")
-        if ok_sn then
+        local sn_regs = read_block(3, 8, "holding")
+        if sn_regs then
             sn = host.decode_string(sn_regs, 1, 8)
             if sn and #sn > 0 then break end
         end
@@ -326,8 +324,28 @@ end
 -- driver_poll — FAST: battery power (590) + SoC (588) only.
 -- ---------------------------------------------------------------------
 
+-- Rated power that did not answer is asked for again with a growing gap
+-- (1, 2, 4 ... polls, at most RATED_RETRY_MAX_GAP), not on every poll: the
+-- host counts each failed read against the poll.
+local RATED_RETRY_MAX_GAP = 720
+local rated_retry_gap = 1
+local rated_retry_in = 0
+
+local function retry_rated_w()
+    if rated_w ~= 0 then return end
+    if rated_retry_in > 0 then
+        rated_retry_in = rated_retry_in - 1
+        return
+    end
+    rated_w = read_rated_w()
+    if rated_w == 0 then
+        rated_retry_gap = math.min(rated_retry_gap * 2, RATED_RETRY_MAX_GAP)
+        rated_retry_in = rated_retry_gap - 1
+    end
+end
+
 function driver_poll()
-    if rated_w == 0 then rated_w = read_rated_w() end
+    retry_rated_w()
 
     -- One small FC03 read: 587..590 (4 regs) covers SoC (588) and
     -- battery output power (590) with the V/hole regs in between. A
@@ -355,9 +373,7 @@ function driver_poll()
     -- battery flow for two consecutive polls. The wiggle write here is
     -- the one bus write driver_poll is allowed to do — it recovers from
     -- a known firmware quirk that l1 cannot see.
-    -- Guard bat_w as number: truthy bat_w_raw alone is not enough if decode
-    -- ever yields a non-number (LuaError on math.abs / string.format, #297).
-    if control_initialized and type(bat_w) == "number" then
+    if control_initialized and bat_w_raw then
         if last_commanded_pct == 0 and math.abs(bat_w) > SELF_HEAL_FLOOR_W then
             self_heal_disagree_polls = self_heal_disagree_polls + 1
             if self_heal_disagree_polls >= SELF_HEAL_RUN_REQUIRED then
@@ -374,8 +390,8 @@ function driver_poll()
 
     -- Energy headroom (Wh) — operator SoC band + capacity, dispatchable.
     local chg_eh_wh, dis_eh_wh = 0, 0
-    -- Guard: vid misslyckad poll är bat_soc nil → LuaError (nil-aritmetik).
-    -- Samma guard som i 50-125k-svk.lua / 50-125k-svk-ac-slew.lua / 50-125k-svk-slew.lua.
+    -- bat_soc is nil when the SoC read failed this poll; skip the headroom
+    -- instead of raising a Lua error (same guard as the 50-125k-svk drivers).
     if battery_capacity_wh > 0 and bat_soc then
         local soc_pct_int = math.floor(bat_soc * 100 + 0.5)
         local span = soc_max_pct - soc_min_pct

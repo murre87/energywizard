@@ -55,15 +55,17 @@ def test_lasning_stammer_med_huset(dev):
         em = _poll(drv)
     finally:
         drv.close()
-    _report(dev["driver"], emits={k: {kk: v for kk, v in (vv or {}).items() if kk in ("w", "soc")} for k, vv in em.items()})
+    _report(dev["driver"], emits={k: {kk: v for kk, v in (vv or {}).items() if kk in ("w", "W", "soc", "SoC_nom_fract")} for k, vv in em.items()})
     assert em, f"{dev['driver']}: inget rapporterat"
-    pv = (em.get("pv") or {}).get("w")
+    pv_d = em.get("pv") or {}
+    pv = pv_d.get("w", pv_d.get("W"))
     if dev["driver"] in KNOWN_READ_GAPS and pv is not None and abs(pv) < 1:
         _report(dev["driver"], read_ok=False, note=KNOWN_READ_GAPS[dev["driver"]])
         pytest.xfail(KNOWN_READ_GAPS[dev["driver"]])
     if pv is not None:
         assert abs(abs(pv) - dev["spec"]["pv_w"]) <= 0.25 * dev["spec"]["pv_w"], f"sol {pv} W, väntat ~{dev['spec']['pv_w']}"
-    soc = (em.get("battery") or {}).get("soc")
+    bat_d = em.get("battery") or {}
+    soc = bat_d.get("soc", bat_d.get("SoC_nom_fract"))
     if soc is not None:
         soc = soc * 100 if soc <= 1 else soc
         assert abs(soc - dev["spec"]["soc_pct"]) <= 3, f"laddnivå {soc} %, väntat ~{dev['spec']['soc_pct']}"
@@ -86,7 +88,8 @@ def test_styrning_laddar_och_laddar_ur(dev):
             got = None
             for _ in range(45):                                  # simulatorn svarar med modellens egen fördröjning
                 time.sleep(1.0)
-                got = ((drv.poll()[0].get("battery") or {}).get("w"))
+                b = drv.poll()[0].get("battery") or {}
+                got = b.get("w", b.get("W"))
                 if got is not None and ((w > 0 and got > 500) or (w < 0 and got < -500)):
                     break
             out[name] = {"command_ok": bool(ok), "battery_w": got}

@@ -1,13 +1,13 @@
 # Batterier och växelriktare – vad EnergyWizard kan läsa och styra
 
-Senast genomgången 2026-11-06. De 20 vanligaste husbatterierna och hybridväxelriktarna i Sverige och Norden, och hur
+Senast genomgången 2026-12-11. De 20 vanligaste husbatterierna och hybridväxelriktarna i Sverige och Norden, och hur
 EnergyWizard pratar med var och en. Det finns tre vägar:
 
 - **HA-förinställning**: Home Assistant-integrationen finns redan hos användaren. Installationsguiden känner igen den
   och fyller i styrningen själv (`smartbox/discovery.py`, `_battery_control_preset`). Lägesnamnen är integrationens
   egna och lästa i dess källkod, inte gissade.
 - **FTW-drivrutin**: Sourcefuls Lua-drivrutin körs direkt mot enheten (Modbus TCP/HTTP/MQTT) utan HA-integration
-  (`driver: ftw`, `smartbox/drivers/ftw_device.py`, 93 drivrutiner i `smartbox/ftw_drivers/`). Alltid läsande; styrning
+  (`driver: ftw`, `smartbox/drivers/ftw_device.py`, 98 drivrutiner i `smartbox/ftw_drivers/`). Alltid läsande; styrning
   bara för verifierade drivrutiner eller med `control_unverified: true`.
 - **Egen drivrutin**: skriven i EnergyWizard (Ferroamp).
 
@@ -40,6 +40,21 @@ bör köras i skuggläge först.
 | – | Emaldo | [wertigpar/ha-emaldo](https://github.com/wertigpar/ha-emaldo) (via Emaldos moln) | ✅ laddnivå, batterieffekt (+ = urladdning, vänds automatiskt) och nät (`power_store_grid_power`, + = import) | ⚠️ förinställning `emaldo` (sedan 1.2.174): 15-minuterspass med `emaldo.set_slot_range` (`charge-100` / `discharge-low`), 30 minuter framåt, omskrivning var 5:e minut, auto = `reset_to_internal`. Tystnar EnergyWizard löper fönstret ut och batteriets AI tar över. Ingen effektstyrning, ingen håll | – | Byggd ur integrationens källa, inte provad på ett riktigt batteri (testare: #580). Solens aktuella effekt saknas i integrationen, den läses från växelriktaren. `ha-battery-optimizer` får inte styra samtidigt |
 | – | HomeWizard Plug-In Battery | HA:s inbyggda homewizard | ✅ | ✅ laddstrategi | – | Förinställning |
 | – | Solinteg MHT/MHS | Solinteg-plugin via Solax Modbus ([mappning](solinteg.md)) | ✅ via HA/FTW | – | `solinteg` (har styrning) | HA kräver annonserade lägen och signed effektbörvärde; annars bara mätning. Ej hårdvaruverifierad (#219), samarbete som standard. |
+| – | SAJ H2 / HS2 / HS3 & eManager C1 Pro | – | ✅ via FTW (`saj`, `saj-emanager`) | – | `saj`, `saj-emanager` | Läser sol, batteri och mätare via Modbus TCP. **Läsning verifierad på riktig HS3** (med reservavläsning via växelriktarens batterispänning, #351). |
+| – | Atmoce | – | ✅ via FTW (`atmoce`) | – | `atmoce` (har styrning) | Läser sol, batteri och mätare direkt via Modbus TCP. Styrning via `driver: ftw` ej verifierad på hårdvara. |
+| – | Sofar Solar hybrid | – | ✅ via FTW (`sofar`) | – | `sofar` | Läser sol, batteri och mätare direkt via Modbus TCP. |
+| – | KSTAR hybrid | – | ✅ via FTW (`kstar`) | – | `kstar` | Läser sol, batteri och mätare direkt via Modbus TCP. |
+| – | VARTA storage | – | ✅ via FTW (`varta`) | – | `varta` | Läser batteri och mätare direkt via Modbus TCP. |
+| – | OpenDTU / Hoymiles (bara sol) | – | ✅ via FTW (`opendtu`, `opendtu_mqtt`) | – | `opendtu`, `opendtu_mqtt` | Läser solproduktionen direkt via HTTP eller MQTT. |
+
+## Övriga drivrutiner i `smartbox/ftw_drivers/` (98 st, synkade från Sourceful)
+
+`smartbox/ftw_drivers/` hålls automatiskt synkad mot [`srcfl/device-drivers`](https://github.com/srcfl/device-drivers) varje vecka (`.github/workflows/ftw-sync.yml`). Utöver hybridväxelriktarna ovan ingår även FTW-drivrutiner för:
+
+- **Laddboxar (`capabilities = {"ev"}`):** `garo_glb` (GARO GLB), `myenergi_zappi` (myenergi zappi), `home_assistant_charger` (HA MQTT), samt `abb_terra`, `alfen`, `ctek`, `ctek_hybrid`, `ctek_v2`, `easee_cloud`, `etrel`, `goe`, `goe_http`, `hardybarth`, `keba`, `mennekes`, `openevse`, `schrack_ev`, `tesla_wall_connector`, `wallbox` och `zaptec_cloud`.
+- **Värme & värmepumpar:** `ctc_ecozenith` (CTC EcoZenith i250/i255 via Modbus TCP), `lk_arc` (LK Systems LK Arc golvvärme via Modbus TCP), `wiser_heat` / `wiser_room` (Schneider Electric Wiser), samt `heishamon`, `myuplink` och `nibe_local`.
+
+Observera att EnergyWizards `driver: ftw` (`smartbox/drivers/ftw_device.py`) i dag exponerar batteri och solceller; laddbox- och värmedrivrutinerna följer med i katalogen för framtida stöd och direkt Lua-testning.
 
 ## FTW-drivrutinerna mot Sourcefuls simulator (GitHub Actions, `simulator.yml`)
 

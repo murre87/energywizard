@@ -3420,19 +3420,20 @@ async def ftw_drivers():
             full = open(os.path.join(folder, f), encoding="utf-8", errors="replace").read()
         except OSError:
             continue
-        head = full[:6000]
+        drv_block = _re.search(r"^DRIVER\s*=\s*\{.*?\n\}", full, _re.M | _re.S)
+        head = drv_block.group(0) if drv_block else full[:16000]
         # Batteristyrning: drivrutinen tar emot kommandot "battery" (driver_command), som pixii, deye, sigenergy
         _cmd = _re.search(r"^function driver_command\b.*?^end", full, _re.M | _re.S)
         can_control = bool(_cmd and '"battery"' in _cmd.group(0))
-        g = lambda k: (_re.search(k + r'\s*=\s*"([^"]*)"', head) or [None, None])[1]
+        g = lambda k: (_re.search(r'\b' + k + r'\s*=\s*"([^"]*)"', head) or [None, None])[1]
         caps = _re.search(r'capabilities\s*=\s*\{([^}]*)\}', head)
         found_caps = _re.findall(r'"([a-z0-9_-]+)"', caps.group(1)) if caps else []
-        # De här filerna läser sol, batteri och mätare men saknar capabilities-tabellen,
-        # så guiden filtrerade bort dem (#219 Solinteg, Sigenergy).
-        if not found_caps:
-            found_caps = {"solinteg": ["pv", "battery", "meter"], "sigenergy": ["pv", "battery", "meter"]}.get(f[:-4], [])
+        # Äldre drivrutiner saknar capabilities-tabell i DRIVER (#219 Solinteg, Sigenergy, Atmoce m.fl.):
+        # härled från host.emit("pv"|"battery"|"meter"), dock inte exempelfilen hello.lua.
+        if not found_caps and f != "hello.lua":
+            found_caps = [c for c in ("pv", "battery", "meter") if f'host.emit("{c}"' in full]
         out.append({"id": f[:-4], "name": g("name") or f[:-4], "manufacturer": g("manufacturer") or "",
-                    "protocol": (_re.search(r'^PROTOCOL\s*=\s*"([^"]+)"', head, _re.M) or [None, ""])[1],
+                    "protocol": (_re.search(r'^PROTOCOL\s*=\s*"([^"]+)"', full[:16000], _re.M) or [None, ""])[1],
                     "capabilities": found_caps,
                     "verification": g("verification_status") or "", "can_control": can_control})
     return {"ok": True, "drivers": out}
