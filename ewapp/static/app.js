@@ -343,12 +343,14 @@ function applyEwOdo() {
     if (ch < "0" || ch > "9") return `<span class="ew-odo-c">${ch === " " ? "&nbsp;" : ch}</span>`;
     const pCh = !firstRoll && prev[idx] >= "0" && prev[idx] <= "9" ? Number(prev[idx]) : 0;
     const to = firstRoll ? (10 + Number(ch)) : Number(ch);
-    const delay = firstRoll ? (dIdx++ * 55) : (dIdx++ * 25);
+    const delay = firstRoll ? (dIdx++ * 90) : (dIdx++ * 45);
     return `<span class="ew-odo-d"><span class="ew-odo-s" data-to="${to}" style="transform:translateY(-${pCh * 1.15}em);transition-delay:${delay}ms">${digits}</span></span>`;
   }).join("");
   el.innerHTML = `<span class="ew-odo">${html}</span>`;
   void el.offsetHeight;
   el.querySelectorAll(".ew-odo-s").forEach((s) => { s.style.transform = `translateY(-${Number(s.dataset.to) * 1.15}em)`; });
+  clearTimeout(el._odoTimer);
+  el._odoTimer = setTimeout(() => { if (el.isConnected && el.dataset.val === text) el.textContent = text; }, 1680 + dIdx * (firstRoll ? 90 : 45));
 }
 function svLine() {                                       // besparingen på en rad – bara ägaren (servern svarar hidden för andra)
   if (!SV || !SV.ok) return "";

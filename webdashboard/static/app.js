@@ -73,7 +73,7 @@ function benefitRowsHtml(b) {
     <div class="note" style="margin-top:4px">Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.</div>
     ${b.support_pending ? `<div class="note" style="margin-top:4px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}`;
 }
-// Ren fintech-odometer (sifferhjul). Rullar tydligt vid första inladdning (två varv med lätt fördröjning per siffra)
+// Ren fintech-odometer (sifferhjul). Rullar lugnt vid första inladdning (två varv med fördröjning per siffra)
 // och mjukt vid periodbyte (Idag / 7 dagar / Månad / Totalt). Respekterar prefers-reduced-motion.
 const _odoPrev = {};
 function renderOdometer(el, text, key, forceFromZero = false) {
@@ -90,12 +90,14 @@ function renderOdometer(el, text, key, forceFromZero = false) {
     if (ch < "0" || ch > "9") return `<span class="ew-odo-c">${ch === " " ? "&nbsp;" : ch}</span>`;
     const pCh = !firstRoll && prev[idx] >= "0" && prev[idx] <= "9" ? Number(prev[idx]) : 0;
     const to = firstRoll ? (10 + Number(ch)) : Number(ch);
-    const delay = firstRoll ? (dIdx++ * 55) : (dIdx++ * 25);
+    const delay = firstRoll ? (dIdx++ * 90) : (dIdx++ * 45);
     return `<span class="ew-odo-d"><span class="ew-odo-s" data-to="${to}" style="transform:translateY(-${pCh * 1.15}em);transition-delay:${delay}ms">${digits}</span></span>`;
   }).join("");
   el.innerHTML = `<span class="ew-odo">${html}</span>`;
   void el.offsetHeight;
   el.querySelectorAll(".ew-odo-s").forEach((s) => { s.style.transform = `translateY(-${Number(s.dataset.to) * 1.15}em)`; });
+  clearTimeout(el._odoTimer);
+  el._odoTimer = setTimeout(() => { if (el.isConnected && el.dataset.val === text) el.textContent = text; }, 1680 + dIdx * (firstRoll ? 90 : 45));
 }
 
 function savAvgPillsHtml(b) {
@@ -117,13 +119,15 @@ function savingsSinceStart(d) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
   const col = (v) => (v >= 0 ? "var(--acc)" : "var(--bad)");
   if (b && b.items && b.items.length > 1) {
+    const valTxt = `${sgn(b.total_kr)}${Math.abs(Math.round(b.total_kr)).toLocaleString("sv-SE")} ${moneyUnit()}`;
     return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><span class="note">Total nytta sedan start${b.since ? " (" + b.since + ")" : ""}</span>
-      <div style="font-size:1.5rem;font-weight:800;color:${col(b.total_kr)};font-variant-numeric:tabular-nums">${sgn(b.total_kr)}${Math.abs(b.total_kr).toLocaleString("sv-SE")} ${moneyUnit()}</div>
+      <div style="font-size:1.5rem;font-weight:800;color:${col(b.total_kr)};font-variant-numeric:tabular-nums"><span id="savnum2" data-val="${valTxt}" data-noi18n>${valTxt}</span></div>
       ${savAvgPillsHtml(b)}${benefitRowsHtml(b)}</div>`;
   }
   if (!a || !a.days) return "";
+  const valTxt = `${sgn(a.saved_kr)}${Math.abs(Math.round(a.saved_kr)).toLocaleString("sv-SE")} ${moneyUnit()}`;
   return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><span class="note">Sparat sedan start${a.since ? " (" + a.since + ")" : ""}</span>
-    <div style="font-size:1.4rem;font-weight:800;color:${col(a.saved_kr)};font-variant-numeric:tabular-nums">${sgn(a.saved_kr)}${Math.abs(a.saved_kr).toFixed(0)} ${moneyUnit()}</div>
+    <div style="font-size:1.4rem;font-weight:800;color:${col(a.saved_kr)};font-variant-numeric:tabular-nums"><span id="savnum2" data-val="${valTxt}" data-noi18n>${valTxt}</span></div>
     <div class="note">${a.days} dagar med data${a.pct != null ? ` · ${a.pct > 0 ? "+" : ""}${a.pct.toFixed(0)} % billigare än ett vanligt hushåll` : ""}</div></div>`;
 }
 
@@ -174,6 +178,8 @@ async function mountSavings(slotId, tries = 0) {
     slot.innerHTML = savingsCardHtml(d);
     const numEl = slot.querySelector("#savnum");
     if (numEl) renderOdometer(numEl, numEl.dataset.val, slotId);
+    const numEl2 = slot.querySelector("#savnum2");
+    if (numEl2) renderOdometer(numEl2, numEl2.dataset.val, slotId + "_total");
     const n = savingsPeriod === "today" ? 1 : savingsPeriod === "week" ? 7 : d.days.filter((r) => r.day.startsWith(d.today.slice(0, 7))).length;
     savingsBars("savingsbars", d.days.slice(-Math.max(n, 7)));
     slot.querySelectorAll("#savingsseg button").forEach((b) => b.onclick = () => {

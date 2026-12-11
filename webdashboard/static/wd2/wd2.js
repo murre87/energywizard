@@ -151,6 +151,8 @@
       statusEl.insertAdjacentElement("afterend", savSlot);
       const numEl = savSlot.querySelector("#savnum");
       if (numEl && typeof renderOdometer === "function") renderOdometer(numEl, numEl.dataset.val, "savingsslot", true);
+      const numEl2 = savSlot.querySelector("#savnum2");
+      if (numEl2 && typeof renderOdometer === "function") renderOdometer(numEl2, numEl2.dataset.val, "savingsslot_total", true);
     }
     const slot = $("w2top");
     slot.querySelectorAll("[data-rcpt]").forEach((b) => (b.onclick = () => {
