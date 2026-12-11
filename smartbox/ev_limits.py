@@ -93,3 +93,23 @@ class LimitLearner:
                 sp["max_a"] = ma
                 changed[car] = changed.get(car, {}) | {"max_a": ma}
         return changed
+
+
+def effective_car_specs(specs, requested_by_car):
+    """Returnerar en kopia av car_specs där varje bil som själv rapporterar en lägre
+    laddströmsgräns (charging_amps >= 6 A, t.ex. 11 A i Tesla-appen) får den som
+    tillfällig övre gräns i både laddplan och gpm (#864). Muterar aldrig originalet."""
+    out = {}
+    req_map = requested_by_car or {}
+    for car, sp in (specs or {}).items():
+        d = dict(sp)
+        req = req_map.get(car)
+        try:
+            req_f = float(req) if req is not None else None
+        except (TypeError, ValueError):
+            req_f = None
+        if req_f is not None and 6.0 <= req_f < float(d.get("max_a", 16)):
+            d["max_a"] = int(req_f)
+        out[car] = d
+    return out
+

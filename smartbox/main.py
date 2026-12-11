@@ -2233,8 +2233,13 @@ while True:
                     car_data_for_plan[f"{_c}_floor_soc"] = _rule["floor_soc"]   # #426: golvet per bil, mål utan klar-tid
                     car_data_for_plan[f"{_c}_open_soc"] = _rule["open_soc"]
                     car_data_for_plan[f"{_c}_open_until"] = ev_rules.open_until(now, _rule["max_wait_h"]) if _rule["open_soc"] else None
+                _req_amps_now = {
+                    _c: homeassistant._get_numeric_state(((_EV_BY_ID.get(_c) or {}).get("entities") or {}).get("charging_amps") or "")
+                    for _c in car_ids
+                }
+                _eff_car_specs = ev_limits.effective_car_specs(CAR_SPECS, _req_amps_now)
                 car_data_for_plan.update({
-                    "car_ids": list(car_ids), "car_specs": CAR_SPECS,     # bilarna ur installationen (laddplanen har inga bilnamn)
+                    "car_ids": list(car_ids), "car_specs": _eff_car_specs,     # bilarna ur installationen (laddplanen har inga bilnamn)
                     "heating_model": _ev_heating_model(now), "has_solar": HAS_SOLAR,
                     "flex_reserved_kw": _flex_reserved_kw(),   # #782: spa/varmvatten före elbilen i budgeten
                 })
@@ -2851,7 +2856,10 @@ while True:
                 'current_solar_limit_pct': current_solar_limit_pct, 'current_target_limit': current_target_limit,
                 'ev_plan': ev_charge_plan,
                 # Bilarna ur installationen: vilka som finns och deras laddboxars faser/maxström (gpm har inga bilnamn)
-                'car_ids': list(car_ids), 'car_specs': CAR_SPECS, 'has_spa': HAS_SPA,
+                'car_ids': list(car_ids), 'car_specs': ev_limits.effective_car_specs(CAR_SPECS, {
+                    _c: homeassistant._get_numeric_state(((_EV_BY_ID.get(_c) or {}).get("entities") or {}).get("charging_amps") or "")
+                    for _c in car_ids
+                }), 'has_spa': HAS_SPA,
             }
             _process_charge_now_timeouts(all_overrides, car_soc)
             for _c in car_ids:      # per bil: <bil>_soc, _connected, _phases ... (samma nycklar gpm alltid läst)
