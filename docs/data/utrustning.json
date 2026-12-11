@@ -1,11 +1,11 @@
 {
  "updated": "2026-12-11",
- "installations": 88,
+ "installations": 91,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 19
+    "n": 18
    },
    {
     "name": "Thermia",
@@ -52,15 +52,15 @@
     "n": 4
    },
    {
+    "name": "GoodWe",
+    "n": 3
+   },
+   {
     "name": "SolaX",
     "n": 3
    },
    {
     "name": "Ferroamp",
-    "n": 2
-   },
-   {
-    "name": "GoodWe",
     "n": 2
    },
    {
@@ -145,14 +145,14 @@
   "charger": [
    {
     "name": "Easee",
-    "n": 16
-   },
-   {
-    "name": "Zaptec",
-    "n": 5
+    "n": 17
    },
    {
     "name": "Charge Amps",
+    "n": 4
+   },
+   {
+    "name": "Zaptec",
     "n": 4
    },
    {
@@ -183,15 +183,19 @@
    },
    {
     "name": "Volkswagen",
-    "n": 8
+    "n": 7
+   },
+   {
+    "name": "Volvo",
+    "n": 7
    },
    {
     "name": "Kia",
     "n": 6
    },
    {
-    "name": "Volvo",
-    "n": 6
+    "name": "Nissan",
+    "n": 3
    },
    {
     "name": "Škoda",
@@ -203,10 +207,6 @@
    },
    {
     "name": "Mercedes-Benz",
-    "n": 2
-   },
-   {
-    "name": "Nissan",
     "n": 2
    },
    {
@@ -241,7 +241,7 @@
   "meter": [
    {
     "name": "Tibber",
-    "n": 27
+    "n": 26
    },
    {
     "name": "HomeWizard",
