@@ -3579,8 +3579,8 @@ async function mountConfiguredCars() {
 // Para Android-app (#785): QR-koden genereras lokalt på servern (smartbox/qr_svg.py),
 // råtoken visas en gång och sparas aldrig i webbläsaren. Bara ägaren kan skapa
 // och återkalla tokens (403 för familj/gäst/flottkonto).
-const ANDROID_APK_URL = "https://github.com/murre87/energywizard-android/releases/latest/download/energywizard-android.apk";
-const ANDROID_RELEASES_URL = "https://github.com/murre87/energywizard-android/releases";
+const ANDROID_APK_URL = "https://murre87.github.io/energywizard/downloads/energywizard-android.apk";
+const ANDROID_RELEASES_URL = "https://murre87.github.io/energywizard/#android";
 
 async function mountPairAndroid() {
   const card = document.getElementById("paircard");
