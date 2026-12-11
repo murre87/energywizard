@@ -129,7 +129,7 @@
     const main = $("main");
     const dh = main.querySelector(".dhead");
     if (!dh || currentPage !== "oversikt") return;
-    const [d, sav, jour, cons] = await Promise.all([ok(api("api/overview")), ok(api("api/savings")), ok(api("api/control-journal?back=0")), ok(api("api/consumption"))]);
+    const [d, sav, jour, cons, flow] = await Promise.all([ok(api("api/overview")), ok(api("api/savings")), ok(api("api/control-journal?back=0")), ok(api("api/consumption")), ok(api("api/flow"))]);
     if (!d || !d.ok || currentPage !== "oversikt") return;
     const unit = typeof moneyUnit === "function" ? moneyUnit() : "kr";
     const mode = d.mode === "CHEAP" ? ["cheap", "Billig el nu – huset laddar värme och elbil"] : d.mode === "EXPENSIVE" ? ["exp", "Dyr el nu – huset drar ner och använder lagrad värme"] : ["", "Normal drift"];
@@ -142,7 +142,7 @@
     const card = dh.closest(".card");
     const wrap = document.createElement("div");
     wrap.id = "w2top";
-    wrap.innerHTML = head + kpiHtml(d, sav, jour, cons, unit) + `<div class="w2-two"><div class="card"><h2>Huset just nu</h2>${houseSvg(d)}</div><div class="card"><h2>Följer enheterna planen idag?</h2>${deviceHtml(jour)}</div></div>`;
+    wrap.innerHTML = head + kpiHtml(d, sav, jour, cons, unit) + `<div class="w2-two"><div class="card"><h2>Huset just nu</h2><div id="w2house">${flow && flow.ok ? houseSvg(flow, d) : `<div class="note">Ingen flödesdata just nu.</div>`}</div></div><div class="card"><h2>Följer enheterna planen idag?</h2>${deviceHtml(jour)}</div></div>`;
     if (card) { card.replaceWith(wrap); } else main.prepend(wrap);
     const savSlot = $("savingsslot");
     const statusEl = wrap.querySelector(".w2-status");
@@ -159,6 +159,13 @@
       const r = $("rc-" + b.dataset.rcpt); if (r) r.hidden = !r.hidden;
     }));
     document.querySelectorAll(".card .dhead").forEach((x) => x.closest(".card") && x.closest(".card").remove());
+    bindHouse();
+    clearInterval(w2HouseTimer);
+    w2HouseTimer = setInterval(async () => {
+      if (!$("w2house") || currentPage !== "oversikt") { clearInterval(w2HouseTimer); return; }
+      const f = await ok(api("api/flow"));
+      if (f && f.ok && $("w2house")) { $("w2house").innerHTML = houseSvg(f, d); bindHouse(); }
+    }, 15000);
   }
 
   function kpiHtml(d, sav, jour, cons, unit) {
@@ -200,32 +207,108 @@
     }).join("")}</div>`;
   }
 
-  function houseSvg(d) {
-    const hb = d.heat_battery, pump = d.pump || {};
-    const pv = d.pv_power_w, net = d.net_power_w, ev = d.ev_power_kw;
-    const kw = (w) => (w == null ? "–" : N(Math.abs(w) / 1000, 1) + " kW");
-    const pct = hb && hb.charge_pct != null ? Math.max(4, Math.min(100, hb.charge_pct)) : 0;
-    const fillH = 70 * pct / 100;
-    return `<svg class="w2-house" viewBox="0 0 440 250" role="img" aria-label="Husets energiflöde">
-      <path class="ln" d="M90 100 L220 28 L350 100"/><rect class="ln" x="100" y="100" width="240" height="112" rx="3"/>
-      <line class="ln" x1="220" y1="100" x2="220" y2="212"/><line class="ln" x1="100" y1="166" x2="340" y2="166"/>
-      <rect class="ln" x="110" y="110" width="22" height="48" rx="4"/>
-      <rect class="hb" x="111.5" y="${110 + 48 - fillH * 48 / 70}" width="19" height="${fillH * 48 / 70}" rx="3"/>
-      <text x="140" y="128">Värmebatteri</text><text class="m" x="140" y="143">${hb && hb.charge_pct != null ? Math.round(hb.charge_pct) + " %" : "–"}</text>
-      <text class="m" x="140" y="156">${hb && hb.status ? E(hb.status) : ""}</text>
-      <text x="112" y="186">Värmepump</text><text class="m" x="112" y="201">${pump.compressor_running ? "Kompressor går" : "Vilar"}${pump.hgw_running ? " · HGW" : ""}</text>
-      <text x="232" y="128">Varmvatten</text><text class="m" x="232" y="143">${d.water_temp != null ? N(d.water_temp, 0) + " °C" : "–"}</text>
-      <text x="232" y="186">Inne</text><text class="m" x="232" y="201">${d.indoor_temp != null ? N(d.indoor_temp, 1) + " °C" : "–"}${d.indoor_target != null ? " (mål " + N(d.indoor_target, 1) + ")" : ""}</text>
-      <circle class="pv" cx="395" cy="40" r="${pv != null && pv > 50 ? 14 : 10}" opacity="${pv != null && pv > 50 ? 1 : .35}"/>
-      <text x="368" y="72">Sol ${kw(pv)}</text>
-      ${pv != null && pv > 50 ? '<path class="flow" d="M383 52 L335 92"/>' : ""}
-      <line class="ln" x1="34" y1="70" x2="34" y2="212"/><line class="ln" x1="18" y1="90" x2="50" y2="90"/><line class="ln" x1="22" y1="110" x2="46" y2="110"/>
-      <text x="6" y="232">Elnät</text><text class="m" x="6" y="246">${net != null ? (net < 0 ? "säljer " : "köper ") + kw(net) : "–"}</text>
-      ${net != null && Math.abs(net) > 50 ? `<path class="flow ${net < 0 ? "out" : ""}" d="${net < 0 ? "M100 150 L36 150" : "M36 150 L100 150"}"/>` : ""}
-      <rect class="ln" x="360" y="160" width="66" height="30" rx="8"/><circle class="ln" cx="375" cy="194" r="5"/><circle class="ln" cx="411" cy="194" r="5"/>
-      <text x="360" y="222">Elbil</text><text class="m" x="360" y="236">${ev != null && ev > 0.05 ? N(ev, 1) + " kW" : "laddar inte"}</text>
-      ${ev != null && ev > 0.05 ? '<path class="flow" d="M340 175 L360 175"/>' : ""}
-    </svg>`;
+  // ---------- Husbild: ritas ur api/flow, så bara det huset har visas (flera bilar, spabad) ----------
+  let w2HouseTimer = null;
+  function houseSvg(flow, d) {
+    const nodes = (flow && flow.nodes) || [];
+    const by = (k) => nodes.find((n) => n.key === k);
+    const cars = nodes.filter((n) => String(n.key).startsWith("ev_"));
+    const spa = by("spabad"), sol = by("sol"), nat = by("nat"), hus = by("hus");
+    const fw = (w) => (w == null ? "–" : Math.abs(w) >= 1000 ? N(Math.abs(w) / 1000, 1) + " kW" : Math.round(Math.abs(w)) + " W");
+    const first = (n) => E(String((n && n.detail) || "–").split(" · ")[0]);
+    const pump = by("varmepump");
+    const mI = pump && /inne ([\d.,]+) °C/.exec(pump.detail || "");
+    const indoor = mI ? parseFloat(mI[1].replace(",", ".")) : d && d.indoor_temp;
+    const inner = [by("batteri"), pump, by("varmvatten")].filter(Boolean);
+    if (indoor != null && !isNaN(indoor)) inner.push({ key: "inne", label: "Inne", w: null, active: false, page: "", indoor });
+    const W = Math.max(560, 535 + cars.length * 170 + (spa ? 150 : 0) + 15);
+    const hot = (n) => !!(n && n.active);
+    const pg = (n) => (n && n.page ? ` data-page="${E(n.page)}"` : "");
+    let s = "";
+    // ---- elnät: gitterstolpe + två ledningar
+    const buy = nat && nat.w != null && nat.w > 50, sell = nat && nat.w != null && nat.w < -50;
+    const wire = hot(nat) ? `flow ${sell ? "rev sell" : "buy"}` : "wire";
+    s += `<g class="n"${pg(nat)}><rect x="30" y="60" width="100" height="270" fill="transparent"/>
+      <g class="st"><path d="M52 330L74 96M108 330L86 96M74 96H86M80 96V66M48 100H112M56 130H104"/>
+      <path d="M52 330L102.4 270M108 330L57.6 270M57.6 270L96.7 210M102.4 270L63.3 210M63.3 210L91.1 150M96.7 210L68.9 150M68.9 150L86 96M91.1 150L74 96"/>
+      <path d="M57.6 270H102.4M63.3 210H96.7M68.9 150H91.1" stroke-width="1"/></g>
+      <circle cx="112" cy="100" r="2.5" class="fillm"/><circle cx="104" cy="130" r="2.5" class="fillm"/></g>
+      <path class="${wire}" d="M112 100Q150 190 220 232"/><path class="${wire}" d="M104 130Q150 205 220 246"/>
+      <text class="th" x="80" y="352" text-anchor="middle">Elnät</text><text class="ts" x="80" y="371" text-anchor="middle">${nat ? E(nat.detail) : "–"}</text>`;
+    // ---- tak, solpaneler (lutar åt vänster) och sol
+    s += `<path class="st" d="M200 200L370 115L540 200" stroke-width="2.2"/>`;
+    if (sol && sol.w != null) {
+      const P = (t) => [200 + 170 * t, 200 - 85 * t], o = [-5.8, -11.6];
+      const on = hot(sol);
+      s += `<g class="n"${pg(sol)}>` + [[0.07, 0.35], [0.37, 0.65], [0.67, 0.95]].map(([a, b]) => {
+        const p1 = P(a), p2 = P(b), q = [p1, p2, [p2[0] + o[0], p2[1] + o[1]], [p1[0] + o[0], p1[1] + o[1]]];
+        const mid = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], m1 = mid(q[0], q[3]), m2 = mid(q[1], q[2]);
+        return `<polygon class="pan${on ? " on" : ""}" points="${q.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}"/><path class="panl" d="M${m1.map((v) => v.toFixed(1)).join(" ")}L${m2.map((v) => v.toFixed(1)).join(" ")}"/>`;
+      }).join("") + `<circle class="sun${on ? " on" : ""}" cx="300" cy="46" r="11"/>
+        <path class="sunr${on ? " on" : ""}" d="M300 28V32M300 60V64M282 46H286M314 46H318M287 33L290 36M310 56L313 59M313 33L310 36M290 56L287 59"/>
+        <text class="th" x="322" y="51">Sol ${fw(sol.w)}</text></g>`;
+    }
+    // ---- huset: väggar, skiljelinjer och rutor för det som finns
+    s += `<rect class="st" x="220" y="200" width="300" height="130" stroke-width="2.2"/><path class="st" d="M370 200V330M220 265H520" stroke-width="1" opacity=".6"/>`;
+    inner.forEach((n, i) => {
+      const x = 220 + (i % 2) * 150, y = 200 + Math.floor(i / 2) * 65, ix = x + 10, iy = y + 14, tx = x + 54;
+      let ic = "", v = "", l3 = "";
+      if (n.key === "batteri") {
+        const m = /(\d+)\s*%/.exec(n.detail || ""), soc = m ? +m[1] : null;
+        ic = `<rect class="st" x="${ix}" y="${iy + 8}" width="32" height="20" rx="3"/><rect class="fillm" x="${ix + 32}" y="${iy + 13}" width="3" height="10" rx="1"/>
+          <rect class="${soc != null && soc < 20 ? "fillb" : "filla"}" x="${ix + 3}" y="${iy + 11}" width="${soc == null ? 0 : (26 * Math.min(100, soc) / 100).toFixed(1)}" height="14" rx="1.5"/>`;
+        v = soc == null ? "–" : soc + " %";
+        l3 = n.w > 30 ? "laddar " + fw(n.w) : n.w < -30 ? "ur " + fw(n.w) : "vilar";
+      } else if (n.key === "varmepump") {
+        ic = `<rect class="st" x="${ix}" y="${iy + 2}" width="34" height="32" rx="4"/><circle class="st" cx="${ix + 17}" cy="${iy + 18}" r="11" stroke-width="1"/>
+          <g class="${n.active ? "w2spin" : ""}" style="transform-origin:${ix + 17}px ${iy + 18}px"><path class="st" d="M${ix + 17} ${iy + 9}V${iy + 27}M${ix + 8} ${iy + 18}H${ix + 26}" stroke-width="1.8"/></g>`;
+        v = first(n);
+        l3 = n.w ? fw(n.w) : "";
+      } else if (n.key === "varmvatten") {
+        ic = `<rect class="st" x="${ix + 5}" y="${iy}" width="22" height="36" rx="8"/><rect class="${n.active ? "fillb" : "fillc"}" x="${ix + 7}" y="${iy + 14}" width="18" height="20" rx="6" opacity=".6"/>`;
+        v = first(n);
+        l3 = n.active ? "värms" + (n.w ? " " + fw(n.w) : "") : "vilar";
+      } else {
+        ic = `<rect class="st" x="${ix + 12}" y="${iy + 1}" width="7" height="25" rx="3.5"/><rect class="fillw" x="${ix + 14}" y="${iy + 12}" width="3" height="14"/><circle class="fillw st" cx="${ix + 15.5}" cy="${iy + 30}" r="6"/>`;
+        v = N(n.indoor, 1) + " °C";
+        l3 = d && d.indoor_target != null ? "mål " + N(d.indoor_target, 1) : "";
+      }
+      s += `<g class="n"${pg(n)}><title>${E(n.detail || n.label)}</title><rect x="${x}" y="${y}" width="150" height="65" class="cell${n.active ? " on" : ""}"/>${ic}
+        <text class="ts" x="${tx}" y="${y + 20}">${E(n.label)}</text><text class="tv" x="${tx}" y="${y + 41}">${v}</text><text class="ts" x="${tx}" y="${y + 58}">${E(l3)}</text></g>`;
+    });
+    s += `<text class="th" x="370" y="352" text-anchor="middle">Hemmet</text><text class="ts" x="370" y="371" text-anchor="middle">${hus ? E(hus.detail) : "–"}</text>`;
+    // ---- bilar utomhus: en laddstolpe och en bil per laddbox
+    cars.forEach((n, i) => {
+      const sx = 535 + i * 170, cx = sx + 30, dx = cx - 538, on = hot(n);
+      s += `<g class="n"${pg(n)}><title>${E(n.detail || n.label)}</title><rect x="${sx}" y="262" width="${165}" height="70" fill="transparent"/>
+        <rect class="st" x="${sx}" y="284" width="12" height="42" rx="3"/><circle class="fillm" cx="${sx + 6}" cy="294" r="2"/>
+        <path class="${on ? "flow buy" : "cab"}" d="M${sx + 12} 304Q${sx + 20} 318 ${sx + 33} 309"/>
+        <g transform="translate(${dx} 0)"><path class="car${on ? " on" : ""}" d="M538 320L538 306Q538 300 546 298L570 294L584 280Q590 274 600 272L628 272Q640 273 648 283L656 296L664 298Q669 301 669 308L669 320L653 320A12 12 0 0 0 629 320L577 320A12 12 0 0 0 553 320Z"/>
+        <path class="win" d="M587 294L598 281Q601 278 606 278L626 278Q634 279 640 286L646 294Z"/><path class="st" d="M614 278V294" stroke-width="1"/>
+        <rect x="539" y="302" width="7" height="3" rx="1" class="lamp"/>
+        <circle class="fillm" cx="565" cy="320" r="10"/><circle class="hub" cx="565" cy="320" r="4.5"/><circle class="fillm" cx="641" cy="320" r="10"/><circle class="hub" cx="641" cy="320" r="4.5"/></g>
+        <text class="th" x="${cx + 65}" y="352" text-anchor="middle">${E(n.label)}</text><text class="ts" x="${cx + 65}" y="371" text-anchor="middle">${E(n.detail || "–")}</text></g>`;
+    });
+    // ---- spabad
+    if (spa) {
+      const sx = 535 + cars.length * 170, on = hot(spa), cxm = sx + 70;
+      s += `<g class="n"${pg(spa)}><title>${E(spa.detail || spa.label)}</title><rect x="${sx}" y="262" width="150" height="70" fill="transparent"/>
+        <rect class="tub${on ? " on" : ""}" x="${sx + 10}" y="296" width="120" height="34" rx="10"/><ellipse class="water${on ? " on" : ""}" cx="${cxm}" cy="296" rx="56" ry="7"/>
+        <circle class="fillm" cx="${sx + 38}" cy="314" r="2.5"/><circle class="fillm" cx="${cxm}" cy="314" r="2.5"/><circle class="fillm" cx="${sx + 102}" cy="314" r="2.5"/>
+        ${on ? [-24, 0, 24].map((o, k) => `<path class="steam" style="animation-delay:${k * 0.5}s" d="M${cxm + o} 286q-5-6 0-12t0-12"/>`).join("") : ""}
+        <text class="th" x="${cxm}" y="352" text-anchor="middle">${E(spa.label)}</text><text class="ts" x="${cxm}" y="371" text-anchor="middle">${E(spa.detail || "–")}</text></g>`;
+    }
+    const chips = nodes.filter((n) => n.key !== "hus").map((n) => `<span class="w2-chip${n.active ? " on" : ""}"><b>${E(n.label)}</b> ${E(n.detail || "–")}</span>`).join("");
+    return `<svg class="w2-house" viewBox="0 0 ${W} 392" style="max-width:${Math.round(W * 1.25)}px" role="img" aria-label="Husets energiflöde"><line class="st" x1="20" y1="330" x2="${W - 10}" y2="330" stroke-width="1" opacity=".5"/>${s}</svg><div class="w2-chips">${chips}</div>`;
+  }
+
+  function bindHouse() {
+    const root = $("w2house");
+    if (!root) return;
+    root.querySelectorAll(".n[data-page]").forEach((g) => (g.onclick = () => {
+      const p = g.dataset.page;
+      if (p && p !== "oversikt" && typeof PAGES !== "undefined" && PAGES.some((x) => x.id === p)) openPage(p);
+    }));
   }
 
   // ---------- Kurvlabb ----------
