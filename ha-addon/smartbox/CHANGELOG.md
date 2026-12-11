@@ -2,6 +2,13 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.284 (2026-12-11)
+- Fixade radbrytningar och högerkantsspill på mobil i `wd2` och klassiska vyer (`webdashboard/static/wd2/wd2.css`, `webdashboard/static/wd2/wd2.js`, `webdashboard/static/app.js`):
+  - `Spotpris`, `Inne` och `Ute` som egna kapslade chip så `(mål 21,0)` inte bryts mitt i, samt synlig `Mobilappen`-etikett i toppraden.
+  - `white-space: nowrap` på tabellsiffror i Ekonomi och på `kW`-värden i Kurvlabb.
+  - Ihopparade `[switch + tid]`-par i elbilens kupévärmeschema.
+  - Skalbar sifferstorlek och korrekt radbrytning i Installationer samt radbrytning av långa URL:er under App-fliken.
+
 ## 1.2.283 (2026-12-11)
 - **Android-appen visar inte längre webbdashboarden inuti appen.** När appens inloggning hade gått ut skickades den till dashboardens startsida, med två menyer och en "finns som Android-app"-banner. Nu får appen ett 401-svar, loggar in igen och visar mobilvyn. Bannern visas inte heller i appen.
 

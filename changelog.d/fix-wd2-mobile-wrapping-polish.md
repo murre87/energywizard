@@ -1,5 +1,0 @@
-- Fixade radbrytningar och högerkantsspill på mobil i `wd2` och klassiska vyer (`webdashboard/static/wd2/wd2.css`, `webdashboard/static/wd2/wd2.js`, `webdashboard/static/app.js`):
-  - `Spotpris`, `Inne` och `Ute` som egna kapslade chip så `(mål 21,0)` inte bryts mitt i, samt synlig `Mobilappen`-etikett i toppraden.
-  - `white-space: nowrap` på tabellsiffror i Ekonomi och på `kW`-värden i Kurvlabb.
-  - Ihopparade `[switch + tid]`-par i elbilens kupévärmeschema.
-  - Skalbar sifferstorlek och korrekt radbrytning i Installationer samt radbrytning av långa URL:er under App-fliken.
