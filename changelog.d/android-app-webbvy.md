@@ -1,1 +1,0 @@
-- **Android-appen visar inte längre webbdashboarden inuti appen.** När appens inloggning hade gått ut skickades den till dashboardens startsida, med två menyer och en "finns som Android-app"-banner. Nu får appen ett 401-svar, loggar in igen och visar mobilvyn. Bannern visas inte heller i appen.
