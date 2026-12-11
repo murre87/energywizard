@@ -149,3 +149,46 @@ async function loadEquipment() {
 }
 loadStats();
 loadEquipment();
+
+(function initEquipmentFilter() {
+  const search = document.getElementById("eqsearch");
+  const tabs = document.querySelectorAll(".eq-tab");
+  const cards = document.querySelectorAll("#eqgrid .eq-card");
+  const empty = document.getElementById("eqempty");
+  if (!search || !cards.length) return;
+  let activeCat = "all";
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let visibleCards = 0;
+    cards.forEach((card) => {
+      const cat = card.dataset.cat;
+      const catOk = activeCat === "all" || cat === activeCat;
+      if (!catOk) { card.hidden = true; return; }
+      const chips = card.querySelectorAll(".eq-chip");
+      let shown = 0;
+      chips.forEach((ch) => {
+        const hit = !q || ch.textContent.toLowerCase().includes(q) || card.querySelector("h3").textContent.toLowerCase().includes(q);
+        ch.hidden = !hit;
+        if (hit) shown++;
+      });
+      card.hidden = shown === 0;
+      if (shown > 0) visibleCards++;
+    });
+    if (empty) empty.hidden = visibleCards > 0;
+  }
+
+  search.addEventListener("input", apply);
+  tabs.forEach((btn) => btn.addEventListener("click", () => {
+    activeCat = btn.dataset.cat || "all";
+    tabs.forEach((b) => b.classList.toggle("on", b === btn));
+    apply();
+  }));
+  document.querySelectorAll(".works a.p[data-q]").forEach((a) => a.addEventListener("click", () => {
+    search.value = a.dataset.q || "";
+    activeCat = "all";
+    tabs.forEach((b) => b.classList.toggle("on", b.dataset.cat === "all"));
+    apply();
+  }));
+})();
+

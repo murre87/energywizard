@@ -1,0 +1,1 @@
+- Förbättrade hemsidans design och pedagogik (`docs/index.html`, `docs/en/index.html`, `docs/site.css`, `docs/app.js`): tydligare hero med primära CTA:er och snabbvalslänkar, sök- och kategorifiltrering samt statusfärgade chips i utrustningssektionen (`#utrustning`), balanserade 2-kolumnskort i `#nytt` och "Hur det fungerar".
