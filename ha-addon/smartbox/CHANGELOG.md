@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.277 (2026-12-11)
+- Webbdashboard (`wd2`): ny dynamisk husbild ur `/api/flow` med gitterstolpe för elnät, solpaneler på taket, en laddstolpe och bil per laddbox, spabad med ånga samt klickbar navigering till respektive sida.
+
 ## 1.2.276 (2026-12-11)
 - Värmepump (Thermia via Husdata H66): slutade gissa `hgw_running` ur +1 °C i varmvattentoppen, eftersom det falsktriggade HGW-notiser och driftläge på vanlig givaravrundning/skiktning.
 

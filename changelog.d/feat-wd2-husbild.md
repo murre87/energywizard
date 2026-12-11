@@ -1,1 +1,0 @@
-- Webbdashboard (`wd2`): ny dynamisk husbild ur `/api/flow` med gitterstolpe för elnät, solpaneler på taket, en laddstolpe och bil per laddbox, spabad med ånga samt klickbar navigering till respektive sida.
