@@ -286,6 +286,8 @@ def tou_spot_extra(t, c=None) -> float:
 
 def planning_buy_price(spot, t, c=None):
     """Purchase price in the spot-price scale used by the priority engine."""
+    if spot is None:
+        return None
     c = c or cost_settings()
     if c.get("buy_mode", "spot") == "spot" and not (c.get("country") == "CZ" and c.get("hdo_entity")):
         extra = tou_spot_extra(t, c)

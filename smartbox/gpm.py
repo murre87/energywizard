@@ -451,9 +451,12 @@ class GlobalPriorityManager:
         grid_known = isinstance(_grid_raw, (int, float)) and _grid_raw == _grid_raw
         grid_net = float(_grid_raw) if grid_known else avg_net
         
-        dyn_limit = state.get('dynamic_limit', 99.0)
-        hysteresis = state.get('hysteresis', 0.10)
-        cooling_rate = state.get('predicted_cooling_rate', 0.0)
+        _dyn_raw = state.get('dynamic_limit')
+        dyn_limit = float(_dyn_raw) if _dyn_raw is not None else 99.0
+        _hyst_raw = state.get('hysteresis')
+        hysteresis = float(_hyst_raw) if _hyst_raw is not None else 0.10
+        _cool_raw = state.get('predicted_cooling_rate')
+        cooling_rate = float(_cool_raw) if _cool_raw is not None else 0.0
         
         # --- 1. TVILLING-JUSTERAD PRISGRÄNS ---
         _scale = nordpool.price_scale()       # tilläggen är kalibrerade i kronor (granskningen 2026-12-08: skala per valuta)
@@ -471,11 +474,12 @@ class GlobalPriorityManager:
         # Tidstariffen räknas in (#179): dynamic_limit är rangordnad på spot + tariff, så priset jämförs likadant.
         # Utan tidstariff är tillägget 0 och allt är som förut.
         tou_now = nordpool.tou_spot_extra(now) if price is not None else 0.0
-        price_cmp = nordpool.planning_buy_price(price, now)
-        if price_cmp <= (dyn_limit - hysteresis):
-            self.last_price_mode = "CHEAP"
-        elif price_cmp >= (dyn_limit + hysteresis):
-            self.last_price_mode = "EXPENSIVE"
+        price_cmp = nordpool.planning_buy_price(price, now) if price is not None else None
+        if price_cmp is not None:
+            if price_cmp <= (dyn_limit - hysteresis):
+                self.last_price_mode = "CHEAP"
+            elif price_cmp >= (dyn_limit + hysteresis):
+                self.last_price_mode = "EXPENSIVE"
             
         base_pump_mode = self.last_price_mode
         

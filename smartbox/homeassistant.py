@@ -287,11 +287,12 @@ def update_states():
                 body = " ".join(str(e.response.text or "").split())[:200]
             except Exception:
                 body = ""
+        ha_not_ready = status == 400 and "not ready" in body.lower()
         supervisor_400 = (
             status == 400
             and ("supervisor" in str(_BASE).lower() or "not running" in body.lower())
         )
-        restart = status in (502, 503, 504) or dropped
+        restart = status in (502, 503, 504) or dropped or ha_not_ready
         if (restart or supervisor_400) and n < 30:
             if n in (1, 10, 20):
                 print(f"⚠️ HA svarar inte än ({type(e).__name__}{' ' + str(status) if status else ''}) - väntar, troligen en omstart")
