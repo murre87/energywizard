@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nyheter &amp; Changelog – EnergyWizard</title>
+<meta name="description" content="Följ vad som händer i EnergyWizard – nya funktioner, Värmepumps-MPC, batteri- och varmvattenoptimering, nya hårdvarudrivrutiner och stabilitetsförbättringar.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="site.css">
+<style>
+  .cl-entry { background: var(--card, #111827); border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+  .cl-date { font-size: .82rem; font-weight: 700; color: #22d3a0; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .cl-entry h2 { margin: 0 0 10px; font-size: 1.25rem; }
+  .cl-entry ul { margin: 0; padding-left: 20px; line-height: 1.65; }
+  .cl-entry li { margin-bottom: 6px; }
+  .cl-tag { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-right: 6px; vertical-align: middle; background: rgba(34,211,160,.15); color: #22d3a0; }
+  .cl-tag.pro { background: rgba(56,189,248,.16); color: #38bdf8; }
+</style>
+</head>
+<body class="site">
+<header class="top2"><div class="top-in"><a class="brand2" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a0"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#04201a"/></svg> EnergyWizard</a><nav class="links"><a href="index.html#funktioner">Funktioner</a><a href="index.html#besparing">Siffror</a><a href="index.html#utrustning">Utrustning</a><a href="index.html#android">Android-app</a><a href="nyheter.html" style="color:#22d3a0;font-weight:700">Changelog</a><a href="kunskapsbank/">Kunskapsbank</a></nav><a class="btn2 small" href="index.html#om">Om EnergyWizard</a></div></header>
+
+<main class="wrap2" style="padding-top:32px;max-width:860px">
+  <p class="notad pill">Löpande utveckling · Verifierat mot riktiga hus</p>
+  <h1 style="margin:10px 0 8px">📰 Nyheter &amp; Changelog</h1>
+  <p class="lead" style="margin-bottom:26px">Här kan alla – även du som ännu inte kör EnergyWizard – följa vad som händer i systemet, nya optimeringar i vår molnoptimerare (<code>energywizard-planner</code>) och nytt hårdvarustöd.</p>
+
+  <article class="cl-entry">
+    <div class="cl-date">12 december 2026</div>
+    <h2><span class="cl-tag pro">Molnoptimerare</span> Värmepumps-MPC med väderprognos, batterimedvetet varmvatten &amp; lastprognos</h2>
+    <ul>
+      <li><b>🧠 Värmepumps-MPC (Model Predictive Control):</b> 6–24 timmars dynamisk programmering som utnyttjar husets verkliga värmetröghet, kommande elpriser och <b>väderprognos</b> för att förvärma före pristoppar och glida igenom dyra timmar utan komforttapp och med inbyggt elpatron-skydd. Backtestat mot 79 riktiga värmedagar: <b>−12,3 % lägre snittpris</b> på värmepumpen.</li>
+      <li><b>🚿 Batterimedveten varmvatten-boost:</b> Reserverar husbatteriet (&lt; 55 % SoC) inför kommande pristoppar och laddar varmvattenberedaren till 55 °C på dygnets billigaste 15 % redan från dag 1.</li>
+      <li><b>📊 Hushållslast-prognos:</b> Anpassar batteri- och effektplanen efter veckodag (vardag vs helg) och senaste timmarnas faktiska aktivitet i huset.</li>
+      <li><b>✨ 1-klicks gratis beta-aktivering:</b> Koppla på molnoptimeraren direkt i dashboarden med bara din e-post – inga manuella nycklar eller omstarter.</li>
+    </ul>
+  </article>
+
+  <article class="cl-entry">
+    <div class="cl-date">11 december 2026</div>
+    <h2><span class="cl-tag">Styrning &amp; Hårdvara</span> Spabadsförvärmning, Ohmigo, Android v0.3.2 &amp; renare besparingsmätning</h2>
+    <ul>
+      <li><b>🛁 Spabad med termisk buffert:</b> Förvärmer spabadet +1 °C på dygnets billigaste kvartil och aktiverar Eco-läge på de dyraste pristopparna.</li>
+      <li><b>🌡️ Ny drivrutin: Ohmigo / falsk utetemperatur:</b> Styr äldre eller slutna värmepumpar via utegivaringången med inbyggt elpatron-skydd och fail-safe.</li>
+      <li><b>🚗 Smartare elbilsladdning:</b> Läser bilens faktiska strömgräns (t.ex. Tesla 11 A) så laddplanen stämmer exakt, plus automatisk re-pause om bilen återupptar laddning under paus.</li>
+      <li><b>📱 Fristående Android-app v0.3.2:</b> Signerad APK nu direkt nedladdningsbar härifrån, med anslutningslänk + QR-kod i dashboarden och två hemskärmswidgets.</li>
+      <li><b>💰 Ärligare månadssiffror &amp; odometer:</b> Statligt elstöd räknas inte längre in i månadssnittet, sensorfel flaggas automatiskt och besparingskortet visar rullande odometer med både totalt och snitt per månad.</li>
+      <li><b>🔧 Stabilare drift:</b> Automatisk retry på Home Assistant-kommandon, stopp på minutvisa Modbus-omskrivningar vid heltalsavrundning på värmepumpar och skärpt auto-discovery.</li>
+    </ul>
+  </article>
+
+  <article class="cl-entry">
+    <div class="cl-date">November – början av december 2026</div>
+    <h2><span class="cl-tag">Plattform</span> Nytt webbgränssnitt, batteriplan kvart-för-kvart &amp; över 100 hushåll</h2>
+    <ul>
+      <li><b>🖥️ Nytt mörkt/ljust webbgränssnitt (<code>webdashboard</code>):</b> Live energiflöde, 24-timmars planklocka, Kurvlabb för värmepumpen och snabb 1-klicks övergång från Skuggläge till Skarp styrning.</li>
+      <li><b>🔋 Husbatteri med 15-minutersplan:</b> Koordinerar laddning, urladdning, solöverskott och effekttariff (topp-3-skydd) kvart för kvart.</li>
+      <li><b>🌍 Över 100 aktiva hushåll i 10+ länder:</b> Stöd för NIBE, Thermia/Husdata, Panasonic, Daikin, Tesla, Nissan, Easee, Zaptec, Wallbox, SolarEdge, Sungrow, Solis, Fronius, Victron, Huawei, Tibber Pulse, HomeWizard P1 m.fl.</li>
+    </ul>
+  </article>
+
+  <div class="beta" style="margin-top:24px">
+    <h3>Vill du prova EnergyWizard i ditt eget hus?</h3>
+    <p>Installera via Home Assistant Add-on eller Docker och aktivera vår molnoptimerare <b>helt gratis under öppen beta</b> med ett klick i dashboarden.</p>
+    <div class="btnrow">
+      <a class="btn primary" href="index.html">Till startsidan</a>
+      <a class="btn ghost" href="downloads/energywizard-android.apk" download>⬇️ Ladda ner Android-app (APK)</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  EnergyWizard byggs med fokus på lägsta möjliga snittpris utan komforttapp – öppen kärna och drivrutiner på
+  <a href="https://github.com/murre87/energywizard">GitHub</a>.
+</footer>
+</body>
+</html>
