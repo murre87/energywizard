@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-11",
- "installations": 91,
+ "updated": "2026-12-12",
+ "installations": 92,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 18
+    "n": 17
    },
    {
     "name": "Thermia",
@@ -44,15 +44,15 @@
     "n": 7
    },
    {
+    "name": "GoodWe",
+    "n": 3
+   },
+   {
     "name": "Growatt",
-    "n": 4
+    "n": 3
    },
    {
     "name": "Huawei",
-    "n": 4
-   },
-   {
-    "name": "GoodWe",
     "n": 3
    },
    {
@@ -86,10 +86,6 @@
    {
     "name": "SAJ",
     "n": 1
-   },
-   {
-    "name": "Victron",
-    "n": 1
    }
   ],
   "battery": [
@@ -102,16 +98,16 @@
     "n": 3
    },
    {
-    "name": "Huawei",
-    "n": 3
-   },
-   {
     "name": "Solis",
     "n": 3
    },
    {
     "name": "Victron",
     "n": 3
+   },
+   {
+    "name": "Huawei",
+    "n": 2
    },
    {
     "name": "SolaX",
@@ -152,11 +148,11 @@
     "n": 4
    },
    {
-    "name": "Zaptec",
-    "n": 4
+    "name": "Wallbox",
+    "n": 3
    },
    {
-    "name": "Wallbox",
+    "name": "Zaptec",
     "n": 3
    },
    {
@@ -186,19 +182,19 @@
     "n": 7
    },
    {
-    "name": "Volvo",
-    "n": 7
-   },
-   {
     "name": "Kia",
     "n": 6
    },
    {
-    "name": "Nissan",
-    "n": 3
+    "name": "Volvo",
+    "n": 5
    },
    {
     "name": "Škoda",
+    "n": 4
+   },
+   {
+    "name": "Nissan",
     "n": 3
    },
    {
@@ -208,10 +204,6 @@
    {
     "name": "Mercedes-Benz",
     "n": 2
-   },
-   {
-    "name": "Audi",
-    "n": 1
    },
    {
     "name": "Cupra",
@@ -241,7 +233,7 @@
   "meter": [
    {
     "name": "Tibber",
-    "n": 26
+    "n": 24
    },
    {
     "name": "HomeWizard",
