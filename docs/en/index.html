@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EnergyWizard Open</title>
-<meta name="description" content="Open-source control for heat pumps, EV charging and solar power, priced by the hour - with real numbers from my own house, not claimed percentages.">
+<title>EnergyWizard</title>
+<meta name="description" content="Smart optimization for heat pumps, EV charging, home batteries, spas and solar by electricity price — with real numbers from real operation.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../site.css">
 </head>
 <body class="site">
-<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a0"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#04201a"/></svg> EnergyWizard</a><nav class="links"><a href="#funktioner">Features</a><a href="#savings">Numbers</a><a href="#utrustning">Equipment</a><a href="#android">Android app</a><a href="kunskapsbank/">Knowledge base</a><a href="https://github.com/murre87/energywizard">GitHub</a></nav><a class="lang" href="../">Svenska</a><a class="btn2 small" href="#beta">Become a beta tester</a></div></header>
+<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a0"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#04201a"/></svg> EnergyWizard</a><nav class="links"><a href="#funktioner">Features</a><a href="#savings">Numbers</a><a href="#utrustning">Equipment</a><a href="#android">Android app</a><a href="../nyheter.html">Changelog</a><a href="kunskapsbank/">Knowledge base</a><a href="#about">About</a></nav><a class="lang" href="../">Svenska</a><a class="btn2 small" href="#beta">Join beta</a></div></header>
 <section class="hero2" id="top">
   <div class="hero-in">
     <div class="hero-copy">
-      <p class="notad pill">Open source (AGPL-3.0) · No subscription · No ads</p>
+      <p class="notad pill">Open local client + Cloud Optimizer (Free Open Beta) · No ads</p>
       <h1>Control your heat pump, EV and solar by electricity price</h1>
-      <p class="lead">EnergyWizard is an open, self-built home energy controller running locally on your own hardware with Home Assistant. Minute-by-minute decisions for heating, hot water, EV charging, battery and solar surplus — validated against months of real operation.</p>
+      <p class="lead">EnergyWizard optimizes your heat pump, hot water, EV charging, home battery and spa minute by minute against electricity prices. Drivers and safety guards run locally with Home Assistant — while our advanced optimization engine (MPC &amp; ML) plans the day ahead, validated against months of real operation.</p>
       <div class="ctas"><a class="btn2" href="#savings">See the real numbers</a><a class="btn2 ghost" href="#android">📱 Android app (APK)</a></div>
-      <div class="ctas-sub"><a href="https://github.com/murre87/energywizard">Source on GitHub →</a><a href="https://github.com/sponsors/murre87">❤️ Sponsor the project</a></div>
-      <p class="meta2">Runs at home on your own computer · works with Home Assistant</p>
+      <div class="ctas-sub"><a href="../nyheter.html">📋 Changelog &amp; news →</a><a href="https://github.com/murre87/energywizard">Local client on GitHub →</a></div>
+      <p class="meta2">Open local client &amp; safety guards · Free open beta · Requires Home Assistant</p>
     </div>
     <div class="hero-pic">
       <figure class="phone back l"><img src="../skarmdumpar/app-hus.png" width="780" height="1688" alt="EnergyWizard app - the house: heating, hot water and hot tub"></figure>
@@ -207,10 +207,8 @@
     <h2>How it works</h2>
     <div class="grid">
       <div class="card">
-        <h3>🧠 Priority engine</h3>
-        <div class="note">A rule engine (not a guessing AI) decides in real time: heat the hot water tank,
-          shift EV charging, store heat in the house, or back off — based on electricity price, solar
-          surplus and demand tariffs.</div>
+        <h3>🧠 Optimization engine (MPC &amp; ML)</h3>
+        <div class="note">Our cloud optimizer (<code>energywizard-planner</code>) computes the day-ahead plan using dynamic programming (MPC), weather forecasts and household load forecasts — timing heating, hot water, EV and battery for the lowest average price.</div>
       </div>
       <div class="card">
         <h3>🔋 The house as a heat battery</h3>
@@ -244,14 +242,25 @@
       <p class="note" style="margin-top:12px">The link always points to the latest signed release. On first install, Android will ask you to allow installing unknown apps from your browser.</p>
     </div>
   </section>
+<section id="about">
+    <div class="beta">
+      <h2>💡 About EnergyWizard &amp; how it is funded</h2>
+      <p><b>Built for real houses.</b> EnergyWizard started out of frustration: I had a heat pump, solar panels, an EV and a hot tub, but no single system talking to everything with one goal — the lowest possible average electricity price (kr/kWh) without losing comfort. Today EnergyWizard runs in over 100 homes across multiple countries, completely ad-free.</p>
+      <p>Building, testing and evolving EnergyWizard at this pace has taken hundreds of hours and real money out of pocket — including <b>millions upon millions of AI tokens</b>, ongoing real-hardware testing and server hosting. To keep development sustainable without ads or selling user data, we use a clear open-core split:</p>
+      <ul>
+        <li><b>Always open &amp; local at home (AGPL-3.0):</b> Device drivers, Home Assistant integration, your history/data and all safety guards (main fuse protection, compressor protection, temperature floors) run 100% locally.</li>
+        <li><b>Cloud optimizer (energywizard-planner):</b> Where all advanced optimization lives (Heat Pump MPC, weather-aware planning, smart hot-water, EV and battery optimization). It is <b>free during the open beta (Early Access)</b> and will later be funded by a small monthly fee — always a fraction of what EnergyWizard saves you.</li>
+      </ul>
+    </div>
+  </section>
 <div class="cta-pair"><section id="beta">
     <div class="beta">
-      <h2>🙋 I'm looking for beta testers</h2>
-      <p>Do you have a smart heat pump, solar panels, a home battery or an EV - or some combination of them?
-        I'm building EnergyWizard Open together with real houses, not just in theory.</p>
+      <h2>🙋 Join the open beta</h2>
+      <p>Do you have a smart heat pump, solar panels, a home battery or an EV — or some combination of them?
+        EnergyWizard is built together with real houses, not just in theory.</p>
       <ul>
-        <li>You don't need all of it - a heat pump alone is enough to get started.</li>
-        <li>Open source, no subscription, no lock-in to one brand.</li>
+        <li>You don't need all of it — a heat pump alone is enough to get started.</li>
+        <li>Open local client and drivers, free during open beta, no lock-in to one brand.</li>
         <li>You help decide which houses and brands the system supports next.</li>
       </ul>
       <div class="btnrow">
@@ -261,9 +270,7 @@
   </section><section id="sponsra">
     <div class="beta">
       <h2>❤️ Support the project</h2>
-      <p>EnergyWizard is free and has no subscription - and it should stay that way. The most expensive part is verifying against
-        real hardware: a brand nobody in the project owns can only be properly supported if someone tests it. A sponsorship
-        goes to hardware to test against, running the test environment and time for new features.</p>
+      <p>During the open beta, EnergyWizard is free to run. Development, millions of AI tokens, server hosting and testing against real hardware still cost real money — a sponsorship helps the project grow faster and support more brands.</p>
       <div class="btnrow">
         <a class="btn primary" href="https://github.com/sponsors/murre87">❤️ Sponsor on GitHub</a>
         <a class="btn ghost" href="https://github.com/murre87/energywizard">⭐ Star the repo</a>
@@ -284,8 +291,7 @@
   </section>
 </main>
 <footer>
-    EnergyWizard Open is built by me, as an individual, in my spare time - no company, nothing for
-    sale, just an open project I'm sharing. Source on
+    EnergyWizard is built for the lowest possible average electricity price without losing comfort — open local client and drivers on
     <a href="https://github.com/murre87/energywizard">GitHub</a>.
   </footer>
 

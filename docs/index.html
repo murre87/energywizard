@@ -12,12 +12,12 @@
 <section class="hero2" id="top">
   <div class="hero-in">
     <div class="hero-copy">
-      <p class="notad pill">Öppen lokal kärna + Molnoptimerare (Gratis öppen beta) · Ingen reklam</p>
+      <p class="notad pill">Öppen lokal klient + Molnoptimerare (Gratis öppen beta) · Ingen reklam</p>
       <h1>Styr värmepump, elbil och solel efter elpriset</h1>
-      <p class="lead">EnergyWizard är ett öppet, egenbyggt styrsystem för hemmet som kör lokalt hos dig med Home Assistant. Minut-för-minut-beslut om värme, varmvatten, elbilsladdning, batteri och solöverskott — validerat mot månader av verklig drift.</p>
+      <p class="lead">EnergyWizard optimerar värmepump, varmvatten, elbilsladdning, husbatteri och spabad minut för minut efter elpriset. Drivrutiner och säkerhetsspärrar körs lokalt hos dig med Home Assistant — medan vår avancerade optimeringsmotor (MPC &amp; ML) planerar dygnet åt dig, validerad mot månader av verklig drift.</p>
       <div class="ctas"><a class="btn2" href="#besparing">Se riktiga siffror</a><a class="btn2 ghost" href="#android">📱 Android-app (APK)</a></div>
-      <div class="ctas-sub"><a href="https://github.com/murre87/energywizard">Källkod på GitHub →</a><a href="https://github.com/sponsors/murre87">❤️ Sponsra hobbyprojektet</a></div>
-      <p class="meta2">Kör hemma på din egen dator · fungerar med Home Assistant</p>
+      <div class="ctas-sub"><a href="nyheter.html">📋 Changelog &amp; nyheter →</a><a href="https://github.com/murre87/energywizard">Lokal klient på GitHub →</a></div>
+      <p class="meta2">Öppen lokal klient &amp; säkerhetsspärrar · Gratis öppen beta · Kräver Home Assistant</p>
     </div>
     <div class="hero-pic">
       <figure class="phone back l"><img src="skarmdumpar/app-hus.png" width="780" height="1688" alt="EnergyWizard mobilapp - Huset: värme, varmvatten och spabad"></figure>
@@ -207,10 +207,8 @@
     <h2>Hur det fungerar</h2>
     <div class="grid">
       <div class="card">
-        <h3>🧠 Prioritetsmotor</h3>
-        <div class="note">En regelmotor (inte en gissande AI) avgör i realtid: ladda varmvatten, flytta
-          elbilsladdning, lagra värme i huset, eller dra ner — beroende på elpris, solöverskott och
-          effekttariff.</div>
+        <h3>🧠 Optimeringsmotor (MPC &amp; ML)</h3>
+        <div class="note">Vår molnoptimerare (<code>energywizard-planner</code>) beräknar dygnsplanen med dynamisk programmering (MPC), väderprognos och lastprognos — för att tajma värme, varmvatten, elbil och batteri mot lägsta snittpris.</div>
       </div>
       <div class="card">
         <h3>🔋 Huset som värmebatteri</h3>
