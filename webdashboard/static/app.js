@@ -3304,7 +3304,7 @@ async function renderInstalls() {
     return parts.join("  ") || (h.ping_only ? "anonym (äldre version)" : "inga enheter valda");
   };
   // Besparing per hus (total nytta + smartstyrning i snitt/mån), avrundad till tiotal i husets valuta
-  const CUR = { SEK: "kr", NOK: "kr", DKK: "kr", EUR: "€" };
+  const CUR = { SEK: "kr", NOK: "NOK", DKK: "DKK", EUR: "€" };
   const money = (v, cur) => `${Math.round(v).toLocaleString("sv-SE")} ${CUR[cur] || cur || "kr"}`;
   const savedShort = (h) => { const s = h.savings; if (!s) return "";
     if (h.savings_suspect) return `⚠️ sensorfel?`;
@@ -3316,11 +3316,12 @@ async function renderInstalls() {
     }
     return s.month != null ? `💰 ${money(s.month, s.currency)}/mån` : s.total != null ? `💰 ${money(s.total, s.currency)} totalt` : ""; };
   const withErr = houses.filter((h) => realErr(h).length);
-  const tile = (n, t, col) => `<div style="flex:1 1 130px;min-width:0"><div style="font-size:clamp(1.28rem,5vw,1.85rem);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums${col ? ";color:" + col : ""}">${n}</div><div class="note">${t}</div></div>`;
+  const tile = (n, t, col) => `<div style="flex:1 1 145px;min-width:0;overflow:hidden"><div style="font-size:clamp(1.05rem,4.2vw,1.65rem);font-weight:800;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums${col ? ";color:" + col : ""}">${n}</div><div class="note">${t}</div></div>`;
   const savTiles = Object.entries(d.savings || {}).map(([cur, t]) => {
     const out = [];
-    if (t.total_monthly_avg != null) out.push(tile(`${money(t.total_monthly_avg, cur)}/mån`, `total nytta i snitt (${t.total_monthly_houses} skarpa hus)`, "var(--acc)"));
-    if (t.steering_monthly_avg != null) out.push(tile(`${money(t.steering_monthly_avg, cur)}/mån`, `endast smartstyrning i snitt (${t.steering_monthly_houses} skarpa hus)`, "var(--acc2)"));
+    const sh = (n) => n === 1 ? "1 skarpt hus" : `${n} skarpa hus`;
+    if (t.total_monthly_avg != null) out.push(tile(`${money(t.total_monthly_avg, cur)}/mån`, `total nytta i snitt (${sh(t.total_monthly_houses)})`, "var(--acc)"));
+    if (t.steering_monthly_avg != null) out.push(tile(`${money(t.steering_monthly_avg, cur)}/mån`, `endast smartstyrning i snitt (${sh(t.steering_monthly_houses)})`, "var(--acc2)"));
     if (!out.length) out.push(tile(money(t.month, cur), `sparat denna månad (${t.houses} hus, ${money(t.total, cur)} sedan start)`, "var(--acc)"));
     return out.join("");
   }).join("");
