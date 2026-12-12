@@ -20,10 +20,10 @@ body.site a:focus-visible, body.site summary:focus-visible { outline:2px solid v
 /* header */
 .top2 { position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 78%, transparent);
   backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid color-mix(in srgb, var(--line) 70%, transparent); }
-.top-in { max-width:var(--max); margin:0 auto; display:flex; align-items:center; gap:16px; height:64px; padding:0 var(--gut); box-sizing:content-box; }
+.top-in { max-width:var(--max); margin:0 auto; display:flex; align-items:center; gap:16px; height:64px; padding:0 var(--gut); box-sizing:border-box; }
 .brand2 { display:flex; align-items:center; gap:10px; text-decoration:none; font-weight:800; font-size:20px; letter-spacing:-.02em; color:var(--txt); white-space:nowrap; flex-shrink:0; }
 .brand2 svg { width:32px; height:32px; flex:none; }
-.links { display:flex; align-items:center; gap:18px; margin-left:auto; }
+.links { display:flex; align-items:center; gap:18px; margin-left:auto; flex-shrink:0; }
 .links a, .lang { text-decoration:none; color:var(--mut); font-weight:600; font-size:14.5px; transition:color .15s; white-space:nowrap; flex-shrink:0; }
 .links a:hover, .lang:hover { color:var(--txt); }
 .lang { border:1px solid var(--line); border-radius:99px; padding:4px 12px; font-size:13px; }
@@ -148,12 +148,15 @@ body.site .monthtable { overflow-wrap:anywhere; }
 .eq-empty { grid-column:1 / -1; padding:28px; text-align:center; color:var(--mut); }
 body.site .grid.cols-2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 
-@media (max-width:1120px) {
-  .top-in { gap:12px; }
+@media (max-width:1160px) {
+  .top-in { gap:12px; padding:0 18px; }
+  .brand2 { font-size:18px; gap:8px; }
   .links { gap:12px; }
-  .links a { font-size:13.5px; }
+  .links a { font-size:13px; }
+  .lang { padding:4px 10px; font-size:12.5px; }
+  .btn2.small { padding:0 12px; font-size:13px; min-height:36px; }
 }
-@media (max-width:960px) {
+@media (max-width:920px) {
   .links { display:none; }
   .top-in { gap:12px; } .lang { margin-left:auto; }
   .hero-in { grid-template-columns:1fr; gap:20px; min-height:0; padding-top:36px; }
