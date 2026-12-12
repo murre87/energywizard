@@ -3531,16 +3531,21 @@ def _build_house_config_yaml(sel: dict) -> str:
 
 @app.get("/api/ftw-drivers")
 async def ftw_drivers():
-    """Sourcefuls FTW-drivrutiner som följer med (smartbox/ftw_drivers): namn, tillverkare, vad de kan, protokoll."""
+    """Sourcefuls FTW-drivrutiner som följer med (smartbox/ftw_drivers) och installationens egna (EW_FTW_USER_DRIVERS):
+    namn, tillverkare, vad de kan, protokoll, och own för en egen."""
     import re as _re
     import plan_clock
     folder = os.path.join(os.path.dirname(plan_clock.__file__), "ftw_drivers")
+    entries = [(f, os.path.join(folder, f), False) for f in sorted(os.listdir(folder)) if f.endswith(".lua")]
+    try:
+        from drivers import ftw_device
+        entries += [(n + ".lua", ftw_device.resolve(n)[0], True) for n in ftw_device.user_drivers()]
+    except Exception as e:   # en trasig egen mapp får inte ta bort de inbyggda ur listan
+        print(f"⚠️ Egna FTW-drivrutiner: {type(e).__name__}: {e}")
     out = []
-    for f in sorted(os.listdir(folder)):
-        if not f.endswith(".lua"):
-            continue
+    for f, path, own in entries:
         try:
-            full = open(os.path.join(folder, f), encoding="utf-8", errors="replace").read()
+            full = open(path, encoding="utf-8", errors="replace").read()
         except OSError:
             continue
         drv_block = _re.search(r"^DRIVER\s*=\s*\{.*?\n\}", full, _re.M | _re.S)
@@ -3558,7 +3563,7 @@ async def ftw_drivers():
         out.append({"id": f[:-4], "name": g("name") or f[:-4], "manufacturer": g("manufacturer") or "",
                     "protocol": (_re.search(r'^PROTOCOL\s*=\s*"([^"]+)"', full[:16000], _re.M) or [None, ""])[1],
                     "capabilities": found_caps,
-                    "verification": g("verification_status") or "", "can_control": can_control})
+                    "verification": g("verification_status") or "", "can_control": can_control, "own": own})
     return {"ok": True, "drivers": out}
 
 

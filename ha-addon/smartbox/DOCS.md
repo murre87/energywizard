@@ -90,6 +90,22 @@ spa:
 Under **Spabad** i webbgränssnittet ställer du in badtider och temperaturer: utanför badtiderna vilar badet på
 ekonomitemperaturen och värms på de billigaste timmarna före nästa badtid.
 
+## Egna FTW-drivrutiner
+
+Sourcefuls FTW-drivrutiner (Lua) följer med tillägget. Vill du prova en egen,
+eller en som inte kommit med i en release än, lägg `.lua`-filen i
+`addon_configs/<tilläggets-id>/ftw_drivers/` via Samba, File editor eller
+Studio Code Server. Mappen skapas när tillägget startar och följer med
+tilläggets säkerhetskopior. Starta om tillägget, så finns drivrutinen i
+listan i entitetsväljaren märkt "egen".
+
+- Filnamnet (utan `.lua`) är drivrutinens namn: bokstäver, siffror, `-` och `_`.
+- En inbyggd drivrutin med samma namn går före.
+- Länkar och filer över 1 MB hoppas över.
+- Drivrutinen körs i samma sandlåda som de inbyggda: den når bara enheten
+  (Modbus, HTTP, MQTT, WebSocket, TCP), inga filer och inget annat i tillägget.
+- Styrning är av tills du sätter `control_unverified: true`. Börja i skuggläge.
+
 ## Kända begränsningar
 
 - Sidan **System** i webdashboard visar "Kunde inte nå Watchtower". Uppdateringar

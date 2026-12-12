@@ -4213,14 +4213,14 @@ async function runDiscovery(ev, cached) {
   api("api/ftw-drivers").then((r) => {
     const s = document.getElementById("ftw_drv"); if (!s || !r.ok) return;
     const list = r.drivers.filter((x) => x.capabilities.some((c) => ["battery", "pv", "meter"].includes(c)));
-    s.innerHTML += list.map((x) => `<option value="${esc(x.id)}">${esc(x.manufacturer ? x.manufacturer + " – " : "")}${esc(x.name)} (${esc(x.protocol)})</option>`).join("");
+    s.innerHTML += list.map((x) => `<option value="${esc(x.id)}">${esc(x.manufacturer ? x.manufacturer + " – " : "")}${esc(x.name)} (${esc(x.protocol)})${x.own ? " · egen" : ""}</option>`).join("");
     s.onchange = () => { const x = list.find((y) => y.id === s.value); const info = document.getElementById("ftw_info");
       if (!x) { info.textContent = ""; return; }
       document.getElementById("ftw_bat").checked = x.capabilities.includes("battery");
       document.getElementById("ftw_sol").checked = x.capabilities.includes("pv") && !x.capabilities.includes("battery");
       document.getElementById("ftw_port").value = x.protocol === "http" ? 80 : x.protocol === "mqtt" ? 1883 : 502;
       document.getElementById("ftw_ctl_row").hidden = !x.can_control;          // bara drivrutiner med batteristyrning
-      info.textContent = `Kan: ${x.capabilities.join(", ")}${x.can_control ? ", styra batteriet" : ""}${x.verification ? " · " + x.verification : ""}`; };
+      info.textContent = `Kan: ${x.capabilities.join(", ")}${x.can_control ? ", styra batteriet" : ""}${x.verification ? " · " + x.verification : ""}${x.own ? " · egen drivrutin, inte provad av EnergyWizard: börja i skuggläge" : ""}`; };
     applyFtwForm();
     mountFtwSuggestion(d.ftw_suggestion);
   }).catch(() => {});
