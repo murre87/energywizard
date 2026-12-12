@@ -49,6 +49,10 @@ export POSTGRES_DB="${POSTGRES_DB:-smartbox}"
 export HOUSE_CONFIG_PATH="$EW_HOME/house_config.yaml"
 export HOUSE_CONFIG_WRITABLE=1        # entitetsväljarens "Spara och starta"
 export EW_SETTINGS_PATH="/data/energywizard.json"   # startguidens lösenord och HA-anslutning
+# Egna FTW-drivrutiner (.lua) utan ny release. Som tillägg syns mappen som addon_configs/<slug>/ftw_drivers i Samba,
+# File editor och Studio Code Server, och följer med tilläggets säkerhetskopior.
+export EW_FTW_USER_DRIVERS="$EW_HOME/ftw_drivers"
+mkdir -p "$EW_FTW_USER_DRIVERS"
 [ -f "$HOUSE_CONFIG_PATH" ] || printf 'house_id: "mitt-hus"\n' > "$HOUSE_CONFIG_PATH"
 export DASHBOARD_PASSWORD="${DASHBOARD_PASSWORD:-}"
 # webdashboard proxar ewapps styrkommandon internt (i compose: http://ewapp:8502).

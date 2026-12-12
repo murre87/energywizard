@@ -10,7 +10,7 @@ Installationen:
       enabled: true
       driver: ftw
       ftw:
-        driver: sungrow          # filnamnet i smartbox/ftw_drivers/ (utan .lua)
+        driver: sungrow          # filnamnet i smartbox/ftw_drivers/ eller i installationens egen mapp (utan .lua)
         host: 192.168.1.50
         port: 502
         unit_id: 1
@@ -25,6 +25,11 @@ Installationen:
 Tecken (Sourcefuls datamodell): battery.w + = laddar (som hos oss), pv.w - = produktion (vänds), meter.w + = import.
 Styrning: driver_command("battery", W) med + = ladda och - = ladda ur, driver_default_mode() = växelriktarens eget
 läge. FTW:s egen vakthund släpper styrningen efter 60 s utan nytt kommando, så refresh() skickar om varje varv.
+
+Egna drivrutiner: miljövariabeln EW_FTW_USER_DRIVERS pekar ut en mapp (som HA-tillägg /config/ftw_drivers, som syns
+som addon_configs/<slug>/ftw_drivers i Samba och filredigerarna). En .lua-fil där kan väljas som vilken drivrutin som
+helst, utan ny release. En inbyggd drivrutin med samma namn går alltid före, länkar och för stora filer hoppas över,
+och styrning kräver control_unverified: true som för alla overifierade drivrutiner. Lua-sandlådan i lua_host gäller.
 """
 import os
 import re
@@ -43,12 +48,70 @@ _instances: dict = {}
 _lock = threading.Lock()
 
 
-def available() -> list:
-    """FTW-drivrutinerna som följer med (filnamn utan .lua)."""
+USER_DIR_ENV = "EW_FTW_USER_DRIVERS"
+USER_MAX_BYTES = 1024 * 1024
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+
+
+def _lua_names(folder) -> set:
     try:
-        return sorted(f[:-4] for f in os.listdir(FTW_DIR) if f.endswith(".lua"))
+        return {f[:-4] for f in os.listdir(folder) if f.endswith(".lua") and _NAME.fullmatch(f[:-4])}
     except OSError:
+        return set()
+
+
+def bundled() -> list:
+    """FTW-drivrutinerna som följer med (filnamn utan .lua)."""
+    return sorted(_lua_names(FTW_DIR))
+
+
+def user_dir():
+    """Installationens mapp för egna drivrutiner, eller None när den inte är inställd."""
+    d = os.environ.get(USER_DIR_ENV, "").strip()
+    return d or None
+
+
+def _user_path(name):
+    """Sökvägen till en giltig egen drivrutin, annars None. Bara vanliga filer: inga länkar, inga jättefiler."""
+    d = user_dir()
+    if not d or not _NAME.fullmatch(str(name)) or os.path.islink(d):
+        return None
+    path = os.path.join(d, f"{name}.lua")
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return None
+    import stat
+    if not stat.S_ISREG(st.st_mode) or st.st_size > USER_MAX_BYTES:
+        return None
+    return path
+
+
+def user_drivers() -> list:
+    """Egna drivrutiner i installationens mapp som inte krockar med en inbyggd (filnamn utan .lua)."""
+    d = user_dir()
+    if not d:
         return []
+    builtin = _lua_names(FTW_DIR)
+    return sorted(n for n in _lua_names(d) if n not in builtin and _user_path(n))
+
+
+def available() -> list:
+    """Alla FTW-drivrutiner som går att välja: de som följer med och installationens egna."""
+    return sorted(set(bundled()) | set(user_drivers()))
+
+
+def resolve(name):
+    """(sökväg, egen) för en drivrutin. Den inbyggda går före en egen med samma namn. ValueError om den saknas."""
+    name = os.path.basename(str(name))
+    if _NAME.fullmatch(name):
+        path = os.path.join(FTW_DIR, name + ".lua")
+        if os.path.isfile(path):
+            return path, False
+        path = _user_path(name)
+        if path:
+            return path, True
+    raise ValueError(f"FTW-drivrutinen '{name}' finns inte (finns: {', '.join(available())})")
 
 
 class FtwDevice:
@@ -56,10 +119,11 @@ class FtwDevice:
 
     def __init__(self, name, host, port=502, unit_id=1, config=None, allow_write=False):
         from drivers import lua_host
-        path = os.path.join(FTW_DIR, os.path.basename(str(name)) + ".lua")
-        if not os.path.exists(path):
-            raise ValueError(f"FTW-drivrutinen '{name}' finns inte (finns: {', '.join(available())})")
+        path, own = resolve(name)
+        if own:
+            print(f"🔌 FTW {name}: egen drivrutin från {user_dir()} (inte provad av EnergyWizard)")
         self.name, self.emits, self.ok_at, self.error = name, {}, None, None
+        self.own = own
         self.host, self.port = host, port
         self.drv = lua_host.LuaDriver(path, host=host, port=port, unit_id=unit_id, config=config or {}, allow_write=allow_write)
         self._stop = False

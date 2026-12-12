@@ -24,6 +24,11 @@ import time
 from drivers.host import shadow
 
 FTW_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ftw_drivers")   # ligger bredvid drivers/ i Core
+_BLOCKED_GLOBALS = ("os", "io", "dofile", "loadfile", "load", "loadstring", "require", "package", "debug", "python")
+
+
+def _deny_attribute(obj, attr_name, is_setting):
+    raise AttributeError("FTW-drivrutiner kommer inte åt Python-attribut")
 
 
 class LuaDriver:
@@ -38,11 +43,17 @@ class LuaDriver:
         self._lock = threading.Lock()
         self._mb = None
         self._mb_args = (host, int(port), int(unit_id), float(timeout))
-        self.L = LuaRuntime(unpack_returned_tuples=True, register_eval=False)
+        # Sandlåda. Drivrutinen får bara host-tabellen nedan: ingen python-tabell (python.builtins gav hela Python),
+        # och inga attribut på Python-objekt (host.log.__globals__ gav modulens os). Värdfunktionerna lämnar bara
+        # strängar, tal och Lua-tabeller tillbaka, så ingen drivrutin behöver attributåtkomst. Krävs innan
+        # installationens egna drivrutiner (EW_FTW_USER_DRIVERS i ftw_device.py) körs här.
+        self.L = LuaRuntime(unpack_returned_tuples=True, register_eval=False, register_builtins=False,
+                            attribute_filter=_deny_attribute)
         g = self.L.globals()
-        # Sandbox: inga filer, processer eller laddning av annan kod från drivrutinen
-        for name in ("os", "io", "dofile", "loadfile", "require", "package", "debug"):
+        # Inga filer, processer eller laddning av annan kod (load kan också ta förkompilerad bytekod)
+        for name in _BLOCKED_GLOBALS:
             g[name] = None
+        g.string.dump = None
         g.host = self._host_table()
         src = open(path, encoding="utf-8").read()
         self.L.execute(src)
