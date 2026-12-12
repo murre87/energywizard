@@ -2,6 +2,11 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.286 (2026-12-12)
+- **Egna FTW-drivrutiner.** Lägg en `.lua`-fil i `addon_configs/<tilläggets-id>/ftw_drivers/` så går den att välja i
+  entitetsväljaren utan ny release. Idén kommer från Sourcefuls HA-tillägg. Lua-sandlådan är samtidigt tätare: en
+  drivrutin når inte längre Python inuti EnergyWizard.
+
 ## 1.2.285 (2026-12-11)
 - Visar inne- och utetemperatur (`Inne X° · Ute Y°`) direkt i toppraden i `wd2` (`webdashboard/static/wd2/wd2.js`, `webdashboard/static/wd2/wd2.css`).
 
