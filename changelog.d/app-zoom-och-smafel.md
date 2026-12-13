@@ -1,0 +1,1 @@
+- **Mobilappen går inte längre att nypa för att zooma.** Sidan låste sig förstorad om man råkade nypa. Hälsningen säger nu "God morgon!" när inget namn är satt, i stället för "God morgon, du!". Spabadet visar inte längre felkoden "none", och planvyn ritas utan fel när elpriserna saknas.

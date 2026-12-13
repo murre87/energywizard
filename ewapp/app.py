@@ -2533,7 +2533,8 @@ def greeting(request: Request):
     pool = pool + data_quips * 2                                  # dagsaktuella kommentarer får lite extra vikt
     block = int(time.time() // 600)                               # ny mening var 10:e minut
     line = pool[int(hashlib.sha256(f"{user}|{block}".encode()).hexdigest(), 16) % len(pool)]
-    return {"hello": f"{part}, {name}!", "weather": " · ".join(b for b in bits if b), "line": line}
+    anon = name in ("du", "you")      # inget namn: "God morgon!" i stället för "God morgon, du!"
+    return {"hello": f"{part}!" if anon else f"{part}, {name}!", "weather": " · ".join(b for b in bits if b), "line": line}
 
 
 # -- Familjelogg ------------------------------------------------------------------------------------------------------------

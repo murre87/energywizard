@@ -32,6 +32,7 @@ body { display:flex; flex-direction:column; height:calc(100 * var(--u)); padding
 .mini { min-height:44px; padding:0 14px; border-radius:13px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-weight:600; font-size:.88rem; }
 .mini.on { border-color:var(--acc); color:var(--acc); } .mini[disabled] { opacity:.45; }
 .link { background:none; border:0; color:var(--acc2); font-size:.9rem; padding:6px 2px; }
+.link { position:relative; } .link::after { content:""; position:absolute; inset:-10px -4px; }   /* större tryckyta (minst ~34 px) utan att flytta texten */
 .note { color:var(--mut); font-size:.88rem; }
 .chead { display:flex; justify-content:space-between; align-items:baseline; } .cname { font-weight:700; } .csoc { font-weight:700; font-size:1.35rem; } .csoc small { font-size:.75rem; color:var(--mut); }
 .bar { height:7px; border-radius:99px; background:var(--line); overflow:hidden; margin:6px 0; } .bar i { display:block; height:100%; background:linear-gradient(90deg, var(--acc), var(--acc2)); }

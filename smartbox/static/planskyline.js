@@ -57,7 +57,7 @@
     const N = S.length, cars = data.cars || [];
     const carCol = (id) => CARC[Math.max(0, cars.findIndex((c) => c.id === id)) % CARC.length];
     const carName = (id) => (cars.find((c) => c.id === id) || { name: id }).name;
-    const P = S.map((s) => s.price).filter((v) => v != null), lo = Math.min(...P), hi = Math.max(...P);
+    const P = S.map((s) => s.price).filter((v) => v != null), lo = P.length ? Math.min(...P) : 0, hi = P.length ? Math.max(...P) : 1;   // utan priser: platta hus, inte Infinity
     const lev = (p) => (p == null ? 0 : (p - lo) / Math.max(hi - lo, 1e-6));
     const sunMax = Math.max(1, ...S.map((s) => s.sun_w || 0));
     const hourOf = (i) => { const d = new Date(S[i].t); return d.getHours() + d.getMinutes() / 60; };
@@ -76,7 +76,7 @@
     const step = Math.max(1, Math.round(N / 24));                   // ett hus per timme
     for (let i = 0; i < N; i += step) {
       const grp = S.slice(i, i + step), p = grp.reduce((a, s) => a + (s.price || 0), 0) / grp.length;
-      const u = Math.max(...use.slice(i, i + step)), x = X(i) + 0.8, w = X(Math.min(N - 1, i + step)) - X(i) - 1.6;
+      const u = Math.max(...use.slice(i, i + step)), x = X(i) + 0.8, w = Math.max(0, X(Math.min(N - 1, i + step)) - X(i) - 1.6);
       const h = 28 + 175 * lev(p), y = GROUND - h;
       bld += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="url(#ewskB)"/><rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="1.2" fill="rgba(255,255,255,.18)"/>`;
       for (let r = y + 7; r < GROUND - 6; r += 8) for (let cx = x + 2.2; cx < x + w - 2.6; cx += 4.3) {
