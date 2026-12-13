@@ -7,8 +7,6 @@ import os
 
 import requests
 
-import ev_power
-
 from drivers.host import homeassistant as ha
 
 # Fasläge: HA:s Easee-integration (0.9.74, efter HA-uppdateringen 2026-10-14) har inga select-entiteter längre (select.*_allowed_charging_phases finns inte),
@@ -17,6 +15,19 @@ from drivers.host import homeassistant as ha
 # aldrig tillbaka 3-fas efter solladdningen och nattens planerade laddning gick på 1-fas (2,3 kW i stället för 11).
 _PHASE_STATE: dict = {}
 _PHASE_LOADED = False
+
+
+def phase_count(value):
+    """Fasläget som 1, 3 eller None (okänt), oavsett form: "1"/"3", minnets "SinglePhase"/"ThreePhase" och Easee-sensorns
+    (sensor.*_faslage) "single"/"three"/"auto" i valfria versaler. "auto" = laddboxen väljer själv, räknas som 3."""
+    if value is None:
+        return None
+    s = str(value).strip().lower()
+    if s in ("1", "1.0") or "single" in s or s.startswith(("1_", "1-", "1 ")):
+        return 1
+    if s in ("3", "3.0") or "three" in s or "auto" in s or s.startswith(("3_", "3-", "3 ")):
+        return 3
+    return None
 
 
 def _phase_path():
@@ -33,7 +44,7 @@ def _load_phase_state():
         with open(_phase_path()) as f:
             saved = json.load(f)
         for cid, val in (saved or {}).items():
-            if ev_power.phase_count(val) is not None:
+            if phase_count(val) is not None:
                 _PHASE_STATE.setdefault(str(cid), val)
     except (OSError, ValueError, AttributeError):
         pass
@@ -113,7 +124,7 @@ def read_charger(entities: dict, charger_id: str | None = None):
 def _read_phases(entity, charger_id):
     """Fassensorn om den finns och säger något begripligt, annars det senast satta läget (även efter omstart)."""
     raw = ha._get_raw_state(entity) if entity else None
-    if ev_power.phase_count(raw) is not None:
+    if phase_count(raw) is not None:
         return raw
     _load_phase_state()
     return _PHASE_STATE.get(charger_id)
