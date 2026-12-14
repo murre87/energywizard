@@ -739,9 +739,9 @@ def car_state(key: str, st: dict, ov: dict) -> dict:
             "charger_age_h": _charger_age_h(st, c["status"]) if plugged else None,   # pilotdata-utgång (#802)
             "soc": None if soc is None else round(soc), "soc_stale": soc_stale, "status": status, "plugged": plugged, "home": home, "charging": charging, "power_kw": round(power_kw, 1),
             "mode": mode, "amps": amps, "phases": phases, "eta": eta, "away": away, "online": (val(st, c["online"]) or "off") == "on", "default_phases": c["phases"],
-            # Klimatet är igång när man kör - det är inte "förvärmning". Bara när bilen står hemma och inte är i körläge.
+            # Klimatet är igång när man kör - det är inte "förvärmning". Visas hemma och borta, bara inte i körläge.
             "driving": driving(st, c),
-            "climate_on": (val(st, c["climate"]) or "off") not in ("off", "unavailable") and home and not driving(st, c),
+            "climate_on": (val(st, c["climate"]) or "off") not in ("off", "unavailable") and not driving(st, c),
             "has_climate": bool(c.get("climate")), "inside": cabin_c(st, c["inside"], c.get("climate")),
             "age_h": age_h(st, c["soc"]), "facts": car_facts(key, st), "plan": plan_segments(key, soc, c["cap_kwh"]), "plan_all": plan_blocks_ui(key, soc, c["cap_kwh"]), "plan_slots": plan_slots(key), "solar": solar_info(ov),
             "guest": _guest_of(ov, key),
@@ -1008,8 +1008,9 @@ async def action(car: str, request: Request):
         _cache["t"] = 0.0
         if not ok:
             raise HTTPException(502, "Bilen svarade inte på klimatkommandot")
-        return {"ok": True, "msg": ("Värmekommando skickat (21 °C). EnergyWizard kollar att bilen startar värmen, och värmer igen om kupén svalnat "
-                                    "10 min efter att den gått av (i en timme, så länge bilen är hemma)."
+        return {"ok": True, "msg": ("Värmekommando skickat (21 °C). EnergyWizard kollar att bilen startar värmen. "
+                                    "Hemma värmer den igen om kupén svalnat 10 min efter att den gått av (i en timme). "
+                                    "Borta drar värmen ur bilbatteriet och värms inte igen automatiskt."
                                     if on else "Stoppkommando skickat")}
     raise HTTPException(400, "Okänd åtgärd")
 

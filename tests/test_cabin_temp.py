@@ -44,10 +44,10 @@ def _car():
     }
 
 
-def _state(inside=None, climate="off", cabin=None):
+def _state(inside=None, climate="off", cabin=None, tracker="home"):
     st = {
         "sensor.bil_status": {"state": "disconnected"},
-        "device_tracker.bil": {"state": "home"},
+        "device_tracker.bil": {"state": tracker},
         "sensor.bil_soc": {"state": "55"},
         "climate.bil": {"state": climate, "attributes": {} if cabin is None else {"current_temperature": cabin}},
     }
@@ -102,3 +102,65 @@ if (!car.includes("Kupé") || !car.includes("climate_temp")) process.exit(1);
 """
     result = subprocess.run(["node", "-e", script], cwd=ROOT, text=True, capture_output=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_varmen_syns_aven_nar_bilen_ar_borta(monkeypatch):
+    """Värmeknappen doldes när bilen var borta, fast backend saknar hemma-krav:
+    förvärma på parkeringen ska gå. climate_on visas borta, men inte i körläge."""
+    ew = _ewapp()
+    ew.CARS["bil"] = _car()
+    monkeypatch.setattr(ew, "_car_mem_load", lambda: None)
+    monkeypatch.setattr(ew, "plan_segments", lambda *a, **k: [])
+    monkeypatch.setattr(ew, "plan_blocks_ui", lambda *a, **k: {"blocks": [], "kwh": 0.0})
+    monkeypatch.setattr(ew, "plan_slots", lambda *a, **k: [])
+
+    away = ew.car_state("bil", _state(climate="heat_cool", cabin=21, tracker="not_home"), {})
+    assert away["home"] is False and away["has_climate"] is True and away["climate_on"] is True
+
+    ew.CARS["bil"] = {**_car(), "climate": None}
+    no_climate = ew.car_state("bil", _state(tracker="not_home"), {})
+    assert no_climate["has_climate"] is False and no_climate["climate_on"] is False
+
+    ew.CARS["bil"] = {**_car(), "shift": "sensor.bil_vaxel"}
+    st = _state(climate="heat_cool", cabin=21, tracker="not_home")
+    st["sensor.bil_vaxel"] = {"state": "D"}
+    driving = ew.car_state("bil", st, {})
+    assert driving["driving"] is True and driving["climate_on"] is False
+
+
+@pytest.mark.skipif(subprocess.call(["node", "-e", "process.exit(0)"]) != 0, reason="Node.js krävs")
+def test_varmeknappen_visas_borta_med_climate_men_inte_utan():
+    script = r"""
+const fs = require("fs");
+const src = fs.readFileSync("ewapp/static/app.js", "utf8");
+const slice = src.slice(src.indexOf("function hero"), src.indexOf("function sunWindow"));
+const stubs = {
+  statusInfo: () => ({ t: "Inte hemma" }), ring: () => "", staleChip: () => "", chargerStaleChip: () => "",
+  heatChip: () => "", esc: (x) => String(x), ER: () => "owner", planLink: (c, t) => t, solarText: () => "",
+  actions: () => "", stopNote: () => "", hhmm: () => "", f1: (x, d = 1) => (x == null ? "–" : Number(x).toFixed(d)),
+};
+const { hero, compact } = new Function(...Object.keys(stubs), slice + "\nreturn { hero, compact };")(...Object.values(stubs));
+const base = { key: "bil", name: "Leaf", soc: 86, home: false, plugged: false, climate_on: false,
+  has_climate: true, driving: false, inside: 5, mode: "auto", facts: [], away: null, access: null,
+  guest: null, limit_note: null, goal_risk: null, soc_stale: false, age_h: 0 };
+const away = hero(base) + compact(base);
+if (!away.includes('data-a="heat_on"') || !away.includes("Starta värme")) process.exit(1);
+const heating = hero({ ...base, climate_on: true }) + compact({ ...base, climate_on: true });
+if (!heating.includes('data-a="heat_off"')) process.exit(1);
+const noClimate = hero({ ...base, has_climate: false }) + compact({ ...base, has_climate: false });
+if (noClimate.includes("heat_on") || noClimate.includes("Starta värme")) process.exit(1);
+const driving = hero({ ...base, driving: true }) + compact({ ...base, driving: true });
+if (driving.includes("heat_on") || driving.includes("Starta värme")) process.exit(1);
+"""
+    result = subprocess.run(["node", "-e", script], cwd=ROOT, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_varmekommandots_text_ar_oversatt():
+    import i18n_py
+    msg = ("Värmekommando skickat (21 °C). EnergyWizard kollar att bilen startar värmen. "
+           "Hemma värmer den igen om kupén svalnat 10 min efter att den gått av (i en timme). "
+           "Borta drar värmen ur bilbatteriet och värms inte igen automatiskt.")
+    for lang in ("en", "cs"):
+        out = i18n_py.tr(msg, lang)
+        assert "bilbatteriet" not in out and "kupén svalnat" not in out, (lang, out)
