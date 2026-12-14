@@ -1854,6 +1854,11 @@ while True:
                 update_check.notify_if_new()                # en avisering per ny version (kollas högst var sjätte timme)
             except Exception:
                 pass
+            try:
+                import portal_notify
+                portal_notify.maybe_notify()                # engångsnotis om frivillig registrering (bara oregistrerade, dagtid)
+            except Exception:
+                pass
             def _support_rate_now():
                 try:
                     import electricity_support
