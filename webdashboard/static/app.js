@@ -779,6 +779,7 @@ async function renderOversikt() {
     }
   }
   mountTimeline("timelineslot");
+  portalCard(main);                                       // frivillig registrering för optimeringsmotorn (news_systest.js)
 }
 
 function badge(cls, text) { return `<span class="badge ${cls}">${text}</span>`; }

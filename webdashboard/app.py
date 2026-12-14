@@ -2979,6 +2979,35 @@ async def api_news_cancel(request: Request):
         return JSONResponse({"detail": news_signup.public_error_message(e)}, status_code=502)
 
 
+# ---- Kundportalen/optimeringsmotorn (portal_signup.py): frivillig registrering, bara ägaren ----
+@app.get("/api/portal")
+async def api_portal_state(request: Request):
+    if (bad := _news_guard(request)) is not None:
+        return bad
+    import portal_signup
+    return {"ok": True, **portal_signup.state()}
+
+
+@app.post("/api/portal/register")
+async def api_portal_register(request: Request):
+    if (bad := _news_guard(request)) is not None:
+        return bad
+    import portal_signup
+    body = await request.json()
+    try:
+        return {"ok": True, **portal_signup.register((body or {}).get("email"))}
+    except portal_signup.PortalError as e:
+        return JSONResponse({"detail": portal_signup.public_error_message(e)}, status_code=400)
+
+
+@app.post("/api/portal/dismiss")
+async def api_portal_dismiss(request: Request):
+    if (bad := _news_guard(request)) is not None:
+        return bad
+    import portal_signup
+    return {"ok": True, **portal_signup.dismiss()}
+
+
 @app.get("/api/system_test")
 async def api_system_test(request: Request):
     """"Testa ditt system": vilka tester som finns och hur det gick (smartbox/system_test.py). Motorn skriver förloppet i

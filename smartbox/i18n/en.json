@@ -3741,5 +3741,13 @@
   "🕶️ Skuggläge (#)": "🕶️ Shadow mode (#)",
   "🕶️ i skuggläge": "🕶️ in shadow mode",
   "🕶️ skuggläge": "🕶️ shadow mode",
-  "🛁 Spa # kW": "🛁 Hot tub # kW"
+  "🛁 Spa # kW": "🛁 Hot tub # kW",
+ "Få den smarta planeringen för ditt hus": "Get smart planning for your home",
+ "Registrera dig gratis med din e-postadress så planerar EnergyWizard värmen innan kylan kommer: huset förvärms på billig el i stället för att köra tillsats på dyr el, och batteri, bil och varmvatten optimeras i en och samma plan. Alla förbättringar av planeringen sker i molnet och når dig automatiskt, utan att du behöver uppdatera något hemma. Du får också besparingsrapporter och larm om något slutar fungera.": "Register free with your email address and EnergyWizard plans the heating before the cold arrives: your home is preheated on cheap electricity instead of running auxiliary heat on expensive electricity, and battery, car and hot water are optimised in one single plan. Every improvement to the planning happens in the cloud and reaches you automatically, without you updating anything at home. You also get savings reports and alerts if something stops working.",
+ "Det du redan har fortsätter fungera utan registrering: drivrutiner, dashboard och säkerhetsspärrar ligger kvar lokalt hos dig. Registreringen är frivillig och gratis under den öppna betan.": "What you already have keeps working without registration: drivers, dashboard and safety interlocks stay local in your home. Registration is voluntary and free during the open beta.",
+ "Registrera mig gratis": "Register me for free",
+ "Adressen används bara för ditt konto och viktiga meddelanden om tjänsten, lämnas inte vidare och säljs aldrig.": "Your address is used only for your account and important messages about the service. It is never shared or sold.",
+ "Klart, du är registrerad": "Done, you are registered",
+ "Den smarta planeringen är nu kopplad till ditt hus. Förbättringar av planeringen når dig automatiskt i molnet.": "Smart planning is now connected to your home. Improvements to the planning reach you automatically in the cloud.",
+ "Registreringen gick inte igenom. Försök igen senare.": "Registration did not go through. Please try again later."
 }
