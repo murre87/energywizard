@@ -1403,9 +1403,27 @@ def savings_api(request: Request):
         except Exception as e:
             print(f"⚠️ Jämförelse mot självförbrukning: {e}")
             c.rollback()
+    # Skugglägesrapporten (shadow_report.py) på Hem efter 30 räknade dygn, uppdaterad
+    # vid 60 - samma siffror som Sparat-kortet, bara i skuggläge och tills bortklickad.
+    report = None
+    try:
+        import shadow
+        import shadow_report
+        if shadow.active():
+            report = shadow_report.state(base.get("benefit"))
+    except Exception:
+        report = None
     return {"ok": True, "today": base.get("today"), "periods": base.get("periods"),
-            "money": base.get("money"),
+            "money": base.get("money"), "shadow_report": report,
             "battery_vs_selfuse": battery, "benefit": base.get("benefit")}
+
+
+@app.post("/api/shadow-report/dismiss")
+def shadow_report_dismiss(request: Request):
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan klicka bort rapporten")
+    import shadow_report
+    return {"ok": True, **shadow_report.dismiss()}
 
 
 @app.get("/api/plan")

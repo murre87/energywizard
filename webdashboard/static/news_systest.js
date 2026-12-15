@@ -132,3 +132,51 @@ async function portalCard(main) {
     if (card) card.remove();
   };
 }
+
+// Skugglägesrapporten (shadow_report.py): efter 30 räknade dygn i skuggläge, uppdaterad
+// vid 60. Samma siffror som Sparat-kortet: styrningen är huvudvärdet, total nytta inkl.
+// solel separat, solel/elstöd egna poster. Klarspråk, aldrig "MPC". Döljbar med "Inte nu".
+async function shadowReportCard(tries = 0) {
+  const slot = document.getElementById("shadowreportslot");
+  if (!slot || document.getElementById("shadowreportcard")) return;
+  let st;
+  try { st = await api("api/shadow-report"); } catch (e) { return; }
+  if (!st || !st.active || st.dismissed) return;
+  const r = st.report;
+  if (!r) {  // besparingscachen värms upp i bakgrunden - prova igen en stund
+    if (st.pending && tries < 6) setTimeout(() => shadowReportCard(tries + 1), 3000);
+    return;
+  }
+  const u = moneyUnit();
+  const steering = Math.round(r.steering_monthly_kr), total = Math.round(r.total_monthly_kr);
+  const first = r.estimated
+    ? `Vi har räknat på ${r.days} dygn i ditt hus. Styrningsbesparingen uppskattas till ca ${steering} ${u}/mån, räknat mot ett vanligt hushåll utan styrning.`
+    : `Vi har räknat på ${r.days} dygn i ditt hus. Styrningsbesparingen är ca ${steering} ${u}/mån, räknat mot ett vanligt hushåll utan styrning.`;
+  const sharpBtn = st.forced_by_env ? "" : `<button class="icobtn" id="shadowreportsharp" style="font-weight:700">⚡ Slå på skarp styrning</button>`;
+  slot.innerHTML = `<div class="card" id="shadowreportcard" style="margin-bottom:16px;border-color:var(--acc)">
+    <h2 style="margin:0 0 8px">📊 Din rapport efter ${r.milestone} dygn i skuggläge</h2>
+    <div class="note" style="margin-bottom:8px"><span>${first}</span> <span>Total nytta inkl. solel är ca ${total} ${u}/mån, där solel och elstöd räknas separat.</span></div>
+    <div class="note" style="margin-bottom:8px"><span>EnergyWizard har ännu inte styrt något i skuggläget.</span> <span>Öppna EnergyWizard och slå på skarp styrning så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt.</span> <span>Registrerar du dig gratis får du dessutom den smarta planeringen som förbättras i molnet.</span> <span>Grunden fungerar utan registrering.</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${sharpBtn}<button class="icobtn" id="shadowreportdismiss">Inte nu</button></div>
+  </div>`;
+  const dismiss = document.getElementById("shadowreportdismiss");
+  if (dismiss) dismiss.onclick = async () => {
+    try { await postJSON("api/shadow-report/dismiss", {}); } catch (e) { /* dölj ändå lokalt */ }
+    slot.innerHTML = "";
+  };
+  const sharp = document.getElementById("shadowreportsharp");
+  if (sharp) sharp.onclick = async () => {
+    if (!confirm(I18N.tr("Vill du stänga av skuggläget och slå på skarp styrning? EnergyWizard börjar då styra dina inkopplade enheter automatiskt."))) return;
+    sharp.disabled = true;
+    try {
+      await postJSON("api/shadow", { active: false });
+      slot.innerHTML = "";
+      const banner = document.getElementById("shadowslot");
+      if (banner) banner.innerHTML = "";
+      toast("Skarp styrning är nu på!");
+    } catch (e) {
+      sharp.disabled = false;
+      toast(e.message || "Kunde inte ändra skuggläget");
+    }
+  };
+}

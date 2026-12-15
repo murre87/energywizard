@@ -600,6 +600,7 @@ async function renderOversikt() {
     : d.high_load_source === "tidstariff" ? `⚡ Tidstariff just nu: ${d.is_high_load ? "🔴 Höglast" : "🟢 Låglast"}` : "";
   main.innerHTML = `
     <div id="shadowslot"></div>
+    <div id="shadowreportslot"></div>
     <div id="alertslot"></div>
     <div id="updslot"></div>
     <div id="androidpromoslot"></div>
@@ -792,6 +793,7 @@ async function renderOversikt() {
   }
   mountTimeline("timelineslot");
   portalCard(main);                                       // frivillig registrering för optimeringsmotorn (news_systest.js)
+  shadowReportCard();                                     // skugglägesrapport efter 30/60 räknade dygn (news_systest.js)
 }
 
 function badge(cls, text) { return `<span class="badge ${cls}">${text}</span>`; }

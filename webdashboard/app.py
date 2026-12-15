@@ -875,6 +875,36 @@ async def shadow_get():
             "actions": [{"ts": str(r[0])[:16], "what": r[1], "detail": r[2]} for r in rows]}
 
 
+@app.get("/api/shadow-report")
+async def shadow_report_get():
+    """Skugglägesrapporten (shadow_report.py): efter 30 räknade dygn, uppdaterad vid 60.
+    Siffrorna är Sparat-kortets (savings.total_benefit via cachen, blockerar aldrig)."""
+    import shadow
+    import shadow_report
+    benefit = None
+    try:
+        import savings
+        from datetime import datetime
+        today = datetime.now(installation_timezone()).date().isoformat()
+        with ENGINE.connect() as c:
+            _all, benefit = savings.cached(c, today)
+    except Exception:
+        benefit = None
+    st = shadow_report.state(benefit)
+    return {"ok": True, "active": shadow.active(),
+            "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
+            "pending": benefit is None, **st}
+
+
+@app.post("/api/shadow-report/dismiss")
+async def shadow_report_dismiss(request: Request):
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan klicka bort rapporten"}, status_code=403)
+    import shadow_report
+    return {"ok": True, **shadow_report.dismiss()}
+
+
 @app.post("/api/shadow")
 async def shadow_set(request: Request):
     role, _ = AUTH.session(request)

@@ -3826,5 +3826,16 @@
  "elmätare": "elektroměr",
  "drivrutin": "ovladač",
  "uppskattad": "odhad",
-  "Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.": "Solární čidlo vypadá chybně (výroba v noci nebo nepravděpodobně vysoké hodnoty), takže nepravděpodobné dny se do solární položky nepočítají. Zkontrolujte, že čidlo výkonu ukazuje watty, ne akumulovanou energii v kWh."
+  "Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.": "Solární čidlo vypadá chybně (výroba v noci nebo nepravděpodobně vysoké hodnoty), takže nepravděpodobné dny se do solární položky nepočítají. Zkontrolujte, že čidlo výkonu ukazuje watty, ne akumulovanou energii v kWh.",
+  "📊 Din rapport efter # dygn i skuggläge": "📊 Vaše zpráva po # dnech ve stínovém režimu",
+  "Vi har räknat på # dygn i ditt hus": "Spočítali jsme # dní ve vašem domě",
+  "Styrningsbesparingen uppskattas till ca {a} {b}/mån, räknat mot ett vanligt hushåll utan styrning": "Úspora z řízení se odhaduje na asi {a} {b}/měsíc oproti běžné domácnosti bez řízení",
+  "Styrningsbesparingen är ca {a} {b}/mån, räknat mot ett vanligt hushåll utan styrning": "Úspora z řízení je asi {a} {b}/měsíc oproti běžné domácnosti bez řízení",
+  "Total nytta inkl. solel är ca {a} {b}/mån, där solel och elstöd räknas separat": "Celkový přínos včetně solární elektřiny je asi {a} {b}/měsíc, přičemž solární elektřina a podpora na elektřinu se počítají zvlášť",
+  "EnergyWizard har ännu inte styrt något i skuggläget": "EnergyWizard ve stínovém režimu zatím nic neřídil",
+  "Öppna EnergyWizard och slå på skarp styrning så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt": "Otevřete EnergyWizard a zapněte ostré řízení a začne automaticky přesouvat vytápění, nabíjení a ohřev vody do levných hodin",
+  "Slå på skarp styrning i webdashboarden så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt": "Zapněte ostré řízení ve webovém dashboardu a začne automaticky přesouvat vytápění, nabíjení a ohřev vody do levných hodin",
+  "Registrerar du dig gratis får du dessutom den smarta planeringen som förbättras i molnet": "Když se zdarma zaregistrujete, získáte navíc chytré plánování, které se zlepšuje v cloudu",
+  "Grunden fungerar utan registrering": "Základ funguje bez registrace",
+  "Bara ägaren kan klicka bort rapporten": "Zprávu může skrýt jen vlastník"
 }

@@ -420,6 +420,19 @@ function benefitSheet() {
     ${b.support_pending ? `<div class="note" style="margin-top:6px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}
     <button class="mini" data-a="closesheet">Stäng</button>`);
 }
+function shadowReportCard() {                            // skugglägesrapport efter 30/60 räknade dygn (shadow_report.py), bara ägaren via SV
+  const st = SV && SV.shadow_report, r = st && !st.dismissed && st.report;
+  if (!r) return "";
+  const u = moneyUnit();
+  const steering = Math.round(r.steering_monthly_kr), total = Math.round(r.total_monthly_kr);
+  const first = r.estimated
+    ? `Vi har räknat på ${r.days} dygn i ditt hus. Styrningsbesparingen uppskattas till ca ${steering} ${u}/mån, räknat mot ett vanligt hushåll utan styrning.`
+    : `Vi har räknat på ${r.days} dygn i ditt hus. Styrningsbesparingen är ca ${steering} ${u}/mån, räknat mot ett vanligt hushåll utan styrning.`;
+  return `<section class="card"><h4>📊 Din rapport efter ${r.milestone} dygn i skuggläge</h4>
+    <div class="note" style="margin-top:6px"><span>${first}</span> <span>Total nytta inkl. solel är ca ${total} ${u}/mån, där solel och elstöd räknas separat.</span></div>
+    <div class="note" style="margin-top:6px"><span>EnergyWizard har ännu inte styrt något i skuggläget.</span> <span>Slå på skarp styrning i webdashboarden så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt.</span> <span>Registrerar du dig gratis får du dessutom den smarta planeringen som förbättras i molnet.</span> <span>Grunden fungerar utan registrering.</span></div>
+    <button class="mini" data-a="shadowreportx" style="margin-top:8px">Inte nu</button></section>`;
+}
 function svBattery() {                                   // #398: vad styrningen gav utöver batteriet i självförbrukningsläge
   const b = SV && SV.battery_vs_selfuse && SV.battery_vs_selfuse[svPeriod];
   if (!b) return "";
@@ -571,7 +584,7 @@ function pageHem() {
     ? `<section class="card" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div></section>`
     : `<section class="card"><b><span class="alertdot ${a.level === "info" ? "info" : ""}"></span><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div></section>`).join("");
   // Planklockan/Skyline ligger bara under Plan (Emil 2026-11-08: framsidan visar vad som händer just nu)
-  return `<div class="page">${alerts}${typeof svLine === "function" ? svLine() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
+  return `<div class="page">${alerts}${typeof svLine === "function" ? svLine() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
 }
 async function spaBathSheet() {                           // badtider (smartbox/spa_bath.py) - samma som webben
   if (!H || !H.spa || !H.spa.bath_windows) { try { H = await api("home"); } catch (e) { toast(e.message); return; } }
@@ -1321,6 +1334,7 @@ document.addEventListener("click", async (e) => {
   if (a === "trip") return tripSheet(c);
   if (a === "report") return reportSheet();
   if (a === "benefit") return benefitSheet();
+  if (a === "shadowreportx") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, dismissed: true, report: null }; render(); api("shadow-report/dismiss", {}).catch(() => {}); return; }
   if (a === "closesheet") return closeSheet();
   if (a === "retry") { load(); return; }
   if (a === "nowsheet") return nowSheet();

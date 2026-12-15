@@ -1885,6 +1885,11 @@ while True:
             except Exception:
                 pass
             try:
+                import shadow_report
+                shadow_report.maybe_notify()                # skugglägesrapport vid 30 och 60 räknade dygn (en gång vardera, dagtid)
+            except Exception:
+                pass
+            try:
                 import lamp_menu
                 # Lampmenyns scheman (#889, premium vid registrering) körs lokalt mot HA -
                 # plannern/molnet behöver inte svara, och körhistoriken överlever omstart.

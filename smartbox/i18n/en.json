@@ -3826,5 +3826,16 @@
  "elmätare": "electricity meter",
  "drivrutin": "driver",
  "uppskattad": "estimated",
-  "Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.": "The solar sensor looks wrong (production at night or implausibly high values), so implausible days are not counted in the solar item. Check that the power sensor shows watts, not accumulated energy in kWh."
+  "Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.": "The solar sensor looks wrong (production at night or implausibly high values), so implausible days are not counted in the solar item. Check that the power sensor shows watts, not accumulated energy in kWh.",
+  "📊 Din rapport efter # dygn i skuggläge": "📊 Your report after # days in shadow mode",
+  "Vi har räknat på # dygn i ditt hus": "We have counted # days in your home",
+  "Styrningsbesparingen uppskattas till ca {a} {b}/mån, räknat mot ett vanligt hushåll utan styrning": "The steering saving is estimated at about {a} {b}/month, compared with an ordinary household without control",
+  "Styrningsbesparingen är ca {a} {b}/mån, räknat mot ett vanligt hushåll utan styrning": "The steering saving is about {a} {b}/month, compared with an ordinary household without control",
+  "Total nytta inkl. solel är ca {a} {b}/mån, där solel och elstöd räknas separat": "Total benefit including solar power is about {a} {b}/month, with solar power and electricity support counted separately",
+  "EnergyWizard har ännu inte styrt något i skuggläget": "EnergyWizard has not controlled anything yet in shadow mode",
+  "Öppna EnergyWizard och slå på skarp styrning så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt": "Open EnergyWizard and turn on live control and it starts moving heating, charging and hot water to cheap hours automatically",
+  "Slå på skarp styrning i webdashboarden så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt": "Turn on live control in the web dashboard and it starts moving heating, charging and hot water to cheap hours automatically",
+  "Registrerar du dig gratis får du dessutom den smarta planeringen som förbättras i molnet": "If you register for free you also get the smart planning that improves in the cloud",
+  "Grunden fungerar utan registrering": "The basics work without registration",
+  "Bara ägaren kan klicka bort rapporten": "Only the owner can dismiss the report"
 }
