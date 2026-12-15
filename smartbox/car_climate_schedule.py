@@ -1,7 +1,17 @@
 """Kupévärme till ett klockslag (#233).
 
 Motorn läser climate_schedule (en rad per bil: på, tid, temperatur) i main.py.
-Den här modulen bara kontrollerar det användaren skickar in. Den skriver inget.
+Den här modulen kontrollerar det användaren skickar in och håller reda på
+kommandogrinden nedan. Den skriver inget själv.
+
+Kommandogrind (#903): schema och hålltid följer upp bilens värme på samma sätt
+som den manuella värmeknappen (car_climate_watch). Ett kommando skickas en
+gång, sedan väntar motorn RESEND_AFTER_S och verifierar bilens verkliga läge
+innan det skickas om, högst MAX_SENDS gånger. Startar värmen ändå inte inom
+ALARM_AFTER_S larmar motorn i stället för att skicka varje minut. 2026-12-15
+skickade schema/hålltid startkommando varje minut i 27 minuter till en bil som
+själv stängt av klimatet efter sitt ca 15-minuterspass, utan att den startade
+igen; med paus mellan försöken (manuella knappen) startade den.
 """
 from datetime import datetime
 
@@ -12,6 +22,11 @@ DEFAULT_TIME = "07:00"
 HOLD_MAX_MIN = 360          # högst 6 h
 HOLD_STEP_MIN = 5
 HOLD_REHEAT_BELOW = 1.0     # värm igen när kupén är så här många grader under måltemperaturen
+RESEND_AFTER_S = 180        # samma paus som manuella knappen (car_climate_watch.RESEND_AFTER_S)
+MAX_SENDS = 4               # första kommandot + tre omskick, som manuella knappen
+ALARM_AFTER_S = 12 * 60     # värmen inte verifierad inom 12 min -> larm, inga fler kommandon i episoden
+OFF_STATES = (None, "", "off", "unavailable", "unknown")   # bilens climate-lägen som betyder "värmer inte"
+_OFF = OFF_STATES
 
 
 def _on(enabled) -> bool:
@@ -78,10 +93,73 @@ def hold_window(now, target_hhmm, hold_min):
     return None
 
 
+def _clear_pending(state):
+    for k in ("cmd_action", "cmd_first", "cmd_last", "cmd_tries", "cmd_gave_up"):
+        state.pop(k, None)
+
+
+def gate(state, now, key, want, c_state):
+    """Kommandogrind för schema/hålltid (#903), samma uppföljning som manuella knappen.
+
+    state är en dict per bil som anroparen behåller mellan varven (delas mellan
+    förvärmning och hålltid för samma sluttid, key = sluttidens isoformat).
+    want är "on", "off" eller None (inget kommando önskas just nu), c_state är
+    bilens verkliga climate-läge. Returnerar (åtgärd, förklaring) där åtgärd är
+    "on"/"off" (skicka kommandot nu), "verified" (bilen värmer verkligen),
+    "alarm" (värmen startade inte inom ALARM_AFTER_S, larma en gång),
+    "give_up" (av-kommandot tog inte, sluta skicka i episoden) eller None.
+
+    Ett kommando skickas en gång och skickas om först efter RESEND_AFTER_S om
+    bilens läge inte ändrats, högst MAX_SENDS gånger per episod. När bilen
+    verifierat värmer nollställs episoden, så en bil som själv stänger av
+    klimatet (t.ex. efter ett ca 15-minuterspass) får ett nytt startförsök
+    direkt, både före sluttiden och under hålltiden."""
+    if state.get("key") != key:
+        state.clear()
+        state["key"] = key
+    now_s = now.timestamp()
+    pending = state.get("cmd_action")
+    heating = c_state not in _OFF
+    if pending == "on" and heating:
+        _clear_pending(state)
+        return "verified", "värmen är verifierat igång i bilen"
+    if pending == "off" and not heating:
+        _clear_pending(state)
+        return None, None
+    if want is None:
+        _clear_pending(state)          # inget kommando önskas längre: episoden är slut
+        return None, None
+    if want == "on" and heating:
+        return None, None              # värmer redan, inget kommando behövs
+    if want == "off" and not heating:
+        return None, None              # redan av (eller okänt läge): skicka inget av-kommando
+    if pending != want:
+        _clear_pending(state)
+        pending = None
+    if pending is None:
+        state.update(cmd_action=want, cmd_first=now_s, cmd_last=now_s, cmd_tries=1)
+        return want, f"försök 1 av {MAX_SENDS}, verifierar bilens läge om {RESEND_AFTER_S // 60} min"
+    if state.get("cmd_gave_up"):
+        return None, None
+    if now_s - state["cmd_first"] >= ALARM_AFTER_S:
+        state["cmd_gave_up"] = True
+        if want == "on":
+            return "alarm", (f"värmen startade inte efter {state['cmd_tries']} försök på "
+                             f"{ALARM_AFTER_S // 60} minuter")
+        return "give_up", f"av-kommandot tog inte efter {state['cmd_tries']} försök, slutar skicka"
+    if state["cmd_tries"] < MAX_SENDS and now_s - state["cmd_last"] >= RESEND_AFTER_S:
+        state["cmd_last"] = now_s
+        state["cmd_tries"] += 1
+        return want, (f"försök {state['cmd_tries']} av {MAX_SENDS}, bilen har inte svarat än, "
+                      f"verifierar igen om {RESEND_AFTER_S // 60} min")
+    return None, None
+
+
 def hold_step(state, now, target_hhmm, hold_min, target_temp, c_state, c_temp, is_connected, away):
     """Håll bilen varm efter sluttiden (#598). state är en dict per bil som anroparen behåller mellan varven.
-    Returnerar (åtgärd, förklaring): "on" värm, "off" stäng av eller None. Hålltiden avslutas för dagen när bilen
-    flyttats (borta från huset). En urdragen kabel avslutar INTE hålltiden (värmen ska fungera även utan kabel).
+    Returnerar (åtgärd, förklaring) från gate(): "on"/"off" skicka nu, "verified"/"alarm"/"give_up"
+    uppföljningshändelser, eller None. Hålltiden avslutas för dagen när bilen flyttats (borta från huset).
+    En urdragen kabel avslutar INTE hålltiden (värmen ska fungera även utan kabel).
     Efter det rör vi inte värmen igen förrän nästa sluttid."""
     if isinstance(target_hhmm, datetime):                 # redan vald tid ur veckoschemat (hold_target)
         start = target_hhmm if hold_min and 0 <= (now - target_hhmm).total_seconds() < hold_min * 60 else None
@@ -97,14 +175,24 @@ def hold_step(state, now, target_hhmm, hold_min, target_temp, c_state, c_temp, i
         return None, None
     if away:
         state["ended"] = True
+        _clear_pending(state)
         return None, "Hålltiden avslutad: bilen är hämtad"
     if c_temp is None:
+        # Okänd kupétemperatur: skicka inget nytt, men låt grinden verifiera ett pågående försök.
+        if state.get("cmd_action") == "on" and c_state not in _OFF:
+            return gate(state, now, key, None, c_state)
         return None, None
-    if c_state == "off" and c_temp < target_temp - HOLD_REHEAT_BELOW:
-        return "on", f"Håller bilen varm efter {target_hhmm}: kupén {c_temp:.0f} °C, värmer mot {target_temp:.0f} °C"
-    if c_state != "off" and c_temp >= target_temp:
-        return "off", f"Kupén är {c_temp:.0f} °C, stänger av värmen tills den svalnat"
-    return None, None
+    if c_state in _OFF and c_temp < target_temp - HOLD_REHEAT_BELOW:
+        act, why = gate(state, now, key, "on", c_state)
+        if act == "on":
+            return act, f"Håller bilen varm efter {target_hhmm}: kupén {c_temp:.0f} °C, värmer mot {target_temp:.0f} °C ({why})"
+        return act, why
+    if c_state not in _OFF and c_temp >= target_temp:
+        act, why = gate(state, now, key, "off", c_state)
+        if act == "off":
+            return act, f"Kupén är {c_temp:.0f} °C, stänger av värmen tills den svalnat ({why})"
+        return act, why
+    return gate(state, now, key, None, c_state)
 
 
 # ---- Veckoschema: två tider per dag, olika varje veckodag (#598) ----------------------------------------------------------

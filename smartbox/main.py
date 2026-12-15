@@ -2289,14 +2289,34 @@ while True:
                     except Exception as _pe:
                         preheat_window_mins, _pre_why = learning.estimate_preheat_minutes(outdoor_temp), f"grundmodell ({_pe})"
                     mins_until = (target_dt - now).total_seconds() / 60.0
-                    c_temp = c_temp if c_temp is not None else 0.0
                     if 0 <= mins_until <= preheat_window_mins:
-                        if c_state == "off" and (c_temp is None or c_temp < sched['target_temp']):
+                        # Samma uppföljning som manuella knappen (#903): kommandogrinden skickar en gång,
+                        # väntar 3 min, verifierar bilens verkliga läge och larmar om värmen inte startar.
+                        # Tillståndet delas med hålltiden för samma sluttid, så återstart efter bilens
+                        # eget avstängningspass fungerar både före sluttiden och under hålltiden.
+                        if c_state in car_climate_schedule.OFF_STATES and (c_temp is None or c_temp < sched['target_temp']):
+                            _want = "on"
+                        elif c_state not in car_climate_schedule.OFF_STATES and c_temp is not None and c_temp >= sched['target_temp']:
+                            _want = "off"
+                        else:
+                            _want = None
+                        _act, _why = car_climate_schedule.gate(
+                            _climate_hold.setdefault(car_id, {}), now, target_dt.isoformat(), _want, c_state)
+                        if _act == "on":
                             print(f"🚗🔥 {car_id}: startar värmen {mins_until:.0f} min före {target_dt:%H:%M} "
-                                  f"(behöver ca {preheat_window_mins:.0f} min, {_pre_why})")
+                                  f"(behöver ca {preheat_window_mins:.0f} min, {_pre_why}; {_why})")
                             homeassistant.set_car_climate(climate_entity, "heat_cool", sched['target_temp'])
-                        elif c_state != "off" and c_temp is not None and c_temp >= sched['target_temp']:
+                        elif _act == "off":
+                            print(f"🚗🔥 {car_id}: kupén har nått {sched['target_temp']:.0f} °C före {target_dt:%H:%M}, "
+                                  f"stänger av värmen ({_why})")
                             homeassistant.set_car_climate(climate_entity, "off")
+                        elif _act == "alarm":
+                            print(f"🚗🔥 {car_id}: {_why} - aviserar.")
+                            notifier.send_emil(f"🥶 {car_id.capitalize()}: värmen startade inte",
+                                               f"Klimatschemat till {target_dt:%H:%M}: bilen svarade inte på "
+                                               f"värmekommandot ({_why}). Prova igen, eller starta från tillverkarens app.")
+                        elif _why:
+                            print(f"🚗🔥 {car_id}: {_why}.")
                 except Exception as e:
                     print(f"❌ Fel i klimatschema för {car_id}: {e}")
 
@@ -2320,6 +2340,10 @@ while True:
                         homeassistant.set_car_climate(climate_entity, "heat_cool", sched['target_temp'])
                     elif act == "off":
                         homeassistant.set_car_climate(climate_entity, "off")
+                    elif act == "alarm":
+                        notifier.send_emil(f"🥶 {car_id.capitalize()}: värmen startade inte",
+                                           f"Hålltiden efter {_ht:%H:%M}: bilen svarade inte på värmekommandot "
+                                           f"({why}). Prova igen, eller starta från tillverkarens app.")
                 except Exception as e:
                     print(f"❌ Fel i hålltid för bilvärme {car_id}: {e}")
 
