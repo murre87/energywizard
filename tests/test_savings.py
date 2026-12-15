@@ -469,3 +469,32 @@ def test_total_nytta_sol_spa_bara_raknade_dygn(monkeypatch):
     import datetime
     assert all(params == {"counted_days": [datetime.date(2026, 11, 25), datetime.date(2026, 11, 26)]}
                for _, params in seen)
+
+
+def test_compute_savings_ger_netto_snittpris_per_period(monkeypatch):
+    """ewapp Hem: money-perioderna följer med compute_savings (samma formel som wd).
+    Idag/7 d/Månad ur senaste 40 dagarna, Totalt ur cachen; utan cache saknas "all"."""
+    import datetime
+    import nordpool
+    import read_services
+    import savings
+    money = [{"day": "2026-11-01", "bought_kwh": 20, "cost": 50, "sold_kwh": 5, "income": 4, "net": 46},
+             {"day": "2026-11-03", "bought_kwh": 10, "cost": 25, "sold_kwh": 2, "income": 3, "net": 22}]
+    monkeypatch.setattr(savings, "daily_rows", lambda conn, days=40: [])
+    monkeypatch.setattr(savings, "cached", lambda conn, today: (None, None))
+    monkeypatch.setattr(savings, "money_rows", lambda conn, days=40: money)
+    monkeypatch.setattr(savings, "money_cached", lambda: None)
+    monkeypatch.setattr(nordpool, "cost_settings", lambda: {"symbol": "kr"})
+    now = datetime.datetime(2026, 11, 3, 12, 0)
+    out = read_services.compute_savings(object(), now=now, include_days=True)
+    assert out["money"]["today"]["avg_net"] == 2.2
+    assert out["money"]["week"]["avg_net"] == round(68 / 30, 3)
+    assert out["money"]["month"]["avg_net"] == round(68 / 30, 3)
+    assert "all" not in out["money"]                       # cache tom: ingen Totalt, aldrig blockera
+    monkeypatch.setattr(savings, "money_cached",
+                        lambda: {**savings.money_periods(money, "2026-11-03", money)["all"]})
+    out = read_services.compute_savings(object(), now=now, include_days=True)
+    assert out["money"]["all"]["avg_net"] == round(68 / 30, 3)
+    # Widgetvägen (include_days=False) betalar ingen pengafråga.
+    out = read_services.compute_savings(object(), now=now, include_days=False)
+    assert "money" not in out

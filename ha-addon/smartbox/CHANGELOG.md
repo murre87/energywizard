@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.291 (2026-12-15)
+- **Ingen sidscroll på mobil i dashboarden.** Tabellerna Pris och komfort och Årets förbrukning på Ekonomi-sidan får nu plats på telefonens bredd: den första med fast kolumnlayout och radbrytande rubriker, den andra som ett kort per månad med etikett på varje värde. Periodknapparna radbryts också i stället för att sticka ut.
+
 ## 1.2.290 (2026-12-15)
 - **Besparing: samma definition överallt, uppskattad månadstakt redan efter 30 dygn.** Styrningens egen besparing (tajmning och spabad) är nu huvudvärdet i Sparat-kortet på webben, i appen, i telemetrin och på sajten, och total nytta inkl. solel (och elstöd) visas separat märkt som det. Under 30 räknade dygn visas ingen månadssiffra (samlar data), 30–59 dygn visas en uppskattad styrningsbesparing per månad med dygnsantal, och från 60 dygn gäller det fasta månadsvärdet som förut.
 

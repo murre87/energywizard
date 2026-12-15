@@ -387,8 +387,12 @@ function svLine() {                                       // besparingen på en 
     ? pillHtml.replace("</div>", `<button class="link" data-a="benefit" style="margin-left:auto">Se alla poster</button></div>`)
     : (useHero && b ? `<div class="note" style="flex-basis:100%"><button class="link" data-a="benefit">Se alla poster</button></div>` : "");
   const title = useHero ? (hasBenSup ? "Total ekonomisk nytta inkl. solel och elstöd" : "Total ekonomisk nytta inkl. solel") : (shown.support ? "Sparat" : "Sparat mot ett vanligt hushåll");
+  // Netto-snittpris för vald period: (köpt kr inkl. avgifter − sålt kr) / köpta kWh, samma som wd.
+  // Saknas köpta kWh är avg_net null och raden visas inte (aldrig 0); negativt visas ärligt.
+  const avgNet = SV.money && SV.money[svPeriod] ? SV.money[svPeriod].avg_net : null;
+  const avgNetHtml = avgNet == null ? "" : `<div class="note" style="flex-basis:100%"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
   return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--acc)" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>
-    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${pills}${pending}${useHero ? "" : svSince()}</section>`;
+    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${avgNetHtml}${pills}${pending}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
   const a = SV && SV.periods && SV.periods.all;
