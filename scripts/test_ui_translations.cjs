@@ -263,7 +263,7 @@ function checkScreenshotCards(lang,tr) {
       return scan('binary_sensor.fresh');
     },
     fetch: async () => ({ok: false}),
-    carSocSelect: () => '', mountPriceSource() {}, applyWizardForm() {}, paintLearnedLimits() {},
+    carSocSelect: () => '', mountPriceSource() {}, applyWizardForm() {}, paintLearnedLimits() {}, wireHeatPumpPicker() {},
   });
   vm.runInContext("let _discovered;" + web.slice(web.indexOf('async function runDiscovery('), web.indexOf('function learnedLimitHtml(')), discoveryContext);
   await discoveryContext.runDiscovery(null, {d: scan('binary_sensor.saved')});
