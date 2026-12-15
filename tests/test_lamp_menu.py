@@ -151,3 +151,27 @@ def test_registrerad_upplast_utan_adminflagga():
     assert st["registered"] is True and st["admin"] is False and st["entitled"] is True
     assert "api_key" not in st
     assert lm.authorize("owner") is None
+
+
+def test_appknappar_standard_och_val():
+    # utan val: gamla beteendet fönster + uppe
+    ew_settings.update(lights={"windows_group": ["light.fonsterlampor"], "up": ["light.trapp"]})
+    assert lm.load()["app_buttons"] == ["windows", "up"]
+    # eget val sparas och läses tillbaka; okända grupper filtreras bort
+    cfg = _cfg()
+    cfg["groups"].append({"id": "ute", "name": "Ute", "entities": ["light.ute"], "schedules": []})
+    cfg["app_buttons"] = ["ute", "windows", "finns_inte"]
+    saved = lm.save(cfg)
+    assert saved["app_buttons"] == ["ute", "windows"]
+    assert lm.load()["app_buttons"] == ["ute", "windows"]
+    # tomt val = inga gruppknappar i appen
+    cfg["app_buttons"] = []
+    assert lm.save(cfg)["app_buttons"] == []
+
+
+def test_lampor_egen_flik_i_wd():
+    app_js = open(os.path.join(ROOT, "webdashboard/static/app.js"), encoding="utf-8").read()
+    app_py = open(os.path.join(ROOT, "webdashboard/app.py"), encoding="utf-8").read()
+    assert '"id": "lampor", "name": "Lampor"' in app_py
+    assert 'id === "lampor"' in app_js and "renderLampor" in app_js
+    assert "Knappar i appen" in app_js and "lampappbtn" in app_js

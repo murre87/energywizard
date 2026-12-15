@@ -441,6 +441,15 @@ function nowSheet() {
 }
 function ljusRow() {
   if (!can("lights") || !LJ || !LJ.configured) return "";       // inga valda lampor -> inga lampknappar (#134)
+  // Valda grupper från Lampor-fliken i wd; utan val det gamla fönster/uppe/godnatt.
+  const btns = LJ.buttons || [];
+  if (btns.length) {
+    return `<div class="ljquick">${btns.map((b) => b.id === "windows"
+      ? `<button class="mini" data-a="lights" data-v="windows_on">Tänd fönster</button><button class="mini" data-a="lights" data-v="windows_off">Släck fönster</button>`
+      : b.id === "up"
+        ? `<button class="mini" data-a="lights" data-v="up_on">Tänd uppe</button><button class="mini night" data-a="lights" data-v="goodnight">Godnatt</button>`
+        : `<button class="mini" data-a="lights" data-v="group:${esc(b.id)}:on">Tänd ${esc(b.name)}</button><button class="mini" data-a="lights" data-v="group:${esc(b.id)}:off">Släck ${esc(b.name)}</button>`).join("")}</div>`;
+  }
   return `<div class="ljquick">${LJ.has_windows ? `<button class="mini" data-a="lights" data-v="windows_on">Tänd fönster</button><button class="mini" data-a="lights" data-v="windows_off">Släck fönster</button>` : ""}${LJ.has_up ? `<button class="mini" data-a="lights" data-v="up_on">Tänd uppe</button><button class="mini night" data-a="lights" data-v="goodnight">Godnatt</button>` : ""}</div>`;
 }
 // ---- Hemskärmens rutor (2026-11-06): fyra kompakta rutor i stället för två stora (sol/nät), så att det man oftast

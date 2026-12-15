@@ -172,6 +172,7 @@ PAGES = [
     {"id": "varmepump", "name": "Värmepump", "icon": "♨️", "built": True, "group": "Utrustning"},
     {"id": "solceller", "name": "Solceller", "icon": "☀️", "built": True, "group": "Utrustning"},
     {"id": "spabad", "name": "Spabad", "icon": "🛁", "built": True, "group": "Utrustning"},
+    {"id": "lampor", "name": "Lampor", "icon": "💡", "built": True, "group": "Utrustning"},
     {"id": "temperaturer", "name": "Temperaturer", "icon": "🌡️", "built": True, "group": "Utrustning", "fold": "varmepump"},
     {"id": "prognos", "name": "Prognos", "icon": "📅", "built": True, "group": "Tid"},
     {"id": "historik", "name": "Historik", "icon": "📈", "built": True, "group": "Tid"},

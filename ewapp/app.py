@@ -2085,11 +2085,32 @@ def _light_summary(st: dict, ents: list) -> dict:
     return {"on": on, "off": off, "total": len(ents), "offline": bad}
 
 
+def _app_buttons(st) -> list:
+    """Grupper valda som knappar i appen (Lampor-fliken i wd, lamp_menu.app_buttons).
+    Utan menyval gäller gamla beteendet: fönster + uppe ur lights-konfigen."""
+    try:
+        import lamp_menu
+        cfg = lamp_menu.load()
+    except Exception:
+        cfg = {"groups": [], "app_buttons": []}
+    by_id = {g["id"]: g for g in cfg.get("groups") or []}
+    out = []
+    for gid in cfg.get("app_buttons") or []:
+        g = by_id.get(gid)
+        if g and g.get("entities"):
+            out.append({"id": gid, "name": g["name"],
+                        **_light_summary(st, _members(st, g["entities"]))})
+    return out
+
+
 @app.get("/api/lights")
 def lights():
     st = states()
-    return {"configured": bool(_windows_group() or _up_lights()), "has_windows": bool(_windows_group()), "has_up": bool(_up_lights()),
-            "windows": _light_summary(st, _members(st, _windows_group())), "up": _light_summary(st, _up_lights())}
+    buttons = _app_buttons(st)
+    return {"configured": bool(_windows_group() or _up_lights() or buttons),
+            "has_windows": bool(_windows_group()), "has_up": bool(_up_lights()),
+            "windows": _light_summary(st, _members(st, _windows_group())),
+            "up": _light_summary(st, _up_lights()), "buttons": buttons}
 
 
 def _lights_work(a, who_req_log):
@@ -2097,13 +2118,27 @@ def _lights_work(a, who_req_log):
     wg, up = _windows_group(), _up_lights()
     plan = {"windows_on": (_members(states(), wg), "turn_on", "Fönsterlampor tända"), "windows_off": (_members(states(), wg), "turn_off", "Fönsterlampor släckta"),
             "up_on": (up, "turn_on", "Tänt uppe"), "goodnight": (up, "turn_off", "Godnatt – släckt uppe")}.get(a)
+    if plan is None and isinstance(a, str) and a.startswith("group:"):
+        # Vald gruppknapp från Lampor-fliken: group:<id>:on|off
+        parts = a.split(":")
+        if len(parts) == 3 and parts[2] in ("on", "off"):
+            try:
+                import lamp_menu
+                cfg = lamp_menu.load()
+            except Exception:
+                cfg = {"groups": []}
+            g = next((x for x in cfg.get("groups") or [] if x["id"] == parts[1]), None)
+            if g:
+                on = parts[2] == "on"
+                plan = (_members(states(), g["entities"]), "turn_on" if on else "turn_off",
+                        f"{g['name']} {'tända' if on else 'släckta'}")
     if not plan:
         raise HTTPException(400, "Okänd åtgärd")
     ents, svc, msg = plan
     if not ents:
         raise HTTPException(409, "Inga lampor valda för det här")
     ns = _lights_cfg().get("night_skip") or {}
-    if a == "windows_on" and ns.get("entity"):          # en lampa som inte ska tändas nattetid (t.ex. ett barnrum)
+    if (a == "windows_on" or (isinstance(a, str) and a.endswith(":on"))) and ns.get("entity"):          # en lampa som inte ska tändas nattetid (t.ex. ett barnrum)
         h, f, t = dt.datetime.now(tz()).hour, int(ns.get("from", 18)), int(ns.get("to", 8))
         if (h >= f or h < t) if f > t else (f <= h < t):
             ents = [e for e in ents if e != ns["entity"]]

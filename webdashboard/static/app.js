@@ -3902,7 +3902,12 @@ function renderLampMenu() {
     </div>`).join("");
   const ns = cfg.night_skip || {};
   body.innerHTML = `
-    <div class="note" style="line-height:1.5"><span>Välj lampor från Home Assistant, gör grupper och sätt scheman. Scheman körs lokalt hemma hos dig. Fönsterlampor och Uppe styr också lampknapparna i appen.</span></div>
+    <div class="note" style="line-height:1.5"><span>Välj lampor från Home Assistant, gör grupper och sätt scheman. Scheman körs lokalt hemma hos dig.</span></div>
+    <div style="margin-top:12px">
+      <div style="font-weight:700"><span>Knappar i appen</span></div>
+      <div class="note"><span>Välj vilka grupper som visas som tänd/släck-knappar i mobilappen.</span></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">${(cfg.groups || []).map((g) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="lampappbtn" value="${esc(g.id)}"${(cfg.app_buttons || []).includes(g.id) ? " checked" : ""}> ${esc(g.name)}</label>`).join("")}</div>
+    </div>
     ${groups}
     <button type="button" class="icobtn" id="lampaddgroup" style="margin-top:12px">Lägg till grupp</button>
     <div style="margin-top:16px">
@@ -3969,6 +3974,7 @@ function collectLamp() {
   }));
   const nightEntity = document.getElementById("lampnightsel").value;
   return { groups,
+           app_buttons: [...document.querySelectorAll(".lampappbtn:checked")].map((c) => c.value),
            night_skip: nightEntity ? { entity: nightEntity,
              from: Number(document.getElementById("lampnightfrom").value),
              to: Number(document.getElementById("lampnightto").value) } : {},
@@ -3981,6 +3987,16 @@ async function lampAction(group, action) {
     await postJSON("api/lamp-menu/action", { group, action });
     toast(action === "on" ? "Tänt" : "Släckt");
   } catch (e) { toast(e.message); }
+}
+
+function renderLampor() {
+  const main = document.getElementById("main");
+  main.innerHTML = `
+    <div class="card" style="margin-bottom:16px" id="lampcard">
+      <div style="font-size:1.1rem;font-weight:700">💡 <span>Lampor och scheman</span></div>
+      <div id="lampbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
+    </div>`;
+  mountLampMenu();
 }
 
 async function renderInstallningar() {
@@ -4064,10 +4080,6 @@ async function renderInstallningar() {
         <label class="switch" style="flex:0 0 auto"><input type="checkbox" id="shadowtoggle"><span class="slider"></span></label></div>
       <div id="shadowlist" style="margin-top:10px"></div>
     </div>
-    <div class="card" style="margin-bottom:16px" id="lampcard">
-      <div style="font-size:1.1rem;font-weight:700">💡 <span>Lampor och scheman</span></div>
-      <div id="lampbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
-    </div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span>
@@ -4140,7 +4152,6 @@ async function renderInstallningar() {
   mountSupportDiag();
   mountShadow();
   mountMqtt();
-  mountLampMenu();
   if (window.I18N && I18N.lang !== "sv") {
     const mb = document.getElementById("missingbtn");
     mb.hidden = false; mb.onclick = () => I18N.downloadMissing();
@@ -4566,6 +4577,8 @@ function openPage(id, opts) {
     renderElforbrukning();
   } else if (id === "spabad") {
     renderSpabad();
+  } else if (id === "lampor") {
+    renderLampor();
   } else if (id === "temperaturer") {
     renderTemperaturer();
   } else if (id === "prognos") {
