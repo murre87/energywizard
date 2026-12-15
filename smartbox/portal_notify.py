@@ -12,7 +12,8 @@ Anti-spam-regler:
 - högst ett försök per dygn tills den levererats, sedan aldrig igen,
 - går att stänga av med notiskategorin "system" (notify_prefs.py).
 
-Hushåll utan Home Assistant-telefon nås inte den här vägen; de ser kortet i dashboarden.
+Hushåll utan Home Assistant-telefon nås via push till EnergyWizard-appen
+(push_notify.py) om den är påslagen där; annars ser de kortet i dashboarden.
 Grunden fungerar utan registrering, notisen är bara ett erbjudande.
 """
 import time

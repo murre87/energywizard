@@ -209,13 +209,41 @@ def send_emil(title: str, message: str, data: dict = None, key: str | None = Non
             return False
     except Exception:
         pass
-    ok = False
+    # Push till EnergyWizard-appen (push_notify.py, UnifiedPush) först: ett rent
+    # Docker-hushåll utan HA-telefon nås bara den vägen, och en långsam HA ska
+    # inte fördröja den. Samma kategori/avstängning som HA-kanalen (kontrollerad
+    # ovan) och samma text, översatt på samma sätt. Opt-in per telefon i appen,
+    # så den som också får HA-notiser kan stänga av endera i appen.
+    ok = _send_push(title, message, data, key)
     rcpt = recipients()
-    if not rcpt:
-        _hist(title, message, "none", None, key, "Ingen telefon vald eller hittad i Home Assistant")
+    if not rcpt and not ok:
+        _hist(title, message, "none", None, key,
+              "Ingen telefon vald eller hittad i Home Assistant och ingen pushprenumeration i appen")
     for t in rcpt:
         ok = _send(t, title, message, data, key) or ok
     return ok
+
+
+def _send_push(title: str, message: str, data: dict = None, key: str | None = None) -> bool:
+    """Pushkanalen. True om minst en app-prenumeration tog emot notisen.
+    Får aldrig kasta: HA-kanalen ska fungera även om push är trasig."""
+    try:
+        import notify_prefs
+        import push_notify
+        category = key if key in notify_prefs.KEYS else notify_prefs.category_for(title)
+        localized = _localized_payload(title, message, None)
+        tag = (data or {}).get("tag") if isinstance(data, dict) else None
+        result = push_notify.send_all(localized["title"], localized["message"],
+                                      category=category, tag=tag if isinstance(tag, str) else None)
+        if result["subscriptions"]:
+            status = "sent" if result["sent"] else "failed"
+            _hist(title, message, status, f"push:{result['sent']}/{result['subscriptions']}", key)
+            if result["sent"]:
+                print(f"🔔 Push → {result['sent']} app-prenumeration(er): {title}")
+        return result["sent"] > 0
+    except Exception as e:
+        print(f"⚠️ Pushnotis misslyckades: {type(e).__name__}")
+        return False
 
 
 

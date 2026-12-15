@@ -18,6 +18,10 @@ try:
     import widget_summary
 except ImportError:                   # äldre smartbox/ på värden: mobil-API:t (#785) är av, resten som förut
     device_tokens = qr_svg = widget_summary = None
+try:
+    import push_notify
+except ImportError:                   # äldre smartbox/ på värden: push är av, resten som förut
+    push_notify = None
 from webauth import session_key
 from local_sql import local_sql
 try:
@@ -324,7 +328,7 @@ async def guard(request: Request, call_next):
             return JSONResponse({"detail": "Inte inloggad"}, status_code=401)
         if role == "guest" and request.method != "GET" and p not in ("/api/clienterr", "/api/mobile/session"):
             return JSONResponse({"detail": "Gästläge: du kan bara titta, inte ändra något"}, status_code=403)
-        if role == "family" and request.method != "GET" and p != "/api/mobile/session" and not (p.startswith(("/api/car/", "/api/tesla/", "/api/lights", "/api/trip", "/api/schedule", "/api/secure", "/api/clienterr"))):
+        if role == "family" and request.method != "GET" and p != "/api/mobile/session" and not (p.startswith(("/api/car/", "/api/tesla/", "/api/lights", "/api/trip", "/api/schedule", "/api/secure", "/api/clienterr", "/api/mobile/push"))):
             return JSONResponse({"detail": "Det här kan bara administratören ändra"}, status_code=403)
     resp = await call_next(request)
     resp.headers.update({"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000",
@@ -362,6 +366,87 @@ async def mobile_session(request: Request):
     r.set_cookie("ew", _sign(int(time.time()) + 86400, info["role"], info["user"]),
                  max_age=86400, httponly=True, secure=is_https, samesite="lax", path="/")
     return r
+
+
+# -- pushnotiser till appen (UnifiedPush, smartbox/push_notify.py) ------------------------------------------------------
+# Endpointen är en hemlighet: den tas emot vid registrering och returneras aldrig.
+# Registrering kräver Bearer-token (inte bara kaka) så prenumerationen kan bindas
+# till enhetstokenen och sluta gälla när tokenen återkallas. Gäst får inte push.
+_push_test_last = {}
+
+
+def _push_bearer(request: Request):
+    if push_notify is None:
+        raise HTTPException(503, "Pushnotiser är inte tillgängliga i den här versionen")
+    info = _bearer_info(request)
+    if not info:
+        raise HTTPException(401, "Inte inloggad")
+    if info["role"] not in ("owner", "family"):
+        raise HTTPException(403, "Bara ägare och familj kan ta emot pushnotiser")
+    return info
+
+
+@app.get("/api/mobile/push")
+async def mobile_push_info(request: Request):
+    """VAPID-nyckeln appen registrerar sig med + egna prenumerationer (metadata, aldrig endpoint)."""
+    info = _push_bearer(request)
+    with ENGINE.begin() as conn:
+        mine = push_notify.list_meta(conn, user_name=info["user"])
+    return {"ok": True, "transport": push_notify.TRANSPORT_UNIFIEDPUSH,
+            "vapid_public_key": push_notify.vapid_public_key(), "subscriptions": mine}
+
+
+@app.post("/api/mobile/push")
+async def mobile_push_register(request: Request):
+    info = _push_bearer(request)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    keys = body.get("keys") or {}
+    try:
+        with ENGINE.begin() as conn:
+            meta = push_notify.register(
+                conn, endpoint=body.get("endpoint", ""),
+                p256dh=keys.get("p256dh") or body.get("p256dh"),
+                auth=keys.get("auth") or body.get("auth"),
+                user_name=info["user"], role=info["role"], token_id=info.get("id"),
+                device_name=body.get("device_name"))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    logact(request, f"Pushnotiser påslagna för en telefon ({info['user']})")
+    return {"ok": True, "subscription": meta}
+
+
+@app.post("/api/mobile/push/unregister")
+async def mobile_push_unregister(request: Request):
+    info = _push_bearer(request)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    with ENGINE.begin() as conn:
+        removed = push_notify.unregister(conn, endpoint=body.get("endpoint", ""),
+                                         user_name=info["user"], role=info["role"])
+    if removed:
+        logact(request, f"Pushnotiser avstängda för en telefon ({info['user']})")
+    return {"ok": True, "removed": removed}
+
+
+@app.post("/api/mobile/push/test")
+async def mobile_push_test(request: Request):
+    """Testnotis till den egna användarens telefoner, högst en per minut."""
+    info = _push_bearer(request)
+    now = time.time()
+    if now - _push_test_last.get(info["user"], 0) < 60:
+        raise HTTPException(429, "Vänta en minut mellan testnotiser")
+    _push_test_last[info["user"]] = now
+    with ENGINE.begin() as conn:
+        result = push_notify.send_all(
+            "🔔 Testnotis från EnergyWizard",
+            "Pushnotiser fungerar på den här telefonen. Kategorier stänger du av under Inställningar → Notiser.",
+            category="system", tag="push_test", conn=conn, user_name=info["user"], dedupe=False)
+    return {"ok": result["sent"] > 0, **result}
 
 
 @app.get("/api/widget/summary")
