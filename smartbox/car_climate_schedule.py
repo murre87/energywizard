@@ -25,6 +25,8 @@ HOLD_REHEAT_BELOW = 1.0     # värm igen när kupén är så här många grader 
 RESEND_AFTER_S = 180        # samma paus som manuella knappen (car_climate_watch.RESEND_AFTER_S)
 MAX_SENDS = 4               # första kommandot + tre omskick, som manuella knappen
 ALARM_AFTER_S = 12 * 60     # värmen inte verifierad inom 12 min -> larm, inga fler kommandon i episoden
+STALE_TEMP_S = 180          # kupéavläsning äldre/oförändrad så här länge under hålltid: begär färsk avläsning
+STALE_RESTART_S = 360       # fortfarande fryst efter refresh: återstarta en gång, avläsningen bevisar inte varm kupé
 OFF_STATES = (None, "", "off", "unavailable", "unknown")   # bilens climate-lägen som betyder "värmer inte"
 _OFF = OFF_STATES
 
@@ -155,10 +157,17 @@ def gate(state, now, key, want, c_state):
     return None, None
 
 
-def hold_step(state, now, target_hhmm, hold_min, target_temp, c_state, c_temp, is_connected, away):
+def hold_step(state, now, target_hhmm, hold_min, target_temp, c_state, c_temp, is_connected, away,
+              c_temp_age_s=None):
     """Håll bilen varm efter sluttiden (#598). state är en dict per bil som anroparen behåller mellan varven.
     Returnerar (åtgärd, förklaring) från gate(): "on"/"off" skicka nu, "verified"/"alarm"/"give_up"
-    uppföljningshändelser, eller None. Hålltiden avslutas för dagen när bilen flyttats (borta från huset).
+    uppföljningshändelser, "refresh" (begär färsk kupéavläsning) eller None.
+    c_temp_age_s är åldern på HA-entitetens senaste rapport (None = okänd, då räknas oförändrat
+    värde som fryst). 2026-12-15 frös Leafens kupétemp på mål-1 hela hålltiden medan klimatet var
+    av (Nissan uppdaterar inte då), så ingen återstart triggades fast kupén svalnat 2,5 grader:
+    en gammal avläsning i dödbandet ger därför refresh, och förblir den fryst återstartas värmen
+    en gång via grinden. En färsk avläsning som visar varm kupé ger ingen återstart.
+    Hålltiden avslutas för dagen när bilen flyttats (borta från huset).
     En urdragen kabel avslutar INTE hålltiden (värmen ska fungera även utan kabel).
     Efter det rör vi inte värmen igen förrän nästa sluttid."""
     if isinstance(target_hhmm, datetime):                 # redan vald tid ur veckoschemat (hold_target)
@@ -182,16 +191,44 @@ def hold_step(state, now, target_hhmm, hold_min, target_temp, c_state, c_temp, i
         if state.get("cmd_action") == "on" and c_state not in _OFF:
             return gate(state, now, key, None, c_state)
         return None, None
-    if c_state in _OFF and c_temp < target_temp - HOLD_REHEAT_BELOW:
+    now_s = now.timestamp()
+    if state.get("temp_value") != c_temp:
+        state["temp_value"], state["temp_since"] = c_temp, now_s
+        state["refresh_tries"] = 0
+    if c_state not in _OFF:
+        # Bilen värmer: ny episod när den stänger av igen, fryst-räknarna börjar om.
+        state["refresh_tries"] = 0
+        state.pop("stale_restart", None)
+        if c_temp >= target_temp:
+            act, why = gate(state, now, key, "off", c_state)
+            if act == "off":
+                return act, f"Kupén är {c_temp:.0f} °C, stänger av värmen tills den svalnat ({why})"
+            return act, why
+        return gate(state, now, key, None, c_state)
+    if c_temp < target_temp - HOLD_REHEAT_BELOW:
         act, why = gate(state, now, key, "on", c_state)
         if act == "on":
             return act, f"Håller bilen varm efter {target_hhmm}: kupén {c_temp:.0f} °C, värmer mot {target_temp:.0f} °C ({why})"
         return act, why
-    if c_state not in _OFF and c_temp >= target_temp:
-        act, why = gate(state, now, key, "off", c_state)
-        if act == "off":
-            return act, f"Kupén är {c_temp:.0f} °C, stänger av värmen tills den svalnat ({why})"
+    # Klimatet av och sista avläsningen i dödbandet/varm: den kan vara fryst sedan bilens eget
+    # pass tog slut. Färsk avläsning = varm kupé, rör inget. Gammal/oförändrad = refresh med
+    # paus, och förblir den fryst återstart en gång via grinden (pacing/larm som vanligt).
+    stale_s = c_temp_age_s if c_temp_age_s is not None else now_s - state.get("temp_since", now_s)
+    if state.get("stale_restart"):
+        act, why = gate(state, now, key, "on", c_state)
+        if act == "on":
+            return act, (f"Håller bilen varm efter {target_hhmm}: kupéavläsningen {c_temp:.0f} °C är fryst "
+                         f"sedan {stale_s / 60:.0f} min, återstartar värmen mot {target_temp:.0f} °C ({why})")
         return act, why
+    if stale_s >= STALE_RESTART_S and state.get("refresh_tries"):
+        state["stale_restart"] = True
+        return hold_step(state, now, target_hhmm, hold_min, target_temp, c_state, c_temp,
+                         is_connected, away, c_temp_age_s)
+    if stale_s >= STALE_TEMP_S and now_s - state.get("refresh_last", 0) >= STALE_TEMP_S:
+        state["refresh_last"] = now_s
+        state["refresh_tries"] = state.get("refresh_tries", 0) + 1
+        return "refresh", (f"Kupéavläsningen {c_temp:.0f} °C är {stale_s / 60:.0f} min gammal under "
+                           f"hålltiden, begär färsk avläsning från bilen")
     return gate(state, now, key, None, c_state)
 
 

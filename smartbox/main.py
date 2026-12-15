@@ -2320,7 +2320,7 @@ while True:
                 except Exception as e:
                     print(f"❌ Fel i klimatschema för {car_id}: {e}")
 
-            def climate_hold(car_id, sched, c_data, charger_data, climate_entity, dist_to_home):
+            def climate_hold(car_id, sched, c_data, charger_data, climate_entity, dist_to_home, refresh_button=None):
                 """Håll bilen varm en vald tid efter sluttiden (#598): värm igen när kupén svalnat, sluta när bilen hämtats."""
                 if not sched.get('enabled') or not sched.get('hold_min') or away_mode_enabled:
                     return
@@ -2333,10 +2333,16 @@ while True:
                         return
                     act, why = car_climate_schedule.hold_step(
                         _climate_hold.setdefault(car_id, {}), now, _ht, int(sched['hold_min']),
-                        float(sched['target_temp']), c_state, c_temp, charger_connected(charger_data), dist_to_home > 0.5)
+                        float(sched['target_temp']), c_state, c_temp, charger_connected(charger_data), dist_to_home > 0.5,
+                        c_temp_age_s=(c_data or {}).get("climate_age_s"))
                     if why:
                         print(f"🚗🔥 {car_id}: {why}")
-                    if act == "on":
+                    if act == "refresh":
+                        # Fryst kupéavläsning under hålltiden: be bilen om en färsk (samma mekanism
+                        # som manuella uppföljningen), i egen tråd så motorn inte väntar på molnet.
+                        threading.Thread(target=homeassistant.refresh_entity,
+                                         args=(climate_entity, refresh_button), daemon=True).start()
+                    elif act == "on":
                         homeassistant.set_car_climate(climate_entity, "heat_cool", sched['target_temp'])
                     elif act == "off":
                         homeassistant.set_car_climate(climate_entity, "off")
@@ -2361,12 +2367,15 @@ while True:
                     else:
                         _lat, _lon = trackers.get(f"{_cid}_lat"), trackers.get(f"{_cid}_lon")
                     _dist = calc_distance(weather.LATITUDE, weather.LONGITUDE, _lat, _lon)
+                    _raw_climate = homeassistant._states_cache.get(_cent) or {}
+                    _age_min = _ev_stop_mod.age_min(_raw_climate.get("last_reported") or _raw_climate.get("last_updated"), now)
                     _cstate = {"climate_state": homeassistant._get_raw_state(_cent),
-                               "climate_temp": homeassistant._get_numeric_attribute(_cent, "current_temperature")}
+                               "climate_temp": homeassistant._get_numeric_attribute(_cent, "current_temperature"),
+                               "climate_age_s": _age_min * 60 if _age_min is not None else None}
                     handle_car_climate(_cid, climate_schedules.get(_cid, {'enabled': False}), _cstate, car_charger_data.get(_cid),
                                        _cent, outdoor_temp_for_climate, _dist)
                     climate_hold(_cid, climate_schedules.get(_cid, {'enabled': False}), _cstate, car_charger_data.get(_cid),
-                                 _cent, _dist)
+                                 _cent, _dist, _ents.get("refresh_button") or _ents.get("update_button"))
                 except Exception as _hce:
                     print(f"❌ Klimatschemat för {_cid}: {_hce}")
 

@@ -199,3 +199,49 @@ def test_halltid_aterstartar_nar_bilen_stangt_av_och_svalnat():
     assert step(st, at(6, 51), "heat_cool", 16.0)[0] == "verified"
     assert step(st, at(7, 5), "heat_cool", 20.0) == (None, None)        # värmer, under mål: rör inget
     assert step(st, at(7, 6), "off", 19.0)[0] == "on"                   # bilens pass slut, kupén svalnat
+
+
+# ---- fryst kupétemp under hålltid (livettest 2026-12-15) ---------------------------------------------------------
+def test_fryst_kupetemp_i_dodbandet_ger_refresh_och_aterstart():
+    """Leafen 2026-12-15: kupén frös på mål-1 hela hålltiden medan klimatet var av, ingen
+    återstart fast kupén svalnat. Nu: refresh efter 3 min gammal avläsning, återstart via
+    grinden efter 6 min om avläsningen förblir fryst, inget minutspam."""
+    st = {}
+    def s(m, state="off", temp=20.0, age=None):
+        return cc.hold_step(st, at(7, m), "06:45", 45, 21.0, state, temp, True, False, c_temp_age_s=age)
+    assert s(0, age=60) == (None, None)                 # färsk avläsning i dödbandet: rör inget
+    assert s(3, age=180)[0] == "refresh"                # 3 min gammal: begär färsk avläsning
+    assert s(4, age=240) == (None, None)                # refresh pacas, inget spam
+    assert s(6, age=360)[0] == "on"                     # fortfarande fryst: återstart en gång
+    assert s(7, age=420) == (None, None)                # grinden pacar omskick
+    assert s(8, state="heat_cool", temp=19.0, age=30)[0] == "verified"
+    assert s(20, state="heat_cool", temp=21.0, age=30)[0] == "off"   # mål nått: stäng av lugnt
+
+
+def test_farsk_varm_kupe_ger_ingen_aterstart():
+    """Verkligt varm kupé med färsk avläsning ska inte värmas i onödan."""
+    st = {}
+    for m in range(0, 30):
+        act, _ = cc.hold_step(st, at(7, m), "06:45", 45, 21.0, "off", 21.5, True, False, c_temp_age_s=30)
+        assert act is None
+
+
+def test_refresh_som_ger_farsk_avläsning_stoppar_aterstart():
+    st = {}
+    def s(m, temp, age):
+        return cc.hold_step(st, at(7, m), "06:45", 45, 21.0, "off", temp, True, False, c_temp_age_s=age)
+    assert s(0, 20.0, 180)[0] == "refresh"
+    assert s(1, 20.5, 20) == (None, None)               # refresh gav färsk varm avläsning
+    assert s(7, 20.5, 30) == (None, None)               # fortfarande färsk: ingen återstart
+
+
+def test_oforandrat_varde_utan_tidsstampel_raknas_som_fryst():
+    """Utan ålder från HA räknas ett oförändrat värde som fryst; ett nytt värde nollställer."""
+    st = {}
+    acts = [(m, step(st, at(7, m), "off", 20.0)[0]) for m in range(0, 8)]
+    assert [a for _, a in acts] == [None, None, None, "refresh", None, None, "on", None]
+    st2 = {}
+    assert step(st2, at(7, 0), "off", 20.0) == (None, None)
+    assert step(st2, at(7, 3), "off", 20.0)[0] == "refresh"
+    assert step(st2, at(7, 4), "off", 20.5) == (None, None)    # nytt värde: fryst-räknaren börjar om
+    assert step(st2, at(7, 6), "off", 20.5) == (None, None)
