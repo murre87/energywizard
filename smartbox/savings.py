@@ -177,7 +177,9 @@ def all_time(conn, today):
     rows = daily_rows(conn, days=4000)
     val = _summary(rows)
     val["since"] = rows[0]["day"] if rows else None
-    _all_cache.update(t=now, day=today, val=val)
+    # Raderna sparas internt så total_benefit kan begränsa sol/spa till samma räknade dygn
+    # som tajmningen (täljare och nämnare ska täcka samma period).
+    _all_cache.update(t=now, day=today, val=val, rows=rows)
     return val
 
 
@@ -226,13 +228,22 @@ def total_benefit(conn, today):
     timing = all_time(conn, today)
     items = [{"key": "timing", "kr": round(timing["saved_kr"], 0), "kwh": round(timing["kwh"], 0)}]
     flexible = None
+    # Samma period i täljare och nämnare: sol/spa summeras bara över de räknade dygnen
+    # (dygn med minst 12 h pris-/mätdata, samma dygn som tajmningen och days-nämnaren).
+    # Annars delas hela loggens solelvärde med få räknade dygn och månadstakten blåses upp.
+    counted = None
+    if _all_cache.get("day") == today and _all_cache.get("rows"):
+        from datetime import date as _date
+        counted = [_date.fromisoformat(r["day"]) for r in _all_cache["rows"]]
+    day_clause = " AND (timestamp AT TIME ZONE __EW_TIMEZONE__)::date = ANY(:counted_days)" if counted else ""
+    day_params = {"counted_days": counted} if counted else {}
     try:
         import nordpool
-        rows = conn.execute(text("""
+        rows = conn.execute(text(local_sql(f"""
             SELECT date_trunc('hour', timestamp) AS h, sum(pv_power_w + LEAST(net_power, 0)) / 60000.0 AS kwh, avg(price) AS p
             FROM sensor_log WHERE pv_power_w IS NOT NULL AND net_power IS NOT NULL AND price IS NOT NULL
-              AND pv_power_w > 0 AND pv_power_w <= 60000
-            GROUP BY 1""")).fetchall()
+              AND pv_power_w > 0 AND pv_power_w <= 60000{day_clause}
+            GROUP BY 1""")), day_params).fetchall()
         kr = kwh = 0.0
         for h, k, p in rows:
             if k is None or p is None or k <= 0 or float(k) > 60.0:
@@ -241,27 +252,27 @@ def total_benefit(conn, today):
             kwh += float(k)
         if kwh > 1:
             items.append({"key": "solar_self", "kr": round(kr, 0), "kwh": round(kwh, 0)})
-            sold = conn.execute(text(f"""
+            sold = conn.execute(text(local_sql(f"""
                 SELECT sum(GREATEST(-net_power, 0) * {nordpool.sql_sell_income_expr('price')}) / 60000.0,
                        sum(GREATEST(-net_power, 0)) / 60000.0
-                FROM sensor_log WHERE net_power IS NOT NULL AND price IS NOT NULL AND net_power >= -60000""")).fetchone()
+                FROM sensor_log WHERE net_power IS NOT NULL AND price IS NOT NULL AND net_power >= -60000{day_clause}""")), day_params).fetchone()
             if sold and sold[1] and float(sold[1]) > 1:
                 items.append({"key": "solar_sold", "kr": round(float(sold[0] or 0), 0), "kwh": round(float(sold[1]), 0)})
-            f = conn.execute(text("""
+            f = conn.execute(text(local_sql(f"""
                 SELECT sum(COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)) / 60.0,
                        sum(CASE WHEN spa_heater_running = 1 THEN spa_power_w ELSE 0 END) / 60000.0,
                        sum((COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)) * 1000 * price) / 60000.0
                          + sum(CASE WHEN spa_heater_running = 1 THEN spa_power_w * price ELSE 0 END) / 60000.0
-                FROM sensor_log WHERE net_power IS NOT NULL AND net_power <= 0 AND price IS NOT NULL""")).fetchone()
+                FROM sensor_log WHERE net_power IS NOT NULL AND net_power <= 0 AND price IS NOT NULL{day_clause}""")), day_params).fetchone()
             if f and f[2] is not None and float(f[2]) > 0:
                 flexible = {"kr": round(float(f[2]), 0), "ev_kwh": round(float(f[0] or 0), 0), "spa_kwh": round(float(f[1] or 0), 0)}
             # Undviken minusprisexport: timmar då spotpriset var negativt och EnergyWizard ströp solcellerna
-            neg = conn.execute(text("""
+            neg = conn.execute(text(local_sql(f"""
                 SELECT sum(LEAST(pv_power_w * (100.0 - solar_limit_pct) / GREATEST(solar_limit_pct, 10.0), 10000.0)) / 60000.0,
                        sum(LEAST(pv_power_w * (100.0 - solar_limit_pct) / GREATEST(solar_limit_pct, 10.0), 10000.0) * ABS(price)) / 60000.0
                 FROM sensor_log
                 WHERE price IS NOT NULL AND price < 0 AND solar_limit_pct IS NOT NULL AND solar_limit_pct < 99
-                  AND pv_power_w IS NOT NULL AND pv_power_w > 0""")).fetchone()
+                  AND pv_power_w IS NOT NULL AND pv_power_w > 0{day_clause}""")), day_params).fetchone()
             if neg and len(neg) == 2 and neg[1] and float(neg[1]) >= 1.0:
                 items.append({"key": "neg_export", "kr": round(float(neg[1]), 0), "kwh": round(float(neg[0] or 0), 0)})
     except Exception:
@@ -273,12 +284,12 @@ def total_benefit(conn, today):
     # värderad till fullt köppris (spot + nätavgift + skatt + moms) eftersom varje sparad kWh aldrig köps.
     try:
         import nordpool
-        sp = conn.execute(text("""
+        sp = conn.execute(text(local_sql(f"""
             SELECT sum(CASE WHEN spa_heater_running = 1 THEN COALESCE(spa_power_w, 3000) ELSE 0 END) / 60000.0,
                    count(*) FILTER (WHERE spa_target IS NOT NULL AND spa_target <= 36.5) / 60.0,
                    count(*) FILTER (WHERE spa_target IS NOT NULL) / 60.0,
                    avg(price) FILTER (WHERE price IS NOT NULL)
-            FROM sensor_log WHERE spa_target IS NOT NULL""")).fetchone()
+            FROM sensor_log WHERE spa_target IS NOT NULL{day_clause}""")), day_params).fetchone()
         if sp and len(sp) == 4 and sp[0] and sp[1] and sp[2] and sp[3] is not None:
             spa_kwh, eco_h, tot_h, avg_p = float(sp[0]), float(sp[1]), float(sp[2]), float(sp[3])
             if eco_h >= 24.0 and spa_kwh > 10.0 and tot_h > 0:
@@ -296,7 +307,7 @@ def total_benefit(conn, today):
     steering_kr = round(sum(i["kr"] for i in items if i["key"] in steering_keys), 0)
     benefit_ex_support_kr = round(sum(i["kr"] for i in items), 0)
     val = {"since": timing.get("since"), "days": timing["days"], "items": items, "flexible": flexible,
-           "steering_kr": steering_kr,
+           "steering_kr": steering_kr, "benefit_ex_support_kr": benefit_ex_support_kr,
            "total_kr": benefit_ex_support_kr}
     val = fold_support(val, _remember_support(conn, today, timing.get("since")))
     if val["days"] >= 14:

@@ -434,3 +434,38 @@ def test_elbil_jamfors_mot_kvallsladdning_utan_dubbelrakning():
     # Exakt kontroll: (24 * prof_a + 20 * 3.0) / 44
     assert abs(prof_b - (24.0 * prof_a + 20.0 * 3.0) / 44.0) < 1e-6
 
+
+
+def test_total_nytta_sol_spa_bara_raknade_dygn(monkeypatch):
+    """Täljare och nämnare samma period: sol/spa-frågorna begränsas till de räknade
+    dygnen (samma dygn som tajmningen), annars blåses månadstakten upp."""
+    import savings
+    savings._benefit_cache.update(t=0.0, day=None, val=None)
+    rows = [{"day": "2026-11-25"}, {"day": "2026-11-26"}]
+    savings._all_cache.update(t=0.0, day="2026-11-27", val=None, rows=rows)
+    monkeypatch.setattr(savings, "all_time",
+                        lambda conn, today: {"saved_kr": 100.0, "kwh": 50.0, "days": 2, "since": "2026-11-25"})
+    seen = []
+
+    class R:
+        def __init__(self, rows): self.rows = rows
+        def fetchall(self): return self.rows
+        def fetchone(self): return self.rows[0] if self.rows else None
+
+    class Conn:
+        def execute(self, q, params=None, *a, **k):
+            seen.append((str(q), params))
+            if "date_trunc('hour'" in str(q):
+                import datetime
+                return R([(datetime.datetime(2026, 11, 25, 12), 10.0, 1.0)])
+            if "GREATEST(-net_power" in str(q):
+                return R([(30.0, 20.0)])
+            return R([(12.0, 4.0, 7.0)])
+    import nordpool
+    monkeypatch.setattr(nordpool, "full_buy_cost", lambda p, h: 2.0)
+    savings.total_benefit(Conn(), "2026-11-27")
+    seen = [(sql, params) for sql, params in seen if "sensor_log" in sql and not (params and "start" in params)]
+    assert seen and all("counted_days" in sql for sql, _ in seen)
+    import datetime
+    assert all(params == {"counted_days": [datetime.date(2026, 11, 25), datetime.date(2026, 11, 26)]}
+               for _, params in seen)

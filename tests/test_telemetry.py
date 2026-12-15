@@ -510,3 +510,30 @@ def test_insamlaren_visar_senast_kanda_besparing_per_hus_och_summa(monkeypatch, 
     assert h1["savings"] == {"month": 340, "month_days": 1, "total": 5200, "since": "2026-08", "currency": "SEK"}
     assert h2["savings"] is None                                                 # ogiltigt värde kastas
     assert s["savings"] == {"SEK": {"month": 340, "total": 5200, "houses": 1}}
+
+
+def test_manadstakt_i_telemetri_forst_vid_60_dygn(monkeypatch, tmp_path):
+    """Kort historik: inga fasta månadsvärden i telemetrin, men totaler + dygn så
+    portalen kan visa uppskattad takt. Vid 60+ dygn skickas månadsvärdena."""
+    import ew_settings
+    import savings
+    t = _reload(monkeypatch)
+    monkeypatch.setattr(ew_settings, "PATH", str(tmp_path / "s.json"))
+    ew_settings._cache.update(mtime=None, data={})
+    monkeypatch.setattr(savings, "daily_rows", lambda c, days=40, min_hours=12: [
+        {"day": "2026-12-01", "kwh": 20, "saved_kr": 10.0, "would_cost_kr": 200}])
+    benefit = {"total_kr": 1000.0, "benefit_ex_support_kr": 900.0, "steering_kr": 300.0,
+               "monthly_kr": 910.0, "steering_monthly_kr": 300.0}
+
+    class Eng:
+        def connect(self):
+            import contextlib
+            return contextlib.nullcontext(None)
+    monkeypatch.setattr(savings, "total_benefit", lambda c, today: benefit)
+    monkeypatch.setattr(savings, "all_time", lambda c, today: {"saved_kr": 300.0, "days": 30, "since": "2026-11-01"})
+    sv = t._savings_summary(Eng(), "2026-12-01")
+    assert "total_monthly" not in sv and "steering_monthly" not in sv
+    assert sv["steering_total"] == 300 and sv["total_benefit_ex_support"] == 900 and sv["days"] == 30
+    monkeypatch.setattr(savings, "all_time", lambda c, today: {"saved_kr": 300.0, "days": 90, "since": "2026-09-01"})
+    sv = t._savings_summary(Eng(), "2026-12-01")
+    assert sv["total_monthly"] == 910 and sv["steering_monthly"] == 300

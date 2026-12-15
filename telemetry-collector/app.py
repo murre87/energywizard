@@ -199,7 +199,7 @@ def _clean_savings(v) -> str | None:
     out = {"month": num(v.get("month")), "month_days": num(v.get("month_days")), "total": num(v.get("total")),
            "since": since if len(since) == 7 and since[:4].isdigit() and since[4] == "-" and since[5:].isdigit() else None,
            "currency": cur or None}
-    for k in ("total_benefit", "total_monthly", "steering_monthly", "days"):
+    for k in ("total_benefit", "total_benefit_ex_support", "steering_total", "total_monthly", "steering_monthly", "days"):
         val = num(v.get(k))
         if val is not None:
             out[k] = val
@@ -666,15 +666,16 @@ async def stats(request: Request, me: str = ""):
             equipment[cat][rest] = equipment[cat].get(rest, 0) + 1
     # Per installation, anonymt (Hus 1, 2 ... i den ordning de dök upp) - inga husidentiteter i svaret.
     # me = anroparens eget hash (webben räknar fram det ur sin house_id) markerar "ditt hus".
-    _max_monthly = {"SEK": 15000, "NOK": 15000, "DKK": 10000, "CZK": 35000, "EUR": 1500, "GBP": 1500, "USD": 1500, "AUD": 2500}
+    # Styrningens besparing och total nytta inkl. solel har olika tak (samma som kundportalen).
+    _max_steering = {"SEK": 5000, "NOK": 5000, "DKK": 3500, "CZK": 12000, "EUR": 500, "GBP": 500, "USD": 500, "AUD": 800}
+    _max_total = {"SEK": 10000, "NOK": 10000, "DKK": 7000, "CZK": 24000, "EUR": 1000, "GBP": 1000, "USD": 1000, "AUD": 1700}
     def _is_suspect(sv, devs):
         if not sv:
             return False
         cur = sv.get("currency") or "SEK"
-        cap = _max_monthly.get(cur, 15000)
-        if sv.get("total_monthly") is not None and abs(sv["total_monthly"]) > cap:
+        if sv.get("total_monthly") is not None and abs(sv["total_monthly"]) > _max_total.get(cur, 10000):
             return True
-        if sv.get("steering_monthly") is not None and abs(sv["steering_monthly"]) > cap:
+        if sv.get("steering_monthly") is not None and abs(sv["steering_monthly"]) > _max_steering.get(cur, 5000):
             return True
         meters = devs.get("meter") or []
         if any("forecast.solar" in m.lower() or "solcast" in m.lower() for m in meters):
@@ -704,7 +705,6 @@ async def stats(request: Request, me: str = ""):
         sv = hh["savings"]
         if sv and sv.get("currency"):
             cur = sv["currency"]
-            cap = _max_monthly.get(cur, 15000)
             t = savings_sum.setdefault(cur, {
                 "month": 0, "total": 0, "houses": 0,
                 "total_monthly_sum": 0, "total_monthly_houses": 0,
@@ -713,12 +713,13 @@ async def stats(request: Request, me: str = ""):
             t["month"] += sv.get("month") or 0
             t["total"] += sv.get("total") or 0
             t["houses"] += 1
-            # Månadssnittet räknas bara på skarpa hus utan uppenbart sensorfel (skuggläge mäter husets befintliga styrning)
-            if not hh["shadow"] and not hh["savings_suspect"]:
-                if sv.get("total_monthly") is not None and abs(sv["total_monthly"]) <= cap:
+            # Månadssnittet räknas bara på skarpa hus utan uppenbart sensorfel och med minst
+            # 60 räknade dygn (kort historik extrapoleras för svängigt för ett fast snitt).
+            if not hh["shadow"] and not hh["savings_suspect"] and (sv.get("days") or 0) >= 60:
+                if sv.get("total_monthly") is not None:
                     t["total_monthly_sum"] += sv["total_monthly"]
                     t["total_monthly_houses"] += 1
-                if sv.get("steering_monthly") is not None and abs(sv["steering_monthly"]) <= cap:
+                if sv.get("steering_monthly") is not None:
                     t["steering_monthly_sum"] += sv["steering_monthly"]
                     t["steering_monthly_houses"] += 1
     for t in savings_sum.values():

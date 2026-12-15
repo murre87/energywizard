@@ -485,10 +485,19 @@ def _savings_summary(engine=None, today: str | None = None) -> dict | None:
         if isinstance(benefit, dict):
             if benefit.get("total_kr") is not None:
                 out["total_benefit"] = _round_step(benefit["total_kr"])
-            if benefit.get("monthly_kr") is not None:
-                out["total_monthly"] = _round_step(benefit["monthly_kr"])
-            if benefit.get("steering_monthly_kr") is not None:
-                out["steering_monthly"] = _round_step(benefit["steering_monthly_kr"])
+            # Totaler sedan start (exkl. elstöd) skickas alltid, så portalen kan visa en
+            # uppskattad månadstakt med dygnsantal vid kort historik.
+            if benefit.get("benefit_ex_support_kr") is not None:
+                out["total_benefit_ex_support"] = _round_step(benefit["benefit_ex_support_kr"])
+            if benefit.get("steering_kr") is not None:
+                out["steering_total"] = _round_step(benefit["steering_kr"])
+            # Månadstakt som fast värde först vid 60 räknade dygn: kortare historik
+            # extrapoleras för svängigt (säsong, få dygn) och märks uppskattad i portalen.
+            if days >= 60:
+                if benefit.get("monthly_kr") is not None:
+                    out["total_monthly"] = _round_step(benefit["monthly_kr"])
+                if benefit.get("steering_monthly_kr") is not None:
+                    out["steering_monthly"] = _round_step(benefit["steering_monthly_kr"])
         return out
     except Exception:
         return None
