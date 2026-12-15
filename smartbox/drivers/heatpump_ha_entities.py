@@ -19,7 +19,7 @@ läser i stället de entiteter installationsguiden kopplat (heat_pump.entities i
                husets vanliga förskjutning offset_normal (standard 0), inom offset_min..offset_max (standard -5..+5).
                Generell för NIBE F-serien (F730/F370-preset i guiden, #900).
 
-#900: effektgivarna valideras strikt (pump_meter): energiräknare avvisas, faser summeras
+#900: effektgivarna valideras strikt (pump_power): energiräknare avvisas, faser summeras
 bara komplett, uppmätta 0 W är giltiga, och källan märks ut. Overifierade pumpar
 (unverified/preset) styrs skarpt först efter uttrycklig bekräftelse (pump_shadow);
 skuggjournalen visar exakt samma omräknade kommando som hade skickats.
@@ -31,7 +31,8 @@ drivrutinen bara, och styrningen svarar ärligt False.
 """
 import re
 
-from drivers.host import homeassistant, pump_meter, pump_shadow
+from drivers import pump_power
+from drivers.host import homeassistant, pump_shadow
 from drivers import pump_duty
 from drivers.heatpump import HeatPumpDriver
 
@@ -96,7 +97,7 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
             readings.append((homeassistant._get_numeric_state(ent),
                              attrs.get("unit_of_measurement"), attrs.get("device_class"),
                              attrs.get("state_class")))
-        return pump_meter.sum_w(readings)
+        return pump_power.sum_w(readings)
 
     def _duty(self, watts):
         """#644: en ensam effektgivare och driftprioritering. Flera givare summeras som förut, utan gissad fördelning."""

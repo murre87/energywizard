@@ -125,4 +125,4 @@ def test_a_real_driver_runs_against_a_fake_host_with_no_engine_homeassistant():
 def test_all_engine_modules_the_drivers_need_are_covered_by_the_host():
     """Värdens moduler efter steg 5d: det som är Core:s tjänster. pump, spa_entities och lua_host bor i drivrutinsrepot sedan v0.2.0."""
     assert set(host.SURFACE) == {"homeassistant", "shadow", "hot_water_observation", "ew_settings", "nordpool", "hot_water_runtime", "support_bundle",
-                                 "telemetry", "notifier", "hot_water_reservations", "battery_follow", "pump_meter", "pump_shadow"}
+                                 "telemetry", "notifier", "hot_water_reservations", "battery_follow", "pump_shadow"}
