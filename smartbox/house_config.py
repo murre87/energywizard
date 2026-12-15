@@ -432,6 +432,21 @@ def battery_settings(cfg: dict) -> dict:
             "balance": battery_balance.settings(bat)}
 
 
+def grid_rewards_config(cfg: dict) -> dict:
+    """Grid Rewards-opt-in ur house_config.yaml (grid_rewards:), normaliserad av
+    grid_rewards.py (#930). Webben sparar samma sak i /data/energywizard.json och
+    den vinner när den finns; yaml-formen är för den som hellre redigerar filen.
+    Ogiltig sektion = ingen opt-in (EnergyWizard äger allt, som i dag), aldrig krasch."""
+    raw = (cfg or {}).get("grid_rewards")
+    if not isinstance(raw, dict):
+        return {"opt_in": False, "devices": [], "opt_in_ts": None}
+    try:
+        import grid_rewards
+        return grid_rewards.normalize(raw)
+    except Exception:
+        return {"opt_in": False, "devices": [], "opt_in_ts": None}
+
+
 def has_solar(cfg: dict) -> bool:
     """Har huset solceller i installationen? Utan dem ska ingen solprognos räknas eller visas (#734):
     den interna modellen antar annars en 16 kW-anläggning och hittar på solel som aldrig kommer."""

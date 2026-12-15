@@ -61,7 +61,8 @@ const BENEFIT_LABELS = { timing: ["Prisstyrning av köpt el", "mot vanligt hush�
   solar_sold: ["Såld solel", "intäkt för el som exporterats"],
   spa_eco: ["Spabadets eco-styrning", "sparade kWh vid badtider (inkl. nät, skatt, moms)"],
   neg_export: ["Undviken minusprisexport", "strypt export när spotpriset var negativt"],
-  support: ["Uppskattat elstöd", "ersättning för köpt el, betalas ut separat"] };
+  support: ["Uppskattat elstöd", "ersättning för köpt el, betalas ut separat"],
+  grid_rewards: ["Grid Rewards-ersättning", "bekräftad ersättning från Tibber, betalas ut separat"] };
 function benefitRowsHtml(b) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
   const col = (v) => (v >= 0 ? "var(--acc)" : "var(--bad)");
@@ -4015,6 +4016,138 @@ async function lampAction(group, action) {
   } catch (e) { toast(e.message); }
 }
 
+// Grid Rewards (#930): opt-in med vem/varför/till när. Ägarskap är öppen grund;
+// samordning, detektion ("sannolikt"), avfärdsgaranti och bokföring är premium.
+let _gridRewards = null;
+
+async function mountGridRewards() {
+  const body = document.getElementById("gridrewardsbody");
+  if (!body) return;
+  let d;
+  try { d = await api("api/grid-rewards"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  _gridRewards = d;
+  renderGridRewards();
+}
+
+function gridDeviceHtml(dev, i) {
+  const until = dev.until_ts ? new Date(dev.until_ts * 1000).toISOString().slice(0, 16) : "";
+  const owner = (v, label) => `<option value="${v}"${dev.owner === v ? " selected" : ""}>${label}</option>`;
+  return `<div class="grdevice" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input class="gr-label" type="text" value="${esc(dev.label || dev.id)}" maxlength="60" style="flex:1;min-width:140px" aria-label="Namn">
+      <input class="gr-id" type="text" value="${esc(dev.id)}" style="width:9em" aria-label="Enhets-id" title="Bilens id i installationen, eller battery">
+      <select class="gr-kind"><option value="car"${dev.kind === "car" ? " selected" : ""}>Bil</option><option value="battery"${dev.kind === "battery" ? " selected" : ""}>Batteri</option></select>
+      <select class="gr-owner">${owner("ew", "EnergyWizard styr")}${owner("tibber", "Tibber styr (Grid Rewards)")}${owner("manual", "Jag styr tillfälligt")}</select>
+      <button type="button" class="icobtn gr-del">Ta bort</button>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:center">
+      <label><span>Gäller till</span> <input class="gr-until" type="datetime-local" value="${esc(until)}"></label>
+      <label><span>Mål (%)</span> <input class="gr-target" type="number" min="10" max="100" value="${esc(dev.target_soc ?? 80)}" style="width:5em"></label>
+      <label><span>Avfärd</span> <input class="gr-deadline" type="time" value="${esc(dev.deadline || "")}"></label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="gr-homevolt"${dev.homevolt ? " checked" : ""}> Homevolt</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="gr-localmode"${dev.local_mode ? " checked" : ""}> Local mode</label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" class="icobtn gr-takeover" data-id="${esc(dev.id)}">Ta tillbaka styrningen (2 h)</button>
+      <button type="button" class="icobtn gr-handback" data-id="${esc(dev.id)}">Lämna till Tibber</button>
+    </div>
+  </div>`;
+}
+
+function collectGridRewards() {
+  return { opt_in: document.getElementById("groptin").checked,
+    devices: [...document.querySelectorAll(".grdevice")].map((el) => ({
+      id: el.querySelector(".gr-id").value.trim().toLowerCase(),
+      label: el.querySelector(".gr-label").value,
+      kind: el.querySelector(".gr-kind").value,
+      owner: el.querySelector(".gr-owner").value,
+      until_ts: el.querySelector(".gr-until").value ? Date.parse(el.querySelector(".gr-until").value) / 1000 : null,
+      target_soc: Number(el.querySelector(".gr-target").value) || null,
+      deadline: el.querySelector(".gr-deadline").value || null,
+      homevolt: el.querySelector(".gr-homevolt").checked,
+      local_mode: el.querySelector(".gr-localmode").checked,
+    })) };
+}
+
+function renderGridRewards() {
+  const body = document.getElementById("gridrewardsbody");
+  if (!body || !_gridRewards) return;
+  const d = _gridRewards, info = d.info || {}, cfg = d.config || { devices: [] };
+  const statusRows = ((d.status || {}).devices || []).map((r) => {
+    const det = r.detection && r.detection.active ? " · sannolikt extern styrning" : "";
+    const ha = r.ha && r.ha.confirmed ? ` · bekräftad status från Home Assistant${r.ha.compensation_kr != null ? ", ersättning " + r.ha.compensation_kr + " kr" : ""}` : "";
+    return `<div class="note">${esc(r.label)}: ${r.owner === "tibber" ? "Tibber styr" : r.owner === "manual" ? "du styr tillfälligt" : "EnergyWizard styr"}${det}${ha}${r.warning ? `<br><span style="color:var(--bad)">${esc(r.warning)}</span>` : ""}</div>`;
+  }).join("");
+  const events = (d.events || []).slice(-8).reverse().map((e) =>
+    `<div class="note">${esc(new Date(e.ts * 1000).toLocaleString("sv-SE"))} · ${esc(e.text)}</div>`).join("");
+  const ledger = d.entitled ? `
+    <div style="margin-top:16px"><div style="font-weight:700"><span>Ersättning (egen post i total nytta)</span></div>
+    <div class="note"><span>Bokförd bekräftad ersättning:</span> <span data-noi18n>${esc((d.status || {}).ledger_total_kr ?? 0)} kr</span>. <span>Den räknas aldrig som EnergyWizards styrningsbesparing och ingår inte i månadstakten. Detektion bokförs aldrig — bara siffror från Home Assistant-sensorn eller Tibbers besked.</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
+      <input id="grcompamount" type="number" min="0" step="0.01" placeholder="kr" style="width:7em">
+      <input id="grcompperiod" type="text" placeholder="2026-12" style="width:7em">
+      <select id="grcompsource"><option value="ha_sensor">Home Assistant-sensorn</option><option value="tibber_statement">Tibbers besked</option></select>
+      <button type="button" class="icobtn" id="grcompbtn">Bokför ersättning</button>
+    </div></div>` : `
+    <div class="note" style="margin-top:12px;line-height:1.5"><span>Samordning runt Grid Rewards, avfärdsgaranti och bokförd ersättning ingår när du registrerar dig. Att lämna Tibber-enheten i fred och säkringsskyddet fungerar utan registrering.</span></div>`;
+  body.innerHTML = `
+    <div class="note" style="line-height:1.5"><span>${esc(info.who || "")}</span></div>
+    <div class="note" style="margin-top:8px;line-height:1.5"><span>${esc(info.why || "")}</span></div>
+    <div class="note" style="margin-top:8px;line-height:1.5"><span>${esc(info.until || "")}</span></div>
+    <div class="note" style="margin-top:8px;line-height:1.5"><span>${esc(info.premium || "")}</span></div>
+    <div class="note" style="margin-top:8px;line-height:1.5"><span>${esc(info.likely_label || "")}</span> <span>${esc(info.no_password || "")}</span></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="groptin"${cfg.opt_in ? " checked" : ""}> <span>Jag har Tibber Grid Rewards och vill att EnergyWizard samordnar resten av huset</span></label>
+    ${statusRows ? `<div style="margin-top:10px">${statusRows}</div>` : ""}
+    ${(cfg.devices || []).map(gridDeviceHtml).join("")}
+    <button type="button" class="icobtn" id="gradd" style="margin-top:12px">Lägg till enhet</button>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:16px">
+      <button type="button" class="icobtn" id="grsave" style="font-weight:700">Spara Grid Rewards</button>
+      <span id="grmsg" class="note"></span>
+    </div>
+    ${ledger}
+    <div style="margin-top:16px"><div style="font-weight:700"><span>Exakta siffror via Home Assistant (valfritt)</span></div>
+      ${(info.guide || []).map((g) => `<div class="note" style="margin-top:6px;line-height:1.5"><span>${esc(g)}</span></div>`).join("")}
+      <a class="icobtn" style="display:inline-block;margin-top:10px" href="${esc(info.hacs_link || "#")}" target="_blank" rel="noopener">Öppna HACS-installationen i Home Assistant</a>
+    </div>
+    ${events ? `<div style="margin-top:16px"><div style="font-weight:700"><span>Senaste händelser</span></div>${events}</div>` : ""}`;
+  body.querySelectorAll(".gr-del").forEach((b) => { b.onclick = () => { b.closest(".grdevice").remove(); }; });
+  body.querySelectorAll(".gr-takeover").forEach((b) => { b.onclick = () => gridTakeover(b.dataset.id, "takeover"); });
+  body.querySelectorAll(".gr-handback").forEach((b) => { b.onclick = () => gridTakeover(b.dataset.id, "hand_back"); });
+  document.getElementById("gradd").onclick = () => {
+    _gridRewards.config = collectGridRewards();
+    _gridRewards.config.devices.push({ id: "battery", kind: "battery", owner: "tibber", label: "Husbatteri", target_soc: 100 });
+    renderGridRewards();
+  };
+  document.getElementById("grsave").onclick = async (ev) => {
+    ev.target.disabled = true;
+    try {
+      await postJSON("api/grid-rewards", { config: collectGridRewards() });
+      mountGridRewards();
+    } catch (e) {
+      document.getElementById("grmsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      ev.target.disabled = false;
+    }
+  };
+  const comp = document.getElementById("grcompbtn");
+  if (comp) comp.onclick = async () => {
+    try {
+      await postJSON("api/grid-rewards/compensation", {
+        amount_kr: Number(document.getElementById("grcompamount").value),
+        period: document.getElementById("grcompperiod").value,
+        source: document.getElementById("grcompsource").value, device: "battery" });
+      mountGridRewards();
+    } catch (e) { toast(e.message); }
+  };
+}
+
+async function gridTakeover(id, action) {
+  try {
+    await postJSON("api/grid-rewards", { config: collectGridRewards() });
+    await postJSON("api/grid-rewards/takeover", { device: id, action, minutes: 120 });
+    mountGridRewards();
+  } catch (e) { toast(e.message); }
+}
+
 // Mätareditor + pumpbekräftelse (#900): öppen grund, owner-only.
 let _meter = null;
 function meterOptions(selected) {
@@ -4240,6 +4373,10 @@ async function renderInstallningar() {
       <div style="font-size:1.1rem;font-weight:700">♨️ <span>Overifierad värmepump</span></div>
       <div id="pumpcontrolbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
+    <div class="card" style="margin-bottom:16px" id="gridrewardscard">
+      <div style="font-size:1.1rem;font-weight:700">🔌 <span>Tibber Grid Rewards</span></div>
+      <div id="gridrewardsbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
+    </div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span>
@@ -4312,6 +4449,7 @@ async function renderInstallningar() {
   mountSupportDiag();
   mountShadow();
   mountMeterEditor();
+  mountGridRewards();
   mountPumpControl();
   mountMqtt();
   if (window.I18N && I18N.lang !== "sv") {

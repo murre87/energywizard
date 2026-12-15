@@ -343,3 +343,23 @@ spa:
 fuse:
   main_fuse_a: 25
 #  load_side_a: 20     # märkvärde för lastsidans säkring/brytare (kräver load_meter ovan)
+
+# --- Tibber Grid Rewards (#930, valfri) ---
+# Tibber styr bilen/batteriet; EnergyWizard lämnar enheten helt i fred (inga
+# skrivningar) och styr resten av huset. Säkringsskyddet räknar ändå med enhetens
+# uppmätta effekt. Samordning, avvikelsedetektion ("sannolikt extern styrning"),
+# avfärdsgaranti och bokförd ersättning kräver registrering (premium).
+# Enklast sätts detta i webben (Inställningar > Styrning > Tibber Grid Rewards);
+# webbens val vinner över den här sektionen. EnergyWizard lagrar aldrig
+# Tibber-lösenord - HA-integrationen för exakta siffror loggar in i Home Assistant.
+# grid_rewards:
+#   opt_in: true
+#   devices:
+#     - id: tesla              # bilens id i evs[] ovan, eller battery för husbatteriet
+#       kind: car
+#       owner: tibber          # ew | tibber | manual (manual/tibber kan ha until_ts)
+#       target_soc: 80
+#       deadline: "07:00"      # avfärd, för avfärdsgarantin
+#       entities:              # valfria HA-sensorer (JohNan/homeassistant-tibber_grid_rewards)
+#         active: sensor.tibber_grid_rewards_active
+#         compensation: sensor.tibber_grid_rewards_reward

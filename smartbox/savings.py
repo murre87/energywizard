@@ -345,6 +345,15 @@ def total_benefit(conn, today):
         val["solar_suspect"] = {"reasons": solar_check["reasons"],
                                 "bad_days": len(solar_check["bad_days"])}
     val = fold_support(val, _remember_support(conn, today, timing.get("since")))
+    # Grid Rewards-ersättning (#930): egen post i total nytta, aldrig steering_kr och
+    # utanför månads-/årstakten (som elstödet) — ersättningen beror på Tibbers händelser,
+    # inte på EnergyWizards styrning, och får inte skalas upp som en månadssiffra.
+    # Bara bekräftad ersättning finns i bokföringen (grid_rewards.record_compensation).
+    try:
+        import grid_rewards as _gr
+        val = fold_grid_rewards(val, _gr.ledger_total_kr())
+    except Exception:
+        pass
     # Uppskattningsnivå efter räknade dygn (samma definition överallt: wd, ewapp,
     # telemetri, portal, sajt): under 30 dygn ingen månadssiffra (samlar data),
     # 30–59 dygn uppskattad månadstakt i egna fält, 60+ dygn fast månadsvärde.
@@ -877,3 +886,25 @@ def present_periods(periods, today, settings, now):
 
 def present_history(history, today):
     return history_with_support(history, read_support(today))
+
+
+# ---- Grid Rewards i Sparat (#930) ----------------------------------------------------------------------------------
+# Bekräftad ersättning från Tibber är en egen post i total nytta. Den är aldrig
+# EnergyWizards styrningsbesparing (steering_kr rörs inte), den ingår inte i
+# månads-/årstakten (benefit_ex_support_kr rörs inte, samma behandling som elstödet)
+# och tajmning som redan räknats för samma paus är avdragen i bokföringen
+# (grid_rewards.record_compensation), så ingen krona räknas två gånger.
+
+def fold_grid_rewards(benefit, credited_kr):
+    """Egen post i nyttan. Noll kronor ger ingen rad. Inskickade dictet ändras inte."""
+    if not benefit or not credited_kr:
+        return benefit
+    shown = round(float(credited_kr), 0)
+    if not shown:
+        return benefit
+    out = dict(benefit)
+    out["items"] = [dict(i) for i in (benefit.get("items") or [])
+                    if i.get("key") != "grid_rewards"]
+    out["items"].append({"key": "grid_rewards", "kr": shown, "kwh": 0})
+    out["total_kr"] = round(sum(i["kr"] for i in out["items"]), 0)
+    return out

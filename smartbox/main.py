@@ -109,6 +109,7 @@ import signal
 import spa_bath           # Badtider för spabadet: eco-golv utanför, uppvärmning inför nästa badtid
 import car_climate_watch # Följer upp bilens värme från appen tills den faktiskt startar (annars avisering)
 import fuse_guard        # Termisk säkringsmodell: elbilarna mot huvudsäkringen (I² med 60 s tidskonstant)
+import grid_rewards      # #930: Tibber Grid Rewards - ägarskap per enhet, samordning (premium), avfärdsgaranti
 import os
 
 # Tidszon (reserv: Sverige; i drift hämtas installationens tidszon via nordpool.price_timezone())
@@ -285,22 +286,47 @@ HAS_BATTERY = not isinstance(battery_driver, house_config.NullBatteryDriver)   #
 
 # Laddboxar: skriv via laddarens drivrutin (Easee: samma tjänster som förut; generisk/OCPP: switch +
 # sessionens strömgräns, se drivers/charger_generic.py). Utan drivrutin för id:t: Easee-anropen som förut.
+def _gr_config():
+    """Grid Rewards-opt-in: webbens sparade vinner, annars house_config.yaml (#930)."""
+    try:
+        return grid_rewards.load_with_fallback(house_config.grid_rewards_config(house_cfg))
+    except Exception:
+        return {"opt_in": False, "devices": []}
+
+
+def _gr_charger_blocked(cid):
+    """True när laddboxen hör till en Tibber-ägd bil: skriv aldrig mot den (#930),
+    inte ens säkringsskyddets nödbroms - egna laster dras ned i stället."""
+    try:
+        car = next((c for c, i in (globals().get("_fuse_charger_ids") or {}).items() if i == cid), None)
+        return car is not None and not grid_rewards.may_write(_gr_config(), car, time.time())
+    except Exception:
+        return False
+
+
 def charger_set_limit(cid, amps, reason=None):
     if system_test.active():              # systemtestet provar laddboxen: motorns egen skrivning pausas så att den inte ändrar under testet
+        return False
+    if _gr_charger_blocked(cid):
         return False
     drv = physical_charger_drivers.get(cid)
     return drv.set_limit_a(amps, reason=reason) if drv else homeassistant.set_ev_dynamic_limit(cid, amps, reason=reason)
 
 
 def charger_turn_on(cid):
+    if _gr_charger_blocked(cid):
+        return False
     drv = physical_charger_drivers.get(cid)
     return drv.turn_on() if drv else False         # okänd laddbox: inget att slå på
 
 
 def charger_set_phases(cid, phases):
+    if _gr_charger_blocked(cid):
+        return False
     drv = physical_charger_drivers.get(cid)
     return drv.set_phases(phases) if drv else homeassistant.set_easee_phases(cid, phases)
 battery_cfg = house_config.battery_settings(house_cfg)
+battery_cfg["control"] = grid_rewards.battery_control_override(battery_cfg["control"], _gr_config(), time.time())  # #930: Tibber-ägt batteri läses bara
 _battery = {"last": None, "at": None, "plan": None, "plan_at": None, "model": None, "model_at": None}
 _battery_follow = battery_follow.FollowWatch()
 _battery_balance = battery_balance.Monitor()
@@ -325,7 +351,8 @@ def _battery_note(model, live):
 
 def _battery_to_auto(reason):
     """Lämna tillbaka batteriet till växelriktarens eget läge (uppstart, avstängning)."""
-    if battery_cfg["control"] == "styr" and "auto" in battery_driver.supported_intents():
+    if (battery_cfg["control"] == "styr" and grid_rewards.may_write(_gr_config(), "battery", time.time())
+            and "auto" in battery_driver.supported_intents()):
         try:
             if battery_commands.apply(_battery_commands, battery_driver, "auto", None):
                 print(f"🔋 Batteri: tillbaka till växelriktarens eget läge ({reason}).")
@@ -386,6 +413,8 @@ def _bpt_pause_ev(wait_s):
     """Sätter laddande bilar till 0 A medan batteriet provas och väntar (högst wait_s) tills strömmen försvunnit. True om något pausades."""
     paused = []
     for cid, drv in list(_system_test_ctx()["chargers"].items()):
+        if _gr_charger_blocked(cid):      # #930: Tibber-ägd bil pausas aldrig av oss
+            continue
         try:
             if float((drv["driver"].read_state() or {}).get("current_a") or 0) >= 1.5:
                 drv["driver"].set_limit_a(0, reason="batteriprov")
@@ -1375,6 +1404,10 @@ def _outdoor_forecast_now(now):
         return None
     return fc[offset:]
 _climate_watch = {}             # bil-id -> car_climate_watch.ClimateWatch
+_gr_detectors = {}              # #930: avvikelsedetektor per Tibber-ägd enhet (premium)
+_gr_prev_owners = {}            # #930: förra varvets ägare, för auto-utgångslogg
+_gr_status_stored = {"v": None} # #930: senast publicerade grid_rewards_status
+_gr_alarm = {"on": False}       # #930: säkringslarm pågår (notis en gång per episod)
 _fuse_cfg = {"fuse_a": decisions.MAX_FUSE_A, "margin_a": 0.0}
 _fuse_charger_ids = {}
 _hour_import = {"h": None, "wh": 0.0, "t": None}
@@ -2948,6 +2981,156 @@ while True:
                         print(f"⚠️ Uppdatering av {_name}s data misslyckades: {_ne}")
 
             # ============================================================
+            # 🔌 Grid Rewards (#930): Tibber-ägda enheter lämnas i fred (alla),
+            # samordning/detektion/avfärdsgaranti bara med premium. Säkringen
+            # räknar ändå uppmätt effekt (fasströmmarna ovan ser hela huset).
+            # ============================================================
+            _gr_hold, _gr_force = {}, {}
+            try:
+                _gr_cfg_now = _gr_config()
+                _gr_entitled = grid_rewards.entitled()
+                _gr_now_ts = time.time()
+                _gr_events = grid_rewards.expiry_events(_gr_cfg_now, _gr_prev_owners, _gr_now_ts)
+                _gr_ha = {}
+                _gr_tibber_w = 0.0
+                for _dev in grid_rewards.tibber_owned(_gr_cfg_now, _gr_now_ts):
+                    _did = _dev["id"]
+                    # Manuell överstyrning tar tillbaka enheten (Ladda nu / force_amps).
+                    if _dev["kind"] == "car" and _override_amps(all_overrides.get(f"{_did}_force_amps", "0")) > 0:
+                        _gr_cfg_now, _ev = grid_rewards.manual_takeover(_gr_cfg_now, _did, _gr_now_ts)
+                        grid_rewards.save(_gr_cfg_now)
+                        _gr_events.append(_ev)
+                        notifier.send_emil("🔌 Grid Rewards", _ev["text"] + ". Tibber pausas tills tiden gått ut.",
+                                           {"tag": f"grid_rewards_{_did}"}, key="elbil")
+                        continue
+                    if _dev["kind"] == "car":
+                        _cd = car_charger_data.get(_did) or {}
+                        _meas_w = float(_cd.get("power_kw") or 0) * 1000.0
+                        _gr_tibber_w += max(0.0, _meas_w)
+                        last_sent_ev_limit[_did] = None   # nödbromsen ska inte tro att vi beställt ström
+                        _gr_hold[_did] = True             # GPM planerar inte en Tibber-ägd bil
+                        _spec = CAR_SPECS.get(_did) or {}
+                        _phases = 1 if str(_spec.get("phases")) == "1" else 3
+                        _expected_w = _dev.get("max_power_w") or float(_spec.get("max_a") or 16) * _phases * 230.0
+                        _bkwh = float(_dev.get("battery_kwh") or _spec.get("battery_kwh") or decisions.DEFAULT_BATTERY_KWH)
+                        _cdp = globals().get("car_data_for_plan") or {}
+                        _t_dt, _t_soc, _kwh_need, _ = decisions.get_car_plan_details(
+                            now, _did, ev_schedule, car_soc.get(_did), _bkwh,
+                            _cdp.get(f"{_did}_ready_by"), _cdp.get(f"{_did}_ready_soc"),
+                            floor_soc=ev_rules.get(_did)["floor_soc"])
+                        if _t_dt is None and _dev.get("deadline"):
+                            _hh, _mm = (int(x) for x in _dev["deadline"].split(":"))
+                            _t_dt = now.replace(hour=_hh, minute=_mm, second=0, microsecond=0)
+                            if _t_dt <= now:
+                                _t_dt += timedelta(days=1)
+                            _t_soc = _dev.get("target_soc") or 80.0
+                        if _gr_entitled:
+                            _det = _gr_detectors.setdefault(_did, grid_rewards.DeviationDetector())
+                            _age_min = _charger_data_age_min(_did, now)
+                            _res = _det.step({
+                                "connected": bool(ev_connection_state.get(_did, {}).get("connected")),
+                                "soc": car_soc.get(_did), "target_soc": _t_soc or _dev.get("target_soc"),
+                                "expected_w": _expected_w, "measured_w": _meas_w,
+                                "manual_pause": all_overrides.get(f"{_did}_hold") == "on",
+                                "fuse_derated": ev_fuse_cap_a is not None and ev_fuse_cap_a < (_expected_w / 230.0 / _phases) - 1,
+                                "data_age_s": None if _age_min is None else _age_min * 60.0,
+                                "setpoint_age_s": 9999.0,   # vi sätter inget börvärde på Tibbers bil
+                            }, _gr_now_ts)
+                            if _res and _res[0] == "started":
+                                _gr_events.append({"ts": _gr_now_ts, "device": _did, "kind": "deviation_started",
+                                                   "text": f"{_dev['label']}: sannolikt extern styrning (Grid Rewards)"})
+                                print(f"🔌 {_dev['label']}: sannolikt extern styrning (Grid Rewards).")
+                            elif _res and _res[0] == "ended":
+                                _gr_events.append({"ts": _gr_now_ts, "device": _did, "kind": "deviation_ended",
+                                                   "text": f"{_dev['label']}: laddningen är tillbaka till det förväntade"})
+                            _ents = _dev.get("entities") or grid_rewards.discover_entities(homeassistant._states_cache)
+                            _gr_ha[_did] = grid_rewards.read_ha(homeassistant._states_cache, _ents)
+                            # Avfärdsgaranti: förbi senaste starttid / sista timmen tar EW tillbaka.
+                            if _t_dt is not None:
+                                _g = grid_rewards.guarantee(
+                                    _gr_now_ts, _t_dt.timestamp(), car_soc.get(_did),
+                                    _t_soc or _dev.get("target_soc"), _bkwh, _expected_w,
+                                    external_active=bool(_det.active or _gr_ha[_did].get("active")))
+                                if _g["action"] == "reclaim":
+                                    _mins = max(15, int((_t_dt.timestamp() - _gr_now_ts) / 60) + 30)
+                                    _gr_cfg_now, _ev = grid_rewards.manual_takeover(
+                                        _gr_cfg_now, _did, _gr_now_ts, minutes=_mins)
+                                    grid_rewards.save(_gr_cfg_now)
+                                    _gr_hold[_did] = False
+                                    _gr_force[_did] = int(_spec.get("max_a") or 16)
+                                    _gr_events.append({"ts": _gr_now_ts, "device": _did, "kind": "guarantee_reclaim",
+                                                       "text": f"{_dev['label']}: avfärdsgarantin tar tillbaka laddningen ({_g['reason']})"})
+                                    notifier.send_emil(
+                                        f"⏰ {_dev['label']}: EnergyWizard tar tillbaka laddningen",
+                                        f"Bilen behöver {_g['need_kwh']:.0f} kWh till avfärden och Tibbers paus "
+                                        f"skulle göra att den inte hinner målet ({_g['reason']}). "
+                                        f"EnergyWizard laddar nu och lämnar tillbaka till Tibber efteråt.",
+                                        {"tag": f"grid_rewards_guarantee_{_did}"}, key="elbil")
+                                    print(f"⏰ {_dev['label']}: avfärdsgarantin tar tillbaka laddningen ({_g['reason']}).")
+                    else:  # battery: läses bara, SoC/effekt in i prognosen, inga börvärden
+                        _bat_w = float((_battery_early or {}).get("power_w") or 0)
+                        _gr_tibber_w += max(0.0, _bat_w)
+                        if _gr_entitled:
+                            _det = _gr_detectors.setdefault(_did, grid_rewards.DeviationDetector())
+                            _res = _det.step({
+                                "connected": HAS_BATTERY, "soc": (_battery_early or {}).get("soc_pct"),
+                                "target_soc": _dev.get("target_soc") or 100.0,
+                                "expected_w": _dev.get("max_power_w") or battery_cfg.get("max_power_w"),
+                                "measured_w": abs(_bat_w), "manual_pause": False,
+                                "fuse_derated": fuse_model.is_fresh() and fuse_model.check(
+                                    _fuse_cfg["fuse_a"], _fuse_cfg["margin_a"])[0] != "ok",
+                                "data_age_s": 0.0 if _battery_early else None,
+                                "setpoint_age_s": 9999.0,
+                            }, _gr_now_ts)
+                            if _res and _res[0] == "started":
+                                _gr_events.append({"ts": _gr_now_ts, "device": _did, "kind": "deviation_started",
+                                                   "text": f"{_dev['label']}: sannolikt extern styrning (Grid Rewards)"})
+                            _ents = _dev.get("entities") or grid_rewards.discover_entities(homeassistant._states_cache)
+                            _gr_ha[_did] = grid_rewards.read_ha(homeassistant._states_cache, _ents)
+                            _view = grid_rewards.external_battery_view(
+                                (_battery_early or {}).get("soc_pct"), _bat_w,
+                                _dev.get("battery_kwh") or battery_cfg.get("capacity_kwh"))
+                            ai_thoughts.append(f"🔋 Externt batteri (Tibber): {_view['soc']} % SoC, "
+                                               f"{_bat_w:.0f} W - läses bara, inga börvärden sätts.")
+                if _gr_entitled and grid_rewards.tibber_owned(_gr_cfg_now, _gr_now_ts):
+                    # Säkringssamordning: egna laster skjuts, överskridande larmar -
+                    # skrivning mot Tibber-enheten sker aldrig (charger-grinden ovan).
+                    _limit_w = max(0.0, float(_fuse_cfg["fuse_a"]) - float(_fuse_cfg["margin_a"])) * 230.0 * 3
+                    _own_w = sum(max(0.0, float((car_charger_data.get(_c) or {}).get("power_kw") or 0)) * 1000.0
+                                 for _c in car_ids if _c not in _gr_hold)
+                    _coord = grid_rewards.fuse_coordination(_limit_w, _gr_tibber_w, _own_w)
+                    if _coord["defer_own_w"] > 0:
+                        ai_thoughts.append(f"⚡ Grid Rewards: Tibber-enheten drar {_gr_tibber_w:.0f} W, "
+                                           f"egna laster får {_coord['allowed_own_w']:.0f} W under säkringen "
+                                           f"(säkringstaket räknar uppmätt effekt).")
+                    if _coord["alarm"] and not _gr_alarm["on"]:
+                        _gr_alarm["on"] = True
+                        _gr_events.append({"ts": _gr_now_ts, "device": "house", "kind": "fuse_alarm",
+                                           "text": "Säkringen överskrids av Tibber-enheten ensam; egna laster dras ned"})
+                        notifier.send_emil("⚡ Säkringen överskrids av Grid Rewards-enheten",
+                                           f"Tibber-enheten drar {_gr_tibber_w:.0f} W och säkringstaket är "
+                                           f"{_limit_w:.0f} W. EnergyWizard drar ned sina egna laster men "
+                                           f"skriver aldrig mot Tibbers enhet. Kontrollera laddboxens tak.",
+                                           {"tag": "grid_rewards_fuse"}, key="system")
+                    elif not _coord["alarm"]:
+                        _gr_alarm["on"] = False
+                if _gr_events:
+                    grid_rewards.append_events(_gr_events)
+                    for _ev in _gr_events:
+                        print(f"🔌 Grid Rewards: {_ev['text']}")
+                _gr_prev_owners.clear()
+                _gr_prev_owners.update({d["id"]: grid_rewards.effective_owner(_gr_cfg_now, d["id"], _gr_now_ts)
+                                        for d in _gr_cfg_now.get("devices") or []})
+                _gr_status = grid_rewards.status(_gr_cfg_now, _gr_now_ts, _gr_entitled,
+                                                 detectors=_gr_detectors, ha=_gr_ha)
+                _gr_s = json.dumps(_gr_status, ensure_ascii=False, sort_keys=True)
+                if _gr_s != _gr_status_stored["v"]:
+                    logger.set_override("grid_rewards_status", _gr_s)
+                    _gr_status_stored["v"] = _gr_s
+            except Exception as _gre:
+                print(f"⚠️ Grid Rewards hoppade över: {_gre}")
+
+            # ============================================================
             # 🧠 GPM UTVÄRDERING
             # ============================================================
             gpm_state = {
@@ -3025,9 +3208,9 @@ while True:
                     f'{_c}_phases': (car_charger_data.get(_c) or {}).get('phases'),
                     f'{_c}_habit_profile': _cached_ev_profiles.get(_c, {}),
                     f'{_c}_prio': cfg.get(f'ev_{_c}_prio', 2),
-                    f'{_c}_force_amps': _override_amps(all_overrides.get(f"{_c}_force_amps", "0")),
+                    f'{_c}_force_amps': _gr_force.get(_c) or _override_amps(all_overrides.get(f"{_c}_force_amps", "0")),  # #930 garanti
                     f'{_c}_force_phases': _override_amps(all_overrides.get(f"{_c}_force_phases", "0")),
-                    f'{_c}_hold': all_overrides.get(f"{_c}_hold") == "on",          # EnergyWizard Mobil: manuell paus
+                    f'{_c}_hold': _gr_hold.get(_c, False) or all_overrides.get(f"{_c}_hold") == "on",  # manuell paus / #930 Tibber-ägd
                 })
             
             gpm_actions = _planner.evaluate(gpm_engine, gpm_state)      # local: samma som gpm_engine.evaluate; shadow: dessutom jämförelse mot planerarens egen process
@@ -3067,6 +3250,7 @@ while True:
                                              battery_state.get("power_w"), getattr(battery_driver, "max_power_w", None)))
                 _battery_settings = _ew_settings.load()
                 battery_cfg = battery_limits.resolve(house_config.battery_settings(house_cfg), _battery_settings)
+                battery_cfg["control"] = grid_rewards.battery_control_override(battery_cfg["control"], _gr_config(), time.time())  # #930
                 for _bk, _bd in (("available_charge_w", "charge"), ("available_discharge_w", "discharge")):      # uppmätt av nattens batteriprov
                     if battery_state.get(_bk) is None:
                         _bm = battery_power_test.measured_w(_battery_settings.get(battery_power_test.SETTING_RESULT), _bd)

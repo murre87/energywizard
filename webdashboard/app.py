@@ -3119,6 +3119,87 @@ async def api_lamp_menu_action(request: Request):
     return {"ok": True, "entities": ents}
 
 
+# ---- Grid Rewards (#930): opt-in/ägarskap öppen grund, samordning premium ----
+@app.get("/api/grid-rewards")
+async def api_grid_rewards(request: Request):
+    """Opt-in-läge, status, guide och bokföring. Utan premium visas ägarskapet och
+    förklaringen, men ingen Grid Rewards-status läses eller bokförs."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import grid_rewards
+    import portal_signup
+    import time as _t
+    st = portal_signup.state()
+    config = grid_rewards.load()
+    return {"ok": True, "registered": st["registered"], "admin": st["admin"],
+            "entitled": st["entitled"], "config": config,
+            "info": grid_rewards.opt_in_info(config, st["entitled"]),
+            "status": grid_rewards.status(config, _t.time(), st["entitled"]),
+            "events": grid_rewards.events()[-20:],
+            "ledger": grid_rewards.ledger() if st["entitled"] else []}
+
+
+@app.post("/api/grid-rewards")
+async def api_grid_rewards_save(request: Request):
+    """Sparar opt-in och ägarskap per enhet (vem/varför/till när i info-texten).
+    Öppen grund: att lämna en Tibber-ägd enhet i fred kräver ingen registrering."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import grid_rewards
+    body = await request.json()
+    try:
+        config = grid_rewards.save((body or {}).get("config"))
+    except grid_rewards.GridRewardsError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    grid_rewards.append_events([{"ts": __import__("time").time(), "device": "house",
+                                 "kind": "opt_in" if config["opt_in"] else "opt_out",
+                                 "text": "Grid Rewards opt-in sparad" if config["opt_in"]
+                                         else "Grid Rewards opt-in avstängd"}])
+    return {"ok": True, "config": config}
+
+
+@app.post("/api/grid-rewards/takeover")
+async def api_grid_rewards_takeover(request: Request):
+    """Manuell övertagning (tar tillbaka enheten med tidsgräns) eller lämna tillbaka."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import grid_rewards
+    import time as _t
+    body = await request.json() or {}
+    try:
+        if body.get("action") == "hand_back":
+            config, event = grid_rewards.hand_back(grid_rewards.load(), body.get("device"), _t.time())
+        else:
+            config, event = grid_rewards.manual_takeover(
+                grid_rewards.load(), body.get("device"), _t.time(), body.get("minutes") or 120)
+    except grid_rewards.GridRewardsError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    grid_rewards.save(config)
+    grid_rewards.append_events([event])
+    return {"ok": True, "config": config, "event": event}
+
+
+@app.post("/api/grid-rewards/compensation")
+async def api_grid_rewards_compensation(request: Request):
+    """Bokför bekräftad ersättning (premium). Detektion bokförs aldrig."""
+    import grid_rewards
+    role, _ = AUTH.session(request)
+    bad = grid_rewards.authorize(role, premium=True)
+    if bad:
+        return JSONResponse({"detail": bad[1]}, status_code=bad[0])
+    body = await request.json() or {}
+    try:
+        _rows, row = grid_rewards.record_compensation(
+            body.get("amount_kr"), body.get("source"), body.get("period"),
+            body.get("device") or "battery", body.get("timing_overlap_kr") or 0.0)
+    except grid_rewards.GridRewardsError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    return {"ok": True, "row": row, "ledger_total_kr": grid_rewards.ledger_total_kr()}
+
+
 # ---- Mätareditor + pumpstyrning (#900): öppen grund, owner-only ----
 def _owner_guard(request: Request):
     role, _ = AUTH.session(request)
