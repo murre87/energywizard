@@ -4438,7 +4438,7 @@ function compressorPicker(d) {
   const ents = d.heat_pump.entities || {};
   const rows = HP_ROLES.map(([role, label, kind]) => `
     <label style="display:block;margin-top:8px"><span>${label}</span>
-      <select class="hp-role" data-role="${role}" style="width:100%">${hpRoleOptions(d, kind, ents[role] || "")}</select></label>`).join("");
+      <select class="hp-role" data-role="${role}"${role === "compressor" ? ' id="hp_compressor"' : ""} style="width:100%">${hpRoleOptions(d, kind, ents[role] || "")}</select></label>`).join("");
   return `<div style="margin-top:10px">
     <div style="font-weight:700"><span>NIBE F-serie-preset (F730/F370)</span></div>
     <div class="note"><span>Förifyllt från pumpens givarkoder. Sök och rätta vid behov - inget är hårdkodat. Styrningen går via kurvförskjutningen och börjar i skuggläge: aktiv styrning kräver din bekräftelse i Inställningar.</span></div>
