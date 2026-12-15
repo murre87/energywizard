@@ -116,3 +116,38 @@ def test_night_skip_vid_tandning():
     lm.run_due(datetime(2026, 12, 15, 19, 0, tzinfo=TZ), states,
                lambda e, a: sent.append((e, a)), LAT, LON, is_registered=True)
     assert sent == [(["light.a", "switch.shelly"], "on")]
+
+
+def test_adminflagga_laser_upp_utan_registrering():
+    import portal_signup
+    # oregistrerad utan flagga: låst med förklaring
+    assert portal_signup.state()["entitled"] is False
+    assert lm.authorize("owner")[0] == 403
+    # adminflagga i konfigfilen: upplåst, men family/guest fortsatt utan inställningsrätt
+    ew_settings.update(premium_admin=True)
+    st = portal_signup.state()
+    assert st["admin"] is True and st["registered"] is False and st["entitled"] is True
+    assert lm.registered() is True
+    assert lm.authorize("owner") is None
+    assert lm.authorize("family")[0] == 403
+    assert lm.authorize("guest")[0] == 403
+    # scheman körs för admin
+    lm.save(_cfg())
+    sent = []
+    states = {"light.fonsterlampor": {"attributes": {"entity_id": ["light.a"]}}}
+    done = lm.run_due(datetime(2026, 12, 15, 23, 0, tzinfo=TZ), states,
+                      lambda e, a: sent.append((e, a)), LAT, LON)
+    assert done == ["windows:natt"] and sent
+    # bara exakt true räknas, strängen "true" låser inte upp
+    ew_settings.update(premium_admin="true")
+    assert portal_signup.entitled() is False
+    assert lm.authorize("owner")[0] == 403
+
+
+def test_registrerad_upplast_utan_adminflagga():
+    import portal_signup
+    ew_settings.update(portal_signup={"email": "a@b.se", "plan": "beta_free", "api_key": "x"})
+    st = portal_signup.state()
+    assert st["registered"] is True and st["admin"] is False and st["entitled"] is True
+    assert "api_key" not in st
+    assert lm.authorize("owner") is None

@@ -31,9 +31,11 @@ class LampError(ValueError):
 
 
 def registered() -> bool:
-    """Premiumrättigheten: registrerad hos plannern (nyckel sparad lokalt, visas aldrig)."""
+    """Premiumrättigheten: registrerad hos plannern (nyckel sparad lokalt, visas aldrig)
+    eller adminflagga i konfigfilen (Emil/utvecklare, premium_admin — sätts bara i
+    /data/energywizard.json, ingen UI-väg)."""
     import portal_signup
-    return bool(portal_signup.state().get("registered"))
+    return portal_signup.entitled()
 
 
 def authorize(role, is_registered=None):

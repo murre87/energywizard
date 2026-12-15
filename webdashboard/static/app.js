@@ -3832,7 +3832,7 @@ async function mountLampMenu() {
   let d;
   try { d = await api("api/lamp-menu"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
   _lamp = { config: d.config, entities: [] };
-  if (!d.registered) {
+  if (!d.entitled && !d.registered) {
     const groups = (d.config.groups || []).map((g) =>
       `<div class="note">${esc(g.name)}: ${g.entities.length} <span>lampor valda</span></div>`).join("");
     body.innerHTML = `

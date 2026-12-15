@@ -35,7 +35,7 @@ def maybe_notify(now_ts: float | None = None, local_hour: int | None = None, sen
     except Exception:
         return False
     state = portal_signup.state()
-    if state["registered"] or state["dismissed"]:
+    if state.get("entitled") or state["dismissed"]:
         return False
     if ew_settings.get("portal_notify_sent"):
         return False

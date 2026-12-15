@@ -19,6 +19,11 @@ import news_signup
 import telemetry
 
 KEY = "portal_signup"
+# Admin/utvecklare (Emil 2026-12-15: "jag är väl admin som har allt detta ändå"): full
+# premiumrättighet utan att registrera det egna huset. Flaggan sätts bara i konfigfilen
+# (/data/energywizard.json: "premium_admin": true) — det finns ingen UI-/API-väg att
+# sätta den, så vanliga användare kan inte låsa upp premium själva.
+ADMIN_KEY = "premium_admin"
 ENDPOINT = os.environ.get("EW_PLANNER_ENDPOINT", "https://energywizzard.profitalgos.com/planner").rstrip("/")
 
 _INVALID_EMAIL = "Skriv en giltig e-postadress."
@@ -40,11 +45,24 @@ def _saved() -> dict:
     return d if isinstance(d, dict) else {}
 
 
+def admin() -> bool:
+    """Adminflaggan ur konfigfilen. Bara exakt true räknas."""
+    return ew_settings.get(ADMIN_KEY) is True
+
+
+def entitled() -> bool:
+    """Premiumrättighet: registrerad hos plannern eller adminflagga i konfigfilen."""
+    return bool(_saved().get("api_key")) or admin()
+
+
 def state() -> dict:
-    """{registered, email, plan, dismissed}. API-nyckeln ingår aldrig."""
+    """{registered, admin, entitled, email, plan, dismissed}. API-nyckeln ingår aldrig."""
     d = _saved()
     registered = bool(d.get("api_key"))
+    is_admin = admin()
     return {"registered": registered,
+            "admin": is_admin,
+            "entitled": registered or is_admin,
             "email": d.get("email") if registered else None,
             "plan": d.get("plan") if registered else None,
             "dismissed": bool(d.get("dismissed"))}

@@ -108,7 +108,7 @@ async function portalCard(main) {
   if (!main || document.getElementById("portalcard")) return;
   let st;
   try { st = await api("api/portal"); } catch (e) { return; }
-  if (!st || st.registered || st.dismissed) return;
+  if (!st || st.entitled || st.registered || st.dismissed) return;
   main.insertAdjacentHTML("beforeend", `<div class="card" id="portalcard" style="margin-top:16px">
     <h2 style="margin:0 0 8px">Få den smarta planeringen för ditt hus</h2>
     <div class="note" style="margin-bottom:8px"><span>Registrera dig gratis med din e-postadress så planerar EnergyWizard värmen innan kylan kommer: huset förvärms på billig el i stället för att köra tillsats på dyr el, och batteri, bil och varmvatten optimeras i en och samma plan. Alla förbättringar av planeringen sker i molnet och når dig automatiskt, utan att du behöver uppdatera något hemma. Du får också besparingsrapporter och larm om något slutar fungera. Registrerade får dessutom lampmenyn: välj lampor, gör grupper och sätt scheman för tändning och släckning.</span></div>
