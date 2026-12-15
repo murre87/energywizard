@@ -1868,6 +1868,7 @@ def _pump_block(row, duty_today=None):
             "compressor_running": row.get("compressor_running"),
             "compressor_frequency_hz": _n(row.get("compressor_frequency_hz")),
             "compressor_power_w": _n(row.get("compressor_power_w")),
+            "compressor_power_source": row.get("compressor_power_source") if row.get("compressor_power_source") in ("elmätare", "drivrutin", "uppskattad", "okänd") else None,
             "heat_produced_kwh_1h": produced, "electric_used_kwh_1h": used,
             "cop_1h": round(produced / used, 1) if produced is not None and used is not None and used >= 0.05 else None,
             "cop_est": _n(row.get("cop")),
@@ -3088,6 +3089,78 @@ async def api_lamp_menu_action(request: Request):
     return {"ok": True, "entities": ents}
 
 
+# ---- Mätareditor + pumpstyrning (#900): öppen grund, owner-only ----
+def _owner_guard(request: Request):
+    role, _ = AUTH.session(request)
+    return None if role == "owner" else JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+
+
+@app.get("/api/meter-editor")
+async def api_meter_editor(request: Request):
+    if (bad := _owner_guard(request)) is not None:
+        return bad
+    import pump_meter
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    return {"ok": True, "config": pump_meter.load(cfg)}
+
+
+@app.get("/api/meter-editor/entities")
+async def api_meter_editor_entities(request: Request):
+    if (bad := _owner_guard(request)) is not None:
+        return bad
+    ents = await asyncio.to_thread(discovery.read_all_entities)
+    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"),
+            "state": e.get("st"), "unit": e.get("u")}
+           for e in ents if str(e.get("e", "")).startswith("sensor.")
+           and (e.get("dc") == "power" or e.get("u") in ("W", "kW"))]
+    out.sort(key=lambda e: e["name"].lower())
+    return {"ok": True, "entities": out}
+
+
+@app.post("/api/meter-editor")
+async def api_meter_editor_save(request: Request):
+    if (bad := _owner_guard(request)) is not None:
+        return bad
+    import pump_meter
+    body = await request.json()
+    try:
+        return {"ok": True, "config": pump_meter.save((body or {}).get("config"))}
+    except pump_meter.MeterError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+
+
+@app.get("/api/pump-control")
+async def api_pump_control(request: Request):
+    if (bad := _owner_guard(request)) is not None:
+        return bad
+    import pump_shadow
+    try:
+        hp = house_config.load_house_config(HOUSE_CONFIG_FILE).get("heat_pump") or {}
+    except Exception:
+        hp = {}
+    return {"ok": True, "applies": pump_shadow.applies(hp), "preset": hp.get("preset"),
+            "allowed": pump_shadow.allowed(hp), **pump_shadow.state()}
+
+
+@app.post("/api/pump-control")
+async def api_pump_control_set(request: Request):
+    if (bad := _owner_guard(request)) is not None:
+        return bad
+    import pump_shadow
+    body = await request.json() or {}
+    try:
+        if body.get("confirm") is True:
+            st = pump_shadow.confirm(body.get("exclusive") is True)
+        else:
+            st = pump_shadow.back_to_shadow()
+    except ValueError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    return {"ok": True, **st}
+
+
 @app.get("/api/system_test")
 async def api_system_test(request: Request):
     """"Testa ditt system": vilka tester som finns och hur det gick (smartbox/system_test.py). Motorn skriver förloppet i
@@ -3436,13 +3509,21 @@ def _build_house_config_yaml(sel: dict) -> str:
     if hp:
         hp_driver = hp.get("driver") or "generic_climate"
         lines += ["heat_pump:", "  enabled: true", f"  driver: {hp_driver}"]
+        if hp.get("preset") in ("nibe_f730", "nibe_f370"):
+            # #900: F-serie-preset, overifierad modell - skuggläge tills ägaren
+            # uttryckligen bekräftar aktiv styrning (pump_shadow).
+            lines += [f"  preset: {hp['preset']}   # NIBE F-serie via HA-entiteter, kurvförskjutning styr",
+                      "  unverified: true   # skuggläge som standard, bekräfta i Inställningar -> Styrning"]
         if hp_driver in ("generic_climate", "ha_entities"):
             lines += ["  entities:"]
             for key, val in (hp.get("entities") or {}).items():
-                if (isinstance(key, str) and isinstance(val, str) and len(key) <= 64 and len(val) <= 193
-                        and re.fullmatch(r"[a-z_]{1,64}", key)
-                        and re.fullmatch(r"[a-z_]{1,64}\.[a-z0-9_]{1,128}", val)):
+                if not (isinstance(key, str) and len(key) <= 64 and re.fullmatch(r"[a-z_]{1,64}", key)):
+                    continue
+                if isinstance(val, str) and len(val) <= 193 and re.fullmatch(r"[a-z_]{1,64}\.[a-z0-9_]{1,128}", val):
                     lines.append(f"    {key}: {val}")
+                elif isinstance(val, list) and val and all(
+                        isinstance(v, str) and re.fullmatch(r"sensor\.[a-z0-9_]{1,128}", v) for v in val):
+                    lines.append(f"    {key}: {json.dumps(val)}")   # fasmätare, JSON är giltig YAML
             if hp_driver == "ha_entities" and not (hp.get("entities") or {}).get("room_target"):
                 lines.append("    # room_target: number.XXX  # valfritt - pumpens rumsbörvärde, behövs för att EnergyWizard ska styra")
         elif hp_driver == "thermiq":

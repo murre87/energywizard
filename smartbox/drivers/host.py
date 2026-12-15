@@ -30,6 +30,8 @@ SURFACE = {
     "telemetry": {"report_error"},
     "notifier": {"send_emil"},
     "hot_water_reservations": {"boost_fields"},
+    "pump_meter": {"sum_w"},
+    "pump_shadow": {"allowed"},
 }
 # namn som drivrutiner importerar direkt (from drivers.host import NAMN): namn -> (modul, attribut)
 NAMES = {"temperature": ("hot_water_observation", "temperature"), "Journal": ("hot_water_runtime", "Journal")}
@@ -107,6 +109,8 @@ support_bundle = _Proxy("support_bundle")
 telemetry = _Proxy("telemetry")
 notifier = _Proxy("notifier")
 hot_water_reservations = _Proxy("hot_water_reservations")
+pump_meter = _Proxy("pump_meter")
+pump_shadow = _Proxy("pump_shadow")
 
 
 def __getattr__(name):
