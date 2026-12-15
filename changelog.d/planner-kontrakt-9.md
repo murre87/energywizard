@@ -1,0 +1,1 @@
+- **Planeringen får väderprognos, komfortmål och batterinivå.** Core skickar nu timprognosen för utetemperatur, komfortcentrum, MPC på/av och husbatteriets laddnivå i planner-kontraktet (v1.3.0) — fälten planeringen läste men aldrig fick, så vädermedveten förvärmning och batterimedveten varmvatten-boost nu fungerar i drift.

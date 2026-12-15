@@ -331,6 +331,40 @@ def sun_outlook(start, hours):
     return {"kwh": round(kwh, 1), "clear_kwh": round(clear, 1), "sunny": sunny_verdict(kwh, clear)}
 
 
+def hourly_temps(start, hours=24):
+    """Timvisa prognostemperaturer (°C) från innevarande timme, `hours` framåt.
+
+    Lista med float|None där index 0 är timmen `start` ligger i — en timme
+    utan prognosrad är None på sin position, aldrig borttagen (annars hamnar
+    resten på fel timme mot priserna). Skickas som outdoor_forecast i
+    planner-kontraktet (#9) så värmepumps-MPC:n ser köldknäppar i förväg.
+    DB-fel ger [None]*hours: saknad prognos, inte 0 °C (#800)."""
+    h0 = start.replace(minute=0, second=0, microsecond=0)
+    if h0.tzinfo is None:
+        h0 = h0.replace(tzinfo=_local_tz())
+    out = [None] * int(hours)
+    try:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT timestamp, temp FROM weather_forecast WHERE timestamp >= %s AND timestamp < %s",
+                    (h0, h0 + timedelta(hours=int(hours))),
+                )
+                rows = cur.fetchall()
+    except Exception as e:
+        print(f"⚠️ Kunde inte läsa timprognos från DB: {e}")
+        return out
+    base = int(h0.timestamp() // 3600)
+    for ts, temp in rows:
+        if ts is None or temp is None:
+            continue
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=_local_tz())
+        i = int(ts.timestamp() // 3600) - base
+        if 0 <= i < len(out):
+            out[i] = float(temp)
+    return out
+
 def get_solar_forecast_now_and_next(has_solar=True):
     """Solprognos i W nu och nästa timme. Utan solceller är den 0 (#734) - modellen nedan antar
     annars en anläggning som inte finns. Solsken som värmer huset är sun_outlooks sak, inte den här."""

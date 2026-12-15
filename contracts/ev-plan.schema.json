@@ -3,7 +3,7 @@
   "$id": "https://github.com/murre87/energywizard/contracts/ev-plan.schema.json",
   "title": "EV charging plan (planner -> core)",
   "description": "Elbilsladdningens körplan i kvartsrutor (i dag decisions.calculate_ev_charge_plan). Core verkställer den ruta som gäller nu, inom säkringen och effektgränsen. Per bil finns <bil>_kw och <bil>_panic. Interna kolumner (t_hour) ingår inte.",
-  "x-api-version": "1.2.0",
+  "x-api-version": "1.3.0",
   "type": "object",
   "required": ["rows"],
   "additionalProperties": false,

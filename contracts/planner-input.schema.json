@@ -3,7 +3,7 @@
  "$id": "https://github.com/murre87/energywizard/contracts/planner-input.schema.json",
  "title": "Planner input (core -> planner)",
  "description": "Allt som Core lämnar till planeringen (i dag dict:en gpm_state som main.py bygger varje varv och GlobalPriorityManager.evaluate läser). Det är det DELADE TILLSTÅNDET som uppdelningen måste göra uttryckligt. x-evidence säger hur säker typen är: golden = uppmätt i de 2 600 scenarierna, main-code = läst ur main.py:s uttryck, scenario = typen kommer från de utökade scenarierna (tests/gpm_ext_gen.py) med värden som liknar det main.py skickar, unverified = inte verifierad ännu. x-covered-by-scenarios = nyckeln förekommer i facit-scenarierna (tests/gpm_golden_gen.py eller tests/gpm_ext_gen.py). Alla nycklar är valfria (gpm använder .get med standardvärden och en helt tom indata fungerar); null betyder att en givare saknas eller är okänd. tests/test_contracts_input.py jämför nyckeluppsättningen mot koden åt båda håll.",
- "x-api-version": "1.2.0",
+ "x-api-version": "1.3.0",
  "type": "object",
  "required": [],
  "properties": {
@@ -738,6 +738,48 @@
    ],
    "x-evidence": "main-code",
    "x-covered-by-scenarios": true
+  },
+  "heat_mpc_enabled": {
+   "type": "boolean",
+   "x-evidence": "main-code",
+   "x-covered-by-scenarios": false,
+   "description": "Värmepumps-MPC (#783, privata planeringen) på/av. Core skickar True om inte inställningen heat_mpc_enabled är False i energywizard.json (kill-switch, ingen UI ännu). Saknas nyckeln räknar planeringen som på (gamla Core-versioner)."
+  },
+  "indoor_target": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "x-evidence": "main-code",
+   "x-covered-by-scenarios": false,
+   "description": "Komfortcentrum (°C) som MPC:ns temperaturband centreras runt. Core skickar temp_cheap - 0,3 (samma värde planeringens default gav före #9, nu uttryckligt i kontraktet så det kan få en egen inställning). Null = planeringen använder sin default."
+  },
+  "outdoor_forecast": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "items": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "maxItems": 24,
+   "x-evidence": "main-code",
+   "x-covered-by-scenarios": false,
+   "description": "Timvisa utetemperaturer (°C) från väderprognosen, index 0 = innevarande timme, upp till 24 timmar framåt. Null på en position = prognos saknas för den timmen (positionen behålls, MPC:n faller tillbaka på outdoor_temp för den timmen). Hela listan null = ingen prognos."
+  },
+  "battery_soc": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "minimum": 0,
+   "maximum": 100,
+   "x-evidence": "main-code",
+   "x-covered-by-scenarios": false,
+   "description": "Husbatteriets laddnivå i procent (null = inget batteri eller okänd nivå). Läses av planeringens batterimedvetna varmvatten-boost (#407); före #9 skickade Core den aldrig, så boosten såg alltid null. Egen nyckel trots att den matchar per-bil-mönstret *_soc."
   }
  },
  "patternProperties": {

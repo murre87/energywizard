@@ -1358,7 +1358,21 @@ fast_hl1, fast_hl2, fast_hl3 = [], [], []
 # loopen använder senast kända värden (före första minuten: decisions.MAX_FUSE_A, inga laddare).
 fuse_model = fuse_guard.FuseThermalModel()
 load_model = fuse_guard.FuseThermalModel() if LOAD_GUARD else None   # lastsidans mätpunkt (valfri), samma modell
-_sun_cache = {"t": 0.0, "soon": None, "day": None}
+_sun_cache = {"t": 0.0, "soon": None, "day": None, "outdoor_forecast": None, "forecast_hour": None}
+
+def _outdoor_forecast_now(now):
+    """Cachade timprognosen skuren så index 0 är innevarande timme (#9).
+
+    Cachen förnyas var 15:e minut med solutsikten; mellan förnyelserna kan
+    timmen hinna slå om, så listan skärs med antalet hela timmar sedan
+    cachetimmen i stället för att skickas oskuren på fel timme."""
+    fc, base = _sun_cache.get("outdoor_forecast"), _sun_cache.get("forecast_hour")
+    if not fc or base is None:
+        return None
+    offset = int((now.replace(minute=0, second=0, microsecond=0) - base).total_seconds() // 3600)
+    if offset < 0 or offset >= len(fc):
+        return None
+    return fc[offset:]
 _climate_watch = {}             # bil-id -> car_climate_watch.ClimateWatch
 _fuse_cfg = {"fuse_a": decisions.MAX_FUSE_A, "margin_a": 0.0}
 _fuse_charger_ids = {}
@@ -2004,6 +2018,8 @@ while True:
                 try:
                     _sun_cache["soon"] = weather.sun_outlook(now, 4)
                     _sun_cache["day"] = weather.sun_outlook(now, 16)
+                    _sun_cache["outdoor_forecast"] = weather.hourly_temps(now, 24)
+                    _sun_cache["forecast_hour"] = now.replace(minute=0, second=0, microsecond=0)
                 except Exception as _se:
                     print(f"⚠️ Solutsikt: {_se}")
                 _sun_cache["t"] = time.time()
@@ -2924,6 +2940,13 @@ while True:
                 'peak_shaving_enabled': cfg.get("peak_shaving_enabled", True), 'solar_is_shaky': solar_is_shaky,
                 'solar_auto_export': str(all_overrides.get("solar_auto_export", "true")).lower() != "false",
                 'sun_soon': _sun_cache.get("soon"), 'sun_day': _sun_cache.get("day"),
+                # Planner-kontraktet #9: fälten heat_mpc/hw_ml läser i privata
+                # planeringen. Före detta skickades de aldrig, så MPC:ns
+                # väderväg och batterimedvetna varmvatten-boost var döda i drift.
+                'heat_mpc_enabled': _ew_settings.get("heat_mpc_enabled", True) is not False,
+                'indoor_target': round(float(cfg.get("temp_cheap", 22.0) or 22.0) - 0.3, 1),
+                'outdoor_forecast': _outdoor_forecast_now(now),
+                'battery_soc': (reading.percent(_battery_early.get("soc_pct"), "husbatteriets laddnivå") if HAS_BATTERY else None),
                 'indoor_temp': indoor_temp, 'indoor_humidity': ha_temps.get('indoor_humidity'), 'indoor_min': cfg.get("indoor_min", 19.0),
                 'indoor_low2': indoor_low2, 'degree_minutes': (pump_data or {}).get('degree_minutes'), 'heat_aux_guard_dm': _ew_settings.get('heat_aux_guard_dm'),
                 'forward_temp': (pump_data or {}).get('forward_temp'), 'calc_forward_temp': (pump_data or {}).get('calc_forward_temp'),

@@ -79,6 +79,13 @@ def test_schema_is_valid_versioned_and_states_its_evidence():
     assert sum(1 for v in ev.values() if v == "golden") >= 40
 
 
+# Nycklar bara den privata planeringen läser (heat_mpc/hw_ml, #9): öppna
+# gpm.py saknar MPC-anropet, så de syns inte i _gpm_reads() här. Att de
+# verkligen läses på planner-sidan vaktas av planner-repots
+# tests/test_contract_input.py; här vaktas att main faktiskt skickar dem.
+PLANNER_ONLY_READS = {"heat_mpc_enabled", "indoor_target", "outdoor_forecast", "battery_soc"}
+
+
 def test_the_schema_matches_what_gpm_reads_and_main_sends_in_both_directions():
     reads, reads_dyn = _gpm_reads()
     sends, sends_dyn = _main_provides()
@@ -86,9 +93,11 @@ def test_the_schema_matches_what_gpm_reads_and_main_sends_in_both_directions():
     assert reads - set(PROPS) == set(), f"gpm läser nycklar som kontraktet saknar: {sorted(reads - set(PROPS))}"
     assert sends - set(PROPS) == set(), f"main skickar nycklar som kontraktet saknar: {sorted(sends - set(PROPS))}"
     assert set(PROPS) - (reads | sends) == set(), f"kontraktet har nycklar som varken läses eller skickas: {sorted(set(PROPS) - (reads | sends))}"
+    # #9: planner-only-nycklarna skickas av main men läses inte av öppna gpm
+    assert PLANNER_ONLY_READS <= sends and not (PLANNER_ONLY_READS & reads)
     # flaggorna är exakt skillnaderna mellan läsare och skickare
     assert {k for k, v in PROPS.items() if v.get("x-not-provided-by-main")} == reads - sends
-    assert {k for k, v in PROPS.items() if v.get("x-unused-by-planner")} == sends - reads
+    assert {k for k, v in PROPS.items() if v.get("x-unused-by-planner")} == sends - reads - PLANNER_ONLY_READS
     # per-bil-nycklar: varje suffix som koden använder täcks av ett mönster, och varje mönster används av något
     for suffix in reads_dyn | sends_dyn:
         assert _pattern_for(suffix), f"inget mönster för per-bil-nyckeln <bil>{suffix}"
@@ -140,6 +149,11 @@ def test_the_input_contract_rejects_what_it_should(sample):
         "laddplansrad utan tid": broken(lambda d: d["ev_plan"]["rows"][0].pop("t_slot")),
         "negativ laddeffekt": broken(lambda d: d["ev_plan"]["rows"][0].update(nissan_kw=-1.0)),
         "laddplan som lista": broken(lambda d: d.update(ev_plan=[])),
+        "heat_mpc_enabled som text": broken(lambda d: d.update(heat_mpc_enabled="ja")),
+        "indoor_target som text": broken(lambda d: d.update(indoor_target="varm")),
+        "outdoor_forecast som tal": broken(lambda d: d.update(outdoor_forecast=-5)),
+        "outdoor_forecast med text": broken(lambda d: d.update(outdoor_forecast=[1.0, "kallt"])),
+        "battery_soc över 100": broken(lambda d: d.update(battery_soc=150)),
     }.items():
         assert not INPUT.is_valid(d), what
 
@@ -148,6 +162,9 @@ def test_empty_input_and_unknown_sensors_are_allowed(sample):
     assert INPUT.is_valid({})                                                  # gpm klarar en helt tom indata
     d = copy.deepcopy(sample)
     d.update(indoor_temp=None, outdoor_avg_5d=None, current_price=None, heat_stop_outdoor=None)    # givare som saknas = null
+    # #9-fälten i den form main skickar dem (inkl. prognoshål som null)
+    d.update(heat_mpc_enabled=True, indoor_target=21.7,
+             outdoor_forecast=[-2.0, None, -5.5], battery_soc=63.0)
     d.pop("car_ids")
     assert INPUT.is_valid(d), [e.message for e in INPUT.iter_errors(d)][:1]
 

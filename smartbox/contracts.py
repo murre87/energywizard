@@ -11,7 +11,7 @@ import math
 import os
 from datetime import date, datetime
 
-API_VERSION = "1.2.0"                      # samma som x-api-version i schemafilerna
+API_VERSION = "1.3.0"                      # samma som x-api-version i schemafilerna
 CONTRACTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "contracts")
 INTERNAL_PLAN_COLUMNS = {"t_hour"}         # hjälpkolumn i planeringen, ingår inte i kontraktet
 

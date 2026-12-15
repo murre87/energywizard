@@ -61,3 +61,52 @@ def test_databasfel_ar_fortfarande_programfel(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "❌" in out and "postgres nere" in out
     assert "⚠️" not in out
+
+
+def test_hourly_temps_positions_and_holes(monkeypatch):
+    """#9: outdoor_forecast till planeringen — index 0 = innevarande timme,
+    saknad timme är None på sin position (aldrig komprimerad)."""
+    from contextlib import contextmanager
+    from datetime import datetime, timedelta, timezone
+
+    start = datetime(2026, 12, 15, 12, 40, tzinfo=timezone.utc)
+    h0 = start.replace(minute=0, second=0, microsecond=0)
+    rows = [(h0, -2.0), (h0 + timedelta(hours=2), -5.5), (h0 + timedelta(hours=30), 99.0)]
+
+    class _Cur:
+        def execute(self, *_a):
+            pass
+
+        def fetchall(self):
+            return rows
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+    class _Conn:
+        def cursor(self):
+            return _Cur()
+
+    @contextmanager
+    def fake_db():
+        yield _Conn()
+
+    monkeypatch.setattr(weather, "get_db", fake_db)
+    out = weather.hourly_temps(start, 24)
+    assert len(out) == 24
+    assert out[0] == -2.0 and out[1] is None and out[2] == -5.5
+    assert all(v is None for v in out[3:])
+
+
+def test_hourly_temps_db_error_is_missing_not_zero(monkeypatch):
+    from datetime import datetime, timezone
+
+    def db_boom():
+        raise RuntimeError("postgres nere")
+
+    monkeypatch.setattr(weather, "get_db", db_boom)
+    out = weather.hourly_temps(datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc), 24)
+    assert out == [None] * 24

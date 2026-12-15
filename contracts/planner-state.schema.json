@@ -3,7 +3,7 @@
  "$id": "https://github.com/murre87/energywizard/contracts/planner-state.schema.json",
  "title": "Planner state",
  "description": "Planeringsmotorns tillstånd (det den minns mellan varven), som Core skickar med varje anrop till planeringens process (POST /decide med {\"input\": planner-input, \"state\": planner-state}) så att planeringen fattar samma beslut som motorn i Core oavsett när den startade. Tidpunkter skrivs som {\"$dt\": ISO 8601}, tupler som {\"$tuple\": [...]}. Fält som motorn inte har skapat än (grenar som inte körts) saknas. Ändring av fälten: nytt valfritt fält är MINOR, borttaget eller ändrat fält är MAJOR.",
- "x-api-version": "1.2.0",
+ "x-api-version": "1.3.0",
  "type": "object",
  "properties": {
   "pump_mode_lock_until": {},
