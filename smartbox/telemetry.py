@@ -439,6 +439,12 @@ def answer_log_request(cfg: dict | None, decision: str) -> dict:
 
 
 SAVINGS_STEP = 10            # besparingen avrundas till hela tiotal (kr/€): en ungefärlig siffra, aldrig öres-exakt
+# Besparingens uppskattningsnivåer i telemetrin (samma gränser i kundportalen):
+# under 30 räknade dygn skickas ingen månadssiffra alls ("samlar data"),
+# 30–59 dygn skickas en uppskattad månadstakt i egna fält (aldrig i de fasta fälten,
+# så äldre portaler inte misstar den för ett fast värde), från 60 dygn fast månadsvärde.
+SAVINGS_ESTIMATE_MIN_DAYS = 30
+SAVINGS_MONTHLY_MIN_DAYS = 60
 
 
 def _round_step(v, step=SAVINGS_STEP):
@@ -491,13 +497,30 @@ def _savings_summary(engine=None, today: str | None = None) -> dict | None:
                 out["total_benefit_ex_support"] = _round_step(benefit["benefit_ex_support_kr"])
             if benefit.get("steering_kr") is not None:
                 out["steering_total"] = _round_step(benefit["steering_kr"])
-            # Månadstakt som fast värde först vid 60 räknade dygn: kortare historik
-            # extrapoleras för svängigt (säsong, få dygn) och märks uppskattad i portalen.
-            if days >= 60:
+            # Uppskattningsnivå: samlar data (<30 dygn, ingen månadssiffra), uppskattad
+            # (30–59 dygn) eller fast (60+ dygn). Styrningen (tajmning + spa, periodmatchad
+            # mot de räknade dygnen i savings.py) är huvudvärdet; total nytta inkl. solel
+            # skickas separat märkt och blandas aldrig in i styrningen.
+            if days >= SAVINGS_MONTHLY_MIN_DAYS:
+                out["savings_level"] = "fixed"
                 if benefit.get("monthly_kr") is not None:
                     out["total_monthly"] = _round_step(benefit["monthly_kr"])
                 if benefit.get("steering_monthly_kr") is not None:
                     out["steering_monthly"] = _round_step(benefit["steering_monthly_kr"])
+            elif days >= SAVINGS_ESTIMATE_MIN_DAYS:
+                out["savings_level"] = "estimated"
+                if benefit.get("steering_kr") is not None:
+                    out["steering_monthly_estimated"] = _round_step(
+                        benefit["steering_kr"] * 30.4375 / days)
+                if benefit.get("benefit_ex_support_kr") is not None:
+                    out["total_monthly_estimated"] = _round_step(
+                        benefit["benefit_ex_support_kr"] * 30.4375 / days)
+            else:
+                out["savings_level"] = "collecting"
+        if "savings_level" not in out:
+            out["savings_level"] = ("fixed" if days >= SAVINGS_MONTHLY_MIN_DAYS
+                                    else "estimated" if days >= SAVINGS_ESTIMATE_MIN_DAYS
+                                    else "collecting")
         return out
     except Exception:
         return None

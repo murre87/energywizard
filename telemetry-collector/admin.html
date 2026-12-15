@@ -118,8 +118,16 @@ function savedTxt(s, h) {
   const cur = s.currency || "";
   const sh = h && h.shadow;
   const parts = [];
-  if (s.total_monthly != null) parts.push("Total " + s.total_monthly + " " + cur + "/mån");
-  if (s.steering_monthly != null) parts.push((sh ? "Befintlig styrning " : "Styrning ") + s.steering_monthly + " " + cur + "/mån");
+  // Uppskattningsnivå: <30 dygn samlar data, 30–59 uppskattad, 60+ fast.
+  const level = s.savings_level || (s.days != null ? (s.days >= 60 ? "fixed" : s.days >= 30 ? "estimated" : "collecting") : (s.steering_monthly != null || s.total_monthly != null ? "fixed" : "collecting"));
+  const est = (v, tot) => v != null ? v : (tot != null && s.days >= 30 && s.days < 60 ? Math.round(tot * 30.4375 / s.days / 10) * 10 : null);
+  if (level === "collecting" && s.days != null) parts.push("samlar data, " + s.days + " av 30 dygn");
+  if (level === "estimated" && est(s.steering_monthly_estimated, s.steering_total) != null)
+    parts.push("Uppskattad styrningsbesparing " + est(s.steering_monthly_estimated, s.steering_total) + " " + cur + "/mån (" + s.days + " räknade dygn)");
+  if (level === "estimated" && est(s.total_monthly_estimated, s.total_benefit_ex_support) != null)
+    parts.push("total nytta inkl. solel (uppskattad) " + est(s.total_monthly_estimated, s.total_benefit_ex_support) + " " + cur + "/mån");
+  if (level === "fixed" && s.total_monthly != null) parts.push("Total " + s.total_monthly + " " + cur + "/mån");
+  if (level === "fixed" && s.steering_monthly != null) parts.push((sh ? "Befintlig styrning " : "Styrning ") + s.steering_monthly + " " + cur + "/mån");
   if (!parts.length && s.month != null) parts.push(s.month + " " + cur + " denna månad");
   if (s.total_benefit != null) parts.push(s.total_benefit + " " + cur + " totalt sedan " + (s.since || "start"));
   else if (s.total != null) parts.push(s.total + " " + cur + " sedan " + (s.since || "start"));

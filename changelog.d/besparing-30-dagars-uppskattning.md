@@ -1,0 +1,1 @@
+- **Besparing: uppskattad månadstakt redan efter 30 dygn.** Telemetrin skickar nu besparingens nivå: under 30 räknade dygn samlas data (ingen månadssiffra), 30–59 dygn skickas en uppskattad styrningsbesparing per månad i egna fält, och från 60 dygn gäller det fasta månadsvärdet som förut.

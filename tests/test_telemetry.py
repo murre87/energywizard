@@ -513,8 +513,9 @@ def test_insamlaren_visar_senast_kanda_besparing_per_hus_och_summa(monkeypatch, 
 
 
 def test_manadstakt_i_telemetri_forst_vid_60_dygn(monkeypatch, tmp_path):
-    """Kort historik: inga fasta månadsvärden i telemetrin, men totaler + dygn så
-    portalen kan visa uppskattad takt. Vid 60+ dygn skickas månadsvärdena."""
+    """Uppskattningsnivåer i telemetrin: under 30 räknade dygn ingen månadssiffra
+    (samlar data), 30–59 dygn uppskattad månadstakt i egna fält, 60+ dygn fasta
+    månadsvärden. Totaler + dygn skickas alltid."""
     import ew_settings
     import savings
     t = _reload(monkeypatch)
@@ -530,10 +531,28 @@ def test_manadstakt_i_telemetri_forst_vid_60_dygn(monkeypatch, tmp_path):
             import contextlib
             return contextlib.nullcontext(None)
     monkeypatch.setattr(savings, "total_benefit", lambda c, today: benefit)
-    monkeypatch.setattr(savings, "all_time", lambda c, today: {"saved_kr": 300.0, "days": 30, "since": "2026-11-01"})
-    sv = t._savings_summary(Eng(), "2026-12-01")
+
+    def at(days):
+        monkeypatch.setattr(savings, "all_time",
+                            lambda c, today: {"saved_kr": 300.0, "days": days, "since": "2026-11-01"})
+        return t._savings_summary(Eng(), "2026-12-01")
+
+    sv = at(29)                                        # samlar data: ingen månadssiffra alls
+    assert sv["savings_level"] == "collecting" and sv["days"] == 29
+    assert not any(k in sv for k in ("total_monthly", "steering_monthly",
+                                     "total_monthly_estimated", "steering_monthly_estimated"))
+    assert sv["steering_total"] == 300 and sv["total_benefit_ex_support"] == 900
+    sv = at(30)                                        # uppskattad: egna fält, aldrig de fasta
+    assert sv["savings_level"] == "estimated"
     assert "total_monthly" not in sv and "steering_monthly" not in sv
-    assert sv["steering_total"] == 300 and sv["total_benefit_ex_support"] == 900 and sv["days"] == 30
-    monkeypatch.setattr(savings, "all_time", lambda c, today: {"saved_kr": 300.0, "days": 90, "since": "2026-09-01"})
-    sv = t._savings_summary(Eng(), "2026-12-01")
+    assert sv["steering_monthly_estimated"] == 300     # 300 kr / 30 dygn, periodmatchad styrning
+    assert sv["total_monthly_estimated"] == 910        # total nytta inkl. solel separat
+    sv = at(59)
+    assert sv["savings_level"] == "estimated" and "steering_monthly" not in sv
+    assert sv["steering_monthly_estimated"] == 150     # 300 * 30,4375 / 59, avrundat till tiotal
+    sv = at(60)                                        # fast månadsvärde
+    assert sv["savings_level"] == "fixed"
     assert sv["total_monthly"] == 910 and sv["steering_monthly"] == 300
+    assert "steering_monthly_estimated" not in sv and "total_monthly_estimated" not in sv
+    sv = at(90)
+    assert sv["savings_level"] == "fixed" and sv["total_monthly"] == 910

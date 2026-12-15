@@ -199,10 +199,14 @@ def _clean_savings(v) -> str | None:
     out = {"month": num(v.get("month")), "month_days": num(v.get("month_days")), "total": num(v.get("total")),
            "since": since if len(since) == 7 and since[:4].isdigit() and since[4] == "-" and since[5:].isdigit() else None,
            "currency": cur or None}
-    for k in ("total_benefit", "total_benefit_ex_support", "steering_total", "total_monthly", "steering_monthly", "days"):
+    for k in ("total_benefit", "total_benefit_ex_support", "steering_total", "total_monthly", "steering_monthly",
+              "steering_monthly_estimated", "total_monthly_estimated", "days"):
         val = num(v.get(k))
         if val is not None:
             out[k] = val
+    # Uppskattningsnivå: bara de tre kända värdena sparas (samlar data / uppskattad / fast).
+    if v.get("savings_level") in ("collecting", "estimated", "fixed"):
+        out["savings_level"] = v["savings_level"]
     return json.dumps(out) if out["total"] is not None or out["month"] is not None or out.get("total_monthly") is not None else None
 
 
@@ -669,6 +673,18 @@ async def stats(request: Request, me: str = ""):
     # Styrningens besparing och total nytta inkl. solel har olika tak (samma som kundportalen).
     _max_steering = {"SEK": 5000, "NOK": 5000, "DKK": 3500, "CZK": 12000, "EUR": 500, "GBP": 500, "USD": 500, "AUD": 800}
     _max_total = {"SEK": 10000, "NOK": 10000, "DKK": 7000, "CZK": 24000, "EUR": 1000, "GBP": 1000, "USD": 1000, "AUD": 1700}
+    def _estimated_rate(sv, field, total_field):
+        """Uppskattad månadstakt (30–59 räknade dygn): explicit fält från nya versioner,
+        annars framräknad ur totalen sedan start. None utanför uppskattningsnivån."""
+        days = sv.get("days") or 0
+        if not 30 <= days < 60:
+            return None
+        if sv.get(field) is not None:
+            return sv[field]
+        if sv.get(total_field) is not None:
+            return round(sv[total_field] * 30.4375 / days / 10) * 10
+        return None
+
     def _is_suspect(sv, devs):
         if not sv:
             return False
@@ -676,6 +692,13 @@ async def stats(request: Request, me: str = ""):
         if sv.get("total_monthly") is not None and abs(sv["total_monthly"]) > _max_total.get(cur, 10000):
             return True
         if sv.get("steering_monthly") is not None and abs(sv["steering_monthly"]) > _max_steering.get(cur, 5000):
+            return True
+        # Orimlighetstaken gäller även uppskattade värden (30–59 dygn).
+        est_s = _estimated_rate(sv, "steering_monthly_estimated", "steering_total")
+        if est_s is not None and abs(est_s) > _max_steering.get(cur, 5000):
+            return True
+        est_t = _estimated_rate(sv, "total_monthly_estimated", "total_benefit_ex_support")
+        if est_t is not None and abs(est_t) > _max_total.get(cur, 10000):
             return True
         meters = devs.get("meter") or []
         if any("forecast.solar" in m.lower() or "solcast" in m.lower() for m in meters):
@@ -709,28 +732,45 @@ async def stats(request: Request, me: str = ""):
                 "month": 0, "total": 0, "houses": 0,
                 "total_monthly_sum": 0, "total_monthly_houses": 0,
                 "steering_monthly_sum": 0, "steering_monthly_houses": 0,
+                "total_monthly_estimated_sum": 0, "total_monthly_estimated_houses": 0,
+                "steering_monthly_estimated_sum": 0, "steering_monthly_estimated_houses": 0,
+                "collecting_houses": 0,
             })
             t["month"] += sv.get("month") or 0
             t["total"] += sv.get("total") or 0
             t["houses"] += 1
             # Månadssnittet räknas bara på skarpa hus utan uppenbart sensorfel och med minst
             # 60 räknade dygn (kort historik extrapoleras för svängigt för ett fast snitt).
-            if not hh["shadow"] and not hh["savings_suspect"] and (sv.get("days") or 0) >= 60:
-                if sv.get("total_monthly") is not None:
-                    t["total_monthly_sum"] += sv["total_monthly"]
-                    t["total_monthly_houses"] += 1
-                if sv.get("steering_monthly") is not None:
-                    t["steering_monthly_sum"] += sv["steering_monthly"]
-                    t["steering_monthly_houses"] += 1
+            # Uppskattade hus (30–59 dygn) får ett separat märkt snitt och blandas aldrig
+            # in i det fasta; under 30 dygn finns ingen månadssiffra alls (samlar data).
+            if not hh["shadow"] and not hh["savings_suspect"]:
+                days = sv.get("days") or 0
+                if days >= 60:
+                    if sv.get("total_monthly") is not None:
+                        t["total_monthly_sum"] += sv["total_monthly"]
+                        t["total_monthly_houses"] += 1
+                    if sv.get("steering_monthly") is not None:
+                        t["steering_monthly_sum"] += sv["steering_monthly"]
+                        t["steering_monthly_houses"] += 1
+                elif days >= 30:
+                    est_s = _estimated_rate(sv, "steering_monthly_estimated", "steering_total")
+                    if est_s is not None:
+                        t["steering_monthly_estimated_sum"] += est_s
+                        t["steering_monthly_estimated_houses"] += 1
+                    est_t = _estimated_rate(sv, "total_monthly_estimated", "total_benefit_ex_support")
+                    if est_t is not None:
+                        t["total_monthly_estimated_sum"] += est_t
+                        t["total_monthly_estimated_houses"] += 1
+                elif sv.get("days") is not None:
+                    t["collecting_houses"] += 1
     for t in savings_sum.values():
-        tsum, tn = t.pop("total_monthly_sum"), t.pop("total_monthly_houses")
-        ssum, sn = t.pop("steering_monthly_sum"), t.pop("steering_monthly_houses")
-        if tn:
-            t["total_monthly_avg"] = round(tsum / tn)
-            t["total_monthly_houses"] = tn
-        if sn:
-            t["steering_monthly_avg"] = round(ssum / sn)
-            t["steering_monthly_houses"] = sn
+        for prefix in ("total_monthly", "steering_monthly", "total_monthly_estimated", "steering_monthly_estimated"):
+            ssum, sn = t.pop(f"{prefix}_sum"), t.pop(f"{prefix}_houses")
+            if sn:
+                t[f"{prefix}_avg"] = round(ssum / sn)
+                t[f"{prefix}_houses"] = sn
+        if not t["collecting_houses"]:
+            del t["collecting_houses"]
     week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     label_of = {h: f"Hus {i}" for i, h in enumerate(sorted(latest, key=lambda x: since[x]), start=1)}
     dups = [{"a": label_of[a], "b": label_of[b], "parts": n} for a, b, n in _suspected_duplicates(latest, first)]
