@@ -129,7 +129,7 @@ details.ov-details > summary { cursor:pointer; font-weight:700; padding:4px 0 8p
 
 #toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%,16px); background:#111a2e; color:#fff; padding:11px 18px; border-radius:14px; opacity:0; transition:.22s; pointer-events:none; max-width:min(90vw,420px); border:1px solid var(--line); z-index:9; font-size:.9rem; box-shadow:var(--shadow); }
 #toast.show { opacity:1; transform:translate(-50%,0); }
-.seg { display:inline-flex; gap:6px; border-radius:var(--r-sm); } .seg button { min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-size:.84rem; font-weight:600; padding:0 12px; cursor:pointer; } .seg button.on { border-color:var(--acc); color:var(--acc); background:rgba(34,211,160,.12); }
+.seg { display:inline-flex; flex-wrap:wrap; gap:6px; border-radius:var(--r-sm); } .seg button { min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-size:.84rem; font-weight:600; padding:0 12px; cursor:pointer; } .seg button.on { border-color:var(--acc); color:var(--acc); background:rgba(34,211,160,.12); }
 .seg button[disabled], .togglerow.dim, .row-disabled { opacity:.45; pointer-events:none; }
 .numfield { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }          /* radbryts i stället för att klippas på smala skärmar */
 @media (max-width:480px) { .numfield input[type=number] { width:76px; } .numfield input.hhmm { width:5.6em; } }
@@ -223,3 +223,32 @@ input[type=range] { accent-color:var(--acc); }
 :root[data-theme=light] .switch .slider { background:rgba(15,23,42,.28); }
 :root[data-theme=light] .switch input:checked + .slider { background:var(--acc); }
 @media (prefers-color-scheme: light) { :root:not([data-theme]) .switch input:checked + .slider { background:var(--acc); } }
+
+/* Datatabeller: aldrig horisontell scroll, inte ens på mobil (Emil 2026-12-15).
+   Pris och komfort har fyra kolumner och får plats med fast kolumnlayout,
+   radbrytande rubriker och mindre padding på smal skärm. Årets förbrukning
+   har upp till nio kolumner och blir i stället ett kort per månad på mobil,
+   med kolumnrubriken som etikett på varje värde så inget innehåll döljs. */
+.datatable { width:100%; border-collapse:collapse; margin-top:10px; font-size:.88rem; font-variant-numeric:tabular-nums; }
+.datatable th, .datatable td { padding:4px 6px; text-align:right; vertical-align:top; }
+.datatable th:first-child, .datatable td:first-child { text-align:left; padding-left:0; }
+.datatable th:last-child, .datatable td:last-child { padding-right:0; }
+.comforttable { table-layout:fixed; font-size:clamp(.8rem,2.9vw,.92rem); }
+.comforttable th:first-child, .comforttable td:first-child { width:37%; overflow-wrap:anywhere; }
+.comforttable th { overflow-wrap:anywhere; }
+.comforttable td:not(:first-child) { white-space:nowrap; }
+.yeartable td .note { font-size:.78rem; }
+@media (max-width:560px) {
+  .comforttable { font-size:.8rem; }
+  .comforttable th, .comforttable td { padding:4px 2px; }
+  .comforttable th:first-child, .comforttable td:first-child { padding-left:0; }
+  .comforttable th:last-child, .comforttable td:last-child { padding-right:0; }
+  .yeartable, .yeartable tbody, .yeartable tr, .yeartable td { display:block; width:100%; }
+  .yeartable thead { display:none; }
+  .yeartable tr { border:1px solid var(--line); border-radius:var(--r-sm); padding:8px 12px; margin-top:10px; }
+  .yeartable td { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 12px; padding:3px 0; text-align:right; }
+  .yeartable td::before { content:attr(data-label); color:var(--mut); text-align:left; }
+  .yeartable td.month { font-weight:700; font-size:1rem; padding-bottom:5px; }
+  .yeartable td.month::before { content:none; }
+  .yeartable td .note { flex-basis:100%; }
+}

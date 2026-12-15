@@ -157,7 +157,7 @@
   }
 
   const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "PRE"]);
-  const ATTRS = ["title", "aria-label", "placeholder"];
+  const ATTRS = ["title", "aria-label", "placeholder", "data-label"];
   const done = new WeakMap();
 
   function node(n) {

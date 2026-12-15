@@ -1374,12 +1374,12 @@ function econComfortCard(c) {
     ["Varmvatten under 40 °C", (p) => hours(p.water_low_h)],
     ["Elpatron i dyr el", (p) => fmt(p.aux_expensive_h, 0, " h")],
   ];
-  const head = cols.map(([, label]) => `<th style="text-align:right;padding:4px 6px;white-space:nowrap">${label}</th>`).join("");
-  const body = rows.map(([label, f]) => `<tr><td style="padding:4px 6px">${label}</td>${cols.map(([k]) => `<td style="text-align:right;padding:4px 6px;white-space:nowrap;font-variant-numeric:tabular-nums" data-noi18n>${c[k] ? f(c[k]) : "–"}</td>`).join("")}</tr>`).join("");
+  const head = cols.map(([, label]) => `<th>${label}</th>`).join("");
+  const body = rows.map(([label, f]) => `<tr><td>${label}</td>${cols.map(([k]) => `<td data-noi18n>${c[k] ? f(c[k]) : "–"}</td>`).join("")}</tr>`).join("");
   const band = `<span data-noi18n>${fmt(c.indoor_min, 1, "")}–${fmt(c.indoor_max, 1, " °C")}</span>`;
   return `<div class="card" style="margin-bottom:16px"><h2>⚖️ Pris och komfort</h2>
     <div class="note"><span>Betalade vi mindre utan att huset blev kallare? Spotpris med tidstariff, inklusive moms.</span> <span>Komfortbandet</span> ${band}. <span>Innetemperaturen är medianen av rumsgivarna.</span> <span>Elpatron merkostnad är extra el jämfört med kompressorns COP och dras av i nettobesparingen.</span></div>
-    <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:clamp(.8rem,2.9vw,.92rem)"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+    <table class="datatable comforttable"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function electricitySupportHtml(d) {
@@ -1695,9 +1695,9 @@ function yearUseHtml(d) {
   const rows = (d.months || []).map((m) => {
     const c = m.costs || {};
     return `<tr>
-    <td>${_MONTHS[m.month - 1]}</td><td>${cell(m.used_kwh)}</td><td>${cell(m.bought_kwh)}</td>
-    <td>${partCell(m.ev_kwh, c.ev)}</td><td>${partCell(m.pump_kwh, c.pump)}</td>${showHot ? `<td>${partCell(m.hot_water_kwh, c.hot_water)}</td>` : ""}
-    ${showSpa ? `<td>${partCell(m.spa_kwh, c.spa)}</td>` : ""}<td>${partCell(m.other_kwh, c.other)}</td><td>${m.source ? _YEAR_SOURCE[m.source] || "" : "–"}</td></tr>`;
+    <td class="month">${_MONTHS[m.month - 1]}</td><td data-label="Använt">${cell(m.used_kwh)}</td><td data-label="Köpt">${cell(m.bought_kwh)}</td>
+    <td data-label="Elbil">${partCell(m.ev_kwh, c.ev)}</td><td data-label="Värmepump">${partCell(m.pump_kwh, c.pump)}</td>${showHot ? `<td data-label="Varmvatten">${partCell(m.hot_water_kwh, c.hot_water)}</td>` : ""}
+    ${showSpa ? `<td data-label="Spabad">${partCell(m.spa_kwh, c.spa)}</td>` : ""}<td data-label="Övrigt">${partCell(m.other_kwh, c.other)}</td><td data-label="Källa">${m.source ? _YEAR_SOURCE[m.source] || "" : "–"}</td></tr>`;
   }).join("");
   const partKeys = ["ev_kwh", "pump_kwh", "other_kwh"].concat(showSpa ? ["spa_kwh"] : []).concat(showHot ? ["hot_water_kwh"] : []);
   const partSum = partKeys.reduce((s, k) => s + (parts[k] || 0), 0) || 1;
@@ -1728,11 +1728,9 @@ function yearUseHtml(d) {
       ${showSpa ? barRow("🛁 Spabad", (parts.spa_kwh || 0) / partSum * 100, partLabel(parts.spa_kwh, costs.spa)) : ""}
       ${barRow("❓ Övrigt", (parts.other_kwh || 0) / partSum * 100, partLabel(parts.other_kwh, costs.other))}
     </div>
-    <div style="overflow-x:auto">
-    <table style="width:100%;margin-top:12px;font-size:.85rem;border-collapse:collapse">
+    <table class="datatable yeartable">
       <thead><tr><th></th><th>Använt</th><th>Köpt</th><th>Elbil</th><th>Värmepump</th>${showHot ? "<th>Varmvatten</th>" : ""}${showSpa ? "<th>Spabad</th>" : ""}<th>Övrigt</th><th>Källa</th></tr></thead>
       <tbody>${rows}</tbody></table>
-    </div>
     ${form}
     <h2 style="margin-top:14px">Vinter, november till mars</h2>
     ${winter || `<div class="note">Ingen vinter är loggad än.</div>`}

@@ -1,0 +1,1 @@
+- **Ingen sidscroll på mobil i dashboarden.** Tabellerna Pris och komfort och Årets förbrukning på Ekonomi-sidan får nu plats på telefonens bredd: den första med fast kolumnlayout och radbrytande rubriker, den andra som ett kort per månad med etikett på varje värde. Periodknapparna radbryts också i stället för att sticka ut.
