@@ -40,3 +40,13 @@ def test_design_1_2_3_header_hem_kontrast_tryckytor():
     assert "min-height:44px; height:44px" in style  # .icobtn
     assert ".seg button { min-height:44px;" in style
     assert "background:var(--acc);color:#04251c" in app  # Aktivera gratis, mörk text på grönt
+
+
+def test_toast_syns_ovanfor_bottennavigeringen_pa_mobil():
+    """2026-12-15: "Ange ett enhetsnamn" doldes bakom bnav (z-index 31) på telefon."""
+    css = (ROOT / "webdashboard/static/wd2/wd2.css").read_text(encoding="utf-8")
+    app = (ROOT / "webdashboard/static/app.js").read_text(encoding="utf-8")
+    assert "html.w2m #toast { bottom:calc(86px + env(safe-area-inset-bottom)); z-index:40; }" in css
+    # Validering vid fältet: namnfältet scrollas fram och fokuseras vid tomt namn
+    assert 'toast("⚠️ Ange ett enhetsnamn")' in app
+    assert "nameEl.scrollIntoView" in app and "nameEl.focus" in app

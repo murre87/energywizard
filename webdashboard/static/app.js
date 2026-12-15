@@ -3647,8 +3647,16 @@ async function mountPairAndroid() {
   };
   renderList(tokens);
   document.getElementById("pairbtn").onclick = async () => {
-    const name = document.getElementById("pairname").value.trim();
-    if (!name) { toast("⚠️ Ange ett enhetsnamn"); return; }
+    const nameEl = document.getElementById("pairname");
+    const name = nameEl.value.trim();
+    if (!name) {
+      toast("⚠️ Ange ett enhetsnamn");
+      nameEl.setAttribute("aria-invalid", "true");
+      nameEl.scrollIntoView({ block: "center", behavior: "smooth" });
+      nameEl.focus({ preventScroll: true });
+      return;
+    }
+    nameEl.removeAttribute("aria-invalid");
     try {
       const res = await api("api/tokens", { method: "POST", body: JSON.stringify({
         name,
