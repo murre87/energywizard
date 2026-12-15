@@ -104,6 +104,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(slice("function carSocChoices(", "async function renderInstallningar(")
+  + slice("function meterPhaseStatus(", "async function runDiscovery(")
   + slice("async function generateConfig(", "\nfunction openPage("), ctx);
 const html = ctx.carSocSelect(ctx._discovered.cars[0], 0, "car-soc");
 assert(html.indexOf("sensor.ioniq_ev_battery_level") < html.indexOf("sensor.ioniq_car_battery_level"));
