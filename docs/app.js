@@ -5,10 +5,10 @@ const LANG = document.documentElement.lang === "en" ? "en" : "sv";
 const T = {
   sv: {
     err: "Kunde inte läsa siffrorna just nu.",
-    savedSince: (since, days) => `Sparat sen ${since} (${days} dagar verklig drift)`,
-    total: "totalt",
+    savedSince: (since, days) => `Total nytta inkl. solel sen ${since} (${days} dagar verklig drift)`,
+    total: "totalt inkl. solel",
     breakdown: (timing, solar, pct) => `Varav ${timing} kr prisoptimering${pct != null ? ` (${pct} % billigare än ett vanligt hushåll)` : ""} + ${solar} kr egenanvänd solel`,
-    avg: (v) => `Snitt ${v} kr/år hittills`,
+    avg: (v) => `Total nytta inkl. solel i snitt ${v} kr/år hittills`,
     solarTitle: "☀️ Solel använd i huset",
     solarLine: (kwh, kr) => `${kwh} kWh egenanvänd solel, värd ${kr} kr till fullt köppris (moms, nätavgift, skatt)`,
     flexLine: (ev, spa, kr) => `Varav ${ev} kWh elbilsladdning + ${spa} kWh spabad specifikt under soleverskott (${kr} kr)`,
@@ -27,10 +27,10 @@ const T = {
   },
   en: {
     err: "Couldn't load the numbers right now.",
-    savedSince: (since, days) => `Saved since ${since} (${days} days of real operation)`,
-    total: "total",
+    savedSince: (since, days) => `Total benefit incl. solar since ${since} (${days} days of real operation)`,
+    total: "total incl. solar",
     breakdown: (timing, solar, pct) => `Of which ${timing} kr price timing${pct != null ? ` (${pct}% cheaper than an ordinary household)` : ""} + ${solar} kr self-consumed solar`,
-    avg: (v) => `Avg. ${v} kr/year so far`,
+    avg: (v) => `Total benefit incl. solar avg. ${v} kr/year so far`,
     solarTitle: "☀️ Solar power used in the house",
     solarLine: (kwh, kr) => `${kwh} kWh of self-consumed solar, worth ${kr} kr at the full purchase price (VAT, grid fee, tax)`,
     flexLine: (ev, spa, kr) => `Of which ${ev} kWh EV charging + ${spa} kWh spa heating specifically during solar surplus (${kr} kr)`,
@@ -107,9 +107,15 @@ const BENEFIT_LABELS = {
 
 function render(d) {
   const since = d.since ? new Date(d.since).toLocaleDateString(T.locale) : "–";
-  const monAvg = d.saved_kr_per_month_avg != null ? d.saved_kr_per_month_avg : (d.days_covered >= 14 ? Math.round(d.total_saved_kr * 30.4375 / d.days_covered) : null);
-  const monTag = monAvg != null ? `<span class="tag">${LANG === "en" ? `≈ ${Math.round(monAvg).toLocaleString(T.locale)} kr/month` : `≈ ${Math.round(monAvg).toLocaleString(T.locale)} kr/mån`}</span>` : "";
-  const steerTag = d.steering_kr_per_month_avg != null ? `<span class="tag">${LANG === "en" ? `of which ≈ ${Math.round(d.steering_kr_per_month_avg).toLocaleString(T.locale)} kr/month smart control` : `varav ≈ ${Math.round(d.steering_kr_per_month_avg).toLocaleString(T.locale)} kr/mån smartstyrning`}</span>` : "";
+  // Samma definition överallt: styrningens egen besparing är huvudvärdet, total nytta
+  // inkl. solel separat märkt. <30 räknade dygn ingen månadssiffra, 30–59 uppskattad, 60+ fast.
+  const level = d.savings_level || (d.days_covered >= 60 ? "fixed" : d.days_covered >= 30 ? "estimated" : "collecting");
+  const est = level === "estimated";
+  const monAvg = level === "collecting" ? null : d.saved_kr_per_month_avg;
+  const steerAvg = level === "collecting" ? null : d.steering_kr_per_month_avg;
+  const steerTag = steerAvg != null ? `<span class="tag">${LANG === "en" ? `${est ? "Estimated control savings" : "Control savings"} ≈ ${Math.round(steerAvg).toLocaleString(T.locale)} kr/month` : `${est ? "Uppskattad styrningsbesparing" : "Styrningsbesparing"} ≈ ${Math.round(steerAvg).toLocaleString(T.locale)} kr/mån`}</span>` : "";
+  const monTag = monAvg != null ? `<span class="tag">${LANG === "en" ? `total benefit incl. solar${est ? " (estimated)" : ""} ≈ ${Math.round(monAvg).toLocaleString(T.locale)} kr/month` : `total nytta inkl. solel${est ? " (uppskattad)" : ""} ≈ ${Math.round(monAvg).toLocaleString(T.locale)} kr/mån`}</span>` : "";
+  const collectTag = level === "collecting" ? `<span class="tag">${LANG === "en" ? `collecting data, ${d.days_covered} of 30 days` : `samlar data, ${d.days_covered} av 30 dygn`}</span>` : "";
   const totalTxt = `${Math.round(d.total_saved_kr).toLocaleString(T.locale)} kr`;
   const itemsHtml = Array.isArray(d.benefit_items) && d.benefit_items.length
     ? `<div style="margin-top:10px">${d.benefit_items.map((it) => {
@@ -125,7 +131,7 @@ function render(d) {
       <div class="note">${T.savedSince(since, d.days_covered)}</div>
       <div class="stat"><span id="pub-odo" data-val="${totalTxt}">${totalTxt}</span> <small>${T.total}</small></div>
       ${itemsHtml}
-      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${monTag}<span class="tag">${T.avg(Math.round(d.saved_kr_per_year_avg).toLocaleString(T.locale))}</span>${steerTag}</div>
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${steerTag}${monTag}${collectTag}${level !== "collecting" && d.saved_kr_per_year_avg != null ? `<span class="tag">${T.avg(Math.round(d.saved_kr_per_year_avg).toLocaleString(T.locale))}</span>` : ""}</div>
     </div>
     ${d.solar ? `
     <div class="card">

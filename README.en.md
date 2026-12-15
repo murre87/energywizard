@@ -52,9 +52,11 @@ with dots moving in the direction the power flows.
 
 ![Web EV view](docs/skarmdumpar/webdashboard-elbil.png)
 
-See the [EnergyWizard site](https://murre87.github.io/energywizard/en/) for real savings figures (measured
-against what the same power would have cost at the day's average price, not a guessed percentage) and a
-knowledge base about how the control works.
+See the [EnergyWizard site](https://murre87.github.io/energywizard/en/) for real figures: the control's
+own savings (timing and spa) separate from the value of the solar power, and total benefit incl. solar
+labelled as such (measured against what the same power would have cost with an ordinary household's usage
+profile, not a guessed percentage), plus a knowledge base about how the control works. The monthly rate
+is shown as an estimate after 30 counted days and as a fixed value after 60; under 30 days data is collected.
 
 ## Local learning, not a black box
 
@@ -185,7 +187,7 @@ Sent once a day and at start, to `https://energywizzard.profitalgos.com/telemetr
 - **Settings:** price source, country, whether the battery is controlled or only read (and which preset), shadow mode and time-of-use tariff on/off.
 - **Approximate sizes:** battery and car in ranges (e.g. `10-15kWh`), the main fuse in amperes.
 - **Temperatures:** indoor and outdoor, rounded to whole degrees, once a day.
-- **Savings:** what price steering saved this month and since start (the same figure as the savings card), rounded to whole tens in your currency, once a day. No prices or consumption, only the rounded total.
+- **Savings:** what the control (timing and spa) saved this month and since start, total benefit incl. solar separately, plus counted days and estimate level (collecting data under 30 days, estimated monthly rate at 30–59 days, fixed monthly value from 60 days), rounded to whole tens in your currency, once a day. No prices or consumption, only the rounded totals.
 - **Errors:** where in the code an error happened (`module.function`) and its type (e.g. `ConnectionError`), at most once a day per error. **Never the error message**, as it can contain addresses or names. Errors are collected and automatically become issues here on GitHub (label `auto-fel`), with nothing that identifies a house.
 - Version number and a timestamp.
 

@@ -3789,5 +3789,15 @@
  "Ny grupp": "New group",
  "Nattregel": "Night rule",
  "Lampor i gruppen": "Lights in the group",
- "lampor valda": "lights selected"
+ "lampor valda": "lights selected",
+ "samlar data, # av # dygn": "collecting data, # of # days",
+ "Uppskattad styrningsbesparing": "Estimated control savings",
+ "Styrningsbesparing": "Control savings",
+ "total nytta inkl. solel (uppskattad)": "total benefit incl. solar (estimated)",
+ "total nytta inkl. solel": "total benefit incl. solar",
+ "# räknade dygn": "# counted days",
+ "Total ekonomisk nytta inkl. solel": "Total economic benefit incl. solar",
+ "Total ekonomisk nytta inkl. solel och elstöd": "Total economic benefit incl. solar and electricity support",
+ "Total nytta inkl. solel sedan start": "Total benefit incl. solar since start",
+ "Total nytta inkl. solel och elstöd sedan start": "Total benefit incl. solar and electricity support since start"
 }

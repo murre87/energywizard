@@ -38,17 +38,31 @@ def test_monthly_kr_excludes_state_electricity_support():
         def rollback(self):
             pass
 
-    with patch.object(savings, "all_time", return_value=fake_timing), \
-         patch.object(savings, "_remember_support", return_value=fake_support):
-        val = savings.total_benefit(_DummyConn(), "2026-12-11")
+    def at(days):
+        savings._benefit_cache.update(t=0.0, day=None, val=None)
+        with patch.object(savings, "all_time", return_value={**fake_timing, "days": days}), \
+             patch.object(savings, "_remember_support", return_value=fake_support):
+            return savings.total_benefit(_DummyConn(), "2026-12-11")
 
+    val = at(22)
     # Total nytta sedan start inkluderar elstödet som egen rad (200 + 1500 = 1700)
     assert val["total_kr"] == 1700.0
     assert any(i["key"] == "support" and i["kr"] == 1500.0 for i in val["items"])
-    # Men månads- och årstakten är EXKL. elstöd: 200 * 30.4375 / 22 = 277 kr/mån (INTE 2352!)
-    assert val["monthly_kr"] == round(200.0 * 30.4375 / 22, 0)
-    assert val["yearly_kr"] == round(200.0 * 365.0 / 22, 0)
-    assert val["steering_monthly_kr"] == round(200.0 * 30.4375 / 22, 0)
+    # Under 30 räknade dygn: ingen månadssiffra alls (samlar data).
+    assert val["level"] == "collecting"
+    assert not any(k in val for k in ("monthly_kr", "yearly_kr", "steering_monthly_kr",
+                                      "steering_monthly_estimated_kr", "total_monthly_estimated_kr"))
+    # 30–59 dygn: uppskattad månadstakt EXKL. elstöd i egna fält.
+    val = at(45)
+    assert val["level"] == "estimated" and "monthly_kr" not in val
+    assert val["steering_monthly_estimated_kr"] == round(200.0 * 30.4375 / 45, 0)
+    assert val["total_monthly_estimated_kr"] == round(200.0 * 30.4375 / 45, 0)
+    # 60+ dygn: fast månadsvärde, fortfarande EXKL. elstöd (INTE (200+1500) skalat!).
+    val = at(90)
+    assert val["level"] == "fixed"
+    assert val["monthly_kr"] == round(200.0 * 30.4375 / 90, 0)
+    assert val["yearly_kr"] == round(200.0 * 365.0 / 90, 0)
+    assert val["steering_monthly_kr"] == round(200.0 * 30.4375 / 90, 0)
 
 
 @pytest.mark.parametrize("raw,expected", [

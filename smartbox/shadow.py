@@ -191,8 +191,8 @@ def maybe_nudge(house_cfg: dict, now_ts: float | None = None, local_hour: int | 
     act_txt = f" ({n_act} planerade styrbeslut bara senaste veckan)" if n_act >= 5 else ""
     title = "⚡ Dags att låta EnergyWizard spara pengar?"
     msg = (
-        f"Du kör i skuggläge – med {eq_str} hade EnergyWizard uppskattningsvis sparat "
-        f"ca {est} {unit}/mån{act_txt}. Öppna EnergyWizard → tryck på '⚡ Slå på skarp styrning' "
+        f"Du kör i skuggläge – med {eq_str} hade EnergyWizards styrning uppskattningsvis sparat "
+        f"ca {est} {unit}/mån genom tajmning (solelens värde räknas inte in){act_txt}. Öppna EnergyWizard → tryck på '⚡ Slå på skarp styrning' "
         f"överst (eller Inställningar → Styrning → Skuggläge) så kör vi! 🚀"
     )
     sender = send_fn

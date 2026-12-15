@@ -57,8 +57,11 @@ rör sig åt det håll elen går.
 ![Webbens elbilsvy](docs/skarmdumpar/webdashboard-elbil.png)
 
 Se [energywizard-sidan](https://murre87.github.io/energywizard/) för riktiga
-besparingssiffror (mätt mot vad samma el hade kostat till dygnets snittpris,
-inte en gissad procentsats) och en kunskapsbank om hur styrningen fungerar.
+siffror: styrningens egen besparing (tajmning och spabad) separat från solelens
+värde, och total nytta inkl. solel märkt som det (mätt mot vad samma el hade
+kostat med ett vanligt hushålls förbrukningsprofil, inte en gissad procentsats),
+plus en kunskapsbank om hur styrningen fungerar. Månadstakt visas uppskattad
+efter 30 räknade dygn och som fast värde efter 60; under 30 dygn samlas data.
 
 ## Lokal inlärning, inte en svart låda
 
@@ -224,7 +227,7 @@ Skickas en gång per dygn och vid start, till `https://energywizzard.profitalgos
 - **Inställningar:** priskälla, land, om batteriet styrs eller bara läses (och vilken förinställning), skuggläge och tidstariff på/av.
 - **Ungefärliga storlekar:** batteri och elbil i intervall (t.ex. `10-15kWh`), huvudsäkringen i ampere.
 - **Temperaturer:** inne och ute, avrundade till hela grader, en gång per dygn.
-- **Besparing:** vad prisstyrningen sparat innevarande månad och sedan start (samma siffra som besparingskortet), avrundat till hela tiotal i din valuta, en gång per dygn. Inga elpriser eller förbrukning, bara den avrundade summan.
+- **Besparing:** vad styrningen (tajmning och spabad) sparat innevarande månad och sedan start, total nytta inkl. solel separat, samt räknade dygn och uppskattningsnivå (samlar data under 30 dygn, uppskattad månadstakt 30–59 dygn, fast månadsvärde från 60 dygn), avrundat till hela tiotal i din valuta, en gång per dygn. Inga elpriser eller förbrukning, bara de avrundade summorna.
 - **Fel:** var i koden ett fel uppstod (`modul.funktion`) och feltypen (t.ex. `ConnectionError`), högst en gång per dygn och fel. **Aldrig feltexten**, eftersom den kan innehålla adresser eller namn. Felen samlas och blir automatiskt ärenden här på GitHub (etiketten `auto-fel`), utan något som pekar ut ett hus.
 - Versionsnummer och en tidsstämpel.
 

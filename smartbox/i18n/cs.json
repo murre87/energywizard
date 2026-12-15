@@ -3789,5 +3789,15 @@
  "Ny grupp": "Nová skupina",
  "Nattregel": "Noční pravidlo",
  "Lampor i gruppen": "Světla ve skupině",
- "lampor valda": "vybraných světel"
+ "lampor valda": "vybraných světel",
+ "samlar data, # av # dygn": "sbírá data, # z # dní",
+ "Uppskattad styrningsbesparing": "Odhadovaná úspora řízení",
+ "Styrningsbesparing": "Úspora řízení",
+ "total nytta inkl. solel (uppskattad)": "celkový přínos vč. solární energie (odhad)",
+ "total nytta inkl. solel": "celkový přínos vč. solární energie",
+ "# räknade dygn": "# započítaných dní",
+ "Total ekonomisk nytta inkl. solel": "Celkový ekonomický přínos vč. solární energie",
+ "Total ekonomisk nytta inkl. solel och elstöd": "Celkový ekonomický přínos vč. solární energie a podpory na elektřinu",
+ "Total nytta inkl. solel sedan start": "Celkový přínos vč. solární energie od spuštění",
+ "Total nytta inkl. solel och elstöd sedan start": "Celkový přínos vč. solární energie a podpory na elektřinu od spuštění"
 }

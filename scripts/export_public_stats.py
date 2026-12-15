@@ -201,8 +201,6 @@ def main():
                    for m in sorted(set(timing_month) | set(solar_month))]
 
     days_cov = benefit.get("days") or days
-    years_covered = max(days_cov / 365.0, 1 / 365.0)
-    months_covered = max(days_cov / 30.4375, 1 / 30.4375)
     combined_saved = benefit.get("total_kr")
     if combined_saved is None:
         combined_saved = round(total_saved, 0) + (solar["value_kr"] if solar else 0)
@@ -221,10 +219,14 @@ def main():
         "solar_flexible_load": flexible,
         "benefit_items": benefit.get("items") or [],
         "steering_kr": steering_saved,
+        # Total nytta inkl. solel (och elstöd som egen post) - aldrig kallad besparing omärkt.
+        # Månadstakt efter samma nivåer som överallt: <30 räknade dygn ingen siffra,
+        # 30-59 uppskattad, 60+ fast. Ingen fallback-uppskalning av kort historik.
         "total_saved_kr": round(combined_saved, 0),
-        "saved_kr_per_month_avg": benefit.get("monthly_kr", round(combined_saved / months_covered, 0)),
-        "steering_kr_per_month_avg": benefit.get("steering_monthly_kr", round(steering_saved / months_covered, 0)),
-        "saved_kr_per_year_avg": benefit.get("yearly_kr", round(combined_saved / years_covered, 0)),
+        "savings_level": benefit.get("level") or ("fixed" if days_cov >= 60 else "estimated" if days_cov >= 30 else "collecting"),
+        "saved_kr_per_month_avg": benefit.get("monthly_kr") or benefit.get("total_monthly_estimated_kr"),
+        "steering_kr_per_month_avg": benefit.get("steering_monthly_kr") or benefit.get("steering_monthly_estimated_kr"),
+        "saved_kr_per_year_avg": benefit.get("yearly_kr") or benefit.get("total_yearly_estimated_kr"),
         "heating": heating,
         "monthly": monthly,
     }

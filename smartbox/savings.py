@@ -310,13 +310,27 @@ def total_benefit(conn, today):
            "steering_kr": steering_kr, "benefit_ex_support_kr": benefit_ex_support_kr,
            "total_kr": benefit_ex_support_kr}
     val = fold_support(val, _remember_support(conn, today, timing.get("since")))
-    if val["days"] >= 14:
-        # Månads- och årstakt räknas EXKL. tillfälligt statligt elstöd (support), annars skalas
-        # 14–30 vinterdagar med elstöd upp som om elstöd betalades ut varje månad året runt.
-        val["monthly_kr"] = round(benefit_ex_support_kr * 30.4375 / val["days"], 0)
-        val["yearly_kr"] = round(benefit_ex_support_kr * 365.0 / val["days"], 0)
-        val["steering_monthly_kr"] = round(val["steering_kr"] * 30.4375 / val["days"], 0)
-        val["steering_yearly_kr"] = round(val["steering_kr"] * 365.0 / val["days"], 0)
+    # Uppskattningsnivå efter räknade dygn (samma definition överallt: wd, ewapp,
+    # telemetri, portal, sajt): under 30 dygn ingen månadssiffra (samlar data),
+    # 30–59 dygn uppskattad månadstakt i egna fält, 60+ dygn fast månadsvärde.
+    # Styrningen (tajmning + spa) är huvudvärdet; total nytta inkl. solel är separat.
+    # Månads- och årstakt räknas EXKL. tillfälligt statligt elstöd (support), annars skalas
+    # vinterdagar med elstöd upp som om elstöd betalades ut varje månad året runt.
+    days = val["days"] or 0
+    if days >= 60:
+        val["level"] = "fixed"
+        val["monthly_kr"] = round(benefit_ex_support_kr * 30.4375 / days, 0)
+        val["yearly_kr"] = round(benefit_ex_support_kr * 365.0 / days, 0)
+        val["steering_monthly_kr"] = round(val["steering_kr"] * 30.4375 / days, 0)
+        val["steering_yearly_kr"] = round(val["steering_kr"] * 365.0 / days, 0)
+    elif days >= 30:
+        val["level"] = "estimated"
+        val["total_monthly_estimated_kr"] = round(benefit_ex_support_kr * 30.4375 / days, 0)
+        val["total_yearly_estimated_kr"] = round(benefit_ex_support_kr * 365.0 / days, 0)
+        val["steering_monthly_estimated_kr"] = round(val["steering_kr"] * 30.4375 / days, 0)
+        val["steering_yearly_estimated_kr"] = round(val["steering_kr"] * 365.0 / days, 0)
+    else:
+        val["level"] = "collecting"
     _benefit_cache.update(t=now, day=today, val=val)
     return val
 
