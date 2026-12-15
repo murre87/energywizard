@@ -1444,7 +1444,7 @@ async function renderEkonomi() {
     const longView = econPeriod === "months" || econPeriod === "years";
     const buckets = longView ? ((d.history && d.history[econPeriod]) || []) : [];
     const picked = longView ? (buckets.find((b) => b.key === econHistKey) || buckets[buckets.length - 1] || null) : null;
-    const m = longView ? (picked ? picked.money : { cost: null, income: null, net: null, bought_kwh: null, sold_kwh: null, avg_paid: null, avg_sold: null }) : d.money[econPeriod];
+    const m = longView ? (picked ? picked.money : { cost: null, income: null, net: null, bought_kwh: null, sold_kwh: null, avg_paid: null, avg_sold: null, avg_net: null }) : d.money[econPeriod];
     const t = longView ? (picked ? picked.timing : { saved_kr: null, pct: null }) : (d.timing[econPeriod] || {});
     const sym = d.symbol || "kr";
     const money = (v) => v == null ? "–" : `${v.toFixed(v >= 100 || v <= -100 ? 0 : 2).replace(".", ",")} ${sym}`;
@@ -1471,13 +1471,15 @@ async function renderEkonomi() {
     const paidTile = (icon, name, buy, spot) => statTile(`${icon} ${name}`, fmtKrOre(buy != null ? buy : spot) + "/kWh", paidSub(buy, spot));
     const avgPaid = m.avg_paid == null ? "" : ` · <span>snittpris inklusive avgifter</span> <span data-noi18n>${m.avg_paid.toFixed(2).replace(".", ",")} ${sym}/kWh</span>`;
     const avgSold = m.avg_sold == null ? "" : ` · <span>snittpris</span> <span data-noi18n>${m.avg_sold.toFixed(2).replace(".", ",")} ${sym}/kWh</span>`;
+    // Komplett pris: netto (köpt inkl. avgifter minus sålt) per köpt kWh. Saknas köpta kWh visas inget.
+    const avgNet = m.avg_net == null ? "" : ` · <span>snittpris efter såld el</span> <span data-noi18n>${m.avg_net.toFixed(2).replace(".", ",")} ${sym}/kWh</span>`;
     return `
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${chip("today", "Idag")}${chip("week", "7 dagar")}${chip("month", "Månad")}${chip("all", "Totalt")}${chip("months", "Månader")}${chip("years", "År")}</div>
     ${picker}
     <div class="grid" style="margin-bottom:16px">
       ${statTile("🧾 Köpt el", money(m.cost), `${fmt(m.bought_kwh, 1, " kWh")}${avgPaid}`)}
       ${statTile("☀️ Såld el", money(m.income), `${fmt(m.sold_kwh, 1, " kWh")}${avgSold}`)}
-      ${statTile("💰 Netto", money(m.net), econPeriod === "all" ? `köpt minus sålt · ${m.days} dagar med data` : "köpt minus sålt")}
+      ${statTile("💰 Netto", money(m.net), econPeriod === "all" ? `köpt minus sålt${avgNet} · ${m.days} dagar med data` : `köpt minus sålt${avgNet}`)}
       ${econSavedTile(t, money)}
     </div>
     ${econComfortCard(d.comfort)}

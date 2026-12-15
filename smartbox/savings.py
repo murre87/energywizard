@@ -393,6 +393,9 @@ def _money_total(rows):
     s = {k: round(sum(r[k] for r in rows), 2) for k in ("bought_kwh", "cost", "sold_kwh", "income", "net")}
     s["avg_paid"] = round(s["cost"] / s["bought_kwh"], 3) if s["bought_kwh"] > 0.05 else None
     s["avg_sold"] = round(s["income"] / s["sold_kwh"], 3) if s["sold_kwh"] > 0.05 else None
+    # Komplett snittpris: vad varje köpt kWh faktiskt kostade när såld el räknats av.
+    # Negativt när såld el gav mer än köpt kostade; None utan köpta kWh (aldrig 0/division med noll).
+    s["avg_net"] = round(s["net"] / s["bought_kwh"], 3) if s["bought_kwh"] > 0.05 else None
     s["days"] = len(rows)
     return s
 
@@ -422,7 +425,7 @@ def money_cached():
 def _empty_money():
     """En period utan rader är tom, inte noll: en månad som saknas ska inte se ut som gratis el."""
     return {"bought_kwh": None, "cost": None, "sold_kwh": None, "income": None, "net": None,
-            "avg_paid": None, "avg_sold": None, "days": 0}
+            "avg_paid": None, "avg_sold": None, "avg_net": None, "days": 0}
 
 
 def _empty_timing():

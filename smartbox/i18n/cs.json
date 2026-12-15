@@ -3548,6 +3548,7 @@
   "snittpris # kr/kWh": "průměrná cena # kr/kWh",
   "snittpris # kr/kWh (dygnets snitt # kr/kWh)": "průměrná cena # kr/kWh (denní průměr # kr/kWh)",
   "snittpris # öre/kWh (dygnets snitt # öre)": "průměrná cena # öre/kWh (denní průměr # öre)",
+  "snittpris efter såld el": "průměrná cena po odečtení prodané elektřiny",
   "snittpris inklusive avgifter": "průměrná cena včetně poplatků",
   "snittpris {price}/kWh": "průměrná cena {price}/kWh",
   "snäva in med sök eller nivå": "upřesněte vyhledávání nebo úroveň",

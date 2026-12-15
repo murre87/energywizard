@@ -106,6 +106,22 @@ def test_pengar_per_period():
     assert money_periods([], "2026-11-03")["today"]["avg_paid"] is None
     assert p["today"]["avg_sold"] == 1.5 and p["week"]["avg_sold"] == 1.0
     assert money_periods([], "2026-11-03")["today"]["avg_sold"] is None
+    # Komplett snittpris: netto per köpt kWh (22 kr / 10 kWh), såld el avräknad.
+    assert p["today"]["avg_net"] == 2.2 and p["week"]["avg_net"] == round(68 / 30, 3)
+    assert money_periods([], "2026-11-03")["today"]["avg_net"] is None
+
+
+def test_netto_snittpris_kantfall():
+    """Inga köpta kWh -> inget snittpris (aldrig 0/division med noll).
+    Sålt mer än köpt i kronor -> negativt snittpris visas ärligt."""
+    from savings import money_periods
+    rows = [{"day": "2026-11-03", "bought_kwh": 0, "cost": 0, "sold_kwh": 5, "income": 10, "net": -10}]
+    assert money_periods(rows, "2026-11-03")["today"]["avg_net"] is None
+    rows = [{"day": "2026-11-03", "bought_kwh": 10, "cost": 20, "sold_kwh": 20, "income": 50, "net": -30}]
+    assert money_periods(rows, "2026-11-03")["today"]["avg_net"] == -3.0
+    # Skärmbildens exempel: 4028 kr netto / 1461,5 köpta kWh ≈ 2,76 kr/kWh.
+    rows = [{"day": "2026-11-03", "bought_kwh": 1461.5, "cost": 4036, "sold_kwh": 3.6, "income": 8.65, "net": 4027.35}]
+    assert money_periods(rows, "2026-11-03")["today"]["avg_net"] == 2.756
 
 
 def test_pengar_totalt_tar_med_dagar_utanfor_manaden_och_hoppar_over_luckor():

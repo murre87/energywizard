@@ -3548,6 +3548,7 @@
   "snittpris # kr/kWh": "average price # kr/kWh",
   "snittpris # kr/kWh (dygnets snitt # kr/kWh)": "average price # kr/kWh (daily average # kr/kWh)",
   "snittpris # öre/kWh (dygnets snitt # öre)": "average price # öre/kWh (daily average # öre)",
+  "snittpris efter såld el": "average price after sold electricity",
   "snittpris inklusive avgifter": "average price incl. fees",
   "snittpris {price}/kWh": "average price {price}/kWh",
   "snäva in med sök eller nivå": "narrow it down with search or level",
