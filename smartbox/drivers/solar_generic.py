@@ -28,7 +28,7 @@ class GenericNumberSolarDriver(SolarDriver):
     def __init__(self, entities: dict | None = None):
         self._e = entities or {}
 
-    def _sum(self, ents):
+    def _sum(self, ents, reader=None):
         """En entitet eller en lista (eller kommaseparerat). Lista = reserv i tur och ordning (som SolarEdge-drivrutinen:
         snabb Modbus först, molnet som reserv). Med sum_inverters: true summeras listan i stället - flera
         växelriktare (roadmap 2026-11-07); en som inte svarar räknas inte, svarar ingen blir det None, inte 0."""
@@ -36,7 +36,8 @@ class GenericNumberSolarDriver(SolarDriver):
             return None
         if isinstance(ents, str):
             ents = [e.strip() for e in ents.split(",")]
-        vals = [homeassistant._get_numeric_state(e) for e in ents if isinstance(e, str) and "." in e]
+        read = reader or homeassistant._get_numeric_state
+        vals = [read(e) for e in ents if isinstance(e, str) and "." in e]
         vals = [v for v in vals if isinstance(v, (int, float)) and v == v]
         if not vals:
             return None
@@ -45,7 +46,9 @@ class GenericNumberSolarDriver(SolarDriver):
     def read_production(self) -> dict:
         status_e = self._e.get("status")
         return {
-            "pv_power_w": self._sum(self._e.get("pv_power_w")),
+            # Effekt läses enhetsmedvetet: kW räknas om, en energigivare (kWh) vald
+            # som effektgivare avvisas i stället för att läsas som watt (#913).
+            "pv_power_w": self._sum(self._e.get("pv_power_w"), reader=homeassistant.get_power_w),
             "today_kwh": self._sum(self._e.get("today_kwh")),
             "status": homeassistant._get_raw_state(status_e) if isinstance(status_e, str) and status_e else None,
         }

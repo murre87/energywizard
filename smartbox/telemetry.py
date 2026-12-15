@@ -497,6 +497,15 @@ def _savings_summary(engine=None, today: str | None = None) -> dict | None:
                 out["total_benefit_ex_support"] = _round_step(benefit["benefit_ex_support_kr"])
             if benefit.get("steering_kr") is not None:
                 out["steering_total"] = _round_step(benefit["steering_kr"])
+            if benefit.get("solar_suspect"):
+                # Solgivaren visar orimligt (#913): solposten är rensad lokalt, men
+                # portalen ska märka huset och hålla totalen utanför snitten tills
+                # givaren är rätt. Bara skälkoder, inga mätvärden.
+                out["solar_suspect"] = 1
+                out["solar_suspect_reasons"] = ",".join(
+                    r for r in benefit["solar_suspect"].get("reasons") or []
+                    if r in ("night_production", "never_dark", "monotonic_day",
+                             "self_consumption", "pv_energy", "over_cap"))
             # Uppskattningsnivå: samlar data (<30 dygn, ingen månadssiffra), uppskattad
             # (30–59 dygn) eller fast (60+ dygn). Styrningen (tajmning + spa, periodmatchad
             # mot de räknade dygnen i savings.py) är huvudvärdet; total nytta inkl. solel

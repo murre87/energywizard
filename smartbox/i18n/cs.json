@@ -3799,5 +3799,6 @@
  "Total ekonomisk nytta inkl. solel": "Celkový ekonomický přínos vč. solární energie",
  "Total ekonomisk nytta inkl. solel och elstöd": "Celkový ekonomický přínos vč. solární energie a podpory na elektřinu",
  "Total nytta inkl. solel sedan start": "Celkový přínos vč. solární energie od spuštění",
- "Total nytta inkl. solel och elstöd sedan start": "Celkový přínos vč. solární energie a podpory na elektřinu od spuštění"
+ "Total nytta inkl. solel och elstöd sedan start": "Celkový přínos vč. solární energie a podpory na elektřinu od spuštění",
+  "Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.": "Solární čidlo vypadá chybně (výroba v noci nebo nepravděpodobně vysoké hodnoty), takže nepravděpodobné dny se do solární položky nepočítají. Zkontrolujte, že čidlo výkonu ukazuje watty, ne akumulovanou energii v kWh."
 }

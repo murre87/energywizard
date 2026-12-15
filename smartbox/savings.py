@@ -237,33 +237,63 @@ def total_benefit(conn, today):
         counted = [_date.fromisoformat(r["day"]) for r in _all_cache["rows"]]
     day_clause = " AND (timestamp AT TIME ZONE __EW_TIMEZONE__)::date = ANY(:counted_days)" if counted else ""
     day_params = {"counted_days": counted} if counted else {}
+    solar_check = {"bad_days": {}, "suspect": False, "reasons": []}
     try:
         import nordpool
+        import solar_validation
+        # Timaggregat i lokal tid: egenanvänd solel (minutkap 60 kW som förut) plus
+        # underlaget för solgivar-valideringen (#913) - en ackumulerad energigivare
+        # eller fel skala ska inte blåsa upp solposten. Orimliga dygn utesluts ur
+        # solposterna nedan; såld solel mäts av nätmätaren och rörs inte.
         rows = conn.execute(text(local_sql(f"""
-            SELECT date_trunc('hour', timestamp) AS h, sum(pv_power_w + LEAST(net_power, 0)) / 60000.0 AS kwh, avg(price) AS p
-            FROM sensor_log WHERE pv_power_w IS NOT NULL AND net_power IS NOT NULL AND price IS NOT NULL
-              AND pv_power_w > 0 AND pv_power_w <= 60000{day_clause}
+            SELECT date_trunc('hour', timestamp AT TIME ZONE __EW_TIMEZONE__) AS h,
+                   sum(CASE WHEN pv_power_w > 0 AND pv_power_w <= 60000
+                            THEN pv_power_w + LEAST(net_power, 0) ELSE 0 END) / 60000.0 AS kwh,
+                   avg(price) AS p, avg(pv_power_w) AS pv_avg_w,
+                   sum(GREATEST(pv_power_w, 0)) / 60000.0 AS pv_kwh,
+                   count(*) FILTER (WHERE pv_power_w > 60000) AS over_cap_min,
+                   count(pv_power_w) AS samples
+            FROM sensor_log WHERE pv_power_w IS NOT NULL AND net_power IS NOT NULL AND price IS NOT NULL{day_clause}
             GROUP BY 1""")), day_params).fetchall()
+        from datetime import date as _date2
+        today_d = today if isinstance(today, _date2) else _date2.fromisoformat(str(today)[:10])
+        solar_check = solar_validation.assess(
+            [(r[0].date(), r[0].hour, r[3], r[1], r[4], r[5])
+             for r in rows if len(r) >= 7 and r[0] is not None and (r[6] or 0) >= 20],
+            today=today_d)
+        bad_days = set(solar_check["bad_days"])
         kr = kwh = 0.0
-        for h, k, p in rows:
+        for h, k, p, *_rest in rows:
             if k is None or p is None or k <= 0 or float(k) > 60.0:
+                continue
+            if h is not None and h.date() in bad_days:
                 continue
             kr += float(k) * nordpool.full_buy_cost(float(p), h)
             kwh += float(k)
+        # Dygnsklausul utan de orimliga dygnen, för posterna som bygger på solgivaren.
+        if counted is not None:
+            good_clause = " AND (timestamp AT TIME ZONE __EW_TIMEZONE__)::date = ANY(:counted_days)"
+            good_params = {"counted_days": [d for d in counted if d not in bad_days]}
+        elif bad_days:
+            good_clause = " AND (timestamp AT TIME ZONE __EW_TIMEZONE__)::date <> ALL(:bad_days)"
+            good_params = {"bad_days": sorted(bad_days)}
+        else:
+            good_clause, good_params = day_clause, day_params
         if kwh > 1:
             items.append({"key": "solar_self", "kr": round(kr, 0), "kwh": round(kwh, 0)})
-            sold = conn.execute(text(local_sql(f"""
-                SELECT sum(GREATEST(-net_power, 0) * {nordpool.sql_sell_income_expr('price')}) / 60000.0,
-                       sum(GREATEST(-net_power, 0)) / 60000.0
-                FROM sensor_log WHERE net_power IS NOT NULL AND price IS NOT NULL AND net_power >= -60000{day_clause}""")), day_params).fetchone()
-            if sold and sold[1] and float(sold[1]) > 1:
-                items.append({"key": "solar_sold", "kr": round(float(sold[0] or 0), 0), "kwh": round(float(sold[1]), 0)})
+        sold = conn.execute(text(local_sql(f"""
+            SELECT sum(GREATEST(-net_power, 0) * {nordpool.sql_sell_income_expr('price')}) / 60000.0,
+                   sum(GREATEST(-net_power, 0)) / 60000.0
+            FROM sensor_log WHERE net_power IS NOT NULL AND price IS NOT NULL AND net_power >= -60000{day_clause}""")), day_params).fetchone()
+        if sold and sold[1] and float(sold[1]) > 1:
+            items.append({"key": "solar_sold", "kr": round(float(sold[0] or 0), 0), "kwh": round(float(sold[1]), 0)})
+        if kwh > 1:
             f = conn.execute(text(local_sql(f"""
                 SELECT sum(COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)) / 60.0,
                        sum(CASE WHEN spa_heater_running = 1 THEN spa_power_w ELSE 0 END) / 60000.0,
                        sum((COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)) * 1000 * price) / 60000.0
                          + sum(CASE WHEN spa_heater_running = 1 THEN spa_power_w * price ELSE 0 END) / 60000.0
-                FROM sensor_log WHERE net_power IS NOT NULL AND net_power <= 0 AND price IS NOT NULL{day_clause}""")), day_params).fetchone()
+                FROM sensor_log WHERE net_power IS NOT NULL AND net_power <= 0 AND price IS NOT NULL{good_clause}""")), good_params).fetchone()
             if f and f[2] is not None and float(f[2]) > 0:
                 flexible = {"kr": round(float(f[2]), 0), "ev_kwh": round(float(f[0] or 0), 0), "spa_kwh": round(float(f[1] or 0), 0)}
             # Undviken minusprisexport: timmar då spotpriset var negativt och EnergyWizard ströp solcellerna
@@ -272,7 +302,7 @@ def total_benefit(conn, today):
                        sum(LEAST(pv_power_w * (100.0 - solar_limit_pct) / GREATEST(solar_limit_pct, 10.0), 10000.0) * ABS(price)) / 60000.0
                 FROM sensor_log
                 WHERE price IS NOT NULL AND price < 0 AND solar_limit_pct IS NOT NULL AND solar_limit_pct < 99
-                  AND pv_power_w IS NOT NULL AND pv_power_w > 0{day_clause}""")), day_params).fetchone()
+                  AND pv_power_w IS NOT NULL AND pv_power_w > 0{good_clause}""")), good_params).fetchone()
             if neg and len(neg) == 2 and neg[1] and float(neg[1]) >= 1.0:
                 items.append({"key": "neg_export", "kr": round(float(neg[1]), 0), "kwh": round(float(neg[0] or 0), 0)})
     except Exception:
@@ -309,6 +339,11 @@ def total_benefit(conn, today):
     val = {"since": timing.get("since"), "days": timing["days"], "items": items, "flexible": flexible,
            "steering_kr": steering_kr, "benefit_ex_support_kr": benefit_ex_support_kr,
            "total_kr": benefit_ex_support_kr}
+    if solar_check["suspect"]:
+        # Pågående solgivarfel (#913): solposten är redan rensad från orimliga dygn,
+        # men UI ska varna och telemetrin märka besparingen tills givaren är rätt.
+        val["solar_suspect"] = {"reasons": solar_check["reasons"],
+                                "bad_days": len(solar_check["bad_days"])}
     val = fold_support(val, _remember_support(conn, today, timing.get("since")))
     # Uppskattningsnivå efter räknade dygn (samma definition överallt: wd, ewapp,
     # telemetri, portal, sajt): under 30 dygn ingen månadssiffra (samlar data),

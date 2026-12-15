@@ -207,6 +207,14 @@ def _clean_savings(v) -> str | None:
     # Uppskattningsnivå: bara de tre kända värdena sparas (samlar data / uppskattad / fast).
     if v.get("savings_level") in ("collecting", "estimated", "fixed"):
         out["savings_level"] = v["savings_level"]
+    # Solgivarfel (#913): flagga + skälkoder ur vitlistan, inget annat.
+    if v.get("solar_suspect"):
+        out["solar_suspect"] = 1
+        reasons = [r for r in str(v.get("solar_suspect_reasons") or "").split(",")
+                   if r in ("night_production", "never_dark", "monotonic_day",
+                            "self_consumption", "pv_energy", "over_cap")]
+        if reasons:
+            out["solar_suspect_reasons"] = ",".join(reasons)
     return json.dumps(out) if out["total"] is not None or out["month"] is not None or out.get("total_monthly") is not None else None
 
 
@@ -722,6 +730,9 @@ async def stats(request: Request, me: str = ""):
                        "version": latest[h][0], "errors": sorted({e for v, e in errs.get(h, []) if v == latest[h][0]}),
                        # Vad prisstyrningen sparat (avrundat, husets valuta), None tills huset kör en version som skickar det
                        "savings": sv,
+                       # Solgivaren visar orimligt (#913): totalen saknar solpost och är
+                       # inte jämförbar, men styrningen (mätarbaserad) är fortfarande giltig.
+                       "solar_suspect": bool(sv and sv.get("solar_suspect")),
                        "savings_suspect": _is_suspect(sv, devs)})
     savings_sum = {}                                    # summa och månadssnitt per valuta över husen som rapporterat
     for hh in houses:
@@ -745,8 +756,11 @@ async def stats(request: Request, me: str = ""):
             # in i det fasta; under 30 dygn finns ingen månadssiffra alls (samlar data).
             if not hh["shadow"] and not hh["savings_suspect"]:
                 days = sv.get("days") or 0
+                # Solgivarfel (#913): totalen (utan solpost) hålls utanför totalsnittet,
+                # styrningssnittet behåller huset - styrningen mäts av nätmätaren.
+                solar_ok = not hh["solar_suspect"]
                 if days >= 60:
-                    if sv.get("total_monthly") is not None:
+                    if solar_ok and sv.get("total_monthly") is not None:
                         t["total_monthly_sum"] += sv["total_monthly"]
                         t["total_monthly_houses"] += 1
                     if sv.get("steering_monthly") is not None:
@@ -758,7 +772,7 @@ async def stats(request: Request, me: str = ""):
                         t["steering_monthly_estimated_sum"] += est_s
                         t["steering_monthly_estimated_houses"] += 1
                     est_t = _estimated_rate(sv, "total_monthly_estimated", "total_benefit_ex_support")
-                    if est_t is not None:
+                    if solar_ok and est_t is not None:
                         t["total_monthly_estimated_sum"] += est_t
                         t["total_monthly_estimated_houses"] += 1
                 elif sv.get("days") is not None:
