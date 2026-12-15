@@ -137,9 +137,9 @@ class _FakeConn:
         pass
 
 
-def test_besparing_utesluter_orimliga_dygn_och_flaggar():
-    savings._benefit_cache.update(t=0, day=None, val=None)
-    savings._all_cache.update(t=0, day=None, val=None, rows=None)
+def test_besparing_utesluter_orimliga_dygn_och_flaggar(monkeypatch):
+    monkeypatch.setattr(savings, "_benefit_cache", {"t": 0, "day": None, "val": None})
+    monkeypatch.setattr(savings, "_all_cache", {"t": 0, "day": None, "val": None, "rows": None})
     fake_timing = {"saved_kr": 100.0, "kwh": 200.0, "days": 90, "since": "2026-09-15"}
     with patch.object(savings, "all_time", return_value=fake_timing), \
          patch("nordpool.full_buy_cost", side_effect=lambda p, h=None: p + 1.0), \
@@ -156,15 +156,15 @@ def test_besparing_utesluter_orimliga_dygn_och_flaggar():
     assert res["steering_kr"] == 100.0              # styrningen orörd
 
 
-def test_get_power_w_avvisar_energigivare():
+def test_get_power_w_avvisar_energigivare(monkeypatch):
     import homeassistant
-    homeassistant._states_cache = {
+    monkeypatch.setattr(homeassistant, "_states_cache", {
         "sensor.sol_energi": {"state": "8500", "attributes": {"unit_of_measurement": "kWh",
                                                               "device_class": "energy"}},
         "sensor.sol_effekt": {"state": "3.2", "attributes": {"unit_of_measurement": "kW",
                                                              "device_class": "power"}},
         "sensor.mall": {"state": "4200", "attributes": {}},
-    }
+    })
     assert homeassistant.get_power_w("sensor.sol_energi") is None
     assert homeassistant.get_power_w("sensor.sol_effekt") == 3200.0
     assert homeassistant.get_power_w("sensor.mall") == 4200.0
