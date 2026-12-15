@@ -435,6 +435,31 @@ config_watch.start(_ew_settings.PATH, signature=lambda _p: (_ew_settings.get("ha
 _battery_to_auto("uppstart")
 print(f"🔋 Batteri: läge '{battery_cfg['control']}', styrbara lägen {sorted(battery_driver.supported_intents()) or '-'}")
 homeassistant.configure_power_meter(house_config.power_meter_entities(house_cfg))
+# #900: mätareditorns val (webben) gäller utan omkörning av guiden. Huvudmätaren
+# byter nettoeffektgivare, fasströmmar etc. ur house_config behålls.
+try:
+    import pump_meter as _pump_meter
+    _meter_editor_main = [_pump_meter.main_entity(_pump_meter.load(house_cfg))]
+    if _meter_editor_main[0]:
+        homeassistant.configure_power_meter(
+            {**house_config.power_meter_entities(house_cfg), "power_w": _meter_editor_main[0]})
+except Exception as _me:
+    _meter_editor_main = [None]
+    print(f"⚠️ Mätareditorn kunde inte läsas: {_me}")
+# #900: overifierad pump (F730/F370-preset) faller tillbaka till skuggläge vid
+# omstart; en kvarvarande kurvförskjutning EnergyWizard själv satt nollställs.
+try:
+    import pump_shadow as _pump_shadow
+    _hp_cfg = house_cfg.get("heat_pump") or {}
+    if _pump_shadow.applies(_hp_cfg):
+        homeassistant.update_states()
+        _off_ent = (_hp_cfg.get("entities") or {}).get("curve_offset")
+        _pump_shadow.reset_on_start(
+            _hp_cfg,
+            read_offset=(lambda: homeassistant._get_numeric_state(_off_ent)) if _off_ent else None,
+            write_offset=(lambda v: homeassistant.set_number(_off_ent, v)) if _off_ent else None)
+except Exception as _pe:
+    print(f"⚠️ Pumpens skuggläge kunde inte återställas: {_pe}")
 # Valfri andra mätpunkt (lastsidan): load_meter.entities.current_l1..3 + fuse.load_side_a i house_config.yaml.
 # Utan båda är beteendet exakt som förut.
 _load_cfg = house_cfg.get("load_meter") or {}
@@ -1883,6 +1908,33 @@ while True:
                     asyncio.to_thread(_support_rate_now),
                 )
             pump_data, price_tuple, support_rate = asyncio.run(fetch_heavy_data())
+            # #900: mätareditorns pumpmätare (total/faser) vinner och märks som
+            # elmätare; huvudmätarbytet slår igenom utan omstart.
+            try:
+                import pump_meter as _pm
+                _med = _pm.load(house_cfg)
+                _main_ent = _pm.main_entity(_med)
+                if _main_ent != _meter_editor_main[0]:
+                    _meter_editor_main[0] = _main_ent
+                    _pm_ents = house_config.power_meter_entities(house_cfg)
+                    if _main_ent:
+                        _pm_ents = {**_pm_ents, "power_w": _main_ent}
+                    homeassistant.configure_power_meter(_pm_ents)
+                    print(f"🔌 Huvudmätare från mätareditorn: {_main_ent or 'house_config'}")
+                _pump_ents = _pm.pump_entities(_med)
+                if _pump_ents and pump_data is not None:
+                    _readings = []
+                    for _ent in _pump_ents:
+                        _attrs = ((homeassistant._states_cache.get(_ent) or {}).get("attributes") or {})
+                        _readings.append((homeassistant._get_numeric_state(_ent),
+                                          _attrs.get("unit_of_measurement"), _attrs.get("device_class"),
+                                          _attrs.get("state_class")))
+                    _meter_w = _pm.sum_w(_readings)
+                    if _meter_w is not None:
+                        pump_data = dict(pump_data, compressor_power_w=_meter_w,
+                                         compressor_power_source="elmätare")
+            except Exception as _me:
+                print(f"⚠️ Mätareditorn kunde inte tillämpas: {_me}")
             _hw_data = pump_data or {}
             if hot_water_driver is not heat_pump_driver and hot_water_runtime.selected(house_cfg):
                 try:
@@ -3621,7 +3673,10 @@ while True:
 
             # COP Estimering
             cop = None
-            avg_tot = energy_balance.pump_el_w(pump_data, _estimate_pump_el_w)   # uppmätt när pumpen ger det (#178)
+            _pump_el = energy_balance.pump_el(pump_data, _estimate_pump_el_w)   # med källmärkning (#900)
+            avg_tot = _pump_el["w"] or 0.0
+            if pump_data is not None:
+                pump_data["compressor_power_source"] = _pump_el["source"]
             if pump_data and pump_data.get("compressor_running") == 1:
                 cop = energy_balance.estimate_cop(pump_data.get("forward_temp"), pump_data.get("brine_in_temp"))
                 # Saknas framledning eller köldbärare (givare ur) är COP och värmeeffekt okända, inte uppskattade på 0 °C

@@ -54,20 +54,28 @@ def house_consumption_w(solar_w, grid_net_w, battery_w):
     return total
 
 
-def pump_el_w(pump_data: dict | None, estimate_w) -> float:
-    """Värmepumpens eleffekt (W) för lastnedbrytningen och COP: uppmätt (compressor_power_w, t.ex. NIBE lokal
-    register 1048 eller HeishaMon) när drivrutinen ger den, annars uppskattad ur framledningen när kompressorn går.
-    #178: kurvan gav 2192 W när pumpen mätte 437 W (24 Hz), så "Oförklarat" blev för litet.
-    Implausibel uppmätt effekt loggas och ignoreras (#800) i stället för att tyst falla
-    tillbaka - men kurvan är fortfarande bättre än ingenting när kompressorn går."""
+def pump_el(pump_data: dict | None, estimate_w) -> dict:
+    """Värmepumpens eleffekt med källa (#900): elmätare > drivrutin > uppskattad > okänd.
+
+    Uppmätt (compressor_power_w, t.ex. separat elmätare, NIBE lokal register 1048
+    eller HeishaMon) när den finns, annars uppskattad ur framledningen när
+    kompressorn går. #178: kurvan gav 2192 W när pumpen mätte 437 W (24 Hz), så
+    "Oförklarat" blev för litet. Implausibel uppmätt effekt loggas och ignoreras
+    (#800) i stället för att tyst falla tillbaka."""
+    import pump_meter
     p = pump_data or {}
     measured = reading.power_w(p.get("compressor_power_w"), "värmepumpens effektgivare",
                                lo=0.0, hi=30_000.0)
-    if measured is not None:
-        return measured
-    if p.get("compressor_running") in (1, True):
-        return float(estimate_w(p.get("forward_temp")))
-    return 0.0
+    source = p.get("compressor_power_source")
+    meter_w = measured if source == "elmätare" else None
+    driver_w = measured if source != "elmätare" else None
+    estimate = float(estimate_w(p.get("forward_temp"))) if p.get("compressor_running") in (1, True) else None
+    return pump_meter.resolve(meter_w, driver_w, estimate, p.get("compressor_running"))
+
+
+def pump_el_w(pump_data: dict | None, estimate_w) -> float:
+    """Bara wattalet (okänd effekt räknas som 0 i lastnedbrytningen, som förut)."""
+    return pump_el(pump_data, estimate_w)["w"] or 0.0
 
 
 def estimate_cop(forward_c, brine_in_c):

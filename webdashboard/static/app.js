@@ -3076,7 +3076,7 @@ function pumpCardHtml(p) {
   if (p.compressor_running != null) tile("Kompressor", Number(p.compressor_running) ? "Går" : "Vilar");
   if (p.duty && dutyName[p.duty]) tile("Drift", dutyName[p.duty]);
   if (p.compressor_frequency_hz != null) tile("Frekvens", `${fmt(p.compressor_frequency_hz, 0, "")} Hz`);
-  if (p.compressor_power_w != null) tile("El in", `${fmt(p.compressor_power_w, 0, "")} W`);
+  if (p.compressor_power_w != null) tile("El in", `${fmt(p.compressor_power_w, 0, "")} W${p.compressor_power_source ? ` <span class="note">(${esc(p.compressor_power_source)})</span>` : ""}`);
   if (p.forward_temp != null) tile("Framledning", fmt(p.forward_temp, 1, "°C"));
   if (p.return_temp != null) tile("Retur", fmt(p.return_temp, 1, "°C"));
   if (p.cop_1h != null) tile("COP, senaste timmen", fmt(p.cop_1h, 1, ""));
@@ -4013,6 +4013,131 @@ async function lampAction(group, action) {
   } catch (e) { toast(e.message); }
 }
 
+// Mätareditor + pumpbekräftelse (#900): öppen grund, owner-only.
+let _meter = null;
+function meterOptions(selected) {
+  const sel = new Set(selected || []);
+  const known = new Set((_meter.entities || []).map(e => e.entity));
+  const extra = [...sel].filter(e => !known.has(e)).map(e => ({ entity: e, name: e, state: null, unit: null }));
+  return [...(_meter.entities || []), ...extra].map(e =>
+    `<option value="${esc(e.entity)}"${sel.has(e.entity) ? " selected" : ""}>${esc(e.name)} · ${esc(e.entity)}${e.state != null ? " · " + esc(e.state) + (e.unit ? " " + esc(e.unit) : "") : ""}</option>`).join("");
+}
+async function mountMeterEditor() {
+  const body = document.getElementById("meterbody");
+  if (!body) return;
+  let d;
+  try { d = await api("api/meter-editor"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  _meter = { config: d.config, entities: [] };
+  try { _meter.entities = (await api("api/meter-editor/entities")).entities || []; } catch (e) { _meter.entities = []; }
+  renderMeterEditor();
+}
+function renderMeterEditor() {
+  const body = document.getElementById("meterbody");
+  if (!body || !_meter) return;
+  const cfg = _meter.config;
+  const others = (cfg.others || []).map((o, i) => `
+    <div class="meterother" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+      <input class="mo-name" type="text" value="${esc(o.name)}" maxlength="60" style="flex:1;min-width:140px" aria-label="Namn">
+      <select class="mo-entities" multiple size="3" style="flex:2;min-width:220px">${meterOptions(o.entities)}</select>
+      <button type="button" class="icobtn mo-del">Ta bort</button>
+    </div>`).join("");
+  body.innerHTML = `
+    <label style="display:block"><span>Sök mätare</span>
+      <input type="search" id="metersearch" style="width:100%" placeholder="Shelly, Pulse, fas…"></label>
+    <div style="margin-top:12px;font-weight:700"><span>Värmepumpens elmätare</span></div>
+    <label style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">
+      <span><input type="radio" name="metermode" value="total"${cfg.pump.mode !== "phases" ? " checked" : ""}> <span>En totalmätare</span></span>
+      <span><input type="radio" name="metermode" value="phases"${cfg.pump.mode === "phases" ? " checked" : ""}> <span>Per fas (summeras bara komplett)</span></span>
+    </label>
+    <select id="meterpump" multiple size="5" style="width:100%;margin-top:8px">${meterOptions(cfg.pump.entities)}</select>
+    <div style="margin-top:12px;font-weight:700"><span>Husets huvudmätare</span></div>
+    <select id="metermain" style="width:100%;margin-top:8px"><option value="">– som i konfigfilen –</option>${meterOptions(cfg.main.entities)}</select>
+    <div style="margin-top:12px;font-weight:700"><span>Övriga förbrukare</span></div>
+    <div id="meterothers">${others}</div>
+    <button type="button" class="icobtn" id="meteraddother" style="margin-top:8px">Lägg till förbrukare</button>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:14px">
+      <button type="button" class="icobtn" id="metersave" style="font-weight:700">Spara mätare</button>
+      <span id="metermsg" class="note"></span>
+    </div>`;
+  document.getElementById("metersearch").oninput = (ev) => {
+    const q = ev.target.value.trim().toLowerCase();
+    body.querySelectorAll("option").forEach(o => {
+      o.hidden = !!q && o.value && !o.textContent.toLowerCase().includes(q);
+    });
+  };
+  body.querySelectorAll(".mo-del").forEach(btn => {
+    btn.onclick = () => { _meter.config = collectMeter(); _meter.config.others.splice([...body.querySelectorAll(".meterother")].indexOf(btn.closest(".meterother")), 1); renderMeterEditor(); };
+  });
+  document.getElementById("meteraddother").onclick = () => {
+    _meter.config = collectMeter();
+    _meter.config.others.push({ name: "", entities: [] });
+    renderMeterEditor();
+  };
+  document.getElementById("metersave").onclick = async (ev) => {
+    ev.target.disabled = true;
+    try {
+      const d = await postJSON("api/meter-editor", { config: collectMeter() });
+      _meter.config = d.config;
+      renderMeterEditor();
+      document.getElementById("metermsg").textContent = window.I18N ? I18N.tr("Sparat") : "Sparat";
+    } catch (e) {
+      document.getElementById("metermsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      ev.target.disabled = false;
+    }
+  };
+}
+function collectMeter() {
+  const mode = (document.querySelector("input[name=metermode]:checked") || {}).value || "total";
+  const main = document.getElementById("metermain").value;
+  return {
+    pump: { mode, entities: [...document.getElementById("meterpump").selectedOptions].map(o => o.value) },
+    main: { entities: main ? [main] : [] },
+    others: [...document.querySelectorAll(".meterother")].map(el => ({
+      name: el.querySelector(".mo-name").value,
+      entities: [...el.querySelector(".mo-entities").selectedOptions].map(o => o.value),
+    })).filter(o => o.name || o.entities.length),
+  };
+}
+async function mountPumpControl() {
+  const card = document.getElementById("pumpcontrolcard");
+  const body = document.getElementById("pumpcontrolbody");
+  if (!card || !body) return;
+  let d;
+  try { d = await api("api/pump-control"); } catch (e) { return; }
+  if (!d.applies) { card.hidden = true; return; }
+  card.hidden = false;
+  if (d.allowed) {
+    body.innerHTML = `
+      <div class="note" style="line-height:1.5"><span>Aktiv styrning är bekräftad för den overifierade pumpen. Vid omstart faller den tillbaka till skuggläge och en kvarvarande kurvförskjutning nollställs.</span></div>
+      <button type="button" class="icobtn" id="pumpshadowbtn" style="margin-top:10px">Tillbaka till skuggläge</button>
+      <span id="pumpmsg" class="note"></span>`;
+    document.getElementById("pumpshadowbtn").onclick = async () => {
+      await postJSON("api/pump-control", { confirm: false });
+      mountPumpControl();
+    };
+    return;
+  }
+  body.innerHTML = `
+    <div class="note" style="line-height:1.5"><span>Pumpmodellen är inte verifierad på riktig hårdvara, så EnergyWizard kör i skuggläge: planen räknas och journalförs med exakt samma kurvförskjutning som hade skickats, men inget kommando går till pumpen.</span></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px">
+      <input type="checkbox" id="pumpexclusive">
+      <span>Inget annat system styr pumpen samtidigt (ingen Node-RED, HA-automation eller tillverkarapp som sätter samma börvärde).</span></label>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:12px">
+      <button type="button" class="icobtn" id="pumpconfirmbtn" style="font-weight:700">Aktivera aktiv pumpstyrning</button>
+      <span id="pumpmsg" class="note"></span>
+    </div>`;
+  document.getElementById("pumpconfirmbtn").onclick = async (ev) => {
+    ev.target.disabled = true;
+    try {
+      await postJSON("api/pump-control", { confirm: true, exclusive: document.getElementById("pumpexclusive").checked });
+      mountPumpControl();
+    } catch (e) {
+      document.getElementById("pumpmsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      ev.target.disabled = false;
+    }
+  };
+}
+
 function renderLampor() {
   const main = document.getElementById("main");
   main.innerHTML = `
@@ -4037,6 +4162,11 @@ async function renderInstallningar() {
     </div>
 
     <div id="discoverResults"></div>
+    <div class="card" style="margin-bottom:16px" id="metercard">
+      <div style="font-size:1.1rem;font-weight:700">🔌 <span>Elmätare</span></div>
+      <div class="note" style="margin-top:4px"><span>Välj värmepumpens elmätare (total eller per fas), husets huvudmätare och övriga förbrukare. Gäller direkt, utan att köra om guiden. Pumpens effekt märks alltid med källa: elmätare, drivrutin eller uppskattad.</span></div>
+      <div id="meterbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
+    </div>
     <div class="card" style="margin-bottom:16px" id="signcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">± Effektgivarnas tecken</div>
       <div class="note" style="margin-top:4px">EnergyWizard räknar nätet som <b>+ när du köper</b> och <b>− när du säljer</b>, och batteriet som <b>+ när det laddar</b>. Visar Översikt tvärtom (t.ex. "Köper" när du säljer): vänd tecknet här. Gäller direkt.</div>
@@ -4103,6 +4233,10 @@ async function renderInstallningar() {
         <div class="note" style="margin-top:4px;line-height:1.5">${esc(I18N.tr("Skuggläge låter dig prova planeringen utan enhetskommandon. Separat godkända lokala styrundantag visas nedan."))}</div></div>
         <label class="switch" style="flex:0 0 auto"><input type="checkbox" id="shadowtoggle"><span class="slider"></span></label></div>
       <div id="shadowlist" style="margin-top:10px"></div>
+    </div>
+    <div class="card" style="margin-bottom:16px" id="pumpcontrolcard" hidden>
+      <div style="font-size:1.1rem;font-weight:700">♨️ <span>Overifierad värmepump</span></div>
+      <div id="pumpcontrolbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
@@ -4175,6 +4309,8 @@ async function renderInstallningar() {
   mountNotifyLog();
   mountSupportDiag();
   mountShadow();
+  mountMeterEditor();
+  mountPumpControl();
   mountMqtt();
   if (window.I18N && I18N.lang !== "sv") {
     const mb = document.getElementById("missingbtn");
@@ -4277,20 +4413,54 @@ function applyWizardForm(f) {
   _pendingFtw = f.ftw || null; applyFtwForm();
 }
 
+const HP_ROLES = [
+  ["indoor_temp", "Innetemperatur (BT50)", "temperature"],
+  ["outdoor_temp", "Utetemperatur (BT1)", "temperature"],
+  ["forward_temp", "Framledning (BT2)", "temperature"],
+  ["return_temp", "Retur (BT3)", "temperature"],
+  ["water_temp", "Varmvatten (BT6/BT7)", "temperature"],
+  ["compressor", "Kompressor, frekvens eller status", "compressor"],
+  ["curve_offset", "Kurvförskjutning (47011)", "number"],
+  ["power_w", "Pumpens elmätare (valfri)", "power"],
+];
+function hpRoleOptions(d, kind, selected) {
+  const pool = kind === "compressor" ? (d.compressor_sensors || [])
+    : kind === "power" ? (d.power_sensors || [])
+    : ((d.heat_pump_candidates || {})[kind] || []);
+  const options = [...pool];
+  if (selected && !options.some(e => e.entity === selected)) options.push({ entity: selected, name: selected });
+  return `<option value="">– ingen –</option>` + options.map(e =>
+    `<option value="${esc(e.entity)}"${e.entity === selected ? " selected" : ""}>${esc(e.name)} · ${esc(e.entity)}${e.state != null ? " · " + esc(e.state) : ""}</option>`).join("");
+}
 function compressorPicker(d) {
   if (!d.heat_pump || d.heat_pump.driver !== "ha_entities") return "";
-  const selected = (d.heat_pump.entities || {}).compressor || "";
-  const options = [...(d.compressor_sensors || [])];
-  if (selected && !options.some(e => e.entity === selected)) options.push({ entity: selected, name: selected });
-  return `<label style="display:block;margin-top:8px"><span>Kompressorgivare (valfri)</span>
-    <select id="hp_compressor"><option value="">– ingen –</option>${options.map(e => `<option value="${esc(e.entity)}"${e.entity === selected ? " selected" : ""}>${esc(e.name)} · ${esc(e.entity)}${e.state != null ? " · " + esc(e.state) : ""}</option>`).join("")}</select></label>
-    <div class="note">Välj status eller frekvens för kompressorn. Lämna tomt om givaren saknas.</div>`;
+  const ents = d.heat_pump.entities || {};
+  const rows = HP_ROLES.map(([role, label, kind]) => `
+    <label style="display:block;margin-top:8px"><span>${label}</span>
+      <select class="hp-role" data-role="${role}"${role === "compressor" ? ' id="hp_compressor"' : ""} style="width:100%">${hpRoleOptions(d, kind, ents[role] || "")}</select></label>`).join("");
+  return `<div style="margin-top:10px">
+    <div style="font-weight:700"><span>NIBE F-serie-preset (F730/F370)</span></div>
+    <div class="note"><span>Förifyllt från pumpens givarkoder. Sök och rätta vid behov - inget är hårdkodat. Styrningen går via kurvförskjutningen och börjar i skuggläge: aktiv styrning kräver din bekräftelse i Inställningar.</span></div>
+    <label style="display:block;margin-top:8px"><span>Sök entitet</span>
+      <input type="search" id="hp_search" style="width:100%" placeholder="BT50, 47011, frekvens…"></label>
+    ${rows}</div>`;
+}
+function wireHeatPumpPicker() {
+  const search = document.getElementById("hp_search");
+  if (!search) return;
+  search.oninput = () => {
+    const q = search.value.trim().toLowerCase();
+    document.querySelectorAll(".hp-role option").forEach(o => {
+      o.hidden = !!q && o.value && !o.textContent.toLowerCase().includes(q);
+    });
+  };
 }
 function selectedHeatPump(item) {
-  const input = document.getElementById("hp_compressor");
-  if (!item || item.driver !== "ha_entities" || !input) return item;
+  if (!item || item.driver !== "ha_entities") return item;
   const entities = { ...(item.entities || {}) };
-  if (input.value) entities.compressor = input.value; else delete entities.compressor;
+  document.querySelectorAll(".hp-role").forEach(sel => {
+    if (sel.value) entities[sel.dataset.role] = sel.value; else delete entities[sel.dataset.role];
+  });
   return { ...item, entities };
 }
 async function runDiscovery(ev, cached) {
@@ -4413,6 +4583,7 @@ async function runDiscovery(ev, cached) {
     <button class="icobtn" id="genbtn" style="margin-top:6px">Ladda ner house_config.yaml</button>
     <div class="note" id="savemsg" style="margin-top:6px"></div>`;
   results.innerHTML = html;
+  wireHeatPumpPicker();
   document.getElementById("rescanbtn").onclick = runDiscovery;
   mountPriceSource("discprice");
   api("api/ftw-drivers").then((r) => {

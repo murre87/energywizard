@@ -103,6 +103,26 @@ heat_pump:
 #     outdoor_temp: sensor.nibe_utomhustemperatur
 #     duty: sensor.driftprioritering_eb100_ep14_14950
 #     power_w: sensor.momentan_anvand_effekt_22130
+#
+# NIBE F-serie (F730/F370) via Home Assistant (#900): guiden förifyller presetens
+# givare (BT1 ute, BT2 framledning, BT3 retur, BT6/BT7 varmvatten, BT50 rum,
+# kompressorfrekvens, kurvförskjutning 47011) med sök/välj. Modellen är
+# overifierad: skuggläge som standard, aktiv styrning bekräftas i
+# Inställningar -> Styrning och faller tillbaka till skuggläge vid omstart.
+# heat_pump:
+#   enabled: true
+#   driver: ha_entities
+#   preset: nibe_f730        # eller nibe_f370
+#   unverified: true
+#   entities:
+#     indoor_temp: sensor.bt50_rumstemperatur
+#     outdoor_temp: sensor.bt1_utetemperatur
+#     forward_temp: sensor.bt2_framledning
+#     return_temp: sensor.bt3_retur
+#     water_temp: sensor.bt6_varmvatten
+#     compressor: sensor.kompressorfrekvens
+#     curve_offset: number.heat_offset_s1_47011
+#     power_w: sensor.pumpens_elmatare   # eller lista per fas: [sensor.l1, sensor.l2, sensor.l3]
 
 # --- Solceller (valfri) ---
 solar:

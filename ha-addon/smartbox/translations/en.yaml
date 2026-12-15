@@ -1,0 +1,21 @@
+configuration:
+  dashboard_password:
+    name: Dashboard password
+    description: >-
+      Owner password for the web dashboard and mobile app. Set it before
+      first start, or choose a password in the setup guide right after start.
+  telemetry_stats_url:
+    name: Fleet view URL (support, optional)
+    description: Stats URL from the developer, for the Installations menu.
+  telemetry_stats_token:
+    name: Fleet view token (support, optional)
+    description: Token for the fleet view, from the developer.
+  nibe_local_username:
+    name: NIBE local API, username
+    description: Only for a heat pump using the nibe_local driver.
+  nibe_local_password:
+    name: NIBE local API, password
+    description: Only for a heat pump using the nibe_local driver.
+  nibe_local_tls_pin_sha256:
+    name: NIBE local API, TLS pin (SHA-256)
+    description: Only for a heat pump using the nibe_local driver.

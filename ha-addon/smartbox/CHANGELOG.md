@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.292 (2026-12-15)
+- **NIBE F730/F370-preset, pumpmätare och mätareditor (#900).** Guiden förifyller pumpens givare (BT1/BT2/BT3/BT6/BT50, kompressorfrekvens, kurvförskjutning 47011) med sök/välj bland Home Assistant-entiteter, och overifierade pumpar börjar i skuggläge tills ägaren uttryckligen bekräftar aktiv styrning. Pumpens eleffekt valideras strikt (energiräknare avvisas, faser summeras bara komplett) och märks alltid med källa, och elmätare kan bytas i Inställningar utan att köra om guiden. Idéerna kommer från hittepos fork, implementationen är egen.
+
 ## 1.2.291 (2026-12-15)
 - **Ingen sidscroll på mobil i dashboarden.** Tabellerna Pris och komfort och Årets förbrukning på Ekonomi-sidan får nu plats på telefonens bredd: den första med fast kolumnlayout och radbrytande rubriker, den andra som ett kort per månad med etikett på varje värde. Periodknapparna radbryts också i stället för att sticka ut.
 

@@ -17,6 +17,12 @@ läser i stället de entiteter installationsguiden kopplat (heat_pump.entities i
                #200 Jonas: F730 via nibegw). Används när rumsbörvärde saknas: önskad innetemp -> förskjutning med
                offset_steps_per_c steg per grad kring offset_base_c (standard 2 steg/°C kring 20,5 °C), räknat från
                husets vanliga förskjutning offset_normal (standard 0), inom offset_min..offset_max (standard -5..+5).
+               Generell för NIBE F-serien (F730/F370-preset i guiden, #900).
+
+#900: effektgivarna valideras strikt (pump_power): energiräknare avvisas, faser summeras
+bara komplett, uppmätta 0 W är giltiga, och källan märks ut. Overifierade pumpar
+(unverified/preset) styrs skarpt först efter uttrycklig bekräftelse (pump_shadow);
+skuggjournalen visar exakt samma omräknade kommando som hade skickats.
 
 Guiden kopplar NIBE:s givarkoder i entiteternas namn (BT1 ute, BT2 framledning, BT3 retur, BT7/BT6 varmvatten, BT50
 rum), som är desamma på alla språk (discovery.py, _nibe_bt_entities). room_target kopplas aldrig automatiskt: vilket
@@ -25,7 +31,8 @@ drivrutinen bara, och styrningen svarar ärligt False.
 """
 import re
 
-from drivers.host import homeassistant
+from drivers import pump_power
+from drivers.host import homeassistant, pump_shadow
 from drivers import pump_duty
 from drivers.heatpump import HeatPumpDriver
 
@@ -71,6 +78,7 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
                                                        lambda: homeassistant._get_raw_state(self._e["compressor"]))
         out["compressor_power_kw"] = None
         out["compressor_power_w"] = self._power_w()
+        out["compressor_power_source"] = "elmätare" if out["compressor_power_w"] is not None else "okänd"
         out["pump_duty"] = self._duty(out["compressor_power_w"])
         from drivers.host import temperature
         raw = homeassistant._states_cache.get(self._e.get("water_temp")) or {}
@@ -79,16 +87,17 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
         return out
 
     def _power_w(self):
-        """Summan av effektgivarna i W (#404), eller None om ingen givare är vald eller ingen svarar."""
-        total, seen = 0.0, False
+        """Effektgivarna i W (#404/#900): strikt validerade, faser bara komplett.
+
+        En energiräknare (kWh) eller en tyst fas ger None - hellre okänd effekt
+        än en påhittad. Uppmätta 0 W returneras som 0."""
+        readings = []
         for ent in self._power:
-            v = homeassistant._get_numeric_state(ent)
-            if not isinstance(v, (int, float)) or v != v:
-                continue
-            unit = str(((homeassistant._states_cache.get(ent) or {}).get("attributes") or {}).get("unit_of_measurement") or "").lower()
-            total += v * 1000.0 if unit == "kw" else v
-            seen = True
-        return round(total, 1) if seen else None
+            attrs = ((homeassistant._states_cache.get(ent) or {}).get("attributes") or {})
+            readings.append((homeassistant._get_numeric_state(ent),
+                             attrs.get("unit_of_measurement"), attrs.get("device_class"),
+                             attrs.get("state_class")))
+        return pump_power.sum_w(readings)
 
     def _duty(self, watts):
         """#644: en ensam effektgivare och driftprioritering. Flera givare summeras som förut, utan gissad fördelning."""
@@ -106,7 +115,7 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
             return False
         v = round(min(max(float(target_c), 5.0), 30.0), 1)
         from drivers.host import shadow
-        if shadow.active():
+        if shadow.active() or not pump_shadow.allowed({**self._cfg, "enabled": True}):
             shadow.record("Värmepump (HA)", f"{ent}={v}")
             return True
         return homeassistant.set_number(ent, v)
@@ -122,7 +131,9 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
         off = int(round(min(max(steps, num("offset_min", -5.0)), num("offset_max", 5.0))))
         ent = self._e["curve_offset"]
         from drivers.host import shadow
-        if shadow.active():
+        if shadow.active() or not pump_shadow.allowed({**self._cfg, "enabled": True}):
+            # Samma omräkning som det verkliga kommandot - journalen visar exakt
+            # den förskjutning som hade skickats (#900).
             shadow.record("Värmepump (HA, kurva)", f"{ent}={off}")
             return True
         return homeassistant.set_number(ent, off)

@@ -1,0 +1,21 @@
+configuration:
+  dashboard_password:
+    name: Dashboard-lösenord
+    description: >-
+      Ägarlösenordet till webdashboard och mobilappen. Sätt det innan första
+      start, eller välj lösenord i startguiden direkt efter start.
+  telemetry_stats_url:
+    name: Flottvy-URL (support, valfritt)
+    description: Stats-URL från utvecklaren, för menyn Installationer.
+  telemetry_stats_token:
+    name: Flottvy-token (support, valfritt)
+    description: Token till flottvyn, från utvecklaren.
+  nibe_local_username:
+    name: NIBE lokalt API, användarnamn
+    description: Bara för värmepump med drivrutinen nibe_local.
+  nibe_local_password:
+    name: NIBE lokalt API, lösenord
+    description: Bara för värmepump med drivrutinen nibe_local.
+  nibe_local_tls_pin_sha256:
+    name: NIBE lokalt API, TLS-pin (SHA-256)
+    description: Bara för värmepump med drivrutinen nibe_local.

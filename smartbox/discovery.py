@@ -1062,8 +1062,10 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             if bt:
                 # NIBE via HA-integration (myUplink, nibe_heatpump): läses via entiteterna, #158
                 heat_pump.update({"driver": "ha_entities", "driver_known": True, "entities": bt,
+                                  "preset": "nibe_f730", "unverified": True,
                                   "note": f"{heat_pump['device_name']} via Home Assistant ({len(ents)} entiteter). Läser "
-                                          f"{', '.join(sorted(bt))}. Rumsbörvärdet väljs för hand för att styra."})
+                                          f"{', '.join(sorted(bt))}. NIBE F-serie-preset (F730/F370): styr via "
+                                          "kurvförskjutning, skuggläge tills du bekräftar aktiv styrning."})
             elif driver is None:
                 # Känt märke saknas, men finns en climate-entitet kan grundläggande
                 # prisstyrning ändå fungera via GenericClimateHeatPumpDriver - föreslå
@@ -1075,11 +1077,14 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     if heat_pump is None:
         # #162: NIBE-entiteterna kan ligga på en enhet vars namn/tillverkare inte avslöjar en värmepump - leta givarkoder
         # och myUplink-parameternummer bland ALLA temperaturgivare innan vi ger upp
-        bt = _nibe_bt_entities([x for x in entities if _is_temperature(x) or x["e"].startswith("number.")])
+        bt = _nibe_bt_entities([x for x in entities if _is_temperature(x) or x["e"].startswith("number.")
+                                or re.search(r"kompressor|compressor", f"{x.get('n') or ''} {x['e']}", re.I)])
         if bt:
             heat_pump = {"device_name": "NIBE (Home Assistant)", "maker": "NIBE", "driver": "ha_entities",
                          "driver_known": True, "entities": bt, "entity_count": len(bt),
-                         "note": f"NIBE via Home Assistant. Läser {', '.join(sorted(bt))}. Rumsbörvärdet väljs för hand för att styra."}
+                         "preset": "nibe_f730", "unverified": True,
+                         "note": f"NIBE via Home Assistant. Läser {', '.join(sorted(bt))}. NIBE F-serie-preset "
+                                 "(F730/F370): styr via kurvförskjutning, skuggläge tills du bekräftar aktiv styrning."}
     if heat_pump is None:
         # #600: Ohmigo / OhmOnWiFi / falsk utetemperatur i Home Assistant (number.* eller input_number.*)
         ohm_re = re.compile(r"ohmigo|ohmonwifi|fake[ _-]?outdoor", re.I)
@@ -1414,9 +1419,20 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             row["power"] = power
         radiators.append(row)
     radiators.sort(key=lambda e: (e["name"].casefold(), e["entity"]))
+    # #900: kandidater till F730/F370-presetens entitetsväljare i guiden - sök/välj
+    # bland HA-entiteter i stället för hårdkodade namn.
+    def _cands(pred):
+        return sorted(({"entity": e["e"], "name": e.get("n") or e["e"], "state": e.get("st"),
+                        "unit": e.get("u")} for e in entities if pred(e)),
+                      key=lambda x: x["name"].lower())
+    heat_pump_candidates = {
+        "temperature": _cands(lambda e: e["e"].startswith("sensor.") and _is_temperature(e)),
+        "number": _cands(lambda e: e["e"].startswith("number.")),
+    }
     found = {"cars": cars, "heat_pump": heat_pump, "solar": solar, "spa": spa, "chargers": chargers,
              "radiators": radiators,
              "compressor_sensors": compressor_sensors,
+             "heat_pump_candidates": heat_pump_candidates,
              "grid_meters": grid_meters, "power_meter": power_meter, "battery": battery, "power_sensors": power_sensors}
     if hint:
         found["ftw_suggestion"] = hint

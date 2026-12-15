@@ -110,8 +110,19 @@ listan i entitetsväljaren märkt "egen".
 
 - Sidan **System** i webdashboard visar "Kunde inte nå Watchtower". Uppdateringar
   sköts av Supervisor i den här driftformen, inte av Watchtower.
-- Entitetsväljaren sparar inte `house_config.yaml` själv, den ger dig en fil
-  att ladda ner och lägga på plats (steg 4 ovan).
+- Bara amd64 och aarch64 stöds (mini-PC och 64-bitars Raspberry Pi), inte
+  32-bitars armv7.
+
+## Säkerhet att känna till
+
+- Panelen i sidomenyn syns bara för Home Assistant-administratörer
+  (`panel_admin`), eftersom den som öppnar EnergyWizard via Ingress räknas
+  som ägare. Ge inte familjen ett HA-konto för att nå EnergyWizard - använd
+  mobilappen eller dashboardens egna familjeinloggning.
+- Portarna 8502/8503 är öppna på hemnätverket. Sätt `dashboard_password`
+  under **Konfiguration** innan första start, eller välj lösenord i
+  startguiden direkt efter start - innan dess kan vem som helst på nätverket
+  hinna först.
 
 ## Uppdateringar
 
