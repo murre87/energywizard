@@ -3008,6 +3008,82 @@ async def api_portal_dismiss(request: Request):
     return {"ok": True, **portal_signup.dismiss()}
 
 
+# ---- Lampmeny (#889): premium vid registrering, scheman körs lokalt i motorn ----
+def _lamp_guard(request: Request):
+    import lamp_menu
+    role, _ = AUTH.session(request)
+    bad = lamp_menu.authorize(role)
+    return JSONResponse({"detail": bad[1]}, status_code=bad[0]) if bad else None
+
+
+@app.get("/api/lamp-menu")
+async def api_lamp_menu(request: Request):
+    """Menyns läge. Oregistrerad ägare får förklaringen + sin befintliga konfig att se,
+    men kan inte ändra; befintliga lampknappar/handredigerad konfig låses inte."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import lamp_menu
+    return {"ok": True, "registered": lamp_menu.registered(), "config": lamp_menu.load()}
+
+
+@app.get("/api/lamp-menu/entities")
+async def api_lamp_menu_entities(request: Request):
+    if (bad := _lamp_guard(request)) is not None:
+        return bad
+    ents = await asyncio.to_thread(discovery.read_all_entities)
+    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st")}
+           for e in ents if str(e.get("e", "")).startswith(("light.", "switch."))]
+    out.sort(key=lambda e: (e["area"] or "", e["name"].lower()))
+    return {"ok": True, "entities": out}
+
+
+@app.post("/api/lamp-menu")
+async def api_lamp_menu_save(request: Request):
+    if (bad := _lamp_guard(request)) is not None:
+        return bad
+    import lamp_menu
+    body = await request.json()
+    try:
+        return {"ok": True, "config": lamp_menu.save((body or {}).get("config"))}
+    except lamp_menu.LampError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+
+
+@app.post("/api/lamp-menu/action")
+async def api_lamp_menu_action(request: Request):
+    """Tänd/släck en grupp direkt från menyn (testknapp), med night_skip/skip som schemana."""
+    if (bad := _lamp_guard(request)) is not None:
+        return bad
+    import lamp_menu
+    body = await request.json()
+    config = lamp_menu.load()
+    group = next((g for g in config["groups"] if g["id"] == (body or {}).get("group")), None)
+    action = (body or {}).get("action")
+    if group is None or action not in ("on", "off"):
+        return JSONResponse({"detail": "Okänd grupp eller åtgärd"}, status_code=400)
+
+    def _send():
+        import homeassistant
+        homeassistant.update_states()
+        ents = lamp_menu.expand(group["entities"], homeassistant._states_cache, config["skip"])
+        ns = config["night_skip"]
+        if action == "on" and ns.get("entity"):
+            import datetime as _dt
+            from local_sql import installation_timezone
+            h, f, t = _dt.datetime.now(installation_timezone()).hour, ns["from"], ns["to"]
+            if (h >= f or h < t) if f > t else (f <= h < t):
+                ents = [e for e in ents if e != ns["entity"]]
+        if ents:
+            homeassistant.post_service(f"homeassistant/turn_{action}", {"entity_id": ents}, timeout=15)
+        return ents
+    try:
+        ents = await asyncio.to_thread(_send)
+    except Exception:
+        return JSONResponse({"detail": "Home Assistant svarade inte"}, status_code=502)
+    return {"ok": True, "entities": ents}
+
+
 @app.get("/api/system_test")
 async def api_system_test(request: Request):
     """"Testa ditt system": vilka tester som finns och hur det gick (smartbox/system_test.py). Motorn skriver förloppet i

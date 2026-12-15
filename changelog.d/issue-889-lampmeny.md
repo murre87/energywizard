@@ -1,0 +1,1 @@
+- **Lampmeny med grupper och scheman (#889).** Registrerade användare kan under Inställningar välja lampor från Home Assistant, göra grupper och sätta scheman för tändning och släckning med fasta tider eller soluppgång/solnedgång. Scheman körs lokalt och fortsätter fungera även om molnet är nere; befintliga lampknappar och grupper fungerar som förut utan registrering.

@@ -3819,6 +3819,168 @@ function wireSettingsNav() {
   mark();
 }
 
+// Lampmeny (#889): premium vid registrering. Oregistrerad ser förklaring + befintliga grupper,
+// men befintliga lampknappar och handredigerad konfig låses inte. Scheman körs lokalt i motorn.
+let _lamp = null;
+const LAMP_DAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
+
+async function mountLampMenu() {
+  const body = document.getElementById("lampbody");
+  if (!body) return;
+  let d;
+  try { d = await api("api/lamp-menu"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  _lamp = { config: d.config, entities: [] };
+  if (!d.registered) {
+    const groups = (d.config.groups || []).map((g) =>
+      `<div class="note">${esc(g.name)}: ${g.entities.length} <span>lampor valda</span></div>`).join("");
+    body.innerHTML = `
+      <div class="note" style="line-height:1.5"><span>Lampmenyn ingår när du registrerar dig. Där väljer du lampor från Home Assistant, gör egna grupper och sätter scheman för tändning och släckning, med fasta tider eller soluppgång och solnedgång. Scheman körs lokalt hemma hos dig och fortsätter fungera även om molnet är nere.</span></div>
+      <div class="note" style="margin-top:8px;line-height:1.5"><span>Det du redan har fortsätter fungera utan registrering: lampknapparna i appen och dina nuvarande grupper låses inte. Registreringen är gratis under den öppna betan.</span></div>
+      ${groups ? `<div style="margin-top:10px">${groups}</div>` : ""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><input id="lampmail" type="email" inputmode="email" autocomplete="email" placeholder="din@epost.se" style="flex:1;min-width:200px"><button class="icobtn" id="lampreg">Registrera mig gratis</button></div>
+      <div id="lampmsg" class="note" style="margin-top:6px;color:var(--bad)"></div>`;
+    document.getElementById("lampreg").onclick = async (ev) => {
+      ev.target.disabled = true;
+      try {
+        await postJSON("api/portal/register", { email: document.getElementById("lampmail").value || "" });
+        mountLampMenu();
+      } catch (e) {
+        document.getElementById("lampmsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+        ev.target.disabled = false;
+      }
+    };
+    return;
+  }
+  try { _lamp.entities = (await api("api/lamp-menu/entities")).entities || []; } catch (e) { _lamp.entities = []; }
+  renderLampMenu();
+}
+
+function lampEntityOptions(selected) {
+  const sel = new Set(selected || []);
+  const known = new Set(_lamp.entities.map((e) => e.entity));
+  const extra = [...sel].filter((e) => !known.has(e)).map((e) => ({ entity: e, name: e, area: null, state: null }));
+  return [..._lamp.entities, ...extra].map((e) =>
+    `<option value="${esc(e.entity)}"${sel.has(e.entity) ? " selected" : ""}>${esc(e.name)}${e.area ? " · " + esc(e.area) : ""} (${esc(e.entity)})</option>`).join("");
+}
+
+function lampScheduleHtml(s) {
+  const days = new Set(s.days && s.days.length ? s.days : [0, 1, 2, 3, 4, 5, 6]);
+  return `<div class="lampsched" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="ls-enabled"${s.enabled === false ? "" : " checked"}> <span>Aktivt</span></label>
+    <select class="ls-action"><option value="on"${s.action === "on" ? " selected" : ""}>Tänd</option><option value="off"${s.action === "off" ? " selected" : ""}>Släck</option></select>
+    <select class="ls-trigger">
+      <option value="time"${s.trigger === "time" ? " selected" : ""}>Fast tid</option>
+      <option value="sunrise"${s.trigger === "sunrise" ? " selected" : ""}>Soluppgång</option>
+      <option value="sunset"${s.trigger === "sunset" ? " selected" : ""}>Solnedgång</option>
+    </select>
+    <input class="ls-time" type="time" value="${esc(s.time || "18:00")}">
+    <label style="display:flex;gap:6px;align-items:center"><span>Förskjutning (min)</span> <input class="ls-offset" type="number" min="-180" max="180" step="5" value="${Number(s.offset_min) || 0}" style="width:5em"></label>
+    <span>${LAMP_DAYS.map((d, i) => `<label style="margin-right:4px"><input type="checkbox" class="ls-day" value="${i}"${days.has(i) ? " checked" : ""}> ${d}</label>`).join("")}</span>
+    <button type="button" class="icobtn ls-del">Ta bort schema</button>
+  </div>`;
+}
+
+function renderLampMenu() {
+  const body = document.getElementById("lampbody");
+  if (!body || !_lamp) return;
+  const cfg = _lamp.config;
+  const groups = (cfg.groups || []).map((g, gi) => `
+    <div class="lampgroup" data-id="${esc(g.id)}" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input class="lg-name" type="text" value="${esc(g.name)}" maxlength="60" style="flex:1;min-width:160px" aria-label="Gruppnamn">
+        <button type="button" class="icobtn lg-on">Tänd nu</button>
+        <button type="button" class="icobtn lg-off">Släck nu</button>
+        <button type="button" class="icobtn lg-del">Ta bort grupp</button>
+      </div>
+      <label style="display:block;margin-top:10px"><span>Lampor i gruppen</span>
+        <select class="lg-entities" multiple size="6" style="width:100%">${lampEntityOptions(g.entities)}</select></label>
+      <div class="note"><span>Håll inne Ctrl eller Cmd för att välja flera lampor.</span></div>
+      <div class="lg-schedules">${(g.schedules || []).map(lampScheduleHtml).join("")}</div>
+      <button type="button" class="icobtn lg-addsched" style="margin-top:8px">Lägg till schema</button>
+    </div>`).join("");
+  const ns = cfg.night_skip || {};
+  body.innerHTML = `
+    <div class="note" style="line-height:1.5"><span>Välj lampor från Home Assistant, gör grupper och sätt scheman. Scheman körs lokalt hemma hos dig. Fönsterlampor och Uppe styr också lampknapparna i appen.</span></div>
+    ${groups}
+    <button type="button" class="icobtn" id="lampaddgroup" style="margin-top:12px">Lägg till grupp</button>
+    <div style="margin-top:16px">
+      <div style="font-weight:700"><span>Nattregel</span></div>
+      <div class="note"><span>En lampa som inte ska tändas nattetid, till exempel ett barnrum.</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+        <select id="lampnightsel"><option value="">Ingen nattregel</option>${lampEntityOptions(ns.entity ? [ns.entity] : [])}</select>
+        <label><span>Från timme</span> <input id="lampnightfrom" type="number" min="0" max="23" value="${ns.from ?? 18}" style="width:4em"></label>
+        <label><span>Till timme</span> <input id="lampnightto" type="number" min="0" max="23" value="${ns.to ?? 8}" style="width:4em"></label>
+      </div>
+      <label style="display:block;margin-top:12px"><span>Lampor som ska hoppas över</span>
+        <select id="lampskip" multiple size="4" style="width:100%">${lampEntityOptions(cfg.skip)}</select></label>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:16px">
+      <button type="button" class="icobtn" id="lampsave" style="font-weight:700">Spara lampor och scheman</button>
+      <span id="lampmsg" class="note"></span>
+    </div>`;
+  body.querySelectorAll(".lampgroup").forEach((el) => {
+    const gid = el.dataset.id;
+    el.querySelector(".lg-on").onclick = () => lampAction(gid, "on");
+    el.querySelector(".lg-off").onclick = () => lampAction(gid, "off");
+    el.querySelector(".lg-del").onclick = () => { _lamp.config = collectLamp(); _lamp.config.groups = _lamp.config.groups.filter((g) => g.id !== gid); renderLampMenu(); };
+    el.querySelector(".lg-addsched").onclick = () => {
+      _lamp.config = collectLamp();
+      const g = _lamp.config.groups.find((x) => x.id === gid);
+      g.schedules.push({ id: "s" + Date.now(), action: "on", trigger: "sunset", time: "18:00", offset_min: 0, days: [0, 1, 2, 3, 4, 5, 6], enabled: true });
+      renderLampMenu();
+    };
+    el.querySelectorAll(".ls-del").forEach((btn) => { btn.onclick = () => { btn.closest(".lampsched").remove(); }; });
+  });
+  document.getElementById("lampaddgroup").onclick = () => {
+    _lamp.config = collectLamp();
+    _lamp.config.groups.push({ id: "grupp" + Date.now(), name: "Ny grupp", entities: [], schedules: [] });
+    renderLampMenu();
+  };
+  document.getElementById("lampsave").onclick = async (ev) => {
+    ev.target.disabled = true;
+    try {
+      const d = await postJSON("api/lamp-menu", { config: collectLamp() });
+      _lamp.config = d.config;
+      renderLampMenu();
+      document.getElementById("lampmsg").textContent = window.I18N ? I18N.tr("Sparat") : "Sparat";
+    } catch (e) {
+      document.getElementById("lampmsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      ev.target.disabled = false;
+    }
+  };
+}
+
+function collectLamp() {
+  const groups = [...document.querySelectorAll(".lampgroup")].map((el) => ({
+    id: el.dataset.id,
+    name: el.querySelector(".lg-name").value,
+    entities: [...el.querySelector(".lg-entities").selectedOptions].map((o) => o.value),
+    schedules: [...el.querySelectorAll(".lampsched")].map((s, i) => ({
+      id: "s" + (i + 1),
+      action: s.querySelector(".ls-action").value,
+      trigger: s.querySelector(".ls-trigger").value,
+      time: s.querySelector(".ls-time").value || "18:00",
+      offset_min: Number(s.querySelector(".ls-offset").value) || 0,
+      days: [...s.querySelectorAll(".ls-day:checked")].map((c) => Number(c.value)),
+      enabled: s.querySelector(".ls-enabled").checked,
+    })),
+  }));
+  const nightEntity = document.getElementById("lampnightsel").value;
+  return { groups,
+           night_skip: nightEntity ? { entity: nightEntity,
+             from: Number(document.getElementById("lampnightfrom").value),
+             to: Number(document.getElementById("lampnightto").value) } : {},
+           skip: [...document.getElementById("lampskip").selectedOptions].map((o) => o.value) };
+}
+
+async function lampAction(group, action) {
+  try {
+    await postJSON("api/lamp-menu", { config: collectLamp() });
+    await postJSON("api/lamp-menu/action", { group, action });
+    toast(action === "on" ? "Tänt" : "Släckt");
+  } catch (e) { toast(e.message); }
+}
+
 async function renderInstallningar() {
   const main = document.getElementById("main");
   main.innerHTML = settingsNavHtml(SETTINGS_GROUPS) + settingsGroupHtml("utrustning", `
@@ -3900,6 +4062,10 @@ async function renderInstallningar() {
         <label class="switch" style="flex:0 0 auto"><input type="checkbox" id="shadowtoggle"><span class="slider"></span></label></div>
       <div id="shadowlist" style="margin-top:10px"></div>
     </div>
+    <div class="card" style="margin-bottom:16px" id="lampcard">
+      <div style="font-size:1.1rem;font-weight:700">💡 <span>Lampor och scheman</span></div>
+      <div id="lampbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
+    </div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span>
@@ -3972,6 +4138,7 @@ async function renderInstallningar() {
   mountSupportDiag();
   mountShadow();
   mountMqtt();
+  mountLampMenu();
   if (window.I18N && I18N.lang !== "sv") {
     const mb = document.getElementById("missingbtn");
     mb.hidden = false; mb.onclick = () => I18N.downloadMissing();

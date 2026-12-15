@@ -1859,6 +1859,17 @@ while True:
                 portal_notify.maybe_notify()                # engångsnotis om frivillig registrering (bara oregistrerade, dagtid)
             except Exception:
                 pass
+            try:
+                import lamp_menu
+                # Lampmenyns scheman (#889, premium vid registrering) körs lokalt mot HA -
+                # plannern/molnet behöver inte svara, och körhistoriken överlever omstart.
+                def _lamp_send(ents, action):
+                    homeassistant.post_service(f"homeassistant/turn_{action}", {"entity_id": ents}, timeout=15)
+                    print(f"💡 Lampschema: {'tände' if action == 'on' else 'släckte'} {', '.join(ents)}")
+                lamp_menu.run_due(now, homeassistant._states_cache, _lamp_send,
+                                  weather.LATITUDE, weather.LONGITUDE)
+            except Exception as _le:
+                print(f"⚠️ Lampschema misslyckades: {_le}")
             def _support_rate_now():
                 try:
                     import electricity_support
