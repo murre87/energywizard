@@ -3874,8 +3874,8 @@ function lampScheduleHtml(s) {
       <option value="sunset"${s.trigger === "sunset" ? " selected" : ""}>Solnedgång</option>
     </select>
     <input class="ls-time" type="time" value="${esc(s.time || "18:00")}">
-    <label style="display:flex;gap:6px;align-items:center"><span>Förskjutning (min)</span> <input class="ls-offset" type="number" min="-180" max="180" step="5" value="${Number(s.offset_min) || 0}" style="width:5em"></label>
-    <span>${LAMP_DAYS.map((d, i) => `<label style="margin-right:4px"><input type="checkbox" class="ls-day" value="${i}"${days.has(i) ? " checked" : ""}> ${d}</label>`).join("")}</span>
+    <label style="display:flex;gap:6px;align-items:center"><span>Förskjutning (min)</span> <input class="ls-offset" type="number" min="-180" max="180" step="5" value="${esc(Number(s.offset_min) || 0)}" style="width:5em"></label>
+    <span>${LAMP_DAYS.map((d, i) => `<label style="margin-right:4px"><input type="checkbox" class="ls-day" value="${esc(i)}"${days.has(i) ? " checked" : ""}> ${d}</label>`).join("")}</span>
     <button type="button" class="icobtn ls-del">Ta bort schema</button>
   </div>`;
 }
@@ -3908,8 +3908,8 @@ function renderLampMenu() {
       <div class="note"><span>En lampa som inte ska tändas nattetid, till exempel ett barnrum.</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
         <select id="lampnightsel"><option value="">Ingen nattregel</option>${lampEntityOptions(ns.entity ? [ns.entity] : [])}</select>
-        <label><span>Från timme</span> <input id="lampnightfrom" type="number" min="0" max="23" value="${ns.from ?? 18}" style="width:4em"></label>
-        <label><span>Till timme</span> <input id="lampnightto" type="number" min="0" max="23" value="${ns.to ?? 8}" style="width:4em"></label>
+        <label><span>Från timme</span> <input id="lampnightfrom" type="number" min="0" max="23" value="${esc(ns.from ?? 18)}" style="width:4em"></label>
+        <label><span>Till timme</span> <input id="lampnightto" type="number" min="0" max="23" value="${esc(ns.to ?? 8)}" style="width:4em"></label>
       </div>
       <label style="display:block;margin-top:12px"><span>Lampor som ska hoppas över</span>
         <select id="lampskip" multiple size="4" style="width:100%">${lampEntityOptions(cfg.skip)}</select></label>
