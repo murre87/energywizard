@@ -4465,6 +4465,39 @@ function selectedHeatPump(item) {
   });
   return { ...item, entities };
 }
+// #888: aggregerad effektsensor får aldrig tyst ersätta Pulse-förslaget och
+// ta bort current_l1-l3. Statusen kommer från discovery, med härledning som
+// reserv för äldre sparade skanningar.
+function meterPhaseStatus(d) {
+  const pm = (d || {}).power_meter || {};
+  const ents = pm.entities || {};
+  const current = [1, 2, 3].map(ph => ents[`current_l${ph}`]).filter(Boolean);
+  const st = (d || {}).meter_phase_status || {};
+  return {
+    pulseDetected: st.pulse_detected ?? (pm.driver === "tibber_pulse"
+      || ((d || {}).grid_meters || []).some(g => g.kind === "pulse")),
+    phaseDataFound: st.phase_data_found ?? current.length === 3,
+    currentEntities: st.current_entities || current,
+    missingCurrentPhases: st.missing_current_phases
+      || [1, 2, 3].filter(ph => !ents[`current_l${ph}`]),
+  };
+}
+function meterOverrideConflict(d, meterChecked, aggregateEntity) {
+  const ents = ((d || {}).power_meter || {}).entities || {};
+  return !!(meterChecked && aggregateEntity
+    && [1, 2, 3].every(ph => ents[`current_l${ph}`]));
+}
+const METER_PHASE_WARNING = "Stopp: den valda effektsensorn skulle ersätta elmätarförslaget och ta bort strömmen per fas (L1–L3) från säkringsskyddet. Välj Förslaget ovan, eller kryssa ur elmätarförslaget först om du verkligen vill byta elmätare.";
+function paintMeterPhaseWarning() {
+  const box = document.getElementById("pm_phase_warning");
+  if (!box) return false;
+  const checked = document.querySelector('.pick[data-cat="Elmätare"]')?.checked;
+  const aggregate = document.getElementById("pm_main")?.value || "";
+  const conflict = meterOverrideConflict(_discovered, checked, aggregate);
+  box.hidden = !conflict;
+  box.textContent = conflict ? (window.I18N ? I18N.tr(METER_PHASE_WARNING) : METER_PHASE_WARNING) : "";
+  return conflict;
+}
 async function runDiscovery(ev, cached) {
   const results = document.getElementById("discoverResults");
   let d = cached ? cached.d : null;
@@ -4557,9 +4590,17 @@ async function runDiscovery(ev, cached) {
     : pm.entities.import_w || pm.entities.import_l1_w
     ? `<span>Använd</span> <span>köp- och säljeffekt</span>: ${esc(pm.entities.import_w || [1, 2, 3].map(ph => pm.entities[`import_l${ph}_w`]).filter(Boolean).join(", "))} / ${esc(pm.entities.export_w || [1, 2, 3].map(ph => pm.entities[`export_l${ph}_w`]).filter(Boolean).join(", "))}${pm.entities.current_l1 ? " · <span>ström per fas</span>" : ""}`
     : `<span>Använd</span> <span>effektsensorn</span> ${esc(pm.entities.power_w)}`;
+  const phaseStatus = meterPhaseStatus(d);
+  const phaseStatusText = phaseStatus.phaseDataFound
+    ? "Fasdata hittades: ström per fas (L1, L2 och L3) används av säkringsskyddet."
+    : phaseStatus.currentEntities.length
+    ? "Fasdata är ofullständig: ström saknas för någon fas, så säkringsskyddet får inte hela bilden."
+    : "Fasdata saknas: säkringsskyddet får ingen ström per fas och kan bara räkna på total effekt.";
   html += `<div class="card" style="margin-bottom:16px"><h2>⚡ Elmätare / Tibber Pulse</h2>
     <div class="note">Krävs för effektvakten, säkringsskyddet och solladdningen. Bäst är en mätare med ström per fas (t.ex. Tibber Pulse); en smartmätare (HAN/P1) med bara effekt fungerar också.</div>
-    ${d.power_meter ? `<label style="display:block;margin:8px 0"><input type="checkbox" class="pick" data-cat="Elmätare" checked> ${useMeter(d.power_meter)}</label>` : ""}`;
+    ${d.power_meter ? `<label style="display:block;margin:8px 0"><input type="checkbox" class="pick" data-cat="Elmätare" checked> ${useMeter(d.power_meter)}</label>` : ""}
+    <div class="note" id="pm_phase_status" style="margin-top:6px"><span>${phaseStatusText}</span></div>
+    ${phaseStatus.pulseDetected && !phaseStatus.phaseDataFound ? `<div class="note" id="pm_pulse_guidance" style="margin-top:6px"><span>Tibber Pulse hittades, men spänning/ström per fas saknas. De kan vara avstängda som standard i Home Assistant. Gå till Inställningar → Enheter och tjänster → Tibber, öppna Pulse-enheten och aktivera entiteterna för spänning och ström fas 1–3. Kör sedan upptäckten igen.</span></div>` : ""}`;
   (d.grid_meters || []).forEach(g => {
     const kind = g.kind === "pulse" ? "Tibber Pulse" : "Smartmätare";
     html += `<div class="note" style="margin-top:6px">• <span>${kind}</span>: ${esc(g.power_entity)} (<span>${esc(g.maker || "okänt märke")}</span>)</div>`;
@@ -4574,7 +4615,8 @@ async function runDiscovery(ev, cached) {
     <label style="display:flex;flex-direction:column;gap:4px;margin-top:8px"><span class="note">Säljeffekt (valfri – om mätaren har en egen sensor för export, t.ex. Tibber Pulses "effekt produktion"; då räknas sensorn ovan som köp)</span>
       <select id="pm_export"><option value="">– ingen –</option>${opt("")}</select></label>
     <label style="display:flex;flex-direction:column;gap:4px;margin-top:8px"><span class="note">Mätare för en annan byggnad (valfri, t.ex. ett annex - visas, styr inte säkringsskyddet)</span>
-      <select id="pm_second"><option value="">– ingen –</option>${opt("")}</select></label>`;
+      <select id="pm_second"><option value="">– ingen –</option>${opt("")}</select></label>
+    <div class="note" id="pm_phase_warning" role="alert" hidden style="margin-top:10px;color:var(--bad,#b42318);font-weight:600"></div>`;
   html += `</div>`;
 
   html += `<div class="card" style="margin-bottom:16px"><h2>💶 Elpris</h2>
@@ -4634,6 +4676,9 @@ async function runDiscovery(ev, cached) {
   });
   document.querySelectorAll(".car-id").forEach((el) => el.addEventListener("input", () => paintLearnedLimits(d)));
   applyWizardForm(d.form);
+  document.getElementById("pm_main")?.addEventListener("change", paintMeterPhaseWarning);
+  document.querySelector('.pick[data-cat="Elmätare"]')?.addEventListener("change", paintMeterPhaseWarning);
+  paintMeterPhaseWarning();
   paintLearnedLimits(d);
 }
 
@@ -4696,6 +4741,12 @@ async function generateConfig(save) {
     control: !!(document.getElementById("ftw_ctl") || {}).checked };
   const pmMain = (document.getElementById("pm_main") || {}).value, pmSecond = (document.getElementById("pm_second") || {}).value;
   const pmExport = (document.getElementById("pm_export") || {}).value;
+  if (paintMeterPhaseWarning()) {
+    const msg = document.getElementById("savemsg");
+    if (msg) msg.textContent = window.I18N ? I18N.tr(METER_PHASE_WARNING) : METER_PHASE_WARNING;
+    document.getElementById("pm_main")?.focus();
+    return;
+  }
   if (pmMain) sel.power_meter = pmExport ? { driver: "import_export", entities: { import_w: pmMain, export_w: pmExport } } : { driver: "power_w", entities: { power_w: pmMain } };
   if (pmSecond) sel.power_meter = { ...(sel.power_meter || { driver: "power_w", entities: {} }), secondary_power_w: pmSecond };
   sel.heaters = [];

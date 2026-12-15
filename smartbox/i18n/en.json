@@ -3845,5 +3845,10 @@
   "Slå på skarp styrning i webdashboarden så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt": "Turn on live control in the web dashboard and it starts moving heating, charging and hot water to cheap hours automatically",
   "Registrerar du dig gratis får du dessutom den smarta planeringen som förbättras i molnet": "If you register for free you also get the smart planning that improves in the cloud",
   "Grunden fungerar utan registrering": "The basics work without registration",
-  "Bara ägaren kan klicka bort rapporten": "Only the owner can dismiss the report"
+  "Bara ägaren kan klicka bort rapporten": "Only the owner can dismiss the report",
+ "Fasdata hittades: ström per fas (L1, L2 och L3) används av säkringsskyddet.": "Phase data found: current per phase (L1, L2 and L3) is used by the fuse protection.",
+ "Fasdata är ofullständig: ström saknas för någon fas, så säkringsskyddet får inte hela bilden.": "Phase data is incomplete: current is missing for at least one phase, so fuse protection does not get the full picture.",
+ "Fasdata saknas: säkringsskyddet får ingen ström per fas och kan bara räkna på total effekt.": "Phase data is missing: fuse protection gets no current per phase and can only calculate from total power.",
+ "Tibber Pulse hittades, men spänning/ström per fas saknas. De kan vara avstängda som standard i Home Assistant. Gå till Inställningar → Enheter och tjänster → Tibber, öppna Pulse-enheten och aktivera entiteterna för spänning och ström fas 1–3. Kör sedan upptäckten igen.": "Tibber Pulse was found, but voltage/current per phase is missing. They may be disabled by default in Home Assistant. Go to Settings → Devices & services → Tibber, open the Pulse device and enable the voltage and current entities for phases 1–3. Then run discovery again.",
+ "Stopp: den valda effektsensorn skulle ersätta elmätarförslaget och ta bort strömmen per fas (L1–L3) från säkringsskyddet. Välj Förslaget ovan, eller kryssa ur elmätarförslaget först om du verkligen vill byta elmätare.": "Stop: the selected power sensor would replace the meter suggestion and remove current per phase (L1–L3) from fuse protection. Choose The suggestion above, or untick the meter suggestion first if you really want to change meter."
 }

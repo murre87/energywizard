@@ -1028,6 +1028,22 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     else:
         power_meter = None
 
+    # #888: UI:t ska säga rakt ut vad säkringsskyddet får. En Pulse kan hittas på
+    # köp/sälj-effekten även när spänning/ström per fas är avstängda i HA; då är
+    # fasdata saknad, inte bara osynlig i kryssrutans text.
+    _pm_entities = (power_meter or {}).get("entities") or {}
+    _current_entities = [_pm_entities.get(f"current_l{ph}") for ph in (1, 2, 3)]
+    meter_phase_status = {
+        "pulse_detected": bool(
+            (power_meter or {}).get("driver") == "tibber_pulse"
+            or any(g.get("kind") == "pulse" for g in grid_meters)
+            or any("tibber_pulse" in e["e"] or "pulse" in str(e.get("dn") or "").lower()
+                   for e in entities)),
+        "phase_data_found": all(_current_entities),
+        "current_entities": [e for e in _current_entities if e],
+        "missing_current_phases": [ph for ph, e in enumerate(_current_entities, 1) if not e],
+    }
+
     # --- Värmepump: enhet vars tillverkare/modell/namn matchar HEATPUMP ---
     heat_pump = None
     # Thermia via ThermIQ (thermiq/thermiq_mqtt-ha): entity_id "sensor.thermiq_mqtt_<id>_outdoor_t" m.fl. Känns igen
@@ -1433,7 +1449,8 @@ def discover_house(entities: list[dict] | None = None) -> dict:
              "radiators": radiators,
              "compressor_sensors": compressor_sensors,
              "heat_pump_candidates": heat_pump_candidates,
-             "grid_meters": grid_meters, "power_meter": power_meter, "battery": battery, "power_sensors": power_sensors}
+             "grid_meters": grid_meters, "power_meter": power_meter, "meter_phase_status": meter_phase_status,
+             "battery": battery, "power_sensors": power_sensors}
     if hint:
         found["ftw_suggestion"] = hint
     return found

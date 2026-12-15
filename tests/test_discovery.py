@@ -377,6 +377,8 @@ def test_tomt_hus_ger_inga_fynd_kraschar_inte():
     with patch("discovery._check_configured_heat_pump", return_value=None):
         result = discover_house([])
     assert result == {"cars": [], "heat_pump": None, "solar": None, "spa": None, "chargers": [], "grid_meters": [], "power_meter": None, "battery": None, "power_sensors": [], "compressor_sensors": [], "radiators": [],
+                      "meter_phase_status": {"pulse_detected": False, "phase_data_found": False,
+                                             "current_entities": [], "missing_current_phases": [1, 2, 3]},
                       "heat_pump_candidates": {"temperature": [], "number": []}}
 
 

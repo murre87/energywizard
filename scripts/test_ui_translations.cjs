@@ -74,7 +74,7 @@ function checkScreenshotCards(lang,tr) {
   priceCtx.EN.grid = {};
   assert.equal(text(priceCtx.priceLine(), tr), `${priceLabels[0]} – ${priceLabels[1]} –`);
   const meterCtx=vm.createContext({esc});
-  vm.runInContext(web.slice(web.indexOf('  const useMeter ='),web.indexOf('  html +=',web.indexOf('  const useMeter =')))+'\nthis.useMeter = useMeter;',meterCtx);
+  vm.runInContext(web.slice(web.indexOf('  const useMeter ='),web.indexOf('  const phaseStatus =',web.indexOf('  const useMeter =')))+'\nthis.useMeter = useMeter;',meterCtx);
   for(const phases of [false,true]){
     const entities=phases ? Object.fromEntries(['import','export'].flatMap(d=>[1,2,3].map(ph=>[`${d}_l${ph}_w`,`sensor.${d}_${ph}`])))
       : {import_w:'sensor.import',export_w:'sensor.export'};
@@ -255,7 +255,7 @@ function checkScreenshotCards(lang,tr) {
   const scan = sensor => ({ok: true, cars: [{driver: 'generic_ev', device_name: 'IONIQ', plugged_in_entity: sensor}], chargers: []});
   const discoveryContext = vm.createContext({
     esc,
-    document: {getElementById: id => buttons[id], querySelectorAll: () => []},
+    document: {getElementById: id => buttons[id], querySelector: () => null, querySelectorAll: () => []},
     api: async (path, options) => {
       if (path === 'api/ftw-drivers') return {ok: false};
       assert.equal(path, 'api/discover');
@@ -265,7 +265,7 @@ function checkScreenshotCards(lang,tr) {
     fetch: async () => ({ok: false}),
     carSocSelect: () => '', mountPriceSource() {}, applyWizardForm() {}, paintLearnedLimits() {}, wireHeatPumpPicker() {},
   });
-  vm.runInContext("let _discovered;" + web.slice(web.indexOf('async function runDiscovery('), web.indexOf('function learnedLimitHtml(')), discoveryContext);
+  vm.runInContext("let _discovered;" + web.slice(web.indexOf('function meterPhaseStatus('), web.indexOf('function learnedLimitHtml(')), discoveryContext);
   await discoveryContext.runDiscovery(null, {d: scan('binary_sensor.saved')});
   assert.match(results.innerHTML, /Sparat skanningsresultat/);
   assert.match(results.innerHTML, /binary_sensor\.saved/);

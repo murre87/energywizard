@@ -3845,5 +3845,10 @@
   "Slå på skarp styrning i webdashboarden så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt": "Zapněte ostré řízení ve webovém dashboardu a začne automaticky přesouvat vytápění, nabíjení a ohřev vody do levných hodin",
   "Registrerar du dig gratis får du dessutom den smarta planeringen som förbättras i molnet": "Když se zdarma zaregistrujete, získáte navíc chytré plánování, které se zlepšuje v cloudu",
   "Grunden fungerar utan registrering": "Základ funguje bez registrace",
-  "Bara ägaren kan klicka bort rapporten": "Zprávu může skrýt jen vlastník"
+  "Bara ägaren kan klicka bort rapporten": "Zprávu může skrýt jen vlastník",
+ "Fasdata hittades: ström per fas (L1, L2 och L3) används av säkringsskyddet.": "Data o fázích nalezena: proud po fázích (L1, L2 a L3) používá ochrana pojistek.",
+ "Fasdata är ofullständig: ström saknas för någon fas, så säkringsskyddet får inte hela bilden.": "Data o fázích nejsou úplná: proud chybí alespoň u jedné fáze, takže ochrana pojistek nemá úplný obraz.",
+ "Fasdata saknas: säkringsskyddet får ingen ström per fas och kan bara räkna på total effekt.": "Data o fázích chybí: ochrana pojistek nedostává proud po fázích a může počítat jen z celkového výkonu.",
+ "Tibber Pulse hittades, men spänning/ström per fas saknas. De kan vara avstängda som standard i Home Assistant. Gå till Inställningar → Enheter och tjänster → Tibber, öppna Pulse-enheten och aktivera entiteterna för spänning och ström fas 1–3. Kör sedan upptäckten igen.": "Tibber Pulse byl nalezen, ale chybí napětí/proud po fázích. V Home Assistant mohou být ve výchozím nastavení zakázané. Přejděte do Nastavení → Zařízení a služby → Tibber, otevřete zařízení Pulse a povolte entity napětí a proudu pro fáze 1–3. Poté znovu spusťte vyhledávání.",
+ "Stopp: den valda effektsensorn skulle ersätta elmätarförslaget och ta bort strömmen per fas (L1–L3) från säkringsskyddet. Välj Förslaget ovan, eller kryssa ur elmätarförslaget först om du verkligen vill byta elmätare.": "Stop: vybraný senzor výkonu by nahradil návrh elektroměru a odstranil proud po fázích (L1–L3) z ochrany pojistek. Zvolte Návrh výše, nebo nejprve zrušte zaškrtnutí návrhu elektroměru, pokud opravdu chcete elektroměr změnit."
 }

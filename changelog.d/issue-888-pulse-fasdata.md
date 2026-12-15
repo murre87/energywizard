@@ -1,0 +1,1 @@
+- **Elmätarvalet kan inte längre tyst ta bort fasdata (#888).** Installationsguiden visar om ström per fas hittades eller saknas, guidar till att aktivera Tibber Pulse-entiteterna i Home Assistant när de är avstängda, och stoppar ett aggregerat sensorval som skulle skriva över L1–L3.
