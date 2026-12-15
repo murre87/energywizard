@@ -319,11 +319,30 @@ async def mobile_app(path: str, request: Request):
     if role is None and request.cookies.get("ew"):
         role, user = mobile_proxy.verify_ewapp_cookie(request.cookies.get("ew", ""), secret)
     if role is None:
-        # Android-appen (UA EnergyWizardAndroid/) får 401 i stället: appen bootstrapar
-        # då om sin kaka. En 307 till "../" lämnade WebViewn på webbdashboarden, med
-        # dubbla menyer och "finns som Android-app"-banner inne i appen.
+        # Android-appen (UA EnergyWizardAndroid/) får 401 i stället för
+        # redirect: appen bootstrapar då om sin kaka. En 307 till "../"
+        # lämnade WebViewn på webbdashboarden, med dubbla menyer och
+        # "finns som Android-app"-banner inne i appen. Men aldrig rå JSON
+        # på en navigering: misslyckas ombootstrapen (kakan fastnade inte)
+        # ska användaren se en begriplig sida, inte {"detail": ...}.
         if not path and "EnergyWizardAndroid/" not in request.headers.get("user-agent", ""):
             return RedirectResponse("../", status_code=307)   # webbläsare: till inloggningen (relativt, Ingress-säkert)
+        if not path and request.method == "GET":
+            en = request.headers.get("accept-language", "").lower().startswith("en")
+            title = "Not signed in" if en else "Inte inloggad"
+            body = ("The app session is missing. Close and reopen the EnergyWizard app, "
+                    "or pair the phone again under the App tab in the web dashboard."
+                    if en else
+                    "App-sessionen saknas. Stäng och öppna EnergyWizard-appen igen, "
+                    "eller para telefonen på nytt under fliken App i webbdashboarden.")
+            return HTMLResponse(
+                f'<!doctype html><html lang="{"en" if en else "sv"}"><head><meta charset="utf-8">'
+                f'<meta name="viewport" content="width=device-width, initial-scale=1">'
+                f"<title>{title} – EnergyWizard</title></head>"
+                f'<body style="font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef7;'
+                f'padding:32px 20px;line-height:1.5"><h1 style="font-size:1.3rem">{title}</h1>'
+                f"<p>{body}</p></body></html>",
+                status_code=401, headers={"Cache-Control": "no-store"})
         return JSONResponse({"detail": "Inte inloggad"}, status_code=401)
     if _is_fleet_admin(role, user):
         return JSONResponse({"detail": "Flottkonto: du ser bara Installationer, inte det här huset"}, status_code=403)

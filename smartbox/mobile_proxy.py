@@ -136,7 +136,13 @@ def rewrite_set_cookie(value: str, prefix: str, secure: bool) -> str:
         if low.startswith("path=") or low == "secure":
             continue
         kept.append(part)
-    kept.append(f"Path={prefix}")
+    # Utan avslutande snedstreck: Android-appen sätter kakan manuellt mot
+    # bas-URL:en ".../mobile" (CookieManager.setCookie) och WebViewn
+    # vägrade då spara en kaka med Path=/mobile/ - sessionen bootstrappades
+    # ok (ping/session 200) men GET /mobile/ kom ändå utan kaka och fick
+    # 401 rå JSON i appen (2026-12-15). Path=/mobile matchar både /mobile
+    # och /mobile/... och läcker fortfarande inte till resten av domänen.
+    kept.append(f"Path={prefix.rstrip('/') or '/'}")
     if secure:
         kept.append("Secure")
     return "; ".join(kept)

@@ -99,6 +99,10 @@ assert r["status"] == 401 and not CALLS, r
 # Android-appens WebView ska inte hamna på dashboarden: 401 så appen bootstrapar om.
 r = call("GET", "/mobile/", headers={"User-Agent": "Mozilla/5.0 (Linux; Android 15) EnergyWizardAndroid/0.3.2"})
 assert r["status"] == 401 and not CALLS, r
+# Navigering utan session ska aldrig ge rå JSON i appen (2026-12-15):
+# begriplig HTML-sida med instruktion, fortfarande 401 så appen bootstrapar om.
+assert b"text/html" in r["header"]("content-type")[0].encode(), r["headers"]
+assert "Inte inloggad".encode() in r["body"] and b'"detail"' not in r["body"], r["body"]
 r = call("GET", "/mobile")
 assert r["status"] == 307 and r["header"]("location") == ["mobile/"], r
 
@@ -121,7 +125,7 @@ assert "forfalskad" not in up["headers"]["cookie"]
 assert "authorization" not in {k.lower() for k in up["headers"]}
 # ew2-kakan scopas till Ingress-prefixet och Secure släpps över http.
 sc = r["header"]("set-cookie")
-assert sc and "Path=/api/hassio_ingress/TOK/mobile/" in sc[0] and "Secure" not in sc[0], sc
+assert sc and "Path=/api/hassio_ingress/TOK/mobile" in sc[0] and "Path=/api/hassio_ingress/TOK/mobile/" not in sc[0] and "Secure" not in sc[0], sc
 
 # Family-session förblir family i ewapp (ingen owner-uppgradering), ew2 följer med.
 fam = dash.AUTH.sign(int(time.time()) + 3600, "family", "elin")

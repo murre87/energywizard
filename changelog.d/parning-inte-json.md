@@ -1,0 +1,1 @@
+- **App-parningen ger inte längre rå JSON.** Sessionkakan under /mobile sätts nu med en sökväg Android-appens WebView accepterar, och en navigering utan session visar en begriplig "Inte inloggad"-sida med instruktion i stället för {"detail": ...}.

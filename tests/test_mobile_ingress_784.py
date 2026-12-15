@@ -46,10 +46,10 @@ def test_upstream_headers_vidareskickar_inte_identitet():
 def test_set_cookie_och_location_skrivs_om():
     sc = mp.rewrite_set_cookie("ew2=1.sig; Path=/; HttpOnly; Secure; SameSite=lax",
                                "/api/hassio_ingress/TOK/mobile/", secure=False)
-    assert "Path=/api/hassio_ingress/TOK/mobile/" in sc and "Secure" not in sc
+    assert sc.endswith("Path=/api/hassio_ingress/TOK/mobile") and "Secure" not in sc
     assert "HttpOnly" in sc and "SameSite=lax" in sc
     sc = mp.rewrite_set_cookie("ew2=1.sig; Path=/", "/mobile/", secure=True)
-    assert sc.endswith("Path=/mobile/; Secure")
+    assert sc.endswith("Path=/mobile; Secure")
     assert mp.rewrite_location("/api/state", "/mobile/") == "/mobile/api/state"
     assert mp.rewrite_location("/", "/mobile/") == "/mobile/"
     assert mp.rewrite_location("https://example.com/x", "/mobile/") == "https://example.com/x"
