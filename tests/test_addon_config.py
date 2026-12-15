@@ -35,3 +35,42 @@ def test_oversattningar_tacker_last_options():
     for lang in ("sv", "en"):
         tr = yaml.safe_load((ADDON / "translations" / f"{lang}.yaml").read_text(encoding="utf-8"))
         assert set(tr["configuration"]) == last, lang
+
+
+def test_marketplace_repository_yaml():
+    """Supervisor laddar inte repositoryt alls utan giltig repository.yaml i roten."""
+    repo = yaml.safe_load((ROOT / "repository.yaml").read_text(encoding="utf-8"))
+    assert repo["name"]
+    assert repo["url"] == "https://github.com/murre87/energywizard"
+    assert repo["maintainer"]
+
+
+def test_marketplace_config_kravfalt():
+    """Fälten add-on-butiken kräver för att visa och installera tillägget."""
+    cfg = _config()
+    for falt in ("name", "version", "slug", "description", "arch", "image"):
+        assert cfg[falt], falt
+    assert cfg["slug"] == ADDON.name
+    # Färdig multi-arch-bild (manifestlista amd64+aarch64) på GHCR: Supervisor
+    # hämtar image:version, så ingen {arch}-mall ska användas.
+    assert cfg["image"] == "ghcr.io/murre87/energywizard"
+    assert "{arch}" not in cfg["image"]
+    assert cfg["panel_icon"].startswith("mdi:")
+    assert cfg["panel_title"] == "EnergyWizard"
+    assert cfg["url"] == "https://github.com/murre87/energywizard"
+    assert cfg["startup"] == "application"
+    assert cfg["boot"] == "auto"
+    assert cfg["homeassistant_api"] is True
+
+
+def test_marketplace_butiksfiler_finns():
+    """Filerna butiken läser ur tilläggsmappen: beskrivning, docs, changelog."""
+    for namn in ("README.md", "DOCS.md", "CHANGELOG.md", "config.yaml"):
+        assert (ADDON / namn).is_file(), namn
+    # README får inte påstå att dashboard/mobilapp saknas - de ingår.
+    readme = (ADDON / "README.md").read_text(encoding="utf-8")
+    assert "inte mobilappen" not in readme
+    # Changelogens översta version ska vara den config.yaml annonserar,
+    # annars visar butiken fel ändringar för uppdateringen.
+    changelog = (ADDON / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"## {_config()['version']} " in changelog
