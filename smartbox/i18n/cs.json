@@ -3825,5 +3825,6 @@
  "Aktivera aktiv pumpstyrning": "Zapnout aktivní řízení tepelného čerpadla",
  "elmätare": "elektroměr",
  "drivrutin": "ovladač",
- "uppskattad": "odhad"
+ "uppskattad": "odhad",
+  "Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.": "Solární čidlo vypadá chybně (výroba v noci nebo nepravděpodobně vysoké hodnoty), takže nepravděpodobné dny se do solární položky nepočítají. Zkontrolujte, že čidlo výkonu ukazuje watty, ne akumulovanou energii v kWh."
 }

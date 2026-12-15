@@ -40,7 +40,7 @@ class ModbusRegisterSolarDriver(SolarDriver):
         today_e = self._e.get("today_kwh")
         status_e = self._e.get("status")
         return {
-            "pv_power_w": homeassistant._get_numeric_state(power_e) if power_e else None,
+            "pv_power_w": homeassistant.get_power_w(power_e) if power_e else None,  # enhetsmedvetet, energigivare avvisas (#913)
             "today_kwh": homeassistant._get_numeric_state(today_e) if today_e else None,
             "status": homeassistant._get_raw_state(status_e) if status_e else None,
         }

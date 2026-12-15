@@ -406,13 +406,26 @@ def room_temps():
     return out
 
 
+_ENERGY_UNITS = {"Wh", "kWh", "MWh", "GWh"}
+_warned_energy_entities = set()
+
+
 def get_power_w(entity_id):
     """Effekt i watt oavsett vilken enhet sensorn har (W, kW, MW enligt unit_of_measurement). En batteri- eller
-    mätarsensor i kW lästes förut som watt (#139)."""
+    mätarsensor i kW lästes förut som watt (#139). En energigivare (kWh, device_class energy) vald som
+    effektgivare är saknad data, inte watt (#913): en ackumulerad räknare läst som W står högt dygnet
+    runt och blåser upp besparingen. Okänd enhet läses som W som förut (många mallgivare saknar enhet)."""
     v = _get_numeric_state(entity_id)
     if v is None:
         return None
-    unit = str(((_states_cache.get(entity_id) or {}).get("attributes") or {}).get("unit_of_measurement") or "").strip()
+    attrs = ((_states_cache.get(entity_id) or {}).get("attributes") or {})
+    unit = str(attrs.get("unit_of_measurement") or "").strip()
+    if unit in _ENERGY_UNITS or str(attrs.get("device_class") or "") == "energy":
+        if entity_id not in _warned_energy_entities:
+            _warned_energy_entities.add(entity_id)
+            print(f"⚠️ {entity_id} är en energigivare ({unit or 'device_class energy'}), inte effekt - "
+                  f"värdet ignoreras. Välj en effektgivare (W/kW) i stället (#913).", flush=True)
+        return None
     return v * {"kW": 1000.0, "MW": 1_000_000.0, "mW": 0.001}.get(unit, 1.0)
 
 

@@ -69,7 +69,8 @@ function benefitRowsHtml(b) {
     <div><div>${BENEFIT_LABELS[it.key] ? BENEFIT_LABELS[it.key][0] : it.key}</div><div class="note">${BENEFIT_LABELS[it.key] ? BENEFIT_LABELS[it.key][1] : ""}${it.kwh ? " · " + it.kwh.toLocaleString("sv-SE") + " kWh" : ""}</div></div>
     <b style="color:${col(it.kr)};white-space:nowrap;font-variant-numeric:tabular-nums">${sgn(it.kr)}${Math.abs(it.kr).toLocaleString("sv-SE")} ${moneyUnit()}</b></div>`).join("");
   const flex = b.flexible ? `<div class="note" style="margin-top:4px">Varav sol som gick till elbil och spabad: ${b.flexible.kr.toLocaleString("sv-SE")} ${moneyUnit()} (${b.flexible.ev_kwh.toLocaleString("sv-SE")} kWh elbil, ${b.flexible.spa_kwh.toLocaleString("sv-SE")} kWh spabad).</div>` : "";
-  return `<div style="margin-top:6px">${rows}</div>${flex}
+  const solarWarn = b.solar_suspect ? `<div class="note" style="margin-top:4px;color:var(--bad)">Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.</div>` : "";
+  return `<div style="margin-top:6px">${rows}</div>${flex}${solarWarn}
     <div class="note" style="margin-top:4px">Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.</div>
     ${b.support_pending ? `<div class="note" style="margin-top:4px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}`;
 }
@@ -128,7 +129,7 @@ function savingsSinceStart(d) {
   const b = d.benefit, a = d.periods && d.periods.all;
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
   const col = (v) => (v >= 0 ? "var(--acc)" : "var(--bad)");
-  if (b && b.items && b.items.length > 1) {
+  if (b && b.items && (b.items.length > 1 || b.solar_suspect)) {
     const valTxt = `${sgn(b.total_kr)}${Math.abs(Math.round(b.total_kr)).toLocaleString("sv-SE")} ${moneyUnit()}`;
     const hasSupport = b.items.some((it) => it.key === "support");
     return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><span class="note">${hasSupport ? "Total nytta inkl. solel och elstöd sedan start" : "Total nytta inkl. solel sedan start"}${b.since ? " (" + b.since + ")" : ""}</span>

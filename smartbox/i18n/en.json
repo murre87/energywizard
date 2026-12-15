@@ -3825,5 +3825,6 @@
  "Aktivera aktiv pumpstyrning": "Enable active heat pump control",
  "elmätare": "electricity meter",
  "drivrutin": "driver",
- "uppskattad": "estimated"
+ "uppskattad": "estimated",
+  "Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.": "The solar sensor looks wrong (production at night or implausibly high values), so implausible days are not counted in the solar item. Check that the power sensor shows watts, not accumulated energy in kWh."
 }
