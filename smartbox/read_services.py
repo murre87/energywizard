@@ -42,6 +42,11 @@ def compute_savings(conn, now=None, include_days=True):
     }
     if include_days:
         out["days"] = rows[-31:]
+        # Netto-snittpris per period (köpt kr inkl. avgifter − sålt kr) / köpta kWh,
+        # samma formel som Ekonomi-sidan i wd. Totalt ur cachen (None tills bakgrundstråden
+        # fyllt den, då saknas perioden "all" i stället för att blockera).
+        out["money"] = savings.money_periods(
+            savings.money_rows(conn, days=40), today, savings.money_cached())
     return out
 
 

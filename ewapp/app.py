@@ -1404,6 +1404,7 @@ def savings_api(request: Request):
             print(f"⚠️ Jämförelse mot självförbrukning: {e}")
             c.rollback()
     return {"ok": True, "today": base.get("today"), "periods": base.get("periods"),
+            "money": base.get("money"),
             "battery_vs_selfuse": battery, "benefit": base.get("benefit")}
 
 
