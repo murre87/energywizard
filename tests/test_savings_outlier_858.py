@@ -36,7 +36,7 @@ class _FakeConn:
 def test_savings_ignorerar_orimlig_soltimme():
     savings._benefit_cache.update(t=0, day=None, val=None)
     today = datetime.date(2026, 12, 11)
-    fake_timing = {"saved_kr": 100.0, "kwh": 200.0, "days": 30, "since": "2026-11-11"}
+    fake_timing = {"saved_kr": 100.0, "kwh": 200.0, "days": 90, "since": "2026-11-11"}
     with patch.object(savings, "all_time", return_value=fake_timing), \
          patch("nordpool.full_buy_cost", side_effect=lambda p, h=None: p + 1.0):
         res = savings.total_benefit(_FakeConn(), today)
@@ -61,7 +61,7 @@ def test_telemetry_collector_filtrerar_extrem_manadsoutlier(tmp_path, monkeypatc
     old_iso = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=5)).isoformat()
     with mod._db() as c:
         for h, tm, sm in [("aa" * 8, 1200, 400), ("bb" * 8, 2000, 600), ("cc" * 8, 25630, 10)]:
-            sav = mod._clean_savings({"currency": "SEK", "total": 500, "month": 200, "days": 30,
+            sav = mod._clean_savings({"currency": "SEK", "total": 500, "month": 200, "days": 90,
                                       "total_monthly": tm, "steering_monthly": sm})
             c.execute("INSERT OR IGNORE INTO known_houses (house, first_seen) VALUES (?, ?)", (h, old_iso))
             c.execute(

@@ -101,7 +101,7 @@ def test_collector_excludes_shadow_and_suspect_from_fleet_avg(tmp_path, monkeypa
         res = asyncio.run(tc.ingest_drivers(_PostReq({
             "house": hid, "version": "1.727", "drivers": drivers,
             "savings": {"month": 200, "month_days": 10, "total": 500, "since": "2026-11",
-                        "currency": cur, "total_monthly": tm, "steering_monthly": sm, "days": 25},
+                        "currency": cur, "total_monthly": tm, "steering_monthly": sm, "days": 90},
         })))
         assert res["ok"] is True
 
