@@ -29,6 +29,10 @@ ingress: true
 ingress_port: 8503
 panel_icon: mdi:lightning-bolt
 panel_title: EnergyWizard
+# Bara HA-administratörer ser panelen: via Ingress räknas den inloggade som ägare
+# (smartbox/webauth.py), så ett vanligt HA-konto ska inte nå den. Familjen använder
+# mobilappen (8502) eller dashboardens egna familjeinloggning i stället.
+panel_admin: true
 # Telemetrin är obligatorisk sedan 1.2.45. De gamla telemetrivalen finns kvar som valfria i schemat bara så att
 # befintliga installationer (som har dem sparade) inte stoppas av Supervisors validering - de läses inte.
 options: {}
