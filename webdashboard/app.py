@@ -3240,6 +3240,88 @@ async def api_grid_rewards_compensation(request: Request):
     return {"ok": True, "row": row, "ledger_total_kr": grid_rewards.ledger_total_kr()}
 
 
+# ---- Vem styr vad? (Emil 2026-12-16): ett ägarval per sak, sparas direkt ----
+def _control_owners_state():
+    """Husets saker med riktiga namn och nuvarande val, för menyn i wd.
+    Bilar/batteri förifylls ur installationen; Grid Rewards-enheter som redan
+    finns behåller sina avancerade fält (mål, avfärd) i Avancerat-delen."""
+    import control_owners
+    import grid_rewards
+    import lamp_menu
+    import time as _t
+    cfg = _ev_house_cfg()
+    owners = control_owners.load()
+    gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
+    now = _t.time()
+
+    def owner_of(device_id):
+        owner = grid_rewards.effective_owner(gr, device_id, now)
+        return owner if owner in ("ew", "tibber", "none") else "ew"
+
+    cars = [{"id": ev["id"], "label": ev.get("name") or ev["id"],
+             "owner": owner_of(ev["id"])}
+            for ev in cfg.get("evs") or [] if isinstance(ev, dict) and ev.get("id")]
+    bat = cfg.get("battery") or {}
+    hp = cfg.get("heat_pump") or {}
+    spa = cfg.get("spa") or {}
+    lamps = lamp_menu.load()
+    return {"ok": True, "owners": owners, "cars": cars,
+            "battery": {"present": bool(bat.get("enabled")),
+                        "label": bat.get("name") or "Husbatteriet",
+                        "owner": owner_of("battery"),
+                        "mode": owners["battery_mode"] or house_config.battery_settings(cfg)["control"]},
+            "pump": {"present": bool(hp.get("enabled")),
+                     "label": hp.get("name") or "Värmepumpen", "choice": owners["pump"]},
+            "hotwater": {"present": bool(hp.get("enabled")), "choice": owners["hotwater"]},
+            "spa": {"present": bool(spa.get("enabled")),
+                    "label": spa.get("name") or "Spabadet", "choice": owners["spa"]},
+            "lamps": {"present": bool(lamps.get("groups")), "choice": owners["lamps"],
+                      "groups": [g["name"] for g in lamps.get("groups") or []]}}
+
+
+@app.get("/api/control-owners")
+async def api_control_owners(request: Request):
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    return _control_owners_state()
+
+
+@app.post("/api/control-owners")
+async def api_control_owners_save(request: Request):
+    """Ett tryck = sparat. {id, choice}: car:<id>/battery = ew|tibber|none,
+    pump = ew|self, hotwater/spa/lamps = ew|off, battery_mode = styr|samarbete|av."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import control_owners
+    import grid_rewards
+    body = await request.json() or {}
+    device, choice = str(body.get("id") or ""), str(body.get("choice") or "")
+    cfg = _ev_house_cfg()
+    try:
+        if device.startswith("car:") or device == "battery":
+            if device == "battery":
+                label = (cfg.get("battery") or {}).get("name") or "Husbatteriet"
+                kind, device_id = "battery", "battery"
+            else:
+                device_id = device[4:]
+                ev = next((e for e in cfg.get("evs") or []
+                           if isinstance(e, dict) and e.get("id") == device_id), None)
+                if ev is None:
+                    return JSONResponse({"detail": "Okänd bil"}, status_code=404)
+                label, kind = ev.get("name") or device_id, "car"
+            gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
+            grid_rewards.save(grid_rewards.set_owner(gr, device_id, kind, label, choice))
+            if device == "battery" and choice == "ew":
+                control_owners.set_choice("battery_mode", "styr")
+        else:
+            control_owners.set_choice(device, choice)
+    except (control_owners.ControlOwnersError, grid_rewards.GridRewardsError) as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    return _control_owners_state()
+
+
 # ---- Mätareditor + pumpstyrning (#900): öppen grund, owner-only ----
 def _owner_guard(request: Request):
     role, _ = AUTH.session(request)

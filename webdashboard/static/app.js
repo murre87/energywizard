@@ -3165,7 +3165,7 @@ async function renderVarmepump() {
     <div class="grid" style="margin-bottom:16px">
       <div class="card">
         <h2>🌡️ Rumsvärme</h2>
-        <div class="note" style="margin-bottom:8px">Auto = AI:n styr efter elpriset (normalläget). Tvinga PÅ/AV håller tills du väljer Auto igen.</div>
+        <div class="note" style="margin-bottom:8px">Auto = EnergyWizard styr efter elpriset (normalläget). Tvinga PÅ/AV gäller i högst 6 timmar, sedan går det tillbaka till Auto av sig självt.</div>
         <div class="seg" id="heatseg">${["auto", "on", "off"].map(m => `<button data-m="${m}" class="${d.heat_mode === m ? "on" : ""}">${{ auto: "Auto", on: "Tvinga PÅ", off: "Tvinga AV" }[m]}</button>`).join("")}</div>
         <h3 style="margin:14px 0 4px;font-size:15px">Hemma eller borta</h3>
         <div class="note" style="margin-bottom:8px">${d.away_why === "manual" ? "Pumpen står i manuellt driftläge. Frostskyddet skickas inte till pumpen förrän det är av." : d.away_why === "shadow" ? "Skuggläge är på. Läget sparas, men börvärdena skickas inte." : "Borta frostskyddar huset till 15 °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen."}</div>
@@ -4040,6 +4040,76 @@ async function lampAction(group, action) {
   } catch (e) { toast(e.message); }
 }
 
+
+// Vem styr vad? (Emil 2026-12-16): ett ägarval per sak, stora knappar, sparas
+// direkt. Bil/batteri: EnergyWizard/Tibber/ingen. Pump: EnergyWizard eller
+// pumpen sköter sig själv. Varmvatten/spabad/lampor: på/av.
+const CO_TEXT = {
+  car: { ew: "EnergyWizard planerar laddningen efter elpriset och ser till att bilen är klar i tid.",
+         tibber: "Tibber styr bilen och ger Grid Rewards. EnergyWizard rör inte bilen, men planerar resten av huset runt den. Vill du sluta helt med Grid Rewards stänger du också av det i Tibber-appen.",
+         none: "Ingen planerar laddningen. Bilen laddar som laddboxen och bilen själva bestämmer." },
+  battery: { ew: "EnergyWizard laddar batteriet när elen är billig och använder det när elen är dyr.",
+         tibber: "Tibber styr batteriet och ger Grid Rewards. EnergyWizard läser bara batteriet och planerar resten av huset runt det. Vill du sluta helt med Grid Rewards stänger du också av det i Tibber-appen.",
+         none: "EnergyWizard rör inte batteriet alls. Växelriktarens egna inställningar gäller." },
+  pump: { ew: "EnergyWizard höjer och sänker värmen efter elpriset, inom dina komfortgränser.",
+          self: "EnergyWizard rör inte pumpen. Pumpens egna inställningar gäller igen, precis som före EnergyWizard." },
+  hotwater: { ew: "EnergyWizard värmer varmvattnet när elen är billig.",
+              off: "EnergyWizard rör inte varmvattnet. Pumpen värmer det efter sina egna inställningar." },
+  spa: { ew: "EnergyWizard värmer spabadet när elen är billig och låter det svalna när elen är dyr.",
+         off: "EnergyWizard rör inte spabadet. Det håller temperaturen du ställt in på badet självt." },
+  lamps: { ew: "Lampgruppernas scheman körs som du ställt in dem.",
+           off: "Inga lampscheman körs. Lamporna styrs bara för hand, som vanligt." },
+};
+const CO_LABEL = { ew: "EnergyWizard styr", tibber: "Tibber styr (Grid Rewards)", none: "Ingen styr",
+                   self: "Pumpen sköter sig själv", off: "Av" };
+
+function coRow(id, icon, label, kind, choice, options, disabledNote) {
+  const btns = options.map((o) =>
+    `<button type="button" data-co="${esc(id)}" data-choice="${esc(o)}" class="${choice === o ? "on" : ""}"${disabledNote ? " disabled" : ""} style="min-height:48px;font-size:.95rem;padding:0 16px">${CO_LABEL[o]}</button>`).join("");
+  const text = disabledNote || CO_TEXT[kind][choice] || "";
+  return `<div style="border-top:1px solid var(--line);padding:14px 0 4px">
+    <div style="font-weight:700;font-size:1.02rem">${icon} <span data-noi18n>${esc(label)}</span></div>
+    <div class="seg" style="margin-top:8px">${btns}</div>
+    <div class="note" style="margin-top:8px;line-height:1.5"><span>${text}</span></div></div>`;
+}
+
+async function mountControlOwners() {
+  const body = document.getElementById("controlownersbody");
+  if (!body) return;
+  let d;
+  try { d = await api("api/control-owners"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  const rows = [];
+  for (const car of d.cars || []) rows.push(coRow("car:" + car.id, "🚗", car.label, "car", car.owner, ["ew", "tibber", "none"]));
+  if (d.battery.present) rows.push(coRow("battery", "🔋", d.battery.label, "battery", d.battery.owner, ["ew", "tibber", "none"]));
+  if (d.pump.present) rows.push(coRow("pump", "♨️", d.pump.label, "pump", d.pump.choice, ["ew", "self"]));
+  if (d.hotwater.present) rows.push(coRow("hotwater", "🚿", "Varmvatten", "hotwater", d.hotwater.choice, ["ew", "off"],
+    d.pump.choice === "self" ? "Pumpen sköter sig själv, så varmvattnet rörs inte heller. Välj EnergyWizard styr på värmepumpen för att styra varmvattnet separat." : null));
+  if (d.spa.present) rows.push(coRow("spa", "🛁", d.spa.label, "spa", d.spa.choice, ["ew", "off"]));
+  if (d.lamps.present) rows.push(coRow("lamps", "💡", "Lampor", "lamps", d.lamps.choice, ["ew", "off"]));
+  const batMode = d.battery.present ? `
+    <details style="border-top:1px solid var(--line);padding-top:12px;margin-top:10px">
+      <summary style="font-weight:700;cursor:pointer"><span>Avancerat</span></summary>
+      <div style="margin-top:10px"><div style="font-weight:700"><span>Batteriets läge</span></div>
+      <div class="seg" style="margin-top:8px">${[["styr", "EnergyWizard styr"], ["samarbete", "Läs bara (annat system styr)"], ["av", "Av"]].map(([v, l]) =>
+        `<button type="button" data-co="battery_mode" data-choice="${v}" class="${d.battery.mode === v ? "on" : ""}" style="min-height:48px">${l}</button>`).join("")}</div>
+      <div class="note" style="margin-top:8px;line-height:1.5"><span>Läs bara betyder att EnergyWizard ser batteriets laddning och planerar huset runt det, men sätter inga värden på batteriet. Tibber-valet ovan sätter alltid läs bara, ingen-valet sätter alltid av.</span></div></div>
+    </details>` : "";
+  body.innerHTML = (rows.join("") || `<div class="note"><span>Inga styrbara saker hittades i installationen än.</span></div>`)
+    + `<div class="note" style="margin-top:14px;line-height:1.5">🛡️ <span>Säkringsskyddet är alltid på, oavsett vem som styr vad. EnergyWizard räknar alltid hela husets uppmätta effekt mot huvudsäkringen och drar ned sina egna laster först.</span></div>`
+    + batMode;
+  body.querySelectorAll("button[data-co]").forEach((b) => {
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await postJSON("api/control-owners", { id: b.dataset.co, choice: b.dataset.choice });
+        toast("Sparat");
+        mountControlOwners();
+        if (b.dataset.co.startsWith("car:") || b.dataset.co === "battery") mountGridRewards();
+      } catch (e) { toast(e.message); b.disabled = false; }
+    };
+  });
+}
+
 // Grid Rewards (#930): opt-in med vem/varför/till när. Ägarskap är öppen grund;
 // samordning, detektion ("sannolikt"), avfärdsgaranti och bokföring är premium.
 let _gridRewards = null;
@@ -4404,6 +4474,11 @@ async function renderInstallningar() {
       <div class="note" style="margin-top:8px" id="batpowernote"></div>
     </div>
   `) + settingsGroupHtml("styrning", `
+    <div class="card" style="margin-bottom:16px" id="controlownerscard">
+      <div style="font-size:1.1rem;font-weight:700">🎛️ <span>Vem styr vad?</span></div>
+      <div class="note" style="margin-top:4px;line-height:1.5"><span>Välj vem som styr varje sak. Valet sparas direkt när du trycker, ingen Spara-knapp behövs.</span></div>
+      <div id="controlownersbody" style="margin-top:6px"><div class="note">Laddar…</div></div>
+    </div>
     <div class="card" style="margin-bottom:16px" id="shadowcard">
       <div class="togglerow" style="align-items:flex-start;gap:14px"><div>
         <div style="font-size:1.1rem;font-weight:700">🕶️ Skuggläge</div>
@@ -4416,7 +4491,8 @@ async function renderInstallningar() {
       <div id="pumpcontrolbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
     <div class="card" style="margin-bottom:16px" id="gridrewardscard">
-      <div style="font-size:1.1rem;font-weight:700">🔌 <span>Tibber Grid Rewards</span></div>
+      <div style="font-size:1.1rem;font-weight:700">🔌 <span>Avancerat: Tibber Grid Rewards</span></div>
+      <div class="note" style="margin-top:4px;line-height:1.5"><span>Detaljer för den som vill: mål, avfärdstid, ersättning och exakta siffror via Home Assistant. Det vanliga valet gör du under Vem styr vad? ovan.</span></div>
       <div id="gridrewardsbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
@@ -4490,6 +4566,7 @@ async function renderInstallningar() {
   mountNotifyLog();
   mountSupportDiag();
   mountShadow();
+  mountControlOwners();
   mountMeterEditor();
   mountGridRewards();
   mountPumpControl();
