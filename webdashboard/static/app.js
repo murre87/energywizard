@@ -4031,7 +4031,7 @@ async function mountGridRewards() {
 
 function gridDeviceHtml(dev, i) {
   const until = dev.until_ts ? new Date(dev.until_ts * 1000).toISOString().slice(0, 16) : "";
-  const owner = (v, label) => `<option value="${v}"${dev.owner === v ? " selected" : ""}>${label}</option>`;
+  const owner = (v, label) => `<option value="${esc(v)}"${dev.owner === v ? " selected" : ""}>${label}</option>`;
   return `<div class="grdevice" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <input class="gr-label" type="text" value="${esc(dev.label || dev.id)}" maxlength="60" style="flex:1;min-width:140px" aria-label="Namn">
