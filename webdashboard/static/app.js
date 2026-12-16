@@ -3195,8 +3195,8 @@ async function renderVarmepump() {
         Dyrt: <input type="number" id="tempexpensive" step="0.5" min="14" max="24" value="${esc(d.temp_expensive != null ? d.temp_expensive : "")}"> °C
         <button class="icobtn" id="savetempbtn">Spara</button></div>
       <div class="note" style="margin-top:12px">Komfortbandet: under golvet värms huset oavsett elpris, över taket slår överhettningsskyddet till. Taket ligger alltid minst 1 °C över billigt-temperaturen.</div>
-      <div class="numfield" style="margin-top:8px">Lägst: <input type="number" id="indoormin" step="0.5" min="15" max="23" value="${esc(d.indoor_min != null ? d.indoor_min : 19)}"> °C
-        Högst: <input type="number" id="indoormax" step="0.5" min="19" max="27" value="${esc(d.indoor_max != null ? d.indoor_max : 22.5)}"> °C
+      <div class="numfield" style="margin-top:8px"><span>Lägst:</span> <input type="number" id="indoormin" step="0.5" min="15" max="23" value="${esc(d.indoor_min != null ? d.indoor_min : 19)}"> °C
+        <span>Högst:</span> <input type="number" id="indoormax" step="0.5" min="19" max="27" value="${esc(d.indoor_max != null ? d.indoor_max : 22.5)}"> °C
         <button class="icobtn" id="savebandbtn">Spara</button></div>
       <div class="note" style="margin-top:12px">Följ rumsgivarna: när det är dyrt och huset har värme att ge av sänks börvärdet en grad under dyrt-temperaturen, och när det är billigt lagras värme med en grad över billigt-temperaturen tills huset är 0,5 °C under maxgränsen. Nära golvet höjs börvärdet alltid. Skugga loggar bara vad som skulle ha gjorts.</div>
       <div class="seg" id="hfseg" style="margin-top:6px">${[["av", "Av"], ["skugga", "Skugga"], ["på", "På"]].map(([k, l]) => `<button data-hf="${k}">${l}</button>`).join("")}</div>
