@@ -4661,7 +4661,16 @@ const HP_ROLES = [
   ["outdoor_temp", "Utetemperatur (BT1)", "temperature"],
   ["forward_temp", "Framledning (BT2)", "temperature"],
   ["return_temp", "Retur (BT3)", "temperature"],
-  ["water_temp", "Varmvatten (BT6/BT7)", "temperature"],
+  ["water_temp", "Varmvatten, huvudgivare (BT7/BT6)", "temperature"],
+  ["water_temp_top", "Varmvatten topp (BT7, valfri)", "temperature"],
+  ["water_temp_mid", "Varmvatten laddning (BT6, valfri)", "temperature"],
+  ["water_start", "Varmvatten start Normal (47044, valfri)", "number"],
+  ["water_stop", "Varmvatten stopp Normal (47048, valfri)", "number"],
+  ["water_start_economy", "Varmvatten start Economy (47045, valfri)", "number"],
+  ["water_stop_economy", "Varmvatten stopp Economy (47049, valfri)", "number"],
+  ["water_start_luxury", "Varmvatten start Luxury (47043, valfri)", "number"],
+  ["water_stop_luxury", "Varmvatten stopp Luxury (47047, valfri)", "number"],
+  ["water_comfort_mode", "Varmvatten komfortläge (47041, valfri, läses bara)", "select"],
   ["compressor", "Kompressor, frekvens eller status", "compressor"],
   ["curve_offset", "Kurvförskjutning (47011)", "number"],
   ["power_w", "Pumpens elmätare (valfri)", "power"],
@@ -4683,9 +4692,9 @@ function compressorPicker(d) {
       <select class="hp-role" data-role="${role}"${role === "compressor" ? ' id="hp_compressor"' : ""} style="width:100%">${hpRoleOptions(d, kind, ents[role] || "")}</select></label>`).join("");
   return `<div style="margin-top:10px">
     <div style="font-weight:700"><span>NIBE F-serie-preset (F730/F370)</span></div>
-    <div class="note"><span>Förifyllt från pumpens givarkoder. Sök och rätta vid behov - inget är hårdkodat. Styrningen går via kurvförskjutningen och börjar i skuggläge: aktiv styrning kräver din bekräftelse i Inställningar.</span></div>
+    <div class="note"><span>Förifyllt från pumpens givarkoder. Sök och rätta vid behov - inget är hårdkodat. Styrningen går via kurvförskjutningen och, om varmvattnets start/stopp väljs, även varmvattnet (samma värden till alla valda komfortlägen; periodisk höjning rörs aldrig). Den börjar i skuggläge: aktiv styrning kräver din bekräftelse i Inställningar.</span></div>
     <label style="display:block;margin-top:8px"><span>Sök entitet</span>
-      <input type="search" id="hp_search" style="width:100%" placeholder="BT50, 47011, frekvens…"></label>
+      <input type="search" id="hp_search" style="width:100%" placeholder="BT50, 47011, 47044, frekvens…"></label>
     ${rows}</div>`;
 }
 function wireHeatPumpPicker() {

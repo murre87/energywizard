@@ -199,14 +199,31 @@ def _candidate(e: dict) -> str:
 # (40004)"). Samma nummer på alla NIBE-modeller med myUplink (40004 ute, 40008 framledning, 40012 retur, 40013/40014
 # varmvatten, 40033 rum).
 _NIBE_BT = {"outdoor_temp": [r"\bBT1\b", r"[(_]40004\b"], "forward_temp": [r"\bBT2\b", r"[(_]40008\b"],
-            "return_temp": [r"\bBT3\b", r"[(_]40012\b"], "water_temp": [r"\bBT7\b", r"[(_]40013\b", r"\bBT6\b", r"[(_]40014\b"],
+            "return_temp": [r"\bBT3\b", r"[(_]40012\b"],
+            # #938: BT7 (topp, tillgängligt varmvatten) och BT6 (laddning, tappningskänslig) var för sig
+            "water_temp_top": [r"\bBT7\b", r"[(_]40013\b"], "water_temp_mid": [r"\bBT6\b", r"[(_]40014\b"],
             "indoor_temp": [r"\bBT50\b", r"[(_]40033\b"]}
+# #938: varmvattnets start/stopp per komfortläge (NIBE F-serien, nibe_heatpump/myUplink i HA).
+# Registernumret i entitetens namn/id är samma på alla språk. 47046 (stopp periodisk höjning,
+# legionella) kopplas med flit aldrig - den rör EnergyWizard inte.
+_NIBE_WATER = {"water_start_luxury": "47043", "water_start": "47044", "water_start_economy": "47045",
+               "water_stop_luxury": "47047", "water_stop": "47048", "water_stop_economy": "47049"}
+_NIBE_WATER_NAME = {  # reserv när registernumret saknas i namnet (engelska/svenska registernamn)
+    "water_start": r"start.{0,24}(hw|hot.?water|varmvatten).{0,16}normal|normal.{0,16}start",
+    "water_stop": r"stop.{0,24}(hw|hot.?water|varmvatten).{0,16}normal|normal.{0,16}stop",
+    "water_start_economy": r"start.{0,24}(hw|hot.?water|varmvatten).{0,16}(economy|ekonomi)|(economy|ekonomi).{0,16}start",
+    "water_stop_economy": r"stop.{0,24}(hw|hot.?water|varmvatten).{0,16}(economy|ekonomi)|(economy|ekonomi).{0,16}stop",
+    "water_start_luxury": r"start.{0,24}(hw|hot.?water|varmvatten).{0,16}(luxury|lyx)|(luxury|lyx).{0,16}start",
+    "water_stop_luxury": r"stop.{0,24}(hw|hot.?water|varmvatten).{0,16}(luxury|lyx)|(luxury|lyx).{0,16}stop",
+}
 _DEGREE_MIN = re.compile(r"degree.?minutes|gradminuter|gradminutter|astemin|[(_](40940|43005)\b", re.I)
 
 
 def _nibe_bt_entities(ents) -> dict:
     """#158: värmepumpens entiteter ur NIBE:s givarkoder (BT1 ute, BT2 framledning, BT3 retur, BT7/BT6 varmvatten,
-    BT50 rum) och gradminuter. Bara sensor-entiteter för temperaturerna. Tom dict om färre än två hittas."""
+    BT50 rum) och gradminuter. #938: BT7/BT6 var för sig (topp/laddning) plus varmvattnets start/stopp
+    per komfortläge och komfortlägesväljaren. Bara sensor-entiteter för temperaturerna.
+    Tom dict om färre än två temperaturgivare hittas."""
     out = {}
     for key, pats in _NIBE_BT.items():
         for pat in pats:
@@ -215,6 +232,8 @@ def _nibe_bt_entities(ents) -> dict:
             if hit:
                 out[key] = hit
                 break
+    if out.get("water_temp_top") or out.get("water_temp_mid"):
+        out["water_temp"] = out.get("water_temp_top") or out["water_temp_mid"]   # huvudgivare: topp före laddning
     dm = next((x["e"] for x in ents if x["e"].split(".")[0] in ("sensor", "number")
                and _DEGREE_MIN.search(f"{x.get('n') or ''} {x['e']}")), None)
     if dm:
@@ -234,10 +253,30 @@ def _nibe_bt_entities(ents) -> dict:
                               f"{x.get('n') or ''} {x['e']}", re.I)), None)
     if off:
         out["curve_offset"] = off
-    # #644: minst två temperaturgivare krävs fortfarande. Driftprioritering (14950) och momentan effekt (22130)
-    # delas bara upp när pumpen redan känns igen. En energimätare i kWh är inte den momentana effekten.
-    if len([k for k in out if k not in ("degree_minutes", "compressor", "curve_offset")]) < 2:
+    # #644: minst två temperaturgivare krävs fortfarande (varmvatten räknas en gång, #938).
+    # Driftprioritering (14950) och momentan effekt (22130) delas bara upp när pumpen redan
+    # känns igen. En energimätare i kWh är inte den momentana effekten.
+    _temp_roles = {k for k in out if k in ("indoor_temp", "outdoor_temp", "forward_temp", "return_temp")}
+    if out.get("water_temp"):
+        _temp_roles.add("water_temp")
+    if len(_temp_roles) < 2:
         return {}
+    # #938: varmvattnets start/stopp (number) och komfortläge (select, 47041). Bara när pumpen
+    # redan känns igen på givarkoderna - annars kan en främmande number-entitet kopplas fel.
+    for key, reg in _NIBE_WATER.items():
+        hit = next((x["e"] for x in ents if x["e"].startswith("number.")
+                    and re.search(rf"[(_]{reg}\b", f"{x.get('n') or ''} {x['e']}", re.I)), None)
+        if not hit:
+            hit = next((x["e"] for x in ents if x["e"].startswith("number.")
+                        and re.search(_NIBE_WATER_NAME[key], f"{x.get('n') or ''} {x['e']}", re.I)
+                        and not re.search(r"periodic|periodisk|47046", f"{x.get('n') or ''} {x['e']}", re.I)), None)
+        if hit:
+            out[key] = hit
+    comfort = next((x["e"] for x in ents if x["e"].startswith("select.")
+                    and re.search(r"[(_]47041\b|hot.?water.?comfort|varmvatten.{0,16}komfort|komfortl[äa]ge",
+                                  f"{x.get('n') or ''} {x['e']}", re.I)), None)
+    if comfort:
+        out["water_comfort_mode"] = comfort
     def blob(x):
         return f"{x.get('n') or ''} {x['e']}"
     duty = next((x["e"] for x in ents if x["e"].startswith("sensor.")
@@ -1093,7 +1132,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     if heat_pump is None:
         # #162: NIBE-entiteterna kan ligga på en enhet vars namn/tillverkare inte avslöjar en värmepump - leta givarkoder
         # och myUplink-parameternummer bland ALLA temperaturgivare innan vi ger upp
-        bt = _nibe_bt_entities([x for x in entities if _is_temperature(x) or x["e"].startswith("number.")
+        bt = _nibe_bt_entities([x for x in entities if _is_temperature(x) or x["e"].startswith(("number.", "select."))
                                 or re.search(r"kompressor|compressor", f"{x.get('n') or ''} {x['e']}", re.I)])
         if bt:
             heat_pump = {"device_name": "NIBE (Home Assistant)", "maker": "NIBE", "driver": "ha_entities",
@@ -1444,6 +1483,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     heat_pump_candidates = {
         "temperature": _cands(lambda e: e["e"].startswith("sensor.") and _is_temperature(e)),
         "number": _cands(lambda e: e["e"].startswith("number.")),
+        "select": _cands(lambda e: e["e"].startswith("select.")),   # #938: komfortlägesväljaren
     }
     found = {"cars": cars, "heat_pump": heat_pump, "solar": solar, "spa": spa, "chargers": chargers,
              "radiators": radiators,

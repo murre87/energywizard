@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.305 (2026-12-16)
+- **Varmvattenstyrning via Home Assistant-entiteter (#938).** NIBE F-serien (t.ex. F1245 via nibe_heatpump) kan nu styra varmvattnets start- och stopptemperatur per komfortläge (Normal/Economy/Luxury) genom ha_entities, med BT7 (topp) och BT6 (laddning) som separata givare. Guiden förifyller entiteterna, periodisk temperaturhöjning (legionella) rörs aldrig, och overifierade pumpar börjar som förut i skuggläge.
+
 ## 1.2.304 (2026-12-16)
 - **Grid Rewards-ersättning kan bokföras automatiskt från Home Assistant-sensorn (#930).** Den kör i skuggläge som standard — räknar och visar vad som skulle bokföras utan att påverka total nytta — och bokför skarpt först när du uttryckligen slår på det. Rimlighetstak, dubbelkontroll och manuell korrigering som alltid vinner skyddar mot sensorfel.
 

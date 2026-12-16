@@ -39,6 +39,7 @@ def test_nibe_via_myuplink_hittas_med_givarkoderna():
     assert hp["driver"] == "ha_entities" and hp["driver_known"]
     assert hp["entities"] == {"outdoor_temp": "sensor.f750_cu_utomhustemperatur_40004", "forward_temp": "sensor.f750_cu_framledning_40008",
                               "return_temp": "sensor.f750_cu_returledning_40012", "water_temp": "sensor.f750_cu_varmvatten_topp_40013",
+                              "water_temp_top": "sensor.f750_cu_varmvatten_topp_40013",
                               "indoor_temp": "sensor.f750_cu_rumstemperatur_40033", "degree_minutes": "number.f750_cu_gradminuter_40940"}
 
     root = Path(__file__).resolve().parent.parent
