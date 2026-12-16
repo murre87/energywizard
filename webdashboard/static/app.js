@@ -2026,6 +2026,104 @@ function historyChart(sr) {
   new ResizeObserver(() => chart.resize()).observe(el);
 }
 
+// ---------- Månadsrapporter (#954 Kvittot): fryst arkiv, en rapport per månad ----------
+let mrOpenMonth = null;
+function mrKr(v) { return v == null ? "okänt" : `${Math.round(v).toLocaleString("sv-SE")} ${moneyUnit()}`; }
+function mrScenarioRow(s, label, maxNet) {
+  if (!s) return `<div style="margin:8px 0"><b>${label}</b><div class="note">Uteblir för den här månaden (se texten nedan).</div></div>`;
+  const w = maxNet > 0 ? Math.max(2, Math.min(100, 100 * s.net_kr / maxNet)) : 2;
+  const unc = s.uncertainty_kr ? ` ±${Math.round(s.uncertainty_kr).toLocaleString("sv-SE")} ${moneyUnit()}` : "";
+  const avg = s.avg_kr_per_kwh == null ? "–" : fmt(s.avg_kr_per_kwh, 3, "");
+  return `<div style="margin:8px 0">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>${label}</b></span>
+    <span><b>${mrKr(s.net_kr)}</b>${unc} · snitt ${avg} ${moneyUnit()}/kWh · besparing ${mrKr(s.saved_vs_uncontrolled_kr)}</span></div>
+    <div style="height:10px;border-radius:5px;background:var(--line);margin-top:4px"><div style="height:10px;border-radius:5px;width:${w}%;background:var(--acc)"></div></div>
+  </div>`;
+}
+function mrReportHtml(rep, email, mailConfigured) {
+  const sc = rep.scenarios || {};
+  const maxNet = Math.max(...["a", "b", "c"].map((k) => (sc[k] ? sc[k].net_kr : 0)), 1);
+  const gr = rep.grid_rewards_unknown
+    ? `<div style="display:flex;justify-content:space-between"><span>Grid Rewards-ersättning</span><b>okänd</b></div>
+       <div class="note">Ingen bekräftad avläsning är bokförd för månaden. Ersättning gissas aldrig.</div>`
+    : `<div style="display:flex;justify-content:space-between"><span>Grid Rewards-ersättning</span><b>${mrKr(rep.grid_rewards_kr)}</b></div>`;
+  const support = rep.support_status === "na"
+    ? `<div style="display:flex;justify-content:space-between"><span>Elstöd</span><span>gäller inte för månaden</span></div>`
+    : rep.support_kr == null
+      ? `<div style="display:flex;justify-content:space-between"><span>Elstöd</span><b>okänt ännu</b></div>`
+      : `<div style="display:flex;justify-content:space-between"><span>Elstöd (uppskattat, separat)</span><b>${mrKr(rep.support_kr)}</b></div>`;
+  return `
+  <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+      <h3 style="margin:0;text-transform:capitalize">${esc(rep.label)}</h3>
+      <span class="note">${rep.counted_days} av ${rep.days_in_month} dygn räknade · fryst rapport</span></div>
+    <div style="font-size:1.6rem;font-weight:800;margin-top:8px">${mrKr(rep.total_kr)} <span style="font-size:.95rem;font-weight:600">total besparing (total nytta)</span></div>
+    <div style="margin-top:8px;display:grid;gap:4px">
+      <div style="display:flex;justify-content:space-between"><span>EnergyWizard styrning</span><b>${mrKr(rep.steering_kr)}</b></div>
+      <div style="display:flex;justify-content:space-between"><span>Solel</span><b>${mrKr(rep.solar_kr)}</b></div>
+      ${gr}${support}
+    </div>
+    <div style="margin-top:14px"><b>Nettokostnad – lägre är bättre</b>
+      <span class="note">snitt = netto / köpta kWh, besparing räknas mot C</span>
+      ${mrScenarioRow(sc.a, "A · Faktiskt (mätt)", maxNet)}
+      ${mrScenarioRow(sc.b, "B · EnergyWizard hade styrt även bilen (simulerat)", maxNet)}
+      ${mrScenarioRow(sc.c, "C · Ingen smart styrning (referens)", maxNet)}
+    </div>
+    ${rep.verdict ? `<div style="margin-top:8px">${esc(rep.verdict.text)}</div>` : ""}
+    <details style="margin-top:10px"><summary>Så räknade vi</summary>
+      ${(rep.notes || []).map((n) => `<div class="note" style="margin-top:4px">${esc(n)}</div>`).join("")}
+    </details>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">
+      <a class="icobtn" href="api/monthly-reports/${rep.month}/pdf" download>Ladda ner PDF</a>
+      <input type="email" id="mremail" placeholder="din@epost.se" value="${esc(email || "")}" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:200px">
+      <button class="icobtn" id="mrsend">Skicka till min e-post</button>
+    </div>
+    <div id="mrmsg" class="note" style="margin-top:6px">${mailConfigured ? "" : "Ingen mailtjänst är kopplad ännu: mailet köas och skickas när den finns. PDF:en kan laddas ner direkt."}</div>
+  </div>`;
+}
+async function mrCardHtml() {
+  let d;
+  try { d = await api("api/monthly-reports"); } catch (e) { return ""; }
+  const months = d.reports || [];
+  const hashMonth = (/manadsrapport\/(\d{4}-\d{2})/.exec(location.hash) || [])[1];
+  if (hashMonth && !mrOpenMonth) mrOpenMonth = hashMonth;
+  const list = months.length
+    ? months.map((r) => `<button class="icobtn" data-mrmonth="${r.month}" style="text-transform:capitalize;${r.month === mrOpenMonth ? "font-weight:800" : ""}">${esc(r.label)} · ${mrKr(r.total_kr)}</button>`).join(" ")
+    : `<div class="note">Ingen månadsrapport ännu. Den första fryses den 2:a efter en hel månad med mätdata, och du får en notis om att den finns här.</div>`;
+  return `<div class="card" style="margin-bottom:16px" id="mrcard">
+    <h2 style="margin-top:0">🧾 Månadsrapporter</h2>
+    <div class="note" style="margin-bottom:8px">En fryst rapport per månad – total besparing uppdelad på styrning, solel, Grid Rewards och elstöd. Du kan alltid komma tillbaka till en månad här.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${list}</div>
+    <div id="mrbody"></div>
+  </div>`;
+}
+async function mrWire() {
+  const card = document.getElementById("mrcard");
+  if (!card) return;
+  const open = async (month) => {
+    mrOpenMonth = month;
+    const next = "#/historik/manadsrapport/" + month;
+    if (location.hash !== next) { ignoreHash = next; location.hash = next; }
+    const body = document.getElementById("mrbody");
+    body.innerHTML = `<div class="note" style="margin-top:10px">Laddar…</div>`;
+    try {
+      const d = await api("api/monthly-reports/" + month);
+      body.innerHTML = mrReportHtml(d.report, d.email, d.mail_configured);
+      const btn = document.getElementById("mrsend");
+      if (btn) btn.onclick = async () => {
+        const msg = document.getElementById("mrmsg");
+        try {
+          const r = await postJSON(`api/monthly-reports/${month}/email`,
+            { email: document.getElementById("mremail").value });
+          msg.textContent = r.ok ? "Skickat! Rapporten är på väg till din e-post." : (r.message || "Mailet är köat.");
+        } catch (e) { msg.textContent = e.message; }
+      };
+    } catch (e) { body.innerHTML = `<div class="note" style="margin-top:10px">${esc(e.message)}</div>`; }
+  };
+  card.querySelectorAll("[data-mrmonth]").forEach((b) => b.onclick = () => open(b.dataset.mrmonth));
+  if (mrOpenMonth) open(mrOpenMonth);
+}
+
 async function renderHistorik() {
   const main = document.getElementById("main");
   main.innerHTML = `<div class="placeholder">Laddar…</div>`;
@@ -2053,7 +2151,8 @@ async function renderHistorik() {
     const el = document.getElementById("journalcard"); if (el) { el.outerHTML = jHtml(); jWire(); sqWire(); }
   });
   const draw = () => {
-    main.innerHTML = historyHtml(d) + jHtml();
+    main.innerHTML = `<div id="mrslot"></div>` + historyHtml(d) + jHtml();
+    mrCardHtml().then((html) => { const slot = document.getElementById("mrslot"); if (slot) { slot.innerHTML = html; mrWire(); } });
     jWire(); sqWire();
     historyChart(d.series);
     main.querySelectorAll("#histperiod button").forEach((b) => b.onclick = () => { histPeriod = b.dataset.v; try { localStorage.setItem("ew_hist_period", histPeriod); } catch (e) {} draw(); });
@@ -2063,7 +2162,11 @@ async function renderHistorik() {
       draw();
     });
   };
-  if (!d.ok) { main.innerHTML = `<div class="placeholder">Ingen data än</div>`; return; }
+  if (!d.ok) {
+    main.innerHTML = `<div id="mrslot"></div><div class="placeholder">Ingen data än</div>`;
+    mrCardHtml().then((html) => { const slot = document.getElementById("mrslot"); if (slot) { slot.innerHTML = html; mrWire(); } });
+    return;
+  }
   draw();
 }
 
