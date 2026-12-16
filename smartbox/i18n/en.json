@@ -3951,5 +3951,6 @@
   "Skydd & avtal": "Protection & contract",
   "ser vi rätt?": "are we seeing correctly?",
   "allt som drar mycket": "everything that draws a lot",
-  "ramarna styrningen aldrig får bryta": "the limits control must never break"
+  "ramarna styrningen aldrig får bryta": "the limits control must never break",
+  "Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån": "Shadow mode is enabled with SHADOW_MODE in the environment and cannot be turned off here"
 }

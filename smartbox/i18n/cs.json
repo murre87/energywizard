@@ -3951,5 +3951,6 @@
   "Skydd & avtal": "Ochrana a smlouva",
   "ser vi rätt?": "vidíme správně?",
   "allt som drar mycket": "vše, co hodně odebírá",
-  "ramarna styrningen aldrig får bryta": "hranice, které řízení nikdy nesmí překročit"
+  "ramarna styrningen aldrig får bryta": "hranice, které řízení nikdy nesmí překročit",
+  "Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån": "Režim stínu je zapnutý proměnnou SHADOW_MODE v prostředí a odsud jej nelze vypnout"
 }
