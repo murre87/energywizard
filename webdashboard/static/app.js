@@ -122,6 +122,7 @@ function savAvgPillsHtml(b) {
     ${stYr != null ? `<span class="w2-sav-pill mut" data-noi18n>≈ ${fmt(stYr)} ${u}/år</span>` : ""}
     ${totMon != null && (stMon == null || Math.round(totMon) !== Math.round(stMon)) ? `<span class="w2-sav-pill mut"><span>${est ? "total nytta inkl. solel (uppskattad)" : "total nytta inkl. solel"}</span> <span data-noi18n>≈ ${fmt(totMon)} ${u}/mån</span></span>` : ""}
     ${est ? `<span class="w2-sav-pill mut">${b.days} räknade dygn</span>` : ""}
+    ${b.winter_rate ? `<span class="w2-sav-pill mut">vintertakt — överskattar året</span>` : ""}
   </div>`;
 }
 

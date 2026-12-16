@@ -61,7 +61,7 @@ def test_monthly_kr_excludes_state_electricity_support():
     val = at(90)
     assert val["level"] == "fixed"
     assert val["monthly_kr"] == round(200.0 * 30.4375 / 90, 0)
-    assert val["yearly_kr"] == round(200.0 * 365.0 / 90, 0)
+    assert "yearly_kr" not in val  # ingen årstakt före 365 dygn (vinter × 12 missvisar)
     assert val["steering_monthly_kr"] == round(200.0 * 30.4375 / 90, 0)
 
 
