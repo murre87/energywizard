@@ -512,6 +512,11 @@ class GlobalPriorityManager:
         for cid in car_ids:
             actions[f"{cid}_limit_a"] = 0
             actions[f"{cid}_set_phases"] = None
+        if state.get("electric_heat_zones"):
+            # #926: öppna grunden gör enkel prisstyrning i Core (tomma mål).
+            # Premiumplaneringen fyller förvärmningsmål per zon; Core klämmer
+            # dem till komfortbandet och schema/borta/effekttak går före.
+            actions["electric_heat_targets"] = {}
         
         symbol = nordpool.cost_settings().get("symbol", "kr")
         _pt = f"{price_cmp:.2f} {symbol}" + (f" inkl. tidstariff {tou_now:.2f}" if tou_now else "")

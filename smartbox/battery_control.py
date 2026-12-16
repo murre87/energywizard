@@ -225,6 +225,10 @@ def decide(s, cfg, supported=frozenset({"auto"})):
         return out("hold", "soc_limit", "Batteriet har nått laddtaket - laddningen pausas.")
     # The reserve protects against discharge, but must allow planned charging to recover (#229).
     if soc <= reserve and planned != "charge":
+        if cfg.get('discharge_floor_source') == 'device':
+            return out("hold", "reserve",
+                       f"Batteriet är på växelriktarens egen minsta laddnivå ({soc:.0f} % ≤ {reserve:.0f} %) "
+                       f"- den laddar inte ur längre, oavsett reservnivån ({cfg.get('user_reserve_soc', 0):.0f} %).")
         return out("hold", "reserve", f"Batteriet är på reservnivån ({soc:.0f} % ≤ {reserve:.0f} %) - sparas till strömavbrott.")
     if planned:
         from battery_plan import REASON

@@ -298,7 +298,7 @@ def test_motorn_skriver_inte_till_styrda_enheter_under_testet():
     import re
     src = open("smartbox/main.py", encoding="utf-8").read()
     assert re.search(r"if needs_update and not system_test\.active\(\)", src)
-    assert re.search(r"if HAS_SPA and not system_test\.active\(\) and \(last_sent_spa_target", src)
+    assert re.search(r"if HAS_SPA and not control_owners\.spa_off\(\) and not system_test\.active\(\) and \(last_sent_spa_target", src)
     assert re.search(r"def charger_set_limit\(cid, amps, reason=None\):\n    if system_test\.active\(\):", src)
 
 

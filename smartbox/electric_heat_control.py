@@ -1,4 +1,4 @@
-"""Prisstyrning av elvärme med egen termostat (#431).
+"""Prisstyrning av direktel och luft-luft via HA climate (#431, #926).
 
 Av tills electric_heat.enabled är true. Varje zon är en climate-entitet med
 lägsta och högsta börvärde. Dyrt blir lägsta, billigt och kraftigt
@@ -10,7 +10,19 @@ schemat gäller ändå.
 control måste vara true för att något ska skrivas. Annars loggas börvärdet
 som en skuggåtgärd. Saknat pris, prisreserv (gårdagens profil) eller gråzon
 utan tidigare läge lämnar börvärdet orört. Effekten, när en givare finns,
-förklaras i lastnedbrytningen. Effekttaket ser redan samma watt på elmätaren.
+förklaras i lastnedbrytningen.
+
+#926: varje zon har kind direct (element/golvvärme, t.ex. Nobö) eller
+air_air (luft-luft, även Broadlink + SmartIR som climate). När börvärdet
+ska värma aktivt (> min_c) sätts hvac_mode heat först om entiteten står i
+annat läge (off/cool/dry/fan) - annars värmer ett börvärde ingenting.
+Premiumplaneringens förvärmningsmål (planner_targets) kläms alltid till
+komfortbandet här i Core; schema/borta/sommar går före planeringen och
+enkel prisstyrning är reserven utan planner. Effekttaket är lokalt:
+fuse_headroom_w är lediga watt mot huvudsäkringen. En höjning som inte
+ryms (zonens rated_w) väntar i stället för att alla zoner slår på
+samtidigt på billig el, och är taket redan överskridet sänks zonerna
+till min_c (aldrig under) tills det finns plats igen.
 """
 import math
 import re
@@ -80,9 +92,15 @@ def zones(config):
         power = str(power) if isinstance(power, str) and _POWER.fullmatch(power) else None
         name = str(item.get("name") or entity).strip().replace("\n", " ")[:40] or entity
         schedule = [w for w in (_window(x) for x in (item.get("schedule") or [])) if w]
+        kind = str(item.get("kind") or "direct").strip().lower().replace("-", "_")
+        kind = "air_air" if kind in ("air_air", "luft_luft", "heat_pump", "ac") else "direct"
+        rated = item.get("rated_w")
+        rated = float(rated) if _finite(rated) and 50 <= float(rated) <= 20000 else None
+        room = str(item.get("room") or item.get("area") or "").strip().replace("\n", " ")[:40]
         seen.add(entity)
         out.append({"entity": entity, "name": name, "min_c": float(low), "max_c": float(high),
-                    "power": power, "schedule": schedule})
+                    "power": power, "schedule": schedule, "kind": kind,
+                    "rated_w": rated, "room": room})
     return out
 
 
@@ -101,7 +119,7 @@ def _clamp(zone, temp):
     return min(zone["max_c"], max(zone["min_c"], temp))
 
 
-def target_for(zone, now, mode, solar, summer, away):
+def target_for(zone, now, mode, solar, summer, away, planner_target=None):
     """(börvärde, orsak) eller (None, None) när inget ska ändras."""
     if not isinstance(now, datetime):
         return None, None
@@ -110,10 +128,12 @@ def target_for(zone, now, mode, solar, summer, away):
     for window in zone["schedule"]:
         if _covers(window, now):
             return _clamp(zone, window["temp_c"]), "schema"
-    if mode not in ("CHEAP", "EXPENSIVE"):
-        return None, None
     if summer:
         return zone["min_c"], "sommar"
+    if _finite(planner_target):
+        return _clamp(zone, float(planner_target)), "förvärmning"
+    if mode not in ("CHEAP", "EXPENSIVE"):
+        return None, None
     if solar and mode == "EXPENSIVE":
         return zone["max_c"], "solöverskott"
     if mode == "CHEAP":
@@ -137,30 +157,88 @@ class Controller:
             self.mode = "EXPENSIVE"
         return self.mode
 
-    def tick(self, now, price, limit, hysteresis, avg_net, summer, away, fallback, read, write, record, shadow):
-        """read(entity) -> börvärde eller None. write och record anropas bara vid en verklig skillnad."""
+    def tick(self, now, price, limit, hysteresis, avg_net, summer, away, fallback, read, write, record, shadow,
+             planner_targets=None, fuse_headroom_w=None, read_mode=None, write_mode=None):
+        """read(entity) -> börvärde eller None. write/record bara vid verklig skillnad.
+
+        planner_targets: {entity: °C} från premiumplaneringen (kläms till bandet).
+        fuse_headroom_w: lediga watt mot huvudsäkringen, None = okänt (ingen spärr).
+        read_mode/write_mode: hvac_mode-läsning/-skrivning (heat sätts vid aktiv värme).
+        """
         if not self.zones or fallback:
             return []
         mode = self._mode(price, limit, hysteresis)
         solar = _finite(avg_net) and avg_net < SOLAR_SURPLUS_W
+        targets = planner_targets if isinstance(planner_targets, dict) else {}
+        headroom = float(fuse_headroom_w) if _finite(fuse_headroom_w) else None
         done = []
         for zone in self.zones:
-            target, reason = target_for(zone, now, mode, solar, bool(summer), bool(away))
+            target, reason = target_for(zone, now, mode, solar, bool(summer), bool(away),
+                                        targets.get(zone["entity"]))
             if target is None:
                 continue
             try:
                 current = read(zone["entity"])
             except Exception:
                 current = None
-            if _finite(current) and abs(float(current) - target) < DEADBAND_C:
+            raising = target > zone["min_c"] + DEADBAND_C and (
+                not _finite(current) or float(current) < target - DEADBAND_C)
+            if headroom is not None and headroom < 0 and target > zone["min_c"]:
+                target, reason, raising = zone["min_c"], "effekttak", False
+            elif headroom is not None and raising and zone.get("rated_w"):
+                if zone["rated_w"] > headroom:
+                    record("Elvärme", f"{zone['entity']} väntar på effekttaket "
+                                       f"({zone['rated_w']:.0f} W behövs, {max(headroom, 0):.0f} W ledigt)")
+                    continue
+                headroom -= zone["rated_w"]
+            hvac = None
+            if target > zone["min_c"] + DEADBAND_C and callable(read_mode):
+                try:
+                    hvac = read_mode(zone["entity"])
+                except Exception:
+                    hvac = None
+            need_heat_mode = isinstance(hvac, str) and hvac not in ("heat", "unavailable", "unknown")
+            if _finite(current) and abs(float(current) - target) < DEADBAND_C and not need_heat_mode:
                 continue
             detail = f"{zone['entity']} {target:.1f} °C ({reason})"
             if self.control and not shadow:
                 try:
-                    write(zone["entity"], target)
+                    if need_heat_mode and callable(write_mode):
+                        if write_mode(zone["entity"], "heat") is False:
+                            continue
+                        detail += f", läge {hvac}→heat"
+                    if not (_finite(current) and abs(float(current) - target) < DEADBAND_C):
+                        if write(zone["entity"], target) is False:
+                            continue
                 except Exception:
                     continue
             else:
+                if need_heat_mode:
+                    detail += f", skulle sätta läge {hvac}→heat"
                 record("Elvärme", detail)
             done.append(detail)
         return done
+
+
+def planner_zones(config, read_current=None):
+    """Zonerna som planeringen får se (#926): band, typ, effekt och schema.
+
+    Inga entitetshemligheter - entity är nyckeln målet kommer tillbaka på.
+    """
+    out = []
+    for zone in zones(config):
+        current = None
+        if callable(read_current):
+            try:
+                value = read_current(zone["entity"])
+                current = float(value) if _finite(value) else None
+            except Exception:
+                current = None
+        out.append({"entity": zone["entity"], "kind": zone["kind"], "current_c": current,
+                    "min_c": zone["min_c"], "max_c": zone["max_c"],
+                    "rated_w": zone["rated_w"],
+                    "schedule": [{"start": f"{w['start'] // 60:02d}:{w['start'] % 60:02d}",
+                                  "end": f"{w['end'] // 60:02d}:{w['end'] % 60:02d}",
+                                  "temp_c": w["temp_c"], "days": sorted(w["days"])}
+                                 for w in zone["schedule"]]})
+    return out

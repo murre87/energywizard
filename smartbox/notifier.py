@@ -233,8 +233,10 @@ def _send_push(title: str, message: str, data: dict = None, key: str | None = No
         category = key if key in notify_prefs.KEYS else notify_prefs.category_for(title)
         localized = _localized_payload(title, message, None)
         tag = (data or {}).get("tag") if isinstance(data, dict) else None
+        url = (data or {}).get("url") if isinstance(data, dict) else None
         result = push_notify.send_all(localized["title"], localized["message"],
-                                      category=category, tag=tag if isinstance(tag, str) else None)
+                                      category=category, tag=tag if isinstance(tag, str) else None,
+                                      url=url if isinstance(url, str) else None)
         if result["subscriptions"]:
             status = "sent" if result["sent"] else "failed"
             _hist(title, message, status, f"push:{result['sent']}/{result['subscriptions']}", key)

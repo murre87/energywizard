@@ -349,11 +349,17 @@ def encrypt_payload(payload: bytes, p256dh: str, auth: str) -> bytes:
 
 # --- sändning ------------------------------------------------------------------------
 
-def build_payload(title: str, message: str, category: str | None, tag: str | None) -> dict:
-    return {"v": 1, "title": str(title or "")[:200],
-            "message": str(message or "")[:MAX_MESSAGE_LEN],
-            "category": category or "ovrigt", "tag": tag or "",
-            "ts": int(time.time())}
+def build_payload(title: str, message: str, category: str | None, tag: str | None,
+                  url: str | None = None) -> dict:
+    payload = {"v": 1, "title": str(title or "")[:200],
+               "message": str(message or "")[:MAX_MESSAGE_LEN],
+               "category": category or "ovrigt", "tag": tag or "",
+               "ts": int(time.time())}
+    if url:
+        # Djup-länk i dashboarden (t.ex. månadsrapportens månad, #954).
+        # Äldre appar ignorerar fältet; WD öppnar rätt månad via hashen.
+        payload["url"] = str(url)[:200]
+    return payload
 
 
 def _topic(tag: str | None, category: str | None) -> str:
@@ -402,7 +408,8 @@ def _db_engine():
 
 
 def send_all(title: str, message: str, category: str | None = None, tag: str | None = None,
-             *, conn=None, post=None, user_name=None, now_ts=None, dedupe=True) -> dict:
+             *, conn=None, post=None, user_name=None, now_ts=None, dedupe=True,
+             url: str | None = None) -> dict:
     """Skickar notisen till alla aktiva prenumerationer (eller en användares, för testnotis).
 
     Returnerar {"sent": n, "failed": n, "gone": n, "subscriptions": n}.
@@ -417,7 +424,7 @@ def send_all(title: str, message: str, category: str | None = None, tag: str | N
         _recent[key] = now
         for k in [k for k, t in _recent.items() if now - t > 3600]:
             _recent.pop(k, None)
-    payload = build_payload(title, message, category, tag)
+    payload = build_payload(title, message, category, tag, url=url)
     own_conn = conn is None
     try:
         if own_conn:

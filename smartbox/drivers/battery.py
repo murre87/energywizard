@@ -48,6 +48,9 @@ class BatteryDriver(ABC):
         'capacity_kwh': float|None, 'mode': str|None,
         'power_sample_at': float|None (UTC epoch of source measurement/receipt, never cache-read time),
         'soc_sample_at': float|None, 'soc_source': str|None (SOC timestamp origin; see soc_input_quality).
+        'min_soc_pct': float|None (the inverter/battery's own discharge floor in percent,
+        only when the driver actually reads it from the device; energywizard #927).
+        Never a guessed or hard-coded brand value - absent means unknown.
         Alla nycklar valfria. Receipt/report time is not a device measurement clock."""
         raise NotImplementedError
 
