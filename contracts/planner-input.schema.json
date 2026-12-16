@@ -784,7 +784,7 @@
   "electric_heat_zones": {
    "type": "array",
    "x-evidence": "main-code",
-   "x-covered-by-scenarios": false,
+   "x-covered-by-scenarios": true,
    "description": "Direktel/luft-luft-zoner (#926) för premiumplaneringens förvärmning: entity, kind direct/air_air, komfortband min_c/max_c, rated_w (null okänt) och schema. Tom lista när inga zoner är valda.",
    "items": {"type": "object", "required": ["entity", "kind", "min_c", "max_c"],
     "properties": {"entity": {"type": "string"}, "kind": {"enum": ["direct", "air_air"]},
