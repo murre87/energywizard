@@ -3909,6 +3909,16 @@
   "Din reservnivå plus marginal": "Vaše rezerva plus přirážka",
   "är högre och gäller.": "je vyšší a platí.",
   "Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.": "Střídač nehlásí vlastní minimální úroveň nabití - platí rezerva. Pokud ji nelze načíst, lze ji zadat jako device_min_soc pod battery v house_config.yaml.",
+  "Direktel och luft-luft": "Přímotopy a klimatizace vzduch–vzduch",
+  "Kryssa i element, golvvärme och luft-luftvärmepumpar (även via Broadlink/SmartIR) som ska följa elpriset inom komfortbandet lägst–högst. Alla element behöver inte vara smarta. Schema (varmt morgon/kväll) går före priset. Styrningen är av tills du sätter control: true, så skuggläget visar börvärdet först.": "Zaškrtněte přímotopy, podlahové topení a tepelná čerpadla vzduch–vzduch (i přes Broadlink/SmartIR), které mají sledovat cenu elektřiny v komfortním pásmu minimum–maximum. Ne každý přímotop musí být chytrý. Rozvrh (teplo ráno/večer) má přednost před cenou. Řízení zůstane vypnuté, dokud nenastavíte control: true, takže stínový režim nejdřív ukáže požadovanou teplotu.",
+  "Sort": "Typ",
+  "Direktel": "Přímotop",
+  "Luft-luft": "Vzduch–vzduch",
+  "Effekt W": "Výkon W",
+  "valfri": "volitelné",
+  "Varmt morgon": "Teplo ráno",
+  "kväll": "večer",
+  "(tomt = inget schema, högst-temperaturen gäller då)": "(prázdné = žádný rozvrh, platí nejvyšší teplota)",
   "Stämmer detta?": "Je to správně?",
   "Verifiering före skarp styrning": "Ověření před ostrým řízením",
   "Innan vi börjar styra — stämmer detta?": "Než začneme řídit — je to správně?",
@@ -3941,6 +3951,5 @@
   "Skydd & avtal": "Ochrana a smlouva",
   "ser vi rätt?": "vidíme správně?",
   "allt som drar mycket": "vše, co hodně odebírá",
-  "ramarna styrningen aldrig får bryta": "hranice, které řízení nikdy nesmí překročit",
-  "Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån": "Režim stínu je zapnutý proměnnou SHADOW_MODE v prostředí a odsud jej nelze vypnout"
+  "ramarna styrningen aldrig får bryta": "hranice, které řízení nikdy nesmí překročit"
 }
