@@ -945,6 +945,66 @@ async def shadow_report_dismiss(request: Request):
     return {"ok": True, **shadow_report.dismiss()}
 
 
+# Månadsrapport A Kvittot (#954): fryst arkiv under Historik → Månadsrapporter.
+@app.get("/api/monthly-reports")
+async def monthly_reports_list():
+    import monthly_report
+    return {"ok": True, "reports": monthly_report.archive_list(),
+            "email": monthly_report.saved_email(),
+            "mail_configured": monthly_report.mail_configured()}
+
+
+@app.get("/api/monthly-reports/{month}")
+async def monthly_report_get(month: str):
+    import monthly_report
+    try:
+        rep = monthly_report.archived(month)
+        if rep is None:                       # avslutad månad utan arkiv: generera + frys
+            with ENGINE.connect() as c:
+                rep = monthly_report.get_or_generate(c, month)
+    except monthly_report.MonthlyReportError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    return {"ok": True, "report": rep, "email": monthly_report.saved_email(),
+            "mail_configured": monthly_report.mail_configured()}
+
+
+@app.get("/api/monthly-reports/{month}/pdf")
+async def monthly_report_pdf(month: str):
+    import monthly_report
+    try:
+        rep = monthly_report.archived(month)
+        if rep is None:
+            with ENGINE.connect() as c:
+                rep = monthly_report.get_or_generate(c, month)
+    except monthly_report.MonthlyReportError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    return Response(monthly_report.report_pdf(rep), media_type="application/pdf",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="energywizard-manadsrapport-{month}.pdf"'})
+
+
+@app.post("/api/monthly-reports/{month}/email")
+async def monthly_report_email(month: str, request: Request):
+    """'Skicka till min e-post' i rapporten: adressen sparas för kommande
+    månader och kvittot skickas (eller köas ärligt utan mailtjänst)."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan skicka rapporten"}, status_code=403)
+    import monthly_report
+    body = await request.json()
+    address = str(body.get("email") or "").strip().lower()
+    try:
+        rep = monthly_report.archived(month)
+        if rep is None:
+            with ENGINE.connect() as c:
+                rep = monthly_report.get_or_generate(c, month)
+        outcome = monthly_report.send_email(rep, address)
+    except monthly_report.MonthlyReportError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    ew_settings.update(**{monthly_report.EMAIL_KEY: address})
+    return {"ok": True, **outcome}
+
+
 @app.post("/api/shadow")
 async def shadow_set(request: Request):
     role, _ = AUTH.session(request)
