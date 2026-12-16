@@ -401,6 +401,11 @@ def battery_settings(cfg: dict) -> dict:
     return {**directional, "control": control if bat.get("enabled") else "av", "reserve_soc": f("reserve_soc", 20.0),
             "priority_soc": f("priority_soc", 50.0), "max_soc": f("max_soc", 100.0, True),
             "normal_max_soc": bat.get("normal_max_soc"),
+            # Växelriktarens egen minsta laddnivå (%) när drivrutinen inte kan läsa den,
+            # t.ex. Ferroamp som själv stoppar urladdningen vid 15 % (#927). Tomt = okänd,
+            # då gäller bara reservnivån som förut. En drivrutin som rapporterar
+            # min_soc_pct vinner över detta värde.
+            "device_min_soc": f("device_min_soc", None),
             "discharge_buffer_soc": bat.get("discharge_buffer_soc", 0.0),
             "max_power_w": f("max_power_w", 5000.0, True),
             # Växelriktarens faser (1 eller 3): hur nätladdningen fördelas mot säkringen (#399)
@@ -430,6 +435,21 @@ def battery_settings(cfg: dict) -> dict:
             "allow_export": str(bat.get("allow_export", True)).lower() not in ("false", "0", "nej", "no"),
             "has_solar": has_solar(cfg),   # batteriplanen räknar ingen solel utan solceller (#734)
             "balance": battery_balance.settings(bat)}
+
+
+def grid_rewards_config(cfg: dict) -> dict:
+    """Grid Rewards-opt-in ur house_config.yaml (grid_rewards:), normaliserad av
+    grid_rewards.py (#930). Webben sparar samma sak i /data/energywizard.json och
+    den vinner när den finns; yaml-formen är för den som hellre redigerar filen.
+    Ogiltig sektion = ingen opt-in (EnergyWizard äger allt, som i dag), aldrig krasch."""
+    raw = (cfg or {}).get("grid_rewards")
+    if not isinstance(raw, dict):
+        return {"opt_in": False, "devices": [], "opt_in_ts": None}
+    try:
+        import grid_rewards
+        return grid_rewards.normalize(raw)
+    except Exception:
+        return {"opt_in": False, "devices": [], "opt_in_ts": None}
 
 
 def has_solar(cfg: dict) -> bool:

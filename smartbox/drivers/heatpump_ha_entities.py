@@ -6,6 +6,21 @@ direkt med molnet (eget OAuth-konto), så den kunde inte använda integrationen 
 läser i stället de entiteter installationsguiden kopplat (heat_pump.entities i house_config.yaml):
 
   indoor_temp, outdoor_temp, forward_temp, return_temp, water_temp, degree_minutes  (sensor-/number-entiteter)
+  water_temp_top (valfri, #938: BT7 varmvatten topp - det tillgängliga varmvattnet) och water_temp_mid
+               (valfri, #938: BT6 varmvatten laddning - känsligast för tappning, loggas separat för
+               tappningsinlärning). water_temp är fortsatt huvudgivaren; saknas den används topp, annars laddning.
+  water_start / water_stop (valfria, #938: number-entiteter för varmvattnets start-/stopptemperatur,
+               NIBE F-serien Normal 47044/47048). Med dem styr EnergyWizard varmvattnet som på andra
+               pumpar (water_setpoints: stopp = mål, start = mål - 5). Utan dem skrivs ingenting.
+  water_start_economy / water_stop_economy, water_start_luxury / water_stop_luxury (valfria, #938:
+               NIBE 47045/47049 resp. 47043/47047). NIBE F har ett start/stopp-par per komfortläge;
+               mappas flera par skrivs SAMMA värden till alla, så styrningen gäller oavsett vilket
+               komfortläge pumpen står i (och ett manuellt lägesbyte kan inte tyst upphäva den).
+               Mappas bara Normal-paret lämnas Economy/Luxury orörda - då ska pumpen stå i Normal.
+  water_comfort_mode (valfri, #938: select-entiteten för komfortläget, NIBE 47041). Läses bara:
+               står pumpen i Economy/Luxury utan att det paret är mappat varnar loggen, eftersom
+               Normal-parets värden då inte är de som gäller. Läget byts aldrig av EnergyWizard.
+               Periodisk temperaturhöjning (47046/47050/47051, legionella) rörs aldrig.
   compressor   (valfri, binary_sensor/sensor: på/av eller frekvens > 0 = går)
   room_target  (valfri, number-entitet för rumsbörvärdet)
   power_w      (valfri, #404: en eller flera effektgivare för pumpens el, t.ex. värme och varmvatten var för sig - summeras;
@@ -29,6 +44,7 @@ rum), som är desamma på alla språk (discovery.py, _nibe_bt_entities). room_ta
 börvärde som är rätt skiljer mellan modeller, och myUplink kräver premiumabonnemang för att skriva. Utan den läser
 drivrutinen bara, och styrningen svarar ärligt False.
 """
+import math
 import re
 
 from drivers import pump_power
@@ -36,7 +52,11 @@ from drivers.host import homeassistant, pump_shadow
 from drivers import pump_duty
 from drivers.heatpump import HeatPumpDriver
 
-_READ = ("indoor_temp", "outdoor_temp", "forward_temp", "return_temp", "water_temp", "degree_minutes")
+_READ = ("indoor_temp", "outdoor_temp", "forward_temp", "return_temp", "water_temp", "degree_minutes",
+         "water_temp_top", "water_temp_mid")
+# #938: ett start/stopp-par per komfortläge på NIBE F-serien. Tomt suffix = Normal (47044/47048),
+# _economy = 47045/47049, _luxury = 47043/47047. Alla mappade par får samma värden.
+_WATER_PAIRS = ("", "_economy", "_luxury")
 
 
 class HaEntitiesHeatPumpDriver(HeatPumpDriver):
@@ -80,8 +100,17 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
         out["compressor_power_w"] = self._power_w()
         out["compressor_power_source"] = "elmätare" if out["compressor_power_w"] is not None else "okänd"
         out["pump_duty"] = self._duty(out["compressor_power_w"])
+        # #938: BT7 (topp) är det tillgängliga varmvattnet, BT6 (laddning) tappningskänsligast.
+        # Huvudgivaren water_temp faller tillbaka på topp, annars laddning, om den inte mappats separat.
+        if out.get("water_temp") is None:
+            out["water_temp"] = out.get("water_temp_top") if out.get("water_temp_top") is not None \
+                else out.get("water_temp_mid")
+        out["water_start_temp"] = self._num("water_start")     # loggens kolumner (#938)
+        out["water_setpoint"] = self._num("water_stop")
+        out["water_comfort_mode"] = self._comfort_mode()
         from drivers.host import temperature
-        raw = homeassistant._states_cache.get(self._e.get("water_temp")) or {}
+        obs_ent = next((self._e[k] for k in ("water_temp", "water_temp_top", "water_temp_mid") if self._e.get(k)), None)
+        raw = homeassistant._states_cache.get(obs_ent) or {}
         out["water_temp_observation"] = temperature(
             out.get("water_temp"), raw.get("last_reported") or raw.get("last_updated"), "ha_report")
         return out
@@ -138,11 +167,123 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
             return True
         return homeassistant.set_number(ent, off)
 
+    # --- Varmvatten (#938) ---------------------------------------------------------------------
+    def _water_entities(self, kind):
+        """Mappade number-entiteter för 'start'/'stop', ett per komfortläge, i parordning."""
+        return [(suffix, self._e[f"water_{kind}{suffix}"]) for suffix in _WATER_PAIRS
+                if self._e.get(f"water_{kind}{suffix}")]
+
+    def _entity_bounds(self, ent):
+        """Entitetens egna min/max/step ur HA-cachen, inom rimliga varmvatten-gränser (5-70 °C).
+        Ingen gissad registergräns: saknas attributen gäller bara de rimliga gränserna."""
+        attrs = ((homeassistant._states_cache.get(ent) or {}).get("attributes") or {})
+        def num(k):
+            v = attrs.get(k)
+            return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+        lo, hi, step = num("min"), num("max"), num("step")
+        return (max(5.0, lo) if lo is not None else 5.0,
+                min(70.0, hi) if hi is not None else 70.0,
+                step if step and 0 < step <= 5 else None)
+
+    def _water_range(self, kind):
+        """Snittet av de mappade entiteternas intervall, så planerat värde är giltigt för alla par.
+        None när ingen entitet anger min/max (då klämmer skrivningen per entitet i stället)."""
+        ents = self._water_entities(kind)
+        if not ents or not any(((homeassistant._states_cache.get(e) or {}).get("attributes") or {}).get("min") is not None
+                               or ((homeassistant._states_cache.get(e) or {}).get("attributes") or {}).get("max") is not None
+                               for _, e in ents):
+            return None
+        bounds = [self._entity_bounds(e) for _, e in ents]
+        lo, hi = max(b[0] for b in bounds), min(b[1] for b in bounds)
+        return (lo, hi) if lo <= hi else None
+
+    @property
+    def WATER_START_RANGE(self):
+        return self._water_range("start")
+
+    @property
+    def WATER_STOP_RANGE(self):
+        return self._water_range("stop")
+
+    def _comfort_mode(self):
+        """Komfortläget som 'economy'/'normal'/'luxury' ur select-entiteten (47041), annars None.
+        Både text (Economy/Normal/Luxury, Ekonomi/Lyx) och NIBE:s koder 0/1/2 läses."""
+        ent = self._e.get("water_comfort_mode")
+        if not ent:
+            return None
+        raw = str(homeassistant._get_raw_state(ent) or "").strip().lower()
+        if raw in ("0", "economy", "ekonomi", "eco"):
+            return "economy"
+        if raw in ("1", "normal"):
+            return "normal"
+        if raw in ("2", "luxury", "lyx"):
+            return "luxury"
+        return None
+
+    def _warn_comfort_mismatch(self):
+        mode = self._comfort_mode()
+        if mode and mode != "normal" and not self._e.get(f"water_start_{mode}") \
+                and not self._e.get(f"water_stop_{mode}"):
+            self._warn_once(f"comfort:{mode}",
+                            f"⚠️ Varmvatten (Home Assistant-entiteter): pumpen står i komfortläge {mode}, men bara "
+                            f"Normal-parets start/stopp är mappade - de värdena gäller inte just nu. Mappa även "
+                            f"water_start_{mode}/water_stop_{mode} eller ställ pumpen i Normal.")
+
+    def _clamp_water(self, ent, target_c):
+        lo, hi, step = self._entity_bounds(ent)
+        v = min(max(float(target_c), lo), hi)
+        if step:
+            v = round(round(v / step) * step, 4)
+            v = min(max(v, lo), hi)
+        return round(v, 1) if step is None or step >= 0.1 else v
+
+    def _write_water(self, kind, target_c, guard=True):
+        ents = self._water_entities(kind)
+        if not ents:
+            return False
+        if isinstance(target_c, bool) or not isinstance(target_c, (int, float)) or not math.isfinite(target_c):
+            return False
+        self._warn_comfort_mismatch()
+        from drivers.host import shadow
+        shadowed = shadow.active() or not pump_shadow.allowed({**self._cfg, "enabled": True})
+        ok = True
+        for suffix, ent in ents:
+            v = self._clamp_water(ent, target_c)
+            # Start måste ligga under stopp i pumpen: skulle skrivningen korsa motpartens
+            # nuvarande värde (sänkning av stopp under gammal start, eller höjning av start
+            # över gammalt stopp) flyttas motparten först, 5 °C på rätt sida (samma avstånd
+            # som water_setpoints planerar), annars avvisar pumpen värdet.
+            other_kind = "stop" if kind == "start" else "start"
+            other_ent = self._e.get(f"water_{other_kind}{suffix}")
+            if guard and other_ent:
+                cur = self._num(f"water_{other_kind}{suffix}")
+                if cur is not None and ((kind == "start" and v >= cur) or (kind == "stop" and v <= cur)):
+                    self._write_water(other_kind, v + 5.0 if kind == "start" else v - 5.0, guard=False)
+            if shadowed:
+                shadow.record("Värmepump (HA, varmvatten)", f"{ent}={v}")
+            elif not homeassistant.set_number(ent, v):
+                ok = False
+        return ok
+
     def set_water_stop_temp(self, target_c: float) -> bool:
-        return False
+        return self._write_water("stop", target_c)
 
     def set_water_start_temp(self, target_c: float) -> bool:
-        return False
+        return self._write_water("start", target_c)
+
+    def read_water_setpoints(self):
+        """[(stopp, start), ...] för varje komplett mappat par, för water_setpoints kontroll
+        nästa kvart. None = kan inte kontrolleras (inget komplett par, eller en entitet
+        svarar inte just nu) - då litar kontrollen på skrivningen, som för andra pumpar."""
+        pairs = []
+        for suffix in _WATER_PAIRS:
+            if not (self._e.get(f"water_start{suffix}") and self._e.get(f"water_stop{suffix}")):
+                continue
+            stop, start = self._num(f"water_stop{suffix}"), self._num(f"water_start{suffix}")
+            if stop is None or start is None:
+                return None
+            pairs.append((stop, start))
+        return pairs or None
 
     def set_heating_start_temp(self, target_c: float) -> bool:
         return False

@@ -20,8 +20,8 @@ def test_adax_zones_are_inventory_without_heat_pump_control_mapping():
     with patch('discovery._check_configured_heat_pump',return_value=None):
         result=discover_house(entities)
     assert result['radiators']==[
-        dict(entity='climate.bedroom',name='Bedroom',area='Upstairs',maker='Adax'),
-        dict(entity='climate.study',name='Study',area=None,maker='Adax'),
+        dict(entity='climate.bedroom',name='Bedroom',area='Upstairs',kind='direct',maker='Adax'),
+        dict(entity='climate.study',name='Study',area=None,kind='direct',maker='Adax'),
     ]
     assert result['heat_pump'] is None
     assert discover_house([])['radiators']==[]
@@ -379,7 +379,7 @@ def test_tomt_hus_ger_inga_fynd_kraschar_inte():
     assert result == {"cars": [], "heat_pump": None, "solar": None, "spa": None, "chargers": [], "grid_meters": [], "power_meter": None, "battery": None, "power_sensors": [], "compressor_sensors": [], "radiators": [],
                       "meter_phase_status": {"pulse_detected": False, "phase_data_found": False,
                                              "current_entities": [], "missing_current_phases": [1, 2, 3]},
-                      "heat_pump_candidates": {"temperature": [], "number": []}}
+                      "heat_pump_candidates": {"temperature": [], "number": [], "select": []}}
 
 
 def test_ha_fynd_vinner_over_serverchecken_inte_overskrivs():

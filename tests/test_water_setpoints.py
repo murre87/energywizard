@@ -158,4 +158,7 @@ def test_växelventilen_loggas():
     root = os.path.join(os.path.dirname(__file__), "..", "smartbox")
     assert '"hotwater_valve":       reg[30]' in open(os.path.join(root, "drivers", "thermia_pump.py"), encoding="utf-8").read()
     lg = open(os.path.join(root, "logger.py"), encoding="utf-8").read()
-    assert "ADD COLUMN IF NOT EXISTS hotwater_valve" in lg and '"hotwater_valve": p.get("hotwater_valve")' in lg
+    # Kolumnen migreras in via _SENSOR_LOG_COLUMNS (#868: DDL bara för saknade kolumner)
+    import logger
+    assert ("hotwater_valve", "SMALLINT") in logger._SENSOR_LOG_COLUMNS
+    assert '"hotwater_valve": p.get("hotwater_valve")' in lg

@@ -368,6 +368,7 @@ function savPills(b, u) {
     ${stYr != null ? `<span class="sv-pill mut" data-noi18n>≈ ${f1(stYr, 0)} ${u}/år</span>` : ""}
     ${totMon != null && (stMon == null || Math.round(totMon) !== Math.round(stMon)) ? `<span class="sv-pill mut"><span>${est ? "total nytta inkl. solel (uppskattad)" : "total nytta inkl. solel"}</span> <span data-noi18n>≈ ${f1(totMon, 0)} ${u}/mån</span></span>` : ""}
     ${est ? `<span class="sv-pill mut">${b.days} räknade dygn</span>` : ""}
+    ${b.winter_rate ? `<span class="sv-pill mut">vintertakt — överskattar året</span>` : ""}
   </div>`;
 }
 function svLine() {                                       // besparingen på en rad – bara ägaren (servern svarar hidden för andra)

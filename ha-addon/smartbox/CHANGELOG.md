@@ -2,6 +2,33 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.310 (2026-12-16)
+- **Verifiering före skarp styrning (#953).** Knappen Skarp styrning sitter alltid uppe till höger — gråad men tryckbar i skuggläge. Tryck öppnar "Stämmer detta?" med 14 poster (Mäter/Styr/Skydd & avtal, inkl. lastmätare/Pulse och innetempgivare; dubbelregistrerad bil flaggas), startknappen tänds först när allt bekräftats och kvittot sparas. Säkringsskyddet är alltid på, även i skuggläge.
+
+## 1.2.309 (2026-12-16)
+- **Månadsrapport A Kvittot (#954).** Den 2:a fryses förra månadens rapport i Historik → Månadsrapporter med total besparing uppdelad på styrning, solel, Grid Rewards-ersättning (bara bekräftad, aldrig gissad) och elstöd separat, A/B/C-nettokostnad med snitt kr/kWh där B är en skuggsimulering med osäkerhet. Notis om att rapporten finns, PDF-nedladdning och "Skicka till min e-post" i rapporten; utan kopplad mailtjänst köas mailet ärligt i stället för att låtsas skickat.
+
+## 1.2.308 (2026-12-16)
+- **Direktel och luft-luft via Home Assistant (#926).** Nobö/Adax-element och luft-luftvärmepumpar (även Broadlink + SmartIR) hittas i guiden med rum, komfortband, märkeffekt och morgon/kväll-schema. Skuggläge först; schema går före priset, effekttaket mot huvudsäkringen hålls lokalt och premiumplaneringen kan förvärma zonerna i förväg inom bandet.
+
+## 1.2.307 (2026-12-16)
+- **Planen räknar inte längre med energi batteriet aldrig levererar (#927).** Om växelriktaren har en egen minsta laddnivå över din reserv (t.ex. Ferroamp som själv stoppar urladdningen vid 15 % trots reserv 0) gäller den högre gränsen i planen och styrningen. Drivrutiner som kan läsa gränsen rapporterar den automatiskt; annars kan den anges som `device_min_soc` under `battery:` i house_config.yaml. Under Inställningar → Batteriets planering syns vilken gräns som faktiskt gäller och varifrån den kommer.
+
+## 1.2.306 (2026-12-16)
+- **Vem styr vad?** Ny enkel meny överst under Inställningar → Styrning: en rad per sak med riktiga namn och stora val som sparas direkt. Bil och husbatteri kan styras av EnergyWizard, Tibber (Grid Rewards) eller ingen; värmepumpen kan lämnas att sköta sig själv med pumpens egna inställningar; varmvatten, spabad och lampor kan stängas av. Säkringsskyddet är alltid på.
+
+## 1.2.305 (2026-12-16)
+- **Varmvattenstyrning via Home Assistant-entiteter (#938).** NIBE F-serien (t.ex. F1245 via nibe_heatpump) kan nu styra varmvattnets start- och stopptemperatur per komfortläge (Normal/Economy/Luxury) genom ha_entities, med BT7 (topp) och BT6 (laddning) som separata givare. Guiden förifyller entiteterna, periodisk temperaturhöjning (legionella) rörs aldrig, och overifierade pumpar börjar som förut i skuggläge.
+
+## 1.2.304 (2026-12-16)
+- **Grid Rewards-ersättning kan bokföras automatiskt från Home Assistant-sensorn (#930).** Den kör i skuggläge som standard — räknar och visar vad som skulle bokföras utan att påverka total nytta — och bokför skarpt först när du uttryckligen slår på det. Rimlighetstak, dubbelkontroll och manuell korrigering som alltid vinner skyddar mot sensorfel.
+
+## 1.2.303 (2026-12-16)
+- **Databasfel vid uppgradering/låskonkurrens (#868, #937, #871, #457).** Minutloggen sparas nu utan en kolumn som migreringen ännu inte fått på plats i stället för att falla varje minut, migreringar kör bara DDL för det som verkligen saknas (så de inte blockerar läsningar i databasen), pristabellens schema säkras en gång per start i stället för varje varv, och varmvatteninlärningen aggregerar i databasen med eget tidsgräns-tak. Databas-timeouts grupperas som ett samlat fel i stället för ett ärende per modul.
+
+## 1.2.302 (2026-12-16)
+- **Tibber Grid Rewards (#930).** Ny opt-in under Inställningar: Tibber styr bilen eller batteriet och EnergyWizard lämnar enheten helt i fred, styr resten av huset och låter säkringsskyddet räkna med enhetens uppmätta effekt. Med registrering samordnar EnergyWizard runt Grid Rewards, bevakar avfärdsladdningen (sista timmen vinner EnergyWizard) och bokför bekräftad ersättning som egen post i total nytta.
+
 ## 1.2.301 (2026-12-16)
 - **Pushnotiser till appen fungerar igen.** ewapp-bilden saknade `cryptography` som VAPID/WebPush behöver, så pushregistreringen gav serverfel (500) trots att appen var parad.
 

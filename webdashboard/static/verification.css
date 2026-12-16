@@ -1,0 +1,73 @@
+/* #953 Verifiering A före skarp styrning — rent/platt Nordisk blå, ingen glass/gradient.
+   Egen fil så dialogen inte krockar med resten av WD-temat. */
+#sharpbtn { margin-left:auto; font-weight:700; white-space:nowrap;
+  background:#1463c3; border:1px solid #1463c3; color:#fff; }
+#sharpbtn.shadow { background:#e8edf3; border-color:#c4cfdb; color:#5b6b7f; }
+#sharpbtn:hover { border-color:#0f4f9e; }
+.topbar .brand-block { margin-right:4px; }
+@media (max-width:860px) {
+  .topbar { padding:0 10px; gap:6px; }
+  #sharpbtn { padding:0 10px; font-size:.8rem; }
+  .topbar a.icobtn span { display:none; }
+  #logoutbtn { padding:0 8px; font-size:.8rem; }
+}
+#verifyoverlay { position:fixed; inset:0; z-index:60; background:rgba(10,37,64,.55);
+  display:flex; align-items:flex-start; justify-content:center; overflow-y:auto;
+  padding:18px 12px calc(18px + env(safe-area-inset-bottom)); box-sizing:border-box; }
+#verifyoverlay[hidden] { display:none; }
+.verifybox { width:100%; max-width:760px; box-sizing:border-box; background:#edf1f6; color:#10233a;
+  border:1px solid #d8e0ea; border-radius:14px; padding:18px 16px 16px; }
+.verifybox h2 { margin:0 28px 4px 0; font-size:1.25rem; line-height:1.25; }
+.verifybox .vsub { color:#5b6b7f; margin:0 0 12px; font-size:.92rem; line-height:1.5; }
+.verifybox .vclose { float:right; min-width:40px; min-height:40px; border:1px solid #d8e0ea;
+  background:#fff; color:#10233a; border-radius:10px; font-size:1rem; cursor:pointer; }
+.verifybox .vgroup { font-weight:800; margin:16px 0 8px; font-size:1rem; }
+.verifybox .vgroup small { font-weight:400; color:#5b6b7f; margin-left:6px; }
+.verifybox .vrow { background:#fff; border:1.5px solid #d8e0ea; border-radius:12px;
+  padding:12px; margin-bottom:8px; box-sizing:border-box; overflow-wrap:anywhere; }
+.verifybox .vrow.warn { border-color:#e8c87a; background:#fffdf6; }
+.verifybox .vrow.ok { border-color:#8fb8dd; background:#e1edfb; }
+.verifybox .vrow b { display:block; font-size:.98rem; }
+.verifybox .vrow .vdesc { color:#5b6b7f; font-size:.9rem; line-height:1.45; }
+.verifybox .vwarn { color:#8a5a00; font-weight:600; font-size:.9rem; margin-top:4px; line-height:1.45; }
+.verifybox .vactions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.verifybox .vbtn { flex:1 1 140px; min-height:46px; border-radius:10px; cursor:pointer;
+  font:inherit; font-weight:700; font-size:.95rem; padding:8px 12px; box-sizing:border-box; }
+.verifybox .vbtn.yes { background:#1463c3; border:1px solid #1463c3; color:#fff; }
+.verifybox .vbtn.no { background:#fff; border:1.5px solid #c4cfdb; color:#10233a; }
+.verifybox .vdone { color:#1463c3; font-weight:800; margin-top:8px; }
+.verifybox .vpaused { background:#fdf3e0; border:1.5px solid #e8c87a; color:#7c5200;
+  border-radius:12px; padding:12px; margin-bottom:10px; line-height:1.5; }
+.verifybox .vstart { width:100%; min-height:52px; margin-top:14px; border-radius:12px;
+  font:inherit; font-size:1.05rem; font-weight:800; cursor:pointer; box-sizing:border-box;
+  background:#1463c3; border:1px solid #1463c3; color:#fff; }
+.verifybox .vstart:disabled { background:#c9d4e2; border-color:#c9d4e2; color:#5b6b7f; cursor:not-allowed; }
+.verifybox .vhint { text-align:center; color:#5b6b7f; font-size:.9rem; margin:8px 0 0; }
+.verifybox .vreceipt { text-align:center; padding:8px 0 2px; }
+.verifybox .vseal { width:64px; height:64px; margin:0 auto 10px; border-radius:50%;
+  background:#1463c3; color:#fff; display:grid; place-items:center; font-size:1.8rem; font-weight:800; }
+.verifybox .vlist { text-align:left; background:#fff; border:1.5px solid #d8e0ea;
+  border-radius:12px; padding:10px 14px; margin:12px 0; font-size:.92rem; }
+.verifybox .vlist div { display:flex; justify-content:space-between; gap:12px;
+  padding:5px 0; border-bottom:1px dashed #d8e0ea; overflow-wrap:anywhere; }
+.verifybox .vlist div:last-child { border-bottom:none; }
+.verifybox .vlist span { color:#5b6b7f; }
+@media (prefers-color-scheme:dark) {
+  .verifybox { background:#0b1622; color:#eaf2fa; border-color:#22394f; }
+  .verifybox .vsub, .verifybox .vrow .vdesc, .verifybox .vhint, .verifybox .vgroup small { color:#9db4c9; }
+  .verifybox .vrow, .verifybox .vlist, .verifybox .vclose, .verifybox .vbtn.no {
+    background:#122334; border-color:#22394f; color:#eaf2fa; }
+  .verifybox .vrow.ok { background:#173a5c; border-color:#2e7fd1; }
+  .verifybox .vrow.warn { background:#2e2410; border-color:#6b551f; }
+  .verifybox .vwarn { color:#f5c86b; }
+  .verifybox .vpaused { background:#2e2410; border-color:#6b551f; color:#f5c86b; }
+  .verifybox .vdone { color:#7db8ec; }
+  #sharpbtn.shadow { background:#22394f; border-color:#33506e; color:#9db4c9; }
+}
+:root[data-theme=light] .verifybox { background:#edf1f6; color:#10233a; border-color:#d8e0ea; }
+:root[data-theme=dark] .verifybox { background:#0b1622; color:#eaf2fa; border-color:#22394f; }
+:root[data-theme=dark] .verifybox .vrow, :root[data-theme=dark] .verifybox .vlist,
+:root[data-theme=dark] .verifybox .vclose, :root[data-theme=dark] .verifybox .vbtn.no {
+  background:#122334; border-color:#22394f; color:#eaf2fa; }
+:root[data-theme=dark] .verifybox .vrow.ok { background:#173a5c; border-color:#2e7fd1; }
+:root[data-theme=dark] .verifybox .vrow.warn { background:#2e2410; border-color:#6b551f; }

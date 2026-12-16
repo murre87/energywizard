@@ -8,9 +8,13 @@ står still utan förklaring.
 """
 import time
 
+# QueryCanceled/LockNotAvailable (#868/#937/#871): våra egna lock-/statement_timeouts avbröt frågan för att
+# databasen inte hann svara i tid (låskö, långsam disk). Det är samma sak som PoolTimeout - databasen svarar
+# inte - och ska grupperas som ETT DatabaseUnavailable-ärende (#457), inte ett ärende per modul som råkade
+# fråga. Källställena som kan degradera snyggt loggar ⚠️ i stället och når aldrig hit.
 TYPES = {"DiskFull", "PoolTimeout", "OperationalError", "TooManyConnections", "AdminShutdown", "CannotConnectNow",
-         "ConnectionTimeout", "InsufficientResources", "OutOfMemory"}
-SQLSTATES = {"53100", "53200", "53300", "57P01", "57P03", "08001", "08006"}
+         "ConnectionTimeout", "InsufficientResources", "OutOfMemory", "QueryCanceled", "LockNotAvailable"}
+SQLSTATES = {"53100", "53200", "53300", "57P01", "57P03", "08001", "08006", "57014", "55P03"}
 NOTIFY_EVERY_S = 6 * 3600
 _last = {"at": 0.0}
 _disk_full_at = {"at": 0.0}

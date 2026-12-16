@@ -15,6 +15,7 @@ import json
 import math
 import os
 import sys
+import threading
 import time
 import zoneinfo
 
@@ -667,8 +668,22 @@ async def api_battery_plan_settings():
     except Exception:
         bs = {}
     limits = battery_limits.resolve(bs, st)
+    # #927: motorn publicerar den effektiva urladdningsgränsen (drivrutinens
+    # rapporterade min-SoC kan ligga över reserven); configvärdet är reservväg.
+    try:
+        with ENGINE.connect() as c:
+            _floor = json.loads(_overrides(c, ("battery_floor_status",)).get("battery_floor_status") or "null")
+        if isinstance(_floor, dict):
+            limits.update({k: _floor[k] for k in
+                           ('user_reserve_soc', 'device_min_soc', 'device_min_soc_source',
+                            'discharge_floor_soc', 'discharge_floor_source') if k in _floor})
+            limits['reserve_soc'] = max(limits['user_reserve_soc'], limits['device_min_soc'] or 0)
+    except Exception:
+        pass
     return {"style": st.get("battery_plan_style") or bs.get("plan_style") or battery_plan.DEFAULT_STYLE,
-            **{k: limits[k] for k in ('normal_max_soc', 'discharge_buffer_soc', 'reserve_soc', 'max_soc')},
+            **{k: limits[k] for k in ('normal_max_soc', 'discharge_buffer_soc', 'reserve_soc', 'max_soc',
+                                      'user_reserve_soc', 'device_min_soc', 'device_min_soc_source',
+                                      'discharge_floor_soc', 'discharge_floor_source')},
             "allow_export": st.get("battery_allow_export", bs.get("allow_export", True)) is not False,
             "support_arbitrage": st.get("battery_support_arbitrage") is True,
             # Slitage öre/kWh genomströmning (#801): None = standard (cycle_cost per urladdad kWh)
@@ -931,6 +946,126 @@ async def shadow_report_dismiss(request: Request):
     return {"ok": True, **shadow_report.dismiss()}
 
 
+def _verification_state():
+    """#953: de 14 posterna för det här huset + om kvittot fortfarande gäller."""
+    import verification
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    try:
+        labels = [s.get("label") for s in homeassistant.indoor_sensors()]
+    except Exception:
+        labels = []
+    try:
+        import grid_rewards
+        gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
+    except Exception:
+        gr = None
+    items = verification.build_items(cfg, ew_settings.load(), indoor_labels=labels,
+                                     grid_rewards=gr)
+    saved = ew_settings.get("sharp_verification")
+    return items, saved, verification.receipt_valid(saved, items)
+
+
+@app.get("/api/verification")
+async def verification_get():
+    """Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet
+    är alltid på — det ingår som egen post och väntar aldrig på verifieringen."""
+    import shadow
+    items, saved, valid = _verification_state()
+    return {"ok": True, "items": items, "active": shadow.active(),
+            "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
+            "verified": valid, "receipt": saved if isinstance(saved, dict) else None,
+            "fuse_guard_always_on": True}
+
+
+@app.post("/api/verification/activate")
+async def verification_activate(request: Request):
+    """Starta skarp styrning: bara när alla 14 bekräftats och inget blockerar.
+    Kvittot (vem, när, rad för rad) sparas innan skuggläget slås av."""
+    role, user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan starta skarp styrning"}, status_code=403)
+    if os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"):
+        return JSONResponse({"error": "Skuggläget är påslaget med SHADOW_MODE i miljön "
+                                      "och kan inte stängas av härifrån"}, status_code=409)
+    import verification
+    body = await request.json()
+    items, _saved, _valid = _verification_state()
+    err = verification.validate_answers(items, body.get("answers") or [])
+    if err:
+        return JSONResponse({"error": err}, status_code=409)
+    rec = verification.receipt(items, user, int(time.time()))
+    ew_settings.update(sharp_verification=rec, shadow_mode=None)
+    def _report_live():
+        try:
+            import telemetry
+            telemetry.send_driver_snapshot(house_config.load_house_config(HOUSE_CONFIG_FILE))
+        except Exception:
+            pass
+    threading.Thread(target=_report_live, daemon=True).start()
+    return {"ok": True, "receipt": rec}
+# Månadsrapport A Kvittot (#954): fryst arkiv under Historik → Månadsrapporter.
+@app.get("/api/monthly-reports")
+async def monthly_reports_list():
+    import monthly_report
+    return {"ok": True, "reports": monthly_report.archive_list(),
+            "email": monthly_report.saved_email(),
+            "mail_configured": monthly_report.mail_configured()}
+
+
+@app.get("/api/monthly-reports/{month}")
+async def monthly_report_get(month: str):
+    import monthly_report
+    try:
+        rep = monthly_report.archived(month)
+        if rep is None:                       # avslutad månad utan arkiv: generera + frys
+            with ENGINE.connect() as c:
+                rep = monthly_report.get_or_generate(c, month)
+    except monthly_report.MonthlyReportError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    return {"ok": True, "report": rep, "email": monthly_report.saved_email(),
+            "mail_configured": monthly_report.mail_configured()}
+
+
+@app.get("/api/monthly-reports/{month}/pdf")
+async def monthly_report_pdf(month: str):
+    import monthly_report
+    try:
+        rep = monthly_report.archived(month)
+        if rep is None:
+            with ENGINE.connect() as c:
+                rep = monthly_report.get_or_generate(c, month)
+    except monthly_report.MonthlyReportError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    return Response(monthly_report.report_pdf(rep), media_type="application/pdf",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="energywizard-manadsrapport-{month}.pdf"'})
+
+
+@app.post("/api/monthly-reports/{month}/email")
+async def monthly_report_email(month: str, request: Request):
+    """'Skicka till min e-post' i rapporten: adressen sparas för kommande
+    månader och kvittot skickas (eller köas ärligt utan mailtjänst)."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan skicka rapporten"}, status_code=403)
+    import monthly_report
+    body = await request.json()
+    address = str(body.get("email") or "").strip().lower()
+    try:
+        rep = monthly_report.archived(month)
+        if rep is None:
+            with ENGINE.connect() as c:
+                rep = monthly_report.get_or_generate(c, month)
+        outcome = monthly_report.send_email(rep, address)
+    except monthly_report.MonthlyReportError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    ew_settings.update(**{monthly_report.EMAIL_KEY: address})
+    return {"ok": True, **outcome}
+
+
 @app.post("/api/shadow")
 async def shadow_set(request: Request):
     role, _ = AUTH.session(request)
@@ -938,6 +1073,14 @@ async def shadow_set(request: Request):
         return JSONResponse({"error": "Bara ägaren kan slå på eller av skuggläget"}, status_code=403)
     was_active = bool(ew_settings.get("shadow_mode", False))
     new_active = bool((await request.json()).get("active"))
+    if was_active and not new_active:
+        # #953: skarp styrning startas via verifieringen, aldrig direkt härifrån,
+        # så länge kvittot inte gäller för utrustningen som visas nu.
+        _items, _saved, valid = _verification_state()
+        if not valid:
+            return JSONResponse({"error": "Verifiera först: tryck på Skarp styrning "
+                                          "uppe till höger och bekräfta att allt stämmer.",
+                                 "needs_verification": True}, status_code=409)
     ew_settings.update(shadow_mode=new_active or None)
     if was_active and not new_active:
         def _report_live():
@@ -3145,6 +3288,169 @@ async def api_lamp_menu_action(request: Request):
     return {"ok": True, "entities": ents}
 
 
+# ---- Grid Rewards (#930): opt-in/ägarskap öppen grund, samordning premium ----
+@app.get("/api/grid-rewards")
+async def api_grid_rewards(request: Request):
+    """Opt-in-läge, status, guide och bokföring. Utan premium visas ägarskapet och
+    förklaringen, men ingen Grid Rewards-status läses eller bokförs."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import grid_rewards
+    import portal_signup
+    import time as _t
+    st = portal_signup.state()
+    config = grid_rewards.load()
+    return {"ok": True, "registered": st["registered"], "admin": st["admin"],
+            "entitled": st["entitled"], "config": config,
+            "info": grid_rewards.opt_in_info(config, st["entitled"]),
+            "status": grid_rewards.status(config, _t.time(), st["entitled"]),
+            "events": grid_rewards.events()[-20:],
+            "ledger": grid_rewards.ledger() if st["entitled"] else []}
+
+
+@app.post("/api/grid-rewards")
+async def api_grid_rewards_save(request: Request):
+    """Sparar opt-in och ägarskap per enhet (vem/varför/till när i info-texten).
+    Öppen grund: att lämna en Tibber-ägd enhet i fred kräver ingen registrering."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import grid_rewards
+    body = await request.json()
+    try:
+        config = grid_rewards.save((body or {}).get("config"))
+    except grid_rewards.GridRewardsError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    grid_rewards.append_events([{"ts": __import__("time").time(), "device": "house",
+                                 "kind": "opt_in" if config["opt_in"] else "opt_out",
+                                 "text": "Grid Rewards opt-in sparad" if config["opt_in"]
+                                         else "Grid Rewards opt-in avstängd"}])
+    return {"ok": True, "config": config}
+
+
+@app.post("/api/grid-rewards/takeover")
+async def api_grid_rewards_takeover(request: Request):
+    """Manuell övertagning (tar tillbaka enheten med tidsgräns) eller lämna tillbaka."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import grid_rewards
+    import time as _t
+    body = await request.json() or {}
+    try:
+        if body.get("action") == "hand_back":
+            config, event = grid_rewards.hand_back(grid_rewards.load(), body.get("device"), _t.time())
+        else:
+            config, event = grid_rewards.manual_takeover(
+                grid_rewards.load(), body.get("device"), _t.time(), body.get("minutes") or 120)
+    except grid_rewards.GridRewardsError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    grid_rewards.save(config)
+    grid_rewards.append_events([event])
+    return {"ok": True, "config": config, "event": event}
+
+
+@app.post("/api/grid-rewards/compensation")
+async def api_grid_rewards_compensation(request: Request):
+    """Bokför bekräftad ersättning (premium). Detektion bokförs aldrig."""
+    import grid_rewards
+    role, _ = AUTH.session(request)
+    bad = grid_rewards.authorize(role, premium=True)
+    if bad:
+        return JSONResponse({"detail": bad[1]}, status_code=bad[0])
+    body = await request.json() or {}
+    try:
+        _rows, row = grid_rewards.record_compensation(
+            body.get("amount_kr"), body.get("source"), body.get("period"),
+            body.get("device") or "battery", body.get("timing_overlap_kr") or 0.0)
+    except grid_rewards.GridRewardsError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    return {"ok": True, "row": row, "ledger_total_kr": grid_rewards.ledger_total_kr()}
+
+
+# ---- Vem styr vad? (Emil 2026-12-16): ett ägarval per sak, sparas direkt ----
+def _control_owners_state():
+    """Husets saker med riktiga namn och nuvarande val, för menyn i wd.
+    Bilar/batteri förifylls ur installationen; Grid Rewards-enheter som redan
+    finns behåller sina avancerade fält (mål, avfärd) i Avancerat-delen."""
+    import control_owners
+    import grid_rewards
+    import lamp_menu
+    import time as _t
+    cfg = _ev_house_cfg()
+    owners = control_owners.load()
+    gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
+    now = _t.time()
+
+    def owner_of(device_id):
+        owner = grid_rewards.effective_owner(gr, device_id, now)
+        return owner if owner in ("ew", "tibber", "none") else "ew"
+
+    cars = [{"id": ev["id"], "label": ev.get("name") or ev["id"],
+             "owner": owner_of(ev["id"])}
+            for ev in cfg.get("evs") or [] if isinstance(ev, dict) and ev.get("id")]
+    bat = cfg.get("battery") or {}
+    hp = cfg.get("heat_pump") or {}
+    spa = cfg.get("spa") or {}
+    lamps = lamp_menu.load()
+    return {"ok": True, "owners": owners, "cars": cars,
+            "battery": {"present": bool(bat.get("enabled")),
+                        "label": bat.get("name") or "Husbatteriet",
+                        "owner": owner_of("battery"),
+                        "mode": owners["battery_mode"] or house_config.battery_settings(cfg)["control"]},
+            "pump": {"present": bool(hp.get("enabled")),
+                     "label": hp.get("name") or "Värmepumpen", "choice": owners["pump"]},
+            "hotwater": {"present": bool(hp.get("enabled")), "choice": owners["hotwater"]},
+            "spa": {"present": bool(spa.get("enabled")),
+                    "label": spa.get("name") or "Spabadet", "choice": owners["spa"]},
+            "lamps": {"present": bool(lamps.get("groups")), "choice": owners["lamps"],
+                      "groups": [g["name"] for g in lamps.get("groups") or []]}}
+
+
+@app.get("/api/control-owners")
+async def api_control_owners(request: Request):
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    return _control_owners_state()
+
+
+@app.post("/api/control-owners")
+async def api_control_owners_save(request: Request):
+    """Ett tryck = sparat. {id, choice}: car:<id>/battery = ew|tibber|none,
+    pump = ew|self, hotwater/spa/lamps = ew|off, battery_mode = styr|samarbete|av."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import control_owners
+    import grid_rewards
+    body = await request.json() or {}
+    device, choice = str(body.get("id") or ""), str(body.get("choice") or "")
+    cfg = _ev_house_cfg()
+    try:
+        if device.startswith("car:") or device == "battery":
+            if device == "battery":
+                label = (cfg.get("battery") or {}).get("name") or "Husbatteriet"
+                kind, device_id = "battery", "battery"
+            else:
+                device_id = device[4:]
+                ev = next((e for e in cfg.get("evs") or []
+                           if isinstance(e, dict) and e.get("id") == device_id), None)
+                if ev is None:
+                    return JSONResponse({"detail": "Okänd bil"}, status_code=404)
+                label, kind = ev.get("name") or device_id, "car"
+            gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
+            grid_rewards.save(grid_rewards.set_owner(gr, device_id, kind, label, choice))
+            if device == "battery" and choice == "ew":
+                control_owners.set_choice("battery_mode", "styr")
+        else:
+            control_owners.set_choice(device, choice)
+    except (control_owners.ControlOwnersError, grid_rewards.GridRewardsError) as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    return _control_owners_state()
+
+
 # ---- Mätareditor + pumpstyrning (#900): öppen grund, owner-only ----
 def _owner_guard(request: Request):
     role, _ = AUTH.session(request)
@@ -3582,6 +3888,10 @@ def _build_house_config_yaml(sel: dict) -> str:
                     lines.append(f"    {key}: {json.dumps(val)}")   # fasmätare, JSON är giltig YAML
             if hp_driver == "ha_entities" and not (hp.get("entities") or {}).get("room_target"):
                 lines.append("    # room_target: number.XXX  # valfritt - pumpens rumsbörvärde, behövs för att EnergyWizard ska styra")
+            if hp_driver == "ha_entities" and not (hp.get("entities") or {}).get("water_start"):
+                # #938: varmvattenstyrning är opt-in via entiteterna; guiden förifyller dem när de hittas.
+                lines.append("    # water_start: number.XXX  # valfritt - varmvattnets starttemperatur (NIBE Normal 47044)")
+                lines.append("    # water_stop: number.XXX   # valfritt - varmvattnets stopptemperatur (NIBE Normal 47048)")
         elif hp_driver == "thermiq":
             _pfx = str(hp.get("prefix") or "")
             if not re.fullmatch(r"thermiq_mqtt_[a-z0-9_]{1,40}", _pfx):
@@ -3746,23 +4056,64 @@ def _build_house_config_yaml(sel: dict) -> str:
         if not 5 <= low < high <= 35:
             continue
         name = str(item.get("name") or entity).replace("\n", " ").strip()[:40] or entity
-        row = {"entity": entity, "name": name, "min_c": low, "max_c": high}
+        row = {"entity": entity, "name": name, "min_c": low, "max_c": high,
+               "kind": "air_air" if str(item.get("kind") or "") == "air_air" else "direct"}
+        room = str(item.get("room") or item.get("area") or "").replace("\n", " ").strip()[:40]
+        if room:
+            row["room"] = room
+        try:
+            rated = float(item.get("rated_w"))
+        except (TypeError, ValueError):
+            rated = None
+        if rated is not None and 50 <= rated <= 20000:
+            row["rated_w"] = rated
         power = str(item.get("power") or "")
         if re.fullmatch(r"sensor\.[a-z0-9_]{1,128}", power):
             row["power"] = power
+        schedule = []
+        for win in item.get("schedule") or []:
+            if not isinstance(win, dict):
+                continue
+            start, end = str(win.get("start") or ""), str(win.get("end") or "")
+            if not (re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", start)
+                    and re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", end) and start != end):
+                continue
+            try:
+                temp = float(win.get("temp_c", high))
+            except (TypeError, ValueError):
+                continue
+            days = [d for d in (win.get("days") or range(7))
+                    if isinstance(d, int) and not isinstance(d, bool) and 0 <= d <= 6]
+            if days:
+                schedule.append({"start": start, "end": end,
+                                 "temp_c": min(high, max(low, temp)), "days": days})
+        if schedule:
+            row["schedule"] = schedule[:4]
         heaters.append(row)
     if heaters:
-        lines += ["", "electric_heat:   # elvärme med egen termostat. control false skriver inget (skuggläge)",
+        lines += ["", "electric_heat:   # direktel/luft-luft via climate. control false skriver inget (skuggläge)",
                   "  enabled: true", "  control: false",
                   "  # schedule under en zon går före priset (days 0=måndag … 6=söndag). Se house_config.example.yaml.",
                   "  zones:"]
         for row in heaters:
             lines.append(f"    - entity: {row['entity']}")
             lines.append(f"      name: {json.dumps(row['name'], ensure_ascii=False)}")
+            lines.append(f"      kind: {row['kind']}   # direct = element/golvvärme, air_air = luft-luft")
+            if row.get("room"):
+                lines.append(f"      room: {json.dumps(row['room'], ensure_ascii=False)}")
             lines.append(f"      min_c: {row['min_c']:g}")
             lines.append(f"      max_c: {row['max_c']:g}")
+            if row.get("rated_w"):
+                lines.append(f"      rated_w: {row['rated_w']:g}   # märkeffekt, räknas mot effekttaket")
             if row.get("power"):
                 lines.append(f"      power: {row['power']}")
+            if row.get("schedule"):
+                lines.append("      schedule:")
+                for win in row["schedule"]:
+                    lines.append(f"        - days: {json.dumps(win['days'])}")
+                    lines.append(f"          start: {json.dumps(win['start'])}")
+                    lines.append(f"          end: {json.dumps(win['end'])}")
+                    lines.append(f"          temp_c: {win['temp_c']:g}")
 
     # Ett "entities:" utan rader under blir None i YAML - skriv en tom lista över givare i stället (#127)
     def _indent(t):
@@ -3992,7 +4343,8 @@ def _index_html() -> str:
     """index.html med versionsmärkta app.js/style.css/wd2 (?v=innehållets hash). #167: Home Assistant-appen på iOS visade en
     sparad, gammal style.css trots Cache-Control: no-cache - ett nytt filnamn per version hämtas alltid på nytt."""
     import hashlib
-    assets = ("app.js", "charts.js", "news_systest.js", "style.css", "wd2/wd2.css", "wd2/wd2.js")
+    assets = ("app.js", "charts.js", "news_systest.js", "style.css", "wd2/wd2.css", "wd2/wd2.js",
+              "verification.css", "verification.js")
     files = ("static/index.html", *(f"static/{name}" for name in assets))
     key = tuple(os.path.getmtime(f) for f in files)
     if _INDEX_CACHE["key"] != key:
