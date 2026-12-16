@@ -676,19 +676,8 @@ async function renderOversikt() {
       </div></div>`)) return;
     document.getElementById("shadowgo").onclick = (e) => { e.preventDefault(); openPage("installningar"); };
     const btn = document.getElementById("shadowactivate");
-    if (btn) btn.onclick = async () => {
-      if (!confirm(I18N.tr("Vill du stänga av skuggläget och slå på skarp styrning? EnergyWizard börjar då styra dina inkopplade enheter automatiskt."))) return;
-      btn.disabled = true;
-      try {
-        await postJSON("api/shadow", { active: false });
-        const slot = document.getElementById("shadowslot");
-        if (slot) slot.innerHTML = "";
-        toast("Skarp styrning är nu på!");
-      } catch (e) {
-        btn.disabled = false;
-        toast(e.message || "Kunde inte ändra skuggläget");
-      }
-    };
+    // #953: skarp styrning startas via verifieringen "Stämmer detta?", aldrig direkt.
+    if (btn) btn.onclick = () => { if (window.openVerification) window.openVerification(); };
   }).catch(() => {});
   if (localStorage.getItem("ew_android_promo_dismissed") !== "1" && !/EnergyWizardAndroid\//.test(navigator.userAgent)) {
     if (fillBanner("androidpromoslot", `<div class="card" id="androidpromobanner" style="margin-bottom:16px;border-color:var(--acc,#22d3a0)">
@@ -2500,7 +2489,13 @@ async function mountShadow() {
   t.checked = d.active;
   t.disabled = d.forced_by_env;
   t.onchange = async () => {
-    try { await postJSON("api/shadow", { active: t.checked }); toast("Skuggläget har uppdaterats"); mountShadow(); }
+    // #953: att stänga av skuggläget = starta skarp styrning via verifieringen.
+    if (!t.checked && d.active && window.openVerification) {
+      t.checked = true;
+      window.openVerification();
+      return;
+    }
+    try { await postJSON("api/shadow", { active: t.checked }); toast("Skuggläget har uppdaterats"); mountShadow(); if (window.refreshSharpButton) window.refreshSharpButton(); }
     catch (e) { t.checked = !t.checked; toast(e.message); }
   };
   list.innerHTML = (d.forced_by_env ? `<div class="note">Påslaget med SHADOW_MODE i miljön.</div>` : "")

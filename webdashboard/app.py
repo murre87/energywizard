@@ -15,6 +15,7 @@ import json
 import math
 import os
 import sys
+import threading
 import time
 import zoneinfo
 
@@ -945,6 +946,68 @@ async def shadow_report_dismiss(request: Request):
     return {"ok": True, **shadow_report.dismiss()}
 
 
+def _verification_state():
+    """#953: de 14 posterna för det här huset + om kvittot fortfarande gäller."""
+    import verification
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    try:
+        labels = [s.get("label") for s in homeassistant.indoor_sensors()]
+    except Exception:
+        labels = []
+    try:
+        import grid_rewards
+        gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
+    except Exception:
+        gr = None
+    items = verification.build_items(cfg, ew_settings.load(), indoor_labels=labels,
+                                     grid_rewards=gr)
+    saved = ew_settings.get("sharp_verification")
+    return items, saved, verification.receipt_valid(saved, items)
+
+
+@app.get("/api/verification")
+async def verification_get():
+    """Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet
+    är alltid på — det ingår som egen post och väntar aldrig på verifieringen."""
+    import shadow
+    items, saved, valid = _verification_state()
+    return {"ok": True, "items": items, "active": shadow.active(),
+            "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
+            "verified": valid, "receipt": saved if isinstance(saved, dict) else None,
+            "fuse_guard_always_on": True}
+
+
+@app.post("/api/verification/activate")
+async def verification_activate(request: Request):
+    """Starta skarp styrning: bara när alla 14 bekräftats och inget blockerar.
+    Kvittot (vem, när, rad för rad) sparas innan skuggläget slås av."""
+    role, user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan starta skarp styrning"}, status_code=403)
+    if os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"):
+        return JSONResponse({"error": "Skuggläget är påslaget med SHADOW_MODE i miljön "
+                                      "och kan inte stängas av härifrån"}, status_code=409)
+    import verification
+    body = await request.json()
+    items, _saved, _valid = _verification_state()
+    err = verification.validate_answers(items, body.get("answers") or [])
+    if err:
+        return JSONResponse({"error": err}, status_code=409)
+    rec = verification.receipt(items, user, int(time.time()))
+    ew_settings.update(sharp_verification=rec, shadow_mode=None)
+    def _report_live():
+        try:
+            import telemetry
+            telemetry.send_driver_snapshot(house_config.load_house_config(HOUSE_CONFIG_FILE))
+        except Exception:
+            pass
+    threading.Thread(target=_report_live, daemon=True).start()
+    return {"ok": True, "receipt": rec}
+
+
 @app.post("/api/shadow")
 async def shadow_set(request: Request):
     role, _ = AUTH.session(request)
@@ -952,6 +1015,14 @@ async def shadow_set(request: Request):
         return JSONResponse({"error": "Bara ägaren kan slå på eller av skuggläget"}, status_code=403)
     was_active = bool(ew_settings.get("shadow_mode", False))
     new_active = bool((await request.json()).get("active"))
+    if was_active and not new_active:
+        # #953: skarp styrning startas via verifieringen, aldrig direkt härifrån,
+        # så länge kvittot inte gäller för utrustningen som visas nu.
+        _items, _saved, valid = _verification_state()
+        if not valid:
+            return JSONResponse({"error": "Verifiera först: tryck på Skarp styrning "
+                                          "uppe till höger och bekräfta att allt stämmer.",
+                                 "needs_verification": True}, status_code=409)
     ew_settings.update(shadow_mode=new_active or None)
     if was_active and not new_active:
         def _report_live():
@@ -4214,7 +4285,8 @@ def _index_html() -> str:
     """index.html med versionsmärkta app.js/style.css/wd2 (?v=innehållets hash). #167: Home Assistant-appen på iOS visade en
     sparad, gammal style.css trots Cache-Control: no-cache - ett nytt filnamn per version hämtas alltid på nytt."""
     import hashlib
-    assets = ("app.js", "charts.js", "news_systest.js", "style.css", "wd2/wd2.css", "wd2/wd2.js")
+    assets = ("app.js", "charts.js", "news_systest.js", "style.css", "wd2/wd2.css", "wd2/wd2.js",
+              "verification.css", "verification.js")
     files = ("static/index.html", *(f"static/{name}" for name in assets))
     key = tuple(os.path.getmtime(f) for f in files)
     if _INDEX_CACHE["key"] != key:
