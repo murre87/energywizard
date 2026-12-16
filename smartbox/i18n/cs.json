@@ -1,4 +1,9 @@
 {
+  "Komfortband lägst": "Komfortní pásmo nejnižší",
+  "Komfortband högst": "Komfortní pásmo nejvyšší",
+  "Komfortbandet: under golvet värms huset oavsett elpris, över taket slår överhettningsskyddet till. Taket ligger alltid minst 1 °C över billigt-temperaturen.": "Komfortní pásmo: pod podlahou se dům vytápí bez ohledu na cenu elektřiny, nad stropem se zapne ochrana proti přehřátí. Strop je vždy nejméně 1 °C nad teplotou pro levnou elektřinu.",
+  "Lägst:": "Nejnižší:",
+  "Högst:": "Nejvyšší:",
   "# %": "# %",
   "# % billigare": "# % levněji",
   "# % billigare än dygnets snitt": "# % levněji než denní průměr",
@@ -3971,10 +3976,5 @@
   "ser vi rätt?": "vidíme správně?",
   "allt som drar mycket": "vše, co hodně odebírá",
   "ramarna styrningen aldrig får bryta": "hranice, které řízení nikdy nesmí překročit",
-  "Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån": "Režim stínu je zapnutý proměnnou SHADOW_MODE v prostředí a odsud jej nelze vypnout",
-  "Komfortband lägst": "Komfortní pásmo nejnižší",
-  "Komfortband högst": "Komfortní pásmo nejvyšší",
-  "Komfortbandet: under golvet värms huset oavsett elpris, över taket slår överhettningsskyddet till. Taket ligger alltid minst 1 °C över billigt-temperaturen.": "Komfortní pásmo: pod podlahou se dům vytápí bez ohledu na cenu elektřiny, nad stropem se zapne ochrana proti přehřátí. Strop je vždy nejméně 1 °C nad teplotou pro levnou elektřinu.",
-  "Lägst:": "Nejnižší:",
-  "Högst:": "Nejvyšší:"
+  "Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån": "Režim stínu je zapnutý proměnnou SHADOW_MODE v prostředí a odsud jej nelze vypnout"
 }

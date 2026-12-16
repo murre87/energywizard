@@ -1,4 +1,9 @@
 {
+  "Komfortband lägst": "Comfort band lowest",
+  "Komfortband högst": "Comfort band highest",
+  "Komfortbandet: under golvet värms huset oavsett elpris, över taket slår överhettningsskyddet till. Taket ligger alltid minst 1 °C över billigt-temperaturen.": "Comfort band: below the floor the house is heated regardless of the electricity price, above the ceiling the overheating protection kicks in. The ceiling is always at least 1 °C above the cheap-electricity temperature.",
+  "Lägst:": "Lowest:",
+  "Högst:": "Highest:",
   "# %": "# %",
   "# % billigare": "# % cheaper",
   "# % billigare än dygnets snitt": "# % cheaper than the day's average",
@@ -3971,10 +3976,5 @@
   "ser vi rätt?": "are we seeing correctly?",
   "allt som drar mycket": "everything that draws a lot",
   "ramarna styrningen aldrig får bryta": "the limits control must never break",
-  "Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån": "Shadow mode is enabled with SHADOW_MODE in the environment and cannot be turned off here",
-  "Komfortband lägst": "Comfort band lowest",
-  "Komfortband högst": "Comfort band highest",
-  "Komfortbandet: under golvet värms huset oavsett elpris, över taket slår överhettningsskyddet till. Taket ligger alltid minst 1 °C över billigt-temperaturen.": "Comfort band: below the floor the house is heated regardless of the electricity price, above the ceiling the overheating protection kicks in. The ceiling is always at least 1 °C above the cheap-electricity temperature.",
-  "Lägst:": "Lowest:",
-  "Högst:": "Highest:"
+  "Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån": "Shadow mode is enabled with SHADOW_MODE in the environment and cannot be turned off here"
 }
