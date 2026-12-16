@@ -3872,5 +3872,13 @@
   "bekräftad ersättning från Tibber, betalas ut separat": "potvrzená náhrada od Tibber, vyplácí se zvlášť",
   "du styr tillfälligt": "dočasně řídíte vy",
   "Öppna HACS-installationen i Home Assistant": "Otevřít instalaci HACS v Home Assistant",
-  "Säkringen överskrids av Tibber-enheten ensam; egna laster dras ned": "Pojistka je překročena samotným zařízením Tibber; vlastní zátěže se snižují"
+  "Säkringen överskrids av Tibber-enheten ensam; egna laster dras ned": "Pojistka je překročena samotným zařízením Tibber; vlastní zátěže se snižují",
+  "Växelriktarens egen minsta laddnivå är": "Vlastní minimální úroveň nabití střídače je",
+  "rapporterad av drivrutinen": "hlášená ovladačem",
+  "angiven i konfigurationen": "uvedená v konfiguraci",
+  "Planen räknar därför aldrig med urladdning under": "Plán proto nikdy nepočítá s vybíjením pod",
+  "även om reservnivån är": "i když je rezerva",
+  "Din reservnivå plus marginal": "Vaše rezerva plus přirážka",
+  "är högre och gäller.": "je vyšší a platí.",
+  "Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.": "Střídač nehlásí vlastní minimální úroveň nabití - platí rezerva. Pokud ji nelze načíst, lze ji zadat jako device_min_soc pod battery v house_config.yaml."
 }

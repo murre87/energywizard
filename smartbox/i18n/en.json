@@ -3872,5 +3872,13 @@
   "bekräftad ersättning från Tibber, betalas ut separat": "confirmed compensation from Tibber, paid out separately",
   "du styr tillfälligt": "you control temporarily",
   "Öppna HACS-installationen i Home Assistant": "Open the HACS installation in Home Assistant",
-  "Säkringen överskrids av Tibber-enheten ensam; egna laster dras ned": "The fuse is exceeded by the Tibber device alone; own loads are reduced"
+  "Säkringen överskrids av Tibber-enheten ensam; egna laster dras ned": "The fuse is exceeded by the Tibber device alone; own loads are reduced",
+  "Växelriktarens egen minsta laddnivå är": "The inverter's own minimum charge level is",
+  "rapporterad av drivrutinen": "reported by the driver",
+  "angiven i konfigurationen": "set in the configuration",
+  "Planen räknar därför aldrig med urladdning under": "The plan therefore never counts on discharging below",
+  "även om reservnivån är": "even though the reserve level is",
+  "Din reservnivå plus marginal": "Your reserve level plus margin",
+  "är högre och gäller.": "is higher and applies.",
+  "Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.": "The inverter does not report its own minimum charge level - the reserve level applies. If it cannot be read, it can be set as device_min_soc under battery in house_config.yaml."
 }

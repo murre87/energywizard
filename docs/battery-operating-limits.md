@@ -31,6 +31,27 @@ The ceiling governs EW's requests and planning; inverter-native limits and the
 driver's supported intents still apply. An unsupported idle cannot be represented
 as a guaranteed physical stop, and export safeguards remain in force.
 
+## The inverter's own minimum SoC (#927)
+
+The inverter/battery may enforce its own discharge floor above the user's
+reserve (for example a Ferroamp stops at 15% with the EnergyWizard reserve at
+0). The effective lower limit is then `max(reserve, device minimum)`, so the
+plan never counts energy the battery will not deliver. A driver that can read
+the floor reports it as `min_soc_pct` in its state (FTW Lua drivers may emit
+it; the generic HA driver reads an optional `entities.min_soc`). Where it
+cannot be read, set it explicitly:
+
+```yaml
+battery:
+  reserve_soc: 0
+  device_min_soc: 15   # the inverter's own floor, percent
+```
+
+A driver reading wins over the configured value. Settings → Battery planning
+shows which limit applies and where it came from. Without either, behaviour is
+unchanged. This is a planning correction, not a safety change: the inverter's
+own limit already protected the battery.
+
 Explicit `battery.max_charge_w` and `battery.max_discharge_w` set the power used
 to plan each direction. For an unspecified direction, EW uses the learned
 sustained rate when available, then falls back to `max_power_w`. Live charging

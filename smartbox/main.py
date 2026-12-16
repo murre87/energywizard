@@ -3277,14 +3277,16 @@ while True:
                                          power_w=energy_balance.plausible_battery_w(
                                              battery_state.get("power_w"), getattr(battery_driver, "max_power_w", None)))
                 _battery_settings = _ew_settings.load()
-                battery_cfg = battery_limits.resolve(house_config.battery_settings(house_cfg), _battery_settings)
+                battery_cfg = battery_limits.resolve(house_config.battery_settings(house_cfg), _battery_settings,
+                                                     device_min_soc=battery_state.get("min_soc_pct"))  # #927
                 battery_cfg["control"] = grid_rewards.battery_control_override(battery_cfg["control"], _gr_config(), time.time())  # #930
                 for _bk, _bd in (("available_charge_w", "charge"), ("available_discharge_w", "discharge")):      # uppmätt av nattens batteriprov
                     if battery_state.get(_bk) is None:
                         _bm = battery_power_test.measured_w(_battery_settings.get(battery_power_test.SETTING_RESULT), _bd)
                         if _bm:
                             battery_state[_bk] = _bm
-                _limits_key = (battery_cfg['normal_max_soc'], battery_cfg['discharge_floor_soc'])
+                _limits_key = (battery_cfg['normal_max_soc'], battery_cfg['discharge_floor_soc'],
+                               battery_cfg['device_min_soc'])
                 if _battery.get('limits_key') != _limits_key:
                     _battery.update(plan=None, plan_at=None, limits_key=_limits_key)
                 _support_key = (_battery_settings.get("battery_support_arbitrage") is True
@@ -3292,8 +3294,19 @@ while True:
                                 _battery_settings.get("battery_wear_ore_per_kwh"))   # #801: nytt slitage -> ny plan direkt
                 if _battery.get("support_key") != _support_key:
                     _battery.update(plan=None, plan_at=None, support_key=_support_key)
+                _floor_s = json.dumps({k: battery_cfg[k] for k in
+                                       ('user_reserve_soc', 'device_min_soc', 'device_min_soc_source',
+                                        'discharge_floor_soc', 'discharge_floor_source')}, sort_keys=True)
+                if _battery.get('floor_status') != _floor_s:
+                    logger.set_override("battery_floor_status", _floor_s)
+                    _battery['floor_status'] = _floor_s
                 if hasattr(battery_driver, 'configure_limits'):
-                    battery_driver.configure_limits(*_limits_key)
+                    try:
+                        battery_driver.configure_limits(battery_cfg['normal_max_soc'],
+                                                        battery_cfg['discharge_floor_soc'],
+                                                        reserve_soc=battery_cfg['reserve_soc'])
+                    except ValueError as _le:  # enhetens min-SoC över laddtaket: planen håller ändå, drivrutinen behåller sina gränser
+                        print(f"⚠️ Batterigränserna kunde inte sättas i drivrutinen: {_le}")
                 _water_reservation = hot_water_reservations.window(_hot_water_runtime, house_cfg, time.time())
                 # #782: boostfönstret i flexprognosen även utan reservations-opt-in (batteriplanen
                 # använder fortfarande window() ovan; elbilen/tidslinjen läser flexprognosen).
