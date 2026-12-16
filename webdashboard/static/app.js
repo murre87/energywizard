@@ -4716,8 +4716,12 @@ function wizardForm() {
   });
   (d.chargers || []).forEach((c, i) => { const cb = document.querySelector(`.charger-pick[data-i="${i}"]`); if (cb) f.chargers[c.device_name || i] = cb.checked; });
   (d.radiators || []).forEach((r, i) => {
-    const on = document.querySelector(`.heat-pick[data-i="${i}"]`), min = document.querySelector(`.heat-min[data-i="${i}"]`), max = document.querySelector(`.heat-max[data-i="${i}"]`);
-    if (on) f.heaters[r.entity] = { on: on.checked, min: min ? min.value : "", max: max ? max.value : "" };
+    const on = document.querySelector(`.heat-pick[data-i="${i}"]`);
+    if (!on) return;
+    const v = (cls) => { const e = document.querySelector(`.${cls}[data-i="${i}"]`); return e ? e.value : ""; };
+    f.heaters[r.entity] = { on: on.checked, min: v("heat-min"), max: v("heat-max"), kind: v("heat-kind"),
+      room: v("heat-room"), rated: v("heat-rated"), mFrom: v("heat-mfrom"), mTo: v("heat-mto"),
+      eFrom: v("heat-efrom"), eTo: v("heat-eto") };
   });
   document.querySelectorAll(".pick").forEach((cb) => { f.picks[cb.dataset.cat] = cb.checked; });
   // Elmätarvalen, generisk styrning och direkt anslutning till växelriktare (samma fel som bilarna)
@@ -4766,8 +4770,13 @@ function applyWizardForm(f) {
   (_discovered.chargers || []).forEach((c, i) => { const v = (f.chargers || {})[c.device_name || i]; const cb = document.querySelector(`.charger-pick[data-i="${i}"]`); if (cb && v != null) cb.checked = !!v; });
   (_discovered.radiators || []).forEach((r, i) => {
     const s = (f.heaters || {})[r.entity]; if (!s) return;
-    const on = document.querySelector(`.heat-pick[data-i="${i}"]`), min = document.querySelector(`.heat-min[data-i="${i}"]`), max = document.querySelector(`.heat-max[data-i="${i}"]`);
-    if (on) on.checked = !!s.on; if (min && s.min) min.value = s.min; if (max && s.max) max.value = s.max;
+    const on = document.querySelector(`.heat-pick[data-i="${i}"]`);
+    if (on) on.checked = !!s.on;
+    [["heat-min", s.min], ["heat-max", s.max], ["heat-kind", s.kind], ["heat-room", s.room],
+     ["heat-rated", s.rated], ["heat-mfrom", s.mFrom], ["heat-mto", s.mTo],
+     ["heat-efrom", s.eFrom], ["heat-eto", s.eTo]].forEach(([cls, val]) => {
+      const e = document.querySelector(`.${cls}[data-i="${i}"]`); if (e && val) e.value = val;
+    });
   });
   document.querySelectorAll(".pick").forEach((cb) => { const v = (f.picks || {})[cb.dataset.cat]; if (v != null) cb.checked = !!v; });
   Object.entries(f.selects || {}).forEach(([id, val]) => { const e = document.getElementById(id); if (e && [...e.options].some((o) => o.value === val)) e.value = val; });
@@ -4917,13 +4926,19 @@ async function runDiscovery(ev, cached) {
   };
   html += simpleCard("♨️", "Värmepump", d.heat_pump, d.heat_pump ? `<span data-noi18n>${esc(d.heat_pump.device_name || "")}</span> ${compressorPicker(d)}` : "");
   if ((d.radiators || []).length) {
-    html += `<div class="card" style="margin-bottom:16px"><h2>Elvärme</h2>
-      <div class="note">Kryssa i element och golvvärme som ska följa elpriset. Styrningen är av tills du sätter control: true, så skuggläget visar börvärdet först.</div>`;
+    html += `<div class="card" style="margin-bottom:16px"><h2>Direktel och luft-luft</h2>
+      <div class="note">Kryssa i element, golvvärme och luft-luftvärmepumpar (även via Broadlink/SmartIR) som ska följa elpriset inom komfortbandet lägst–högst. Alla element behöver inte vara smarta. Schema (varmt morgon/kväll) går före priset. Styrningen är av tills du sätter control: true, så skuggläget visar börvärdet först.</div>`;
     d.radiators.forEach((r, i) => {
       html += `<div class="note" style="margin:10px 0"><label><input type="checkbox" class="heat-pick" data-i="${i}" data-entity="${esc(r.entity)}"> <b data-noi18n>${esc(r.name)}</b></label>
         · <code>${esc(r.entity)}</code>${r.area ? ` · <span data-noi18n>${esc(r.area)}</span>` : ""}${r.power ? ` · <code>${esc(r.power)}</code>` : ""}<br>
+        <label>Sort <select class="heat-kind" data-i="${i}"><option value="direct"${r.kind === "air_air" ? "" : " selected"}>Direktel</option><option value="air_air"${r.kind === "air_air" ? " selected" : ""}>Luft-luft</option></select></label>
+        <label>Rum <input type="text" class="heat-room" data-i="${i}" value="${esc(r.area || "")}" style="width:7rem"></label>
         <label>Lägst °C <input type="number" class="heat-min" data-i="${i}" value="15" min="5" max="35" step="0.5" style="width:4.5rem"></label>
-        <label>Högst °C <input type="number" class="heat-max" data-i="${i}" value="21" min="5" max="35" step="0.5" style="width:4.5rem"></label></div>`;
+        <label>Högst °C <input type="number" class="heat-max" data-i="${i}" value="21" min="5" max="35" step="0.5" style="width:4.5rem"></label>
+        <label>Effekt W <input type="number" class="heat-rated" data-i="${i}" min="50" max="20000" step="50" placeholder="valfri" style="width:5.5rem"></label><br>
+        <label>Varmt morgon <input type="time" class="heat-mfrom" data-i="${i}">–<input type="time" class="heat-mto" data-i="${i}"></label>
+        <label>kväll <input type="time" class="heat-efrom" data-i="${i}">–<input type="time" class="heat-eto" data-i="${i}"></label>
+        <span>(tomt = inget schema, högst-temperaturen gäller då)</span></div>`;
     });
     html += `</div>`;
   }
@@ -5121,9 +5136,14 @@ async function generateConfig(save) {
   sel.heaters = [];
   document.querySelectorAll(".heat-pick:checked").forEach(cb => {
     const i = cb.dataset.i, r = _discovered.radiators[i];
-    const min = parseFloat((document.querySelector(`.heat-min[data-i="${i}"]`) || {}).value);
-    const max = parseFloat((document.querySelector(`.heat-max[data-i="${i}"]`) || {}).value);
-    sel.heaters.push({ ...r, min_c: min, max_c: max });
+    const v = (cls) => (document.querySelector(`.${cls}[data-i="${i}"]`) || {}).value || "";
+    const min = parseFloat(v("heat-min")), max = parseFloat(v("heat-max"));
+    const schedule = [];
+    [[v("heat-mfrom"), v("heat-mto")], [v("heat-efrom"), v("heat-eto")]].forEach(([a, b]) => {
+      if (a && b && a !== b) schedule.push({ start: a, end: b, temp_c: max });
+    });
+    sel.heaters.push({ ...r, min_c: min, max_c: max, kind: v("heat-kind") || r.kind || "direct",
+      room: v("heat-room").trim(), rated_w: parseFloat(v("heat-rated")) || null, schedule });
   });
 
   if (save) {

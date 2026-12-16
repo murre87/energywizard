@@ -3227,6 +3227,9 @@ while True:
                 'current_solar_limit_pct': current_solar_limit_pct, 'current_target_limit': current_target_limit,
                 'ev_plan': ev_charge_plan,
                 # Bilarna ur installationen: vilka som finns och deras laddboxars faser/maxström (gpm har inga bilnamn)
+                # #926: direktel/luft-luft-zoner till premiumplaneringens förvärmning.
+                # Öppna grunden (local) svarar tomt och enkel prisstyrning gäller.
+                'electric_heat_zones': electric_heat_control.planner_zones((house_cfg or {}).get("electric_heat"), lambda e: homeassistant._get_numeric_attribute(e, "current_temperature")),
                 'car_ids': list(car_ids), 'car_specs': ev_limits.effective_car_specs(CAR_SPECS, {
                     _c: homeassistant._get_numeric_state(((_EV_BY_ID.get(_c) or {}).get("entities") or {}).get("charging_amps") or "")
                     for _c in car_ids
@@ -4241,11 +4244,18 @@ while True:
             if _electric_heat.zones:
                 try:
                     _eh_price = nordpool.planning_buy_price(current_price, now) if current_price is not None else None
+                    _eh_phases = [x for x in (avg_hl1, avg_hl2, avg_hl3) if isinstance(x, (int, float))]
+                    _eh_headroom = ((_fuse_cfg["fuse_a"] - max(_eh_phases) - _fuse_cfg["margin_a"]) * 230.0
+                                    if _eh_phases else None)
                     electric_heat_run = _electric_heat.tick(
                         now, _eh_price, dynamic_limit, (strategy or {}).get("hysteresis", 0.10), solar_net_w,
                         is_summer_now, away_mode_enabled, bool(strategy and strategy.get("price_fallback")),
                         lambda entity: homeassistant._get_numeric_attribute(entity, "temperature"),
-                        homeassistant.set_climate_temperature, shadow.record, shadow.active())
+                        homeassistant.set_climate_temperature, shadow.record, shadow.active(),
+                        planner_targets=(gpm_actions or {}).get("electric_heat_targets"),
+                        fuse_headroom_w=_eh_headroom,
+                        read_mode=homeassistant._get_raw_state,
+                        write_mode=homeassistant.set_climate_hvac_mode)
                     if electric_heat_run and _electric_heat.control and not shadow.active():
                         print("Elvärme: " + "; ".join(electric_heat_run))
                 except Exception as _ehe:

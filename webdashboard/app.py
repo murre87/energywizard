@@ -3987,23 +3987,64 @@ def _build_house_config_yaml(sel: dict) -> str:
         if not 5 <= low < high <= 35:
             continue
         name = str(item.get("name") or entity).replace("\n", " ").strip()[:40] or entity
-        row = {"entity": entity, "name": name, "min_c": low, "max_c": high}
+        row = {"entity": entity, "name": name, "min_c": low, "max_c": high,
+               "kind": "air_air" if str(item.get("kind") or "") == "air_air" else "direct"}
+        room = str(item.get("room") or item.get("area") or "").replace("\n", " ").strip()[:40]
+        if room:
+            row["room"] = room
+        try:
+            rated = float(item.get("rated_w"))
+        except (TypeError, ValueError):
+            rated = None
+        if rated is not None and 50 <= rated <= 20000:
+            row["rated_w"] = rated
         power = str(item.get("power") or "")
         if re.fullmatch(r"sensor\.[a-z0-9_]{1,128}", power):
             row["power"] = power
+        schedule = []
+        for win in item.get("schedule") or []:
+            if not isinstance(win, dict):
+                continue
+            start, end = str(win.get("start") or ""), str(win.get("end") or "")
+            if not (re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", start)
+                    and re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", end) and start != end):
+                continue
+            try:
+                temp = float(win.get("temp_c", high))
+            except (TypeError, ValueError):
+                continue
+            days = [d for d in (win.get("days") or range(7))
+                    if isinstance(d, int) and not isinstance(d, bool) and 0 <= d <= 6]
+            if days:
+                schedule.append({"start": start, "end": end,
+                                 "temp_c": min(high, max(low, temp)), "days": days})
+        if schedule:
+            row["schedule"] = schedule[:4]
         heaters.append(row)
     if heaters:
-        lines += ["", "electric_heat:   # elvärme med egen termostat. control false skriver inget (skuggläge)",
+        lines += ["", "electric_heat:   # direktel/luft-luft via climate. control false skriver inget (skuggläge)",
                   "  enabled: true", "  control: false",
                   "  # schedule under en zon går före priset (days 0=måndag … 6=söndag). Se house_config.example.yaml.",
                   "  zones:"]
         for row in heaters:
             lines.append(f"    - entity: {row['entity']}")
             lines.append(f"      name: {json.dumps(row['name'], ensure_ascii=False)}")
+            lines.append(f"      kind: {row['kind']}   # direct = element/golvvärme, air_air = luft-luft")
+            if row.get("room"):
+                lines.append(f"      room: {json.dumps(row['room'], ensure_ascii=False)}")
             lines.append(f"      min_c: {row['min_c']:g}")
             lines.append(f"      max_c: {row['max_c']:g}")
+            if row.get("rated_w"):
+                lines.append(f"      rated_w: {row['rated_w']:g}   # märkeffekt, räknas mot effekttaket")
             if row.get("power"):
                 lines.append(f"      power: {row['power']}")
+            if row.get("schedule"):
+                lines.append("      schedule:")
+                for win in row["schedule"]:
+                    lines.append(f"        - days: {json.dumps(win['days'])}")
+                    lines.append(f"          start: {json.dumps(win['start'])}")
+                    lines.append(f"          end: {json.dumps(win['end'])}")
+                    lines.append(f"          temp_c: {win['temp_c']:g}")
 
     # Ett "entities:" utan rader under blir None i YAML - skriv en tom lista över givare i stället (#127)
     def _indent(t):
