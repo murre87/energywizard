@@ -2,6 +2,12 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.310 (2026-12-16)
+- **Verifiering före skarp styrning (#953).** Knappen Skarp styrning sitter alltid uppe till höger — gråad men tryckbar i skuggläge. Tryck öppnar "Stämmer detta?" med 14 poster (Mäter/Styr/Skydd & avtal, inkl. lastmätare/Pulse och innetempgivare; dubbelregistrerad bil flaggas), startknappen tänds först när allt bekräftats och kvittot sparas. Säkringsskyddet är alltid på, även i skuggläge.
+
+## 1.2.309 (2026-12-16)
+- **Månadsrapport A Kvittot (#954).** Den 2:a fryses förra månadens rapport i Historik → Månadsrapporter med total besparing uppdelad på styrning, solel, Grid Rewards-ersättning (bara bekräftad, aldrig gissad) och elstöd separat, A/B/C-nettokostnad med snitt kr/kWh där B är en skuggsimulering med osäkerhet. Notis om att rapporten finns, PDF-nedladdning och "Skicka till min e-post" i rapporten; utan kopplad mailtjänst köas mailet ärligt i stället för att låtsas skickat.
+
 ## 1.2.308 (2026-12-16)
 - **Direktel och luft-luft via Home Assistant (#926).** Nobö/Adax-element och luft-luftvärmepumpar (även Broadlink + SmartIR) hittas i guiden med rum, komfortband, märkeffekt och morgon/kväll-schema. Skuggläge först; schema går före priset, effekttaket mot huvudsäkringen hålls lokalt och premiumplaneringen kan förvärma zonerna i förväg inom bandet.
 

@@ -1960,6 +1960,11 @@ while True:
             except Exception:
                 pass
             try:
+                import monthly_report
+                monthly_report.maybe_send_due()             # månadsrapport Kvittot (#954): frys förra månaden den 2:a, notis + mail
+            except Exception:
+                pass
+            try:
                 import lamp_menu
                 # Lampmenyns scheman (#889, premium vid registrering) körs lokalt mot HA -
                 # plannern/molnet behöver inte svara, och körhistoriken överlever omstart.
