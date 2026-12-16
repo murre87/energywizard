@@ -4064,7 +4064,9 @@ function gridDeviceHtml(dev, i) {
 }
 
 function collectGridRewards() {
+  const auto = document.getElementById("grautobooking");
   return { opt_in: document.getElementById("groptin").checked,
+    auto_booking: auto ? auto.value : ((_gridRewards.config || {}).auto_booking || "shadow"),
     devices: [...document.querySelectorAll(".grdevice")].map((el) => ({
       id: el.querySelector(".gr-id").value.trim().toLowerCase(),
       label: el.querySelector(".gr-label").value,
@@ -4089,8 +4091,23 @@ function renderGridRewards() {
   }).join("");
   const events = (d.events || []).slice(-8).reverse().map((e) =>
     `<div class="note">${esc(new Date(e.ts * 1000).toLocaleString("sv-SE"))} · ${esc(e.text)}</div>`).join("");
+  const autoMode = (cfg.auto_booking || "shadow");
+  const autoDevs = Object.entries(((d.status || {}).auto_booking || {}).devices || {}).map(([id, a]) => {
+    const what = a.action === "shadow" ? `skulle bokföras: ${a.would_book_kr ?? 0} kr för ${a.period || ""} (skuggläge — påverkar inte total nytta)`
+      : a.action === "booked" ? `bokfört automatiskt: ${a.would_book_kr ?? 0} kr för ${a.period || ""}`
+      : `ingen automatisk bokföring (${a.reason_text || a.reason || ""})`;
+    return `<div class="note" data-noi18n>${esc(id)}: ${esc(what)}</div>`;
+  }).join("");
   const ledger = d.entitled ? `
     <div style="margin-top:16px"><div style="font-weight:700"><span>Ersättning (egen post i total nytta)</span></div>
+    <div class="note" style="margin-top:6px;line-height:1.5"><span>${esc(info.auto_booking || "")}</span></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span>Automatisk bokföring från Home Assistant-sensorn</span>
+      <select id="grautobooking">
+        <option value="shadow"${autoMode === "shadow" ? " selected" : ""}>Skuggläge (räkna och visa, bokför inte)</option>
+        <option value="on"${autoMode === "on" ? " selected" : ""}>På (bokför skarpt)</option>
+        <option value="off"${autoMode === "off" ? " selected" : ""}>Av</option>
+      </select></label>
+    ${autoDevs}
     <div class="note"><span>Bokförd bekräftad ersättning:</span> <span data-noi18n>${esc((d.status || {}).ledger_total_kr ?? 0)} kr</span>. <span>Den räknas aldrig som EnergyWizards styrningsbesparing och ingår inte i månadstakten. Detektion bokförs aldrig — bara siffror från Home Assistant-sensorn eller Tibbers besked.</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
       <input id="grcompamount" type="number" min="0" step="0.01" placeholder="kr" style="width:7em">

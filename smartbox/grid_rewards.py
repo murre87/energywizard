@@ -34,6 +34,19 @@ import ew_settings
 KEY = "grid_rewards"
 LEDGER_KEY = "grid_rewards_ledger"
 EVENTS_KEY = "grid_rewards_events"
+AUTO_STATE_KEY = "grid_rewards_auto"
+# Automatisk bokföring från HA-sensorn: shadow är standard tills en riktig
+# Tibber-testare bekräftat sensorns semantik på plats. "on" är det uttryckliga
+# valet att bokföra skarpt; "off" stänger av även skuggberäkningen.
+AUTO_MODES = ("shadow", "on", "off")
+AUTO_DEFAULT = "shadow"
+# Rimlighetstak: känt är bil ~1 000 kr/år och batteri ~580 kr en bra månad.
+# Taken ligger klart över det men stoppar sensorfel (t.ex. öre i stället för
+# kronor, x100). Dagsdeltat kontrolleras också: månadssensorn får inte hoppa
+# mer än ett dygnstak mellan två observationer samma dygn.
+AUTO_DAY_CAP_KR = 200.0
+AUTO_MONTH_CAP_KR = 3000.0
+AUTO_JUMP_CAP_KR = AUTO_DAY_CAP_KR
 OWNERS = ("ew", "tibber", "manual")
 KINDS = ("car", "battery")
 HACS_LINK = ("https://my.home-assistant.io/redirect/hacs_repository/"
@@ -51,7 +64,8 @@ MANUAL_DEFAULT_MIN = 120        # manuell övertagning gäller 2 h om inget anna
 GUARANTEE_MARGIN_MIN = 15       # marginal före avfärd utöver ren laddtid
 LAST_HOUR_S = 3600.0            # sista timmen före avfärd vinner EnergyWizard alltid
 CHARGE_EFFICIENCY = 0.92        # vägg-till-batteri, samma storleksordning som planens 1,12
-CONFIRMED_SOURCES = ("ha_sensor", "tibber_statement")
+CONFIRMED_SOURCES = ("ha_sensor", "ha_sensor_auto", "tibber_statement")
+AUTO_SOURCE = "ha_sensor_auto"
 _ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 _ENTITY = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -139,8 +153,11 @@ def normalize(raw) -> dict:
             raise GridRewardsError(f"Enheten {dev['id']} finns två gånger")
         seen.add(dev["id"])
         devices.append(dev)
+    auto = raw.get("auto_booking")
     return {"opt_in": raw.get("opt_in") is True, "devices": devices,
-            "opt_in_ts": _num(raw.get("opt_in_ts"), 0, 4102444800)}
+            "opt_in_ts": _num(raw.get("opt_in_ts"), 0, 4102444800),
+            # Okänt/saknat värde = shadow, aldrig skarpt av misstag.
+            "auto_booking": auto if auto in AUTO_MODES else AUTO_DEFAULT}
 
 
 def load() -> dict:
@@ -362,12 +379,24 @@ def discover_entities(states: dict) -> dict:
     found = {}
     for eid in sorted((states or {}).keys()):
         low = str(eid).lower()
-        if "grid_rewards" not in low and "gridrewards" not in low:
+        # JohNan-integrationen heter tibber_grid_reward (singular) i HA;
+        # "grid_reward" täcker singular och plural.
+        if "grid_reward" not in low and "gridreward" not in low:
             continue
-        rest = low.replace("grid_rewards", "").replace("gridrewards", "")
-        if any(k in rest for k in ("reward", "compensation", "earning", "ersattning", "intjanat")):
+        rest = low.replace("grid_rewards", "").replace("grid_reward", "").replace("gridrewards", "")
+        # Ordningen spelar roll: earned today/month och live före generisk
+        # ersättning, reason före status.
+        if "today" in rest or "idag" in rest:
+            found.setdefault("earned_today", eid)
+        elif "month" in rest or "manad" in rest:
+            found.setdefault("earned_month", eid)
+        elif "live" in rest or "session" in rest:
+            found.setdefault("live", eid)
+        elif "reason" in rest or "orsak" in rest:
+            found.setdefault("reason", eid)
+        elif any(k in rest for k in ("reward", "compensation", "earning", "ersattning", "intjanat")):
             found.setdefault("compensation", eid)
-        elif any(k in rest for k in ("active", "status", "event", "paus")):
+        elif any(k in rest for k in ("active", "status", "event", "paus", "state")):
             found.setdefault("active", eid)
         elif "power" in rest or "effekt" in rest:
             found.setdefault("power", eid)
@@ -379,23 +408,58 @@ def _state_value(states, entity):
     return st.get("state") if isinstance(st, dict) else None
 
 
+def _state_unit(states, entity):
+    st = (states or {}).get(entity) or {}
+    attrs = st.get("attributes") if isinstance(st, dict) else None
+    unit = (attrs or {}).get("unit_of_measurement")
+    return str(unit).strip() if unit else None
+
+
+def _kr_value(states, entity):
+    """Kronvärde ur en sensor, eller None. unknown/unavailable/icke-numeriskt
+    är None — aldrig gissat, aldrig 0."""
+    if not entity:
+        return None
+    raw = _state_value(states, entity)
+    if raw is None or str(raw).strip().lower() in ("unknown", "unavailable", "none", ""):
+        return None
+    return _num(raw, -1000000, 1000000)
+
+
 def read_ha(states: dict, entities: dict) -> dict:
-    """Bekräftad status/ersättning ur HA-sensorerna. Saknas sensorn är värdet None —
+    """Bekräftad status/ersättning ur HA-sensorerna (JohNan: status/reason,
+    earned today + month, live session). Saknas sensorn är värdet None —
     aldrig gissat. confirmed=True bara när en riktig sensor svarar."""
     entities = entities or {}
-    out = {"active": None, "compensation_kr": None, "power_w": None, "confirmed": False}
+    out = {"active": None, "status": None, "reason": None, "compensation_kr": None,
+           "earned_today_kr": None, "earned_month_kr": None, "live_kr": None,
+           "unit": None, "power_w": None, "confirmed": False}
     active_e = entities.get("active")
     if active_e and _state_value(states, active_e) is not None:
         v = str(_state_value(states, active_e)).strip().lower()
+        if v not in ("unknown", "unavailable", ""):
+            out["status"] = v
         if v in ("on", "true", "active", "aktiv", "paused", "pausad", "charging", "discharging"):
             out["active"], out["confirmed"] = True, True
         elif v in ("off", "false", "inactive", "idle", "normal"):
             out["active"], out["confirmed"] = False, True
-    comp_e = entities.get("compensation")
-    if comp_e:
-        v = _num(_state_value(states, comp_e), -100000, 100000)
+    reason_e = entities.get("reason")
+    if reason_e and _state_value(states, reason_e) is not None:
+        v = str(_state_value(states, reason_e)).strip()
+        if v.lower() not in ("unknown", "unavailable", ""):
+            out["reason"] = v[:120]
+    for key, field in (("compensation", "compensation_kr"),
+                       ("earned_today", "earned_today_kr"),
+                       ("earned_month", "earned_month_kr"),
+                       ("live", "live_kr")):
+        v = _kr_value(states, entities.get(key))
         if v is not None:
-            out["compensation_kr"], out["confirmed"] = v, True
+            out[field] = v
+            if key != "live":
+                out["confirmed"] = True
+    # Enheten tas från månadssensorn (bokföringsbasen), annars dagssensorn.
+    out["unit"] = (_state_unit(states, entities.get("earned_month"))
+                   or _state_unit(states, entities.get("earned_today")))
     power_e = entities.get("power")
     if power_e:
         out["power_w"] = _num(_state_value(states, power_e), -100000, 100000)
@@ -535,7 +599,185 @@ def record_compensation(amount_kr, source, period, device_id="battery",
 
 
 def ledger_total_kr(rows=None) -> float:
-    return round(sum(float(r.get("credited_kr") or 0) for r in (ledger() if rows is None else rows)), 2)
+    """Total bokförd ersättning. En manuell rad (ha_sensor/tibber_statement)
+    vinner över en automatisk för samma period+enhet: den automatiska räknas
+    då inte, så en manuell korrigering alltid slår igenom utan dubbelräkning."""
+    rows = ledger() if rows is None else rows
+    manual = {(r.get("period"), r.get("device")) for r in rows
+              if r.get("source") != AUTO_SOURCE}
+    return round(sum(float(r.get("credited_kr") or 0) for r in rows
+                     if not (r.get("source") == AUTO_SOURCE
+                             and (r.get("period"), r.get("device")) in manual)), 2)
+
+
+# ---------- automatisk bokföring från HA-sensorn (shadow som standard) ----------
+# Månadssensorn (earned this month) är bokföringsbasen: raden för perioden
+# YYYY-MM uppdateras till sensorns ackumulerade värde, så samma månad bokförs
+# en gång och omstart/omkörning är idempotent. Dagssensorn är korskontroll.
+# Shadow räknar och visar "skulle bokföras" utan att röra bokföringen eller
+# total nytta; skarpt läge kräver det uttryckliga valet auto_booking="on".
+
+AUTO_REASONS = {
+    "off": "automatisk bokföring är avstängd",
+    "not_premium": "kräver registrering (premium)",
+    "not_opt_in": "Grid Rewards opt-in är inte påslaget",
+    "not_tibber_owned": "enheten är inte deklarerad som Tibber-styrd",
+    "sensor_missing": "HA-sensorn för intjänat idag/månad saknas eller svarar unknown",
+    "unknown_unit": "sensorns enhet är inte kronor (SEK/kr) — semantiken är obekräftad",
+    "negative": "sensorn visar negativ ersättning",
+    "today_exceeds_month": "intjänat idag är större än intjänat denna månad — sensorerna stämmer inte överens",
+    "implausible_cap": "värdet ligger över rimlighetstaket (dygn/månad) — troligt sensorfel",
+    "sensor_drop": "sensorn sjönk inom samma dygn/månad (reset eller fel) — bokför inte",
+    "implausible_jump": "sensorn hoppade mer än dygnstaket mellan observationer — bokför inte",
+    "month_not_reset": "månadssensorn nollställdes inte vid månadsskiftet — bokför inte",
+    "manual_wins": "manuell bokföring finns för perioden och vinner över automatiken",
+}
+
+
+def auto_state() -> dict:
+    saved = ew_settings.get(AUTO_STATE_KEY)
+    return dict(saved) if isinstance(saved, dict) else {}
+
+
+def _auto_skip(state, device_id, mode, reason, now_ts, period=None, would=None):
+    prev = dict((state.get(device_id) or {}))
+    entry = {**prev, "mode": mode, "action": "skipped", "reason": reason,
+             "reason_text": AUTO_REASONS.get(reason, reason),
+             "period": period or prev.get("period"),
+             "would_book_kr": would if would is not None else prev.get("would_book_kr"),
+             "last_ts": float(now_ts)}
+    changed = any(entry.get(k) != prev.get(k)
+                  for k in ("mode", "action", "reason", "period", "would_book_kr"))
+    state[device_id] = entry
+    return {"action": "skipped", "reason": reason, "reason_text": entry["reason_text"],
+            "mode": mode, "device": device_id, "period": entry["period"],
+            "would_book_kr": entry["would_book_kr"], "changed": changed}
+
+
+def auto_observe(config, device_id, reading, now_ts, is_entitled=False,
+                 today=None, state=None, rows=None) -> dict:
+    """En observation av HA-sensorn för en enhet. Bokför (eller skuggberäknar)
+    månadens ackumulerade ersättning om alla grindar passerar; annars ingen
+    bokföring och en loggad anledning. Aldrig gissat: saknad/okänd/negativ/
+    hoppande sensor ger alltid skip. state/rows kan injiceras i tester;
+    annars persisteras i ew_settings (bara vid ändring, så minutloopen inte
+    skriver filen i onödan). today = 'YYYY-MM-DD' i installationens tid."""
+    import datetime as _dt
+    persist_state = state is None
+    state = auto_state() if persist_state else state
+    mode = (config or {}).get("auto_booking")
+    mode = mode if mode in AUTO_MODES else AUTO_DEFAULT
+    if today is None:
+        today = _dt.datetime.fromtimestamp(float(now_ts)).date().isoformat()
+    period = str(today)[:7]
+
+    def finish(result):
+        if persist_state and result.get("changed"):
+            ew_settings.update(**{AUTO_STATE_KEY: state})
+        result["state"] = state
+        return result
+
+    # Samma grind som resten av samordningen: premium + opt-in + deklarerat
+    # Tibber-ägarskap. Utan premium läses sensorn inte ens (reading=None).
+    if mode == "off":
+        return finish(_auto_skip(state, device_id, mode, "off", now_ts, period))
+    if not is_entitled:
+        return finish(_auto_skip(state, device_id, mode, "not_premium", now_ts, period))
+    if not (config or {}).get("opt_in"):
+        return finish(_auto_skip(state, device_id, mode, "not_opt_in", now_ts, period))
+    if effective_owner(config, device_id, now_ts) != "tibber":
+        return finish(_auto_skip(state, device_id, mode, "not_tibber_owned", now_ts, period))
+
+    reading = reading or {}
+    today_kr = reading.get("earned_today_kr")
+    month_kr = reading.get("earned_month_kr")
+    if today_kr is None or month_kr is None:
+        return finish(_auto_skip(state, device_id, mode, "sensor_missing", now_ts, period))
+    unit = reading.get("unit")
+    if unit and str(unit).strip().lower() not in ("sek", "kr"):
+        return finish(_auto_skip(state, device_id, mode, "unknown_unit", now_ts, period))
+    today_kr, month_kr = float(today_kr), float(month_kr)
+    if today_kr < 0 or month_kr < 0:
+        return finish(_auto_skip(state, device_id, mode, "negative", now_ts, period))
+    if today_kr > month_kr + 0.01:
+        return finish(_auto_skip(state, device_id, mode, "today_exceeds_month", now_ts, period))
+    if today_kr > AUTO_DAY_CAP_KR or month_kr > AUTO_MONTH_CAP_KR:
+        return finish(_auto_skip(state, device_id, mode, "implausible_cap", now_ts, period))
+
+    prev = state.get(device_id) or {}
+    prev_day, prev_month = prev.get("day"), prev.get("period")
+    prev_today, prev_month_kr = prev.get("last_today_kr"), prev.get("last_month_kr")
+    if prev_day == today and prev_today is not None and today_kr < float(prev_today) - 0.01:
+        return finish(_auto_skip(state, device_id, mode, "sensor_drop", now_ts, period))
+    if prev_month == period and prev_month_kr is not None:
+        delta = month_kr - float(prev_month_kr)
+        if delta < -0.01:
+            return finish(_auto_skip(state, device_id, mode, "sensor_drop", now_ts, period))
+        # Dagsdelta: inom samma dygn får månaden inte hoppa mer än dygnstaket;
+        # över dygnsgränser skalas taket med antalet dygn sedan förra observationen
+        # (motorn kan ha varit nere), men aldrig mer än dygnstak per dygn.
+        try:
+            days_gap = max(1, (_dt.date.fromisoformat(today)
+                               - _dt.date.fromisoformat(prev_day)).days) if prev_day else 1
+        except ValueError:
+            days_gap = 1
+        if delta > AUTO_JUMP_CAP_KR * days_gap:
+            return finish(_auto_skip(state, device_id, mode, "implausible_jump", now_ts, period))
+    elif prev_month and prev_month != period and str(today)[8:10] == "01":
+        # Månadsskifte, första dygnet: månadssensorn ska ha nollställts, dvs.
+        # ligga i nivå med dagssensorn. Annars är det förra månadens siffra.
+        if month_kr > today_kr + 1.0:
+            return finish(_auto_skip(state, device_id, mode, "month_not_reset", now_ts, period))
+
+    # Manuell bokföring vinner: automatiken rör inte perioden alls.
+    all_rows = ledger() if rows is None else rows
+    if any(r.get("period") == period and r.get("device") == device_id
+           and r.get("source") != AUTO_SOURCE for r in all_rows):
+        result = _auto_skip(state, device_id, mode, "manual_wins", now_ts, period,
+                            would=round(month_kr, 2))
+        # Baslinjen uppdateras ändå, så en senare återgång till auto inte
+        # ser ett falskt hopp.
+        state[device_id].update(day=today, last_today_kr=round(today_kr, 2),
+                                last_month_kr=round(month_kr, 2))
+        result["changed"] = True
+        return finish(result)
+
+    entry = {**prev, "mode": mode, "day": today, "period": period,
+             "last_today_kr": round(today_kr, 2), "last_month_kr": round(month_kr, 2),
+             "last_ts": float(now_ts), "reason": None, "reason_text": None,
+             "would_book_kr": round(month_kr, 2),
+             "status": reading.get("status"), "sensor_reason": reading.get("reason"),
+             "live_kr": reading.get("live_kr")}
+    if mode == "shadow":
+        entry["action"] = "shadow"
+        entry["shadow"] = {**(prev.get("shadow") or {}), period: round(month_kr, 2)}
+        changed = {k: v for k, v in entry.items() if k != "last_ts"} != \
+            {k: v for k, v in prev.items() if k != "last_ts"}
+        state[device_id] = entry
+        return finish({"action": "shadow", "reason": None, "mode": mode,
+                       "device": device_id, "period": period,
+                       "would_book_kr": round(month_kr, 2), "changed": changed})
+    # Skarpt läge: samma period+enhet+källa uppdateras (dedupe/idempotent).
+    # Oförändrat belopp skrivs inte om — motorn observerar varje minut.
+    existing = next((r for r in all_rows if r.get("period") == period
+                     and r.get("device") == device_id
+                     and r.get("source") == AUTO_SOURCE), None)
+    if existing is not None and abs(float(existing.get("amount_kr") or 0) - month_kr) < 0.005:
+        new_rows, row = all_rows, existing
+    else:
+        new_rows, row = record_compensation(month_kr, AUTO_SOURCE, period,
+                                            device_id=device_id, now_ts=now_ts,
+                                            rows=None if rows is None else all_rows)
+    entry["action"] = "booked"
+    entry["booked"] = {**(prev.get("booked") or {}), period: row["credited_kr"]}
+    changed = {k: v for k, v in entry.items() if k != "last_ts"} != \
+        {k: v for k, v in prev.items() if k != "last_ts"}
+    state[device_id] = entry
+    return finish({"action": "booked", "reason": None, "mode": mode,
+                   "device": device_id, "period": period,
+                   "would_book_kr": round(month_kr, 2),
+                   "booked_kr": row["credited_kr"], "rows": new_rows,
+                   "changed": changed})
 
 
 # ---------- opt-in-text och installationsguide (UI) ----------
@@ -573,6 +815,11 @@ def opt_in_info(config=None, is_entitled=False) -> dict:
             "Peka sedan ut sensorerna för status och ersättning här, eller låt "
             "EnergyWizard föreslå dem ur entitetsnamnen.",
         ],
+        "auto_booking": ("Ersättningen från Home Assistant-sensorn bokförs automatiskt "
+                         "först när du uttryckligen slår på det. Tills dess kör den i "
+                         "skuggläge: EnergyWizard räknar och visar vad som skulle "
+                         "bokföras, utan att det påverkar total nytta. En manuell "
+                         "bokföring för samma månad vinner alltid över automatiken."),
         "entitled": bool(is_entitled),
         "opt_in": bool((config or {}).get("opt_in")),
     }
@@ -595,5 +842,10 @@ def status(config, now_ts, is_entitled=False, detectors=None, ha=None) -> dict:
             row["ha"] = (ha or {}).get(d["id"]) or {"active": None, "compensation_kr": None,
                                                     "power_w": None, "confirmed": False}
         out.append(row)
+    mode = (config or {}).get("auto_booking")
+    auto = {"mode": mode if mode in AUTO_MODES else AUTO_DEFAULT,
+            "shadow": (mode if mode in AUTO_MODES else AUTO_DEFAULT) == "shadow",
+            "devices": auto_state() if is_entitled else {}}
     return {"opt_in": bool((config or {}).get("opt_in")), "entitled": bool(is_entitled),
-            "devices": out, "ledger_total_kr": ledger_total_kr() if is_entitled else None}
+            "devices": out, "auto_booking": auto,
+            "ledger_total_kr": ledger_total_kr() if is_entitled else None}

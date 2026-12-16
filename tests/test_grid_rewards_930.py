@@ -171,7 +171,8 @@ def test_ha_reading_confirmed_only_with_real_sensor():
     found = gr.discover_entities(states)
     assert found["active"].endswith("_active") and found["compensation"].endswith("_reward")
     read = gr.read_ha(states, found)
-    assert read == {"active": True, "compensation_kr": 123.5, "power_w": None, "confirmed": True}
+    assert read["active"] is True and read["compensation_kr"] == 123.5
+    assert read["confirmed"] is True and read["earned_month_kr"] is None
     assert gr.read_ha({}, found)["confirmed"] is False
     assert gr.read_ha(states, {})["compensation_kr"] is None   # aldrig gissat
 

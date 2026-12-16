@@ -1408,6 +1408,7 @@ _gr_detectors = {}              # #930: avvikelsedetektor per Tibber-ägd enhet 
 _gr_prev_owners = {}            # #930: förra varvets ägare, för auto-utgångslogg
 _gr_status_stored = {"v": None} # #930: senast publicerade grid_rewards_status
 _gr_alarm = {"on": False}       # #930: säkringslarm pågår (notis en gång per episod)
+_gr_auto_prev = {}              # automatisk bokföring: förra utfall per enhet (logga bara ändringar)
 _fuse_cfg = {"fuse_a": decisions.MAX_FUSE_A, "margin_a": 0.0}
 _fuse_charger_ids = {}
 _hour_import = {"h": None, "wh": 0.0, "t": None}
@@ -3092,6 +3093,33 @@ while True:
                                 _dev.get("battery_kwh") or battery_cfg.get("capacity_kwh"))
                             ai_thoughts.append(f"🔋 Externt batteri (Tibber): {_view['soc']} % SoC, "
                                                f"{_bat_w:.0f} W - läses bara, inga börvärden sätts.")
+                # Automatisk bokföring från HA-sensorn (earned today/month).
+                # Shadow är standard: räknar "skulle bokföras" utan att röra
+                # total nytta. Utan premium läses sensorn inte ens (reading=None
+                # och grinden i auto_observe stoppar med loggad anledning).
+                for _dev in grid_rewards.tibber_owned(_gr_cfg_now, _gr_now_ts):
+                    _did = _dev["id"]
+                    _auto = grid_rewards.auto_observe(
+                        _gr_cfg_now, _did,
+                        _gr_ha.get(_did) if _gr_entitled else None,
+                        _gr_now_ts, is_entitled=_gr_entitled,
+                        today=now.date().isoformat())
+                    _key = (_auto["action"], _auto.get("reason"),
+                            _auto.get("booked_kr") if _auto["action"] == "booked" else None)
+                    if _gr_auto_prev.get(_did) != _key:
+                        _gr_auto_prev[_did] = _key
+                        if _auto["action"] == "booked":
+                            _gr_events.append({"ts": _gr_now_ts, "device": _did,
+                                               "kind": "auto_booked",
+                                               "text": f"{_dev['label']}: Grid Rewards-ersättning "
+                                                       f"{_auto['booked_kr']:.2f} kr för {_auto['period']} "
+                                                       f"bokförd automatiskt från Home Assistant-sensorn"})
+                        elif _auto["action"] == "skipped" and _auto.get("reason") not in ("off",):
+                            _gr_events.append({"ts": _gr_now_ts, "device": _did,
+                                               "kind": "auto_skipped",
+                                               "text": f"{_dev['label']}: automatisk bokföring hoppades över "
+                                                       f"({_auto['reason_text']})"})
+                            print(f"🔌 Grid Rewards auto-bokföring {_did}: {_auto['reason_text']}")
                 if _gr_entitled and grid_rewards.tibber_owned(_gr_cfg_now, _gr_now_ts):
                     # Säkringssamordning: egna laster skjuts, överskridande larmar -
                     # skrivning mot Tibber-enheten sker aldrig (charger-grinden ovan).

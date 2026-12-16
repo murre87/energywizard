@@ -1,0 +1,1 @@
+- **Grid Rewards-ersättning kan bokföras automatiskt från Home Assistant-sensorn (#930).** Den kör i skuggläge som standard — räknar och visar vad som skulle bokföras utan att påverka total nytta — och bokför skarpt först när du uttryckligen slår på det. Rimlighetstak, dubbelkontroll och manuell korrigering som alltid vinner skyddar mot sensorfel.
