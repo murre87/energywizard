@@ -1,6 +1,7 @@
 from local_sql import local_sql
 import json
 import math
+import re
 import os
 import hot_water_power
 import energy_source_evidence
@@ -48,14 +49,14 @@ def get_db_pool():
                 # #457: samma kontroll som settings-poolen, så en död anslutning inte används till loggen.
                 _pool = ConnectionPool(
                     f"host={DB_HOST} user={DB_USER} password={DB_PASS} dbname={DB_NAME} " + settings.CONNECT_OPTS,
-                    min_size=1, max_size=20, open=True, check=ConnectionPool.check_connection,
+                    min_size=1, max_size=20, timeout=10, open=True, check=ConnectionPool.check_connection,
                     configure=_no_prepare)
     return _pool
 
 @contextmanager
-def get_db():
+def get_db(timeout=None):
     p = get_db_pool()
-    with p.connection() as conn:
+    with p.connection(timeout=timeout) as conn:
         yield conn
 
 
@@ -72,6 +73,21 @@ def _is_undefined_column(e) -> bool:
     return e.__class__.__name__ == "UndefinedColumn" or getattr(e, "sqlstate", None) == "42703"
 
 
+def _is_query_canceled(e) -> bool:
+    """statement_timeout (5 min, settings.CONNECT_OPTS) avbröt frågan (sqlstate 57014): databasen hann inte
+    svara i tid, t.ex. bakom en lång låskö. Drift, inte programfel - samma klassning som LockNotAvailable."""
+    return e.__class__.__name__ == "QueryCanceled" or getattr(e, "sqlstate", None) == "57014"
+
+
+def _undefined_column_name(e) -> str | None:
+    """Kolumnnamnet ur UndefinedColumn-felet (diag först, annars meddelandet), eller None."""
+    name = getattr(getattr(e, "diag", None), "column_name", None)
+    if name:
+        return name
+    m = re.search(r'column "([^"]+)"', str(e))
+    return m.group(1) if m else None
+
+
 # Migreringen i init_log_db körs bara vid start, i en enda transaktion. Föll den (t.ex. LockNotAvailable när webben
 # läste sensor_log under uppgraderingen) saknades nya kolumner tills nästa omstart, och 1-minutsloggen föll varje
 # minut med UndefinedColumn (hgw_running, 2026-12-12). log_status kör därför om migreringen, högst var 10:e minut.
@@ -79,30 +95,97 @@ SCHEMA_RETRY_S = 600
 _schema_retry_at = 0.0
 
 
+_missing_log_columns: set = set()
+
+
 def _heal_schema(now: float | None = None) -> bool:
-    """Kör om migreringen om det inte gjorts nyss. True om ett nytt försök gjordes."""
+    """Kör om migreringen om det inte gjorts nyss. True om migreringen lyckades den här gången.
+
+    #868: förut returnerades True även när migreringen föll (t.ex. på låskonkurrens), och minuterna fram
+    till nästa försök loggades som ❌ UndefinedColumn - telemetrin gjorde ärenden av dem trots att felet
+    redan var känt och under åtgärd. Nu sparas minuten utan den saknade kolumnen (se log_status) och
+    migreringen provas igen efter SCHEMA_RETRY_S tills den går igenom."""
     global _schema_retry_at
     import time as _time
     now = _time.time() if now is None else now
     if now < _schema_retry_at:
         return False
     _schema_retry_at = now + SCHEMA_RETRY_S
-    init_log_db()
-    return True
+    if init_log_db():
+        _missing_log_columns.clear()
+        return True
+    return False
 
 
-def init_log_db():
+# Alla kolumner log_status skriver (utöver bastabellens). Migreringen nedan lägger bara till dem som
+# verkligen saknas: en ALTER TABLE tar ACCESS EXCLUSIVE på sensor_log även som no-op (#788), och en
+# väntande exklusiv låsbegäran blockerar i Postgres låskö alla nya läsningar bakom sig - det var så
+# webbens historikfrågor och motorns egna frågor föll med QueryCanceled/PoolTimeout (#868/#937/#871/#457)
+# varje gång migreringen kördes om vid start eller heal. Katalogkollen tar inget lås på tabellen.
+_SENSOR_LOG_COLUMNS = (
+    ("forward_temp", "NUMERIC"), ("return_temp", "NUMERIC"), ("calc_forward_temp", "NUMERIC"), ("outdoor_temp", "NUMERIC"),
+    ("avg_w_l1", "NUMERIC"), ("avg_w_l2", "NUMERIC"), ("avg_w_l3", "NUMERIC"), ("avg_w_tot", "NUMERIC"),
+    ("consumed_kwh", "NUMERIC"), ("total_kwh", "NUMERIC"), ("cloud_cover", "NUMERIC"), ("wind_speed", "NUMERIC"),
+    ("net_power", "NUMERIC"), ("wind_dir", "NUMERIC"), ("solar_forecast_w", "NUMERIC"), ("solar_limit_pct", "NUMERIC"),
+    ("water_temp_mid", "NUMERIC"), ("hc_forward_temp", "NUMERIC"), ("brine_in_temp", "NUMERIC"), ("brine_out_temp", "NUMERIC"),
+    ("hot_gas_temp", "NUMERIC"), ("suction_gas_temp", "NUMERIC"), ("compressor_temp", "NUMERIC"), ("drain_pan_temp", "NUMERIC"),
+    ("compressor_power_kw", "NUMERIC"), ("compressor_speed_pct", "NUMERIC"), ("compressor_running", "SMALLINT"), ("pump_heat_running", "SMALLINT"),
+    ("pump_radiator_running", "SMALLINT"), ("alarm_active", "SMALLINT"), ("alarm_code", "SMALLINT"), ("compr_kwh_total", "NUMERIC"),
+    ("compr_kwh_heating", "NUMERIC"), ("compr_kwh_hotwater", "NUMERIC"), ("compressor_runtime_h", "NUMERIC"), ("compressor_starts", "NUMERIC"),
+    ("water_setpoint", "NUMERIC"), ("cop", "NUMERIC"), ("pv_power_w", "NUMERIC"), ("battery_soc", "NUMERIC"),
+    ("battery_power_w", "NUMERIC"), ("battery_plan_id", "TEXT"), ("battery_plan_rule", "TEXT"), ("inverter_status", "SMALLINT"),
+    ("solar_today_kwh", "NUMERIC"), ("temp_matter_1", "NUMERIC"), ("temp_matter_2", "NUMERIC"), ("temp_matter_3", "NUMERIC"),
+    ("temp_esp", "NUMERIC"), ("indoor_humidity", "NUMERIC"), ("hum_matter_1", "NUMERIC"), ("hum_matter_2", "NUMERIC"),
+    ("hum_matter_3", "NUMERIC"), ("hum_esp", "NUMERIC"), ("ev_power_kw", "NUMERIC"), ("ev_current_a", "NUMERIC"),
+    ("ev_dynamic_limit_a", "NUMERIC"), ("ev_session_kwh", "NUMERIC"), ("ev_status", "VARCHAR(50)"), ("ev_carport_power_kw", "NUMERIC"),
+    ("ev_carport_status", "VARCHAR(50)"), ("nissan_soc", "NUMERIC"), ("tesla_soc", "NUMERIC"), ("tesla_soc_stale", "SMALLINT"),
+    ("nissan_soc_stale", "SMALLINT"), ("tesla_climate_temp", "NUMERIC"), ("nissan_charge_completed", "SMALLINT"), ("tesla_charge_completed", "SMALLINT"),
+    ("tesla_climate_state", "VARCHAR(50)"), ("nissan_climate_temp", "NUMERIC"), ("nissan_climate_state", "VARCHAR(50)"), ("shelly_l1_a", "NUMERIC"),
+    ("shelly_l2_a", "NUMERIC"), ("shelly_l3_a", "NUMERIC"), ("ev_avail_a", "SMALLINT"), ("forecast_temp", "NUMERIC"),
+    ("spa_temp", "NUMERIC"), ("spa_target", "NUMERIC"), ("spa_heater_running", "SMALLINT"), ("spa_power_w", "REAL"),
+    ("ai_action_log", "TEXT"), ("operating_mode", "SMALLINT"), ("degree_minutes", "NUMERIC"), ("compressor_frequency_hz", "NUMERIC"),
+    ("compressor_power_w", "NUMERIC"), ("pump_duty", "VARCHAR(16)"), ("compressor_power_source", "VARCHAR(16)"), ("hot_water_power_w", "NUMERIC"),
+    ("hot_water_boost_active", "BOOLEAN"), ("hot_water_boost_sample_at", "DOUBLE PRECISION"), ("hot_water_power_sample_at", "DOUBLE PRECISION"), ("hot_water_power_basis", "TEXT"),
+    ("hot_water_power_source", "TEXT"), ("energy_source_evidence", "JSONB"), ("heat_produced_kwh_1h", "NUMERIC"), ("electric_used_kwh_1h", "NUMERIC"),
+    ("circ_pump_speed", "NUMERIC"), ("brine_pump_speed", "NUMERIC"), ("room_temp_setpoint", "NUMERIC"), ("heating_setpnt_start", "NUMERIC"),
+    ("water_start_temp", "NUMERIC"), ("aux_runtime_h", "NUMERIC"), ("aux_runtime_2_h", "NUMERIC"), ("warm_water_runtime_h", "NUMERIC"),
+    ("hotwater_valve", "SMALLINT"), ("add_heat_1", "SMALLINT"), ("add_heat_2", "SMALLINT"), ("add_heat_pct", "NUMERIC"),
+    ("hgw_running", "SMALLINT"), ("power_consumption_w", "NUMERIC"), ("accumulated_consumption_kwh", "NUMERIC"), ("active_mode", "VARCHAR(50)"),
+    ("active_decision", "TEXT"), ("decision_summary", "TEXT"), ("price_forecast", "NUMERIC"), ("house_consumption_w", "NUMERIC"),
+    ("pi_p_term", "NUMERIC"), ("pi_i_term", "NUMERIC"), ("peak_shaving_active", "SMALLINT"), ("force_heating_active", "SMALLINT"),
+    ("watchdog_trips", "INTEGER"), ("predicted_cooling_rate", "NUMERIC"), ("expected_energy_wh", "NUMERIC"), ("current_target_limit", "NUMERIC"),
+    ("predicted_base_load_kw", "NUMERIC"), ("allowed_kwh_now", "NUMERIC"), ("mower_status", "VARCHAR(50)"), ("mower_power_w", "NUMERIC"),
+    ("temp_garage", "NUMERIC"),
+)
+
+
+def _existing_columns(cur, table: str) -> set:
+    cur.execute("SELECT attname FROM pg_attribute WHERE attrelid = to_regclass(%s) AND attnum > 0 "
+                "AND NOT attisdropped", (table,))
+    return {r[0] for r in cur.fetchall()}
+
+
+def _ensure_table(cur, table: str, ddl: str) -> None:
+    """CREATE TABLE bara om tabellen saknas (katalogkoll utan tabellås när den redan finns)."""
+    cur.execute("SELECT to_regclass(%s)", (table,))
+    if cur.fetchone()[0] is None:
+        cur.execute(ddl)
+
+
+def init_log_db() -> bool:
+    """Säkra sensor_log m.fl. True om allt finns på plats efteråt, False om migreringen föll."""
+    ok = True
     try:
         with get_db() as conn:
             with conn.cursor() as cur:
                 # Laddplanen: skapas här så att den finns innan webben och appen läser den (förut skapades den först när motorn
                 # sparade sin första plan, och Elbil-sidan gav "Internal server error" på en ny installation)
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS ev_plan_slots (
+                _ensure_table(cur, "ev_plan_slots", """
+                    CREATE TABLE ev_plan_slots (
                         car_id TEXT, t_slot TIMESTAMP, kw DOUBLE PRECISION, start_soc DOUBLE PRECISION, end_soc DOUBLE PRECISION,
                         updated_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (car_id, t_slot))""")
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS sensor_log (
+                _ensure_table(cur, "sensor_log", """
+                    CREATE TABLE sensor_log (
                         timestamp            TIMESTAMP WITH TIME ZONE PRIMARY KEY,
                         price                NUMERIC,
                         indoor_temp          NUMERIC,
@@ -111,158 +194,22 @@ def init_log_db():
                         water_mode           INTEGER
                     )
                 """)
-                # Lägger till solar_forecast_w här!
-                cur.execute("""
-                    ALTER TABLE sensor_log
-                        ADD COLUMN IF NOT EXISTS forward_temp          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS return_temp           NUMERIC,
-                        ADD COLUMN IF NOT EXISTS calc_forward_temp     NUMERIC,
-                        ADD COLUMN IF NOT EXISTS outdoor_temp          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS avg_w_l1              NUMERIC,
-                        ADD COLUMN IF NOT EXISTS avg_w_l2              NUMERIC,
-                        ADD COLUMN IF NOT EXISTS avg_w_l3              NUMERIC,
-                        ADD COLUMN IF NOT EXISTS avg_w_tot             NUMERIC,
-                        ADD COLUMN IF NOT EXISTS consumed_kwh          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS total_kwh             NUMERIC,
-                        ADD COLUMN IF NOT EXISTS cloud_cover           NUMERIC,
-                        ADD COLUMN IF NOT EXISTS wind_speed            NUMERIC,
-                        ADD COLUMN IF NOT EXISTS net_power             NUMERIC,
-                        ADD COLUMN IF NOT EXISTS wind_dir              NUMERIC,
-                        ADD COLUMN IF NOT EXISTS solar_forecast_w      NUMERIC,
-                        ADD COLUMN IF NOT EXISTS solar_limit_pct       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS water_temp_mid        NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hc_forward_temp       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS brine_in_temp         NUMERIC,
-                        ADD COLUMN IF NOT EXISTS brine_out_temp        NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hot_gas_temp          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS suction_gas_temp      NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compressor_temp       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS drain_pan_temp        NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compressor_power_kw   NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compressor_speed_pct  NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compressor_running    SMALLINT,
-                        ADD COLUMN IF NOT EXISTS pump_heat_running     SMALLINT,
-                        ADD COLUMN IF NOT EXISTS pump_radiator_running SMALLINT,
-                        ADD COLUMN IF NOT EXISTS alarm_active          SMALLINT,
-                        ADD COLUMN IF NOT EXISTS alarm_code            SMALLINT,
-                        ADD COLUMN IF NOT EXISTS compr_kwh_total       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compr_kwh_heating     NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compr_kwh_hotwater    NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compressor_runtime_h  NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compressor_starts     NUMERIC,
-                        ADD COLUMN IF NOT EXISTS water_setpoint        NUMERIC,
-                        ADD COLUMN IF NOT EXISTS cop                   NUMERIC,
-                        ADD COLUMN IF NOT EXISTS pv_power_w            NUMERIC,
-                        ADD COLUMN IF NOT EXISTS battery_soc           NUMERIC,
-                        ADD COLUMN IF NOT EXISTS battery_power_w       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS battery_plan_id       TEXT,
-                        ADD COLUMN IF NOT EXISTS battery_plan_rule     TEXT,
-                        ADD COLUMN IF NOT EXISTS inverter_status       SMALLINT,
-                        ADD COLUMN IF NOT EXISTS solar_today_kwh       NUMERIC,
-                        -- Rumstemperaturer från Home Assistant
-                        ADD COLUMN IF NOT EXISTS temp_matter_1         NUMERIC,
-                        ADD COLUMN IF NOT EXISTS temp_matter_2         NUMERIC,
-                        ADD COLUMN IF NOT EXISTS temp_matter_3         NUMERIC,
-                        ADD COLUMN IF NOT EXISTS temp_esp              NUMERIC,
-                        ADD COLUMN IF NOT EXISTS indoor_humidity       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hum_matter_1          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hum_matter_2          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hum_matter_3          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hum_esp               NUMERIC,
-                        -- Easee elbilsladdare
-                        ADD COLUMN IF NOT EXISTS ev_power_kw           NUMERIC,
-                        ADD COLUMN IF NOT EXISTS ev_current_a          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS ev_dynamic_limit_a    NUMERIC,
-                        ADD COLUMN IF NOT EXISTS ev_session_kwh        NUMERIC,
-                        ADD COLUMN IF NOT EXISTS ev_status             VARCHAR(50),
-                        -- Data för bil 2 (Tesla @ Carport)
-                        ADD COLUMN IF NOT EXISTS ev_carport_power_kw   NUMERIC,
-                        ADD COLUMN IF NOT EXISTS ev_carport_status     VARCHAR(50),
-                        -- Batteristatus (SOC) från bilarna
-                        ADD COLUMN IF NOT EXISTS nissan_soc            NUMERIC,
-                        ADD COLUMN IF NOT EXISTS tesla_soc             NUMERIC,
-                        ADD COLUMN IF NOT EXISTS tesla_soc_stale       SMALLINT,
-                        ADD COLUMN IF NOT EXISTS nissan_soc_stale      SMALLINT,
-                        ADD COLUMN IF NOT EXISTS tesla_climate_temp    NUMERIC,
-                        ADD COLUMN IF NOT EXISTS nissan_charge_completed SMALLINT,
-                        ADD COLUMN IF NOT EXISTS tesla_charge_completed  SMALLINT,
-                        ADD COLUMN IF NOT EXISTS tesla_climate_state   VARCHAR(50),
-                        ADD COLUMN IF NOT EXISTS nissan_climate_temp   NUMERIC,
-                        ADD COLUMN IF NOT EXISTS nissan_climate_state  VARCHAR(50),
-                        -- Shelly 3EM: fasström (A) – för EV-lastbalansering mot 16A-säkringen
-                        ADD COLUMN IF NOT EXISTS shelly_l1_a           NUMERIC,
-                        ADD COLUMN IF NOT EXISTS shelly_l2_a           NUMERIC,
-                        ADD COLUMN IF NOT EXISTS shelly_l3_a           NUMERIC,
-                        ADD COLUMN IF NOT EXISTS ev_avail_a            SMALLINT,
-                        ADD COLUMN IF NOT EXISTS forecast_temp         NUMERIC,
-                        -- Spabad
-                        ADD COLUMN IF NOT EXISTS spa_temp              NUMERIC,
-                        ADD COLUMN IF NOT EXISTS spa_target            NUMERIC,
-                        ADD COLUMN IF NOT EXISTS spa_heater_running    SMALLINT,
-                        ADD COLUMN IF NOT EXISTS spa_power_w           REAL,
-                        -- Digital Tvilling / AI-simulering
-                        ADD COLUMN IF NOT EXISTS ai_action_log         TEXT,
-                        -- Övriga pump-värden (Digital Tvilling)
-                        ADD COLUMN IF NOT EXISTS operating_mode        SMALLINT,
-                        ADD COLUMN IF NOT EXISTS degree_minutes        NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compressor_frequency_hz NUMERIC,
-                        ADD COLUMN IF NOT EXISTS compressor_power_w     NUMERIC,
-                        ADD COLUMN IF NOT EXISTS pump_duty              VARCHAR(16),
-                        ADD COLUMN IF NOT EXISTS compressor_power_source VARCHAR(16),
-                        ADD COLUMN IF NOT EXISTS hot_water_power_w       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hot_water_boost_active  BOOLEAN,
-                        ADD COLUMN IF NOT EXISTS hot_water_boost_sample_at DOUBLE PRECISION,
-                        ADD COLUMN IF NOT EXISTS hot_water_power_sample_at DOUBLE PRECISION,
-                        ADD COLUMN IF NOT EXISTS hot_water_power_basis   TEXT,
-                        ADD COLUMN IF NOT EXISTS hot_water_power_source  TEXT,
-                        ADD COLUMN IF NOT EXISTS energy_source_evidence  JSONB,
-                        ADD COLUMN IF NOT EXISTS heat_produced_kwh_1h  NUMERIC,
-                        ADD COLUMN IF NOT EXISTS electric_used_kwh_1h   NUMERIC,
-                        ADD COLUMN IF NOT EXISTS circ_pump_speed       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS brine_pump_speed      NUMERIC,
-                        ADD COLUMN IF NOT EXISTS room_temp_setpoint    NUMERIC,
-                        ADD COLUMN IF NOT EXISTS heating_setpnt_start  NUMERIC,
-                        ADD COLUMN IF NOT EXISTS water_start_temp      NUMERIC,
-                        ADD COLUMN IF NOT EXISTS aux_runtime_h         NUMERIC,
-                        ADD COLUMN IF NOT EXISTS aux_runtime_2_h       NUMERIC,
-                        ADD COLUMN IF NOT EXISTS warm_water_runtime_h  NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hotwater_valve        SMALLINT,
-                        ADD COLUMN IF NOT EXISTS add_heat_1            SMALLINT,
-                        ADD COLUMN IF NOT EXISTS add_heat_2            SMALLINT,
-                        ADD COLUMN IF NOT EXISTS add_heat_pct          NUMERIC,
-                        ADD COLUMN IF NOT EXISTS hgw_running           SMALLINT,
-                        ADD COLUMN IF NOT EXISTS power_consumption_w   NUMERIC,
-                        ADD COLUMN IF NOT EXISTS accumulated_consumption_kwh NUMERIC,
-                        ADD COLUMN IF NOT EXISTS active_mode           VARCHAR(50),
-                        ADD COLUMN IF NOT EXISTS active_decision       TEXT,
-                        ADD COLUMN IF NOT EXISTS decision_summary      TEXT,
-                        ADD COLUMN IF NOT EXISTS price_forecast        NUMERIC,
-                        ADD COLUMN IF NOT EXISTS house_consumption_w   NUMERIC,
-                        ADD COLUMN IF NOT EXISTS pi_p_term             NUMERIC,
-                        ADD COLUMN IF NOT EXISTS pi_i_term             NUMERIC,
-                        ADD COLUMN IF NOT EXISTS peak_shaving_active   SMALLINT,
-                        ADD COLUMN IF NOT EXISTS force_heating_active  SMALLINT,
-                        ADD COLUMN IF NOT EXISTS watchdog_trips        INTEGER,
-                        ADD COLUMN IF NOT EXISTS predicted_cooling_rate NUMERIC,
-                        ADD COLUMN IF NOT EXISTS expected_energy_wh    NUMERIC,
-                        ADD COLUMN IF NOT EXISTS current_target_limit  NUMERIC,
-                        ADD COLUMN IF NOT EXISTS predicted_base_load_kw NUMERIC,
-                        ADD COLUMN IF NOT EXISTS allowed_kwh_now       NUMERIC
-                """)
-                # Robotgräsklippare
-                cur.execute("""
-                    ALTER TABLE sensor_log
-                        ADD COLUMN IF NOT EXISTS mower_status VARCHAR(50),
-                        ADD COLUMN IF NOT EXISTS mower_power_w NUMERIC
-                """)
-                # Garagetemperatur (issue #104: kolumnen loggades men skapades aldrig på nya installationer)
-                cur.execute("ALTER TABLE sensor_log ADD COLUMN IF NOT EXISTS temp_garage NUMERIC")
+                existing = _existing_columns(cur, "sensor_log")
+                missing = [(c, t) for c, t in _SENSOR_LOG_COLUMNS if c not in existing]
+                if missing:
+                    # Kort låsväntan: en väntande ACCESS EXCLUSIVE blockerar nya läsningar i låskön, så
+                    # migreringen ska hellre falla snabbt och provas igen (heal) än stå och blockera webben.
+                    cur.execute("SET LOCAL lock_timeout = '1000'")
+                    cur.execute("ALTER TABLE sensor_log " + ", ".join(
+                        f"ADD COLUMN IF NOT EXISTS {c} {t}" for c, t in missing))
                 # Historik-sidans logg (skapades förut bara av familjeappen)
-                cur.execute("CREATE TABLE IF NOT EXISTS ew_log (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ DEFAULT NOW(), usr TEXT, txt TEXT)")
+                _ensure_table(cur, "ew_log",
+                              "CREATE TABLE ew_log (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ DEFAULT NOW(), usr TEXT, txt TEXT)")
             conn.commit()
         print("🗄️ Databas: sensor_log är redo.")
     except Exception as e:
-        if _is_lock_contention(e):
+        ok = False
+        if _is_lock_contention(e) or _is_query_canceled(e):
             # Drift, inte programfel: log_status kör om migreringen om en kolumn saknas.
             print(f"⚠️ sensor_log: databasen upptagen av en annan transaktion, migreringen görs om när loggningen "
                   f"behöver den ({e.__class__.__name__}).")
@@ -273,8 +220,8 @@ def init_log_db():
     try:
         with get_db() as conn:
             with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS device_log (
+                _ensure_table(cur, "device_log", """
+                    CREATE TABLE device_log (
                         timestamp  TIMESTAMP WITH TIME ZONE,
                         device_id  VARCHAR(50),
                         power_w    NUMERIC,
@@ -286,26 +233,34 @@ def init_log_db():
             conn.commit()
         print("🗄️ Databas: device_log är redo.")
     except Exception as e:
-        print(f"❌ Kunde inte initiera device_log: {e}")
+        ok = False
+        if _is_lock_contention(e) or _is_query_canceled(e):
+            print(f"⚠️ device_log: databasen upptagen, försöker igen vid nästa start/heal ({e.__class__.__name__}).")
+        else:
+            print(f"❌ Kunde inte initiera device_log: {e}")
 
-    # VIEW för digital tvilling – kombinerar sensor_log och device_log i en bred rad per minut
+    # VIEW för digital tvilling - kombinerar sensor_log och device_log i en bred rad per minut.
+    # Skapas bara om den saknas eller sensor_log fått nya kolumner sedan vyn gjordes: DROP VIEW tar
+    # ACCESS EXCLUSIVE och ska inte köras vid varje start/heal när inget ändrats (#868).
     try:
         with get_db() as conn:
             with conn.cursor() as cur:
-                # DROP + CREATE i stället för CREATE OR REPLACE – undviker fel när
-                # sensor_log får nya kolumner (s.* expanderar annorlunda och PostgreSQL
-                # vägrar byta namn på befintliga vykolumner via OR REPLACE).
-                cur.execute("DROP VIEW IF EXISTS twin_features")
-                cur.execute("""
-                    CREATE VIEW twin_features AS
-                    SELECT
-                        s.*
-                    FROM sensor_log s
-                """)
+                if _existing_columns(cur, "twin_features") != _existing_columns(cur, "sensor_log"):
+                    cur.execute("SET LOCAL lock_timeout = '1000'")
+                    # DROP + CREATE i stället för CREATE OR REPLACE - undviker fel när sensor_log får nya
+                    # kolumner (s.* expanderar annorlunda och PostgreSQL vägrar byta namn på befintliga
+                    # vykolumner via OR REPLACE).
+                    cur.execute("DROP VIEW IF EXISTS twin_features")
+                    cur.execute("CREATE VIEW twin_features AS SELECT s.* FROM sensor_log s")
             conn.commit()
         print("🗄️ Databas: twin_features-vy är redo.")
     except Exception as e:
-        print(f"❌ Kunde inte skapa twin_features-vy: {e}")
+        ok = False
+        if _is_lock_contention(e) or _is_query_canceled(e):
+            print(f"⚠️ twin_features: databasen upptagen, vyn görs om vid nästa start/heal ({e.__class__.__name__}).")
+        else:
+            print(f"❌ Kunde inte skapa twin_features-vy: {e}")
+    return ok
 
 
 _CAR_COLUMN_TYPES = {"soc": "NUMERIC", "soc_stale": "SMALLINT", "charge_completed": "SMALLINT",
@@ -580,14 +535,35 @@ def log_status(
         # #186: "inf"/"nan" från en givare (#171) sparades och gjorde att historiken inte gick att visa (JSON tål inte
         # oändliga tal). Ogiltiga tal sparas som tomt.
         data = {k: (None if isinstance(v, float) and not math.isfinite(v) else v) for k, v in data.items()}
-        columns = ", ".join(data.keys())
-        placeholders = ", ".join(["%s"] * len(data))
-        values = tuple(data.values())
-
-        with get_db() as conn:
-            with conn.cursor() as cur:
-                cur.execute(f"INSERT INTO sensor_log ({columns}) VALUES ({placeholders})", values)
-            conn.commit()
+        # #868: kolumner som migreringen ännu inte fått på plats (heal föll på låskonkurrens) utelämnas
+        # tills migreringen gått igenom, i stället för att hela minuten faller med UndefinedColumn.
+        for col in _missing_log_columns:
+            data.pop(col, None)
+        while True:
+            columns = ", ".join(data.keys())
+            placeholders = ", ".join(["%s"] * len(data))
+            try:
+                with get_db() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(f"INSERT INTO sensor_log ({columns}) VALUES ({placeholders})",
+                                    tuple(data.values()))
+                    conn.commit()
+                break
+            except Exception as e:
+                col = _undefined_column_name(e) if _is_undefined_column(e) else None
+                if col is None or col not in data:
+                    raise
+                # Saknad kolumn: spara minuten utan den, kör om migreringen (strypt) och låt nästa minut
+                # ta med kolumnen igen om migreringen lyckades. Bilkolumn: glöm cachen så _ensure_car_column
+                # skapar den på nytt nästa minut.
+                _missing_log_columns.add(col)
+                _car_columns_ok.discard(col)
+                data.pop(col)
+                healed = _heal_schema()
+                print(f"⚠️ 1-minutsloggen: kolumnen {col} saknas i sensor_log, sparar minuten utan den"
+                      f"{' och migreringen är omkörd' if healed else ', migreringen provas igen senare'}.")
+                if healed:
+                    _missing_log_columns.discard(col)
         print("💾 1-minutslogg sparad.")
     except Exception as e:
         # DiskFull är värdproblem, inte programfel (#250) — ⚠️ så Admin inte räknar det rött.
@@ -599,13 +575,16 @@ def log_status(
                 env_errors.should_report_db("DiskFull")   # markera: databasfel närmaste dygnet beror på disken
             except Exception:
                 pass
-        elif _is_lock_contention(e):
-            # #788: samma låskonkurrens kan träffa själva INSERT:en (någon annans DDL på sensor_log).
-            # Drift, inte programfel - hoppa över minuten, nästa försöker igen.
+        elif _is_lock_contention(e) or _is_query_canceled(e):
+            # #788/#868: samma låskonkurrens kan träffa själva INSERT:en (någon annans DDL på sensor_log),
+            # eller statement_timeout avbryter den bakom en låskö. Drift, inte programfel - hoppa över
+            # minuten, nästa försöker igen.
             print("⚠️ Databasen upptagen av en annan transaktion – hoppar över 1-minutsloggen den här minuten.")
-        elif _is_undefined_column(e) and _heal_schema():
-            # Migreringen vid start föll: kör om den, nästa minut loggas med kolumnen på plats.
-            print(f"⚠️ 1-minutsloggen: en kolumn saknades i sensor_log, kör om migreringen ({e.__class__.__name__}).")
+        elif _is_undefined_column(e):
+            # Okänd kolumn (inte en log_status skriver): kör om migreringen strypt och varna. Kända
+            # kolumner hanteras i INSERT-loopen ovan och når aldrig hit.
+            _heal_schema()
+            print(f"⚠️ 1-minutsloggen: en kolumn saknades i sensor_log, migreringen körs om ({e.__class__.__name__}).")
         else:
             print(f"❌ Fel vid loggning till databas: {e}")
 
@@ -648,8 +627,8 @@ def init_overrides_db():
     try:
         with get_db() as conn:
             with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS overrides (
+                _ensure_table(cur, "overrides", """
+                    CREATE TABLE overrides (
                         device     VARCHAR(200) PRIMARY KEY,
                         mode       TEXT NOT NULL DEFAULT 'auto',
                         updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -657,8 +636,17 @@ def init_overrides_db():
                 """)
                 # 2026-10-30: 10 räckte inte för tidsstämplar. 2026-11-07: 64 räckte inte heller (gästladdningens JSON
                 # ~85 tecken, långa enhetsnamn för bilar med långa id) - StringDataRightTruncation i telemetrin (Hus 5).
-                cur.execute("ALTER TABLE overrides ALTER COLUMN mode TYPE TEXT")
-                cur.execute("ALTER TABLE overrides ALTER COLUMN device TYPE VARCHAR(200)")
+                # ALTER TYPE bara om typen verkligen är för trång: DDL tar ACCESS EXCLUSIVE även som no-op (#868).
+                cur.execute("SELECT column_name, data_type, character_maximum_length FROM information_schema.columns "
+                            "WHERE table_schema = current_schema() AND table_name = 'overrides'")
+                types = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
+                if types.get("mode", ("text", None))[0] != "text":
+                    cur.execute("SET LOCAL lock_timeout = '1000'")
+                    cur.execute("ALTER TABLE overrides ALTER COLUMN mode TYPE TEXT")
+                dev = types.get("device", ("character varying", 200))
+                if dev[0] != "character varying" or (dev[1] is not None and dev[1] < 200):
+                    cur.execute("SET LOCAL lock_timeout = '1000'")
+                    cur.execute("ALTER TABLE overrides ALTER COLUMN device TYPE VARCHAR(200)")
                 cur.execute("""
                     INSERT INTO overrides (device, mode) VALUES
                         ('heat',             'auto'),
@@ -670,7 +658,10 @@ def init_overrides_db():
             conn.commit()
         print("🗄️ Databas: overrides är redo.")
     except Exception as e:
-        print(f"❌ Kunde inte initiera overrides: {e}")
+        if _is_lock_contention(e) or _is_query_canceled(e):
+            print(f"⚠️ overrides: databasen upptagen, försöker igen vid nästa start ({e.__class__.__name__}).")
+        else:
+            print(f"❌ Kunde inte initiera overrides: {e}")
 
 
 def log_comfort_event(event_type: str, detail: str = "", indoor_temp=None,

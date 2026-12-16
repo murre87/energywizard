@@ -378,33 +378,66 @@ _INSERT_MISSING_PRICE_INTERVALS = """
 """
 
 
+# Schemat säkras en gång per (databas, schema) och process, inte vid varje prisvarv: get_price_info
+# anropar init_db varje minut, och CREATE/ALTER TABLE tar ett exklusivt lås även när tabellen redan
+# finns. Bakom en annan transaktion (webbens läsningar, en uppgradering) väntade DDL:en i låskön,
+# blockerade nya läsningar bakom sig och föll till slut med QueryCanceled (#937) - samma mönster som
+# settings._ensure_schema_once (#732/#733) och loggerns katalogkollar (#788/#868). Nyckeln läses ur
+# anslutningen så att ett annat schema (tester, återställd databas) säkras på nytt. Ett misslyckat
+# försök provas igen tidigast efter en minut, så en låst databas inte får en DDL-begäran i minuten.
+_init_db_done: set = set()
+_init_db_retry_at: dict = {}
+_INIT_DB_RETRY_S = 60
+
+
+def _is_db_timeout(e) -> bool:
+    """lock_timeout/statement_timeout (settings.CONNECT_OPTS) avbröt frågan: databasen hann inte svara
+    i tid. Drift, inte programfel (samma klassning som logger._is_lock_contention/_is_query_canceled)."""
+    return e.__class__.__name__ in ("LockNotAvailable", "QueryCanceled") or \
+        getattr(e, "sqlstate", None) in ("55P03", "57014")
+
+
 def init_db():
+    key = None
     try:
         with get_db() as conn:
             with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS elpriser (
-                        time_start TIMESTAMP WITH TIME ZONE PRIMARY KEY,
-                        time_end   TIMESTAMP WITH TIME ZONE,
-                        sek_per_kwh NUMERIC
-                    )
-                """)
-                # Avoid taking an exclusive table lock on every price refresh.
-                cur.execute("""
-                    DO $$
-                    BEGIN
-                        IF NOT EXISTS (
-                            SELECT 1 FROM pg_attribute
-                            WHERE attrelid = 'elpriser'::regclass
-                              AND attname = 'time_end' AND NOT attisdropped
-                        ) THEN
-                            ALTER TABLE elpriser ADD COLUMN IF NOT EXISTS time_end TIMESTAMPTZ;
-                        END IF;
-                    END $$;
-                """)
+                cur.execute("SELECT current_database(), current_schema()")
+                key = cur.fetchone()
+                if key in _init_db_done:
+                    return True
+                if time.time() < _init_db_retry_at.get(key, 0):
+                    return False
+                # Katalogkoll utan tabellås: DDL bara för det som verkligen saknas.
+                cur.execute("SELECT to_regclass('elpriser')")
+                if cur.fetchone()[0] is None:
+                    cur.execute("""
+                        CREATE TABLE elpriser (
+                            time_start TIMESTAMP WITH TIME ZONE PRIMARY KEY,
+                            time_end   TIMESTAMP WITH TIME ZONE,
+                            sek_per_kwh NUMERIC
+                        )
+                    """)
+                else:
+                    cur.execute("SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('elpriser') "
+                                "AND attname = 'time_end' AND NOT attisdropped")
+                    if cur.fetchone() is None:
+                        # Kort låsväntan: en väntande ACCESS EXCLUSIVE blockerar nya läsningar i låskön.
+                        cur.execute("SET LOCAL lock_timeout = '1000'")
+                        cur.execute("ALTER TABLE elpriser ADD COLUMN IF NOT EXISTS time_end TIMESTAMPTZ")
             conn.commit()
+        _init_db_done.add(key)
+        _init_db_retry_at.pop(key, None)
+        return True
     except Exception as e:
-        print(f"❌ Kunde inte initiera databasen: {e}")
+        if key is not None:
+            _init_db_retry_at[key] = time.time() + _INIT_DB_RETRY_S
+        if _is_db_timeout(e):
+            print(f"⚠️ elpriser: databasen upptagen av en annan transaktion, schemat säkras igen senare "
+                  f"({e.__class__.__name__}).")
+        else:
+            print(f"❌ Kunde inte initiera databasen: {e}")
+        return False
 
 def fetch_api_and_save(date_obj):
     if cost_settings()["country"] != "SE":
@@ -1105,5 +1138,11 @@ def get_price_info(cheap_hours_count=8):
         return current_price, dynamic_limit, strategy, all_prices
 
     except Exception as e:
-        print(f"❌ Fel vid läsning från databas: {e}")
+        if _is_db_timeout(e):
+            # Databasen hann inte svara i tid (låskö/statement_timeout): drift, fallback-strategin gäller
+            # det här varvet och nästa varv läser igen. PoolTimeout/DB nere loggas fortfarande som ❌ och
+            # grupperas som DatabaseUnavailable av telemetrin (#457).
+            print(f"⚠️ Prisläsningen avbröts, databasen upptagen ({e.__class__.__name__}) - använder fallback det här varvet.")
+        else:
+            print(f"❌ Fel vid läsning från databas: {e}")
         return None, None, {"mode": "optimize", "hysteresis": 0.10, "comfort_temp": 210, "description": "DB-fel"}, []

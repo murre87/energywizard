@@ -850,42 +850,64 @@ def get_hot_water_habit_profile(max_age_hours=24):
 
 
 def _hot_water_habit_compute():
+    # KALIBRERING (dataanalys 60 dygn): verkliga varmvattenuttag syns som ~1°C-fall i loggen. Gamla koden
+    # resamplade till 15-min-MEDEL och krävde >2.5°C-fall → steget smetades ut, NOLL uttag
+    # detekterades, profilen lärde sig inget och Prio 5.8 var i praktiken dött. Verkliga uttag
+    # syns som ≥1°C-fall mellan konsekutiva loggar, tydligt klustrade kl 17–23. Vi detekterar
+    # därför uttag på RÅSERIEN (gap<=20 min), markerar varje 15-min-slot som hade ett uttag,
+    # och räknar tim-sannolikheten korrekt som 1-(1-p_slot)^4 (chans för minst ett uttag bland
+    # timmens fyra kvartar). Standby-baslinjen (~0.35 nattetid) ligger under pre-värme-tröskeln
+    # (0.55 i gpm Prio 5.8) så bara de verkliga kvällsuttagen triggar föruppvärmning.
+    # #871: aggregeringen görs i SQL (lag() + slot-gruppering) i stället för att dra 60 dygns
+    # minutrader till pandas - på en långsam databas (SD-kort, låskö bakom DDL) hann frågan förut
+    # inte klart före statement_timeout (5 min) och föll med QueryCanceled, med poolanslutningen
+    # upptagen hela tiden (#457). Nu: bara (veckodag, timme, p_slot) tillbaka, och ett eget tak
+    # på 30 s så anslutningen släpps snabbt om databasen är upptagen; nästa försök om en timme
+    # (get_hot_water_habit_profile markerar tomt resultat som för lite data).
     try:
-        with sm_logger.get_db() as conn:
-            df = pd.read_sql(local_sql("""
-                SELECT timestamp AT TIME ZONE __EW_TIMEZONE__ as ts,
-                       water_temp
-                FROM sensor_log
-                WHERE timestamp >= NOW() - INTERVAL '60 days'
-                  AND water_temp IS NOT NULL
-                ORDER BY timestamp ASC
-            """), conn)
-            
-        if df.empty: return {}
-        
-        df['ts'] = pd.to_datetime(df['ts']).dt.tz_localize(None)
-        df = df.sort_values('ts')
-
-        # KALIBRERING (dataanalys 60 dygn): verkliga varmvattenuttag syns som ~1°C-fall i loggen. Gamla koden
-        # resamplade till 15-min-MEDEL och krävde >2.5°C-fall → steget smetades ut, NOLL uttag
-        # detekterades, profilen lärde sig inget och Prio 5.8 var i praktiken dött. Verkliga uttag
-        # syns som ≥1°C-fall mellan konsekutiva loggar, tydligt klustrade kl 17–23. Vi detekterar
-        # därför uttag på RÅSERIEN (gap<=20 min), markerar varje 15-min-slot som hade ett uttag,
-        # och räknar tim-sannolikheten korrekt som 1-(1-p_slot)^4 (chans för minst ett uttag bland
-        # timmens fyra kvartar). Standby-baslinjen (~0.35 nattetid) ligger under pre-värme-tröskeln
-        # (0.55 i gpm Prio 5.8) så bara de verkliga kvällsuttagen triggar föruppvärmning.
-        df['drop'] = -df['water_temp'].diff()
-        df['gap_min'] = df['ts'].diff().dt.total_seconds() / 60.0
-        df['is_draw'] = ((df['drop'] >= 1.0) & (df['gap_min'] <= 20)).astype(int)
-
-        df = df.set_index('ts')
-        slot = df.resample('15min')['is_draw'].max().dropna().reset_index()
-        slot['hour'] = slot['ts'].dt.hour
-        slot['dow'] = slot['ts'].dt.dayofweek
-        p_slot = slot.groupby(['dow', 'hour'])['is_draw'].mean()
-        return {k: float(min(1.0, 1.0 - (1.0 - v) ** 4)) for k, v in p_slot.to_dict().items()}
+        with sm_logger.get_db() as conn, conn.cursor() as cur:
+            cur.execute("SET LOCAL statement_timeout = '30s'")
+            cur.execute("SET LOCAL lock_timeout = '2s'")
+            cur.execute(local_sql("""
+                WITH series AS (
+                    SELECT timestamp AT TIME ZONE __EW_TIMEZONE__ AS ts, water_temp,
+                           lag(water_temp) OVER (ORDER BY timestamp) AS prev_temp,
+                           lag(timestamp) OVER (ORDER BY timestamp) AS prev_ts,
+                           timestamp
+                    FROM sensor_log
+                    WHERE timestamp >= NOW() - INTERVAL '60 days'
+                      AND water_temp IS NOT NULL
+                ), draws AS (
+                    SELECT ts,
+                           CASE WHEN prev_temp - water_temp >= 1.0
+                                 AND timestamp - prev_ts <= INTERVAL '20 minutes'
+                                THEN 1 ELSE 0 END AS is_draw
+                    FROM series
+                ), slots AS (
+                    SELECT date_trunc('hour', ts)
+                             + floor(extract(minute FROM ts) / 15) * INTERVAL '15 minutes' AS slot,
+                           max(is_draw) AS is_draw
+                    FROM draws
+                    GROUP BY 1
+                )
+                SELECT extract(isodow FROM slot)::int - 1 AS dow,
+                       extract(hour FROM slot)::int AS hour,
+                       avg(is_draw) AS p_slot
+                FROM slots
+                GROUP BY 1, 2
+            """))
+            rows = cur.fetchall()
+        return {(int(dow), int(hour)): float(min(1.0, 1.0 - (1.0 - float(p_slot)) ** 4))
+                for dow, hour, p_slot in rows}
     except Exception as e:
-        print(f"❌ Fel vid ML för varmvattenvanor: {e}")
+        if e.__class__.__name__ in ("LockNotAvailable", "QueryCanceled") or \
+                getattr(e, "sqlstate", None) in ("55P03", "57014"):
+            # Databasen hann inte svara i tid: drift, inte programfel. Profilen saknas det här
+            # dygnet (förvärmningen går på övriga signaler) och frågan provas igen om en timme.
+            print(f"⚠️ Varmvattenvanor: databasen upptagen, hoppar över inlärningen den här gången "
+                  f"({e.__class__.__name__}).")
+        else:
+            print(f"❌ Fel vid ML för varmvattenvanor: {e}")
         return {}
 
 def estimate_preheat_minutes(outdoor_temp):
