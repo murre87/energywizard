@@ -47,7 +47,7 @@ AUTO_DEFAULT = "shadow"
 AUTO_DAY_CAP_KR = 200.0
 AUTO_MONTH_CAP_KR = 3000.0
 AUTO_JUMP_CAP_KR = AUTO_DAY_CAP_KR
-OWNERS = ("ew", "tibber", "manual")
+OWNERS = ("ew", "tibber", "manual", "none")
 KINDS = ("car", "battery")
 HACS_LINK = ("https://my.home-assistant.io/redirect/hacs_repository/"
              "?owner=JohNan&repository=homeassistant-tibber_grid_rewards&category=integration")
@@ -202,10 +202,10 @@ def effective_owner(config, device_id, now_ts) -> str:
 
 
 def may_write(config, device_id, now_ts) -> bool:
-    """Skriv aldrig mot en Tibber-ägd enhet. Manuell övertagning (manual) och EW:s
-    egna enheter får skrivas; Tibbers får aldrig — inte ens för säkringen, då dras
-    egna laster ned i stället (fuse_coordination)."""
-    return effective_owner(config, device_id, now_ts) != "tibber"
+    """Skriv bara mot EW:s egna enheter och vid manuell övertagning. Tibber-ägd
+    och ingen-styr-enhet skrivs aldrig — inte ens för säkringen, då dras egna
+    laster ned i stället (fuse_coordination)."""
+    return effective_owner(config, device_id, now_ts) in ("ew", "manual")
 
 
 def tibber_owned(config, now_ts) -> list:
@@ -216,8 +216,11 @@ def tibber_owned(config, now_ts) -> list:
 def battery_control_override(control, config, now_ts) -> str:
     """Husbatteriets läge efter ägarskap: Tibber-ägt batteri läses bara (samarbete),
     oavsett vad house_config säger — EnergyWizard sätter inga börvärden på det."""
-    if effective_owner(config, "battery", now_ts) == "tibber":
+    owner = effective_owner(config, "battery", now_ts)
+    if owner == "tibber":
         return "samarbete"
+    if owner == "none":
+        return "av"
     return control
 
 
@@ -251,6 +254,28 @@ def hand_back(config, device_id, now_ts) -> tuple:
     return normalize(config), event
 
 
+def set_owner(config, device_id, kind, label, owner) -> dict:
+    """Ägarvalet från "Vem styr vad?"-menyn: enheten skapas förifylld om den
+    saknas, befintliga avancerade fält (mål, avfärd, entiteter) behålls.
+    Tibber/ingen kräver opt_in så valet faktiskt gäller; EW-valet lämnar
+    opt_in som den är (andra enheter kan fortfarande vara Tibbers)."""
+    if owner not in ("ew", "tibber", "none"):
+        raise GridRewardsError("Okänt val")
+    config = normalize(config)
+    dev = device(config, device_id)
+    if dev is None:
+        dev = {"id": device_id, "kind": kind, "label": label}
+        config = {**config, "devices": [*config["devices"], _device(dev, 0)]}
+        dev = device(config, device_id)
+    dev = {**dev, "owner": owner, "until_ts": None, "return_owner": "ew",
+           "label": label or dev["label"]}
+    config = {**config, "devices": [dev if d["id"] == device_id else d
+                                     for d in config["devices"]]}
+    if owner in ("tibber", "none"):
+        config = {**config, "opt_in": True}
+    return normalize(config)
+
+
 def expiry_events(config, prev_owners: dict, now_ts) -> list:
     """Händelser när ett ägarskap löpt ut sedan förra varvet (auto-utgång loggas)."""
     out = []
@@ -260,7 +285,7 @@ def expiry_events(config, prev_owners: dict, now_ts) -> list:
         if prev and prev != now_owner:
             out.append({"ts": float(now_ts), "device": d["id"], "kind": "owner_expired",
                         "text": f"{d['label']}: ägarskapet gick tillbaka till "
-                                f"{'Tibber' if now_owner == 'tibber' else 'EnergyWizard'} (tidsgränsen passerad)"})
+                                f"{'Tibber' if now_owner == 'tibber' else 'ingen' if now_owner == 'none' else 'EnergyWizard'} (tidsgränsen passerad)"})
     return out
 
 
@@ -833,7 +858,7 @@ def status(config, now_ts, is_entitled=False, detectors=None, ha=None) -> dict:
         owner = effective_owner(config, d["id"], now_ts)
         row = {"id": d["id"], "kind": d["kind"], "label": d["label"], "owner": owner,
                "until_ts": d.get("until_ts") if owner == d["owner"] else None,
-               "may_write": owner != "tibber",
+               "may_write": owner in ("ew", "manual"),
                "warning": homevolt_warning(d)}
         if is_entitled and owner == "tibber":
             det = (detectors or {}).get(d["id"])

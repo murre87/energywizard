@@ -1,0 +1,1 @@
+- **Vem styr vad?** Ny enkel meny överst under Inställningar → Styrning: en rad per sak med riktiga namn och stora val som sparas direkt. Bil och husbatteri kan styras av EnergyWizard, Tibber (Grid Rewards) eller ingen; värmepumpen kan lämnas att sköta sig själv med pumpens egna inställningar; varmvatten, spabad och lampor kan stängas av. Säkringsskyddet är alltid på.

@@ -110,6 +110,7 @@ import spa_bath           # Badtider för spabadet: eco-golv utanför, uppvärmn
 import car_climate_watch # Följer upp bilens värme från appen tills den faktiskt startar (annars avisering)
 import fuse_guard        # Termisk säkringsmodell: elbilarna mot huvudsäkringen (I² med 60 s tidskonstant)
 import grid_rewards      # #930: Tibber Grid Rewards - ägarskap per enhet, samordning (premium), avfärdsgaranti
+import control_owners    # "Vem styr vad?" - ägarval per sak från wd (pump själv, av-lägen, batteriläge)
 import os
 
 # Tidszon (reserv: Sverige; i drift hämtas installationens tidszon via nordpool.price_timezone())
@@ -326,7 +327,8 @@ def charger_set_phases(cid, phases):
     drv = physical_charger_drivers.get(cid)
     return drv.set_phases(phases) if drv else homeassistant.set_easee_phases(cid, phases)
 battery_cfg = house_config.battery_settings(house_cfg)
-battery_cfg["control"] = grid_rewards.battery_control_override(battery_cfg["control"], _gr_config(), time.time())  # #930: Tibber-ägt batteri läses bara
+battery_cfg["control"] = control_owners.battery_mode() or battery_cfg["control"]  # wd-valet vinner över yaml
+battery_cfg["control"] = grid_rewards.battery_control_override(battery_cfg["control"], _gr_config(), time.time())  # #930: Tibber-ägt batteri läses bara, ingen-styr = av
 _battery = {"last": None, "at": None, "plan": None, "plan_at": None, "model": None, "model_at": None}
 _battery_follow = battery_follow.FollowWatch()
 _battery_balance = battery_balance.Monitor()
@@ -1963,8 +1965,9 @@ while True:
                 def _lamp_send(ents, action):
                     homeassistant.post_service(f"homeassistant/turn_{action}", {"entity_id": ents}, timeout=15)
                     print(f"💡 Lampschema: {'tände' if action == 'on' else 'släckte'} {', '.join(ents)}")
-                lamp_menu.run_due(now, homeassistant._states_cache, _lamp_send,
-                                  weather.LATITUDE, weather.LONGITUDE)
+                if not control_owners.lamps_off():
+                    lamp_menu.run_due(now, homeassistant._states_cache, _lamp_send,
+                                      weather.LATITUDE, weather.LONGITUDE)
             except Exception as _le:
                 print(f"⚠️ Lampschema misslyckades: {_le}")
             def _support_rate_now():
@@ -2178,7 +2181,7 @@ while True:
                     trackers[f"{_ev['id']}_lon"] = homeassistant._get_numeric_attribute(_tr, "longitude")
 
             # Spabad Watchdog (bara med ett spabad i installationen - annars såg "inget spa" ut som "spa offline", #123)
-            if HAS_SPA and (gecko_data is None or gecko_data.get("current_temp") is None):
+            if HAS_SPA and not control_owners.spa_off() and (gecko_data is None or gecko_data.get("current_temp") is None):
                 if spa_offline_since is None:
                     spa_offline_since = now
                     print("📡 Spabad verkar offline. Startar 15-minuters timer för återstart...")
@@ -2635,14 +2638,14 @@ while True:
             last_pump_operating_mode = pump_operating_mode_from_pump
 
             # ── SOMMARLÄGE-verkställighet ────────────────────────────────────────────────
-            if summer_strategy != "off" and pump_data is not None:
+            if summer_strategy != "off" and pump_data is not None and not control_owners.pump_self():
                 # Sommarautomatiken är auktoritativ → nollställ ev. gammalt manuellt pumpläge
                 # så den manuella overriden (längre ned) inte krigar mot växlingen.
                 if all_overrides.get("pump_operating_mode", "auto") not in ("auto", ""):
                     logger.set_override("pump_operating_mode", "auto")
                     all_overrides["pump_operating_mode"] = "auto"
 
-            if summer_strategy == "hot_water" and pump_operating_mode_from_pump is not None:
+            if summer_strategy == "hot_water" and pump_operating_mode_from_pump is not None and not control_owners.pump_self():
                 # A: Sommar → Endast varmvatten (läge 4). Ej sommar → Auto (läge 1).
                 _target_mode = 4 if is_summer_now else 1
                 if pump_operating_mode_from_pump != _target_mode:
@@ -2655,7 +2658,7 @@ while True:
                             notifier.send_emil("🌞 Sommarläge", f"EnergyWizard växlade pumpen till '{_mn}' (5-dygnsmedel ute {_cached_outdoor_avg_5d:.1f}°C).")
                             last_summer_switch_notify = now
 
-            elif summer_strategy == "heat_stop":
+            elif summer_strategy == "heat_stop" and not control_owners.pump_self():
                 # B: Behåll Auto men styr Thermias värmestopp (reg 19). Mindre vattentätt än A.
                 _summer_stop = float(cfg.get("summer_heat_stop_c", 13.0))
                 if is_summer_now:
@@ -2992,6 +2995,10 @@ while True:
                 _gr_entitled = grid_rewards.entitled()
                 _gr_now_ts = time.time()
                 _gr_events = grid_rewards.expiry_events(_gr_cfg_now, _gr_prev_owners, _gr_now_ts)
+                for _dev in _gr_cfg_now.get("devices") or []:
+                    if _dev["kind"] == "car" and grid_rewards.effective_owner(_gr_cfg_now, _dev["id"], _gr_now_ts) == "none":
+                        _gr_hold[_dev["id"]] = True   # ingen styr bilen: GPM planerar den inte
+                        last_sent_ev_limit[_dev["id"]] = None
                 _gr_ha = {}
                 _gr_tibber_w = 0.0
                 for _dev in grid_rewards.tibber_owned(_gr_cfg_now, _gr_now_ts):
@@ -3278,6 +3285,7 @@ while True:
                                              battery_state.get("power_w"), getattr(battery_driver, "max_power_w", None)))
                 _battery_settings = _ew_settings.load()
                 battery_cfg = battery_limits.resolve(house_config.battery_settings(house_cfg), _battery_settings)
+                battery_cfg["control"] = control_owners.battery_mode() or battery_cfg["control"]  # "Vem styr vad?": wd-valet vinner
                 battery_cfg["control"] = grid_rewards.battery_control_override(battery_cfg["control"], _gr_config(), time.time())  # #930
                 for _bk, _bd in (("available_charge_w", "charge"), ("available_discharge_w", "discharge")):      # uppmätt av nattens batteriprov
                     if battery_state.get(_bk) is None:
@@ -3729,7 +3737,18 @@ while True:
 
             # Pump Setpoint
             ov_smart_mode = all_overrides.get("pump_smart_mode", "auto")
-            if ov_smart_mode != "manual":
+            _owners = control_owners.load()
+            if control_owners.pump_self(_owners):
+                # Pumpen sköter sig själv: inget rumsbörvärde skrivs, och en
+                # kurvförskjutning EW satt nollställs en gång vid bytet.
+                if not globals().get("_pump_self_reset_done"):
+                    globals()["_pump_self_reset_done"] = True
+                    if heat_pump_driver.reset_curve_offset():
+                        print("♨️ Pumpen sköter sig själv: kurvförskjutningen nollställd, EnergyWizard rör inte pumpen.")
+                    last_sent_temp = None
+            else:
+                globals()["_pump_self_reset_done"] = False
+            if ov_smart_mode != "manual" and not control_owners.pump_self(_owners):
                 ov_heat  = all_overrides.get("heat", "auto")
                 if ov_heat == "on": current_chosen_temp = int(cfg["temp_cheap"] * 10)
                 elif ov_heat == "off": current_chosen_temp = int(cfg["temp_expensive"] * 10)
@@ -3817,7 +3836,7 @@ while True:
             if HAS_SPA and cfg.get('spa_force_heat', False):
                 print(f"🔥 [TVÅNGSVÄRME AKTIV] GPM Mål: {new_spa_target}°C, Eco: {new_spa_eco} | Faktiskt i HA: {actual_spa_target}°C")
 
-            if HAS_SPA and not system_test.active() and (last_sent_spa_target != new_spa_target or last_sent_spa_eco != new_spa_eco or 
+            if HAS_SPA and not control_owners.spa_off() and not system_test.active() and (last_sent_spa_target != new_spa_target or last_sent_spa_eco != new_spa_eco or 
                 (actual_spa_target is not None and abs(actual_spa_target - new_spa_target) > 0.1) or
                 (actual_spa_eco is not None and actual_spa_eco != new_spa_eco)):
                 print(f"🛁 => SKICKAR NYA VÄRDEN TILL SPABADET! (Eco: {new_spa_eco}, Target: {new_spa_target}°C)")
@@ -4001,7 +4020,7 @@ while True:
             # Bounded local hot-water owner: after EV/battery grants so the
             # same measured headroom is not allocated twice in this loop.
             _hw_summary_status = None
-            if _hw_selected or _hot_water_runtime.controller is not None:
+            if (_hw_selected or _hot_water_runtime.controller is not None) and not control_owners.hotwater_off():
                 try:
                     _hw_cfg = ((house_cfg.get("heat_pump") or {}).get("hot_water_control") or {})
                     _hw_owned = (_hot_water_runtime.controller is not None and
@@ -4060,6 +4079,7 @@ while True:
                                          and all_overrides.get('heat', 'auto') == 'auto'),
                         plan_indoor_min=cfg.get('indoor_min', 19.0),
                         heat_allowed=(ov_smart_mode != 'manual' and all_overrides.get('heat') != 'off'
+                                      and not control_owners.pump_self()
                                       and not away_mode_enabled and not system_test.active()),
                         hot_water_busy=(_hw_manual or _hw_hygiene or _hw_data.get('hot_water_boost_active') is True
                             or _water_cycle.get('phase') in ('active', 'release_pending')),
@@ -4084,13 +4104,14 @@ while True:
                 print(f"  GPM Master Logic Tree Utvärderad: {now.strftime('%H:%M:%S')}")
                 print(f"{'='*55}")
                 
-                if HAS_SPA and spa_reboot_stage == 0:
+                if HAS_SPA and spa_reboot_stage == 0 and not control_owners.spa_off():
                     spa_driver.set_plug_power(True)
                 
                 for log_msg in gpm_actions["log"]:
                     print(f"  {log_msg}")
 
-                if (ov_smart_mode != "manual" and (not _hw_selected or _hw_manual or _hw_hygiene)
+                if (ov_smart_mode != "manual" and not control_owners.hotwater_off()
+                        and (not _hw_selected or _hw_manual or _hw_hygiene)
                         and not (_hw_selected and hot_water_driver is not heat_pump_driver)):
                     water_sp.apply(heat_pump_driver, gpm_actions["water_target_temp"], sleep=time.sleep)
                         
@@ -4185,7 +4206,7 @@ while True:
                     _spa_act = spa_driver.read_activities()
                     logger.log_spa_phase(spa_power_data.get('phase_a_w'), spa_power_data.get('phase_b_w'),
                                          spa_power_data.get('phase_c_w'), _spa_act)
-                    if _spa_filter.enabled:
+                    if _spa_filter.enabled and not control_owners.spa_off():
                         try:
                             _bath_at = _next_bath if _next_bath is not None else (
                                 target_dt if spa_schedule_active and target_dt and target_dt > now else None)
