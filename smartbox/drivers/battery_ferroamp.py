@@ -79,6 +79,7 @@ class FerroampBatteryDriver(BatteryDriver):
         if not 0 <= self._reserve < self._max_soc <= 100:
             raise ValueError("EnergyHub SOC limits must satisfy 0 <= reserve < max <= 100")
         self._base_reserve = self._reserve
+        self._standby_floor = self._reserve
         if type(discharge_buffer_soc) not in (int, float) or not math.isfinite(discharge_buffer_soc) or not 0 <= discharge_buffer_soc <= 20:
             raise ValueError('Invalid discharge reserve margin')
         self.configure_limits(self._max_soc if normal_max_soc is None else normal_max_soc,
@@ -89,13 +90,19 @@ class FerroampBatteryDriver(BatteryDriver):
     def supports_control(self):
         return bool(self._bus.host) and self._enabled
 
-    def configure_limits(self, normal_max_soc, discharge_floor_soc):
+    def configure_limits(self, normal_max_soc, discharge_floor_soc, reserve_soc=None):
+        # reserve_soc is the effective reserve: max(user reserve, the device's own
+        # minimum SoC) from energywizard #927. Standby is a small discharge, so it
+        # must stop at that floor too, not at the user's lower reserve.
+        standby_floor = self._base_reserve if reserve_soc is None else reserve_soc
         if (any(type(v) not in (int, float) or not math.isfinite(v)
-                for v in (normal_max_soc, discharge_floor_soc))
-                or not self._base_reserve <= discharge_floor_soc < normal_max_soc <= self._max_soc):
+                for v in (normal_max_soc, discharge_floor_soc, standby_floor))
+                or not self._base_reserve <= standby_floor <= discharge_floor_soc
+                or not discharge_floor_soc < normal_max_soc <= self._max_soc):
             raise ValueError('Invalid normal battery operating limits')
         self._normal_soc = float(normal_max_soc)
         self._reserve = float(discharge_floor_soc)
+        self._standby_floor = float(standby_floor)
 
     def supported_intents(self):
         return ({"auto", "charge", "discharge"} | ({"standby"} if self._standby_w is not None else set())) if self.supports_control() else set()
@@ -170,7 +177,7 @@ class FerroampBatteryDriver(BatteryDriver):
         if soc is None or not 0 <= soc <= 100:
             return False
         ceiling = self._maintenance_soc if self._maintenance else self._normal_soc
-        floor = self._base_reserve if intent == 'standby' else self._reserve
+        floor = self._standby_floor if intent == 'standby' else self._reserve
         return not ((intent in ('discharge', 'standby') and soc <= floor)
                     or (intent == 'charge' and soc >= ceiling))
 

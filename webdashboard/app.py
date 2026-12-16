@@ -667,8 +667,22 @@ async def api_battery_plan_settings():
     except Exception:
         bs = {}
     limits = battery_limits.resolve(bs, st)
+    # #927: motorn publicerar den effektiva urladdningsgränsen (drivrutinens
+    # rapporterade min-SoC kan ligga över reserven); configvärdet är reservväg.
+    try:
+        with ENGINE.connect() as c:
+            _floor = json.loads(_overrides(c, ("battery_floor_status",)).get("battery_floor_status") or "null")
+        if isinstance(_floor, dict):
+            limits.update({k: _floor[k] for k in
+                           ('user_reserve_soc', 'device_min_soc', 'device_min_soc_source',
+                            'discharge_floor_soc', 'discharge_floor_source') if k in _floor})
+            limits['reserve_soc'] = max(limits['user_reserve_soc'], limits['device_min_soc'] or 0)
+    except Exception:
+        pass
     return {"style": st.get("battery_plan_style") or bs.get("plan_style") or battery_plan.DEFAULT_STYLE,
-            **{k: limits[k] for k in ('normal_max_soc', 'discharge_buffer_soc', 'reserve_soc', 'max_soc')},
+            **{k: limits[k] for k in ('normal_max_soc', 'discharge_buffer_soc', 'reserve_soc', 'max_soc',
+                                      'user_reserve_soc', 'device_min_soc', 'device_min_soc_source',
+                                      'discharge_floor_soc', 'discharge_floor_source')},
             "allow_export": st.get("battery_allow_export", bs.get("allow_export", True)) is not False,
             "support_arbitrage": st.get("battery_support_arbitrage") is True,
             # Slitage öre/kWh genomströmning (#801): None = standard (cycle_cost per urladdad kWh)

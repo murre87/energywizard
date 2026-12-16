@@ -3034,6 +3034,21 @@ async function mountBatteryPlanSettings() {
       support.disabled = !cb.checked;
     }
   };
+  const floorNote = document.getElementById("batfloornote");
+  if (floorNote) {
+    const tr = (t) => window.I18N ? I18N.tr(t) : t;
+    if (d.device_min_soc != null && d.discharge_floor_source === "device") {
+      floorNote.textContent = tr("Växelriktarens egen minsta laddnivå är") + " " + d.device_min_soc + " % (" +
+        tr(d.device_min_soc_source === "driver" ? "rapporterad av drivrutinen" : "angiven i konfigurationen") + "). " +
+        tr("Planen räknar därför aldrig med urladdning under") + " " + d.discharge_floor_soc + " %, " +
+        tr("även om reservnivån är") + " " + d.user_reserve_soc + " %.";
+    } else if (d.device_min_soc != null) {
+      floorNote.textContent = tr("Växelriktarens egen minsta laddnivå är") + " " + d.device_min_soc + " %. " +
+        tr("Din reservnivå plus marginal") + " (" + d.discharge_floor_soc + " %) " + tr("är högre och gäller.");
+    } else {
+      floorNote.textContent = tr("Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.");
+    }
+  }
   const wear = document.getElementById("batwearore");
   wear.value = d.wear_ore_per_kwh ?? "";
   wear.placeholder = d.wear_default_ore_per_kwh ?? "";
@@ -4437,6 +4452,7 @@ async function renderInstallningar() {
       <label style="display:block;margin-top:12px">Marginal över reservnivån (%)
         <input id="batreservebuffer" type="number" min="0" max="20" step="1"></label>
       <div class="note">Styrd urladdning stoppas vid reservnivån plus denna marginal.</div>
+      <div class="note" id="batfloornote"></div>
       <label style="display:block;margin-top:12px">Slitagekostnad (öre/kWh genom batteriet)
         <input id="batwearore" type="number" min="0" max="500" step="1"></label>
       <div class="note">Tomt: standardvärdet per urladdad kWh gäller. Ett värde räknas i stället per kWh som passerar batteriet, både vid laddning och urladdning, så planen undviker cykler som inte lönar sig. 0 stänger av slitagekostnaden i planen.</div>

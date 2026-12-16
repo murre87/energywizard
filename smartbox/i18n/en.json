@@ -3900,5 +3900,13 @@
  "Läs bara betyder att EnergyWizard ser batteriets laddning och planerar huset runt det, men sätter inga värden på batteriet. Tibber-valet ovan sätter alltid läs bara, ingen-valet sätter alltid av.": "Read only means EnergyWizard sees the battery charge and plans the house around it, but sets no values on the battery. The Tibber choice above always sets read only, the nobody choice always sets off.",
  "Pumpen sköter sig själv": "The pump manages itself",
  "Ingen styr": "Nobody controls",
- "Auto = EnergyWizard styr efter elpriset (normalläget). Tvinga PÅ/AV gäller i högst 6 timmar, sedan går det tillbaka till Auto av sig självt.": "Auto = EnergyWizard controls by the electricity price (normal mode). Force ON/OFF applies for at most 6 hours, then returns to Auto by itself."
+ "Auto = EnergyWizard styr efter elpriset (normalläget). Tvinga PÅ/AV gäller i högst 6 timmar, sedan går det tillbaka till Auto av sig självt.": "Auto = EnergyWizard controls by the electricity price (normal mode). Force ON/OFF applies for at most 6 hours, then returns to Auto by itself.",
+  "Växelriktarens egen minsta laddnivå är": "The inverter's own minimum charge level is",
+  "rapporterad av drivrutinen": "reported by the driver",
+  "angiven i konfigurationen": "set in the configuration",
+  "Planen räknar därför aldrig med urladdning under": "The plan therefore never counts on discharging below",
+  "även om reservnivån är": "even though the reserve level is",
+  "Din reservnivå plus marginal": "Your reserve level plus margin",
+  "är högre och gäller.": "is higher and applies.",
+  "Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.": "The inverter does not report its own minimum charge level - the reserve level applies. If it cannot be read, it can be set as device_min_soc under battery in house_config.yaml."
 }

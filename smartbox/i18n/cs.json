@@ -3900,5 +3900,13 @@
  "Läs bara betyder att EnergyWizard ser batteriets laddning och planerar huset runt det, men sätter inga värden på batteriet. Tibber-valet ovan sätter alltid läs bara, ingen-valet sätter alltid av.": "Pouze čtení znamená, že EnergyWizard vidí nabití baterie a plánuje dům kolem ní, ale na baterii nic nenastavuje. Volba Tibber výše vždy nastaví pouze čtení, volba nikdo vždy vypnuto.",
  "Pumpen sköter sig själv": "Čerpadlo se řídí samo",
  "Ingen styr": "Nikdo neřídí",
- "Auto = EnergyWizard styr efter elpriset (normalläget). Tvinga PÅ/AV gäller i högst 6 timmar, sedan går det tillbaka till Auto av sig självt.": "Automaticky = EnergyWizard řídí podle ceny elektřiny (běžný režim). Vynucené ZAP/VYP platí nejvýše 6 hodin, pak se samo vrátí do automatického režimu."
+ "Auto = EnergyWizard styr efter elpriset (normalläget). Tvinga PÅ/AV gäller i högst 6 timmar, sedan går det tillbaka till Auto av sig självt.": "Automaticky = EnergyWizard řídí podle ceny elektřiny (běžný režim). Vynucené ZAP/VYP platí nejvýše 6 hodin, pak se samo vrátí do automatického režimu.",
+  "Växelriktarens egen minsta laddnivå är": "Vlastní minimální úroveň nabití střídače je",
+  "rapporterad av drivrutinen": "hlášená ovladačem",
+  "angiven i konfigurationen": "uvedená v konfiguraci",
+  "Planen räknar därför aldrig med urladdning under": "Plán proto nikdy nepočítá s vybíjením pod",
+  "även om reservnivån är": "i když je rezerva",
+  "Din reservnivå plus marginal": "Vaše rezerva plus přirážka",
+  "är högre och gäller.": "je vyšší a platí.",
+  "Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.": "Střídač nehlásí vlastní minimální úroveň nabití - platí rezerva. Pokud ji nelze načíst, lze ji zadat jako device_min_soc pod battery v house_config.yaml."
 }
