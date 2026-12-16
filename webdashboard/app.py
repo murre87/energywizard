@@ -1794,6 +1794,15 @@ def _is_high_load_time(dt):
     return nordpool.is_high_load_time(dt)
 
 
+def _comfort_band(cfg) -> tuple:
+    """Komfortbandet som motorn styr mot (#884, samma regel som smartbox/settings):
+    golvet som lagrat (standard 19 °C), taket aldrig under billigt + 1 °C."""
+    lo = _n(cfg.get("indoor_min"), 19.0)
+    hi = _n(cfg.get("indoor_max"), 22.5)
+    cheap = _n(cfg.get("temp_cheap"), 22.0)
+    return lo, max(hi, cheap + 1.0)
+
+
 def _temp_target(conn, mode: str) -> float:
     row = conn.execute(text("SELECT temp_cheap, temp_expensive FROM system_settings WHERE id = 1")).fetchone()
     cheap, expensive = (row[0], row[1]) if row else (None, None)
@@ -1846,7 +1855,7 @@ async def overview(request: Request):
         mode = str(row.get("active_mode") or "").upper()
         target_room = shown_indoor_target(_n(row.get("target_room_temp")), _temp_target(c, mode))
         ov = _overrides(c, ("heat", "hotwater", "pump_smart_mode"))
-        cfg = _settings_row(c, ("temp_cheap", "temp_expensive", "legionella_days", "legionella_temp", "away_mode_enabled"))
+        cfg = _settings_row(c, ("temp_cheap", "temp_expensive", "indoor_min", "indoor_max", "legionella_days", "legionella_temp", "away_mode_enabled"))
         leg_last = _legionella_last(c, cfg.get("legionella_temp"))
         duty_today = _pump_duty_today(c)
     is_high_load = _is_high_load_time(row["sthlm_time"])
@@ -1860,6 +1869,7 @@ async def overview(request: Request):
         "heat_mode": ov.get("heat", "auto"), "hotwater_mode": ov.get("hotwater", "auto"),
         "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov),
         "temp_cheap": _n(cfg.get("temp_cheap")), "temp_expensive": _n(cfg.get("temp_expensive")),
+        "indoor_min": _comfort_band(cfg)[0], "indoor_max": _comfort_band(cfg)[1],   # #884: bandet som gäller
         "legionella_days": _n(cfg.get("legionella_days")) or 14, "legionella_temp": _n(cfg.get("legionella_temp")) or 60.0,
         "legionella_last": leg_last.isoformat() if leg_last else None,
         "decision": row.get("active_decision") or "Utvärderar…",
@@ -2233,9 +2243,8 @@ async def api_economy():
         comfort = None
         try:                                                    # Pris & komfort-facit: får aldrig stoppa resten av sidan
             import comfort_scorecard
-            band = c.execute(text("SELECT indoor_min, indoor_max FROM system_settings WHERE id = 1")).fetchone()
-            lo = float(band[0]) if band and band[0] is not None else 19.0
-            hi = float(band[1]) if band and band[1] is not None else 22.5
+            band = c.execute(text("SELECT indoor_min, indoor_max, temp_cheap FROM system_settings WHERE id = 1")).fetchone()
+            lo, hi = _comfort_band({"indoor_min": band[0], "indoor_max": band[1], "temp_cheap": band[2]} if band else {})
             comfort = comfort_scorecard.cached(c, today, lo, hi)
         except Exception as e:
             print(f"Pris & komfort kunde inte räknas: {e}")
@@ -3529,6 +3538,7 @@ async def proxy_setting(request: Request):
     webdashboards sidor faktiskt visar kontroller för."""
     body = await request.json()
     if body.get("key") not in ("peak_shaving_enabled", "power_limit_kw", "temp_cheap", "temp_expensive",
+                               "indoor_min", "indoor_max",
                                "spa_normal_temp", "spa_max_temp", "spa_low_temp", "legionella_days", "legionella_temp"):
         return JSONResponse({"detail": "Okänd inställning"}, status_code=400)
     return await _ewapp_proxy("/api/settings", body)

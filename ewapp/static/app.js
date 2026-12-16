@@ -1196,7 +1196,7 @@ async function settingsSheet() {
   if (!secs.some(([s]) => s === setSec)) setSec = secs[0][0];
   const tabs = `<div class="seg segtabs">${secs.map(([s, l]) => `<button data-s="sec:${s}" class="${setSec === s ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const body = {
-    effekt: () => `${row("peak_shaving_enabled", "Effektvakt (peak shaving)")}${row("power_limit_kw", "Effektgräns", " kW")}${row("fuse_size_a", "Huvudsäkring", " A")}${row("temp_cheap", "Värmare vid billig el", "°")}${row("temp_expensive", "Sänkt värme vid dyr el", "°")}${row("spa_normal_temp", "Spabad normal", "°")}${row("spa_low_temp", "Spabad eco-golv", "°")}` +
+    effekt: () => `${row("peak_shaving_enabled", "Effektvakt (peak shaving)")}${row("power_limit_kw", "Effektgräns", " kW")}${row("fuse_size_a", "Huvudsäkring", " A")}${row("temp_cheap", "Värmare vid billig el", "°")}${row("temp_expensive", "Sänkt värme vid dyr el", "°")}${row("indoor_min", "Komfortband lägst", "°")}${row("indoor_max", "Komfortband högst", "°")}${row("spa_normal_temp", "Spabad normal", "°")}${row("spa_low_temp", "Spabad eco-golv", "°")}` +
       `<div class="setrow"><span>Spabadets badtider<div class="note">När ni brukar bada - utanför dem får badet svalna till eco-golvet</div></span><button class="mini" data-a="spabath">Ställ in</button></div>` +
       `<div class="setrow"><span>Elpriser inkl. moms${v.nordpool_vat_enabled == null ? ' <span class="note">(nuvarande läge okänt)</span>' : ""}</span><button class="sw${v.nordpool_vat_enabled ? " on" : ""}" data-set="nordpool_vat_enabled" data-bool="1">${v.nordpool_vat_enabled == null ? "?" : ""}</button></div>` +
       `<div class="note">Styr Home Assistants egen Nord Pool-integration direkt (radera+återskapa, ingen enkel "ändra ett fält"-knapp finns i HA) - priserna växlar om efter några sekunder. Kan inte visa nuvarande läge förrän du växlat minst en gång härifrån.</div>`,
@@ -1219,7 +1219,7 @@ async function settingsSheet() {
   $("#sheet").onclick = async (e) => {
     if (e.target.id === "sheet") return closeSheet();
     const x = e.target.closest("[data-set]");
-    if (x) { const k = x.dataset.set; let val; if (x.dataset.bool) val = !SET.values[k]; else { const r = SET.rules[k]; val = Math.round((SET.values[k] + parseFloat(x.dataset.d)) / r[3]) * r[3]; val = Math.max(r[1], Math.min(r[2], val)); } try { const r = await api("settings", { key: k, value: val }); SET.values[k] = r.value; settingsSheet(); } catch (er) { toast(er.message); } return; }
+    if (x) { const k = x.dataset.set; let val; if (x.dataset.bool) val = !SET.values[k]; else { const r = SET.rules[k]; val = Math.round((SET.values[k] + parseFloat(x.dataset.d)) / r[3]) * r[3]; val = Math.max(r[1], Math.min(r[2], val)); } try { const r = await api("settings", { key: k, value: val }); SET.values[k] = r.value; if (r.values) Object.assign(SET.values, r.values); settingsSheet(); if (r.msg) toast(r.msg); } catch (er) { toast(er.message); } return; }
     const y = e.target.closest("[data-s]"); if (!y) return; const s = y.dataset.s;
     if (s.startsWith("sec:")) { setSec = s.slice(4); if (setSec === "notiser") NL = null; if (setSec === "logg") { LG = null; LOGREQ = null; } settingsSheet(); return; }
     if (s.startsWith("lg:")) { LGL = s.slice(3); LG = null; settingsSheet(); return; }

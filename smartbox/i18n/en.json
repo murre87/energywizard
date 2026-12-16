@@ -3918,5 +3918,10 @@
   "valfri": "optional",
   "Varmt morgon": "Warm morning",
   "kväll": "evening",
-  "(tomt = inget schema, högst-temperaturen gäller då)": "(empty = no schedule, the highest temperature applies then)"
+  "(tomt = inget schema, högst-temperaturen gäller då)": "(empty = no schedule, the highest temperature applies then)",
+  "Komfortband lägst": "Comfort band lowest",
+  "Komfortband högst": "Comfort band highest",
+  "Komfortbandet: under golvet värms huset oavsett elpris, över taket slår överhettningsskyddet till. Taket ligger alltid minst 1 °C över billigt-temperaturen.": "Comfort band: below the floor the house is heated regardless of the electricity price, above the ceiling the overheating protection kicks in. The ceiling is always at least 1 °C above the cheap-electricity temperature.",
+  "Lägst:": "Lowest:",
+  "Högst:": "Highest:"
 }

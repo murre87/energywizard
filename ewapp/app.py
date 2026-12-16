@@ -1192,6 +1192,9 @@ async def car_access(car: str, request: Request):
 SETTING_RULES = {  # kolumn: (typ, min, max, steg)
     "peak_shaving_enabled": ("bool",), "power_limit_kw": ("float", 3.0, 25.0, 0.5), "fuse_size_a": ("float", 16.0, 63.0, 1.0),
     "temp_cheap": ("float", 17.0, 25.0, 0.5), "temp_expensive": ("float", 15.0, 24.0, 0.5), "spa_normal_temp": ("float", 20.0, 40.0, 0.5), "spa_max_temp": ("float", 30.0, 40.0, 0.5), "spa_low_temp": ("float", 10.0, 30.0, 0.5),
+    # Komfortbandet (#884): golvet tvingar värme oavsett pris, taket slår på överhettningsskyddet.
+    # Gränserna hålls i synk med smartbox/settings.py INDOOR_MIN/MAX_RANGE.
+    "indoor_min": ("float", 15.0, 23.0, 0.5), "indoor_max": ("float", 19.0, 27.0, 0.5),
     "legionella_days": ("int", 3, 60, 1), "legionella_temp": ("float", 55.0, 65.0, 1.0),
     "notify_spa_ready": ("bool",), "notify_ev_start": ("bool",), "notify_washer_start": ("bool",), "notify_spa_open": ("bool",),
 }
@@ -1346,10 +1349,23 @@ async def home_action(what: str, request: Request):
 SETTING_RULES_HA_BACKED = {"nordpool_vat_enabled": ("bool",)}
 
 
+def _effective_indoor_max(cfg) -> float:
+    """Taket motorn styr mot (#884, samma regel som smartbox/settings.effective_indoor_max):
+    aldrig under billigt-temperaturen + 1 °C, annars slår överhettningsskyddet till
+    dygnet runt i ett hus som bara håller sin billigt-temperatur."""
+    stored = float(cfg["indoor_max"]) if cfg.get("indoor_max") is not None else 22.5
+    cheap = float(cfg["temp_cheap"]) if cfg.get("temp_cheap") is not None else 22.0
+    return max(stored, cheap + 1.0)
+
+
 @app.get("/api/settings")
 def get_settings():
     cfg = get_settings_row()
     values = {k: cfg.get(k) for k in SETTING_RULES}
+    if cfg:   # visa taket som gäller, inte ett lägre lagrat värde motorn ändå lyfter (#884)
+        values["indoor_max"] = _effective_indoor_max(cfg)
+        if values.get("indoor_min") is None:
+            values["indoor_min"] = 19.0
     # Nuvarande VAT-läge går inte att läsa tillbaka från HA på något sätt (varken config
     # entry eller sensorattribut avslöjar det) - alltid None/"okänt" i gränssnittet,
     # aldrig en gissning. Se homeassistant.get_nordpool_config().
@@ -1385,11 +1401,36 @@ async def set_setting(request: Request):
             v = int(round(v))
     if key == "power_limit_kw" and not get_settings_row().get("peak_shaving_enabled"):
         raise HTTPException(409, "Effektgränsen gäller bara när effektvakten är på")
+    extra, msg = {}, None
+    if key in ("temp_cheap", "indoor_min", "indoor_max"):
+        # Komfortbandet (#884) valideras som helhet: golvet under taket, och taket
+        # minst billigt + 1 °C. Höjs billigt-temperaturen över taket lyfts taket med
+        # (och sägs rakt ut i svaret) i stället för att överhettningsskyddet ska slå
+        # till dygnet runt; ett tak som sätts för lågt avvisas med förklaring.
+        cfg = get_settings_row()
+        cheap = v if key == "temp_cheap" else (float(cfg["temp_cheap"]) if cfg.get("temp_cheap") is not None else 22.0)
+        lo = v if key == "indoor_min" else (float(cfg["indoor_min"]) if cfg.get("indoor_min") is not None else 19.0)
+        hi = v if key == "indoor_max" else _effective_indoor_max(cfg)
+        if key == "indoor_max" and hi < cheap + 1.0:
+            raise HTTPException(400, f"Komforttaket måste vara minst {cheap + 1.0:g} °C (billigt-temperaturen {cheap:g} °C + 1 °C), annars slår överhettningsskyddet till hela tiden")
+        if lo >= hi:
+            raise HTTPException(400, f"Komfortgolvet ({lo:g} °C) måste vara lägre än komforttaket ({hi:g} °C)")
+        if hi < cheap + 1.0:   # bara temp_cheap kan hamna här: taket lyfts med
+            hi = cheap + 1.0
+            extra["indoor_max"] = hi
+            msg = f"Komforttaket höjdes till {hi:g} °C (billigt-temperaturen + 1 °C)"
     with ENGINE.begin() as c:
         c.execute(SETTING_UPDATES[key], {"v": v})
-    print(f"⚙️ ewapp: {key} = {v}", flush=True)
-    logact(request, f"Inställning: {key} = {v}")
-    return {"ok": True, "value": v}
+        for k, val in extra.items():
+            c.execute(SETTING_UPDATES[k], {"v": val})
+    print(f"⚙️ ewapp: {key} = {v}" + (f", {extra}" if extra else ""), flush=True)
+    logact(request, f"Inställning: {key} = {v}" + (f" ({msg})" if msg else ""))
+    out = {"ok": True, "value": v}
+    if extra:
+        out["values"] = extra
+    if msg:
+        out["msg"] = msg
+    return out
 
 
 # -- Laddschema ----------------------------------------------------------------------------------------------------------

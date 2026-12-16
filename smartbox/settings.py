@@ -170,6 +170,24 @@ def init_settings_db():
     except Exception as e:
         print(f"❌ Kunde inte initiera inställnings-databasen: {e}")
 
+def effective_indoor_max(indoor_max, temp_cheap) -> float:
+    """Komforttaket som motorn faktiskt styr mot (#884).
+
+    Taket får aldrig ligga under billigt-temperaturen + 1 °C: med billigt 23 °C och
+    fabriks­taket 22,5 °C ligger huset normalt runt 23,5 °C, så överhettningsskyddet
+    (gpm Prio 5) slog till dygnet runt trots att huset bara var 1 °C över önskat.
+    Ett högre tak som användaren själv ställt in gäller som det är."""
+    try:
+        stored = float(indoor_max) if indoor_max is not None else 22.5
+    except (TypeError, ValueError):
+        stored = 22.5
+    try:
+        floor = float(temp_cheap) + 1.0 if temp_cheap is not None else 22.5
+    except (TypeError, ValueError):
+        floor = 22.5
+    return max(stored, floor)
+
+
 def get_settings(_retry=True):
     """Hämtar de aktuella inställningarna från databasen.
 
@@ -242,7 +260,7 @@ def get_settings(_retry=True):
                 result["cheap_hours_count"] = int(result["cheap_hours_count"])
                 result["temp_cheap"]        = float(result["temp_cheap"])
                 result["temp_expensive"]    = float(result["temp_expensive"])
-                result["indoor_max"]        = float(result["indoor_max"])
+                result["indoor_max"]        = effective_indoor_max(result["indoor_max"], result["temp_cheap"])  # #884
                 result["indoor_min"]        = float(result["indoor_min"])
                 result["power_limit_kw"]    = float(result["power_limit_kw"])
                 result["power_limit_kw_bas"]= float(result["power_limit_kw_bas"]) if result.get("power_limit_kw_bas") is not None else 0.0
@@ -284,7 +302,7 @@ def get_settings(_retry=True):
             return dict(_last_settings)
         print(f"❌ Fel vid läsning av inställningar: {e}")
 
-    return defaults
+    return {**defaults, "indoor_max": effective_indoor_max(defaults["indoor_max"], defaults["temp_cheap"])}
 
 def set_fuse_size_from_house_config(house_cfg: dict) -> None:
     """Huvudsäkringen ur installationen (fuse.main_fuse_a) gäller tills man ändrar den i appen (issue #129: filens
@@ -306,6 +324,56 @@ def set_fuse_size_from_house_config(house_cfg: dict) -> None:
                     print(f"⚡ Huvudsäkring: {want:.0f} A ur house_config.yaml (ändras sedan i appens inställningar).")
     except Exception as e:
         print(f"⚠️ Kunde inte läsa in huvudsäkringen ur installationen: {e}")
+
+
+# Komfortbandets gränser, samma som ewapp:s SETTING_RULES (webb/app) - en sanning per yta, håll dem i synk.
+INDOOR_MIN_RANGE = (15.0, 23.0)
+INDOOR_MAX_RANGE = (19.0, 27.0)
+_INDOOR_FACTORY = {"indoor_min": 19.0, "indoor_max": 22.5}
+
+
+def set_comfort_band_from_house_config(house_cfg: dict) -> None:
+    """Komfortbandet (#884) vid start, samma princip som säkringen (#129):
+
+    - `heat_pump: indoor_min / indoor_max` i house_config.yaml skrivs in så länge
+      inställningen står kvar på fabriksvärdet (19,0 / 22,5 °C) - det som ändrats
+      i webben/appen vinner sedan och skrivs aldrig över av filen.
+    - Taket lyfts till billigt-temperaturen + 1 °C om det ligger lägre (och sparas),
+      så ett hus som redan ställt billigt 23 °C slipper överhettningsskydd dygnet
+      runt utan att först behöva hitta den nya kontrollen. Motorn räknar dessutom
+      alltid med effective_indoor_max(), så bandet håller även om databasen ändras
+      för hand medan motorn kör."""
+    try:
+        hp = (house_cfg or {}).get("heat_pump") or {}
+        want = {}
+        for key, (lo, hi) in (("indoor_min", INDOOR_MIN_RANGE), ("indoor_max", INDOOR_MAX_RANGE)):
+            if hp.get(key) is not None:
+                v = float(hp[key])
+                if lo <= v <= hi:
+                    want[key] = v
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT indoor_min, indoor_max, temp_cheap FROM system_settings WHERE id = 1")
+                row = cur.fetchone()
+                if row is None:
+                    return
+                cur_min = float(row[0]) if row[0] is not None else _INDOOR_FACTORY["indoor_min"]
+                cur_max = float(row[1]) if row[1] is not None else _INDOOR_FACTORY["indoor_max"]
+                cheap = float(row[2]) if row[2] is not None else 22.0
+                new_min = want.get("indoor_min", cur_min) if cur_min == _INDOOR_FACTORY["indoor_min"] else cur_min
+                new_max = want.get("indoor_max", cur_max) if cur_max == _INDOOR_FACTORY["indoor_max"] else cur_max
+                if new_min >= new_max:      # filen får aldrig vända bandet ut och in
+                    print(f"⚠️ Komfortbandet i house_config.yaml ignoreras: lägst {new_min:g} °C måste vara under högst {new_max:g} °C.")
+                    new_min, new_max = cur_min, cur_max
+                lifted = effective_indoor_max(new_max, cheap)
+                if (new_min, lifted) == (cur_min, cur_max):
+                    return
+                cur.execute("UPDATE system_settings SET indoor_min = %s, indoor_max = %s WHERE id = 1", (new_min, lifted))
+                conn.commit()
+                src = " ur house_config.yaml" if want else ""
+                print(f"🌡️ Komfortband: {new_min:g}–{lifted:g} °C{src} (ändras sedan på Värmepump-sidan eller i appen).")
+    except Exception as e:
+        print(f"⚠️ Kunde inte läsa in komfortbandet: {e}")
 
 
 def _migrate_schedule_car_id(cur, table_name):
