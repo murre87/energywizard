@@ -12,7 +12,7 @@ PyYAML
 psycopg[binary] 
 psycopg_pool
 SQLAlchemy>=2.1.10
-scikit-learn==1.9.1
+scikit-learn==1.10.0
 paho-mqtt>=2.2.0
 lupa>=2.8            # Lua-värd för Sourcefuls FTW-drivrutiner (lua_host.py)
 websocket-client>=1.9.2  # FTW-drivrutiner med websocket (lua_host.py)
