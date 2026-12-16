@@ -40,6 +40,27 @@ def test_ewapp_bilden_har_allt_som_plan_importerar():
     assert not missing, f"saknas i ewapp/Dockerfile: {missing}"
 
 
+def _all_imports(path):
+    """Alla importer, även inne i funktioner. push_notify importerar cryptography
+    först när VAPID/WebPush körs, så modulnivåskanningen ovan missade den och
+    pushregistreringen gav 500 i ewapp-bilden (2026-12-16)."""
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            yield from (a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            yield node.module.split(".")[0]
+
+
+def test_ewapp_bilden_har_allt_som_push_importerar():
+    ext = {n for n in _all_imports(SB / "push_notify.py")
+           if not (SB / f"{n}.py").exists() and n not in sys.stdlib_module_names}
+    for f in ("ewapp/Dockerfile", "ewapp/Dockerfile.dhi"):
+        dockerfile = (ROOT / f).read_text(encoding="utf-8").lower().replace("-", "_")
+        missing = sorted(n for n in ext
+                         if PIP_NAMES.get(n, n).lower().replace("-", "_") not in dockerfile)
+        assert not missing, f"saknas i {f}: {missing}"
+
+
 def test_numpy_last_for_aldre_processorer():
     """#202: NumPy 2.4 kräver x86-64-v2 och kraschar vid start på äldre x86-processorer. Alla images låser <2.4."""
     from pathlib import Path

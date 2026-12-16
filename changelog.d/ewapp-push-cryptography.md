@@ -1,0 +1,1 @@
+- **Pushnotiser till appen fungerar igen.** ewapp-bilden saknade `cryptography` som VAPID/WebPush behöver, så pushregistreringen gav serverfel (500) trots att appen var parad.
