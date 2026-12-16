@@ -947,7 +947,7 @@ async function renderElbil() {
     </div>`;
   };
   const d = await loadPage("api/car", (d) => `
-    <div class="grid" style="margin-bottom:16px">
+    <div class="grid cargrid" style="margin-bottom:16px">
       ${d.cars.map(c => {
         const wk = (d.schedule || {})[c.id] || [];
         return `<div class="card">
@@ -3304,7 +3304,8 @@ async function loadPumpModes() {
   try {
     const d = await api("api/pump-modes?hours=24");
     if (!d.ok || !d.slots.length) { el.querySelector(".note").textContent = "Ingen data än."; return; }
-    const step = d.step_s, t0 = d.slots[0].t, t1 = d.slots[d.slots.length - 1].t;
+    const step = Number(d.step_s), t0 = Number(d.slots[0].t), t1 = Number(d.slots[d.slots.length - 1].t);
+    if (!(step > 0) || !isFinite(t0) || !isFinite(t1) || t1 < t0 || (t1 - t0) / step > 5000) { el.querySelector(".note").textContent = "Driftläget kunde inte visas (ogiltig tidsdata)."; return; }
     const byT = {}; d.slots.forEach((s) => { byT[s.t] = s; });
     let cells = "";
     const secs = {};

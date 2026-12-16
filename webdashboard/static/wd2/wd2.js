@@ -303,7 +303,7 @@
     const pg = (n) => (n && n.page ? ` data-page="${E(n.page)}"` : "");
     const label = (n, x, y, anchor) => n ? `<g class="n"${pg(n)}><title>${E(n.detail || n.label)}</title><text class="th" x="${x}" y="${y}" text-anchor="${anchor || "middle"}">${E(short(n.label, 18))}</text><text class="ts" x="${x}" y="${y + 17}" text-anchor="${anchor || "middle"}">${fw(n.w)}${n.detail ? " · " + E(short(String(n.detail).split(" · ")[0], 16)) : ""}</text></g>` : "";
     const sell = nat && nat.w != null && nat.w < -50;
-    const W = 640, H = 360;
+    const W = 640; const stackN = cars.length + (spa ? 1 : 0); const H = houseVariant === 'a' ? Math.max(360, 198 + Math.max(0, stackN - 1) * 64 + 38) : houseVariant === 'c' ? Math.max(360, 190 + Math.max(0, stackN - 1) * 75 + 36) : houseVariant === 'd' ? Math.max(360, 80 + Math.max(0, stackN - 1) * 80 + 42) : 360;
     let s = "";
     if (houseVariant === "b") {
       // B Flödesschema: källor vänster, Hemmet mitten, förbrukare höger.
@@ -345,14 +345,14 @@
       s += `<text class="th" x="405" y="258" text-anchor="middle">${d && d.indoor_temp != null ? "Inne " + N(d.indoor_temp, 1) + " °C" : "Hemmet"}</text><text class="ts" x="405" y="275" text-anchor="middle">${hus ? fw(hus.w) : ""}</text>`;
       if (nat) s += `<path class="st" d="M70 300L88 130M110 300L92 130M62 140H118M68 168H112"/><circle cx="118" cy="140" r="3" class="fillm"/>` + label(nat, 90, 322) + flowLine(118, 150, 230, 210, nat, sell, sell ? "sell" : "");
       [pump, hw, bat].filter(Boolean).forEach((n) => { const t = rooms.find(([r]) => r === n); if (t) s += flowLine(335, 225, t[1], t[2] - 8, n, n === bat && (n.w || 0) < -30, ""); });
-      cars.forEach((n, i) => { const x = 560, y = 205 + i * 72; s += `<rect class="box${n.active ? " on" : ""}" x="${x - 66}" y="${y - 30}" width="132" height="60" rx="14"/>` + label(n, x, y - 4) + flowLine(475, 240, x - 66, y, n, false, ""); });
-      if (spa) { const x = 560, y = 205 + cars.length * 72; s += `<rect class="box${spa.active ? " on" : ""}" x="${x - 66}" y="${y - 30}" width="132" height="60" rx="24"/>` + label(spa, x, y - 4) + flowLine(475, 270, x - 66, y, spa, false, ""); }
-      s += `<line class="st" x1="30" y1="300" x2="630" y2="300" opacity=".5"/>`;
+      cars.forEach((n, i) => { const x = 560, y = 198 + i * 64; s += `<rect class="box${n.active ? " on" : ""}" x="${x - 66}" y="${y - 30}" width="132" height="60" rx="14"/>` + label(n, x, y - 4) + flowLine(475, 240, x - 66, y, n, false, ""); });
+      if (spa) { const x = 560, y = 198 + cars.length * 64; s += `<rect class="box${spa.active ? " on" : ""}" x="${x - 66}" y="${y - 30}" width="132" height="60" rx="24"/>` + label(spa, x, y - 4) + flowLine(475, 270, x - 66, y, spa, false, ""); }
+      s += `<line class="st" x1="30" y1="300" x2="475" y2="300" opacity=".5"/>`;
     }
     const chips = nodes.filter((n) => n.key !== "hus").map((n) => `<span class="w2-chip${n.active ? " on" : ""}"><b>${E(n.label)}</b> ${E(n.detail || "–")}</span>`).join("");
     const choice = `<div class="w2-housechoice" role="group" aria-label="Välj husbild"><span class="lbl">Husbild:</span>`
-      + HOUSE_VARIANTS.map(([v, t]) => `<button type="button" data-house-variant="${v}" class="${houseVariant === v ? "on" : ""}" aria-pressed="${houseVariant === v}">${t}${v === "a" ? " ★" : ""}</button>`).join("")
-      + `<button type="button" data-house-pause aria-pressed="${housePaused}">${housePaused ? "▶ Starta rörelse" : "⏸ Pausa rörelse"}</button></div>`;
+      + HOUSE_VARIANTS.map(([v, t]) => `<button type="button" data-house-variant="${v}" class="${houseVariant === v ? "on" : ""}" aria-pressed="${houseVariant === v}" aria-label="${t}" title="${t}"><span class="vlet">${v.toUpperCase()}</span><span class="vname"> ${t.slice(2)}${v === "a" ? " ★" : ""}</span></button>`).join("")
+      + `<button type="button" data-house-pause aria-pressed="${housePaused}">${housePaused ? "▶ Starta" : "⏸ Pausa"}</button></div>`;
     return `<div class="w2-housewrap"><svg class="w2-house" data-house-variant="${houseVariant}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Husets energiflöde, variant ${houseVariant.toUpperCase()}">${s}</svg>${choice}<div class="w2-chips">${chips}</div></div>`;
   }
 

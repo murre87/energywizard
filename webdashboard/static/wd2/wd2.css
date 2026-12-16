@@ -46,8 +46,8 @@ html.w2m .w2-sub-mobile { display:flex !important; align-items:center; gap:8px; 
 .w2-house { width:100%; height:auto; display:block; margin:0 auto; }
 .w2-house .st { stroke:var(--mut); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
 .w2-house text { font-family:Inter, system-ui, sans-serif; }
-.w2-house .th { fill:var(--txt); font-weight:600; font-size:15px; }
-.w2-house .ts { fill:var(--mut); font-weight:500; font-size:13px; }
+.w2-house .th { fill:var(--txt); font-weight:600; font-size:16px; paint-order:stroke; stroke:var(--card); stroke-width:3px; }
+.w2-house .ts { fill:var(--mut); font-weight:500; font-size:14px; paint-order:stroke; stroke:var(--card); stroke-width:3px; }
 .w2-house .tv { fill:var(--txt); font-weight:700; font-size:17px; }
 .w2-house .n { cursor:pointer; }
 .w2-house .fillm { fill:var(--mut); } .w2-house .filla { fill:var(--primary); } .w2-house .fillb { fill:var(--bad); }
@@ -121,7 +121,7 @@ html.w2m .w2-chips { display:flex; }
    @media, så klassen + zoom ger ändå mobilvyn). */
 html.w2m, html.w2m body { overflow-x:clip; }
 html.w2m #shell.on { grid-template-columns:minmax(0,1fr); grid-template-areas:"top" "main"; }
-html.w2m main { padding:12px 10px 50px; min-width:0; }
+html.w2m main { padding:12px 10px 16px; min-width:0; }
 html.w2m main > * { min-width:0; max-width:100%; }
 html.w2m main code { overflow-wrap:anywhere; word-break:break-word; }
 html.w2m .sidebar { position:fixed; inset:60px 0 0 0; z-index:32; transform:none; width:min(var(--sidebar-w), 82vw); box-shadow:var(--shadow); background:var(--bg); }
@@ -142,7 +142,7 @@ html.w2m .w2-morebtn { display:inline-flex; justify-content:center; }
 .w2-hdr-temps { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; background:var(--card2); border:1px solid var(--line); font-size:.82rem; color:var(--mut); white-space:nowrap; font-variant-numeric:tabular-nums; flex:none; }
 .w2-hdr-temps b { color:var(--txt); font-weight:700; }
 .w2-hdr-temps .sep { opacity:.55; }
-html.w2m .w2-hdr-temps { padding:3px 8px; gap:4px; font-size:.75rem; }
+html.w2m .w2-hdr-temps { display:none; } /* inne/ute finns i status+KPI; pillen klämde sidtiteln till "Ö…" på mobil */
 html.w2m .bnav { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:31; background:var(--bg); border-top:1px solid var(--line); padding:6px 6px calc(6px + env(safe-area-inset-bottom)); }
 html.w2m .bnav button { display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:0; color:var(--mut); font:inherit; font-size:.7rem; font-weight:600; padding:6px 2px; border-radius:10px; cursor:pointer; }
 html.w2m .bnav button .ic { width:23px; height:23px; }
@@ -157,7 +157,21 @@ html.w2m .w2-status h1 { font-size:1.15rem; }
 html.w2m .kl-chart { height:290px; }
 html.w2m .sidebar { display:none; }
 html.w2m .sidebar.open { display:flex; }
-@media (max-width: 420px) { html.w2m .w2-kpi .v { font-size:1.35rem; } }
+html.w2m .w2-kpis { gap:10px; margin-bottom:12px; }
+html.w2m .w2-kpi { padding:11px 12px; }
+html.w2m .w2-kpi .v { font-size:1.32rem; }
+html.w2m .w2-kpi .s { font-size:.76rem; line-height:1.35; }
+html.w2m .w2-status { gap:10px; margin-bottom:12px; }
+html.w2m .w2-status h1 { font-size:1.06rem; }
+html.w2m .w2-dot { width:9px; height:9px; margin-top:6px; }
+html.w2m .w2-why { margin-top:2px; }
+html.w2m .w2-sub-chips > span { font-size:.78rem; padding:2px 8px; }
+html.w2m .grid.cargrid { grid-template-columns:1fr; }
+html.w2m .w2-housechoice { flex-wrap:nowrap; }
+html.w2m .w2-housechoice .lbl { display:none; }
+html.w2m .w2-housechoice button { flex:1 1 0; min-width:0; padding:0 4px; font-size:.72rem; line-height:1.15; }
+html.w2m .w2-chip { font-size:.75rem; padding:2px 4px; border:0; background:none; }
+html.w2m .w2-chip.on { background:none; }
 
 /* ---------- Fintech-odometer (sifferhjul) + månadssnitt-piller ---------- */
 .ew-odo { display:inline-flex; align-items:baseline; font-variant-numeric:tabular-nums; line-height:1.15; }
@@ -195,10 +209,14 @@ summary { min-height:44px; }
 .w2-housechoice button{min-height:44px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
 .w2-housechoice button.on{border-color:var(--primary);background:var(--soft);color:var(--deep)}
 .w2-housechoice button:focus-visible{outline:3px solid var(--soft);outline-offset:1px}
-.w2-house .flowline{fill:none;stroke:var(--line);stroke-width:2}
+.w2-house .flowline{fill:none;stroke:var(--mut);stroke-width:2.4;opacity:.65}
 .w2-house .flowdot{fill:var(--primary)} .w2-house .flowdot.sell{fill:var(--ok)} .w2-house .flowdot.sun{fill:var(--amber)}
 .w2-house .box{fill:var(--card);stroke:var(--line);stroke-width:1.4} .w2-house .box.on{stroke:var(--primary);fill:var(--soft)}
 .w2-house .roof{fill:var(--soft);stroke:var(--deep);stroke-width:2;stroke-linejoin:round}
 .w2-house .wall{fill:var(--card);stroke:var(--deep);stroke-width:2}
 .w2-house .room{fill:var(--bg);stroke:var(--line);stroke-width:1.2} .w2-house .room.on{fill:var(--soft);stroke:var(--primary)}
 html.w2m .w2-housechoice button{padding:0 9px;font-size:.78rem}
+html.w2m .numfield > span { white-space:normal !important; }
+html.w2m .numfield input[type=number] { max-width:76px; }
+html.w2m .w2-housechoice .vname { display:none; }
+html.w2m .w2-housechoice .vlet { font-size:.95rem; font-weight:800; }

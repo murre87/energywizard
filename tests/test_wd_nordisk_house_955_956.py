@@ -112,3 +112,17 @@ def test_plan_clock_load_intervals_bara_verklig_plan():
     assert any(s["hw"] for s in slots) and any(s["spa"] for s in slots)
     assert not any(s["disk"] for s in slots)  # ingen diskplan = ingen båge, inget påhittat
     assert all(set(("hw", "spa", "disk")) <= set(s) for s in slots)
+
+
+def test_skarptest_mobil_topbar_husbild_elbil():
+    """Skärmtest 2026-12-16 (Emils foto): sidtiteln klipptes till 'Ö…', spabad-rutan
+    hamnade utanför husbildens viewBox och bilkorten klämdes i två kolumner."""
+    css = _read("webdashboard/static/wd2/wd2.css")
+    assert "html.w2m .w2-hdr-temps { display:none; }" in css
+    assert "html.w2m .grid.cargrid { grid-template-columns:1fr; }" in css
+    assert "html.w2m .w2-housechoice { flex-wrap:nowrap; }" in css
+    js = _read("webdashboard/static/wd2/wd2.js")
+    assert "stackN" in js and "198 + Math.max(0, stackN - 1) * 64 + 38" in js
+    app = _read("webdashboard/static/app.js")
+    assert 'class="grid cargrid"' in app
+    assert "(t1 - t0) / step > 5000" in app  # ogiltig pump-modes-data får inte låsa sidan

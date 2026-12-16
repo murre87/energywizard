@@ -1,0 +1,1 @@
+- **Mobilvyn i nya temat tätare och utan klippning (#955).** Sidtiteln klipps inte längre i toppbaren, spabadet ryms helt i husbilden, husbildsvalet ligger på en rad under bilden och bilkorten staplas i en kolumn på telefon.
