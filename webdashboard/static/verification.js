@@ -37,7 +37,7 @@
   function renderReceipt(rec, items) {
     var when = rec && rec.ts ? new Date(rec.ts * 1000).toLocaleString("sv-SE") : "";
     var rows = items.map(function (i) {
-      return "<div><span>" + esc(i.confirmed_as) + "</span><b>✓</b></div>";
+      return "<div><span>" + esc(tr(i.confirmed_as)) + "</span><b>✓</b></div>";
     }).join("");
     overlay().innerHTML =
       '<div class="verifybox"><button type="button" class="vclose" data-v="close" aria-label="' +
@@ -66,9 +66,9 @@
       }
       var yes = state.answers[item.id] === "yes";
       rows += '<div class="vrow' + (yes ? " ok" : item.warn ? " warn" : "") + '">' +
-        "<b>" + esc(item.title) + "</b>" +
-        '<div class="vdesc">' + esc(item.desc) + "</div>" +
-        (item.warn && !yes ? '<div class="vwarn">' + esc(item.warn_note) + "</div>" : "") +
+        "<b>" + esc(tr(item.title)) + "</b>" +
+        '<div class="vdesc">' + esc(tr(item.desc)) + "</div>" +
+        (item.warn && !yes ? '<div class="vwarn">' + esc(tr(item.warn_note)) + "</div>" : "") +
         (yes
           ? '<div class="vdone">✓ ' + esc(tr("Bekräftat")) + "</div>"
           : '<div class="vactions">' +
@@ -97,7 +97,7 @@
         "och rör ingenting. Säkringsskyddet är alltid på, även i skuggläge.")) + "</p>" +
       (state.paused
         ? '<div class="vpaused"><b>' + esc(tr("Verifieringen är pausad")) + "</b><br>" +
-          esc(state.paused) +
+          esc(tr(state.paused)) +
           '<div class="vactions"><button type="button" class="vbtn no" data-v="resume">' +
           esc(tr("Tillbaka till listan")) + "</button>" +
           '<button type="button" class="vbtn yes" data-v="settings">' +
