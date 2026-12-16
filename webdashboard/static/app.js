@@ -3292,6 +3292,10 @@ async function renderVarmepump() {
       <div class="numfield" style="margin-top:10px">Billigt: <input type="number" id="tempcheap" step="0.5" min="16" max="26" value="${esc(d.temp_cheap != null ? d.temp_cheap : "")}"> °C
         Dyrt: <input type="number" id="tempexpensive" step="0.5" min="14" max="24" value="${esc(d.temp_expensive != null ? d.temp_expensive : "")}"> °C
         <button class="icobtn" id="savetempbtn">Spara</button></div>
+      <div class="note" style="margin-top:12px">Komfortbandet: under golvet värms huset oavsett elpris, över taket slår överhettningsskyddet till. Taket ligger alltid minst 1 °C över billigt-temperaturen.</div>
+      <div class="numfield" style="margin-top:8px"><span>Lägst:</span> <input type="number" id="indoormin" step="0.5" min="15" max="23" value="${esc(d.indoor_min != null ? d.indoor_min : 19)}"> °C
+        <span>Högst:</span> <input type="number" id="indoormax" step="0.5" min="19" max="27" value="${esc(d.indoor_max != null ? d.indoor_max : 22.5)}"> °C
+        <button class="icobtn" id="savebandbtn">Spara</button></div>
       <div class="note" style="margin-top:12px">Följ rumsgivarna: när det är dyrt och huset har värme att ge av sänks börvärdet en grad under dyrt-temperaturen, och när det är billigt lagras värme med en grad över billigt-temperaturen tills huset är 0,5 °C under maxgränsen. Nära golvet höjs börvärdet alltid. Skugga loggar bara vad som skulle ha gjorts.</div>
       <div class="seg" id="hfseg" style="margin-top:6px">${[["av", "Av"], ["skugga", "Skugga"], ["på", "På"]].map(([k, l]) => `<button data-hf="${k}">${l}</button>`).join("")}</div>
       <div id="hfbox"></div>
@@ -3334,6 +3338,16 @@ async function renderVarmepump() {
     await postAction("api/settings-action", { key: "temp_cheap", value: parseFloat(document.getElementById("tempcheap").value) });
     await postAction("api/settings-action", { key: "temp_expensive", value: parseFloat(document.getElementById("tempexpensive").value) });
     renderVarmepump();
+  };
+  document.getElementById("savebandbtn").onclick = async () => {
+    const lo = parseFloat(document.getElementById("indoormin").value), hi = parseFloat(document.getElementById("indoormax").value);
+    // Spara i den ordning som aldrig vänder bandet mitt i: höjs golvet över gamla
+    // taket sparas taket först, sänks taket under gamla golvet sparas golvet först.
+    const order = lo >= (d.indoor_max ?? hi) ? [["indoor_max", hi], ["indoor_min", lo]] : [["indoor_min", lo], ["indoor_max", hi]];
+    try {
+      for (const [key, value] of order) await postAction("api/settings-action", { key, value });
+      renderVarmepump();
+    } catch (e) { /* felet är redan visat, inmatningen står kvar så den går att rätta */ }
   };
   mountTemperaturesOnPump();
 }

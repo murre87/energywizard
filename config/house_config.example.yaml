@@ -63,6 +63,13 @@ evs: []
 #       status: sensor.cc2_connector_2_status_connector
 
 # --- Värmepump (valfri) ---
+# Komfortbandet (#884) kan sättas här och gäller tills du ändrar det på
+# Värmepump-sidan eller i appen: under indoor_min värms huset oavsett elpris,
+# över indoor_max slår överhettningsskyddet till (taket ligger alltid minst
+# 1 °C över billigt-temperaturen).
+# heat_pump:
+#   indoor_min: 19.0
+#   indoor_max: 24.0
 heat_pump:
   enabled: false
 # heat_pump:

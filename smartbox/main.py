@@ -517,6 +517,7 @@ for _ev in house_cfg.get("evs") or []:     # evs[].charge_block: single | split 
     if _ev.get("id") in CAR_SPECS:
         CAR_SPECS[_ev["id"]]["charge_block"] = str(_ev.get("charge_block") or "split").lower()
 settings.set_fuse_size_from_house_config(house_cfg)   # fuse.main_fuse_a i installationen -> inställningen (#129)
+settings.set_comfort_band_from_house_config(house_cfg)   # heat_pump.indoor_min/max -> komfortbandet, taket >= billigt+1 (#884)
 # Namnet i HA-sensorn sensor.smartbox_<namn>_batteri: evs[].ha_name, annars bilens id
 CAR_HA_NAME = {ev["id"]: re.sub(r"[^a-z0-9_]", "_", str(ev.get("ha_name") or ev["id"]).lower())
                for ev in house_cfg.get("evs", []) or [] if ev.get("id")}   # {bil: {name, max_a, phases}} - laddboxens faser ("1"/"3"/"auto") och maxström

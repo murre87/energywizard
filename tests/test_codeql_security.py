@@ -91,6 +91,8 @@ def test_setting_identifiers_cannot_reach_sql(apps, monkeypatch):
 
     monkeypatch.setattr(ew, 'ENGINE', Engine())
     monkeypatch.setattr(ew, 'logact', lambda *args: None)
+    # #884: temp_cheap valideras mot komfortbandet, raden läses först
+    monkeypatch.setattr(ew, 'get_settings_row', lambda: {'temp_cheap': 22.0, 'indoor_min': 19.0, 'indoor_max': 23.0})
     with pytest.raises(HTTPException) as error:
         asyncio.run(ew.set_setting(Request({'key': 'temp_cheap = 0; DROP TABLE system_settings; --', 'value': 20})))
     assert error.value.status_code == 400 and not seen
