@@ -14,6 +14,16 @@ Drivrutinen avgör vad stoppvärdet betyder (attributet WATER_START_ONLY):
 Thermias manual (installatörsmenyn SERVICE -> HOT WATER): START 30-55 °C, TOPH. STOP (det som
 Husdata kallar "Warm Water stop temp", stopptemperaturen för legionellakörningen) 60 °C från
 fabrik, 50-65 °C. Drivrutinen anger startens gränser (WATER_START_RANGE) och värdet hålls inom dem.
+Samma sak för stoppet (WATER_STOP_RANGE, #938: ha_entities läser entiteternas egna min/max i HA,
+så ett mål under entitetens golv planeras om i stället för att avvisas varje kvart).
+
+Skrivordningen följer riktningen (#938): start måste ligga under stopp i pumpen, så vid sänkning
+skrivs start först och vid höjning stopp först - annars avvisar t.ex. NIBE F det första värdet
+eftersom det korsar motpartens gamla värde. Utan tillbakaläsning behålls den gamla ordningen.
+
+Tillbakaläsningen kan ge ett par (stopp, start) eller en lista av par (#938: NIBE F har ett par
+per komfortläge, alla skrivs med samma värden) - då ska alla par stämma för att det ska räknas
+som bekräftat.
 
 Värdena kontrolleras vid NÄSTA kvart, inte direkt efter skrivningen: Husdata-gatewayen visar
 ett nyskrivet värde först efter ungefär en halv minut (mätt 2026-11-13). Fäster de inte skrivs
@@ -23,13 +33,29 @@ MAX_TRIES = 3
 TOL = 0.6  # °C; registren har tiondelar och vissa pumpar avrundar till hela grader
 
 
-def plan(target, start_only=False, start_range=None):
+def plan(target, start_only=False, start_range=None, stop_range=None):
     """(stopp, start) i °C för gpm:s varmvattenmål. stopp = None betyder: skrivs inte."""
     target = float(target)
+    stop = None if start_only else target
+    if stop is not None and stop_range:
+        stop = min(max(stop, float(stop_range[0])), float(stop_range[1]))
     start = target - 5.0
     if start_range:
         start = min(max(start, float(start_range[0])), float(start_range[1]))
-    return (None if start_only else target), start
+    if stop is not None and start >= stop:      # start ska ligga under stopp, annars avvisar pumpen
+        start = stop - 5.0
+    return stop, start
+
+
+def _pairs(got):
+    """Tillbakaläsningen som lista av (stopp, start)-par, eller None om den inte går att tolka."""
+    if got is None:
+        return None
+    if isinstance(got, (list, tuple)) and got and all(isinstance(x, (list, tuple)) for x in got):
+        return [(x[0], x[1]) for x in got]
+    if isinstance(got, (list, tuple)) and len(got) == 2:
+        return [(got[0], got[1])]
+    return None
 
 
 def _close(got, want):
@@ -53,7 +79,8 @@ class WaterSetpoints:
         if target is None:
             return False
         stop, start = plan(target, bool(getattr(driver, "WATER_START_ONLY", False)),
-                           getattr(driver, "WATER_START_RANGE", None))
+                           getattr(driver, "WATER_START_RANGE", None),
+                           getattr(driver, "WATER_STOP_RANGE", None))
         key = (stop, start)
         if self.done == key:
             return True
@@ -62,12 +89,14 @@ class WaterSetpoints:
             self.sent = None
         reader = getattr(driver, "read_water_setpoints", None)
         if self.sent == key and callable(reader):   # skrevs förra kvarten: stämmer det nu?
-            got = reader()
-            if got is None:                     # gick inte att läsa just nu: lita på skrivningen
+            pairs = _pairs(reader())
+            if pairs is None:                   # gick inte att läsa just nu: lita på skrivningen
                 return self._ok(key)
-            r_stop, r_start = got
-            if _close(r_start, start) and (stop is None or _close(r_stop, stop)):
+            bad = next(((rs, ra) for rs, ra in pairs
+                        if not _close(ra, start) or (stop is not None and not _close(rs, stop))), None)
+            if bad is None:
                 return self._ok(key)
+            r_stop, r_start = bad
             n = self.tries[key] = self.tries[key] + 1
             if stop is None:
                 what, shows = f"start {start:.0f} °C", f"pumpen visar start {_fmt(r_start)} °C"
@@ -81,11 +110,22 @@ class WaterSetpoints:
             print(f"⚠️ Varmvatten: {what} fäste inte, {shows}. Försöker igen nästa kvart.")
         elif self.tries[key] >= MAX_TRIES:
             return False
-        if stop is not None:
-            driver.set_water_stop_temp(stop)
+        # Sänkning: start först (annars korsar nya stoppet gamla starten). Höjning: stopp först.
+        lowering = False
+        if stop is not None and callable(reader):
+            pairs = _pairs(reader())
+            lowering = bool(pairs) and any(rs is not None and stop < rs - TOL for rs, _ in pairs)
+        if lowering:
+            driver.set_water_start_temp(start)
             if sleep:
                 sleep(2)
-        driver.set_water_start_temp(start)
+            driver.set_water_stop_temp(stop)
+        else:
+            if stop is not None:
+                driver.set_water_stop_temp(stop)
+                if sleep:
+                    sleep(2)
+            driver.set_water_start_temp(start)
         if not callable(reader):                # kan inte läsas tillbaka (annan pump): som förut
             return self._ok(key)
         self.sent = key

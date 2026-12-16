@@ -3663,6 +3663,10 @@ def _build_house_config_yaml(sel: dict) -> str:
                     lines.append(f"    {key}: {json.dumps(val)}")   # fasmätare, JSON är giltig YAML
             if hp_driver == "ha_entities" and not (hp.get("entities") or {}).get("room_target"):
                 lines.append("    # room_target: number.XXX  # valfritt - pumpens rumsbörvärde, behövs för att EnergyWizard ska styra")
+            if hp_driver == "ha_entities" and not (hp.get("entities") or {}).get("water_start"):
+                # #938: varmvattenstyrning är opt-in via entiteterna; guiden förifyller dem när de hittas.
+                lines.append("    # water_start: number.XXX  # valfritt - varmvattnets starttemperatur (NIBE Normal 47044)")
+                lines.append("    # water_stop: number.XXX   # valfritt - varmvattnets stopptemperatur (NIBE Normal 47048)")
         elif hp_driver == "thermiq":
             _pfx = str(hp.get("prefix") or "")
             if not re.fullmatch(r"thermiq_mqtt_[a-z0-9_]{1,40}", _pfx):
