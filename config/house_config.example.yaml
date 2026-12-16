@@ -309,24 +309,41 @@ spa:
 #     current_l2: sensor.husets_last_strom_l2
 #     current_l3: sensor.husets_last_strom_l3
 
-# --- Elvärme med egen termostat (valfri, #431) ---
-# Element, golvvärme, Adax. Dyrt -> min_c, billigt och kraftigt solöverskott -> max_c.
-# Ett schema går före priset. Bortaläge sätter min_c. control false skriver inget
-# och visar börvärdet i skuggläget. Sätt control: true när det ser rätt ut.
+# --- Direktel och luft-luft via HA climate (valfri, #431, #926) ---
+# Element/golvvärme med smarta termostater (t.ex. Nobö Zigbee, Adax) och
+# luft-luftvärmepumpar (egen HA-integration eller Broadlink + SmartIR).
+# Alla element behöver inte vara smarta - några zoner räcker som styrbar massa.
+# Komfortband: dyrt -> min_c, billigt och kraftigt solöverskott -> max_c,
+# huset förvärms på billiga timmar och glider genom dyra inom bandet.
+# Ett schema går före priset. Bortaläge sätter min_c. control false skriver
+# inget och visar börvärdet i skuggläget. Sätt control: true när det ser
+# rätt ut. Med premiumplanering förvärms zonerna i förväg utifrån
+# prisprognos/väder; utan den gäller enkel prisstyrning här.
+# rated_w räknas mot effekttaket: höjningar som inte ryms mot
+# huvudsäkringen väntar, och överskrids taket sänks zonerna till min_c.
 # electric_heat:
 #   enabled: true
 #   control: false
 #   zones:
 #     - entity: climate.sovrum
 #       name: Sovrum
+#       kind: direct                   # direct = element/golvvärme, air_air = luft-luft
+#       room: Sovrum
 #       min_c: 15
 #       max_c: 21
+#       rated_w: 1000                  # valfri märkeffekt mot effekttaket
 #       power: sensor.sovrum_effekt    # valfri, förklarar lasten
 #       schedule:                      # valfri. days 0=måndag … 6=söndag, får gå över midnatt
 #         - days: [0, 1, 2, 3, 4]
 #           start: "06:00"
 #           end: "09:00"
 #           temp_c: 21
+#     - entity: climate.luft_luft_vardagsrum
+#       name: Luft-luft vardagsrum
+#       kind: air_air
+#       room: Vardagsrum
+#       min_c: 18
+#       max_c: 22
 
 # --- Nattladdning för en box som bara kan på eller av (#645, t.ex. GARO GLB) ---
 # De billigaste hela timmarna mellan start och end slås på (ALWAYS_ON).

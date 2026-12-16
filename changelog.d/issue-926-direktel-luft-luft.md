@@ -1,0 +1,1 @@
+- **Direktel och luft-luft via Home Assistant (#926).** Nobö/Adax-element och luft-luftvärmepumpar (även Broadlink + SmartIR) hittas i guiden med rum, komfortband, märkeffekt och morgon/kväll-schema. Skuggläge först; schema går före priset, effekttaket mot huvudsäkringen hålls lokalt och premiumplaneringen kan förvärma zonerna i förväg inom bandet.

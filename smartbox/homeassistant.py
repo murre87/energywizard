@@ -765,6 +765,15 @@ def set_climate_temperature(entity_id: str, target_c: float) -> bool:
                          {"entity_id": entity_id, "temperature": target_c})
 
 
+def set_climate_hvac_mode(entity_id: str, mode: str) -> bool:
+    """climate.set_hvac_mode (#926): luft-luft/Nobö som står i off/cool värmer
+    inte av ett börvärde ensamt. Bara heat används av elvärmen."""
+    if mode not in ("heat", "off", "cool", "dry", "fan_only", "heat_cool", "auto"):
+        return False
+    return _call_service(entity_id, "climate/set_hvac_mode",
+                         {"entity_id": entity_id, "hvac_mode": mode})
+
+
 def set_switch(entity_id: str, turn_on: bool) -> bool:
     """Genuint generisk switch.turn_on/turn_off på en valfri entitet - samma HA-anrop
     som toggle_spa_plug/turn_on_charger redan gör var för sig mot

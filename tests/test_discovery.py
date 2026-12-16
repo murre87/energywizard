@@ -20,8 +20,8 @@ def test_adax_zones_are_inventory_without_heat_pump_control_mapping():
     with patch('discovery._check_configured_heat_pump',return_value=None):
         result=discover_house(entities)
     assert result['radiators']==[
-        dict(entity='climate.bedroom',name='Bedroom',area='Upstairs',maker='Adax'),
-        dict(entity='climate.study',name='Study',area=None,maker='Adax'),
+        dict(entity='climate.bedroom',name='Bedroom',area='Upstairs',kind='direct',maker='Adax'),
+        dict(entity='climate.study',name='Study',area=None,kind='direct',maker='Adax'),
     ]
     assert result['heat_pump'] is None
     assert discover_house([])['radiators']==[]

@@ -1441,19 +1441,31 @@ def discover_house(entities: list[dict] | None = None) -> dict:
         for e in entities if e["e"].split(".")[0] in ("sensor", "binary_sensor")
         and re.search(r"kompressor|compressor|43427", f"{e.get('n') or ''} {e['e']}", re.I)
     ), key=lambda e: e["name"].lower())
-    # Adax och andra elvärmare med egen climate-termostat (#431). Värmepumpens
-    # climate-entitet hör inte hit. En enda effektgivare på samma enhet följer med.
+    # Direktel och luft-luft med egen climate-entitet (#431, #926): Adax,
+    # Nobö/Nobo och Mill-termostater, element/golvvärme, samt luft-luft via
+    # egen integration eller Broadlink + SmartIR. Värmepumpens (luft-vatten/
+    # bergvärme) climate-entitet hör inte hit. En enda effektgivare på samma
+    # enhet följer med. kind säger guiden vilken sort det är.
     _hp_climate = (((heat_pump or {}).get("generic_suggestion") or {}).get("entities") or {}).get("climate")
     _heater = re.compile(
         r"(?:^|[^a-z0-9])(?:golvv(?:ä|a)rme|floor.?heat|panel.?heat|radiator|"
         r"elv(?:ä|a)rme|electric.?heat|varmepanel|panelovn|element)(?:[^a-z0-9]|$)", re.I)
+    _air_air = re.compile(
+        r"luft.?luft|air.?condition|smartir|broadlink|\bac\b|klimat ?anl(?:ä|a)ggning", re.I)
+    _direct_makers = {"adax", "nobö", "nobo", "nobø", "mill", "glen dimplex", "dimplex"}
 
-    def _is_heater(e):
+    def _heater_kind(e):
         if not e["e"].startswith("climate.") or e["e"] == _hp_climate:
-            return False
-        if str(e.get("m") or "").strip().casefold() == "adax":
-            return True
-        return bool(_heater.search(f"{e.get('n') or ''} {e.get('dn') or ''} {e.get('m') or ''} {e['e']}"))
+            return None
+        maker = str(e.get("m") or "").strip().casefold()
+        text = f"{e.get('n') or ''} {e.get('dn') or ''} {e.get('m') or ''} {e.get('mo') or ''} {e['e']}"
+        if maker in _direct_makers:
+            return "direct"
+        if _air_air.search(text):
+            return "air_air"
+        if _heater.search(text):
+            return "direct"
+        return None
 
     def _zone_power(e):
         dev = e.get("d")
@@ -1465,9 +1477,10 @@ def discover_house(entities: list[dict] | None = None) -> dict:
 
     radiators = []
     for e in entities:
-        if not _is_heater(e):
+        kind = _heater_kind(e)
+        if not kind:
             continue
-        row = {"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"),
+        row = {"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "kind": kind,
                "maker": "Adax" if str(e.get("m") or "").strip().casefold() == "adax" else e.get("m")}
         power = _zone_power(e)
         if power:

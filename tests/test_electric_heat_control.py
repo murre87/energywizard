@@ -98,7 +98,7 @@ def test_discovery_lists_floor_heat_not_the_heat_pump(monkeypatch):
     found = discover_house(entities)
     assert found["heat_pump"]["maker"] == "Sensibo"
     assert found["radiators"] == [
-        {"entity": "climate.golv", "name": "Golvvärme kök", "area": "Kök", "maker": "Zigbee"}]
+        {"entity": "climate.golv", "name": "Golvvärme kök", "area": "Kök", "kind": "direct", "maker": "Zigbee"}]
     one = discover_house(entities[:3] + entities[4:])
     assert one["radiators"][0]["power"] == "sensor.golv_w"
 
@@ -119,5 +119,6 @@ def test_guide_writes_shadow_config(monkeypatch):
     cfg = yaml.safe_load(text)
     assert cfg["electric_heat"]["control"] is False
     assert cfg["electric_heat"]["zones"] == [{
-        "entity": "climate.golv", "name": "Kök", "min_c": 16, "max_c": 21, "power": "sensor.golv_w"}]
+        "entity": "climate.golv", "name": "Kök", "kind": "direct",
+        "min_c": 16, "max_c": 21, "power": "sensor.golv_w"}]
     assert "electric_heat" not in yaml.safe_load(mod._build_house_config_yaml({}))

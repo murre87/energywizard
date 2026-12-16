@@ -3908,5 +3908,15 @@
   "även om reservnivån är": "even though the reserve level is",
   "Din reservnivå plus marginal": "Your reserve level plus margin",
   "är högre och gäller.": "is higher and applies.",
-  "Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.": "The inverter does not report its own minimum charge level - the reserve level applies. If it cannot be read, it can be set as device_min_soc under battery in house_config.yaml."
+  "Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.": "The inverter does not report its own minimum charge level - the reserve level applies. If it cannot be read, it can be set as device_min_soc under battery in house_config.yaml.",
+  "Direktel och luft-luft": "Direct electric and air-to-air heat pumps",
+  "Kryssa i element, golvvärme och luft-luftvärmepumpar (även via Broadlink/SmartIR) som ska följa elpriset inom komfortbandet lägst–högst. Alla element behöver inte vara smarta. Schema (varmt morgon/kväll) går före priset. Styrningen är av tills du sätter control: true, så skuggläget visar börvärdet först.": "Tick the panel heaters, floor heating and air-to-air heat pumps (including via Broadlink/SmartIR) that should follow the electricity price within the lowest–highest comfort band. Not every heater needs to be smart. A schedule (warm morning/evening) takes precedence over price. Control stays off until you set control: true, so shadow mode shows the setpoint first.",
+  "Sort": "Type",
+  "Direktel": "Direct electric",
+  "Luft-luft": "Air-to-air",
+  "Effekt W": "Power W",
+  "valfri": "optional",
+  "Varmt morgon": "Warm morning",
+  "kväll": "evening",
+  "(tomt = inget schema, högst-temperaturen gäller då)": "(empty = no schedule, the highest temperature applies then)"
 }
