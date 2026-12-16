@@ -384,7 +384,14 @@ async def mobile_app(path: str, request: Request):
             return          # ewapp dog mitt i strömmen: avsluta rent, klienten ansluter om
         finally:
             upstream.close()
-    pairs = mobile_proxy.response_headers(raw_headers, prefix, secure)
+    pairs = mobile_proxy.response_headers(
+        raw_headers, prefix, secure,
+        # Appens Bearer-bootstrap: utelämna Path på sessionkakan, servern
+        # känner inte reverse proxyns prefix (/wd/mobile hos Emil) och en
+        # Path=/mobile-kaka matchar aldrig /wd/mobile/ - appen satte kakan
+        # manuellt mot bas-URL:en och fick ändå 401 (2026-12-16). WebViewn
+        # härleder då default-path ur bas-URL:en. Se mobile_proxy.
+        omit_cookie_path=bool(forward_auth) and clean == "api/mobile/session")
     resp = StreamingResponse(_body(), status_code=upstream.status_code,
                              headers={k: v for k, v in pairs if k.lower() != "set-cookie"})
     # Flera Set-Cookie (ew + ew2 vid utloggning) ryms inte i en dict.

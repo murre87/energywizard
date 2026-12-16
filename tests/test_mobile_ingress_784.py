@@ -50,6 +50,12 @@ def test_set_cookie_och_location_skrivs_om():
     assert "HttpOnly" in sc and "SameSite=lax" in sc
     sc = mp.rewrite_set_cookie("ew2=1.sig; Path=/", "/mobile/", secure=True)
     assert sc.endswith("Path=/mobile; Secure")
+    # Appens Bearer-bootstrap bakom reverse proxy med eget prefix (/wd/mobile):
+    # Path utelämnas så WebViewn härleder default-path ur bas-URL:en, annars
+    # matchar Path=/mobile aldrig /wd/mobile/ och appen får 401 (2026-12-16).
+    sc = mp.rewrite_set_cookie("ew=1.owner.owner.sig; Path=/; HttpOnly; Secure; SameSite=lax",
+                               "/mobile/", secure=True, omit_path=True)
+    assert "Path=" not in sc and sc.endswith("Secure") and "HttpOnly" in sc
     assert mp.rewrite_location("/api/state", "/mobile/") == "/mobile/api/state"
     assert mp.rewrite_location("/", "/mobile/") == "/mobile/"
     assert mp.rewrite_location("https://example.com/x", "/mobile/") == "https://example.com/x"

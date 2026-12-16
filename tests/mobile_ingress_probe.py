@@ -156,6 +156,32 @@ r = call("GET", "/mobile/api/state", headers={"Cookie": f"ew_web={fam}",
 assert r["status"] == 307 and r["header"]("location") == ["/mobile/api/state"], r
 assert "Secure" in r["header"]("set-cookie")[0], r["headers"]
 
+# Appens Bearer-bootstrap av sessionkakan: Path ska utelämnas, servern vet
+# inte reverse proxyns prefix (/wd/mobile) och Path=/mobile matchar aldrig
+# /wd/mobile/ - appen fick 401 "Inte inloggad" trots lyckad bootstrap.
+class _FakeConn:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+dash.ENGINE = type("E", (), {"begin": lambda s: _FakeConn()})()
+dash.device_tokens.verify_token = lambda conn, raw, client_ip=None: {"role": "owner", "user": "owner"}
+NEXT["resp"] = FakeUpstream(
+    headers=[("Content-Type", "application/json"),
+             ("Set-Cookie", "ew=1.owner.owner.sig; Path=/; HttpOnly; Secure; SameSite=lax")],
+    chunks=(b'{"ok":true}',))
+r = call("POST", "/mobile/api/mobile/session",
+         headers={"Authorization": "Bearer ewt_test", "X-Forwarded-Proto": "https",
+                  "User-Agent": "EnergyWizardAndroid/0.3.3"},
+         body=b"{}")
+assert r["status"] == 200, r
+sc = r["header"]("set-cookie")
+assert sc and "Path=" not in sc[0] and "Secure" in sc[0] and "HttpOnly" in sc[0], sc
+assert CALLS[-1]["headers"].get("authorization") == "Bearer ewt_test", CALLS[-1]
+
 # ewapp nere -> ärlig 502, inte 500.
 NEXT["resp"] = None
 r = call("GET", "/mobile/api/state", headers={"Cookie": f"ew_web={fam}"})

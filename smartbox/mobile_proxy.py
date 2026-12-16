@@ -128,7 +128,7 @@ def upstream_headers(headers, role: str, user: str, secret: bytes,
     return out
 
 
-def rewrite_set_cookie(value: str, prefix: str, secure: bool) -> str:
+def rewrite_set_cookie(value: str, prefix: str, secure: bool, omit_path: bool = False) -> str:
     parts = [p.strip() for p in value.split(";")]
     kept = [parts[0]]
     for part in parts[1:]:
@@ -136,13 +136,25 @@ def rewrite_set_cookie(value: str, prefix: str, secure: bool) -> str:
         if low.startswith("path=") or low == "secure":
             continue
         kept.append(part)
-    # Utan avslutande snedstreck: Android-appen sätter kakan manuellt mot
-    # bas-URL:en ".../mobile" (CookieManager.setCookie) och WebViewn
-    # vägrade då spara en kaka med Path=/mobile/ - sessionen bootstrappades
-    # ok (ping/session 200) men GET /mobile/ kom ändå utan kaka och fick
-    # 401 rå JSON i appen (2026-12-15). Path=/mobile matchar både /mobile
-    # och /mobile/... och läcker fortfarande inte till resten av domänen.
-    kept.append(f"Path={prefix.rstrip('/') or '/'}")
+    if omit_path:
+        # Android-appens session-bootstrap: appen sätter kakan manuellt mot
+        # sin bas-URL (CookieManager.setCookie) och servern vet inte vilket
+        # prefix en reverse proxy framför den använder - hos Emil /wd/mobile,
+        # där Path=/mobile aldrig matchar /wd/mobile/ och appen fick 401
+        # "Inte inloggad" trots lyckad bootstrap (2026-12-16). Utan Path
+        # härleder WebViewn default-path ur bas-URL:en (/wd för
+        # .../wd/mobile, / för .../mobile), som alltid matchar appens
+        # egna anrop. Bara för Bearer-bootstrapen, aldrig webbläsarflöden:
+        # där skulle default-path bli /mobile/api/... och kakan missa /mobile/.
+        pass
+    else:
+        # Utan avslutande snedstreck: Android-appen sätter kakan manuellt mot
+        # bas-URL:en ".../mobile" (CookieManager.setCookie) och WebViewn
+        # vägrade då spara en kaka med Path=/mobile/ - sessionen bootstrappades
+        # ok (ping/session 200) men GET /mobile/ kom ändå utan kaka och fick
+        # 401 rå JSON i appen (2026-12-15). Path=/mobile matchar både /mobile
+        # och /mobile/... och läcker fortfarande inte till resten av domänen.
+        kept.append(f"Path={prefix.rstrip('/') or '/'}")
     if secure:
         kept.append("Secure")
     return "; ".join(kept)
@@ -155,7 +167,7 @@ def rewrite_location(value: str, prefix: str) -> str:
     return value
 
 
-def response_headers(items, prefix: str, secure: bool):
+def response_headers(items, prefix: str, secure: bool, omit_cookie_path: bool = False):
     """(namn, värde)-par från ewapp, filtrerade och omskrivna för webbläsaren.
 
     items är en iterabel av par så att flera Set-Cookie överlever.
@@ -164,7 +176,8 @@ def response_headers(items, prefix: str, secure: bool):
     for name, value in items:
         low = name.lower()
         if low == "set-cookie":
-            out.append((name, rewrite_set_cookie(value, prefix, secure)))
+            out.append((name, rewrite_set_cookie(value, prefix, secure,
+                                                 omit_path=omit_cookie_path)))
         elif low == "location":
             out.append((name, rewrite_location(value, prefix)))
         elif low == "x-frame-options":
