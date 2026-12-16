@@ -4827,7 +4827,7 @@ async function runDiscovery(ev, cached) {
       <div class="note">Kryssa i element, golvvärme och luft-luftvärmepumpar (även via Broadlink/SmartIR) som ska följa elpriset inom komfortbandet lägst–högst. Alla element behöver inte vara smarta. Schema (varmt morgon/kväll) går före priset. Styrningen är av tills du sätter control: true, så skuggläget visar börvärdet först.</div>`;
     d.radiators.forEach((r, i) => {
       html += `<div class="note" style="margin:10px 0"><label><input type="checkbox" class="heat-pick" data-i="${i}" data-entity="${esc(r.entity)}"> <b data-noi18n>${esc(r.name)}</b></label>
-        · <code>${esc(r.entity)}</code>${r.power ? ` · <code>${esc(r.power)}</code>` : ""}<br>
+        · <code>${esc(r.entity)}</code>${r.area ? ` · <span data-noi18n>${esc(r.area)}</span>` : ""}${r.power ? ` · <code>${esc(r.power)}</code>` : ""}<br>
         <label>Sort <select class="heat-kind" data-i="${i}"><option value="direct"${r.kind === "air_air" ? "" : " selected"}>Direktel</option><option value="air_air"${r.kind === "air_air" ? " selected" : ""}>Luft-luft</option></select></label>
         <label>Rum <input type="text" class="heat-room" data-i="${i}" value="${esc(r.area || "")}" style="width:7rem"></label>
         <label>Lägst °C <input type="number" class="heat-min" data-i="${i}" value="15" min="5" max="35" step="0.5" style="width:4.5rem"></label>
