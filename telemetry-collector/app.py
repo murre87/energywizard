@@ -18,7 +18,8 @@ import news  # noqa: E402  (veckobrevet: anmälan, bekräftelse, avregistrering)
 # Fel i användarens miljö (full disk, databasen nere): inga felgrupper, inga ärenden, inte rött på Installationer.
 # Samma lista som smartbox/env_errors.py (Emil 2026-11-13).
 ENV_ERROR_TYPES = {"DiskFull", "PoolTimeout", "OperationalError", "TooManyConnections", "AdminShutdown",
-                   "CannotConnectNow", "ConnectionTimeout", "InsufficientResources", "OutOfMemory"}
+                   "CannotConnectNow", "ConnectionTimeout", "InsufficientResources", "OutOfMemory",
+                   "QueryCanceled", "LockNotAvailable"}
 import json
 import os
 import smtplib

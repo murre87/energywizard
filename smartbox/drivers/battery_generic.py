@@ -8,6 +8,7 @@ batteriets egna lägesnamn, t.ex. för SolarEdge Modbus (HA 2026.10) "Storage co
     battery:
       entities:
         soc: sensor.batteri_soc
+        min_soc: number.batteri_min_soc  # valfri: växelriktarens egen minsta laddnivå (%)
         power: sensor.batteri_effekt          # + = laddar
         mode_select: select.solaredge_storage_command_mode
         charge_power: number.batteri_laddeffekt          # valfri, W eller kW (läses ur entiteten)
@@ -154,6 +155,14 @@ class GenericBatteryDriver(BatteryDriver):
             return None
         return round(sum(v * w for v, w in vals) / sum(w for _, w in vals), 1)
 
+    def _min_soc(self):
+        """Växelriktarens egen minsta laddnivå (%) ur entities.min_soc, om integrationen
+        exponerar den (t.ex. reserv-/min-SoC-inställningen). Flera banker: den högsta
+        gränsen binder först. Saknas entiteten är gränsen okänd (None), aldrig gissad."""
+        vals = [homeassistant._get_numeric_state(e) for e in self._as_list(self._e.get("min_soc"))]
+        vals = [v for v in vals if v is not None and math.isfinite(v) and 0 <= v < 100]
+        return max(vals) if vals else None
+
     def _sum(self, key):
         ents = self._as_list(self._e.get(key))
         read = homeassistant.get_power_w if key.startswith("power") else homeassistant._get_numeric_state
@@ -234,6 +243,7 @@ class GenericBatteryDriver(BatteryDriver):
             power_sample_at = None
         return {
             "soc_pct": soc,
+            "min_soc_pct": self._min_soc(),
             "soc_sample_at": soc_sample_at,
             "soc_source": soc_source,
             "power_w": power,

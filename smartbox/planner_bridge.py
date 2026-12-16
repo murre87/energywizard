@@ -183,6 +183,8 @@ class Bridge:
                 self._error(f"{type(e).__name__}: {e}")
             self._fallback("tjänsten startar" if starting else f"{type(e).__name__}")
             return local_actions
+        if isinstance(remote, dict) and set(local) - set(remote) == {"electric_heat_targets"} and not set(remote) - set(local):
+            remote["electric_heat_targets"] = {}   # äldre planner (#926): enkel prisstyrning gäller
         if not isinstance(remote, dict) or set(remote) != set(local):
             with self._lock:
                 self.stats["invalid"] += 1

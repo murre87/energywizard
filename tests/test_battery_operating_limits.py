@@ -121,3 +121,61 @@ def test_actual_settings_endpoint_rejects_invalid_or_unauthorized_changes(monkey
     role[0]='family'
     assert call({'normal_max_soc':80}).status_code==403
     assert len(writes)==1
+
+
+# --- #927: växelriktarens egen min-SoC -------------------------------------
+
+def test_device_min_soc_raises_effective_floor_above_user_reserve():
+    # Ferroamp-exemplet: reserv 0 i EnergyWizard, växelriktaren stoppar vid 15 %.
+    limits = battery_limits.resolve({'reserve_soc': 0, 'max_soc': 100}, device_min_soc=15)
+    assert limits['user_reserve_soc'] == 0
+    assert limits['reserve_soc'] == 15
+    assert limits['discharge_floor_soc'] == 15
+    assert limits['device_min_soc'] == 15 and limits['device_min_soc_source'] == 'driver'
+    assert limits['discharge_floor_source'] == 'device'
+
+
+def test_device_min_soc_below_user_reserve_changes_nothing():
+    limits = battery_limits.resolve(CONFIG, device_min_soc=5)
+    assert limits['reserve_soc'] == 10 and limits['discharge_floor_soc'] == 12
+    assert limits['discharge_floor_source'] == 'user'
+
+
+def test_configured_device_min_soc_is_fallback_and_driver_reading_wins():
+    cfg = {'reserve_soc': 0, 'max_soc': 100, 'device_min_soc': 15}
+    limits = battery_limits.resolve(cfg)
+    assert limits['discharge_floor_soc'] == 15 and limits['device_min_soc_source'] == 'config'
+    limits = battery_limits.resolve(cfg, device_min_soc=20)
+    assert limits['discharge_floor_soc'] == 20 and limits['device_min_soc_source'] == 'driver'
+
+
+@pytest.mark.parametrize('bad', [None, True, '15', float('nan'), float('inf'), -1, 100, 150])
+def test_unreported_or_invalid_device_min_soc_keeps_old_behaviour(bad):
+    limits = battery_limits.resolve(CONFIG, device_min_soc=bad)
+    assert limits['device_min_soc'] is None
+    assert limits['reserve_soc'] == 10 and limits['discharge_floor_soc'] == 12
+
+
+def test_resolve_is_idempotent_with_device_min_soc():
+    once = battery_limits.resolve({'reserve_soc': 0, 'max_soc': 100}, device_min_soc=15)
+    twice = battery_limits.resolve(once)
+    assert twice['user_reserve_soc'] == 0 and twice['reserve_soc'] == 15
+    assert twice['discharge_floor_soc'] == 15 and twice['device_min_soc_source'] == 'driver'
+
+
+def test_plan_never_counts_energy_below_device_floor():
+    slots = [{'t': i, 'buy': 3, 'sell': 3, 'load_kw': 1, 'solar_kw': 0, 'ev_kw': 0}
+             for i in range(48)]
+    limits = battery_limits.resolve({'reserve_soc': 0, 'max_soc': 100}, device_min_soc=15)
+    result = optimize(slots, 5.0, 10, limits['discharge_floor_soc'] / 100 * 10, 10,
+                      3, 3, allowed={'charge', 'hold', 'discharge'}, eff=1, switch_cost=0)
+    assert all(r['soc_kwh'] >= 1.5 - 0.06 for r in result['rows'])
+
+
+def test_control_holds_at_device_floor_with_honest_reason():
+    cfg = {**CONFIG, 'reserve_soc': 0, 'discharge_buffer_soc': 0, 'device_min_soc': 15}
+    result = battery_control.decide({**BASE, 'soc': 15, 'planned_action': 'discharge'}, cfg, ALL)
+    assert result['intent'] == 'hold' and result['rule'] == 'reserve'
+    assert 'växelriktarens egen minsta laddnivå' in result['reason']
+    result = battery_control.decide({**BASE, 'soc': 20, 'planned_action': 'discharge'}, cfg, ALL)
+    assert result['intent'] == 'discharge'

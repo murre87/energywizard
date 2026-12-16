@@ -487,6 +487,12 @@ def _savings_summary(engine=None, today: str | None = None) -> dict | None:
             "days": days,
             "since": str(total.get("since") or "")[:7],
             "currency": currency,
+            # Köpta kWh + elbilskWh över samma räknade dygn: portalen räknar
+            # styrning per köpt kWh som rimlighetskontroll (en månadstakt som
+            # kräver orimlig prisdiff per kWh är ett mätfel, inte en besparing)
+            # och visar EV-antagandet bredvid siffran.
+            "bought_kwh": _round_step(total.get("kwh"), 10),
+            "ev_kwh": _round_step(total.get("ev_kwh"), 10),
         }
         if isinstance(benefit, dict):
             if benefit.get("total_kr") is not None:
@@ -497,6 +503,10 @@ def _savings_summary(engine=None, today: str | None = None) -> dict | None:
                 out["total_benefit_ex_support"] = _round_step(benefit["benefit_ex_support_kr"])
             if benefit.get("steering_kr") is not None:
                 out["steering_total"] = _round_step(benefit["steering_kr"])
+            if benefit.get("period"):
+                out["period"] = str(benefit["period"])[:16]
+            if benefit.get("winter_rate"):
+                out["winter_rate"] = 1
             if benefit.get("solar_suspect"):
                 # Solgivaren visar orimligt (#913): solposten är rensad lokalt, men
                 # portalen ska märka huset och hålla totalen utanför snitten tills
@@ -651,7 +661,8 @@ def install_error_hook(cfg: dict) -> None:
                 line = str(args[0])
                 if (exc is not None and env_errors.is_env(exc.__name__, sys.exc_info()[1])) or \
                         any(t in line for t in ("No space left on device", "53100", "DiskFull", "PoolTimeout",
-                                                "couldn't get a connection")):
+                                                "couldn't get a connection", "QueryCanceled", "LockNotAvailable",
+                                                "canceling statement due to")):
                     kind_env = ("DiskFull" if ("53100" in line or "No space" in line or "DiskFull" in line
                                                or (exc is not None and exc.__name__ == "DiskFull")) else
                                 (exc.__name__ if exc else "PoolTimeout"))

@@ -279,12 +279,14 @@ def test_send_emil_reaches_push_without_ha_phone(monkeypatch):
     sent = {}
     monkeypatch.setattr(notifier, "recipients", lambda: [])
     monkeypatch.setattr(push_notify, "send_all",
-                        lambda title, message, category=None, tag=None:
-                        sent.update(title=title, category=category, tag=tag)
+                        lambda title, message, category=None, tag=None, url=None:
+                        sent.update(title=title, category=category, tag=tag, url=url)
                         or {"sent": 1, "failed": 0, "gone": 0, "subscriptions": 1})
-    assert notifier.send_emil("✨ Registrera", "Text", {"tag": "portal_signup"},
+    assert notifier.send_emil("✨ Registrera", "Text",
+                              {"tag": "portal_signup", "url": "#/historik"},
                               key="system") is True
     assert sent["category"] == "system" and sent["tag"] == "portal_signup"
+    assert sent["url"] == "#/historik"          # djup-länk följer med (#954)
 
 
 def test_send_emil_muted_category_sends_no_push(monkeypatch):

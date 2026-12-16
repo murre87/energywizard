@@ -43,6 +43,7 @@ def scenarios(seed=SEED, n=N, steps=STEPS):
             "support_rate": None,       # elstödet (#606) är av i facit: null lämnar börvärdena som förut, nyckeln är ändå med
             "prices_tomorrow_tou": None,    # morgondagens priser (varmvatten-ML över midnatt) har egna tester, facit som förut
             "away_mode_active": rnd.random() < 0.15,
+            "electric_heat_zones": [],   # direktel/luft-luft (#926) av i facit: zonmål har egna tester, besluten oförändrade
         }
         new = []
         for st in seq:
