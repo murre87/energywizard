@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-15",
- "installations": 102,
+ "updated": "2026-12-16",
+ "installations": 105,
  "equipment": {
   "heatpump": [
    {
@@ -26,12 +26,12 @@
   ],
   "spa": [
    {
-    "name": "Balboa",
+    "name": "Gecko",
     "n": 3
    },
    {
-    "name": "Gecko",
-    "n": 3
+    "name": "Balboa",
+    "n": 2
    },
    {
     "name": "Bestway",
@@ -45,7 +45,7 @@
    },
    {
     "name": "Sungrow",
-    "n": 5
+    "n": 4
    },
    {
     "name": "GoodWe",
@@ -72,10 +72,6 @@
     "n": 2
    },
    {
-    "name": "FoxESS",
-    "n": 1
-   },
-   {
     "name": "Fronius",
     "n": 1
    },
@@ -91,14 +87,14 @@
   "battery": [
    {
     "name": "Huawei",
-    "n": 5
-   },
-   {
-    "name": "Sungrow",
-    "n": 5
+    "n": 6
    },
    {
     "name": "Solis",
+    "n": 4
+   },
+   {
+    "name": "Sungrow",
     "n": 4
    },
    {
@@ -126,22 +122,14 @@
     "n": 1
    },
    {
-    "name": "Fronius",
-    "n": 1
-   },
-   {
     "name": "SolarEdge",
-    "n": 1
-   },
-   {
-    "name": "Sonnen",
     "n": 1
    }
   ],
   "charger": [
    {
     "name": "Easee",
-    "n": 18
+    "n": 20
    },
    {
     "name": "Zaptec",
@@ -149,7 +137,7 @@
    },
    {
     "name": "Charge Amps",
-    "n": 4
+    "n": 2
    },
    {
     "name": "Garo",
@@ -171,11 +159,11 @@
   "car": [
    {
     "name": "Tesla",
-    "n": 14
+    "n": 16
    },
    {
     "name": "Volkswagen",
-    "n": 8
+    "n": 7
    },
    {
     "name": "Volvo",
@@ -186,12 +174,12 @@
     "n": 5
    },
    {
-    "name": "Škoda",
+    "name": "Nissan",
     "n": 4
    },
    {
-    "name": "Nissan",
-    "n": 3
+    "name": "Škoda",
+    "n": 4
    },
    {
     "name": "BMW",
@@ -218,10 +206,6 @@
     "n": 1
    },
    {
-    "name": "Mazda",
-    "n": 1
-   },
-   {
     "name": "Vauxhall",
     "n": 1
    }
@@ -229,7 +213,7 @@
   "meter": [
    {
     "name": "Tibber",
-    "n": 32
+    "n": 31
    },
    {
     "name": "HomeWizard",
@@ -248,14 +232,6 @@
     "n": 2
    },
    {
-    "name": "Emporia",
-    "n": 1
-   },
-   {
-    "name": "Fronius",
-    "n": 1
-   },
-   {
     "name": "IAMMETER",
     "n": 1
    },
@@ -269,10 +245,6 @@
    },
    {
     "name": "Remne",
-    "n": 1
-   },
-   {
-    "name": "Sonnen",
     "n": 1
    },
    {

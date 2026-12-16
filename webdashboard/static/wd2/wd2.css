@@ -148,6 +148,9 @@ html.w2m .bnav button { display:flex; flex-direction:column; align-items:center;
 html.w2m .bnav button .ic { width:23px; height:23px; }
 html.w2m .bnav button.on { color:var(--acc); }
 html.w2m #shell.on { padding-bottom:78px; }
+/* Toast/varning ovanför bottennavigeringen (bnav z-index 31, ~64px + safe-area):
+   annars döljs t.ex. "Ange ett enhetsnamn" vid app-parning bakom navet. */
+html.w2m #toast { bottom:calc(86px + env(safe-area-inset-bottom)); z-index:40; }
 html.w2m .w2-kpis { grid-template-columns:repeat(2,1fr); }
 html.w2m .w2-two { grid-template-columns:1fr; }
 html.w2m .w2-status h1 { font-size:1.15rem; }

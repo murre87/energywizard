@@ -127,13 +127,14 @@ def daily_rows(conn, days=40, min_hours=12):
     for d in sorted(by_day):
         r = profile_day(with_tou(d, by_day[d]), min_hours)
         if r:
-            row = build_day(d.isoformat(), r[0], r[1], r[2], vat=vf)
+            ev = min(r[0], sum(max(0.0, float(x[4] or 0)) for x in by_day[d] if len(x) > 4))
+            row = build_day(d.isoformat(), r[0], r[1], r[2], vat=vf, ev_kwh=ev)
             if row:
                 out.append(row)
     return out
 
 
-def build_day(day, kwh, day_avg, paid_avg, vat=1.0):
+def build_day(day, kwh, day_avg, paid_avg, vat=1.0, ev_kwh=0.0):
     """day_avg = jämförelsepriset (vanlig hushållsprofil), paid_avg = faktiskt betalt; vat = 1 + moms."""
     if kwh is None or day_avg is None or paid_avg is None:
         return None
@@ -145,6 +146,7 @@ def build_day(day, kwh, day_avg, paid_avg, vat=1.0):
         "paid_avg": round(paid_avg, 4),
         "saved_kr": round((day_avg - paid_avg) * kwh * vat, 2),
         "would_cost_kr": round(day_avg * kwh * vat, 2),
+        "ev_kwh": round(max(0.0, float(ev_kwh or 0)), 2),
     }
 
 
@@ -160,6 +162,7 @@ def _summary(rows):
         # kostnaden är positiv (en minuspris-dag kan göra den negativ).
         "pct": round(100.0 * saved / would, 1) if would > 0.5 else None,
         "days": len(rows),
+        "ev_kwh": round(sum(r.get("ev_kwh") or 0 for r in rows), 1),
     }
 
 
@@ -266,6 +269,8 @@ def total_benefit(conn, today):
         for h, k, p, *_rest in rows:
             if k is None or p is None or k <= 0 or float(k) > 60.0:
                 continue
+            if len(_rest) >= 4 and (_rest[3] or 0) < 20:
+                continue  # gles timme (<20 minutersamples): räknas inte, valideras inte
             if h is not None and h.date() in bad_days:
                 continue
             kr += float(k) * nordpool.full_buy_cost(float(p), h)
@@ -361,18 +366,24 @@ def total_benefit(conn, today):
     # Månads- och årstakt räknas EXKL. tillfälligt statligt elstöd (support), annars skalas
     # vinterdagar med elstöd upp som om elstöd betalades ut varje månad året runt.
     days = val["days"] or 0
+    # Perioden takten bygger på, så den kan märkas ärligt: en månadstakt ur
+    # nov–dec-dygn är en vintertakt, inte ett årsgenomsnitt. Årstakt visas
+    # först vid 365 räknade dygn - vinter × 12 är den mest missvisande siffran.
+    if counted:
+        months = sorted({(d.year, d.month) for d in counted})
+        val["period"] = f"{months[0][0]}-{months[0][1]:02d}..{months[-1][0]}-{months[-1][1]:02d}"
+        val["winter_rate"] = days < 365 and all(m in (10, 11, 12, 1, 2, 3) for _y, m in months)
     if days >= 60:
         val["level"] = "fixed"
         val["monthly_kr"] = round(benefit_ex_support_kr * 30.4375 / days, 0)
-        val["yearly_kr"] = round(benefit_ex_support_kr * 365.0 / days, 0)
         val["steering_monthly_kr"] = round(val["steering_kr"] * 30.4375 / days, 0)
-        val["steering_yearly_kr"] = round(val["steering_kr"] * 365.0 / days, 0)
+        if days >= 365:
+            val["yearly_kr"] = round(benefit_ex_support_kr * 365.0 / days, 0)
+            val["steering_yearly_kr"] = round(val["steering_kr"] * 365.0 / days, 0)
     elif days >= 30:
         val["level"] = "estimated"
         val["total_monthly_estimated_kr"] = round(benefit_ex_support_kr * 30.4375 / days, 0)
-        val["total_yearly_estimated_kr"] = round(benefit_ex_support_kr * 365.0 / days, 0)
         val["steering_monthly_estimated_kr"] = round(val["steering_kr"] * 30.4375 / days, 0)
-        val["steering_yearly_estimated_kr"] = round(val["steering_kr"] * 365.0 / days, 0)
     else:
         val["level"] = "collecting"
     _benefit_cache.update(t=now, day=today, val=val)
