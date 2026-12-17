@@ -230,6 +230,24 @@ reconfigure()
 
 _states_cache = {}
 
+# Avvisade kommandon (2026-12-17 spa-incidenten): HA nekade climate/set_temperature
+# 10 °C 76 gånger/dygn men systemtestet sa spa=ok. Varje slutligt avvisat
+# serviceanrop registreras här (tjänst + entitetsdomän + antal + senast) så att
+# systemtest och genomlysning kan säga sanningen. Inga entitetsnamn/värden sparas.
+_rejected = {}
+
+def _record_rejected(entity_id, service):
+    domain = str(entity_id).split('.')[0] if entity_id else ''
+    key = (str(service), domain)
+    rec = _rejected.setdefault(key, {"service": str(service), "domain": domain, "count": 0, "last": 0.0})
+    rec["count"] += 1
+    rec["last"] = time.time()
+
+def rejected_commands(within_s=86400):
+    """Avvisade HA-kommandon senaste dygnet: [{service, domain, count, last}]."""
+    now = time.time()
+    return [dict(r) for r in _rejected.values() if now - r["last"] <= within_s]
+
 def publish_states(entities: dict):
     """Publicerar smartbox-värden som sensorer i HA (POST /api/states/<entity_id>) så de kan visas i dashboarden.
     entities = {entity_id: (state, attributes)}. Sensorerna är icke-persistenta (finns tills HA startas om) och
@@ -494,7 +512,9 @@ _PULSE_PATTERNS = {
     "hour": re.compile(r"^sensor\.(.+?)_(?:ackumulerad_forbrukning_under_aktuell_timme|accumulated_consumption_current_hour)$"),
     # Verklig köp- och säljeffekt (W). Pulsens fasström saknar tecken, så U x I kan inte se export (issue #114).
     "import": re.compile(r"^sensor\.(.+?)_(?:power|effekt)$"),
-    "export": re.compile(r"^sensor\.(.+?)_(?:power_production|effekt_produktion|produktionseffekt|production_power)$"),
+    # Anton/odlan: exporten heter sensor.tibber_pulse_elproduktion. Utan den
+    # kastades importen och U x I (skenbar effekt, inget tecken) blev nätet.
+    "export": re.compile(r"^sensor\.(.+?)_(?:power_production|effekt_produktion|produktionseffekt|production_power|elproduktion)$"),
 }
 
 
@@ -551,6 +571,17 @@ def read_power_meter():
                "spänning × ström - kan inte se försäljning; välj elmätarens köp- och säljeffekt i installationen")
         print(f"🔌 Elmätare: ingen power_meter i house_config.yaml - hittade en Tibber Pulse automatiskt ({how}).")
         e = POWER_METER
+    if e.get("voltage_l1") and not e.get("import_w") and not e.get("power_w") and _states_cache:
+        # Befintlig config med bara spänning/ström (Anton): samma Pulse har
+        # verklig köp-/säljeffekt i HA. U x I är skenbar effekt (~5 % hög
+        # hos Anton, PF 95 %) och ser aldrig export - en av tre
+        # effekttotaler som inte stämde. Bara samma mätare (samma
+        # spänningsentitet) får uppgraderas, aldrig en gissad annan.
+        auto = detect_tibber_pulse(_states_cache.keys())
+        if auto.get("import_w") and auto.get("export_w") and auto.get("voltage_l1") == e.get("voltage_l1"):
+            e["import_w"], e["export_w"] = auto["import_w"], auto["export_w"]
+            print(f"🔌 Elmätare: använder verklig köp-/säljeffekt ({auto['import_w']} / {auto['export_w']}) "
+                  "i stället för spänning × ström.")
     try:
         cur = [reading.current_a(_get_numeric_state(e[k]), f"elmätarens fasström {k}") if e.get(k) else None
                for k in ("current_l1", "current_l2", "current_l3")]
@@ -885,6 +916,7 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 print(f"⚠️ {service} på {entity_id}: HA svarade inte än (HTTP {status}) - försöker igen")
                 time.sleep(2)
                 continue
+            _record_rejected(entity_id, service)
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
         except requests.RequestException as e:
@@ -897,9 +929,11 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 # igenom (#568): står entiteten redan på värdet var det ingen tappad styrsignal.
                 print(f"⚠️ {service} på {entity_id}: svaret dröjde men värdet gick igenom")
                 return True
+            _record_rejected(entity_id, service)
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
         except Exception as e:
+            _record_rejected(entity_id, service)
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
     return False

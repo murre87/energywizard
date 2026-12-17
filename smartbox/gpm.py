@@ -78,7 +78,7 @@ def _car_specs(state, car_ids):
     for cid in car_ids:
         s = specs.get(cid) or {}
         ph = str(s.get('phases', 'auto')).lower()
-        out[cid] = {"name": s.get("name") or cid.capitalize(), "max_a": int(s.get("max_a") or 16),
+        out[cid] = {"name": s.get("name") or str(cid).replace("_", " ").capitalize(), "max_a": int(s.get("max_a") or 16),
                     "phases": ph if ph in ("1", "3", "auto") else "auto", "max_charge_kw": s.get("max_charge_kw")}
     return out
 
@@ -427,13 +427,15 @@ class GlobalPriorityManager:
         # returnerar None när det saknas pris i DB för aktuell kvart; main.py sätter
         # nyckeln oberoende av det). .get()'s default gäller bara vid SAKNAD nyckel,
         # så None når sig till jämförelser som `price < 0` nedan (#208) → TypeError.
-        # Normalisera till det avsedda fallback-värdet 0.0.
+        # Okänt pris är inte 0 kr (prislucka 2026-12-16 hos Anton: elen blev
+        # "gratis", CHEAP-läge och 23 °C). Behåll senaste läge, räkna neutralt.
         current_price = state.get('current_price')
-        price = current_price if current_price is not None else 0.0
+        price_known = current_price is not None
+        price = current_price if price_known else 0.0
         # EKONOMISKT OPTIMUM vid minuspris: paid_to_import = djupt minuspris där den verkliga
         # köpkostnaden (nordpool.full_buy_cost - moms+nätavgift+skatt, källoberoende formel)
         # blir negativ → maxa nätuttag + strypa solen (importera allt → max betalning).
-        paid_to_import = price is not None and nordpool.full_buy_cost(price, now) < 0
+        paid_to_import = price_known and nordpool.full_buy_cost(price, now) < 0
         pv_power = state.get('pv_power_w') or 0.0   # okänd solprognos (#800): ingen solboost antas
         # #787: avg_net_w är soltillskrivet (solar_net.py) - batteriexport räknas inte som
         # solöverskott, så alla solgrenar nedan läser det. grid_net_w är verkliga nätnettot,
@@ -473,9 +475,9 @@ class GlobalPriorityManager:
             
         # Tidstariffen räknas in (#179): dynamic_limit är rangordnad på spot + tariff, så priset jämförs likadant.
         # Utan tidstariff är tillägget 0 och allt är som förut.
-        tou_now = nordpool.tou_spot_extra(now) if price is not None else 0.0
-        price_cmp = nordpool.planning_buy_price(price, now) if price is not None else None
-        if price_cmp is not None:
+        tou_now = nordpool.tou_spot_extra(now) if price_known else 0.0
+        price_cmp = nordpool.planning_buy_price(price, now) if price_known else dyn_limit
+        if price_known:
             if price_cmp <= (dyn_limit - hysteresis):
                 self.last_price_mode = "CHEAP"
             elif price_cmp >= (dyn_limit + hysteresis):
@@ -519,8 +521,10 @@ class GlobalPriorityManager:
             actions["electric_heat_targets"] = {}
         
         symbol = nordpool.cost_settings().get("symbol", "kr")
-        _pt = f"{price_cmp:.2f} {symbol}" + (f" inkl. tidstariff {tou_now:.2f}" if tou_now else "")
-        if base_pump_mode == "CHEAP" and price_cmp <= dyn_limit - hysteresis:
+        _pt = f"{price_cmp:.3f} {symbol}" + (f" inkl. tidstariff {tou_now:.2f}" if tou_now else "")
+        if not price_known:
+            actions["log"].append(f"⚠️ Grundläge: Elpriset är okänt just nu (prislucka). Ligger kvar i läge '{base_pump_mode}' i stället för att anta gratis el.")
+        elif base_pump_mode == "CHEAP" and price_cmp <= dyn_limit - hysteresis:
             actions["log"].append(f"🟢 Grundläge: Billig el ({_pt} <= {dyn_limit - hysteresis:.2f} {symbol}). Värmepump och Varmvatten i normaldrift.")
         elif price_cmp < (dyn_limit + hysteresis):
             actions["log"].append(f"⏸️ Grundläge: Gråzon ({_pt}). Ligger kvar i läge '{base_pump_mode}'.")
@@ -863,7 +867,10 @@ class GlobalPriorityManager:
                 _zero_all()
                 for c in car_ids:
                     if completed[c] or full[c]:
-                        actions["log"].append(f"🚗 Prio 3 (EV): {specs[c]['name']} är fulladdad ({soc[c]}%). Stoppar laddning (0A).")
+                        # Utan SOC är beviset laddboxens completed, inte en
+                        # procent: skriv aldrig "fulladdad (None%)" (Anton).
+                        _why = f"{soc[c]}%" if soc[c] is not None else "klar enligt laddboxen, SOC saknas"
+                        actions["log"].append(f"🚗 Prio 3 (EV): {specs[c]['name']} är fulladdad ({_why}). Stoppar laddning (0A).")
                 if all(soc[c] is None for c in car_ids):
                     actions["log"].append("🚗 Prio 3 (EV): Ingen bil ansluten som kräver laddning (0A).")
             else:
@@ -918,7 +925,20 @@ class GlobalPriorityManager:
                             else:
                                 panic_str = " (PANIC MODE aktivt!)" if any(panic.values()) else ""
                                 _set = ", ".join(f"{specs[c]['name']}: {actions[f'{c}_limit_a']}A" for c in car_ids)
-                                actions["log"].append(f"🚗 Prio 3 (EV Plan): Laddar enligt schema{panic_str}. Husets säkring tillåter {available_amps_realtime}A. Sätter {_set}.")
+                                # Mätt dragning avgör texten, samma regel som spa-
+                                # raden nedan: vid ~0 kW är laddfönstret öppet men
+                                # bilen laddar inte just nu (Anton: full Kia utan
+                                # SOC, ready_to_charge, 0 kW - loggen sa ändå
+                                # "Laddar enligt schema" hela natten). Utan SOC
+                                # kan den vara full; det påstår vi inte utan
+                                # laddboxens completed.
+                                _drawing = (state.get('ev_power_kw') or 0) > 0.3 or state.get('ev_actual_a', 0) >= 6
+                                if _drawing:
+                                    actions["log"].append(f"🚗 Prio 3 (EV Plan): Laddar enligt schema{panic_str}. Husets säkring tillåter {available_amps_realtime}A. Sätter {_set}.")
+                                elif any(soc[c] is None for c in _cars):
+                                    actions["log"].append(f"🚗 Prio 3 (EV Plan): Laddfönster enligt schema{panic_str}, men bilen drar ingen ström just nu (SOC saknas, kan vara full). Husets säkring tillåter {available_amps_realtime}A. Sätter {_set}.")
+                                else:
+                                    actions["log"].append(f"🚗 Prio 3 (EV Plan): Laddfönster enligt schema{panic_str}, men bilen drar ingen ström just nu. Husets säkring tillåter {available_amps_realtime}A. Sätter {_set}.")
                         else:
                             _zero_all()
                             actions["log"].append("🚗 Prio 3 (EV Plan): Pausar laddning enligt plan.")
@@ -1005,6 +1025,9 @@ class GlobalPriorityManager:
             any(state.get(f'{c}_force_amps', 0) > 0 for c in car_ids) or
             state.get('ev_actual_a', 0) >= 6
         )
+        # Uppmätt dragning vs öppet laddfönster: texten får inte påstå
+        # "bilen laddas" när den drar 0 (genomlysning 2026-12-16).
+        ev_drawing = (state.get('ev_power_kw') or 0) > 0.3 or state.get('ev_actual_a', 0) >= 6
         # FIX #34: Använd en liten marginal (>300W) i stället för >0 så att mätbrus/svag baslast
         # inte räknas som "köper el". Undanta dessutom rent solöverskott (Prio 3.5 sol-laddning),
         # analogt med peak shaving-undantaget längre ned – då ska spabadet inte blockeras i onödan.
@@ -1016,13 +1039,17 @@ class GlobalPriorityManager:
         if buying_electricity and ev_is_charging and not ev_is_solar_only and state.get('peak_shaving_enabled', True):          # regeln skyddar effekttaket: gäller inte när effektvakten är avstängd
             actions["spa_target"] = spa_low_temp
             actions["spa_eco"] = True
-            actions["log"].append("🛁 Prio 4 (SPA): Elbil laddas och el köps från nätet. Blockerar spabadsvärme för att skydda effekttaket.")
+            actions["log"].append("🛁 Prio 4 (SPA): Elbil laddas och el köps från nätet. Blockerar spabadsvärme för att skydda effekttaket."
+                                  if ev_drawing else
+                                  "🛁 Prio 4 (SPA): Laddfönster för elbilen är öppet men bilen drar ingen ström just nu, och el köps från nätet. Blockerar spabadsvärme för att skydda effekttaket.")
         elif ev_is_charging and not ev_is_solar_only and price >= 0 and (spa_temp is None or spa_temp >= spa_normal_temp - SPA_EV_PAUSE_MAX_DROP_C):
             # 2026-10-27: Tesla nådde inte 100 % före avresan eftersom säkringen bara gav 9-13 A (badet drog ~3 kW). Under bilens laddfönster pausas därför badets
             # uppvärmning (Economy), så att all ledig ström går till bilen. Gäller inte solöverskott/minuspris, och inte om badet redan svalnat mer än 5 °C under normaltemperaturen.
             actions["spa_target"] = spa_low_temp
             actions["spa_eco"] = True
-            actions["log"].append("🛁 Prio 4 (SPA): Bilen laddas. Pausar badets uppvärmning under laddfönstret så att mer ström finns kvar till bilen.")
+            actions["log"].append("🛁 Prio 4 (SPA): Bilen laddas. Pausar badets uppvärmning under laddfönstret så att mer ström finns kvar till bilen."
+                                  if ev_drawing else
+                                  "🛁 Prio 4 (SPA): Laddfönster för elbilen är öppet men bilen drar ingen ström just nu. Pausar badets uppvärmning under laddfönstret så att mer ström finns kvar till bilen.")
         elif is_away:
             actions["spa_target"] = spa_low_temp
             actions["spa_eco"] = True
@@ -1115,6 +1142,13 @@ class GlobalPriorityManager:
         if not state.get('has_spa', True):
             actions["spa_solar_boost_active"] = False
             actions["log"] = [l for l in actions["log"] if "(SPA)" not in l and "spabad" not in l.lower()]
+
+        # Mål på/under eco-golvet är alltid eco (Anton 2026-12-17: max =
+        # normal = golv = 10 °C, normaldrift skickade Eco False + 10 °C,
+        # Balboa gick till high-range där HA avvisar 10 °C (min 26,5) och
+        # high-lägets gamla börvärde hade kunnat värma över max 10).
+        if actions.get("spa_target") is not None and actions["spa_target"] <= spa_low_temp:
+            actions["spa_eco"] = True
 
         # --- Prio 4.4: ML-STYRT VARMVATTEN (2026-11-15) ---
         # Startvärdet väljs efter inlärda varmvattenvanor och pris (hw_ml.py). Lägen av / skugga / på. Legionella,
@@ -1515,12 +1549,13 @@ class GlobalPriorityManager:
         # --- Prio 6 & 7: VARMVATTEN & LEGIONELLA ---
         days_leg = state.get('days_since_legionella', 0)
         leg_max = state.get('legionella_max_days', 14)
+        leg_temp = float(state.get('legionella_temp') or 60.0)
         if days_leg >= leg_max:
-            actions["water_target_temp"] = 60.0
-            actions["log"].append(f"🦠 Prio 7 (LEGIONELLA): {leg_max} dagar passerade -> Tvingande körning till 60°C.")
+            actions["water_target_temp"] = leg_temp
+            actions["log"].append(f"🦠 Prio 7 (LEGIONELLA): {leg_max} dagar passerade -> Tvingande körning till {leg_temp:.0f}°C.")
         elif days_leg >= (leg_max - 2) and (price < 0 or avg_net < -2000):
-            actions["water_target_temp"] = 60.0
-            actions["log"].append(f"🦠 Prio 7 (LEGIONELLA): Proaktiv körning (Dag {leg_max - 2}+ och gynnsamt pris/sol) till 60°C.")
+            actions["water_target_temp"] = leg_temp
+            actions["log"].append(f"🦠 Prio 7 (LEGIONELLA): Proaktiv körning (Dag {leg_max - 2}+ och gynnsamt pris/sol) till {leg_temp:.0f}°C.")
             
         if water_temp is not None and water_temp < 38.0:
             actions["water_target_temp"] = state.get('water_target_normal', 50.0)
