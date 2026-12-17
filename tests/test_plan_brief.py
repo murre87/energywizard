@@ -28,9 +28,9 @@ def test_headline_parts_preserve_source_and_separate_translatable_values(monkeyp
     items=[dict(start=(DAY+timedelta(hours=i)).isoformat(),kind='heat',active=active,
                 title='😌 Jämn komfort hela dygnet',when='imorgon 00:00–imorgon 24:00')
            for i,active in enumerate(active_flags)]
-    monkeypatch.setattr(plan_brief,'ev_items',lambda *args:[])
-    monkeypatch.setattr(plan_brief,'heat_items',lambda *args:items)
-    monkeypatch.setattr(plan_brief,'battery_items',lambda *args:[])
+    monkeypatch.setattr(plan_brief,'ev_items',lambda *args, **kwargs:[])
+    monkeypatch.setattr(plan_brief,'heat_items',lambda *args, **kwargs:items)
+    monkeypatch.setattr(plan_brief,'battery_items',lambda *args, **kwargs:[])
     result=build_brief(DAY,[],[],lambda *args:None)
     assert ''.join(result['headline_parts'])==result['headline']
     if items:

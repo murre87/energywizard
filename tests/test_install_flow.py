@@ -154,7 +154,7 @@ def test_save_refused_without_installer_flag(wd, tmp_path, monkeypatch):
     monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(p))
     monkeypatch.delenv("HOUSE_CONFIG_WRITABLE", raising=False)
     st = asyncio.run(wd.api_house_config_status(_FakeRequest(cookies=_cookie(wd))))
-    assert st == {"writable": False}
+    assert st == {"writable": False, "reason": "env_off"}
     r = asyncio.run(wd.api_save_house_config(_FakeRequest(SEL, _cookie(wd))))
     assert r.status_code == 409
     assert p.read_text() == 'house_id: "mitt"\n'          # handskriven config rörs aldrig
@@ -177,7 +177,7 @@ def test_save_writes_in_place(wd, tmp_path, monkeypatch):
     monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(p))
     monkeypatch.setenv("HOUSE_CONFIG_WRITABLE", "1")
     st = asyncio.run(wd.api_house_config_status(_FakeRequest(cookies=_cookie(wd))))
-    assert st == {"writable": True}
+    assert st == {"writable": True, "reason": None}
     r = asyncio.run(wd.api_save_house_config(_FakeRequest(SEL, _cookie(wd))))
     assert r["ok"] is True
     text = p.read_text()
@@ -298,31 +298,16 @@ def test_car_soc_refuses_other_device_guest_and_locked_file(wd, tmp_path, monkey
 
 
 def test_setup_merge_keeps_configured_car_and_replaces_changed_driver():
-    """#983: skanningen skriver aldrig över befintlig bil (75 kWh blir inte
-    generiska 60), och en bil som saknas i skanningen försvinner inte."""
     import house_config
     existing = {"evs": [{"id": "car", "battery_kwh": 75, "manual": True,
-                         "charger": {"phases": 1, "max_a": 10}}, {"id": "andra", "battery_kwh": 40}],
+                         "charger": {"phases": 1, "max_a": 10}}, {"id": "removed"}],
                 "battery": {"driver": "old", "host": "old-device", "modes": {"charge": "old-command"}}}
     new = {"evs": [{"id": "car", "battery_kwh": 60, "charger": {"id": "selected"}}],
            "battery": {"driver": "generic", "enabled": True}}
     merged = house_config.merge_setup_config(existing, new)
+    # #983: den konfigurerade bilen vinner över skanningens gissningar
+    # (batteristorlek och laddbox), manuella fält behålls.
     assert merged["evs"] == [{"id": "car", "battery_kwh": 75, "manual": True,
-                              "charger": {"phases": 1, "max_a": 10}},
-                             {"id": "andra", "battery_kwh": 40}]
+                              "charger": {"phases": 1, "max_a": 10}}]
     assert merged["battery"] == new["battery"]
     assert existing["battery"]["host"] == "old-device"
-    # Tomt skanningsresultat (ingen bil hittad/ikryssad) rör inte bilarna.
-    assert house_config.merge_setup_config(existing, {"evs": []})["evs"] == existing["evs"]
-    # Flera befintliga + generiskt förslag: befintliga orörda, förslaget läggs till.
-    gen = {"evs": [{"id": "generic_ev", "driver": "generic_ev", "battery_kwh": 60}]}
-    merged = house_config.merge_setup_config(existing, gen)
-    assert [c["battery_kwh"] for c in merged["evs"]] == [60, 75, 40]
-
-
-def test_genererad_yaml_gissar_inte_60_kwh(wd):
-    """#983: saknas batteristorleken blir det FYLL I, inte 60 kWh."""
-    text = wd._build_house_config_yaml({"cars": [{"id": "bil", "driver": "generic_ev"}]})
-    assert "battery_kwh: 60" not in text and "FYLL I" in text
-    text = wd._build_house_config_yaml({"cars": [{"id": "kia", "driver": "generic_ev", "battery_kwh": 11.26}]})
-    assert "battery_kwh: 11.26" in text

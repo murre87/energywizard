@@ -13,12 +13,12 @@ def test_verkliga_dagar_och_temperatur_i_stallet_for_gransen():
     out = lt.explain([OTHER, OLD], 23.4, 14, 60.0, False)
     assert out[0] == OTHER
     assert out[1] == ("🦠 Prio 7 (LEGIONELLA): 23 dagar sedan varmvattnet senast mättes på 60°C (gräns 14 dagar) "
-                      "-> Tvingande körning till 60°C.")
+                      "-> Körning mot 60°C beställd; klar först när 60°C uppmätts.")
 
 
 def test_skugglage_sager_att_inget_skickas():
     out = lt.explain([OLD], 23.4, 14, 60.0, True)[0]
-    assert "Skuggläge" in out and "Tvingande körning till" not in out
+    assert "Skuggläge" in out and "beställd" not in out
 
 
 def test_aldrig_uppmatt_sager_det():
@@ -37,7 +37,7 @@ def test_alla_varianter_ar_oversatta_till_en_och_cs():
             line = lt.explain([OLD], days, 14, 60.0, shadow)[0]
             for lang in ("en", "cs"):
                 tr = i18n_py.tr(line, lang)
-                assert tr != line and not re.search(r"dagar|Varmvatten|Skuggläge|Tvingande", tr), (lang, tr)
+                assert tr != line and not re.search(r"dagar|Varmvatten|Skuggläge|beställd|uppmätts", tr), (lang, tr)
 
 
 def test_motorn_skriver_om_raden_efter_gpm():
