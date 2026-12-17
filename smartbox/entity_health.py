@@ -1,0 +1,375 @@
+"""Entitetshälsa i verifieringen (variant A): hälsopoäng per vald entitet.
+
+Ren logik utan databas/nät, som verification.py: tar husets config + Home
+Assistants states (dict entity_id -> state-objekt) och ger en rad per vald
+entitet med konkret värde och hälsa — frisk, varning eller blockerande.
+
+Poängen (Emils valda A-variant): verifieringen ska inte bara fråga "stämmer
+utrustningen?" utan visa om entiteterna som valts faktiskt lever:
+- unavailable/unknown (Easee som inte svarar varnar, elmätare blockerar —
+  utan den är säkringsskyddet blint, samma regel som saknad lastmätare)
+- fruset värde (samma värde i timmar; solmätare på 0 W i dygn)
+- fel enhet (kWh vald som effekt, °F där °C väntas ...)
+- orimligt tecken/storlek (sol som visar negativt, innetemp 85 °C)
+- prognos vald som mätning (Forecast.Solar/Solcast är ingen mätare)
+- huvudsäkring som är ett standardvärde ingen valt (25 A) blockerar tills
+  storleken valts — fel storlek ger fel skydd.
+
+Varningar i klartext med det konkreta värdet, t.ex. "Din solmätare har
+visat 0 W i 3 dygn — är det rätt entitet?".
+
+Telemetri: bara typ + felkod ur fasta listor (telemetry_tags), aldrig
+entitets-id, namn eller värden.
+"""
+from __future__ import annotations
+
+import math
+import re
+from datetime import datetime, timezone
+
+# Fasta listor — telemetrin får bara innehålla dessa, inget annat.
+TYPES = ("lastmatare", "innetemp", "sol", "varme", "laddbox", "sakring")
+ERROR_CODES = ("unavailable", "unknown", "frozen", "wrong_unit",
+               "unreasonable", "forecast_as_meter", "default_unconfirmed")
+
+# Entitetstyp -> verifieringskort (verification.build_items).
+ITEM_BY_TYPE = {"lastmatare": "lastmatare", "innetemp": "innetemp",
+                "sol": "solceller", "varme": "varmepump",
+                "laddbox": "laddbox", "sakring": "sakring"}
+
+_UNITS = {
+    "power_w": {"W", "kW", "MW", "mW"},
+    "current_a": {"A", "mA"},
+    "voltage_v": {"V"},
+    "temp_c": {"°C", "°F", "C", "F"},
+    "soc_pct": {"%"},
+}
+_ENERGY_UNITS = {"Wh", "kWh", "MWh", "GWh"}
+# Samma värde längre än så är fruset, per sorts mätning. Effekt/ström ändras
+# hela tiden i ett levande hus; temperatur får stå stilla längre.
+_FROZEN_HOURS = {"power_w": 6.0, "current_a": 6.0, "voltage_v": 12.0,
+                 "temp_c": 24.0, "soc_pct": 72.0}
+_FORECAST_HINT = re.compile(r"forecast[._ ]?solar|solcast", re.I)
+
+
+def _d(v) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
+def _enabled(section: dict) -> bool:
+    return bool(section) and section.get("enabled") is not False
+
+
+def _fmt(value, unit=""):
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    if abs(v) >= 1000:
+        text = f"{v:,.0f}".replace(",", " ")
+    elif v == int(v):
+        text = f"{v:.0f}"
+    else:
+        text = f"{v:.1f}".replace(".", ",")
+    return f"{text} {unit}".strip()
+
+
+def _age_hours(state: dict, now: datetime) -> float | None:
+    raw = state.get("last_changed") or state.get("last_updated")
+    if not raw:
+        return None
+    try:
+        changed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if changed.tzinfo is None:
+        changed = changed.replace(tzinfo=timezone.utc)
+    return max(0.0, (now - changed).total_seconds() / 3600.0)
+
+
+def _age_text(hours: float) -> str:
+    if hours >= 48:
+        return f"{hours / 24:.0f} dygn"
+    if hours >= 1:
+        return f"{hours:.0f} timmar"
+    return "en stund"
+
+
+def _entry(type_, label, entity, value_text, status, codes, messages):
+    return {"type": type_, "label": label, "entity": entity,
+            "value_text": value_text, "status": status,
+            "codes": codes, "messages": messages,
+            "item_id": ITEM_BY_TYPE[type_]}
+
+
+def _blocking_codes(type_, codes) -> bool:
+    """Elmätaren blockerar när den inte går att lita på (säkringsskyddet
+    blint); säkringens standardvärde blockerar tills storleken valts.
+    Allt annat varnar och får godkännas medvetet ("kör ändå")."""
+    if type_ == "sakring":
+        return "default_unconfirmed" in codes
+    if type_ == "lastmatare":
+        return any(c in codes for c in
+                   ("unavailable", "unknown", "wrong_unit", "forecast_as_meter"))
+    return False
+
+
+def assess(type_, label, entity, state, kind, now=None, *, noun=None):
+    """Hälsopoäng för en vald entitet. state = HA:s state-objekt eller None.
+    kind: power_w/current_a/voltage_v/temp_c/soc_pct/status.
+    noun: vad entiteten kallas i varningstexten ("solmätare")."""
+    now = now or datetime.now(timezone.utc)
+    noun = noun or label.lower()
+    state = _d(state)
+    raw = state.get("state")
+    attrs = _d(state.get("attributes"))
+    unit = str(attrs.get("unit_of_measurement") or "").strip()
+    codes, messages = [], []
+
+    if raw is None or str(raw).strip() == "" or str(raw).lower() == "unavailable":
+        codes.append("unavailable")
+        messages.append(f"{label} svarar inte (unavailable) — kontrollera att "
+                        "enheten är på och ansluten i Home Assistant.")
+        return _finish(type_, label, entity, "svarar inte", codes, messages)
+    if str(raw).lower() == "unknown":
+        codes.append("unknown")
+        messages.append(f"{label} har inget värde än (unknown) — den har inte "
+                        "rapporterat något till Home Assistant.")
+        return _finish(type_, label, entity, "inget värde", codes, messages)
+
+    # Prognos vald som mätning: Forecast.Solar/Solcast räknar fram ett värde,
+    # mäter ingenting. Gäller mätartyperna, inte t.ex. en laddboxstatus.
+    if type_ in ("sol", "lastmatare"):
+        haystack = " ".join(str(x or "") for x in (
+            entity, attrs.get("friendly_name"), attrs.get("attribution")))
+        if _FORECAST_HINT.search(haystack):
+            codes.append("forecast_as_meter")
+            messages.append(
+                f"Det här ser ut som en prognos (Forecast.Solar/Solcast), inte en "
+                f"mätare. En prognos mäter ingenting — välj den riktiga {noun}n "
+                "i stället.")
+
+    if kind == "status":
+        return _finish(type_, label, entity, str(raw), codes, messages)
+
+    try:
+        value = float(raw)
+        if not math.isfinite(value):
+            raise ValueError
+    except (TypeError, ValueError):
+        codes.append("unreasonable")
+        messages.append(f"{label} visar ”{raw}”, som inte är ett tal vi kan "
+                        "styra efter — är det rätt entitet?")
+        return _finish(type_, label, entity, str(raw), codes, messages)
+
+    # Fel enhet: energigivare (kWh) vald som effekt är klassikern (#913),
+    # men även t.ex. A där W väntas eller % där °C väntas.
+    if unit and unit not in _UNITS.get(kind, set()):
+        codes.append("wrong_unit")
+        if kind == "power_w" and (unit in _ENERGY_UNITS
+                                  or attrs.get("device_class") == "energy"):
+            messages.append(
+                f"{label} är en energigivare ({unit}), inte en effektgivare. "
+                "Den räknar ihop kilowattimmar över tid — välj entiteten som "
+                "visar effekt i W eller kW just nu.")
+        else:
+            want = {"power_w": "W eller kW", "current_a": "A", "voltage_v": "V",
+                    "temp_c": "°C", "soc_pct": "%"}.get(kind, "")
+            messages.append(
+                f"{label} visar {unit}, men här väntas {want} — är det rätt entitet?")
+
+    # Orimligt tecken/storlek.
+    shown = _fmt(value, unit)
+    bad = None
+    if type_ == "sol" and kind == "power_w" and value < -50:
+        bad = (f"Din solmätare visar {shown} — solceller kan inte förbruka "
+               "el. Tecknet är troligen omvänt eller så är det fel entitet.")
+    elif kind == "power_w" and abs(value) > 100_000:
+        bad = (f"{label} visar {shown}, orimligt mycket för ett hus — "
+               "troligen fel entitet eller fel skala.")
+    elif kind == "current_a" and (value < 0 or value > 250):
+        bad = f"{label} visar {shown}, som inte kan stämma för en fasström."
+    elif kind == "voltage_v" and not 150 <= value <= 300:
+        bad = f"{label} visar {shown}, långt från nätspänningen runt 230 V."
+    elif kind == "temp_c" and type_ == "innetemp" and not -10 <= value <= 40:
+        bad = (f"{label} visar {shown} inne — det kan inte stämma. "
+               "Är det rätt givare?")
+    elif kind == "temp_c" and not -45 <= value <= 95:
+        bad = f"{label} visar {shown}, som inte kan stämma för den här givaren."
+    elif kind == "soc_pct" and not 0 <= value <= 100:
+        bad = f"{label} visar {shown}, utanför 0–100 %."
+    if bad:
+        codes.append("unreasonable")
+        messages.append(bad)
+
+    # Fruset värde: samma värde i timmar. Sol på exakt 0 över mer än ett
+    # dygn är A-variantens exempel — natten förklarar timmar, inte dygn.
+    age = _age_hours(state, now)
+    if age is not None and "wrong_unit" not in codes:
+        if type_ == "sol" and kind == "power_w" and value == 0 and age >= 36:
+            codes.append("frozen")
+            messages.append(
+                f"Din solmätare har visat 0 W i {_age_text(age)} — är det rätt "
+                "entitet? Även molniga dagar ger lite solel mitt på dagen.")
+        elif age >= _FROZEN_HOURS.get(kind, 24.0):
+            codes.append("frozen")
+            messages.append(
+                f"{label} har visat samma värde ({shown}) i {_age_text(age)} — "
+                "givaren verkar ha fastnat eller tappat kontakten.")
+    return _finish(type_, label, entity, shown, codes, messages)
+
+
+def _finish(type_, label, entity, value_text, codes, messages):
+    status = "blocking" if _blocking_codes(type_, codes) else \
+        "warn" if codes else "ok"
+    if status == "ok":
+        messages = [f"{label} är frisk."]
+    return _entry(type_, label, entity, value_text, status, codes, messages)
+
+
+def _first_entity(entities: dict, keys) -> tuple:
+    for key in keys:
+        value = entities.get(key)
+        if isinstance(value, str) and value:
+            return key, value
+        if isinstance(value, (list, tuple)) and value and isinstance(value[0], str):
+            return key, value[0]
+    return None, None
+
+
+def collect(cfg, states, indoor_sensors=None, husdata=None, fuse_chosen=None,
+            now=None) -> list:
+    """En hälsorad per vald entitet för de sex A-postera: elmätare/Pulse,
+    innegivare, solmätare, värmepump (Thermia), laddbox (Easee) och
+    huvudsäkring. Bara det huset faktiskt har valt — frånvaro bekräftas av
+    verifieringskortet självt, inte här."""
+    cfg, states = _d(cfg), _d(states)
+    now = now or datetime.now(timezone.utc)
+    out = []
+
+    pm = _d(cfg.get("power_meter"))
+    if str(pm.get("driver") or "").strip():
+        label = "Pulse i elmätaren" if "pulse" in str(pm["driver"]) else "Elmätare"
+        key, entity = _first_entity(_d(pm.get("entities")),
+                                    ("power_w", "import_w", "current_l1",
+                                     "voltage_l1", "export_w"))
+        if not entity and "pulse" in str(pm["driver"]):
+            # Auto-upptäckt Pulse (ingen entitet i config): samma namnmönster
+            # som homeassistant.detect_tibber_pulse letar efter.
+            for eid in sorted(states):
+                if re.match(r"sensor\..+_(?:strom_fas|current_phase|current_l)1$", eid):
+                    key, entity = "current_l1", eid
+                    break
+        if entity:
+            kind = {"current_l1": "current_a", "voltage_l1": "voltage_v"}.get(key, "power_w")
+            out.append(assess("lastmatare", label, entity, states.get(entity),
+                              kind, now, noun="elmätare"))
+
+    hp = _d(cfg.get("heat_pump"))
+    hp_entities = _d(hp.get("entities"))
+    sensors = [s for s in (indoor_sensors or []) if isinstance(s, dict) and s.get("entity")]
+    if sensors:
+        for s in sensors:
+            label = f"Innegivare {s.get('label') or s['entity']}"
+            out.append(assess("innetemp", label, s["entity"],
+                              states.get(s["entity"]), "temp_c", now,
+                              noun="innegivare"))
+    elif hp_entities.get("indoor_temp"):
+        out.append(assess("innetemp", "Värmepumpens rumsgivare",
+                          hp_entities["indoor_temp"],
+                          states.get(hp_entities["indoor_temp"]), "temp_c", now,
+                          noun="innegivare"))
+
+    solar = _d(cfg.get("solar"))
+    if _enabled(solar):
+        _key, entity = _first_entity(_d(solar.get("entities")),
+                                     ("pv_power_w", "power_w", "pv_power"))
+        if not entity and str(solar.get("driver") or "") == "solaredge":
+            # SolarEdge-drivrutinens standardnamn (drivers/ha_solaredge.py).
+            entity = next((e for e in ("sensor.solaredge_i1_ac_power",
+                                       "sensor.solaredge_current_power",
+                                       "sensor.solaredge_ac_power")
+                           if e in states), None)
+        if entity:
+            out.append(assess("sol", "Solmätare", entity, states.get(entity),
+                              "power_w", now, noun="solmätare"))
+
+    if _enabled(hp):
+        driver = str(hp.get("driver") or "")
+        label = "Thermia" if "thermia" in driver else "Värmepump"
+        if driver == "thermia_husdata":
+            values = _d(_d(husdata).get("values"))
+            if values:
+                shown = ", ".join(f"{k} {_fmt(v, '°C')}" for k, v in values.items())
+                out.append(_entry("varme", label, None, shown, "ok", [],
+                                  [f"{label} svarar via Husdata."]))
+            else:
+                out.append(_entry(
+                    "varme", label, None, "svarar inte", "warn", ["unavailable"],
+                    [f"{label} svarar inte via Husdata just nu — kontrollera "
+                     "gatewayen."]))
+        else:
+            key, entity = _first_entity(
+                hp_entities, ("outdoor_temp", "indoor_temp", "power_w",
+                              "water_temp", "water_temp_top"))
+            if entity:
+                kind = "power_w" if key == "power_w" else "temp_c"
+                out.append(assess("varme", label, entity, states.get(entity),
+                                  kind, now, noun="värmepumpsgivare"))
+
+    chargers = []
+    for ev in cfg.get("evs") or []:
+        ch = _d(_d(ev).get("charger"))
+        if ch:
+            chargers.append(ch)
+    chargers += [c for c in (cfg.get("chargers") or []) if isinstance(c, dict) and c]
+    for ch in chargers:
+        label = "Easee" if "easee" in str(ch.get("driver") or "") else "Laddbox"
+        key, entity = _first_entity(_d(ch.get("entities")),
+                                    ("status", "current_a", "power_w", "power",
+                                     "switch", "enable_switch"))
+        if entity:
+            kind = {"current_a": "current_a", "power_w": "power_w",
+                    "power": "power_w"}.get(key, "status")
+            out.append(assess("laddbox", label, entity, states.get(entity),
+                              kind, now, noun="laddbox"))
+
+    fuse_a = _d(cfg.get("fuse")).get("main_fuse_a")
+    try:
+        fuse_a = float(fuse_a) if fuse_a else None
+    except (TypeError, ValueError):
+        fuse_a = None
+    chosen = bool(cfg.get("_fuse_in_file")) or fuse_chosen is not None
+    if fuse_chosen is not None:
+        try:
+            fuse_a = float(fuse_chosen)
+        except (TypeError, ValueError):
+            pass
+    shown = _fmt(fuse_a, "A") if fuse_a else "okänd"
+    if chosen:
+        out.append(_entry("sakring", "Huvudsäkring", None, shown, "ok", [],
+                          [f"Huvudsäkringen är vald: {shown}."]))
+    else:
+        out.append(_entry(
+            "sakring", "Huvudsäkring", None, shown, "blocking",
+            ["default_unconfirmed"],
+            [f"Huvudsäkringen står på standardvärdet {shown} — ingen har valt "
+             "den för ert hus. Välj storleken som sitter i elcentralen; fel "
+             "storlek ger fel säkringsskydd. Det här blockerar skarp styrning."]))
+    return out
+
+
+def telemetry_tags(health) -> list:
+    """Anonym räkning per entitetstyp: bara "entityhealth:<typ>:<felkod>" ur
+    de fasta listorna. Entitets-id, namn och värden lämnar aldrig huset."""
+    tags = []
+    for entry in health or []:
+        type_ = _d(entry).get("type")
+        if type_ not in TYPES:
+            continue
+        for code in _d(entry).get("codes") or []:
+            if code in ERROR_CODES:
+                tag = f"entityhealth:{type_}:{code}"
+                if tag not in tags:
+                    tags.append(tag)
+    return tags

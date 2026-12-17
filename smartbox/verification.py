@@ -153,6 +153,22 @@ def collect_facts(cfg=None) -> dict:
                 facts["husdata"] = {**report, "values": values}
     except Exception:
         pass
+    # Entitetshälsa A: hälsopoäng per vald entitet (Pulse, innegivare,
+    # solmätare, Thermia, Easee, huvudsäkring) med konkret värde. Värdena
+    # ligger i korttexten, aldrig i fingeravtrycket — utom blockerande
+    # status, som medvetet ingår (en död elmätare/ovald säkring ska stoppa).
+    try:
+        import entity_health
+        import ew_settings
+        import homeassistant
+        choice = ew_settings.get("fuse_choice") or {}
+        facts["fuse_chosen_a"] = choice.get("a") if isinstance(choice, dict) else None
+        facts["entity_health"] = entity_health.collect(
+            cfg, homeassistant.states_snapshot(),
+            indoor_sensors=homeassistant.indoor_sensors(),
+            husdata=facts.get("husdata"), fuse_chosen=facts["fuse_chosen_a"])
+    except Exception:
+        pass
     return facts
 
 
@@ -425,23 +441,30 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
             fix="Lägg till den stora lasten först, så planen och säkringsskyddet räknar med den."))
 
     # ---- Skydd & avtal ----
-    fuse_a = _d(cfg.get("fuse")).get("main_fuse_a")
+    fuse_a = facts.get("fuse_chosen_a") or _d(cfg.get("fuse")).get("main_fuse_a")
     try:
         fuse_txt = f"{float(fuse_a):g} A" if fuse_a else None
     except (TypeError, ValueError):
         fuse_txt = None
+    # Entitetshälsa A: standardvärdet (25 A) som ingen valt blockerar tills
+    # storleken valts i kortet — fel storlek ger fel säkringsskydd, och
+    # Godkänn/Starta ska vara inaktiv tills det blockerande är löst.
+    fuse_chosen = bool(cfg.get("_fuse_in_file")) or facts.get("fuse_chosen_a") is not None
     items.append(_item(
         "sakring", "Skydd & avtal",
         f"Huvudsäkring {fuse_txt}" if fuse_txt else "Huvudsäkring: storlek okänd",
         "Säkringsskyddet är alltid på och går inte att stänga av — även före "
         "verifieringen och i skuggläge.",
-        warn=not cfg.get("_fuse_in_file"),
-        warn_note="" if cfg.get("_fuse_in_file") else
-        "Storleken är ett standardvärde, inte angiven för ert hus. Kontrollera "
-        "huvudsäkringen — fel storlek ger fel skydd.",
-        no="Fel storlek",
+        warn=not fuse_chosen,
+        warn_note="" if fuse_chosen else
+        f"Storleken {fuse_txt or ''} är ett standardvärde som ingen valt för ert "
+        "hus. Välj storleken som sitter i elcentralen — fel storlek ger fel "
+        "skydd. Det här blockerar skarp styrning.",
+        no="Fel storlek" if fuse_chosen else "Välj storlek",
         confirmed=f"Huvudsäkring {fuse_txt or 'okänd'}, skydd alltid på",
-        fix="Viktigt att den stämmer. Rätta storleken så kör vi verifieringen igen."))
+        fix="Viktigt att den stämmer. Välj storleken i kortet så kör vi "
+            "verifieringen igen.",
+        blocking=not fuse_chosen))
 
     area = str(settings.get("price_area") or "").strip()
     gr = _d(grid_rewards)
@@ -499,6 +522,28 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
         ". Det är löftet styrningen aldrig får bryta för att spara.",
         no="Ändra gränser", confirmed="Komfortgränser — bekräftade",
         fix="Ställ in gränserna först. Utan dem vet vi inte vad som är okej att flytta."))
+
+    # Entitetshälsa A: hälsoraderna bor på sina befintliga kort (ingen
+    # parallell verifiering). Varning färgar kortet gult med klartexten;
+    # blockerande hälsa (död elmätare, ovald säkring) blockerar kortet och
+    # därmed Starta-knappen, precis som saknad lastmätare redan gör.
+    health_by_item = {}
+    for entry in facts.get("entity_health") or []:
+        if isinstance(entry, dict) and entry.get("item_id"):
+            health_by_item.setdefault(entry["item_id"], []).append(entry)
+    for item in items:
+        rows = health_by_item.get(item["id"]) or []
+        if not rows:
+            continue
+        item["health"] = rows
+        problems = [m for r in rows if r.get("status") != "ok"
+                    for m in (r.get("messages") or [])]
+        if problems:
+            item["warn"] = True
+            item["warn_note"] = " ".join(
+                x for x in [item.get("warn_note") or ""] + problems if x)
+        if any(r.get("status") == "blocking" for r in rows):
+            item["blocking"] = True
 
     return items
 
@@ -612,6 +657,25 @@ def clean_comfort_limits(body) -> dict:
     if not out:
         raise ValueError("tomt")
     return out
+
+
+# Huvudsäkringar som faktiskt sitter i svenska elcentraler (A-variantens
+# väljare i kortet). Motorns inställning (ewapp fuse_size_a) tar 16–63 A;
+# 10/13 A finns i små lägenheter men motorn golvar vid 16 — de erbjuds inte
+# här, hellre ärligt än ett val som inte går att spara.
+FUSE_SIZES_A = (16, 20, 25, 32, 35, 40, 50, 63)
+
+
+def clean_fuse_choice(body) -> float:
+    """Säkringsvalet från verifieringskortet, validerat server-side.
+    Ogiltigt värde = ValueError."""
+    try:
+        value = float(_d(body).get("a"))
+    except (TypeError, ValueError):
+        raise ValueError("a") from None
+    if value not in FUSE_SIZES_A:
+        raise ValueError("a")
+    return value
 
 
 def receipt_valid(saved, items) -> bool:

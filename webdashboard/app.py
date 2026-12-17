@@ -1027,9 +1027,16 @@ async def verification_get():
     # som ändrats sedan sist behöver bekräftas på nytt.
     draft = verification.draft_answers(ew_settings.get("sharp_verification_draft"), items)
     unchanged = verification.unchanged_answers(saved, items) if not valid else []
+    choice = ew_settings.get("fuse_choice") or {}
+    fuse_a = (choice.get("a") if isinstance(choice, dict) else None) or \
+        (cfg.get("fuse") or {}).get("main_fuse_a")
     return {"ok": True, "items": items, "active": shadow.active(),
             "draft_answers": sorted(set(draft) | set(unchanged)),
             "comfort": _comfort_payload(cfg),
+            # Entitetshälsa A: säkringsväljaren i kortet förifylls med det som
+            # gäller; chosen=False = standardvärde ingen valt (blockerande).
+            "fuse": {"a": fuse_a, "sizes": list(verification.FUSE_SIZES_A),
+                     "chosen": bool(cfg.get("_fuse_in_file")) or bool(choice)},
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "verified": valid, "receipt": saved if isinstance(saved, dict) else None,
             "fuse_guard_always_on": True}
@@ -1052,6 +1059,24 @@ async def verification_comfort(request: Request):
     merged = {**(ew_settings.get("comfort_limits") or {}), **limits}
     ew_settings.update(comfort_limits=merged)
     return {"ok": True, "comfort_limits": merged}
+
+
+@app.post("/api/verification/fuse")
+async def verification_fuse(request: Request):
+    """Entitetshälsa A: huvudsäkringens storlek vald i verifieringskortet
+    sparas server-side (ew_settings fuse_choice) så standardvärdet slutar
+    blockera. Själva motorns gräns skrivs av webben via settings-action
+    fuse_size_a först — samma mönster som komfortgränserna (#980)."""
+    role, user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan välja huvudsäkring"}, status_code=403)
+    import verification
+    try:
+        amps = verification.clean_fuse_choice(await request.json() or {})
+    except ValueError:
+        return JSONResponse({"error": "Ogiltig säkringsstorlek"}, status_code=400)
+    ew_settings.update(fuse_choice={"a": amps, "user": user, "ts": int(time.time())})
+    return {"ok": True, "fuse": {"a": amps, "chosen": True}}
 
 
 @app.post("/api/verification/draft")
@@ -3884,7 +3909,7 @@ async def proxy_setting(request: Request):
     webdashboards sidor faktiskt visar kontroller för."""
     body = await request.json()
     if body.get("key") not in ("peak_shaving_enabled", "power_limit_kw", "temp_cheap", "temp_expensive",
-                               "indoor_min", "indoor_max",
+                               "indoor_min", "indoor_max", "fuse_size_a",
                                "spa_normal_temp", "spa_max_temp", "spa_low_temp", "legionella_days", "legionella_temp"):
         return JSONResponse({"detail": "Okänd inställning"}, status_code=400)
     return await _ewapp_proxy("/api/settings", body)

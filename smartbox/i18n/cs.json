@@ -4129,5 +4129,13 @@
   "Finns inte i huset – notiserna är inte tillgängliga.": "V domě není – tato oznámení nejsou dostupná.",
   "Ingen laddbox är registrerad för bilen, så laddschemat och laddreglerna nedan styr ingenting än. Lägg till laddboxen under Inställningar.": "Pro auto není registrována žádná nabíječka, takže plán nabíjení a pravidla níže zatím nic neřídí. Přidejte nabíječku v Nastavení.",
   "Bara ägaren kan ändra komfortgränserna": "Limity komfortu může měnit pouze vlastník",
-  "Ogiltiga komfortgränser": "Neplatné limity komfortu"
+  "Ogiltiga komfortgränser": "Neplatné limity komfortu",
+  "Frisk": "V pořádku",
+  "Varning": "Varování",
+  "Blockerar": "Blokuje",
+  "Byt entitet": "Změnit entitu",
+  "Välj storlek": "Vybrat velikost",
+  "Storleken som sitter i elcentralen:": "Velikost osazená v rozvaděči:",
+  "Bara ägaren kan välja huvudsäkring": "Hlavní pojistku může vybrat pouze vlastník",
+  "Ogiltig säkringsstorlek": "Neplatná velikost pojistky"
 }

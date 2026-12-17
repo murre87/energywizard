@@ -76,6 +76,40 @@
       '<button type="button" class="vbtn no" data-v="comfort-cancel">' + esc(tr("Avbryt")) + "</button></div>";
   }
 
+  // Entitetshälsa A: en rad per vald entitet på sitt kort — konkret värde
+  // och hälsa (frisk/varning/blockerar). Klartexten står i varningsraden.
+  function healthHtml(item) {
+    if (!item.health || !item.health.length) return "";
+    var rows = item.health.map(function (h) {
+      var word = h.status === "ok" ? tr("Frisk")
+        : h.status === "blocking" ? tr("Blockerar") : tr("Varning");
+      return '<div class="vhealth ' + esc(h.status) + '"><span>' +
+        esc(tr(h.label)) + ": <b>" + esc(h.value_text) + "</b></span>" +
+        '<span class="vhword">' + esc(word) + "</span></div>";
+    }).join("");
+    return '<div class="vhealths">' + rows + "</div>";
+  }
+
+  function healthProblem(item) {
+    return (item.health || []).some(function (h) { return h.status !== "ok"; });
+  }
+
+  // Säkringsväljaren i kortet: standardvärdet ingen valt blockerar tills
+  // storleken valts här (samma mönster som Ändra gränser, #980).
+  function fuseEditorHtml() {
+    var f = (state.data && state.data.fuse) || {};
+    var sizes = f.sizes || [16, 20, 25, 32, 35, 40, 50, 63];
+    return '<div class="vactions" style="flex-wrap:wrap;align-items:center;gap:8px">' +
+      '<span>' + esc(tr("Storleken som sitter i elcentralen:")) + "</span>" +
+      sizes.map(function (a) {
+        return '<button type="button" class="vbtn ' + (Number(f.a) === a ? "yes" : "no") +
+          '" style="flex:0 1 auto;min-width:76px" data-v="fuse-size" data-id="' + a + '">' +
+          a + " A</button>";
+      }).join("") +
+      '<button type="button" class="vbtn no" style="flex:0 1 auto" data-v="fuse-cancel">' +
+      esc(tr("Avbryt")) + "</button></div>";
+  }
+
   function render() {
     var d = state.data, items = state.items;
     var left = items.length - confirmedCount();
@@ -92,15 +126,22 @@
       rows += '<div class="vrow' + (yes ? " ok" : item.warn ? " warn" : "") + '">' +
         "<b>" + esc(tr(item.title)) + "</b>" +
         '<div class="vdesc">' + esc(tr(item.desc)) + "</div>" +
+        healthHtml(item) +
         (item.warn && !yes ? '<div class="vwarn">' + esc(tr(item.warn_note)) + "</div>" : "") +
         (item.id === "komfort" && state.comfort && !yes
           ? comfortEditorHtml()
+          : item.id === "sakring" && state.fuse && !yes
+          ? fuseEditorHtml()
           : yes
           ? '<div class="vdone">✓ ' + esc(tr("Bekräftat")) + "</div>"
           : '<div class="vactions">' +
             (item.blocking ? "" :
               '<button type="button" class="vbtn yes" data-v="yes" data-id="' + esc(item.id) + '">' +
               esc(tr(item.yes_label)) + "</button>") +
+            (healthProblem(item) && item.id !== "sakring"
+              ? '<button type="button" class="vbtn no" data-v="settings">' +
+                esc(tr("Byt entitet")) + "</button>"
+              : "") +
             '<button type="button" class="vbtn no" data-v="no" data-id="' + esc(item.id) + '">' +
             esc(tr(item.no_label)) + "</button></div>") +
         "</div>";
@@ -158,6 +199,29 @@
     else if (action === "no" && id === "komfort") {
       // Komfortgränser ska gå att välja direkt här, oavsett värmepump (Emil 2026-12-16).
       state.comfort = true; state.paused = null; render();
+    }
+    else if (action === "no" && id === "sakring") {
+      // Storleken väljs direkt i kortet — standardvärdet blockerar tills dess.
+      state.fuse = true; state.paused = null; render();
+    }
+    else if (action === "fuse-cancel") { state.fuse = false; render(); }
+    else if (action === "fuse-size") {
+      var amps = parseFloat(id);
+      var postFuse = function (url, body) {
+        return fetch(url, { method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body) }).then(function (r) {
+            if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) {
+              throw new Error(j.error || j.detail || ("HTTP " + r.status)); });
+            return r;
+          });
+      };
+      // Motorns gräns först (settings-action), sedan valet server-side så
+      // blockeringen släpper. Misslyckas motorn sparas inget val.
+      postFuse("api/settings-action", { key: "fuse_size_a", value: amps })
+        .then(function () { return postFuse("api/verification/fuse", { a: amps }); })
+        .then(function () { open(); })
+        .catch(function (e) { if (window.toast) window.toast(e.message); });
     }
     else if (action === "comfort-cancel") { state.comfort = false; render(); }
     else if (action === "comfort-save") {

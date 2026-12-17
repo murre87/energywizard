@@ -472,3 +472,17 @@ def test_felstrypning_pooltimeout_huset(monkeypatch):
     with sqlite3.connect(mod.DB_PATH) as db:
         assert db.execute("SELECT COUNT(*) FROM errors WHERE house = ?", (h,)).fetchone()[0] == 2
         assert db.execute("SELECT COUNT(*) FROM errors WHERE house = ?", ("a" * 16,)).fetchone()[0] == 1
+
+
+def test_entitetshalsa_bara_fast_typ_och_felkod_lagras(monkeypatch):
+    """Entitetshälsa A: samlaren räknar per entitetstyp, men en tagg med
+    entitets-id/värde/fri text efter prefixet tappas helt."""
+    client, _ = _client(monkeypatch)
+    a = "0123456789abcdef"
+    client.post("/ingest/drivers", json={"house": a, "version": "v1", "drivers": [
+        "entityhealth:sol:frozen", "entityhealth:laddbox:unavailable",
+        "entityhealth:sensor.min_sol_effekt:frozen",
+        "entityhealth:sol:0W_i_3_dygn", "entityhealth:sol:frozen:extra"]})
+    s = client.get("/api/stats").json()
+    assert s["equipment"]["entityhealth"] == {"sol:frozen": 1, "laddbox:unavailable": 1}
+    assert "min_sol" not in str(s)

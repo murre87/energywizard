@@ -30,6 +30,15 @@
 .verifybox .vrow b { display:block; font-size:.98rem; }
 .verifybox .vrow .vdesc { color:#5b6b7f; font-size:.9rem; line-height:1.45; }
 .verifybox .vwarn { color:#8a5a00; font-weight:600; font-size:.9rem; margin-top:4px; line-height:1.45; }
+/* Entitetshälsa A: konkret värde + hälsa per vald entitet, platt och
+   wrappar — ingen horisontell scroll på mobil. */
+.verifybox .vhealths { margin-top:8px; border-top:1px solid #D6E2EC; }
+.verifybox .vhealth { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  padding:6px 0; border-bottom:1px solid #eef3f8; font-size:.9rem; overflow-wrap:anywhere; }
+.verifybox .vhealth .vhword { font-weight:800; white-space:nowrap; }
+.verifybox .vhealth.ok .vhword { color:#1D6FB8; }
+.verifybox .vhealth.warn .vhword { color:#8a5a00; }
+.verifybox .vhealth.blocking .vhword { color:#b3261e; }
 .verifybox .vactions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
 .verifybox .vbtn { flex:1 1 140px; min-height:46px; border-radius:10px; cursor:pointer;
   font:inherit; font-weight:700; font-size:.95rem; padding:8px 12px; box-sizing:border-box; }
@@ -60,6 +69,11 @@
   .verifybox .vrow.ok { background:#173a5c; border-color:#2e7fd1; }
   .verifybox .vrow.warn { background:#2e2410; border-color:#6b551f; }
   .verifybox .vwarn { color:#f5c86b; }
+  .verifybox .vhealths { border-top-color:#22394f; }
+  .verifybox .vhealth { border-bottom-color:#1a2f47; }
+  .verifybox .vhealth.ok .vhword { color:#7db8ec; }
+  .verifybox .vhealth.warn .vhword { color:#f5c86b; }
+  .verifybox .vhealth.blocking .vhword { color:#ff9d94; }
   .verifybox .vpaused { background:#2e2410; border-color:#6b551f; color:#f5c86b; }
   .verifybox .vdone { color:#7db8ec; }
   #sharpbtn.shadow { background:#22394f; border-color:#33506e; color:#9db4c9; }

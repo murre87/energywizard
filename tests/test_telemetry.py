@@ -57,7 +57,7 @@ def test_tom_endpoint_betyder_standardadressen(monkeypatch):
 
 def _equipment(items):
     """Bara utrustningen - inställningarna (pris, land, läge) testas för sig."""
-    return [x for x in items if not x.startswith(("price:", "country:", "mode:"))]
+    return [x for x in items if not x.startswith(("price:", "country:", "mode:", "entityhealth:"))]
 
 
 def test_marke_fran_enhetsregistret_men_aldrig_entiteten(monkeypatch):
@@ -111,6 +111,8 @@ def test_driver_snapshot_skickar_bara_tillatna_falt(monkeypatch, tmp_path):
     assert payload["house"] != "mitt-hus"  # hashat, inte klartext
     assert len(payload["house"]) == 16
     assert set(_equipment(payload["drivers"])) == {"solar:solaredge", "heatpump:husdata", "car:tesla"}
+    # Entitetshälsa A: bara typ/felkod ur fast lista (här ovald säkring).
+    assert "entityhealth:sakring:default_unconfirmed" in payload["drivers"]
     assert not any("mitt-hus" in x for x in payload["drivers"])
 
 

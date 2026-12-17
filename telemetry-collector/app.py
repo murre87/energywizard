@@ -251,13 +251,32 @@ def _scrub_driver_tag(tag: str) -> str:
     return f"{head}@{maker}#{model}" if model else f"{head}@{maker}"
 
 
+# Entitetshälsa A: anonym räkning per entitetstyp. Bara typ + felkod ur de
+# fasta listorna (samma som smartbox/entity_health.py) får lagras — en tagg
+# med något annat efter prefixet (entitets-id, värde, fri text) tappas helt.
+_ENTITY_HEALTH_TYPES = {"lastmatare", "innetemp", "sol", "varme", "laddbox", "sakring"}
+_ENTITY_HEALTH_CODES = {"unavailable", "unknown", "frozen", "wrong_unit",
+                        "unreasonable", "forecast_as_meter", "default_unconfirmed"}
+
+
+def _clean_entity_health_tag(tag: str) -> str | None:
+    if not tag.startswith("entityhealth:"):
+        return tag
+    parts = tag.split(":")
+    if len(parts) == 3 and parts[1] in _ENTITY_HEALTH_TYPES \
+            and parts[2] in _ENTITY_HEALTH_CODES:
+        return tag
+    return None
+
+
 @app.post("/ingest/drivers")
 async def ingest_drivers(request: Request):
     body = await request.json()
     house = _str_field(body, "house", 64)
     version = _str_field(body, "version", 64)
     is_ping = body.get("ping") is True
-    raw_drivers = [_scrub_driver_tag(str(x)) for x in (body.get("drivers") or [])]
+    raw_drivers = [t for t in (_clean_entity_health_tag(_scrub_driver_tag(str(x)))
+                               for x in (body.get("drivers") or [])) if t]
     drivers_str = PING_MARK if is_ping else ",".join(raw_drivers)[:2000]
     is_new_house = False
     switched_to_live = False

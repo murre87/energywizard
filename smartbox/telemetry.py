@@ -305,6 +305,25 @@ def _setup_summary(cfg: dict) -> list[str]:
     return out
 
 
+def _entity_health_tags(cfg: dict) -> list[str]:
+    """Entitetshälsa A, anonymt: bara "entityhealth:<typ>:<felkod>" ur fasta
+    listor (entity_health.TYPES/ERROR_CODES) så samlaren kan räkna per
+    entitetstyp. Inga entitets-id, namn eller värden. Räknas på HA-cachen
+    motorn redan läst — ingen extra hämtning för telemetrins skull."""
+    try:
+        import entity_health
+        import ew_settings
+        import homeassistant
+        choice = ew_settings.get("fuse_choice") or {}
+        health = entity_health.collect(
+            cfg, homeassistant.states_snapshot(fetch=False),
+            indoor_sensors=homeassistant.indoor_sensors(),
+            fuse_chosen=choice.get("a") if isinstance(choice, dict) else None)
+        return entity_health.telemetry_tags(health)
+    except Exception:
+        return []
+
+
 def maybe_send_daily(cfg: dict, now: datetime | None = None) -> None:
     """Anropas varje varv i huvudloopen: skickar översikten igen när ett dygn gått (signalen "aktiv")."""
     global _last_snapshot
@@ -556,7 +575,8 @@ def send_driver_snapshot(cfg: dict, with_savings: bool = False) -> None:
         payload = {
             "house": house_hash(cfg),
             "version": _software_version(),
-            "drivers": _driver_summary(cfg, _ha_maker) + _state_summary(_ha_maker),
+            "drivers": _driver_summary(cfg, _ha_maker) + _state_summary(_ha_maker)
+                       + _entity_health_tags(cfg),
             "ts": datetime.now(timezone.utc).isoformat(),
         }
         if with_savings:

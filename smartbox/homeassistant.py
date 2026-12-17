@@ -245,6 +245,15 @@ def publish_states(entities: dict):
         except Exception:
             return
 
+def states_snapshot(fetch=True):
+    """Alla HA-states som dict entity_id -> state-objekt (entitetshälsan i
+    verifieringen). Hämtar bara om cachen är tom och fetch=True — motorns
+    telemetri använder fetch=False och räknar på det som redan lästs."""
+    if fetch and not _states_cache:
+        update_states()
+    return dict(_states_cache)
+
+
 last_update_ok = True   # Senaste update_states() lyckades? (används av health.LinkWatch)
 
 _ha_fail = {"n": 0}

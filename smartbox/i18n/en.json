@@ -4129,5 +4129,13 @@
   "Finns inte i huset – notiserna är inte tillgängliga.": "Not in the house – these notifications are not available.",
   "Ingen laddbox är registrerad för bilen, så laddschemat och laddreglerna nedan styr ingenting än. Lägg till laddboxen under Inställningar.": "No charger is registered for the car, so the charging schedule and rules below control nothing yet. Add the charger under Settings.",
   "Bara ägaren kan ändra komfortgränserna": "Only the owner can change the comfort limits",
-  "Ogiltiga komfortgränser": "Invalid comfort limits"
+  "Ogiltiga komfortgränser": "Invalid comfort limits",
+  "Frisk": "Healthy",
+  "Varning": "Warning",
+  "Blockerar": "Blocking",
+  "Byt entitet": "Change entity",
+  "Välj storlek": "Choose size",
+  "Storleken som sitter i elcentralen:": "The size fitted in your fuse box:",
+  "Bara ägaren kan välja huvudsäkring": "Only the owner can choose the main fuse",
+  "Ogiltig säkringsstorlek": "Invalid fuse size"
 }
