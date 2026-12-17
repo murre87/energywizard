@@ -3739,7 +3739,17 @@ function installsCard(d) {
 
 async function loadUpdates(force) {
   const main = document.getElementById("main");
-  main.innerHTML = '<div id="newscard"></div><div id="systest"></div><div id="imageupdates"></div><div id="watchtowerupdates"></div>';
+  main.innerHTML = '<div id="sysstatus" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-bottom:16px"></div><div id="newscard"></div><div id="systest"></div><div id="imageupdates"></div><div id="watchtowerupdates"></div>';
+  // System A Status först: fyra statusrutor överst.
+  Promise.all([api("api/system_test").catch(() => null), api("api/snapshot-status").catch(() => null),
+               api("api/hot-water-control-status").catch(() => null), api("api/version").catch(() => null)])
+    .then(([t, snap, hw, ver]) => { const el = document.getElementById("sysstatus"); if (!el) return;
+      const tile = (icon, label, value) => `<div class="card" style="padding:12px"><div class="note">${icon} ${label}</div><div style="font-weight:700;margin-top:4px">${esc(value)}</div></div>`;
+      el.innerHTML = tile("🧪", "Systemtest", t && t.status ? (t.status.state === "running" ? "Pågår…" : t.status.state === "done" ? "Klart" : "Ej kört") : "Ej kört")
+        + tile("📸", "Planbilder", snap && snap.status && snap.status.fresh ? "Sparade" : "Väntar")
+        + tile("🚿", "Varmvatten", hw && hw.status && hw.status.fresh ? "Aktiv styrning" : "Okänd status")
+        + tile("⬆️", "Version", (ver && ver.running) || "okänd");
+    });
   await Promise.all([newsCard(document.getElementById("newscard")), systemTestCard(document.getElementById("systest")), loadImageUpdates(false), loadWatchtowerUpdates(force)]);
 }
 

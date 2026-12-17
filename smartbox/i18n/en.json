@@ -4180,5 +4180,18 @@
   "Testet är klart": "Test finished",
   "varningar": "warnings",
   "fel": "errors",
-  "Inget husbatteri anslutet, så arbitrage är avstängt och räknas inte in någonstans.": "No house battery connected, so arbitrage is off and counted nowhere."
+  "Inget husbatteri anslutet, så arbitrage är avstängt och räknas inte in någonstans.": "No house battery connected, so arbitrage is off and counted nowhere.",
+  "Ladda ner Android-appen: snabbare start och notiser.": "Download the Android app: faster start and notifications.",
+  "⏳ Laddar status…": "⏳ Loading status…",
+  "Ladda ner appen (APK)": "Download the app (APK)",
+  "Förklaring": "Explanation",
+  "Husets ID — tryck för att kopiera (används vid ärenden)": "House ID — tap to copy (used in support cases)",
+  "Systemtest": "System test",
+  "Pågår…": "Running…",
+  "Ej kört": "Not run",
+  "Planbilder": "Plan snapshots",
+  "Sparade": "Saved",
+  "Väntar": "Waiting",
+  "Aktiv styrning": "Active control",
+  "Okänd status": "Unknown status"
 }

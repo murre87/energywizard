@@ -4180,5 +4180,18 @@
   "Testet är klart": "Test je hotový",
   "varningar": "varování",
   "fel": "chyb",
-  "Inget husbatteri anslutet, så arbitrage är avstängt och räknas inte in någonstans.": "Není připojena žádná domácí baterie, arbitráž je vypnutá a nikde se nepočítá."
+  "Inget husbatteri anslutet, så arbitrage är avstängt och räknas inte in någonstans.": "Není připojena žádná domácí baterie, arbitráž je vypnutá a nikde se nepočítá.",
+  "Ladda ner Android-appen: snabbare start och notiser.": "Stáhněte si aplikaci pro Android: rychlejší start a oznámení.",
+  "⏳ Laddar status…": "⏳ Načítá se stav…",
+  "Ladda ner appen (APK)": "Stáhnout aplikaci (APK)",
+  "Förklaring": "Vysvětlení",
+  "Husets ID — tryck för att kopiera (används vid ärenden)": "ID domu — klepněte pro kopírování (pro podporu)",
+  "Systemtest": "Test systému",
+  "Pågår…": "Běží…",
+  "Ej kört": "Nespuštěno",
+  "Planbilder": "Snímky plánu",
+  "Sparade": "Uloženo",
+  "Väntar": "Čeká",
+  "Aktiv styrning": "Aktivní řízení",
+  "Okänd status": "Neznámý stav"
 }
