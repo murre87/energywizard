@@ -278,8 +278,8 @@ def update_states():
         n = _ha_fail["n"]
         # 502/503/504 = Supervisor-proxyn svarar innan HA är uppe. Även långa avbrott är driftvarningar.
         # #119: Supervisor-proxyn kan även svara 400 ("Home Assistant is not running") medan HA Core startar om
-        # efter en uppdatering (25 hus samtidigt 2026-12-03). Behandla 400 mot Supervisor som omstartsväntan under
-        # de första 30 försöken (~5 min); kvarstår det längre loggas ❌ inklusive HA:s svarskropp.
+        # efter en uppdatering (25 hus samtidigt 2026-12-03). 400 mot Supervisor är omstartsväntan
+        # (⚠️) oavsett hur länge den varar - ❌ här blev telemetriärenden i 33 hus (#119).
         dropped = net and not isinstance(e, requests.HTTPError)
         body = ""
         if isinstance(e, requests.HTTPError) and getattr(e, "response", None) is not None:
@@ -292,8 +292,11 @@ def update_states():
             status == 400
             and ("supervisor" in str(_BASE).lower() or "not running" in body.lower())
         )
-        restart = status in (502, 503, 504) or dropped or ha_not_ready
-        if (restart or supervisor_400) and n < 30:
+        # #119: svarskroppen bevisar att HA inte kör (Supervisor-omstart) - det blir aldrig ett
+        # programfel hur länge omstarten än tar, precis som 502/503/504 (#228). 429 = HA ber oss
+        # vänta, också drift.
+        restart = status in (429, 502, 503, 504) or dropped or ha_not_ready or supervisor_400
+        if restart and n < 30:
             if n in (1, 10, 20):
                 print(f"⚠️ HA svarar inte än ({type(e).__name__}{' ' + str(status) if status else ''}) - väntar, troligen en omstart")
             return False
@@ -327,7 +330,12 @@ def _fail(text: str, err) -> None:
                                requests.exceptions.ChunkedEncodingError, ConnectionError, TimeoutError))   # HTTPError (401/500) är OSError, men inte drift
         if isinstance(err, requests.HTTPError) and getattr(err, "response", None) is not None:
             status = int(err.response.status_code)
-            net = net or status >= 500
+            net = net or status >= 500 or status == 429
+            if status == 400:
+                # #629/#119: samma Supervisor-omstart som update_states väntar på (⚠️) kan träffa en
+                # skrivning mitt i omstarten - "not running"/"not ready" är drift, inte anropsfel.
+                body = " ".join(str(err.response.text or "").split()).lower()
+                net = net or "not running" in body or "not ready" in body
     except Exception:
         net = False
     if status is not None and not net:
@@ -666,23 +674,41 @@ def set_gecko_target(temp: float, entity: str | None = None):
     from drivers import ha_gecko
     return ha_gecko.set_target(temp, entity)
 
+def _charger_shadow_blocked(what: str, detail: str) -> bool:
+    """#981: ärlig skugglägeslogg för laddboxkommandon som aldrig skickades.
+    Drivrutinen (vendored) loggar annars 'skickade' trots FakeResponse."""
+    import shadow
+    if not shadow.active():
+        return False
+    shadow.record(what, detail)
+    print(f"🕶️ Easee: skuggläge, {what} ({detail}) skickades INTE")
+    return True
+
 def set_ev_dynamic_limit(charger_id: str, ampere: int, reason: str = None):
     """Vidarekoppling: koden bor i drivers/ha_easee.py (steg 5b)."""
+    if _charger_shadow_blocked("dynamisk gräns", f"{charger_id} {ampere} A"):
+        return False
     from drivers import ha_easee
     return ha_easee.set_dynamic_limit(charger_id, ampere, reason)
 
 def set_easee_phases(charger_id: str, phases: int):
     """Vidarekoppling: koden bor i drivers/ha_easee.py (steg 5b)."""
+    if _charger_shadow_blocked("fasläge", f"{charger_id} {phases}-fas"):
+        return False
     from drivers import ha_easee
     return ha_easee.set_phases(charger_id, phases)
 
 def turn_on_charger(charger_id: str, entity_id: str | None = None):
     """Vidarekoppling: koden bor i drivers/ha_easee.py (steg 5b)."""
+    if _charger_shadow_blocked("turn_on", str(charger_id)):
+        return False
     from drivers import ha_easee
     return ha_easee.turn_on(charger_id, entity_id)
 
 def turn_off_charger(charger_id: str, entity_id: str | None = None):
     """Vidarekoppling: koden bor i drivers/ha_easee.py (steg 5b)."""
+    if _charger_shadow_blocked("turn_off", str(charger_id)):
+        return False
     from drivers import ha_easee
     return ha_easee.turn_off(charger_id, entity_id)
 

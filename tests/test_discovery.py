@@ -160,6 +160,34 @@ def test_hittar_bada_bilarna_men_inte_mobilen():
     assert nissan["driver"] == "nissan" and nissan["driver_known"] is True
 
 
+def test_optima_phev_foreslas_1126_och_dod_soc_foreslas_inte():
+    """#983 (odlan): Optima SW PHEV föreslogs som generisk 60 kWh med död
+    laddnivåsensor (0/unknown). Känd modell -> 11,26 kWh, död SOC -> ingen."""
+    base = {"a": "Garage", "d": "dev_optima", "dn": "Optima SW PHEV",
+            "m": "Kia", "mo": "Optima SW PHEV"}
+    for dead in ("0", "unknown", "unavailable"):
+        entities = [
+            {**base, "e": "sensor.optima_sw_phev_laddningsniva_soc", "n": "Laddningsnivå SOC",
+             "dc": "battery", "u": "%", "st": dead},
+            {**base, "e": "binary_sensor.optima_sw_phev_kontakt", "n": "Kontakt",
+             "dc": "plug", "u": None, "st": "on"},
+            {**base, "e": "device_tracker.optima", "n": "Optima", "dc": None, "u": None, "st": "home"},
+        ]
+        cars = discover_house(entities)["cars"]
+        assert len(cars) == 1
+        assert cars[0]["battery_kwh_suggestion"] == 11.26
+        assert cars[0]["soc_entity"] is None and cars[0]["soc_candidates"] == []
+    # Levande laddnivå föreslås som förut; okänd modell får inget kWh-förslag.
+    entities = [
+        {"e": "sensor.bil_soc", "n": "EV battery level", "d": "dev_bil", "dn": "Bil",
+         "m": "Kia", "mo": "Okänd", "dc": "battery", "u": "%", "st": "55"},
+        {"e": "device_tracker.bil", "n": "Bil", "d": "dev_bil", "dn": "Bil",
+         "m": "Kia", "mo": "Okänd", "dc": None, "u": None, "st": "home"},
+    ]
+    car = discover_house(entities)["cars"][0]
+    assert car["soc_entity"] == "sensor.bil_soc" and car["battery_kwh_suggestion"] is None
+
+
 def test_husdata_varmepump_hittas_med_kand_drivrutin():
     result = discover_house(SYNTHETIC_ENTITIES)
     assert result["heat_pump"] is not None

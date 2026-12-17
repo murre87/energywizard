@@ -265,6 +265,8 @@ function checkScreenshotCards(lang,tr) {
     fetch: async () => ({ok: false}),
     carSocSelect: () => '', mountPriceSource() {}, applyWizardForm() {}, paintLearnedLimits() {}, wireHeatPumpPicker() {},
   });
+  // runDiscovery ritar hjälpknappar (helpBtn/EW_HELP ligger före utsnittet i app.js) - ta med den riktiga definitionen.
+  vm.runInContext(web.slice(web.indexOf('const EW_HELP = {'), web.indexOf('function openHelp(')), discoveryContext);
   vm.runInContext("let _discovered;" + web.slice(web.indexOf('function meterPhaseStatus('), web.indexOf('function learnedLimitHtml(')), discoveryContext);
   await discoveryContext.runDiscovery(null, {d: scan('binary_sensor.saved')});
   assert.match(results.innerHTML, /Sparat skanningsresultat/);

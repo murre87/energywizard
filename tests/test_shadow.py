@@ -64,13 +64,37 @@ def test_thermia_och_heishamon_skriver_inte(monkeypatch):
     assert ("Thermia (Husdata) register", "13 = 600") in logged and ("HeishaMon", "SetHeatpump=0") in logged
 
 
-def test_skuggblockerat_svar_markeras_sa_loggen_inte_ljuger(monkeypatch):
-    """Easee-anrop i skuggläge ska logga 'skickades INTE', inte 'skickade' (odlan 2026-12-16)."""
-    monkeypatch.setenv("SHADOW_MODE", "1")
-    assert shadow.FakeResponse().shadow_blocked is True
-    src = open(os.path.join(os.path.dirname(__file__), "..", "smartbox", "drivers", "ha_easee.py"),
-               encoding="utf-8").read()
-    assert "shadow_blocked" in src and "skickades INTE" in src
+def test_laddboxloggen_ljuger_inte_i_skugglage(monkeypatch, capsys):
+    """#981 (odlan): automatisk laddboxstyrning spärras i skuggläge och loggen
+    säger 'skickades INTE'. Manuellt kommando (bypass) går igenom."""
+    import house_config
+    from drivers import ha_easee
+    sent = []
+    monkeypatch.setattr(ha_easee, "set_dynamic_limit",
+                        lambda cid, amps, reason=None: sent.append(("limit", cid, amps)) or True)
+    monkeypatch.setattr(homeassistant, "post_service",
+                        lambda path, payload, timeout=5: sent.append((path, payload)))
+    cfg = {"evs": [{"id": "kia_optima", "charger": {
+        "id": "EHZZS4RF", "driver": "easee", "enable_switch": "switch.easee",
+        "entities": {"status": "sensor.easee_status"}}}]}
+    drv = house_config.build_charger_drivers(cfg)["kia_optima"]
+    ew_settings.update(shadow_mode=True)
+    assert drv.set_limit_a(8) is False
+    assert drv.turn_off() is False
+    assert sent == []                                   # inget nådde laddboxen
+    out = capsys.readouterr().out
+    assert "skickades INTE" in out and "skickade 'turn_off'" not in out
+    assert logged and all(w.startswith("laddbox") for w, _ in logged)
+    # Reservvägen utan drivrutin (homeassistant-omslagen) är lika ärlig.
+    assert homeassistant.set_ev_dynamic_limit("EHZZS4RF", 8) is False
+    assert homeassistant.turn_off_charger("EHZZS4RF", "switch.easee") is False
+    assert sent == [] and "skickades INTE" in capsys.readouterr().out
+    # Ägarens manuella stopp/start (ewapp använder bypass) går igenom.
+    with shadow.bypass():
+        assert drv.set_limit_a(0) is True
+        drv.turn_off()
+    assert sent[0] == ("limit", "EHZZS4RF", 0)
+    assert sent[1][0] == "switch/turn_off"
 
 
 def test_manuellt_laddkommando_gar_igenom_skugglaget():
