@@ -19,7 +19,9 @@ från sin egen mätare och tas ur övrigt, så det inte räknas två gånger.
 import csv
 import io
 import re
-from datetime import datetime
+import threading
+import time
+from datetime import datetime, timedelta
 
 from sqlalchemy import text
 
@@ -356,7 +358,7 @@ def _rows(conn, sql, start, end):
 def _meter_sql():
     return f"""
         WITH s AS (
-            SELECT timestamp, GREATEST({_HOUSE}, 0) AS used, GREATEST(net_power, 0) AS bought, {_DT} AS dt
+            SELECT timestamp, GREATEST(({_HOUSE})::float8, 0) AS used, GREATEST(net_power::float8, 0) AS bought, {_DT} AS dt
             FROM sensor_log
             WHERE timestamp >= :start AND timestamp < :end AND {_OK}
         )
@@ -508,20 +510,20 @@ def _valued_sql():
         f"({name} IS NULL OR {name}::float8 NOT IN ('Infinity','-Infinity','NaN'))"
         for name in ("ev_w", "pump_w", "spa_w", "unexplained_w"))
     month = "date_trunc('month', lb.timestamp AT TIME ZONE __EW_TIMEZONE__)"
+    # En GROUP BY-pass över joinen, inte en per del (UNION ALL av fem): samma
+    # tal, men joinen/minutaggregatet räknas en gång i stället för fem.
     selects = []
-    for part, expr in (("ev", "ev_w"), ("pump", "pump_w"), ("spa", "spa_w"),
-                       ("other", "other_w"), ("hot_water", "hot_w")):
+    for _part, expr in (("ev", "ev_w"), ("pump", "pump_w"), ("spa", "spa_w"),
+                        ("other", "other_w"), ("hot_water", "hot_w")):
         power = f"GREATEST({expr}, 0)"
         selects.append(f"""
-            SELECT month, '{part}' AS part,
                    sum({power} * dt) FILTER (WHERE {expr} IS NOT NULL),
                    sum({power} * dt) FILTER (WHERE {expr} IS NOT NULL AND known),
                    sum({power} * dt * frac) FILTER (WHERE {expr} IS NOT NULL AND known AND price IS NOT NULL),
                    sum({power} * dt * frac * buy) FILTER (WHERE {expr} IS NOT NULL AND known AND price IS NOT NULL),
                    sum({power} * dt * frac) FILTER (WHERE {expr} IS NOT NULL AND known AND price IS NULL AND frac > 0),
-                   count({expr})
-            FROM j GROUP BY 1""")
-    union = " UNION ALL ".join(selects)
+                   count({expr})""")
+    columns = ",".join(selects)
     return f"""
         WITH lb AS (
             SELECT timestamp, ev_w, pump_w, spa_w, unexplained_w, {_DT} AS dt
@@ -530,14 +532,18 @@ def _valued_sql():
         ),
         sl AS (
             SELECT date_trunc('minute', timestamp) AS minute,
-                   avg(price) FILTER (WHERE price IS NOT NULL) AS price,
-                   avg(GREATEST({_HOUSE}, 0)) AS used,
-                   avg(GREATEST(net_power, 0)) AS bought,
-                   avg(hot_water_power_w) FILTER (
+                   avg(price::float8) FILTER (WHERE price IS NOT NULL) AS price,
+                   avg(GREATEST(({_HOUSE})::float8, 0)) AS used,
+                   avg(GREATEST(net_power::float8, 0)) AS bought,
+                   avg(hot_water_power_w::float8) FILTER (
                        WHERE hot_water_power_w IS NOT NULL
                          AND hot_water_power_w::float8 NOT IN ('Infinity','-Infinity','NaN')) AS hot
             FROM sensor_log
             WHERE timestamp >= :start AND timestamp < :end AND {_OK}
+              -- Bara minuter som kan joina mot lb: sensor_log kan börja långt
+              -- före load_breakdown, och de månaderna ska inte aggregeras i onödan.
+              AND timestamp >= (SELECT date_trunc('minute', min(timestamp)) FROM lb)
+              AND timestamp < (SELECT date_trunc('minute', max(timestamp)) + interval '1 minute' FROM lb)
             GROUP BY 1
         ),
         j AS (
@@ -553,21 +559,105 @@ def _valued_sql():
             FROM lb
             LEFT JOIN sl ON sl.minute = date_trunc('minute', lb.timestamp)
         )
-        SELECT * FROM ({union}) q ORDER BY 1, 2"""
+        SELECT month, {columns}
+        FROM j GROUP BY 1 ORDER BY 1"""
+
+
+_VALUED_PARTS = ("ev", "pump", "spa", "other", "hot_water")
 
 
 def _valued(conn, start, end):
     out = {}
     for row in _rows(conn, _valued_sql(), start, end):
         key = _month_key(row[0])
-        if key is None or not int(row[7] or 0):
+        if key is None:
             continue
-        out.setdefault(key, {})[row[1]] = finish_part(
-            row[2], row[3], row[4], row[5], row[6], True)
+        for index, part in enumerate(_VALUED_PARTS):
+            base = 1 + index * 6
+            if not int(row[base + 5] or 0):
+                continue
+            out.setdefault(key, {})[part] = finish_part(
+                row[base], row[base + 1], row[base + 2], row[base + 3], row[base + 4], True)
     return out
 
 
-def load(conn, year, now=None, history=None):
+# Avslutade månader ändras inte av nya sampel, så deras månadsaggregat cachas
+# länge i processen; innevarande månad cachas kort. Utan det skannar varje
+# sidöppning hela årets minuttabeller (27-32 s på Emils nuc, varv 14).
+# Historik-overlayen läggs på efter cachen, så inskrivna månader syns direkt.
+# Nyckeln innehåller SQL-texten: ändrade kostnadsinställningar (buy-uttrycket)
+# ger en ny nyckel i stället för gamla kostnader.
+_CACHE = {}
+_CACHE_LOCK = threading.Lock()
+_HIST_TTL = 6 * 3600
+_CUR_TTL = 60
+
+
+def _clear_cache():
+    with _CACHE_LOCK:
+        _CACHE.clear()
+
+
+def _cached(conn, kind, sql, start, end, ttl, fetch, warm=False):
+    """fetch() cachad per (databas, fråga, fönster). Fel cachas aldrig.
+    end=None betyder "fram till nu": nyckeln står stilla och TTL:en styr.
+    warm=True (förvärmning i bakgrunden): fräscha upp redan vid halva TTL:en
+    så cachen aldrig hinner gå ut framför en besökare, och behåll den gamla
+    träffen om frågan felar i stället för att kasta bort giltig cache."""
+    engine = getattr(conn, "engine", None)
+    key = (id(engine) if engine is not None else id(conn), kind, sql, start, end)
+    with _CACHE_LOCK:
+        hit = _CACHE.get(key)
+        age = time.monotonic() - hit[0] if hit is not None else None
+        if hit is not None and age < ttl and not (warm and age > ttl / 2):
+            return hit[1]
+        try:
+            value = fetch()      # under låset: en tung fråga, inte en per besökare
+        except Exception:
+            if warm and hit is not None:
+                return hit[1]
+            raise
+        _CACHE[key] = (time.monotonic(), value)
+        return value
+
+
+def _before_month(rows, split):
+    """Månadsrader före split-månaden (det historiska fönstret går en dag in
+    i innevarande månad för lead()-dt vid månadsskiftet; den dagen filtreras bort)."""
+    limit = (split.year, split.month)
+    if isinstance(rows, dict):
+        return {key: dict(value) for key, value in rows.items() if key < limit}
+    return [row for row in rows if (key := _month_key(row[0])) is not None and key < limit]
+
+
+def _fetch_split(conn, kind, sql, start, end, split, fetch, warm=False):
+    """fetch(start, end) med cache: avslutade månader långt, innevarande kort.
+
+    Det historiska fönstret sträcker sig en dag förbi månadsskiftet så att
+    sista raden före skiftet får samma lead()-dt som i en osplittrad fråga
+    (annars default 60 s i stället för verklig lucka upp till 300 s)."""
+    if split is None or end <= split:
+        return _cached(conn, kind, sql, start, end, _HIST_TTL, lambda: fetch(start, end), warm=warm)
+    if start >= split:
+        return _cached(conn, kind, sql, start, None, _CUR_TTL, lambda: fetch(start, end), warm=warm)
+    hist = _cached(conn, kind, sql, start, split + timedelta(days=1), _HIST_TTL,
+                   lambda: fetch(start, min(split + timedelta(days=1), end)), warm=warm)
+    cur = _cached(conn, kind, sql, split, None, _CUR_TTL, lambda: fetch(split, end), warm=warm)
+    hist = _before_month(hist, split)
+    if isinstance(hist, dict):
+        return {**hist, **cur}
+    return hist + list(cur)
+
+
+def warm(conn, year=None, now=None):
+    """Förvärm cachen för innevarande år (webdashboardens uppstart + var
+    4:e timme, varv 15): den kalla frågan tar 27-31 s på Emils nuc och ska
+    inte hamna på första besökaren efter omstart eller TTL-utgång (6 h).
+    Historik-overlayen behövs inte här, den läggs på efter cachen."""
+    return load(conn, year, now=now, warm=True)
+
+
+def load(conn, year, now=None, history=None, warm=False):
     now = (now or datetime.now(SWE)).astimezone(SWE)
     try:
         year = int(year)
@@ -575,10 +665,20 @@ def load(conn, year, now=None, history=None):
         year = now.year
     if year < 2000 or year > now.year:
         year = now.year
+    # Fönster per fråga, inte fem år för allt (consumption-year var långsam):
+    # mätaren behövs fyra år bakåt för prognosspannet och årslistan. Delarna
+    # läses bara för valt år plus vintrarnas källmärkning (nov år-2 och framåt).
+    # Köpt/kostnad per del läses bara för valt år. Minuttabellerna är ~0,5 M
+    # rader/år, så det här är skillnaden mellan ~15 och ~7 årstabeller att skanna.
     start = datetime(max(year - 4, 2000), 1, 1, tzinfo=SWE)
     end = min(datetime(year + 1, 1, 1, tzinfo=SWE), now)
+    parts_start = datetime(max(year - 2, 2000), 11, 1, tzinfo=SWE)
+    year_start = datetime(year, 1, 1, tzinfo=SWE)
+    split = datetime(now.year, now.month, 1, tzinfo=SWE) if year == now.year else None
     try:
-        meter = _rows(conn, _meter_sql(), start, end)
+        sql = _meter_sql()
+        meter = _fetch_split(conn, "meter", sql, start, end, split,
+                             lambda a, b: _rows(conn, sql, a, b), warm=warm)
     except Exception:
         meter = []
         try:
@@ -586,7 +686,9 @@ def load(conn, year, now=None, history=None):
         except Exception:
             pass
     try:
-        parts = _rows(conn, _parts_sql(), start, end)
+        sql = _parts_sql()
+        parts = _fetch_split(conn, "parts", sql, parts_start, end, split,
+                             lambda a, b: _rows(conn, sql, a, b), warm=warm)
     except Exception:
         parts = []
         try:
@@ -594,7 +696,8 @@ def load(conn, year, now=None, history=None):
         except Exception:
             pass
     try:
-        valued = _valued(conn, start, end)
+        valued = _fetch_split(conn, "valued", _valued_sql(), year_start, end, split,
+                              lambda a, b: _valued(conn, a, b), warm=warm)
     except Exception:
         valued = {}
         try:

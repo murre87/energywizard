@@ -101,3 +101,13 @@ def plan(overrides: dict, car_ids, now_ts: float):
             stamp(f"{car}_charge_now", FORCE_MIN)
 
     return updates, ended
+
+
+def spa_eco_manual(overrides: dict, now_ts: float) -> bool:
+    """Manuellt vald Eco som fortfarande gäller. Utgången tid = Auto, även
+    om motorn ännu inte hunnit skriva tillbaka override:n (nattloop
+    2026-12-17: eco-flaggan ljög efter utgång). Det faktiska eco-läget i
+    badet (motorns automatiska styrning) är en annan sak och visas separat."""
+    ov = overrides or {}
+    return str(ov.get("spa_force_eco", "auto")).lower() == "on" \
+        and not expired(ov, "spa_force_eco", now_ts)

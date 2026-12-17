@@ -2,6 +2,7 @@
 Egen givare går före. Annars climate-entitetens current_temperature."""
 import importlib.util
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -81,7 +82,7 @@ def test_kupe_fran_givare_gar_fore_climate_och_saknad_ar_none(monkeypatch):
     assert cold["inside"] == 0
 
 
-@pytest.mark.skipif(subprocess.call(["node", "-e", "process.exit(0)"]) != 0, reason="Node.js krävs")
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js krävs")
 def test_bilfliken_ritar_kupe_aven_nar_varmen_ar_av():
     script = r"""
 const fs = require("fs");
@@ -128,7 +129,7 @@ def test_varmen_syns_aven_nar_bilen_ar_borta(monkeypatch):
     assert driving["driving"] is True and driving["climate_on"] is False
 
 
-@pytest.mark.skipif(subprocess.call(["node", "-e", "process.exit(0)"]) != 0, reason="Node.js krävs")
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js krävs")
 def test_varmeknappen_visas_borta_med_climate_men_inte_utan():
     script = r"""
 const fs = require("fs");

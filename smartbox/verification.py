@@ -52,14 +52,31 @@ def _charger_ids(cfg: dict) -> list:
     return ids
 
 
+def _fix_sharp(fix: str) -> str:
+    """Samma rätta-först-text när skarp styrning redan är på (Emil 2026-12-17:
+    underrubrik/paustext sa skuggläge trots skarp styrning). Påstå aldrig
+    skuggläge som inte gäller."""
+    out = fix.replace("Ni stannar i skuggläge tills det är klart.",
+                      "Skarp styrning är på — rätta det så fort ni kan.")
+    out = out.replace("Ni stannar i skuggläge tills det är rättat.",
+                      "Skarp styrning är på — rätta det så fort ni kan.")
+    out = out.replace("det här blockerar skarp styrning",
+                      "det här måste rättas för att styrningen ska vara säker")
+    out = out.replace("Lägg till den först — det här blockerar skarp styrning.",
+                      "Lägg till den först.")
+    return out
+
+
 def _item(id_, group, title, desc, *, warn=False, warn_note="", yes="Stämmer",
           no="Ändra", confirmed=None, fix="", blocking=False):
+    fix = fix or "Då rättar vi det först. Ni stannar i skuggläge tills det är klart."
     return {
         "id": id_, "group": group, "group_note": GROUP_NOTES[group],
         "title": title, "desc": desc, "warn": bool(warn),
         "warn_note": warn_note, "yes_label": yes, "no_label": no,
         "confirmed_as": confirmed or title,
-        "fix_text": fix or "Då rättar vi det först. Ni stannar i skuggläge tills det är klart.",
+        "fix_text": fix,
+        "fix_text_sharp": _fix_sharp(fix),
         "blocking": bool(blocking),
     }
 
@@ -76,24 +93,15 @@ def _fmt_values(values) -> str:
 
 def collect_facts(cfg=None) -> dict:
     """Konkreta värden till verifieringskorten (Emil 2026-12-16: "Hur vet jag att det
-    stämmer med ort här?") - ortnamn + koordinater + prognostemp och givarnamn +
-    värde, så Stämmer/Fel går att bedöma (#989: orten koordinaterna innebär ska
-    skrivas ut bredvid dem). Bara i korttexten, aldrig i kvittots fingeravtryck."""
+    stämmer med ort här?") - ort/koordinater + prognostemp och givarnamn + värde, så
+    Stämmer/Fel går att bedöma. Bara i korttexten, aldrig i kvittots fingeravtryck."""
     facts = {}
     try:
         import weather
         lat, lon = weather.refresh_location()
         src = {"inställning": "inställd position", "zone.home": "Home Assistants hemzon",
                "reserv": "reservläge - ingen position hittad"}.get(weather.LOCATION_SOURCE, weather.LOCATION_SOURCE)
-        # Reservläget är ingen verklig position och ska inte få ett ortnamn
-        # som ser ut att vara husets ort. Misslyckas uppslaget visas
-        # koordinaterna som förut, utan påhittad ort.
-        name = weather.place_name(lat, lon) if weather.LOCATION_SOURCE != "reserv" else None
-        if name:
-            facts["place_name"] = name
-            facts["place"] = f"{name} ({src} {lat:.2f}, {lon:.2f}, ort via © OpenStreetMap)"
-        else:
-            facts["place"] = f"{src} {lat:.2f}, {lon:.2f}"
+        facts["place"] = f"{src} {lat:.2f}, {lon:.2f}"
         facts["forecast_temp"] = weather.get_current_weather()[3]
     except Exception:
         pass
@@ -301,8 +309,8 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
     hw = _d(hp.get("hot_water_control"))
     # Pump med egen varmvattenstyrning via drivrutinen (Husdata/Thermia, Nibe ...)
     # räknas även utan HA-entiteter: varmvattnet läses/styrs via pumpen.
-    pump_hw = _enabled(hp) and str(hp.get("driver") or "") in (
-        "thermia_husdata", "nibe_local", "nibe_myuplink", "heishamon", "daikin")
+    import house_config as _hc
+    pump_hw = _enabled(hp) and str(hp.get("driver") or "") in _hc.PUMP_HOT_WATER_DRIVERS
     has_hw = bool(hp_entities.get("water_temp") or hp_entities.get("water_temp_top") or hp_entities.get("water_temp_mid")
               or hp_entities.get("water_temp_start") or hp_entities.get("water_start") or hw.get("enabled")
               or pump_hw)
@@ -429,10 +437,25 @@ def validate_answers(items, answers) -> str | None:
     return None
 
 
+def _item_fingerprint(item) -> str:
+    payload = json.dumps([item["id"], item["title"], item["confirmed_as"], item["blocking"]],
+                         ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
 def draft_answers(saved, items) -> list:
     """Sparade delbekräftelser (Emil 2026-12-16: valen ska kommas ihåg om man går
-    ut och in igen). Gäller bara om utrustningen är exakt densamma (fingeravtryck)."""
-    if not isinstance(saved, dict) or saved.get("fingerprint") != fingerprint(items):
+    ut och in igen). Per kort (nattloop 2026-12-17, Antons draft blev tom):
+    ett kort vars utrustning ändrats (t.ex. innegivarlistan flippade när HA
+    var tillfälligt onåbar) nollställer bara sig självt, inte alla 14.
+    Äldre draft utan per-kort-hash gäller bara vid exakt samma fingeravtryck."""
+    if not isinstance(saved, dict):
+        return []
+    per_item = saved.get("item_fingerprints")
+    if isinstance(per_item, dict) and per_item:
+        now = {i["id"]: _item_fingerprint(i) for i in items}
+        return [a for a in (saved.get("answers") or []) if per_item.get(a) == now.get(a)]
+    if saved.get("fingerprint") != fingerprint(items):
         return []
     valid = {i["id"] for i in items}
     return [a for a in (saved.get("answers") or []) if a in valid]
@@ -440,8 +463,10 @@ def draft_answers(saved, items) -> list:
 
 def make_draft(items, answers, user, ts) -> dict:
     valid = {i["id"] for i in items}
+    kept = [a for a in (answers or []) if a in valid]
     return {"fingerprint": fingerprint(items), "user": user or "owner", "ts": ts,
-            "answers": [a for a in (answers or []) if a in valid]}
+            "answers": kept,
+            "item_fingerprints": {i["id"]: _item_fingerprint(i) for i in items if i["id"] in kept}}
 
 
 def receipt(items, user, ts) -> dict:
@@ -449,7 +474,27 @@ def receipt(items, user, ts) -> dict:
         "ts": ts, "user": user or "owner",
         "fingerprint": fingerprint(items),
         "answers": {i["id"]: i["confirmed_as"] for i in items},
+        "item_fingerprints": {i["id"]: _item_fingerprint(i) for i in items},
     }
+
+
+def unchanged_answers(saved, items) -> list:
+    """Kort som redan bekräftats i ett sparat kvitto och inte ändrats sedan
+    dess (Anton/odlan 2026-12-17: spabadet slogs på 6 min efter kvittot,
+    kvittot blev ogiltigt och alla 14 kort krävdes igen trots löftet
+    "ändras utrustningen frågar vi igen om det nya"). Bara det ändrade
+    kortet ska bekräftas på nytt; oförändrade förifylls. Äldre kvitton
+    utan per-kort-hash jämförs på confirmed_as-texten de sparade."""
+    if not isinstance(saved, dict):
+        return []
+    per_item = saved.get("item_fingerprints")
+    if isinstance(per_item, dict) and per_item:
+        now = {i["id"]: _item_fingerprint(i) for i in items}
+        return [i["id"] for i in items if per_item.get(i["id"]) == now.get(i["id"])]
+    answers = saved.get("answers")
+    if not isinstance(answers, dict):
+        return []
+    return [i["id"] for i in items if answers.get(i["id"]) == i["confirmed_as"]]
 
 
 def receipt_valid(saved, items) -> bool:
