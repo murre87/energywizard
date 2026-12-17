@@ -2652,6 +2652,23 @@ def _easee_stored():
     return dict(st) if isinstance(st, dict) else {}
 
 
+@app.get("/api/charger-history")
+async def api_charger_history():
+    """Månadshistorik ur Home Assistants långtidsstatistik (#988). Ingen vendor-inloggning."""
+    import charger_history
+    from datetime import datetime
+    from starlette.concurrency import run_in_threadpool
+
+    def _load():
+        try:
+            cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        except Exception:
+            cfg = {}
+        return charger_history.collect(cfg, datetime.now(installation_timezone()).date())
+
+    return await run_in_threadpool(_load)
+
+
 @app.get("/api/easee-history")
 async def api_easee_history(request: Request, refresh: int = 0):
     """Laddboxens egen månadshistorik från Easee. Lösenord och token lämnar inte svaret (#605)."""

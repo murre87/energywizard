@@ -1,0 +1,1 @@
+- **Laddboxens månadshistorik ur Home Assistant (#988).** Elbilssidan visar laddboxens kWh månad för månad, senaste månaden först, ur Home Assistants långtidsstatistik. Ingen inloggning mot tillverkaren. Saknas statistiken står det att Home Assistants egen data räcker. Easee-kontot visas bara då, som komplement.

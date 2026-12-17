@@ -881,8 +881,44 @@ function goalText(g) {
 
 // #605: Easees egen månadshistorik. Lösenordet skickas bara vid sparning och kommer aldrig tillbaka.
 const EE_KWH = (v) => v == null ? "–" : v.toLocaleString("sv-SE", { maximumFractionDigits: 0 }) + " kWh";
-async function renderEaseeHistory(preset) {
+// #988: månaderna ur Home Assistant. Koderna översätts här, inte i svaret.
+const METER_NOTE = {
+  no_sensor: "Laddboxen har ingen energimätare med långtidsstatistik i Home Assistant.",
+  no_stats: "Home Assistant har ingen månadshistorik för laddboxen. Det som redan syns där räcker, och EnergyWizard lägger inte till en egen gissning.",
+  unreachable: "Fick ingen månadshistorik från Home Assistant just nu.",
+};
+function chargerMeterHtml(d) {
+  if (!d || !d.show) return "";
+  if (!d.adds) {
+    const note = METER_NOTE[d.note] || METER_NOTE.no_stats;
+    return `<div class="card"><h2>🔌 <span>Laddboxens mätare, månad för månad</span></h2>
+      <div class="note"><span>${esc(note)}</span></div></div>`;
+  }
+  const chargers = (d.chargers || []).map((ch) => {
+    const months = (ch.months || []).map((m) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span data-noi18n>${esc(m.month)}</span><b data-noi18n>${EE_KWH(m.kwh)}</b></div>`).join("");
+    const cmp = ch.compare;
+    return `<div style="margin-top:12px"><div style="font-weight:700"><span data-noi18n>${esc(ch.name || ch.id)}</span></div>
+      ${cmp ? `<div class="note"><span>Hittills i år</span> <span data-noi18n>${EE_KWH(cmp.this_kwh)}</span> <span>mot</span> <span data-noi18n>${EE_KWH(cmp.last_kwh)}</span> <span>samma månader</span> <span data-noi18n>${esc(String(cmp.last_year))}</span></div>` : ""}
+      ${months}</div>`;
+  }).join("");
+  return `<div class="card"><h2>🔌 <span>Laddboxens mätare, månad för månad</span></h2>
+    <div class="note"><span>Ur Home Assistants långtidsstatistik. Ingen inloggning mot laddboxtillverkaren.</span></div>
+    ${chargers}</div>`;
+}
+async function renderChargerMeter() {
+  const box = document.getElementById("chargermeter");
+  if (!box) return;
+  let d;
+  try { d = await api("api/charger-history"); }
+  catch (e) { if (box.isConnected) box.innerHTML = ""; renderEaseeHistory(); return; }
+  if (!box.isConnected) return;
+  box.innerHTML = chargerMeterHtml(d);
+  if (!d.show || d.offer_vendor) renderEaseeHistory(null, !!d.offer_vendor);
+}
+async function renderEaseeHistory(preset, complement) {
   const box = document.getElementById("easeehist"); if (!box) return;
+  if (complement == null) complement = box.dataset.complement === "1";
+  box.dataset.complement = complement ? "1" : "";
   let d = preset;
   if (!d) { try { d = await api("api/easee-history"); } catch (e) { if (box.isConnected) box.innerHTML = `<div class="card"><h2>Easee</h2><div class="note">${esc(e.message)}</div></div>`; return; } }
   if (!box.isConnected) return;
@@ -903,7 +939,9 @@ async function renderEaseeHistory(preset) {
       ${cmp ? `<div class="note"><span>Hittills i år</span> <span data-noi18n>${EE_KWH(cmp.this_kwh)}</span> <span>mot</span> <span data-noi18n>${EE_KWH(cmp.last_kwh)}</span> <span>samma månader</span> <span data-noi18n>${esc(cmp.last_year)}</span></div>` : ""}
       ${years || `<div class="note"><span>Inga månader från laddboxen än.</span></div>`}</div>`;
   }).join("");
+  const lead = complement ? `<div class="note"><span>Komplement, bara för att Home Assistant saknar månadshistoriken.</span></div>` : "";
   box.innerHTML = `<div class="card"><h2>🔌 <span>Easee</span></h2>
+    ${lead}
     <div class="note"><span>Laddboxens egen mätare, månad för månad. Den gäller före EnergyWizards uppskattning av elbilens förbrukning. Senaste timmen kan saknas, för boxen rapporterar en gång i timmen.</span></div>
     ${d.error ? `<div class="note" style="margin-top:8px">${esc(d.error)}</div>` : ""}
     ${d.fetched_at ? `<div class="note" style="margin-top:6px"><span>Hämtad</span> <span data-noi18n>${esc(String(d.fetched_at).slice(0, 16).replace("T", " "))}</span></div>` : ""}
@@ -1008,10 +1046,11 @@ async function renderElbil() {
     </div>
     <div class="card" style="margin-bottom:16px"><h2>🔌 Laddplanen</h2><div class="note">Planerad laddeffekt per kvart mot elpriset. Håll muspekaren över en stapel för batterinivån.</div>${d.plan && d.plan.length ? `<div id="evplanchart" style="height:260px;margin-top:10px"></div>` : `<div class="note" style="margin-top:8px">Ingen laddning planerad just nu.</div>`}</div>
     <div class="note">Laddström: ${fmt(d.current_a, 0, " A")} · Dynamisk gräns: ${fmt(d.dynamic_limit_a, 0, " A")} · Målgräns just nu: ${fmt(d.current_target_limit, 0, " A")}</div>
+    <div id="chargermeter" style="margin-top:16px"></div>
     <div id="easeehist" style="margin-top:16px"></div>
     <div id="tesla-access" style="margin-top:16px"></div>`);
   if (!d) return;
-  renderEaseeHistory();
+  renderChargerMeter();
   if (d.plan && d.plan.length) evPlanChart("evplanchart", d);
   document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => postAction(`api/car/${b.dataset.car}/action`, { kind: b.dataset.kind }).then(renderElbil));
   loadTeslaAccess();
