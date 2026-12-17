@@ -1185,12 +1185,12 @@ async function renderSolceller() {
       <div class="note" style="margin-top:8px;line-height:1.5"><b>Det här kan du göra:</b> <span>${canLimit ? "Låt automatiken sköta exporten eller stäng av den för att ställa in en egen gräns nedan." : "Ingenting här – exporten styrs av växelriktaren själv tills en styrbar exportgräns finns."}</span></div>
       <div class="togglerow" style="margin-top:10px"><span>Avisera när exporten begränsas</span><label class="switch"><input type="checkbox" id="solarnotify" ${canLimit ? "" : "disabled"} ${d.notify && canLimit ? "checked" : ""}><span class="slider"></span></label></div>
     </div>
-    ${canLimit ? `<div class="card${d.ai_limit ? " row-disabled" : ""}" style="margin-bottom:16px">
-      <h2>🎚️ Manuell exportgräns${d.ai_limit ? " · automatiken styr just nu" : ""}</h2>
-      <div class="note">${d.auto_export ? "Gäller tills nästa minuspris, då tar automatiken över." : "Ligger kvar tills du ändrar den."}</div>
-      <div class="numfield" style="margin-top:8px"><input type="range" id="solarlimit" min="0" max="100" step="5" value="${esc(d.solar_limit_pct != null ? d.solar_limit_pct : 100)}"><span id="solarlimitval" style="min-width:48px;text-align:right;font-weight:700">${d.solar_limit_pct != null ? d.solar_limit_pct.toFixed(0) : 100} %</span></div>
-      <button class="icobtn" id="setsolarlimitbtn" style="margin-top:10px">Sätt gräns</button>
-    </div>` : ""}`;
+    <div class="card${!canLimit || d.ai_limit ? " row-disabled" : ""}" style="margin-bottom:16px">
+      <h2>🎚️ Manuell exportgräns${d.ai_limit && canLimit ? " · automatiken styr just nu" : ""}</h2>
+      <div class="note">${!canLimit ? "Kan inte ställas: växelriktaren kan bara läsas av EnergyWizard." : d.auto_export ? "Gäller tills nästa minuspris, då tar automatiken över." : "Ligger kvar tills du ändrar den."}</div>
+      <div class="numfield" style="margin-top:8px"><input type="range" id="solarlimit" min="0" max="100" step="5" ${canLimit ? "" : "disabled"} value="${esc(d.solar_limit_pct != null ? d.solar_limit_pct : 100)}"><span id="solarlimitval" style="min-width:48px;text-align:right;font-weight:700">${d.solar_limit_pct != null ? d.solar_limit_pct.toFixed(0) : 100} %</span></div>
+      <button class="icobtn" id="setsolarlimitbtn" ${canLimit ? "" : "disabled"} style="margin-top:10px">Sätt gräns</button>
+    </div>`;
     return `
     <div class="grid" style="margin-bottom:16px">
       ${hasSolar ? statTile("☀️ PV-effekt", fmt(d.pv_power_w != null ? d.pv_power_w / 1000 : null, 2, " kW")) : ""}
@@ -2213,6 +2213,7 @@ async function mrCardHtml() {
   const months = d.reports || [];
   const hashMonth = (/manadsrapport\/(\d{4}-\d{2})/.exec(location.hash) || [])[1];
   if (hashMonth && !mrOpenMonth) mrOpenMonth = hashMonth;
+  if (!mrOpenMonth && months.length) mrOpenMonth = months[0].month;  // Analys A: senaste kvittot utfällt överst
   const list = months.length
     ? months.map((r) => `<button class="icobtn" data-mrmonth="${r.month}" style="text-transform:capitalize;${r.month === mrOpenMonth ? "font-weight:800" : ""}">${esc(r.label)} · ${mrKr(r.total_kr)}</button>`).join(" ")
     : `<div class="note">Ingen månadsrapport ännu. Den första fryses den 2:a efter en hel månad med mätdata, och du får en notis om att den finns här.</div>`;
