@@ -4155,7 +4155,7 @@ while True:
                 c_temp = gecko_data.get("current_temp")
                 t_temp = gecko_data.get("target_temp")
                 if c_temp is not None and t_temp is not None:
-                    is_reached = c_temp >= t_temp
+                    is_reached = c_temp >= t_temp and t_temp >= 26.5  # vintermål 10 °C är aldrig "redo att bada"
                     if is_reached and not last_spa_reached:
                         if cfg.get("notify_spa_ready", True) and (last_spa_ready_notify_time is None or (now - last_spa_ready_notify_time) > timedelta(hours=4)):
                             notifier.notify_spa_ready(c_temp)
