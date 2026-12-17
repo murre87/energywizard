@@ -946,6 +946,22 @@ async def shadow_report_dismiss(request: Request):
     return {"ok": True, **shadow_report.dismiss()}
 
 
+def _comfort_now() -> dict:
+    """#980: värdena Ändra gränser visar. Innetemperatur ur system_settings,
+    varmvatten och klockslag ur ew_settings. Ingen värmepump behövs."""
+    import verification
+    indoor_min = indoor_max = None
+    try:
+        with ENGINE.connect() as c:
+            row = _settings_row(c, ("indoor_min", "indoor_max"))
+        indoor_min, indoor_max = row.get("indoor_min"), row.get("indoor_max")
+    except Exception:
+        pass
+    saved = ew_settings.load() or {}
+    return verification.comfort_form(
+        indoor_min, indoor_max, saved.get("water_min_temp"), saved.get("ev_ready_time"))
+
+
 def _verification_state():
     """#953: de 14 posterna för det här huset + om kvittot fortfarande gäller."""
     import verification
@@ -962,8 +978,16 @@ def _verification_state():
         gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
     except Exception:
         gr = None
+    facts = verification.collect_facts(cfg)
+    comfort = _comfort_now()
+    if comfort["indoor_known"]:
+        facts["comfort_indoor_min"] = comfort["indoor_min"]
+    if comfort["water_known"]:
+        facts["comfort_water_min"] = comfort["water_min"]
+    if comfort["car_known"]:
+        facts["comfort_car_time"] = comfort["car_time"]
     items = verification.build_items(cfg, ew_settings.load(), indoor_labels=labels,
-                                     grid_rewards=gr, facts=verification.collect_facts(cfg))
+                                     grid_rewards=gr, facts=facts)
     saved = ew_settings.get("sharp_verification")
     return items, saved, verification.receipt_valid(saved, items)
 
@@ -980,6 +1004,7 @@ async def verification_get():
                 ew_settings.get("sharp_verification_draft"), items),
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "verified": valid, "receipt": saved if isinstance(saved, dict) else None,
+            "comfort": _comfort_now(),
             "fuse_guard_always_on": True}
 
 
@@ -996,6 +1021,44 @@ async def verification_draft(request: Request):
     draft = verification.make_draft(items, body.get("answers") or [], user, int(time.time()))
     ew_settings.update(sharp_verification_draft=draft)
     return {"ok": True, "draft_answers": draft["answers"]}
+
+
+@app.post("/api/verification/comfort")
+async def verification_comfort(request: Request):
+    """#980: lägsta inne, lägsta varmvatten och klockslaget bilen ska vara klar.
+    Sparar utan värmepump. Innetemperaturen går samma väg som värmepumpssidan."""
+    role, _user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra komfortgränserna"}, status_code=403)
+    import json as _json
+    import verification
+    body = await request.json() or {}
+    parsed, err = verification.parse_comfort(body)
+    if err:
+        return JSONResponse({"error": err}, status_code=400)
+    try:
+        r = requests.get(f"{EWAPP_URL}/api/settings", cookies={"ew": _ewapp_cookie()}, timeout=25)
+        current = (r.json().get("values") or {}) if r.ok else {}
+    except Exception:
+        current = {}
+    try:
+        old_hi = float(current["indoor_max"]) if current.get("indoor_max") is not None else parsed["indoor_max"]
+    except (TypeError, ValueError, KeyError):
+        old_hi = parsed["indoor_max"]
+    order = ("indoor_max", "indoor_min") if parsed["indoor_min"] >= old_hi else ("indoor_min", "indoor_max")
+    for key in order:
+        resp = await _ewapp_proxy("/api/settings", {"key": key, "value": parsed[key]})
+        if resp.status_code >= 400:
+            try:
+                data = _json.loads(resp.body)
+            except Exception:
+                data = {}
+            msg = (data.get("detail") or data.get("error")) if isinstance(data, dict) else None
+            return JSONResponse({"error": str(msg or "Kunde inte spara innetemperaturen.")},
+                                status_code=resp.status_code)
+    ew_settings.update(water_min_temp=parsed["water_min"], ev_ready_time=parsed["car_time"])
+    return {"ok": True, **verification.comfort_form(
+        parsed["indoor_min"], parsed["indoor_max"], parsed["water_min"], parsed["car_time"])}
 
 
 @app.post("/api/verification/activate")

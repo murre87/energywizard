@@ -4101,6 +4101,8 @@
  "Bara ägaren kan bekräfta verifieringen": "Verifikaci může potvrdit jen vlastník",
  "Lägsta innetemperatur": "Nejnižší vnitřní teplota",
  "Högsta innetemperatur": "Nejvyšší vnitřní teplota",
+ "Lägsta varmvatten": "Nejnižší teplá voda",
+ "Bilen klar": "Auto připraveno",
  "Spara gränser": "Uložit limity",
   "Din växelriktare kan inte styras av EnergyWizard (bara läsning), så exportgränsen går inte att sätta här. Det kräver en styrbar exportgräns i Home Assistant eller Modbus till växelriktaren.": "Váš střídač nemůže EnergyWizard ovládat (jen čtení), takže limit exportu zde nelze nastavit. Vyžaduje ovladatelný limit exportu v Home Assistant nebo Modbus ke střídači.",
   "redan konfigurerad — värdena behålls": "již nakonfigurováno — hodnoty se zachovají",

@@ -4101,6 +4101,8 @@
  "Bara ägaren kan bekräfta verifieringen": "Only the owner can confirm the verification",
  "Lägsta innetemperatur": "Lowest indoor temperature",
  "Högsta innetemperatur": "Highest indoor temperature",
+ "Lägsta varmvatten": "Lowest hot water",
+ "Bilen klar": "Car ready",
  "Spara gränser": "Save limits",
   "Din växelriktare kan inte styras av EnergyWizard (bara läsning), så exportgränsen går inte att sätta här. Det kräver en styrbar exportgräns i Home Assistant eller Modbus till växelriktaren.": "Your inverter cannot be controlled by EnergyWizard (read-only), so the export limit cannot be set here. It requires a controllable export limit in Home Assistant or Modbus to the inverter.",
   "redan konfigurerad — värdena behålls": "already configured — values are kept",

@@ -1355,10 +1355,12 @@ def update_soc_tracker(car_id, car_data, charger_data, now, schedule):
         if not has_future_schedule:
             try:
                 target_day = now.weekday() if now.hour < 7 else (now.weekday() + 1) % 7
-                dep_time = _learned_departure_time(car_id, target_day, default='07:00')
+                from verification import car_ready_time
+                default = car_ready_time(_ew_settings.get("ev_ready_time"))
+                dep_time = _learned_departure_time(car_id, target_day, default=default)
                 _auto_soc = ev_schedule_auto.soc_for(schedule.get(car_id, {}), target_day)    # användarens egen nivå, inte alltid 100 (#576)
                 settings.save_ev_schedule_day(car_id, target_day, dep_time, _auto_soc, True)
-                print(f"📅 Auto-skapade nytt laddschema för {car_id.capitalize()} till kl {dep_time}, {_auto_soc} % (inlärd avfärd, fallback 07:00).")
+                print(f"📅 Auto-skapade nytt laddschema för {car_id.capitalize()} till kl {dep_time}, {_auto_soc} % (inlärd avfärd, fallback {default}).")
             except Exception as e:
                 print(f"❌ Fel vid auto-schema: {e}")
         else:
@@ -3274,6 +3276,7 @@ while True:
                 'heat_horizon': _heat_horizon(now, dynamic_limit), 'heat_ml_bias': _heat_bias.value,
                 'indoor_cold_confirmed': _cold_gpm_watch.update(indoor_temp is not None and indoor_temp < cfg.get("indoor_min", 19.0), now), 'indoor_max': cfg.get("indoor_max", 22.5),
                 'water_temp': water_temp or 50.0, 'water_target_normal': wt_norm,
+                'water_min_temp': _ew_settings.get("water_min_temp"),   # #980, tomt = 38 °C som förut
                 'brine_out_temp': pump_data.get("brine_out_temp") if pump_data else None,
                 'spa_temp': gecko_data.get("current_temp") if gecko_data else None,
                 'spa_measured_w': spa_power_w,  # 3-fas-mätt spa-effekt → gpm använder verkligt värde

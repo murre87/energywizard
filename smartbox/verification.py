@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter
 
 GROUPS = ("Mäter", "Styr", "Skydd & avtal")
@@ -385,6 +386,12 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
 
     lo = settings.get("heat_feedback_min_sp")
     comfort_bits = []
+    if facts.get("comfort_indoor_min") is not None:
+        comfort_bits.append(f"lägsta inne {float(facts['comfort_indoor_min']):g} °C")
+    if facts.get("comfort_water_min") is not None:
+        comfort_bits.append(f"lägsta varmvatten {float(facts['comfort_water_min']):g} °C")
+    if facts.get("comfort_car_time"):
+        comfort_bits.append(f"bilen klar {facts['comfort_car_time']}")
     if lo:
         comfort_bits.append(f"lägsta börvärde {float(lo):g} °C")
     items.append(_item(
@@ -396,6 +403,66 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
         fix="Ställ in gränserna först. Utan dem vet vi inte vad som är okej att flytta."))
 
     return items
+
+
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def car_ready_time(saved, fallback: str = "07:00") -> str:
+    """Klockslaget bilen ska vara klar (#980). Ogiltigt eller tomt är fallback,
+    samma 07:00 som motorn använde innan någon valt en tid."""
+    text = str(saved or "").strip()
+    return text if _HHMM.fullmatch(text) else fallback
+
+
+def parse_comfort(body) -> tuple[dict | None, str | None]:
+    """Tre löften från verifieringens Ändra gränser. Kräver ingen värmepump.
+    None och en feltext om något inte går att spara, annars de rensade värdena."""
+    if not isinstance(body, dict):
+        return None, "Ogiltiga komfortgränser."
+    try:
+        lo = float(body.get("indoor_min"))
+        hi = float(body.get("indoor_max"))
+        water = float(body.get("water_min"))
+    except (TypeError, ValueError):
+        return None, "Lägsta innetemperatur, högsta innetemperatur och lägsta varmvatten behöver tal."
+    if not 15 <= lo <= 23:
+        return None, "Lägsta innetemperatur måste vara mellan 15 och 23 °C."
+    if not 19 <= hi <= 27:
+        return None, "Högsta innetemperatur måste vara mellan 19 och 27 °C."
+    if lo >= hi:
+        return None, f"Lägsta innetemperatur ({lo:g} °C) måste vara lägre än högsta ({hi:g} °C)."
+    if not 40 <= water <= 60:
+        return None, "Lägsta varmvatten måste vara mellan 40 och 60 °C."
+    when = str(body.get("car_time") or "").strip()
+    if not _HHMM.fullmatch(when):
+        return None, "Bilens klockslag ska vara TT:MM, till exempel 07:30."
+    return {"indoor_min": lo, "indoor_max": hi, "water_min": water, "car_time": when}, None
+
+
+def comfort_form(indoor_min, indoor_max, water_min, car_time) -> dict:
+    """Det formuläret visar. Oläst innetemperatur får motorns standard. Oläst
+    varmvatten och klockslag visas som förslag, men known är falskt tills de sparats."""
+    def num(value, default):
+        try:
+            if value is None or value == "":
+                return default, False
+            return float(value), True
+        except (TypeError, ValueError):
+            return default, False
+
+    lo, lo_ok = num(indoor_min, 19.0)
+    hi, hi_ok = num(indoor_max, 22.5)
+    water, water_ok = num(water_min, 40.0)
+    when = car_ready_time(car_time, "")
+    return {
+        "indoor_min": lo, "indoor_max": hi,
+        "water_min": water if water_ok else 40.0,
+        "car_time": when or "07:00",
+        "indoor_known": lo_ok and hi_ok,
+        "water_known": water_ok,
+        "car_known": bool(when),
+    }
 
 
 def fingerprint(items) -> str:

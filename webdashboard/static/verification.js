@@ -70,10 +70,19 @@
         '<div class="vdesc">' + esc(tr(item.desc)) + "</div>" +
         (item.warn && !yes ? '<div class="vwarn">' + esc(tr(item.warn_note)) + "</div>" : "") +
         (item.id === "komfort" && state.comfort && !yes
-          ? '<div class="vactions" style="flex-wrap:wrap;align-items:center;gap:8px">' +
-            '<label>' + esc(tr("Lägsta innetemperatur")) + ' <input type="number" id="vcomfortmin" step="0.5" min="15" max="23" value="19" style="width:72px"> °C</label>' +
-            '<label>' + esc(tr("Högsta innetemperatur")) + ' <input type="number" id="vcomfortmax" step="0.5" min="19" max="27" value="22.5" style="width:72px"> °C</label>' +
-            '<button type="button" class="vbtn yes" data-v="comfort-save">' + esc(tr("Spara gränser")) + "</button></div>"
+          ? (function () {
+              var c = (state.data && state.data.comfort) || {};
+              var lo = c.indoor_min != null ? c.indoor_min : 19;
+              var hi = c.indoor_max != null ? c.indoor_max : 22.5;
+              var water = c.water_min != null ? c.water_min : 40;
+              var when = c.car_time || "07:00";
+              return '<div class="vactions" style="flex-wrap:wrap;align-items:center;gap:8px">' +
+                '<label>' + esc(tr("Lägsta innetemperatur")) + ' <input type="number" id="vcomfortmin" step="0.5" min="15" max="23" value="' + esc(lo) + '" style="width:72px"> °C</label>' +
+                '<label>' + esc(tr("Högsta innetemperatur")) + ' <input type="number" id="vcomfortmax" step="0.5" min="19" max="27" value="' + esc(hi) + '" style="width:72px"> °C</label>' +
+                '<label>' + esc(tr("Lägsta varmvatten")) + ' <input type="number" id="vcomfortwater" step="1" min="40" max="60" value="' + esc(water) + '" style="width:72px"> °C</label>' +
+                '<label>' + esc(tr("Bilen klar")) + ' <input type="text" id="vcomforttime" inputmode="numeric" maxlength="5" placeholder="TT:MM" autocomplete="off" value="' + esc(when) + '" style="width:72px"></label>' +
+                '<button type="button" class="vbtn yes" data-v="comfort-save">' + esc(tr("Spara gränser")) + "</button></div>";
+            })()
           : yes
           ? '<div class="vdone">✓ ' + esc(tr("Bekräftat")) + "</div>"
           : '<div class="vactions">' +
@@ -141,14 +150,34 @@
     else if (action === "comfort-save") {
       var lo = parseFloat(document.getElementById("vcomfortmin").value);
       var hi = parseFloat(document.getElementById("vcomfortmax").value);
-      var save = function (key, value) {
-        return fetch("api/settings-action", { method: "POST", credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: key, value: value }) });
-      };
-      save("indoor_max", hi).then(function () { return save("indoor_min", lo); })
-        .then(function () { state.comfort = false; act("yes", "komfort", btn); })
-        .catch(function (e) { if (window.toast) window.toast(e.message); });
+      var water = parseFloat(document.getElementById("vcomfortwater").value);
+      var when = (document.getElementById("vcomforttime").value || "").trim();
+      btn.disabled = true;
+      fetch("api/verification/comfort", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ indoor_min: lo, indoor_max: hi, water_min: water, car_time: when })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || j.detail || ("HTTP " + r.status));
+          return j;
+        });
+      }).then(function (j) {
+        state.data.comfort = j;
+        state.comfort = false;
+        act("yes", "komfort", btn);
+      }).catch(function (e) {
+        btn.disabled = false;
+        var note = document.getElementById("vcomforterr");
+        if (!note) {
+          note = document.createElement("div");
+          note.id = "vcomforterr";
+          note.className = "vwarn";
+          btn.parentNode.appendChild(note);
+        }
+        note.textContent = e.message;
+        if (window.toast) window.toast(e.message);
+      });
     }
     else if (action === "no") {
       var item = state.items.filter(function (i) { return i.id === id; })[0];

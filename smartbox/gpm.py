@@ -8,7 +8,7 @@ Prio 10: PREDIKTIV PEAK SHAVING - Stryper EV och Spa omedelbart om E_prognos hot
 Prio 9:  WATCHDOG & FAILSAFE - Tvingar 21°C om Modbus-kontakt tappas > 45 minuter.
 Prio 8:  KOMPRESSORSKYDD (Dwell Time) - Låser AI:n i CHEAP (60m) / EXPENSIVE (45m).
 Prio 7:  LEGIONELLA - Tvingande var 14:e dag till 60°C. Proaktiv start dag 12+ vid sol/minuspris.
-Prio 6:  VARMVATTEN (Failsafe) - Tvingar produktion om beredaren sjunker under 38°C (Dusch-garanti).
+Prio 6:  VARMVATTEN (Failsafe) - Tvingar produktion om beredaren sjunker under 38°C, eller under sparad lägsta varmvattengräns.
 Prio 5.8: PREDIKTIVT VARMVATTEN - Föruppvärmer om ML-modellen bedömer sannolikhet >40% för nära förestående dusch.
 Prio 5:  HUSVÄRME (Adaptive Comfort) - Styrs av spot-spread och modifieras av husets termiska tröghet (ML).
 Prio 4:  SPABAD (Smart Mode) - Max vid minuspris, dynamisk soltröskel, eller ML-optimerad uppvärmning mot tid.
@@ -26,6 +26,19 @@ import notifier
 import ev_power
 import nordpool
 import electricity_support
+
+
+def _water_floor(state) -> float | None:
+    """#980: lägsta varmvatten som användaren sparat. Tomt betyder den gamla
+    38-gradersgränsen och att priset får sänka målet 10 °C som förut."""
+    value = (state or {}).get("water_min_temp")
+    if value is None or value == "":
+        return None
+    try:
+        floor = float(value)
+    except (TypeError, ValueError):
+        return None
+    return floor if 40.0 <= floor <= 60.0 else None
 
 
 def _percentile(values, pct):
@@ -1522,8 +1535,14 @@ class GlobalPriorityManager:
             actions["water_target_temp"] = 60.0
             actions["log"].append(f"🦠 Prio 7 (LEGIONELLA): Proaktiv körning (Dag {leg_max - 2}+ och gynnsamt pris/sol) till 60°C.")
             
-        if water_temp is not None and water_temp < 38.0:
-            actions["water_target_temp"] = state.get('water_target_normal', 50.0)
+        # Borta stänger varmvattnet. Där gäller den gamla 38-gradersgränsen,
+        # inte komfortgolvet: annars skulle en sparad gräns tända varmvattnet igen.
+        cold_line = None if state.get("away_mode_active") else _water_floor(state)
+        if cold_line is None:
+            cold_line = 38.0
+        if water_temp is not None and water_temp < cold_line:
+            normal = float(state.get('water_target_normal', 50.0) or 50.0)
+            actions["water_target_temp"] = max(normal, cold_line)
             actions["log"].append(f"💧 Prio 6 (VV-FAILSAFE): Vattnet är kritiskt svalt ({water_temp:.1f}°C). Tvingar varmvatten oavsett elpris och effekttak!")
 
         # --- Prio 8: KOMPRESSORSKYDD (State Memory) ---
@@ -1715,6 +1734,15 @@ class GlobalPriorityManager:
             actions["spa_target"] = 40.0
         if actions.get("water_target_temp", 0) > 65.0:
             actions["water_target_temp"] = 65.0
+        # #980: priset får inte lägga varmvattnet under den sparade gränsen.
+        # 10 °C är avstängt varmvatten (borta eller effekttak) och lämnas.
+        floor = _water_floor(state)
+        target = actions.get("water_target_temp")
+        if (floor is not None and isinstance(target, (int, float))
+                and target != 10.0 and target < floor):
+            actions["water_target_temp"] = floor
+            actions["log"].append(
+                f"🚿 Lägsta varmvatten {floor:g} °C gäller: priset får inte lägga varmvattnet under det.")
 
         # --- EKONOMISKT OPTIMUM: PAID TO IMPORT (djupt minuspris) ------------------------
         # Köp-priset är NEGATIVT → vi FÅR BETALT för varje importerad kWh. Optimalt:
