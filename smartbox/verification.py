@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter
 
 GROUPS = ("Mäter", "Styr", "Skydd & avtal")
@@ -104,7 +105,35 @@ def collect_facts(cfg=None) -> dict:
             facts["outdoor_value"] = homeassistant._get_numeric_state(outdoor)
     except Exception:
         pass
+    try:
+        note = _husdata_map_note(cfg)
+        if note:
+            facts["husdata_map"] = note
+    except Exception:
+        pass
     return facts
+
+
+def _husdata_map_note(cfg) -> str | None:
+    """#977: vald Husdata-karta och gatewayens avlästa värden, så verifieringen
+    kan bekräftas innan skarp styrning. Ingen adress och inget nätverk ger en
+    ärlig text, aldrig ett påhittat värde."""
+    hp = _d(_d(cfg).get("heat_pump"))
+    if not _enabled(hp) or str(hp.get("driver") or "") != "thermia_husdata":
+        return None
+    host = _d(hp.get("connection")).get("modbus_host")
+    if isinstance(host, (list, tuple)):
+        host = next((h for h in host if str(h or "").strip()), "")
+    try:
+        from drivers import thermia_pump as pump
+    except Exception:
+        return None
+    ip = pump.PUMP_IPS[0] if pump.PUMP_IPS else str(host or "").strip()
+    if not ip or "XXX" in ip:
+        return "Husdata har ingen adress, så registerkartan kan inte visas."
+    if not re.fullmatch(r"[A-Za-z0-9._:-]+", ip):
+        return "Husdata-adressen är ogiltig, så registerkartan kan inte visas."
+    return pump.confirmation_for_host(ip)
 
 
 def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts=None) -> list:
@@ -266,11 +295,15 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
     if _enabled(hp):
         driver = str(hp.get("driver") or "").strip()
         via = " via Shelly" if driver in ("shelly", "switch") else (f" ({driver})" if driver else "")
+        husdata = ""
+        if driver == "thermia_husdata" and facts.get("husdata_map"):
+            husdata = " " + str(facts["husdata_map"])
         items.append(_item(
             "varmepump", "Styr", f"Värmepump{via}",
             "EnergyWizard flyttar värmen till billigare timmar inom era komfortgränser."
             + (" Stämmer det att Shellyn sitter på värmepumpen — inte på något annat?"
-               if via == " via Shelly" else ""),
+               if via == " via Shelly" else "")
+            + husdata,
             confirmed=f"Värmepump{via}, styrs av EnergyWizard",
             fix="Då rättar vi värmepumpen först. Att styra fel sak är värre än att vänta."))
     else:

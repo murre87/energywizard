@@ -421,10 +421,11 @@ def parse_home_page(html: str) -> dict:
     m = re.search(r"<td>&nbsp;Version</td><td>(.*?)</td>", html)
     if m:
         out["firmware"] = _text(m.group(1))
-    for first, idx, kind, name, _value in _ROW_RE.findall(html):
+    for first, idx, kind, name, value in _ROW_RE.findall(html):
         rng = _RANGE_RE.search(first)
         out["registers"][int(idx)] = {
             "kind": kind, "var_id": _text(first), "name": _text(name),
+            "value": _text(value),
             "range": (float(rng.group(1)), float(rng.group(2))) if rng else None,
         }
     return out
@@ -540,6 +541,81 @@ def fetch_home_page(ip: str, timeout: float = 3.0) -> dict | None:
             return parse_home_page(r.read().decode("utf-8", "replace"))
     except Exception:
         return None
+
+
+# Vad verifieringen visar innan skarp styrning (#977). Läser bara startsidans text.
+# Ändrar inte vilken karta motorn läser och skriver med.
+_CONFIRM_READINGS = (
+    ("forward_temp", "framledning"), ("outdoor_temp", "ute"), ("indoor_temp", "inne"),
+    ("water_temp_top", "varmvatten"), ("calc_forward_temp", "värmesetpoint"),
+    ("brine_in_temp", "köldbärare in"), ("brine_out_temp", "köldbärare ut"),
+)
+_confirm_cache = {}   # ip -> (unix, text)
+
+
+def _indexes_by_name(page: dict) -> dict:
+    """{fält: index} för namn som står i H66:ans lista. Bara för texten i verifieringen."""
+    regs = (page or {}).get("registers") or {}
+    out = {}
+    for field, (kind, want, _g3) in _FIELDS.items():
+        for idx in sorted(regs):
+            row = regs[idx]
+            name = _norm_name(row.get("name"))
+            if row.get("kind") != kind or want not in name:
+                continue
+            if any(other != field and _FIELDS[other][0] == kind and _FIELDS[other][1] in name
+                   and len(_FIELDS[other][1]) > len(want) for other in _FIELDS):
+                continue
+            out[field] = idx
+            break
+    return out
+
+
+def _confirm_reading(page: dict, field: str, label: str, found: dict) -> str:
+    if field not in found:
+        return f"{label} saknas"
+    value = str((page.get("registers") or {}).get(found[field], {}).get("value") or "").strip()
+    if field != "outdoor_temp" and value.startswith(("-40.0", "-48.3")):
+        return f"{label} saknas"
+    return f"{label} {value}" if value else f"{label} saknas"
+
+
+def confirmation_text(page: dict) -> str:
+    """Styrenhet, firmware, vald karta och gatewayens egna värden (#977)."""
+    ctrl = (page or {}).get("controller") or "okänd styrenhet"
+    fw = (page or {}).get("firmware") or "okänd"
+    if not (page or {}).get("registers"):
+        return "Husdata: registerlistan gick inte att läsa. Framledning, ute och varmvatten behöver synas."
+    found = _indexes_by_name(page)
+    if any(f not in found for f in _ESSENTIAL_FIELDS):
+        missing = [_FIELDS[f][1] for f in _ESSENTIAL_FIELDS if f not in found]
+        return (f"Husdata {ctrl}, firmware {fw}. Kartan kunde inte väljas efter namn, "
+                f"gatewayen saknar {', '.join(missing[:4])}.")
+    shifted = [f for f, idx in found.items() if idx != _FIELDS[f][2]]
+    variant = (f"förskjuten karta ({len(shifted)} register har annat index än Diplomat Optimum G3)"
+               if shifted else "Diplomat Optimum G3")
+    readings = ", ".join(_confirm_reading(page, field, label, found) for field, label in _CONFIRM_READINGS)
+    pool = any("pool" in _norm_name(r.get("name")) for r in page["registers"].values())
+    pool_note = " Pool står i listan och styrs inte." if pool else ""
+    return (f"Husdata {ctrl}, firmware {fw}, kartan {variant}. "
+            f"Avläst på gatewayen: {readings}.{pool_note}")
+
+
+def confirmation_for_host(ip: str, timeout: float = 2.0, ttl: float = 300.0) -> str:
+    """Bekräftelsetexten för en gateway. En misslyckad läsning cachas en minut, en läst sida i ttl sekunder."""
+    now = time.time()
+    hit = _confirm_cache.get(ip)
+    if hit and now - hit[0] < ttl:
+        return hit[1]
+    page = fetch_home_page(ip, timeout=timeout)
+    if not page or not page.get("registers"):
+        text = ("Husdata-kartan kunde inte läsas från gatewayen. "
+                "Framledning, ute och varmvatten behöver synas innan skarp styrning.")
+        _confirm_cache[ip] = (now - (ttl - 60.0), text)
+        return text
+    text = confirmation_text(page)
+    _confirm_cache[ip] = (now, text)
+    return text
 
 
 def _live_limits() -> dict:

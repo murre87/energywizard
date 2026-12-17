@@ -1,0 +1,1 @@
+- **Husdata-kartan visas innan skarp styrning (#977).** Verifieringen visar styrenhet, firmware, om kartan är Diplomat Optimum G3 eller förskjuten, och de värden gatewayen själv läser. En givare som inte står i listan står som saknad. Ett poolregister nämns och styrs inte.

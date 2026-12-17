@@ -88,6 +88,25 @@ def test_korten_visar_konkret_varde_att_bedoma():
     assert v.fingerprint(list(items.values())) == v.fingerprint(list(warmer.values()))
 
 
+def test_husdata_kartan_visas_i_verifieringen_utan_att_andra_kvittot():
+    """#977: vald karta och gatewayens värden ska gå att bekräfta. Värdena
+    ligger i texten, inte i kvittots fingeravtryck."""
+    cfg = {**FULL, "heat_pump": {"enabled": True, "driver": "thermia_husdata",
+                                 "hot_water_control": {"enabled": True}}}
+    note = ("Husdata Thermia Diplomat, firmware 360801, kartan förskjuten karta "
+            "(2 register har annat index än Diplomat Optimum G3). "
+            "Avläst på gatewayen: framledning 34.0 C, köldbärare in saknas.")
+    items = {i["id"]: i for i in v.build_items(cfg, {}, indoor_labels=["Hall"], facts={"husdata_map": note})}
+    assert "framledning 34.0 C" in items["varmepump"]["desc"]
+    assert "köldbärare in saknas" in items["varmepump"]["desc"]
+    assert "34.0" not in items["varmepump"]["confirmed_as"]
+    other = {i["id"]: i for i in v.build_items(
+        cfg, {}, indoor_labels=["Hall"], facts={"husdata_map": note.replace("34.0", "33.0")})}
+    assert v.fingerprint(list(items.values())) == v.fingerprint(list(other.values()))
+    shelly = {i["id"]: i for i in v.build_items(FULL, {}, indoor_labels=["Hall"], facts={"husdata_map": note})}
+    assert "framledning" not in shelly["varmepump"]["desc"]
+
+
 def test_delbekraftelser_kommas_ihag():
     """Emil 2026-12-16: valen på verifieringskorten ska överleva att man går ut
     och in igen - men bara för exakt samma utrustning."""
