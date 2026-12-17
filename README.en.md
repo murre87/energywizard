@@ -123,7 +123,7 @@ code and waits for a beta tester with real hardware.
 | ⚡ **Power meter** | ✅ Tibber Pulse · HomeWizard P1 · P1/HAN meters with power in HA |
 | 🚗 **EV** | ✅ Tesla · ✅ Nissan · generic (any HA entity) |
 | 🔌 **Charger** | ✅ Easee · OCPP (e.g. Charge Amps, cFos, FoxESS) · generic (`switch`/`number`) |
-| 🛁 **Spa** | ✅ Gecko · Balboa · Shelly relay |
+| 🛁 **Spa** | ✅ Gecko · Balboa (the HA integration and BWA Link over MQTT) · Shelly relay |
 
 ### All brands
 
@@ -135,7 +135,7 @@ Manufacturers only, no model names. Details on what is controlled and what is on
 - **⚡ Power meter:** HomeWizard · Tibber · any P1/HAN meter in Home Assistant
 - **🚗 EV:** Nissan · Tesla · any car in Home Assistant (e.g. Kia, Škoda, Volkswagen, Volvo)
 - **🔌 Charger:** Charge Amps · cFos · Easee · Fox ESS · Sungrow · any OCPP charger
-- **🛁 Spa:** Balboa · Gecko · Shelly (relay)
+- **🛁 Spa:** Balboa · BWA Link (MQTT) · Gecko · Shelly (relay)
 
 How the battery behaves depending on your choices, with pictures:
 [Do you have a home battery?](https://murre87.github.io/energywizard/en/kunskapsbank/home-battery.html) ·

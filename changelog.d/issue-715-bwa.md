@@ -1,0 +1,1 @@
+- **Balboa via BWA (MQTT) styrs från Home Assistant (#715).** Ett bad som balboa_worldwide_app publicerar som BWA Link känns igen. Temperaturen sätts på water_heater, och låg/hög-området följer selectens high/low. Fahrenheit räknas om till °C när skalan säger det. Inte provat mot ett riktigt bad — börja i skuggläge.

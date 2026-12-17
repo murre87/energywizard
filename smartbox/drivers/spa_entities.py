@@ -127,3 +127,75 @@ def complete_gecko(entities: dict | None, names: dict | None, devices: dict | No
         if found:
             e["error"] = found
     return e
+
+
+# #715: Balboa Worldwide App (ccutrer) publicerar badet till Home Assistant via MQTT (Homie).
+# Enheten heter BWA Link, tillverkare "Balboa Water Group". Temperaturen är en water_heater
+# (inte climate). Temperaturområdet är en select med high/low. Namnen är bryggans egna.
+_BWA_RANGE = re.compile(r"temperature[-_ ]?range|temperaturerange|temp(?:eratur)?[-_ ]?omr", re.I)
+_BWA_SCALE = re.compile(r"temperature[-_ ]?scale|temperaturskala", re.I)
+_BWA_PUMP1 = re.compile(r"(?:^|[_\-\s])pump(?:[\s_-]*1)?(?:$|[_\-\s])", re.I)
+_BWA_PUMP2 = re.compile(r"(?:^|[_\-\s])pump[\s_-]*2(?:$|[_\-\s])", re.I)
+_BWA_LIGHT = re.compile(r"(?:^|[_\-\s])lights?(?:[\s_-]*1)?(?:$|[_\-\s])", re.I)
+_BWA_FILTER = re.compile(r"filter[-_ ]?cycle", re.I)
+
+
+def complete_bwa(entities: dict | None, names: dict | None, devices: dict | None = None) -> dict:
+    """Fyller Balboa-drivrutinens nycklar ur samma enhet som water_heater/climate.
+
+    Skriver aldrig över ett val användaren redan gjort. EnergyWizards egna entiteter
+    tas inte med. En select som heter temperature-scale är skalan (°C/°F), inte
+    temperaturområdet, och kopplas bara som temp_scale (läses, skrivs inte)."""
+    e = {k: _without_own(v) for k, v in (entities or {}).items()}
+    e = {k: v for k, v in e.items() if v not in (None, "", [])}
+    names = names or {}
+    anchor = e.get("water_heater") or e.get("climate")
+    if not anchor or is_own(str(anchor)):
+        return e
+    dev = (devices or {}).get(anchor)
+    if dev:
+        siblings = [i for i in names if (devices or {}).get(i) == dev and i != anchor and not is_own(i)]
+    else:
+        stem = stem_of(anchor)
+        siblings = [i for i in names if stem and i != anchor and not is_own(i)
+                    and object_id(i).startswith(stem + "_")]
+
+    def text(i: str) -> str:
+        return f"{object_id(i)} {names.get(i) or ''}"[:300]
+
+    def pick(domains: tuple, want: re.Pattern, avoid: re.Pattern | None = None):
+        for i in siblings:
+            if domain_of(i) not in domains:
+                continue
+            blob = text(i)
+            if avoid and avoid.search(blob):
+                continue
+            if want.search(blob):
+                return i
+        return None
+
+    if not e.get("range_select"):
+        found = pick(("select",), _BWA_RANGE, _BWA_SCALE)
+        if found:
+            e["range_select"] = found
+    if not e.get("temp_scale"):
+        found = pick(("select",), _BWA_SCALE, _BWA_RANGE)
+        if found:
+            e["temp_scale"] = found
+    if not e.get("pump1"):
+        found = pick(("switch", "number"), _BWA_PUMP1, _BWA_PUMP2)
+        if found:
+            e["pump1"] = found
+    if not e.get("pump2"):
+        found = pick(("switch", "number"), _BWA_PUMP2)
+        if found:
+            e["pump2"] = found
+    if not e.get("light"):
+        found = pick(("light", "switch"), _BWA_LIGHT)
+        if found:
+            e["light"] = found
+    if not e.get("filter_switch"):
+        found = pick(("binary_sensor",), _BWA_FILTER)
+        if found:
+            e["filter_switch"] = found
+    return e

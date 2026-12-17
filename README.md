@@ -159,7 +159,7 @@ integrationernas källkod och väntar på en betatestare med riktig hårdvara.
 | ⚡ **Elmätare** | ✅ Tibber Pulse · HomeWizard P1 · P1/HAN-mätare med effekt i HA |
 | 🚗 **Elbil** | ✅ Tesla · ✅ Nissan · generisk (valfri HA-entitet) |
 | 🔌 **Laddbox** | ✅ Easee · OCPP (t.ex. Charge Amps, cFos, FoxESS) · Sungrow via ha-modbus-manager ([docs](docs/sungrow-wallbox.md), ej provad på hårdvara) · generisk (`switch`/`number`) |
-| 🛁 **Spabad** | ✅ Gecko · Balboa · Shelly-relä |
+| 🛁 **Spabad** | ✅ Gecko · Balboa (HA-integrationen och BWA Link via MQTT) · Shelly-relä |
 
 ### Alla fabrikat
 
@@ -171,7 +171,7 @@ Bara tillverkarna, utan modellnamn. Detaljerna, vad som styrs och vad som bara l
 - **⚡ Elmätare:** HomeWizard · Tibber · alla P1/HAN-mätare som finns i Home Assistant
 - **🚗 Elbil:** Nissan · Tesla · alla bilar som finns i Home Assistant (t.ex. Kia, Škoda, Volkswagen, Volvo)
 - **🔌 Laddbox:** Charge Amps · cFos · Easee · Fox ESS · Sungrow · alla OCPP-laddboxar
-- **🛁 Spabad:** Balboa · Gecko · Shelly (relä)
+- **🛁 Spabad:** Balboa · BWA Link (MQTT) · Gecko · Shelly (relä)
 
 Hur batteriet fungerar beroende på dina val, med bilder:
 [Har du ett husbatteri?](https://murre87.github.io/energywizard/kunskapsbank/husbatteri.html) ·

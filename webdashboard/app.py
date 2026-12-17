@@ -4075,8 +4075,16 @@ def _build_house_config_yaml(sel: dict) -> str:
                 _v = str(_ents.get(_k) or "")
                 if _v and _eid_ok(_v) and (_k != "current_temp" or _v.startswith("sensor.")):
                     lines.append(f"    {_k}: {_v}")
+        elif spa.get("driver") == "balboa" and _ents:
+            # Officiell integration: climate. BWA (#715): water_heater plus temperaturområde, pumpar och ljus.
+            for _k in ("climate", "water_heater", "range_select", "temp_scale", "pump1", "pump2", "light", "filter_switch"):
+                _v = str(_ents.get(_k) or "")
+                if _v and _eid_ok(_v):
+                    lines.append(f"    {_k}: {_v}")
         elif spa.get("current_temp_entity"):
-            lines.append(f"    climate: {spa['current_temp_entity']}")
+            _temp = str(spa["current_temp_entity"])
+            _key = "water_heater" if _temp.startswith("water_heater.") else "climate"
+            lines.append(f"    {_key}: {_temp}")
         if spa.get("power_entity") and not str(spa["power_entity"]).split(".", 1)[-1].startswith(("smartbox_", "energywizard_")):
             lines.append(f"    power_w: {spa['power_entity']}")
     else:

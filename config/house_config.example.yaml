@@ -208,6 +208,9 @@ spa:
 # spa:
 #   enabled: true
 #   driver: generic_spa              # eller t.ex. gecko / balboa
+#   # BWA Link (balboa_worldwide_app, MQTT till Home Assistant, #715): driver balboa och
+#   # water_heater i stället för climate. range_select är Temperature Range (high/low).
+#   # Inte provad mot ett riktigt bad — börja i skuggläge.
 #   entities:
 #     current_temp: sensor.mitt_spa_temperatur    # valfri
 #     target_temp: sensor.mitt_spa_maltemp         # valfri

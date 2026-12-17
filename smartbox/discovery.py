@@ -83,7 +83,7 @@ GRID = re.compile(r"tibber pulse|p1\b|han\b|power ?meter|elmätare|smart ?meter|
 _HEATPUMP_BRAND_TO_DRIVER = {"husdata": "thermia_husdata", "thermia": "thermia_husdata"}
 _SOLAR_BRAND_TO_DRIVER = {"solaredge": "solaredge"}
 _SOLAREDGE_LEGACY_LIMIT = "number.solaredge_modbus_active_power_limit"   # drivers/solar_solaredge.py:s hårdkodade entitet
-_SPA_BRAND_TO_DRIVER = {"gecko": "gecko", "balboa": "balboa"}
+_SPA_BRAND_TO_DRIVER = {"gecko": "gecko", "balboa": "balboa", "bwa": "balboa"}
 _CHARGER_BRAND_TO_DRIVER = {"easee": "easee"}
 
 _TEMPLATE = """{% set ns = namespace(out=[]) %}
@@ -1233,15 +1233,30 @@ def discover_house(entities: list[dict] | None = None) -> dict:
 
     # --- Spa: climate/water_heater-entitet, eller enhet, som matchar SPA ---
     spa = None
-    spa_e = next((e for e in entities if (e["e"].startswith("climate.") or e["e"].startswith("water_heater.")) and _has(_candidate(e), SPA)), None)
+
+    def _spa_blob(e):
+        # entity_id räknas med: BWA döper ofta entiteten bwa_* medan visningsnamnet är "Hot Tub".
+        return f"{_candidate(e)} {e.get('e') or ''}"
+
+    spa_e = next((e for e in entities if (e["e"].startswith("climate.") or e["e"].startswith("water_heater.")) and _has(_spa_blob(e), SPA)), None)
     if spa_e:
-        brand = next((b for b in _SPA_BRAND_TO_DRIVER if _has(_candidate(spa_e), re.compile(b, re.I))), None)
+        brand = next((b for b in _SPA_BRAND_TO_DRIVER if _has(_spa_blob(spa_e), re.compile(b, re.I))), None)
         power_e = next((e for e in entities if e["e"].startswith("sensor.") and e.get("dc") == "power" and _has(e.get("n"), SPA)), None)
         driver = _SPA_BRAND_TO_DRIVER.get(brand)
         spa = {
             "current_temp_entity": spa_e["e"], "power_entity": power_e["e"] if power_e else None,
             "maker": spa_e.get("m"), "driver": driver, "driver_known": driver in SPA_DRIVER_REGISTRY,
         }
+        if driver == "balboa":
+            # Officiella HA-integrationen är en climate. BWA Link (MQTT, #715) är en water_heater
+            # på samma enhet som temperaturområde, pumpar och ljus.
+            start = {"climate": spa_e["e"]} if spa_e["e"].startswith("climate.") else {"water_heater": spa_e["e"]}
+            done = spa_entities.complete_bwa(start, {e["e"]: e.get("n") or "" for e in entities},
+                                             {e["e"]: e.get("d") for e in entities if e.get("d")})
+            spa["entities"] = {k: v for k, v in done.items() if v}
+            if spa_e["e"].startswith("water_heater."):
+                spa["note"] = ("Balboa via BWA (MQTT till Home Assistant). Temperaturen sätts på water_heater. "
+                               "Inte provad mot ett riktigt bad — börja i skuggläge.")
         if driver == "gecko":
             # Gecko-badet har flera entiteter med samma namnstam; drivrutinen behöver dem (#570)
             start = {"climate": spa_e["e"]} if spa_e["e"].startswith("climate.") else {"water_heater": spa_e["e"]}
