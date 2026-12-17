@@ -881,8 +881,53 @@ function goalText(g) {
 
 // #605: Easees egen månadshistorik. Lösenordet skickas bara vid sparning och kommer aldrig tillbaka.
 const EE_KWH = (v) => v == null ? "–" : v.toLocaleString("sv-SE", { maximumFractionDigits: 0 }) + " kWh";
-async function renderEaseeHistory(preset) {
+// #988: månaderna ur Home Assistant. Koderna översätts här, inte i svaret.
+const METER_NOTE = {
+  no_sensor: "Laddboxen har ingen energimätare med långtidsstatistik i Home Assistant.",
+  no_stats: "Home Assistant har ingen månadshistorik för laddboxen. Det som redan syns där räcker, och EnergyWizard lägger inte till en egen gissning.",
+  unreachable: "Fick ingen månadshistorik från Home Assistant just nu.",
+};
+function chargerMeterHtml(d) {
+  if (!d || !d.show) return "";
+  if (!d.adds) {
+    const note = METER_NOTE[d.note] || METER_NOTE.no_stats;
+    return `<div class="card"><h2>🔌 <span>Laddboxens mätare, månad för månad</span></h2>
+      <div class="note"><span>${esc(note)}</span></div></div>`;
+  }
+  const partialLabel = {
+    current: "Pågående månad",
+    first: "Första månaden i statistiken, kan vara delmånad",
+    current_first: "Pågående månad, första i statistiken",
+  };
+  const chargers = (d.chargers || []).map((ch) => {
+    const months = (ch.months || []).map((m) => {
+      const label = m.missing ? "Saknas i statistiken" : (partialLabel[m.partial] || "");
+      return `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;padding:4px 0;border-top:1px solid var(--line)"><span style="min-width:0"><span data-noi18n>${esc(m.month)}</span>${label ? ` <span class="note">${esc(label)}</span>` : ""}</span><b data-noi18n>${m.missing ? "–" : EE_KWH(m.kwh)}</b></div>`;
+    }).join("");
+    const cmp = ch.compare;
+    const chNote = !months && ch.note ? `<div class="note"><span>${esc(METER_NOTE[ch.note] || METER_NOTE.no_stats)}</span></div>` : "";
+    return `<div style="margin-top:12px"><div style="font-weight:700"><span data-noi18n>${esc(ch.name || ch.id)}</span></div>
+      ${cmp ? `<div class="note"><span>Hela månader i år</span> <span data-noi18n>${EE_KWH(cmp.this_kwh)}</span> <span>mot</span> <span data-noi18n>${EE_KWH(cmp.last_kwh)}</span> <span>samma månader</span> <span data-noi18n>${esc(String(cmp.last_year))}</span></div>` : ""}
+      ${chNote}${months}</div>`;
+  }).join("");
+  return `<div class="card"><h2>🔌 <span>Laddboxens mätare, månad för månad</span></h2>
+    <div class="note"><span>Ur Home Assistants långtidsstatistik. Ingen inloggning mot laddboxtillverkaren.</span></div>
+    ${chargers}</div>`;
+}
+async function renderChargerMeter() {
+  const box = document.getElementById("chargermeter");
+  if (!box) return;
+  let d;
+  try { d = await api("api/charger-history"); }
+  catch (e) { if (box.isConnected) box.innerHTML = ""; renderEaseeHistory(); return; }
+  if (!box.isConnected) return;
+  box.innerHTML = chargerMeterHtml(d);
+  if (!d.show || d.offer_vendor) renderEaseeHistory(null, !!d.offer_vendor);
+}
+async function renderEaseeHistory(preset, complement) {
   const box = document.getElementById("easeehist"); if (!box) return;
+  if (complement == null) complement = box.dataset.complement === "1";
+  box.dataset.complement = complement ? "1" : "";
   let d = preset;
   if (!d) { try { d = await api("api/easee-history"); } catch (e) { if (box.isConnected) box.innerHTML = `<div class="card"><h2>Easee</h2><div class="note">${esc(e.message)}</div></div>`; return; } }
   if (!box.isConnected) return;
@@ -903,7 +948,9 @@ async function renderEaseeHistory(preset) {
       ${cmp ? `<div class="note"><span>Hittills i år</span> <span data-noi18n>${EE_KWH(cmp.this_kwh)}</span> <span>mot</span> <span data-noi18n>${EE_KWH(cmp.last_kwh)}</span> <span>samma månader</span> <span data-noi18n>${esc(cmp.last_year)}</span></div>` : ""}
       ${years || `<div class="note"><span>Inga månader från laddboxen än.</span></div>`}</div>`;
   }).join("");
+  const lead = complement ? `<div class="note"><span>Komplement, bara för att Home Assistant saknar månadshistoriken.</span></div>` : "";
   box.innerHTML = `<div class="card"><h2>🔌 <span>Easee</span></h2>
+    ${lead}
     <div class="note"><span>Laddboxens egen mätare, månad för månad. Den gäller före EnergyWizards uppskattning av elbilens förbrukning. Senaste timmen kan saknas, för boxen rapporterar en gång i timmen.</span></div>
     ${d.error ? `<div class="note" style="margin-top:8px">${esc(d.error)}</div>` : ""}
     ${d.fetched_at ? `<div class="note" style="margin-top:6px"><span>Hämtad</span> <span data-noi18n>${esc(String(d.fetched_at).slice(0, 16).replace("T", " "))}</span></div>` : ""}
@@ -968,7 +1015,8 @@ async function renderElbil() {
           const b = (k, label) => `<button data-car="${c.id}" data-kind="${k}" title="${t[k]}" aria-label="${label}: ${t[k]}">${label}</button>`;
           return `<div class="seg" style="margin-top:12px;flex-wrap:wrap">${b("start", "Ladda nu")}${b("max", `Max ${ma} A`)}${b("stop", "Stoppa")}${b("auto", "Auto")}</div>
         <div class="seg" style="margin-top:6px">${b("heat_on", "🔥 Värm")}${b("heat_off", "Stoppa värme")}</div>`; })()}
-        <div class="card" style="margin-top:12px;padding:12px">
+        ${c.has_charger === false ? `<div class="note" style="margin-top:8px">Ingen laddbox är registrerad för bilen, så laddschemat och laddreglerna nedan styr ingenting än. Lägg till laddboxen under Inställningar.</div>` : ""}
+        <div class="card${c.has_charger === false ? " row-disabled" : ""}" style="margin-top:12px;padding:12px">
           <div class="note">📅 Laddschema - klar till klockslag och nivå, per veckodag</div>
           <div style="margin:6px 0 8px;font-weight:600">${goalText(c.next_goal)}</div>
           ${wk.map((x) => `<div class="schrow" style="display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)">
@@ -990,13 +1038,14 @@ async function renderElbil() {
             <span style="white-space:nowrap"><span>Ladda aldrig över</span> <input type="number" class="evmax" data-car="${c.id}" min="0" max="20" step="0.05" placeholder="–" style="width:88px"> <span>kr/kWh</span></span></div>
           <div class="numfield" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px">
             <span style="white-space:nowrap"><span>Mål utan klar-tid</span> <input type="number" class="evopen" data-car="${c.id}" min="20" max="100" step="5" placeholder="–" style="width:88px"> %</span>
-            <span style="white-space:nowrap"><span>vänta högst</span> <input type="number" class="evwait" data-car="${c.id}" min="6" max="72" step="1" style="width:64px"> <span>timmar</span></span></div>
+            <span style="white-space:nowrap"><span>vänta högst</span> <input type="number" class="evwait" data-car="${c.id}" min="6" max="72" step="1" style="width:88px"> <span>timmar</span></span></div>
           <div class="numfield" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px">
             <span style="white-space:nowrap"><span>Solmål</span> <input type="number" class="evsolsoc" data-car="${c.id}" min="20" max="100" step="5" placeholder="–" style="width:88px"> %</span>
-            <span style="white-space:nowrap"><span>start vid överskott</span> <input type="number" class="evsolkw" data-car="${c.id}" min="1.4" max="11" step="0.1" placeholder="1,4" style="width:70px"> kW</span>
+            <span style="white-space:nowrap"><span>start vid överskott</span> <input type="number" class="evsolkw" data-car="${c.id}" min="1.4" max="11" step="0.1" placeholder="1,4" style="width:88px"> kW</span>
             <span style="white-space:nowrap"><span>balanspunkt</span> <input type="number" class="evsolbal" data-car="${c.id}" min="-2000" max="2000" step="50" style="width:96px"> W</span></div>
           <div class="numfield" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px">
             <span style="white-space:nowrap"><span>Morgongolv kl 06</span> <input type="number" class="evfloor" data-car="${c.id}" min="0" max="100" step="5" style="width:64px"> %</span>
+            <span style="white-space:nowrap"><span>Morgongolv kl 06</span> <input type="number" class="evfloor" data-car="${c.id}" min="0" max="50" step="5" style="width:88px"> %</span>
             <button class="icobtn evrule-save" data-car="${c.id}">Spara</button></div>
           <div class="note">Bara sol: ingen planerad laddning från nätet, inte heller morgongolvet. Maxpriset jämförs med spotpriset i prisgrafen och gäller inte morgongolvet. Ladda nu fungerar alltid.</div>
           <div class="note">Solmål: solladdningen slutar vid målet (tomt = bilens egen laddgräns, som också måste vara minst lika hög). Balanspunkt 0 = noll export, plus tillåter lite köp, minus behåller lite export.</div>
@@ -1008,10 +1057,11 @@ async function renderElbil() {
     </div>
     <div class="card" style="margin-bottom:16px"><h2>🔌 Laddplanen</h2><div class="note">Planerad laddeffekt per kvart mot elpriset. Håll muspekaren över en stapel för batterinivån.</div>${d.plan && d.plan.length ? `<div id="evplanchart" style="height:260px;margin-top:10px"></div>` : `<div class="note" style="margin-top:8px">Ingen laddning planerad just nu.</div>`}</div>
     <div class="note">Laddström: ${fmt(d.current_a, 0, " A")} · Dynamisk gräns: ${fmt(d.dynamic_limit_a, 0, " A")} · Målgräns just nu: ${fmt(d.current_target_limit, 0, " A")}</div>
+    <div id="chargermeter" style="margin-top:16px"></div>
     <div id="easeehist" style="margin-top:16px"></div>
     <div id="tesla-access" style="margin-top:16px"></div>`);
   if (!d) return;
-  renderEaseeHistory();
+  renderChargerMeter();
   if (d.plan && d.plan.length) evPlanChart("evplanchart", d);
   document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => postAction(`api/car/${b.dataset.car}/action`, { kind: b.dataset.kind }).then(renderElbil));
   loadTeslaAccess();
@@ -1114,50 +1164,65 @@ async function teslaAccess(what) {
 }
 
 async function renderSolceller() {
-  const d = await loadPage("api/solar", (d) => `
-    <div class="grid" style="margin-bottom:16px">
-      ${statTile("☀️ PV-effekt", fmt(d.pv_power_w != null ? d.pv_power_w / 1000 : null, 2, " kW"))}
-      ${statTile("🔆 Idag", fmt(d.solar_today_kwh, 1, " kWh"))}
-      ${statTile("📈 Prognos nu", fmt(d.solar_forecast_w != null ? d.solar_forecast_w / 1000 : null, 2, " kW"))}
-      ${statTile("🚫 Exportgräns", d.solar_limit_pct != null ? d.solar_limit_pct.toFixed(0) + " %" : "Ingen", d.ai_limit ? "automatiken begränsar (minuspris)" : "")}
+  const d = await loadPage("api/solar", (d) => {
+    // #982/#984: exportgräns bara när växelriktaren kan styras; utan solceller
+    // (bara batteri) inga solinställningar som aktiva val.
+    const canLimit = d.can_limit_export !== false;
+    const hasSolar = d.has_solar !== false;
+    const exportCards = !hasSolar ? `
+    <div class="card row-disabled" style="margin-bottom:16px">
+      <h2>☀️ Solceller</h2>
+      <div class="note">Inga solceller är registrerade i installationen, så sol- och exportinställningarna är inte tillgängliga. Lägg till solcellerna under Inställningar om det inte stämmer.</div>
+    </div>` : `
+    <div class="card${canLimit ? "" : " row-disabled"}" style="margin-bottom:16px">
+      <div class="togglerow" style="align-items:flex-start;gap:14px"><div>
+        <h2 style="margin:0">🤖 Automatisk exportstyrning</h2>${canLimit ? "" : `<div class="note" style="margin-top:6px">Din växelriktare kan inte styras av EnergyWizard (bara läsning), så exportgränsen går inte att sätta här. Det kräver en styrbar exportgräns i Home Assistant eller Modbus till växelriktaren.</div>`}
+        <div style="margin-top:6px;font-weight:600">${!canLimit ? "Inte tillgänglig för din växelriktare" : !d.auto_export ? "Av – du styr exportgränsen själv" : d.ai_limit ? "Aktiv nu: minuspris, solelen används hemma i stället för att säljas" : "På – väntar på minuspris (exporten är fri)"}</div></div>
+        <label class="switch" style="flex:0 0 auto"><input type="checkbox" id="solarauto" ${canLimit ? "" : "disabled"} ${d.auto_export && canLimit ? "checked" : ""}><span class="slider"></span></label></div>
+      <div class="note" style="margin-top:10px;line-height:1.5"><b>Vad den gör:</b> <span>När elpriset blir negativt får du betala för att sälja.</span>
+        <span>Då sänker EnergyWizard växelriktarens exportgräns steg för steg så att nästan ingenting går ut på nätet, och huset använder solen själv.</span>
+        <span>Vid minuspris laddas också elbilen och spabadet gärna med den gratis elen.</span> <span>När priset blir positivt igen släpps gränsen till 100 %.</span></div>
+      <div class="note" style="margin-top:8px;line-height:1.5"><b>Det här kan du göra:</b> <span>${canLimit ? "Låt automatiken sköta exporten eller stäng av den för att ställa in en egen gräns nedan." : "Ingenting här – exporten styrs av växelriktaren själv tills en styrbar exportgräns finns."}</span></div>
+      <div class="togglerow" style="margin-top:10px"><span>Avisera när exporten begränsas</span><label class="switch"><input type="checkbox" id="solarnotify" ${canLimit ? "" : "disabled"} ${d.notify && canLimit ? "checked" : ""}><span class="slider"></span></label></div>
     </div>
-    <div class="card" id="solarpayback" style="margin-bottom:16px"><h2>💰 Återbetalning</h2><div class="note">Laddar…</div></div>
-    ${d.battery_soc != null ? `<div class="card" style="margin-bottom:16px">
+    ${canLimit ? `<div class="card${d.ai_limit ? " row-disabled" : ""}" style="margin-bottom:16px">
+      <h2>🎚️ Manuell exportgräns${d.ai_limit ? " · automatiken styr just nu" : ""}</h2>
+      <div class="note">${d.auto_export ? "Gäller tills nästa minuspris, då tar automatiken över." : "Ligger kvar tills du ändrar den."}</div>
+      <div class="numfield" style="margin-top:8px"><input type="range" id="solarlimit" min="0" max="100" step="5" value="${esc(d.solar_limit_pct != null ? d.solar_limit_pct : 100)}"><span id="solarlimitval" style="min-width:48px;text-align:right;font-weight:700">${d.solar_limit_pct != null ? d.solar_limit_pct.toFixed(0) : 100} %</span></div>
+      <button class="icobtn" id="setsolarlimitbtn" style="margin-top:10px">Sätt gräns</button>
+    </div>` : ""}`;
+    return `
+    <div class="grid" style="margin-bottom:16px">
+      ${hasSolar ? statTile("☀️ PV-effekt", fmt(d.pv_power_w != null ? d.pv_power_w / 1000 : null, 2, " kW")) : ""}
+      ${hasSolar ? statTile("🔆 Idag", fmt(d.solar_today_kwh, 1, " kWh")) : ""}
+      ${hasSolar ? statTile("📈 Prognos nu", fmt(d.solar_forecast_w != null ? d.solar_forecast_w / 1000 : null, 2, " kW")) : ""}
+      ${canLimit ? statTile("🚫 Exportgräns", d.solar_limit_pct != null ? d.solar_limit_pct.toFixed(0) + " %" : "Ingen", d.ai_limit ? "automatiken begränsar (minuspris)" : "") : ""}
+    </div>
+    ${hasSolar ? `<div class="card" id="solarpayback" style="margin-bottom:16px"><h2>💰 Återbetalning</h2><div class="note">Laddar…</div></div>` : ""}
+    ${d.battery_soc != null && d.has_battery !== false ? `<div class="card" style="margin-bottom:16px">
       <h2>🔋 Husbatteri</h2>
       ${barRow("Laddning", d.battery_soc, d.battery_soc.toFixed(0) + "%")}
       <div class="note" style="margin-top:6px">${fmt(d.battery_power_w, 0, " W")} ${d.battery_power_w > 0 ? "(laddar)" : d.battery_power_w < 0 ? "(laddar ur)" : ""}</div>
       ${d.battery_soc_at ? `<div class="note" style="margin-top:6px">${d.battery_soc_age_min != null && d.battery_soc_age_min > 10 ? "⚠️ Värdet är gammalt – senast läst" : "Senast läst"} ${esc(d.battery_soc_at)}. Stämmer det inte med Home Assistant är det troligen en annan sensor som valts i installationen.</div>` : ""}
     </div>` : ""}
-    <div class="card${d.can_limit_export === false ? " row-disabled" : ""}" style="margin-bottom:16px">
-      <div class="togglerow" style="align-items:flex-start;gap:14px"><div>
-        <h2 style="margin:0">🤖 Automatisk exportstyrning</h2>${d.can_limit_export === false ? `<div class="note" style="margin-top:6px">Din växelriktare kan inte styras av EnergyWizard (bara läsning), så exportgränsen går inte att sätta här. Det kräver en styrbar exportgräns i Home Assistant eller Modbus till växelriktaren.</div>` : ""}
-        <div style="margin-top:6px;font-weight:600">${!d.auto_export ? "Av – du styr exportgränsen själv" : d.ai_limit ? "Aktiv nu: minuspris, solelen används hemma i stället för att säljas" : "På – väntar på minuspris (exporten är fri)"}</div></div>
-        <label class="switch" style="flex:0 0 auto"><input type="checkbox" id="solarauto" ${d.can_limit_export === false ? "disabled" : ""} ${d.auto_export ? "checked" : ""}><span class="slider"></span></label></div>
-      <div class="note" style="margin-top:10px;line-height:1.5"><b>Vad den gör:</b> <span>När elpriset blir negativt får du betala för att sälja.</span>
-        <span>Då sänker EnergyWizard växelriktarens exportgräns steg för steg så att nästan ingenting går ut på nätet, och huset använder solen själv.</span>
-        <span>Vid minuspris laddas också elbilen och spabadet gärna med den gratis elen.</span> <span>När priset blir positivt igen släpps gränsen till 100 %.</span></div>
-      <div class="note" style="margin-top:8px;line-height:1.5"><b>Det här kan du göra:</b> <span>Låt automatiken sköta exporten eller stäng av den för att ställa in en egen gräns nedan.</span></div>
-      <div class="togglerow" style="margin-top:10px"><span>Avisera när exporten begränsas</span><label class="switch"><input type="checkbox" id="solarnotify" ${d.notify ? "checked" : ""}><span class="slider"></span></label></div>
-    </div>
-    <div class="card${d.ai_limit || d.can_limit_export === false ? " row-disabled" : ""}" style="margin-bottom:16px">
-      <h2>🎚️ Manuell exportgräns${d.ai_limit ? " · automatiken styr just nu" : ""}</h2>
-      <div class="note">${d.auto_export ? "Gäller tills nästa minuspris, då tar automatiken över." : "Ligger kvar tills du ändrar den."}</div>
-      <div class="numfield" style="margin-top:8px"><input type="range" id="solarlimit" ${d.can_limit_export === false ? "disabled" : ""} min="0" max="100" step="5" value="${esc(d.solar_limit_pct != null ? d.solar_limit_pct : 100)}"><span id="solarlimitval" style="min-width:48px;text-align:right;font-weight:700">${d.solar_limit_pct != null ? d.solar_limit_pct.toFixed(0) : 100} %</span></div>
-      <button class="icobtn" id="setsolarlimitbtn" ${d.can_limit_export === false ? "disabled" : ""} style="margin-top:10px">Sätt gräns</button>
-    </div>
-    <div class="card" id="solarorder" style="margin-bottom:16px"><h2>☀️ Ordning för solöverskott</h2><div class="note">Laddar…</div></div>
+    ${exportCards}
+    ${hasSolar ? `<div class="card" id="solarorder" style="margin-bottom:16px"><h2>☀️ Ordning för solöverskott</h2><div class="note">Laddar…</div></div>
     <div class="card" id="solarforecastsettings" style="margin-bottom:16px"><h2>📈 Källa för solprognosen</h2><div class="note">Läser inställningarna för solprognosen…</div></div>
-    <div class="card"><h2>Elpris</h2><div class="note">Styr när exportbegränsningen slår till (minuspris)</div><div id="solarpricechart" style="height:220px;margin-top:10px"></div></div>`);
-  if (d && d.price_24h) lineChart("solarpricechart", d.price_24h, { step: "end", unit: moneyUnit() + "/kWh", decimals: 2 });
-  if (d) {
+    <div class="card"><h2>Elpris</h2><div class="note">${canLimit ? "Styr när exportbegränsningen slår till (minuspris)" : "Spotpriset just nu och kommande timmar"}</div><div id="solarpricechart" style="height:220px;margin-top:10px"></div></div>` : ""}`;
+  });
+  if (d && d.price_24h && d.has_solar !== false) lineChart("solarpricechart", d.price_24h, { step: "end", unit: moneyUnit() + "/kWh", decimals: 2 });
+  if (d && d.has_solar !== false) {
     renderSolarPayback();
     renderSolarForecastSettings();
     renderSolarOrder();
     const rangeEl = document.getElementById("solarlimit"), valEl = document.getElementById("solarlimitval");
-    rangeEl.oninput = () => valEl.textContent = rangeEl.value + " %";
-    document.getElementById("setsolarlimitbtn").onclick = () => postAction("api/energy-action/limit", { value: parseInt(rangeEl.value, 10) }).then(renderSolceller);
-    document.getElementById("solarauto").onchange = (e) => postAction("api/energy-action/auto", { value: e.target.checked }).then(renderSolceller);
-    document.getElementById("solarnotify").onchange = (e) => postAction("api/energy-action/notify", { value: e.target.checked });
+    if (rangeEl && valEl) {
+      rangeEl.oninput = () => valEl.textContent = rangeEl.value + " %";
+      document.getElementById("setsolarlimitbtn").onclick = () => postAction("api/energy-action/limit", { value: parseInt(rangeEl.value, 10) }).then(renderSolceller);
+    }
+    const autoEl = document.getElementById("solarauto"), notifyEl = document.getElementById("solarnotify");
+    if (autoEl && !autoEl.disabled) autoEl.onchange = (e) => postAction("api/energy-action/auto", { value: e.target.checked }).then(renderSolceller);
+    if (notifyEl && !notifyEl.disabled) notifyEl.onchange = (e) => postAction("api/energy-action/notify", { value: e.target.checked });
   }
 }
 
@@ -1314,9 +1379,9 @@ async function renderSolarOrder() {                      // #430: i vilken ordni
   const draw = () => {
     box.innerHTML = `<h2>☀️ Ordning för solöverskott</h2>
       <div class="note">Överst får överskottet först. En last längre ned startar bara när ingen last ovanför vill ha överskottet eller redan tar sin del. Standard är EnergyWizards inbyggda ordning.</div>
-      <div style="display:grid;gap:6px;margin-top:10px">${order.map((k, i) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px">
-        <span style="width:22px;text-align:right;color:var(--mut)">${i + 1}.</span><span style="flex:1;min-width:0">${ICO[k] || ""} <span>${esc(d.names[k] || k)}</span></span>
-        <button class="icobtn so-up" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Upp">▲</button><button class="icobtn so-dn" data-i="${i}" ${i === order.length - 1 ? "disabled" : ""} aria-label="Ned">▼</button></div>`).join("")}</div>
+      <div style="display:grid;gap:6px;margin-top:10px">${order.map((k, i) => { const absent = d.present && d.present[k] === false; return `<div class="${absent ? "row-disabled" : ""}" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px">
+        <span style="width:22px;text-align:right;color:var(--mut)">${i + 1}.</span><span style="flex:1;min-width:0">${ICO[k] || ""} <span>${esc(d.names[k] || k)}</span>${absent ? ` <span class="note">– finns inte i huset, ordningen gäller om den läggs till</span>` : ""}</span>
+        <button class="icobtn so-up" data-i="${i}" ${i === 0 || absent ? "disabled" : ""} aria-label="Upp">▲</button><button class="icobtn so-dn" data-i="${i}" ${i === order.length - 1 || absent ? "disabled" : ""} aria-label="Ned">▼</button></div>`; }).join("")}</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="icobtn" id="so-save">Spara</button><button class="icobtn" id="so-reset">Standardordning</button></div>`;
     box.querySelectorAll(".so-up").forEach((b) => b.onclick = () => { const i = +b.dataset.i; [order[i - 1], order[i]] = [order[i], order[i - 1]]; draw(); });
     box.querySelectorAll(".so-dn").forEach((b) => b.onclick = () => { const i = +b.dataset.i; [order[i + 1], order[i]] = [order[i], order[i + 1]]; draw(); });
@@ -1467,6 +1532,11 @@ async function mountArbitragePreview() {
       if (card) { card.classList.add("row-disabled"); card.querySelector("h2").innerHTML = "Batteriarbitrage · Av";
         panel.innerHTML = `<div class="note"><span>Inget husbatteri anslutet, så arbitrage är avstängt och räknas inte in någonstans.</span></div>`; }
       return; }
+    if (d.has_battery === false) {
+      panel.closest(".card")?.classList.add("row-disabled");
+      panel.innerHTML = `<div class="note">Inget husbatteri är registrerat, så batteriarbitrage är inte tillgängligt. Lägg till batteriet under Inställningar om det inte stämmer.</div>`;
+      return;
+    }
     const status = {
       outside_period: "Högkostnadsskyddet gäller inte denna månad. Ordinarie priser används.",
       missing: "Underlaget för elstöd saknas. Ordinarie priser används.",
@@ -1698,9 +1768,11 @@ async function mountCapacityTariff(slotId) {
     ${d.enabled ? "" : `<div class="note" id="ctOffNote" style="margin-top:6px">Avstängd — fälten nedan används inte. Slå på för att ändra dem.</div>`}
     <fieldset id="ctFields" ${d.enabled ? "" : "disabled"} style="border:0;margin:0;padding:0;${d.enabled ? "" : "opacity:.45"}">
     <div class="numfield" style="margin-top:8px;flex-wrap:wrap;gap:8px">Antal timmar <input type="number" id="ctN" min="1" max="10" value="${esc(d.top_n)}" style="width:64px">
+    <div class="togglerow" style="margin-top:8px"><span>Använd effektavgift efter högsta timmar</span><label class="switch"><input type="checkbox" id="ctOn" ${d.enabled ? "checked" : ""}><span class="slider"></span></label></div>
+    <div class="numfield" style="margin-top:8px;flex-wrap:wrap;gap:8px">Antal timmar <input type="number" id="ctN" min="1" max="10" value="${esc(d.top_n)}" style="width:88px">
       <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="ctDist" ${d.distinct_days ? "checked" : ""}> på olika dygn</label></div>
     <div class="numfield" style="margin-top:8px">Trappsteg (kW) <input type="text" id="ctSteps" value="${esc((d.steps || []).join(", "))}" style="flex:1;min-width:0"></div>
-    <div class="numfield" style="margin-top:8px">Natt (22–06) räknas som <input type="number" id="ctNight" min="0" max="100" step="5" value="${esc(Math.round((d.night_weight ?? 1) * 100))}" style="width:72px"> % <span class="note">(100 = ingen viktning; vissa nätägare räknar natten som hälften)</span></div>
+    <div class="numfield" style="margin-top:8px">Natt (22–06) räknas som <input type="number" id="ctNight" min="0" max="100" step="5" value="${esc(Math.round((d.night_weight ?? 1) * 100))}" style="width:88px"> % <span class="note">(100 = ingen viktning; vissa nätägare räknar natten som hälften)</span></div>
     <div class="numfield" style="margin-top:8px">Sikta på steget upp till <input type="number" id="ctTarget" step="1" value="${esc(d.target_kw ?? "")}" style="width:80px"> kW <span class="note">(tomt = det steg du redan är i)</span></div>
     </fieldset>
     <button class="icobtn" id="ctSave" style="margin-top:10px">Spara</button>
@@ -2803,9 +2875,9 @@ async function mountNotifyPrefs() {
   const card = document.getElementById("notifycard"), body = document.getElementById("notifybody");
   if (card && body && d && d.ok && currentPage === "installningar") {
     card.hidden = false;
-    body.innerHTML = d.categories.map((c) => `<div class="togglerow" style="align-items:flex-start;gap:12px;padding:6px 0">
-      <span style="flex:1 1 auto;min-width:0"><b>${esc(c.label)}</b><div class="note">${esc(c.desc)}</div></span>
-      <label class="switch" style="flex:none"><input type="checkbox" data-notify="${esc(c.key)}" ${c.on ? "checked" : ""}><span class="slider"></span></label></div>`).join("");
+    body.innerHTML = d.categories.map((c) => `<div class="togglerow${c.present === false ? " row-disabled" : ""}" style="align-items:flex-start;gap:12px;padding:6px 0">
+      <span style="flex:1 1 auto;min-width:0"><b>${esc(c.label)}</b><div class="note">${c.present === false ? "Finns inte i huset – notiserna är inte tillgängliga." : esc(c.desc)}</div></span>
+      <label class="switch" style="flex:none"><input type="checkbox" data-notify="${esc(c.key)}" ${c.present === false ? "disabled" : ""} ${c.on && c.present !== false ? "checked" : ""}><span class="slider"></span></label></div>`).join("");
     body.querySelectorAll("[data-notify]").forEach((cb) => cb.onchange = async () => {
       try { await postJSON("api/notify-prefs", { on: { [cb.dataset.notify]: cb.checked } }); toast(cb.checked ? "Notisen är på" : "Notisen är avstängd"); }
       catch (e) { cb.checked = !cb.checked; toast(e.message); }
@@ -2898,7 +2970,7 @@ async function mountSensorSettings() {
     return `<div class="sensrow" data-e="${esc(t.entity)}" style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)">
       <label style="display:flex;gap:8px;align-items:center;flex:1 1 220px;min-width:0"><input type="checkbox" class="senson"${on ? " checked" : ""}>
         <span style="min-width:0;overflow-wrap:anywhere">${t.suggest_indoor ? "⭐ " : ""}${esc(t.name)} <span class="note">${num(t.value)}</span></span></label>
-      <label class="note" style="display:flex;gap:6px;align-items:center">Korrigering <input class="sensoff" inputmode="decimal" style="width:64px" value="${esc(cur.offset ? String(cur.offset).replace(".", ",") : "")}" placeholder="0"> °C</label>
+      <label class="note" style="display:flex;gap:6px;align-items:center">Korrigering <input class="sensoff" inputmode="decimal" style="width:88px" value="${esc(cur.offset ? String(cur.offset).replace(".", ",") : "")}" placeholder="0"> °C</label>
       <input type="hidden" class="senshum" value="${esc(cur.humidity || humFor(t.entity))}"></div>`;
   }).join("");
   const outdoor = d.selected.outdoor || (d.temperatures.find((t) => t.suggest_outdoor) || {}).entity || "";
@@ -5337,6 +5409,7 @@ async function runDiscovery(ev, cached) {
       <label><input type="checkbox" class="car-pick" data-i="${i}" checked> <b data-noi18n>${esc(c.device_name)}</b></label> ${driverTag(c)}<br>
       id: <input type="text" class="car-id" data-i="${i}" value="${esc(c.configured_id || c.driver)}" style="width:100px"> &nbsp;
       batteri (kWh): <input type="number" class="car-kwh" data-i="${i}" value="${esc(c.configured_kwh || c.battery_kwh_suggestion || "")}" placeholder="fyll i" style="width:70px">${helpBtn("cars")} ${c.configured_id ? `<span class="note">redan konfigurerad — värdena behålls</span>` : `<span class="note">förslag från skanningen — kontrollera batteristorleken</span>`}<br>
+      batteri (kWh): <input type="number" class="car-kwh" data-i="${i}" value="${esc(c.configured_kwh || c.battery_kwh_suggestion || "")}" placeholder="fyll i" style="width:88px">${helpBtn("cars")} ${c.configured_id ? `<span class="note">redan konfigurerad — värdena behålls</span>` : `<span class="note">förslag från skanningen — kontrollera batteristorleken</span>`}<br>
       ${carSocSelect(c, i, "car-soc")}${(c.soc_candidates || []).length > 1 ? `<div class="note">Välj bilens laddnivå, inte 12 V-batteriet.</div>` : ""}
       <span style="font-size:.8rem"><span>Kabel</span>: ${esc(c.plugged_in_entity || "-")} · <span>Klimat</span>: ${esc(c.climate_entity || "-")}</span>
       <div class="car-learned" data-i="${i}"></div>
