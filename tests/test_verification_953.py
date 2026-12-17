@@ -97,6 +97,8 @@ def test_delbekraftelser_kommas_ihag():
     assert v.draft_answers(draft, items) == ["spabad", "sakring"]
     changed = v.build_items({**FULL, "fuse": {"main_fuse_a": 25}}, {}, indoor_labels=["Hall"])
     assert v.draft_answers(draft, changed) == ["spabad"]   # sakring ändrad, spabad kvar
+    # #980: bara det ändrade kortet (säkringen) nollställs, övriga kommas ihåg.
+    assert v.draft_answers(draft, changed) == ["spabad"]
     assert v.draft_answers(None, items) == []
 
 
@@ -147,3 +149,30 @@ def test_balboa_current_temp_nyckel_lases():
     finally:
         homeassistant._get_numeric_attribute, homeassistant._get_raw_state = orig_attr, orig_raw
     assert st["current_temp"] == 10.0 and st["target_temp"] == 10.0 and st["heater_state"] == "off"
+
+
+def test_ortnamn_bredvid_koordinaterna(monkeypatch):
+    """#989 (Emil 2026-12-17): gränssnittet ska skriva ut orten koordinaterna
+    innebär, bredvid koordinaterna. Reservläget får inget ortnamn och
+    ortnamnet ingår inte i kvittots fingeravtryck."""
+    import homeassistant
+    import weather
+    monkeypatch.setattr(weather, "refresh_location", lambda: (57.68, 14.13))
+    monkeypatch.setattr(weather, "get_current_weather", lambda: (None, None, None, 6.0))
+    monkeypatch.setattr(homeassistant, "indoor_sensors", lambda: [])
+    monkeypatch.setattr(weather, "LOCATION_SOURCE", "zone.home")
+    monkeypatch.setattr(weather, "place_name", lambda lat, lon: "Jönköping")
+    facts = v.collect_facts({})
+    assert facts["place_name"] == "Jönköping"
+    items = {i["id"]: i for i in v.build_items(FULL, {}, indoor_labels=["Hall"], facts=facts)}
+    assert "Jönköping (Home Assistants hemzon 57.68, 14.13" in items["utetemp"]["desc"]
+    assert "© OpenStreetMap" in items["utetemp"]["desc"]
+    monkeypatch.setattr(weather, "place_name", lambda lat, lon: "Bankeryd, Jönköpings kommun")
+    other = {i["id"]: i for i in v.build_items(
+        FULL, {}, indoor_labels=["Hall"], facts=v.collect_facts({}))}
+    assert v.fingerprint(list(items.values())) == v.fingerprint(list(other.values()))
+    monkeypatch.setattr(weather, "LOCATION_SOURCE", "reserv")
+    monkeypatch.setattr(weather, "place_name",
+                        lambda lat, lon: (_ for _ in ()).throw(AssertionError("reservläge")))
+    facts = v.collect_facts({})
+    assert "place_name" not in facts and "reservläge" in facts["place"]

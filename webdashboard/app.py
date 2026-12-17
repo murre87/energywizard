@@ -567,6 +567,14 @@ async def api_solar_order():
             "default": solar_order.visible_order(None, cfg),
             "available": solar_order.available_loads(cfg),
             "names": solar_order.NAMES}
+    """#430: ordningen för solöverskottet. #984: laster huset inte har märks
+    present:false så webben gråar ut dem i stället för aktivt val som luras."""
+    import solar_order
+    present = house_config.equipment_present(_ev_house_cfg())
+    loads = {"battery": present["battery"], "ev": present["ev"], "spa": present["spa"],
+             "hotwater": present["hotwater"], "house": True}
+    return {"order": solar_order.normalize(ew_settings.get("solar_order")),
+            "default": solar_order.DEFAULT, "names": solar_order.NAMES, "present": loads}
 
 
 @app.post("/api/solar-order")
@@ -1026,6 +1034,45 @@ def _verification_state():
     return items, saved, verification.receipt_valid(saved, items)
 
 
+def _comfort_payload(cfg):
+    """#980: komfortgränserna som gäller nu, till Ändra gränser i kortet.
+    Innetemperaturen ur system_settings (samma band motorn styr mot),
+    varmvatten/biltid ur sparade comfort_limits; bilar med schema-nivå så
+    klockslaget kan skrivas till laddschemat utan att nivån tappas."""
+    saved = ew_settings.get("comfort_limits") or {}
+    lo = hi = None
+    try:
+        with ENGINE.connect() as c:
+            band = c.execute(text(
+                "SELECT indoor_min, indoor_max, temp_cheap FROM system_settings WHERE id = 1")).fetchone()
+        lo, hi = _comfort_band({"indoor_min": band[0], "indoor_max": band[1],
+                                "temp_cheap": band[2]} if band else {})
+    except Exception:
+        lo, hi = saved.get("indoor_min", 19.0), saved.get("indoor_max", 22.5)
+    cars = []
+    sched = {}
+    try:
+        with ENGINE.connect() as c:
+            for s in c.execute(text(
+                    "SELECT car_id, target_time, target_soc, enabled FROM ev_charging_schedule")).mappings():
+                if s["enabled"] and s["car_id"] not in sched:
+                    sched[s["car_id"]] = {
+                        "time": s["target_time"].strftime("%H:%M") if s["target_time"] else None,
+                        "soc": int(s["target_soc"] or 100)}
+    except Exception:
+        sched = {}
+    for ev in (cfg.get("evs") or []):
+        if isinstance(ev, dict) and ev.get("id"):
+            row = sched.get(ev["id"]) or {}
+            cars.append({"id": ev["id"], "name": ev.get("name") or ev["id"],
+                         "ready_time": row.get("time"), "soc": row.get("soc", 100)})
+    present = house_config.equipment_present(cfg)
+    return {"indoor_min": lo, "indoor_max": hi,
+            "hot_water_min": saved.get("hot_water_min", 40.0),
+            "car_ready_time": saved.get("car_ready_time") or (cars[0]["ready_time"] if cars else None),
+            "cars": cars, "has_hotwater": present["hotwater"], "has_car": present["ev"]}
+
+
 @app.get("/api/verification")
 async def verification_get():
     """Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet
@@ -1035,12 +1082,17 @@ async def verification_get():
     items, saved, valid = _verification_state()
     # Oförändrade kort från ett gammalt kvitto förifylls: bara det som
     # ändrats (t.ex. spabad påslaget efter kvittot) ska bekräftas igen.
-    prefilled = list(dict.fromkeys(
-        verification.unchanged_answers(saved, items)
-        + verification.draft_answers(
-            ew_settings.get("sharp_verification_draft"), items)))
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    # #980: delbekräftelser + oförändrade kort ur kvittot förifylls; bara det
+    # som ändrats sedan sist behöver bekräftas på nytt.
+    draft = verification.draft_answers(ew_settings.get("sharp_verification_draft"), items)
+    unchanged = verification.unchanged_answers(saved, items) if not valid else []
     return {"ok": True, "items": items, "active": shadow.active(),
-            "draft_answers": prefilled,
+            "draft_answers": sorted(set(draft) | set(unchanged)),
+            "comfort": _comfort_payload(cfg),
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "verified": valid, "receipt": saved if isinstance(saved, dict) else None,
             # Skarp styrning kör men kvittot gäller inte längre (konfigen
@@ -1048,6 +1100,25 @@ async def verification_get():
             # verified:false + active:false utan förklaring (odlan 2026-12-16).
             "needs_reverification": bool(not valid and not shadow.active()),
             "fuse_guard_always_on": True}
+
+
+@app.post("/api/verification/comfort")
+async def verification_comfort(request: Request):
+    """#980: Ändra gränser i komfortkortet sparar server-side (ew_settings
+    comfort_limits), även utan registrerad värmepump/bil. Innetemperaturen
+    skrivs dessutom till motorns band av webben via settings-action och
+    biltiden till laddschemat via api/schedule."""
+    role, _user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra komfortgränserna"}, status_code=403)
+    import verification
+    try:
+        limits = verification.clean_comfort_limits(await request.json() or {})
+    except ValueError:
+        return JSONResponse({"error": "Ogiltiga komfortgränser"}, status_code=400)
+    merged = {**(ew_settings.get("comfort_limits") or {}), **limits}
+    ew_settings.update(comfort_limits=merged)
+    return {"ok": True, "comfort_limits": merged}
 
 
 @app.post("/api/verification/draft")
@@ -1786,11 +1857,23 @@ async def support_diag_set(request: Request):
     return {"ok": True, "enabled": support_bundle.enabled(), "message": "Sparat"}
 
 
+def _notify_categories():
+    """#984: kategorier för utrustning huset inte har märks present:false."""
+    import notify_prefs
+    try:
+        present = house_config.equipment_present(house_config.load_house_config(HOUSE_CONFIG_FILE))
+    except Exception:
+        present = {}
+    by_key = {"elbil": present.get("ev", True), "batteri": present.get("battery", True),
+              "sol": present.get("solar", True), "varmepump": present.get("heat_pump", True),
+              "spabad": present.get("spa", True), "lampor": present.get("lamps", True)}
+    return [{**c, "present": by_key.get(c["key"], True)} for c in notify_prefs.listing()]
+
+
 @app.get("/api/notify-prefs")
 async def notify_prefs_get():
     """Notiskategorierna och om de är på (smartbox/notify_prefs.py) - alla notiser går att stänga av."""
-    import notify_prefs
-    return {"ok": True, "categories": notify_prefs.listing()}
+    return {"ok": True, "categories": _notify_categories()}
 
 
 @app.post("/api/notify-prefs")
@@ -1802,7 +1885,7 @@ async def notify_prefs_set(request: Request):
     on = (await request.json()).get("on") or {}
     off = [k for k in notify_prefs.KEYS if on.get(k) is False or (k not in on and k in notify_prefs.disabled())]
     notify_prefs.set_disabled(off)
-    return {"ok": True, "categories": notify_prefs.listing(), "message": "Sparat"}
+    return {"ok": True, "categories": _notify_categories(), "message": "Sparat"}
 
 
 # ---- Givare (2026-11-04): innegivare, utegivare och fukt väljs av användaren - inget är hårdkodat --------------------
@@ -2036,15 +2119,16 @@ async def price_settings_set(request: Request):
 def _hidden_pages(cfg: dict) -> set:
     """#161: flikar för utrustning som installationen inte har döljs (en tom Spabad-flik ser trasig ut), plus de man
     själv valt att dölja (ui.hidden_tabs i house_config.yaml). Översikt, Inställningar och System döljs aldrig."""
-    on = lambda k: bool((cfg.get(k) or {}).get("enabled"))
+    # #984: tomma skal (enabled utan innehåll) räknas inte som utrustning.
+    present = house_config.equipment_present(cfg)
     hidden = set()
-    if not on("spa"):
+    if not present["spa"]:
         hidden.add("spabad")
-    if not (cfg.get("evs") or []):
+    if not present["ev"]:
         hidden.add("elbil")
-    if not on("heat_pump"):
+    if not present["heat_pump"]:
         hidden.add("varmepump")
-    if not on("solar") and not on("battery"):          # Solceller-fliken visar även husbatteriet
+    if not present["solar"] and not present["battery"]:  # Solceller-fliken visar även husbatteriet
         hidden.add("solceller")
     extra = (cfg.get("ui") or {}).get("hidden_tabs") or []
     if isinstance(extra, list):
@@ -2516,6 +2600,7 @@ async def api_car():
     _learner = ev_limits.LimitLearner(ew_settings.get("learned_ev"))
     for car in cars:
         car["planned_kwh_today"] = planned_by_car.get(car["id"])
+        car["has_charger"] = bool(_evs.get(car["id"]))   # #984: schema utan laddbox styrs inte
         car["limits"] = _car_limits(_evs.get(car["id"]) or {},
                                     {"phases": _learner.phases(car["id"]), "max_a": _learner.max_a(car["id"])})
     week = {car["id"]: [{"day": d, "time": "07:00", "soc": 100, "enabled": False} for d in range(7)] for car in cars}
@@ -2568,28 +2653,28 @@ async def api_solar():
                                   "timestamp >= date_trunc('day', now() AT TIME ZONE __EW_TIMEZONE__) AT TIME ZONE __EW_TIMEZONE__"))).scalar()
     auto = str(ov.get("solar_auto_export", "true")).lower() != "false"
     # #982/#984: exportgräns visas bara aktiv när växelriktaren faktiskt kan
-    # styras (export_limit-entitet eller drivrutin med styrning). Growatt via
-    # moln (generic_number, bara läsning) kan det inte.
+    # styras (skrivbar exportgräns-entitet eller drivrutin med styrning, samma
+    # villkor som drivrutinerna). Growatt via moln är bara läsning.
     try:
-        _solar_cfg = house_config.load_house_config(HOUSE_CONFIG_FILE).get("solar") or {}
+        _cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
     except Exception:
-        _solar_cfg = {}
-    _solar_ents = _solar_cfg.get("entities") if isinstance(_solar_cfg.get("entities"), dict) else _solar_cfg
-    can_limit = bool(_solar_cfg.get("enabled")) and (
-        bool((_solar_ents or {}).get("export_limit_pct") or (_solar_ents or {}).get("export_limit_w"))
-        or _solar_cfg.get("driver") in ("solaredge", "huawei", "sungrow", "ferroamp", "fronius"))
+        _cfg = {}
+    can_limit = house_config.solar_can_limit_export(_cfg)
+    present = house_config.equipment_present(_cfg)
     price_now = _n(row.get("price"))
     return {"ok": True, "pv_power_w": _n(row.get("pv_power_w")),
             "solar_today_kwh": _n(row.get("solar_today_kwh")) if row.get("solar_today_kwh") is not None else _n(pv_today),
-            "solar_forecast_w": _n(row.get("solar_forecast_w")), "solar_limit_pct": _n(row.get("solar_limit_pct")),
+            "solar_forecast_w": _n(row.get("solar_forecast_w")),
+            "solar_limit_pct": _n(row.get("solar_limit_pct")) if can_limit else None,
             "inverter_status": row.get("inverter_status"), "battery_soc": _n(row.get("battery_soc")),
             # Ingen färsk tidsstämpel på ett värde som inte finns.
             "battery_soc_at": (str(row.get("sthlm_time") or "")[:16] or None) if row.get("battery_soc") is not None else None,
             "battery_soc_age_min": _battery_soc_age_min(row) if row.get("battery_soc") is not None else None,
             "battery_power_w": _n(row.get("battery_power_w")), "net_power_w": _n(row.get("net_power")),
             "price": _n(row.get("price")), "price_24h": price_24h,
-            "auto_export": auto, "ai_limit": auto and price_now is not None and price_now < 0,
+            "auto_export": auto, "ai_limit": can_limit and auto and price_now is not None and price_now < 0,
             "notify": ov.get("notify_solar_limit", "true") == "true",
+            "has_solar": present["solar"], "has_battery": present["battery"],
             "can_limit_export": can_limit}
 
 
@@ -2691,9 +2776,8 @@ def api_arbitrage_preview(request: Request):
     result = {"enabled": saved.get("enabled") is True, "mode": mode,
               "has_battery": bs.get("control", "av") != "av",
               "writable": AUTH.session(request)[0] == "owner", "pair": None, "credit_status": "standard"}
-    if not result["enabled"]:
-        return result
-    if bs["control"] == "av":
+    # #984: utan husbatteri är arbitrage inget aktivt val — webben gråar ut kortet.
+    if not result["enabled"] or not result["has_battery"]:
         return result
     now = datetime.now(timezone.utc)
     horizon = now + timedelta(hours=24)
@@ -2797,6 +2881,23 @@ async def api_solar_payback_history(request: Request):
 def _easee_stored():
     st = ew_settings.get("easee")
     return dict(st) if isinstance(st, dict) else {}
+
+
+@app.get("/api/charger-history")
+async def api_charger_history():
+    """Månadshistorik ur Home Assistants långtidsstatistik (#988). Ingen vendor-inloggning."""
+    import charger_history
+    from datetime import datetime
+    from starlette.concurrency import run_in_threadpool
+
+    def _load():
+        try:
+            cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        except Exception:
+            cfg = {}
+        return charger_history.collect(cfg, datetime.now(installation_timezone()).date())
+
+    return await run_in_threadpool(_load)
 
 
 @app.get("/api/easee-history")
