@@ -4,24 +4,11 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Deep obsidian Nordic slate backdrop -->
+    <!-- #957 Nordisk blå, platt, utan ring eller glans -->
     <path
-        android:fillColor="#090F1D"
+        android:fillColor="#1D6FB8"
         android:pathData="M0,0h108v108h-108z" />
-    <!-- Subtle inner energy halo ring -->
     <path
-        android:fillColor="#111F38"
-        android:pathData="M54,16 A38,38 0 1,0 54,92 A38,38 0 1,0 54,16 Z" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#1F3659"
-        android:strokeWidth="1.5"
-        android:pathData="M54,18 A36,36 0 1,0 54,90 A36,36 0 1,0 54,18 Z" />
-    <!-- Crisp emerald lightning mark with subtle facet highlight -->
-    <path
-        android:fillColor="#22C55E"
+        android:fillColor="#F4F7FA"
         android:pathData="M59,24 L35,57 L52,57 L48,84 L73,50 L56,50 Z" />
-    <path
-        android:fillColor="#4ADE80"
-        android:pathData="M59,24 L35,57 L52,57 L56,50 Z" />
 </vector>

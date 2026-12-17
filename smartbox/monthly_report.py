@@ -272,6 +272,21 @@ def archived(month):
     return rep if isinstance(rep, dict) else None
 
 
+_APP_KEYS = (
+    "month", "label", "unit", "counted_days", "days_in_month", "frozen",
+    "steering_kr", "solar_kr", "grid_rewards_kr", "grid_rewards_unknown",
+    "support_kr", "support_status", "total_kr", "total_ex_support_kr",
+)
+
+
+def app_view(rep: dict) -> dict:
+    """Det appen visar när en månadsnotis öppnas (#957). Samma tal som arkivet,
+    uppdelade. Inget slås ihop och inget fylls i med en gissning."""
+    if not isinstance(rep, dict):
+        raise MonthlyReportError("Den månaden finns inte i arkivet än")
+    return {k: rep.get(k) for k in _APP_KEYS}
+
+
 def archive_list() -> list:
     """Månaderna i arkivet, nyast först, med huvudtal för listan."""
     out = []

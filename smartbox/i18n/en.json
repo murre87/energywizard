@@ -4106,5 +4106,19 @@
   "redan konfigurerad — värdena behålls": "already configured — values are kept",
   "fyll i": "enter",
   "förslag från skanningen — kontrollera batteristorleken": "suggestion from the scan — check the battery size",
-  "Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.": "Enter the car's battery size in kWh first (e.g. 11.26 for a Kia Optima SW PHEV) — EnergyWizard does not guess 60 kWh."
+  "Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.": "Enter the car's battery size in kWh first (e.g. 11.26 for a Kia Optima SW PHEV) — EnergyWizard does not guess 60 kWh.",
+  "Testnotis": "Test notification",
+  "Skicka testnotis": "Send test notification",
+  "Skickar en notis till telefoner som tar emot push. Knappen försvinner när en notis gått fram.": "Sends a notification to phones that receive push. The button disappears once a notification has gone through.",
+  "Testnotisen är skickad": "The test notification was sent",
+  "Ingen telefon tar emot pushnotiser än, så inget skickades": "No phone receives push notifications yet, so nothing was sent",
+  "Månadsrapport": "Monthly report",
+  "Den månaden finns inte i arkivet än": "That month is not in the archive yet",
+  "total besparing (total nytta)": "total saving (total benefit)",
+  "EnergyWizard styrning": "EnergyWizard control",
+  "gäller inte för månaden": "does not apply for the month",
+  "okänt ännu": "not known yet",
+  "uppskattat, separat": "estimated, separate",
+  "dygn räknade · fryst rapport": "days counted · frozen report",
+  "Solel och elstöd hade funnits även utan smart styrning. De ingår i total nytta men inte i styrningens besparing.": "Solar power and the electricity support would have existed even without smart control. They are part of the total benefit but not of the control saving."
 }

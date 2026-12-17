@@ -4106,5 +4106,19 @@
   "redan konfigurerad — värdena behålls": "již nakonfigurováno — hodnoty se zachovají",
   "fyll i": "vyplňte",
   "förslag från skanningen — kontrollera batteristorleken": "návrh ze skenování — zkontrolujte velikost baterie",
-  "Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.": "Nejprve vyplňte velikost baterie auta v kWh (např. 11,26 pro Kia Optima SW PHEV) — EnergyWizard nehádá 60 kWh."
+  "Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.": "Nejprve vyplňte velikost baterie auta v kWh (např. 11,26 pro Kia Optima SW PHEV) — EnergyWizard nehádá 60 kWh.",
+  "Testnotis": "Testovací oznámení",
+  "Skicka testnotis": "Odeslat testovací oznámení",
+  "Skickar en notis till telefoner som tar emot push. Knappen försvinner när en notis gått fram.": "Odešle oznámení na telefony, které přijímají push. Tlačítko zmizí, jakmile oznámení projde.",
+  "Testnotisen är skickad": "Testovací oznámení bylo odesláno",
+  "Ingen telefon tar emot pushnotiser än, så inget skickades": "Zatím žádný telefon nepřijímá push, takže se nic neodeslalo",
+  "Månadsrapport": "Měsíční zpráva",
+  "Den månaden finns inte i arkivet än": "Tento měsíc ještě není v archivu",
+  "total besparing (total nytta)": "celková úspora (celkový přínos)",
+  "EnergyWizard styrning": "řízení EnergyWizard",
+  "gäller inte för månaden": "pro tento měsíc neplatí",
+  "okänt ännu": "zatím neznámé",
+  "uppskattat, separat": "odhad, zvlášť",
+  "dygn räknade · fryst rapport": "započtených dnů · zmrazená zpráva",
+  "Solel och elstöd hade funnits även utan smart styrning. De ingår i total nytta men inte i styrningens besparing.": "Solární elektřina a podpora elektřiny by existovaly i bez chytrého řízení. Patří do celkového přínosu, ne do úspory řízením."
 }

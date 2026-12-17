@@ -1033,6 +1033,7 @@ async function load() {
     }
     OFFLINE = false; cacheState();
     if (!(sheetOpen())) render();
+    openMonthlyReportFromHash();
     checkVersion(); openStream();
     if (!doneShortcut) { doneShortcut = true; runShortcut(); }
   } catch (e) {
@@ -1185,6 +1186,56 @@ let LG = null, LGL = "";                        // loggen (smartbox/ew_journal.p
 let LOGREQ = null;                               // #559: väntande begäran om fullständig logg
 // Native-menyns "Inställningar för huset" öppnar samma ark som kugghjulet gjorde i webbläsaren.
 window.__ewOpenHouseSettings = () => { NL = null; settingsSheet(); };
+async function pushTest(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api("mobile/push/test", {});
+    if (r.ok) {
+      LS.set("ew_push_test_ok", "1");
+      toast("Testnotisen är skickad");
+      settingsSheet();
+    } else {
+      if (btn) btn.disabled = false;
+      toast("Ingen telefon tar emot pushnotiser än, så inget skickades");
+    }
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    toast(e.message);
+  }
+}
+const MR_MONTH = /manadsrapport\/(\d{4}-\d{2})/;
+let mrOpened = "";
+function monthlyReportMonth() { return (MR_MONTH.exec(location.hash || "") || [])[1] || ""; }
+async function monthlyReportSheet(month) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month === mrOpened) return;
+  mrOpened = month;
+  sheet(`<h3>Månadsrapport</h3><div class="note">Laddar…</div>`);
+  try {
+    const d = await api("monthly-report/" + month);
+    const rep = d.report || {};
+    const unit = rep.unit || "kr";
+    const kr = (v) => v == null ? "okänt" : `${Math.round(v).toLocaleString("sv-SE")} ${unit}`;
+    const gr = rep.grid_rewards_unknown ? "okänd" : kr(rep.grid_rewards_kr);
+    const support = rep.support_status === "na" ? "gäller inte för månaden" : (rep.support_kr == null ? "okänt ännu" : `${kr(rep.support_kr)} (uppskattat, separat)`);
+    sheet(`<h3 style="text-transform:capitalize">${esc(rep.label || month)}</h3>
+      <div class="note">${esc(rep.counted_days)} av ${esc(rep.days_in_month)} dygn räknade · fryst rapport</div>
+      <div class="stat">${kr(rep.total_kr)} <span class="note">total besparing (total nytta)</span></div>
+      <div class="setrow"><span>EnergyWizard styrning</span><b>${kr(rep.steering_kr)}</b></div>
+      <div class="setrow"><span>Solel</span><b>${kr(rep.solar_kr)}</b></div>
+      <div class="setrow"><span>Grid Rewards-ersättning</span><b>${gr}</b></div>
+      <div class="setrow"><span>Elstöd</span><b>${esc(support)}</b></div>
+      <div class="note">Solel och elstöd hade funnits även utan smart styrning. De ingår i total nytta men inte i styrningens besparing.</div>
+      <button class="mini" data-a="closesheet">Stäng</button>`);
+  } catch (e) {
+    if (e && e.auth) { mrOpened = ""; return; }
+    sheet(`<h3>Månadsrapport</h3><div class="note">${esc(e.message)}</div><button class="mini" data-a="closesheet">Stäng</button>`);
+  }
+}
+function openMonthlyReportFromHash() {
+  const month = monthlyReportMonth();
+  if (!month || document.getElementById("lf") || document.getElementById("offline")) return;
+  monthlyReportSheet(month);
+}
 async function settingsSheet() {
   if (!SET) { try { SET = await api("settings"); } catch (e) { return toast(e.message); } }
   if (!NP && ER() === "owner") { try { NP = (await api("notify-prefs")).categories; } catch (e) { NP = null; } }
@@ -1217,7 +1268,7 @@ async function settingsSheet() {
         <div class="note" style="margin-top:8px">${esc(GRD.info.premium)} ${esc(GRD.info.likely_label)} ${esc(GRD.info.no_password)}</div>
         <div class="setrow" style="margin-top:10px"><span>Skuggläge<div class="note">${SHD && SHD.active ? "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden." : "Skarp styrning är på."}</div></span><button class="sw${SHD && SHD.active ? " on" : ""}" data-s="gr:shadow" aria-label="Skuggläge"></button></div>`;
     },
-    notiser: () => (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
+    notiser: () => (LS.get("ew_push_test_ok", "") === "1" ? "" : `<div class="setrow"><span>Testnotis<div class="note">Skickar en notis till telefoner som tar emot push. Knappen försvinner när en notis gått fram.</div></span><button class="mini" type="button" data-a="pushtest">Skicka testnotis</button></div>`) + (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
       + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${row("notify_spa_open", "Avisera: spalocket öppet")}`
       + (NL && window.EWJournal ? `<div style="margin-top:14px">${EWJournal.notifyHtml(NL, { compact: true })}</div>` : `<div class="note" style="margin-top:14px">Hämtar skickade aviseringar…</div>`),
     logg: () => `<div class="seg">${[["", "Allt"], ["fel", "Fel"], ["varning", "Varningar"], ["notis", "Notiser"]].map(([v, t]) => `<button data-s="lg:${v}" class="${LGL === v ? "on" : ""}">${t}</button>`).join("")}</div>
@@ -1225,7 +1276,7 @@ async function settingsSheet() {
       <div class="setrow"><span>Skicka felsökningsinfo<div class="note">Skickar den sanerade loggen (2 dygn) till utvecklarna och ger en referens att skriva i ärendet. Raderas efter 7 dagar.</div></span><button class="mini" data-a="sendlog">Skicka</button></div><div class="note" id="lgref"></div>
       ${LOGREQ ? `<div class="setrow"><span>Kräv mitt godkännande<div class="note">När en administratör ber om den fullständiga loggen (14 dygn, sanerad) skickas den direkt. Kryssa i om appen ska fråga dig först. Loggen raderas efter 7 dagar.</div></span><button class="sw${LOGREQ.approval_required ? " on" : ""}" data-a="logapproval"></button></div>${LOGREQ.pending ? `<div class="note">En administratör har bett om den fullständiga loggen (14 dygn, sanerad). Den raderas efter 7 dagar.</div><div class="seg"><button class="mini" data-a="logsend">Skicka loggen</button><button class="mini" data-a="logdeny">Avvisa</button></div>` : ""}` : `<div class="note">Laddar…</div>`}
       ${LG ? (LG.length ? LG.map((r) => `<div class="plrow" style="display:block;font-size:.8rem"><span class="note">${esc(new Date(r.ts).toLocaleTimeString("sv-SE"))} · ${esc(r.lvl)} · ${esc(r.src)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.msg)}</div></div>`).join("") : `<div class="note">Inget i loggen.</div>`) : `<div class="note">Laddar…</div>`}`,
-    appen: () => `<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${CL() ? "" : "on"}">Ny (standard)</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
+    appen: () => `<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${CL() ? "" : "on"}">Ny (standard)</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div>${CL() ? `<div class="seg"><button data-s="glass" class="${LS.get("ew_glass", "1") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", "1") === "1" ? "on" : ""}">Dygnsfärger</button></div>` : ""}<div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
       <div class="note" style="margin-top:6px">Språk / Language</div><div class="seg" data-noi18n>${Object.entries(I18N.languages).map(([k, v]) => `<button data-s="lang:${k}" class="${I18N.lang === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
       <div class="seg"><a class="mini" href="${I18N.TRANSLATE_URL}" target="_blank" rel="noopener">Hjälp till att översätta</a><a class="mini" href="${SPONSOR_URL}" target="_blank" rel="noopener">❤️ Sponsra EnergyWizard</a></div>
       ${ER() === "owner" ? `<div class="setrow"><span>Veckobrev med nyheter<div class="note">${NEWS && NEWS.status === "confirmed" ? "Du får det varje torsdag kl 11" : NEWS && NEWS.status === "pending" ? "Väntar på att du bekräftar via mejlet" : "Varje torsdag kl 11, via e-post"}</div></span><button class="mini" data-a="newsopen">${NEWS && NEWS.status !== "none" ? "Visa" : "Anmäl"}</button></div>` : ""}
@@ -1301,6 +1352,7 @@ document.addEventListener("click", async (e) => {
   if (a === "swap") { LS.set("ew_primary", c); return render(); }
   if (a === "update") return updateSheet();
   if (a === "settings") { NL = null; return settingsSheet(); }
+  if (a === "pushtest") return pushTest(b);
   if (a === "health") return healthSheet();
   if (a === "access") return accessSheet(c);
   if (a === "cardata") return carDataSheet(c);
@@ -1427,9 +1479,11 @@ function scaleFix() {                       // Chrome i "Datoranpassad webbplats
 const todOf = (h) => (h >= 5 && h < 10 ? "morning" : h >= 10 && h < 16 ? "day" : h >= 16 && h < 21 ? "evening" : "night");
 function applyLook() {
   const de = document.documentElement, q = new URLSearchParams(location.search).get("look") || "", pv = q.split(",");
-  const dflt = CL() ? "1" : "0";        // klassisk stil: glas och dygnsfärger på som förut; ny stil: av tills man slår på dem
-  CL() ? de.setAttribute("data-classic", "1") : de.removeAttribute("data-classic");
-  const glass = pv.includes("glass") || (q === "" && LS.get("ew_glass", dflt) === "1"), amb = pv.includes("ambient") || (q === "" && LS.get("ew_ambient", dflt) === "1");      // båda på som standard; "0" = avstängd av användaren
+  const classic = CL();
+  classic ? de.setAttribute("data-classic", "1") : de.removeAttribute("data-classic");
+  // #957: nya stilen är platt Nordisk blå. Glas och dygnsfärger hör bara till klassisk.
+  const glass = classic && (pv.includes("glass") || (q === "" && LS.get("ew_glass", "1") === "1"));
+  const amb = classic && (pv.includes("ambient") || (q === "" && LS.get("ew_ambient", "1") === "1"));
   glass ? de.setAttribute("data-glass", "1") : de.removeAttribute("data-glass");
   if (amb) { de.setAttribute("data-ambient", "1"); de.setAttribute("data-tod", ["morning", "day", "evening", "night"].find((t) => pv.includes(t)) || todOf(new Date().getHours())); } else { de.removeAttribute("data-ambient"); de.removeAttribute("data-tod"); }
 }
@@ -1498,4 +1552,13 @@ async function maybeSponsor() {
 }
 setTimeout(maybeSponsor, 6000);
 maybeInstallPrompt();
+window.addEventListener("hashchange", openMonthlyReportFromHash);
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", (e) => {
+  const url = e.data && e.data.url;
+  const month = typeof url === "string" && (url.match(/manadsrapport\/(\d{4}-\d{2})/) || [])[1];
+  if (!month) return;
+  const next = "#/historik/manadsrapport/" + month;
+  if (location.hash !== next) location.hash = next;
+  else openMonthlyReportFromHash();
+});
 start();

@@ -433,10 +433,29 @@ async def mobile_push_unregister(request: Request):
     return {"ok": True, "removed": removed}
 
 
+def _push_user(request: Request):
+    """Vem testnotisen går till. Enhetstoken som förut, annars den inloggade
+    ägaren eller familjen. Gäst får inte skicka. Registrering av en
+    prenumeration kräver fortfarande enhetstoken."""
+    info = _bearer_info(request)
+    if not info:
+        role, user = _session(request)
+        if role in ("owner", "family") and user:
+            info = {"user": user, "role": role}
+    if not info:
+        raise HTTPException(401, "Inte inloggad")
+    if info["role"] not in ("owner", "family"):
+        raise HTTPException(403, "Bara ägare och familj kan ta emot pushnotiser")
+    return info
+
+
 @app.post("/api/mobile/push/test")
 async def mobile_push_test(request: Request):
-    """Testnotis till den egna användarens telefoner, högst en per minut."""
-    info = _push_bearer(request)
+    """Testnotis till den egna användarens telefoner, högst en per minut.
+    Knappen i appen anropar den med den vanliga inloggningen."""
+    if push_notify is None:
+        raise HTTPException(503, "Pushnotiser är inte tillgängliga i den här versionen")
+    info = _push_user(request)
     now = time.time()
     if now - _push_test_last.get(info["user"], 0) < 60:
         raise HTTPException(429, "Vänta en minut mellan testnotiser")
@@ -919,6 +938,19 @@ def api_ev_cost():
     import ev_cost
     with ENGINE.connect() as c:
         return {"ok": True, "periods": ev_cost.summary(c)}
+
+
+@app.get("/api/monthly-report/{month}")
+def api_monthly_report(month: str):
+    """Fryst månadsrapport för den månad notisen pekar på (#957).
+    Samma arkiv som webben. Saknas månaden sägs det, den gissas inte."""
+    import monthly_report
+    if not monthly_report.valid_month(month):
+        raise HTTPException(400, "Ogiltig månad")
+    rep = monthly_report.archived(month)
+    if not rep:
+        raise HTTPException(404, "Den månaden finns inte i arkivet än")
+    return {"ok": True, "report": monthly_report.app_view(rep)}
 
 
 @app.get("/api/notify-log")
