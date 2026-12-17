@@ -26,7 +26,9 @@
   <h3>Vilka värmepumpar stöds?</h3>
   <table>
     <tr><th>Värmepump</th><th>Väg</th><th>Läge</th></tr>
-    <tr><td>Thermia (Diplomat m.fl.)</td><td>Husdata H66, Modbus direkt</td><td>✅ i drift sedan länge</td></tr>
+    <tr><td>Thermia Diplomat Optimum G3</td><td>Husdata H66, Modbus direkt</td><td>✅ i drift. Registerlistan är läst mot en riktig H66 (firmware 360301) och är referenskartan.</td></tr>
+    <tr><td>Thermia Atria Optimum, luft/vatten</td><td>Husdata H66. Kartan väljs efter namnen i gatewayens lista, inte efter G3:s index.</td><td>Avläsning verifierad 2026-12-16 (H66 firmware 360801). Skrivvägarna är inte verifierade i skuggläge på den modellen.</td></tr>
+    <tr><td>Annan Thermia eller Rego via Husdata H66</td><td>Kartan väljs efter gatewayens egen lista när namnen finns.</td><td>Inte verifierad. Stämmer listan inte varnar motorn.</td></tr>
     <tr><td>Thermia via ThermIQ</td><td>ThermIQ-MQTT och ThermIQ:s integration i Home Assistant</td><td>byggd, ej provad mot pump</td></tr>
     <tr><td>NIBE som redan finns i Home Assistant</td><td>entiteterna guiden kopplar (nibegw, Nibe Heat Pump, HA:s myUplink)</td><td>läser givarna; styr rumsbörvärde eller kurvförskjutning (47011) när den entiteten går att skriva</td></tr>
     <tr><td>Alla med en <code>climate</code>-entitet i Home Assistant</td><td>HA (rumstemperatur)</td><td>✅ grundstyrning</td></tr>

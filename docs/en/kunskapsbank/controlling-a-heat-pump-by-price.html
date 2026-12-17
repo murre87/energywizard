@@ -35,7 +35,9 @@
   <h3>Which heat pumps are supported?</h3>
   <table>
     <tr><th>Heat pump</th><th>Route</th><th>Status</th></tr>
-    <tr><td>Thermia (Diplomat and others)</td><td>Husdata H66, Modbus direct</td><td>✅ in daily use</td></tr>
+    <tr><td>Thermia Diplomat Optimum G3</td><td>Husdata H66, Modbus direct</td><td>✅ in daily use. The register list was read from a real H66 (firmware 360301) and is the reference map.</td></tr>
+    <tr><td>Thermia Atria Optimum, air-to-water</td><td>Husdata H66. The map is chosen by the names on the gateway's list, not by the G3 indexes.</td><td>Reading verified 2026-12-16 (H66 firmware 360801). Write paths have not been verified in shadow mode on this model.</td></tr>
+    <tr><td>Another Thermia or Rego via Husdata H66</td><td>The map is chosen from the gateway's own list when the names are there.</td><td>Not verified. If the list does not match, the engine warns.</td></tr>
     <tr><td>Thermia via ThermIQ</td><td>ThermIQ MQTT and ThermIQ's Home Assistant integration</td><td>built, not run against a pump</td></tr>
     <tr><td>NIBE already in Home Assistant</td><td>the entities the wizard maps (nibegw, Nibe Heat Pump, HA's myUplink)</td><td>reads the sensors; controls the room setpoint or the curve offset (47011) when that entity is writable</td></tr>
     <tr><td>Anything with a <code>climate</code> entity in Home Assistant</td><td>HA (room temperature)</td><td>✅ basic control</td></tr>

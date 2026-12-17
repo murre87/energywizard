@@ -1,0 +1,1 @@
+- **Sajten skiljer på Husdata-modeller (#977).** Diplomat Optimum G3 står som i drift med läst registerlista. Atria Optimum har verifierad avläsning, skrivvägarna är inte verifierade i skuggläge. Andra Rego-modeller via H66 står som inte verifierade.
