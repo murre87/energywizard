@@ -1,0 +1,1 @@
+- **Husdata utan brine läser inte ett annat register (#977).** En modell som saknar köldbärare, till exempel luft/vatten, visar de fälten som saknade. De blir inte 0 och inte Diplomatens register, som på en förskjuten lista kan vara utegivaren. Kartan väljs fortfarande efter namn. Saknas ett fält som styrningen behöver varnar motorn som förut och gissar inte.

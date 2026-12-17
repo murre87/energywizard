@@ -35,6 +35,8 @@ def _quiet(monkeypatch):
     monkeypatch.setattr(pump, "PUMP_IPS", ["h66.test"])
     monkeypatch.setattr(pump, "_active_ip_index", 0)
     monkeypatch.setattr(pump, "_map_checked", {"h66.test"})          # inget nätanrop mot h66.test
+    monkeypatch.setattr(pump, "_map_cache", {})
+    monkeypatch.setattr(pump, "_page_cache", {})
     monkeypatch.setattr(pump, "_RETRY_PAUSE_S", 0)
     monkeypatch.setattr(pump, "_limits_cache", {"at": time.time(), "ip": "h66.test", "limits": {}})
 
@@ -76,7 +78,9 @@ def test_parse_real_home_page():
 def test_other_controller_map_is_detected():
     rego = PAGE.replace("Brine in/Evaporator", "Heat carrier return").replace(">Outdoor<", ">Heat fluid out<")
     bad = pump.check_register_map(pump.parse_home_page(rego))
-    assert any("register 2" in b for b in bad) and any("register 4" in b for b in bad)
+    # Ute är väsentligt. Brine får saknas på en luft/vatten och är ingen felaktig karta (#977).
+    assert any("register 4" in b for b in bad)
+    assert not any("register 2" in b for b in bad)
     assert pump.check_register_map({"registers": {}})            # tom sida = kan inte kontrolleras
 
 
@@ -91,11 +95,91 @@ def test_register_map_check_is_logged_once(monkeypatch, capsys):
 
 def test_wrong_map_is_warned_not_fatal(monkeypatch, capsys):
     monkeypatch.setattr(pump, "_map_checked", set())
-    rego = PAGE.replace("Thermia Diplomat", "Rego 600").replace("Brine in/Evaporator", "Heat carrier return")
+    rego = PAGE.replace("Thermia Diplomat", "Rego 600").replace(">Outdoor<", ">Heat fluid out<")
     monkeypatch.setattr(pump, "fetch_home_page", lambda ip: pump.parse_home_page(rego))
     monkeypatch.setattr(pump, "_get_client", lambda: _client(_regs()))
     assert pump.read_sensors() is not None
     assert "annan registerkarta" in capsys.readouterr().out
+
+
+def _without_brine(page):
+    """Tar bort brine-raderna. Utegivaren ligger kvar på brine-in:s gamla index 2,
+    så ett G3-reservindex skulle läsa utetemperaturen som köldbärare."""
+    regs = {i: r for i, r in page["registers"].items() if "brine" not in r["name"].lower()}
+    outdoor = regs.pop(4)
+    regs[2] = outdoor
+    return {**page, "registers": regs}
+
+
+def test_air_water_without_brine_does_not_reuse_the_g3_index():
+    """#977: brine som saknas får inte G3-index 2. På en kompakt lista är det utegivaren."""
+    page = _without_brine(pump.parse_home_page(PAGE))
+    resolved = pump.resolve_register_map(page)
+    assert resolved
+    assert "brine_in_temp" not in resolved
+    assert "brine_out_temp" not in resolved
+    assert "brine_pump_speed" not in resolved
+    assert resolved["outdoor_temp"] == 2
+    assert resolved["forward_temp"] == 1
+    assert pump.check_register_map(page) == []
+
+
+def test_missing_brine_reads_none_and_outdoor_keeps_its_own_register(monkeypatch):
+    page = _without_brine(pump.parse_home_page(PAGE))
+    resolved = pump.resolve_register_map(page)
+    monkeypatch.setattr(pump, "_map_cache", {"h66.test": resolved})
+    monkeypatch.setattr(pump, "_map_checked", {"h66.test"})
+    regs = [0] * (max(i for f, i in resolved.items() if pump._FIELDS[f][0] == "Input") + 1)
+    regs[resolved["forward_temp"]] = 340
+    regs[resolved["outdoor_temp"]] = 60          # 6,0 °C, samma index som G3:s brine
+    monkeypatch.setattr(pump, "_get_client", lambda: _client(regs))
+    d = pump.read_sensors()
+    assert d["brine_in_temp"] is None
+    assert d["brine_out_temp"] is None
+    assert d["brine_pump_speed"] is None
+    assert d["outdoor_temp"] == 6.0
+    assert d["forward_temp"] == 34.0
+
+
+def test_pool_register_shifts_later_fields_by_name():
+    """Atria Optimum: extra Pool-register på input 7. Namnet väljer kartan, inte G3-indexet."""
+    page = pump.parse_home_page(PAGE)
+    regs = {}
+    for idx, row in page["registers"].items():
+        regs[idx + 1 if row["kind"] == "Input" and idx >= 7 else idx] = row
+    regs[7] = {"kind": "Input", "var_id": "pool", "name": "Pool", "range": None}
+    resolved = pump.resolve_register_map({**page, "registers": regs})
+    assert resolved["hot_gas_temp"] == 8
+    assert resolved["brine_in_temp"] == 2
+    assert resolved["cooling_temp"] == 9
+    assert pump.check_register_map({**page, "registers": regs}) == []
+
+
+def test_write_to_a_missing_field_does_not_use_the_g3_index(monkeypatch, capsys):
+    page = _without_brine(pump.parse_home_page(PAGE))
+    # Rummets börvärde tas bort ur en annars giltig karta: skrivningen får inte träffa G3:s register 15.
+    resolved = pump.resolve_register_map(page)
+    resolved.pop("room_temp_setpoint")
+    monkeypatch.setattr(pump, "_map_cache", {"h66.test": resolved})
+    monkeypatch.setattr(pump, "_map_checked", {"h66.test"})
+    c = Mock()
+    monkeypatch.setattr(pump, "_get_client", lambda: c)
+    monkeypatch.setattr("shadow.active", lambda: False)
+    assert pump.set_room_temp(180) is False
+    assert not c.write_register.called
+    assert "finns inte" in capsys.readouterr().out
+
+
+def test_brine_absence_is_logged_as_missing_not_as_a_wrong_map(monkeypatch, capsys):
+    monkeypatch.setattr(pump, "_map_checked", set())
+    page = _without_brine(pump.parse_home_page(PAGE))
+    monkeypatch.setattr(pump, "fetch_home_page", lambda ip: page)
+    monkeypatch.setattr(pump, "_get_client", lambda: _client(_regs()))
+    d = pump.read_sensors()
+    out = capsys.readouterr().out
+    assert d["brine_in_temp"] is None
+    assert "läses inte" in out and "brine in" in out
+    assert "annan registerkarta" not in out
 
 
 # --- 3. en klient åt gången, omförsök ---
