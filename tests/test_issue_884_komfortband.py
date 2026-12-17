@@ -208,7 +208,7 @@ def test_webben_slapper_igenom_och_visar_bandet():
     assert '"indoor_min": _comfort_band(cfg)[0]' in w               # overview skickar bandet
     js = _src("webdashboard/static/app.js")
     for k in ('id="indoormin"', 'id="indoormax"', 'id="savebandbtn"',
-              '"indoor_min", lo', '"indoor_max", hi', "Komfortbandet: under golvet"):
+              '"indoor_min", lo', '"indoor_max", hi', "Komfortgränser för innetemperaturen"):
         assert k in js, k
     # Mobil: raden är en .numfield (flex-wrap i style.css), aldrig sidscroll.
     assert ".numfield { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }" in _src("webdashboard/static/style.css")

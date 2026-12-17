@@ -14,13 +14,14 @@ async function check(lang) {
   const web=fs.readFileSync('webdashboard/static/app.js','utf8');
   // Test actual rendered settings text, not just catalog keys. Units and
   // template line breaks previously made these entries fail in the UI.
-  const temperature=web.match(/<div class="note">(Vid billig el \/ Auto:[\s\S]*?)<\/div>/)[1];
+  const temperature=web.match(/<div class="note">(Så varmt huset hålls[\s\S]*?)<\/div>/)[1];
   const fmt=vm.runInNewContext('('+web.match(/function fmt\([^\n]+/)[0]+')');
   for(const [cheap,expensive] of [[22,20],[21.5,18.5],[null,20],[22,null],[null,null]]) {
     const rendered=vm.runInNewContext('`'+temperature+'`',{fmt,d:{temp_cheap:cheap,temp_expensive:expensive}});
     const translated=tr(rendered);
-    assert.doesNotMatch(translated,/Vid billig|Vid dyr/,`${lang}: ${translated}`);
-    assert.ok(translated.includes(fmt(cheap,1,'°C'))&&translated.includes(fmt(expensive,1,'°C')));
+    assert.doesNotMatch(translated,/Så varmt|billig el|dyr el/,`${lang}: ${translated}`);
+    const has=v=>translated.includes(fmt(v,1,'°C'))||translated.includes(fmt(v,1,'°C').replace(',','.'));
+    assert.ok(has(cheap)&&has(expensive),translated);
   }
   const mqtt=web.slice(web.indexOf('id="mqttcard"'),web.indexOf('<div id="mqttbody"'));
   const mqttHelp=mqtt.match(/<div class="note"[^>]*>([\s\S]*)<\/div>/)[1];

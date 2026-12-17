@@ -4226,5 +4226,9 @@
  "Spara fasval": "Uložit volbu fází",
  "Kan inte ställas: växelriktaren kan bara läsas av EnergyWizard.": "Nelze nastavit: střídač může EnergyWizard pouze číst.",
  "Den här installationen sparar inte från webben.": "Tato instalace neukládá z webu.",
- "Välj 1 fas, 3 fas eller Auto": "Vyberte 1 fázi, 3 fáze nebo Auto"
+ "Välj 1 fas, 3 fas eller Auto": "Vyberte 1 fázi, 3 fáze nebo Auto",
+ "Så varmt huset hålls när elen är billig respektive dyr. Nu: billig el #°C · dyr el #°C.": "Jak teplo se dům udržuje při levné a drahé elektřině. Nyní: levná elektřina #°C · drahá elektřina #°C.",
+ "Så varmt huset hålls när elen är billig respektive dyr. Nu: billig el #°C · dyr el –.": "Jak teplo se dům udržuje při levné a drahé elektřině. Nyní: levná elektřina #°C · drahá elektřina –.",
+ "Så varmt huset hålls när elen är billig respektive dyr. Nu: billig el – · dyr el #°C.": "Jak teplo se dům udržuje při levné a drahé elektřině. Nyní: levná elektřina – · drahá elektřina #°C.",
+ "Så varmt huset hålls när elen är billig respektive dyr. Nu: billig el – · dyr el –.": "Jak teplo se dům udržuje při levné a drahé elektřině. Nyní: levná elektřina – · drahá elektřina –."
 }
