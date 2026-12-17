@@ -138,10 +138,12 @@ function houses() {
   const list = D.houses.slice().reverse().filter((h) => !q || JSON.stringify([h.label, h.version, h.devices, h.errors]).toLowerCase().includes(q));
   const card = (h) => {
     const bad = h.errors.length, old = h.current === false;
+    const placeParts = h.place ? [h.place.city, h.place.country, h.place.area].filter(Boolean) : [];
+    const placeTxt = placeParts.length ? placeParts.join(", ") + " · " : "";
     const devs = Object.entries(h.devices).map(([c, v]) => v.map((x) => `<span class="pill">${esc(c)}: ${esc(x)}</span>`).join("")).join("");
     return `<div class="card dev"><div class="top"><span class="dot ${bad ? "bad" : old ? "warn" : "ok"}"></span><span class="id">${esc(h.label)}</span>
       <span class="pill v">${esc(h.version || "okänd")}</span>${h.ping_only ? "" : h.shadow ? '<span class="pill w">🕶️ Skuggläge</span>' : '<span class="pill m">⚡ Skarp styrning</span>'}${h.mine ? '<span class="pill m">ditt hus</span>' : ""}${h.reinstalls ? `<span class="pill">${h.reinstalls} ominstallation${h.reinstalls > 1 ? "er" : ""}</span>` : ""}</div>
-      <div class="seen">${h.place && (h.place.city || h.place.country) ? esc([h.place.city, h.place.country, h.place.area].filter(Boolean).join(", ")) + " · " : ""}Sedan ${esc(h.since)} · hördes ${ago(h.last_seen)}${old ? " · äldre version" : ""}</div>
+      <div class="seen">${esc(placeTxt)}Sedan ${esc(h.since)} · hördes ${ago(h.last_seen)}${old ? " · äldre version" : ""}</div>
       <div class="seen">${esc(savedTxt(h.savings, h))}</div>
       ${bad ? `<div class="pills">${h.errors.map((e) => `<span class="pill e">${esc(e)}</span>`).join("")}</div>` : ""}
       <div class="pills">${h.ping_only ? '<span class="pill w">bara livstecken (telemetrin av)</span>' : devs || '<span class="pill w">inga enheter valda</span>'}</div></div>`;

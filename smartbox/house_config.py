@@ -558,6 +558,18 @@ def build_solar_driver(cfg: dict) -> SolarDriver:
     return driver_cls()
 
 
+def solar_can_limit_export(cfg: dict) -> bool:
+    """Kan växelriktaren styras (exportgräns)? Growatt via HA-moln kan bara
+    läsas — då ska exportgränsen gråas ut, inte låtsas vara ställbar (#982)."""
+    sol = (cfg or {}).get("solar") or {}
+    if not sol.get("enabled"):
+        return False
+    try:
+        return bool(build_solar_driver(cfg).supports_curtailment())
+    except Exception:
+        return False
+
+
 def build_spa_driver(cfg: dict) -> SpaDriver:
     spa = (cfg.get("spa") or {})
     if not spa.get("enabled"):
