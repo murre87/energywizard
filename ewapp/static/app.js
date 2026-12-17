@@ -1448,18 +1448,23 @@ let _instShown = false, _instHelp = false;
 function drawInstallPrompt() {
   let o = document.getElementById("instp"); if (!o) { o = document.createElement("div"); o.id = "instp"; document.body.appendChild(o); }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-label="Installera appen"><button class="instx" aria-label="Stäng">×</button><img src="icons/icon-192.png" alt="" class="insti"><h3>Installera appen</h3><p>Få EnergyWizard på hemskärmen: snabbare start, notiser och alltid senaste versionen.</p>${_instHelp ? `<div class="note" style="line-height:1.5">${ios ? "Tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen." : "Öppna Chrome-menyn (tre prickar) och välj Installera app eller Lägg till på startskärmen."}</div>` : ""}<button class="btn instgo">Installera appen</button></div>`;
-  o.querySelector(".instx").onclick = () => o.remove();
+  const android = /android/i.test(navigator.userAgent);
+  // Android = riktig APK, iPhone = webbapp på hemskärmen (Emil 2026-12-17).
+  o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-label="Installera appen"><button class="instx" aria-label="Stäng">×</button><img src="icons/icon-192.png" alt="" class="insti"><h3>Installera appen</h3><p>${android ? "Ladda ner Android-appen: snabbare start och notiser." : "Få EnergyWizard på hemskärmen: snabbare start, notiser och alltid senaste versionen."}</p>${_instHelp ? `<div class="note" style="line-height:1.5">${ios ? "Tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen." : "Öppna Chrome-menyn (tre prickar) och välj Installera app eller Lägg till på startskärmen."}</div>` : ""}<button class="btn instgo">${android ? "Ladda ner appen (APK)" : "Installera appen"}</button></div>`;
+  o.querySelector(".instx").onclick = () => { LS.set("ew_install_dismissed", String(Date.now())); o.remove(); };
   o.querySelector(".instgo").onclick = async () => {
+    if (android) { LS.set("ew_install_dismissed", String(Date.now())); location.href = "https://murre87.github.io/energywizard/downloads/energywizard-android.apk"; o.remove(); return; }
     if (installEvt) { try { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === "accepted") { LS.set("ew_installed", "1"); o.remove(); } } catch (e) {} installEvt = null; }
     else { _instHelp = true; drawInstallPrompt(); }
   };
 }
 function maybeInstallPrompt() {
   if (_instShown || !needInstall()) return;
+  const dis = Number(LS.get("ew_install_dismissed", "0")) || 0;
+  if (dis && Date.now() - dis < 14 * 86400000) return;   // avvisad: fråga inte igen på två veckor
   _instShown = true;
   // Not on top of the login form (or the offline view): wait until signed in.
-  const later = () => { if (!needInstall()) return; if (document.getElementById("lf") || document.getElementById("offline")) { setTimeout(later, 3000); return; } drawInstallPrompt(); };
+  const later = () => { if (!needInstall()) return; if (document.getElementById("lf") || document.getElementById("offline") || document.querySelector("[data-p]")) { setTimeout(later, 3000); return; } drawInstallPrompt(); };
   setTimeout(later, 1500);
 }
 window.addEventListener("beforeinstallprompt", () => { if (document.getElementById("instp")) setTimeout(drawInstallPrompt, 0); });
