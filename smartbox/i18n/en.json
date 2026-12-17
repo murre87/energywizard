@@ -4223,5 +4223,8 @@
  "Laddar på": "Charges on",
  "1 fas (max ~3,3 kW)": "1 phase (max ~3.3 kW)",
  "3 fas": "3 phases",
- "Spara fasval": "Save phase choice"
+ "Spara fasval": "Save phase choice",
+ "Kan inte ställas: växelriktaren kan bara läsas av EnergyWizard.": "Cannot be set: the inverter can only be read by EnergyWizard.",
+ "Den här installationen sparar inte från webben.": "This installation does not save from the web.",
+ "Välj 1 fas, 3 fas eller Auto": "Choose 1 phase, 3 phases or Auto"
 }

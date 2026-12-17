@@ -4223,5 +4223,8 @@
  "Laddar på": "Nabíjí na",
  "1 fas (max ~3,3 kW)": "1 fáze (max ~3,3 kW)",
  "3 fas": "3 fáze",
- "Spara fasval": "Uložit volbu fází"
+ "Spara fasval": "Uložit volbu fází",
+ "Kan inte ställas: växelriktaren kan bara läsas av EnergyWizard.": "Nelze nastavit: střídač může EnergyWizard pouze číst.",
+ "Den här installationen sparar inte från webben.": "Tato instalace neukládá z webu.",
+ "Välj 1 fas, 3 fas eller Auto": "Vyberte 1 fázi, 3 fáze nebo Auto"
 }
