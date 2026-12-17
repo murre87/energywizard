@@ -4127,5 +4127,7 @@
   "– finns inte i huset, ordningen gäller om den läggs till": "– v domě není; pořadí platí, pokud se přidá",
   "Inget husbatteri är registrerat, så batteriarbitrage är inte tillgängligt. Lägg till batteriet under Inställningar om det inte stämmer.": "Není registrována žádná domácí baterie, takže arbitráž baterie není dostupná. Pokud to nesouhlasí, přidejte baterii v Nastavení.",
   "Finns inte i huset – notiserna är inte tillgängliga.": "V domě není – tato oznámení nejsou dostupná.",
-  "Ingen laddbox är registrerad för bilen, så laddschemat och laddreglerna nedan styr ingenting än. Lägg till laddboxen under Inställningar.": "Pro auto není registrována žádná nabíječka, takže plán nabíjení a pravidla níže zatím nic neřídí. Přidejte nabíječku v Nastavení."
+  "Ingen laddbox är registrerad för bilen, så laddschemat och laddreglerna nedan styr ingenting än. Lägg till laddboxen under Inställningar.": "Pro auto není registrována žádná nabíječka, takže plán nabíjení a pravidla níže zatím nic neřídí. Přidejte nabíječku v Nastavení.",
+  "Bara ägaren kan ändra komfortgränserna": "Limity komfortu může měnit pouze vlastník",
+  "Ogiltiga komfortgränser": "Neplatné limity komfortu"
 }

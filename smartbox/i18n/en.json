@@ -4127,5 +4127,7 @@
   "– finns inte i huset, ordningen gäller om den läggs till": "– not in the house; the order applies if it is added",
   "Inget husbatteri är registrerat, så batteriarbitrage är inte tillgängligt. Lägg till batteriet under Inställningar om det inte stämmer.": "No home battery is registered, so battery arbitrage is not available. Add the battery under Settings if that is wrong.",
   "Finns inte i huset – notiserna är inte tillgängliga.": "Not in the house – these notifications are not available.",
-  "Ingen laddbox är registrerad för bilen, så laddschemat och laddreglerna nedan styr ingenting än. Lägg till laddboxen under Inställningar.": "No charger is registered for the car, so the charging schedule and rules below control nothing yet. Add the charger under Settings."
+  "Ingen laddbox är registrerad för bilen, så laddschemat och laddreglerna nedan styr ingenting än. Lägg till laddboxen under Inställningar.": "No charger is registered for the car, so the charging schedule and rules below control nothing yet. Add the charger under Settings.",
+  "Bara ägaren kan ändra komfortgränserna": "Only the owner can change the comfort limits",
+  "Ogiltiga komfortgränser": "Invalid comfort limits"
 }
