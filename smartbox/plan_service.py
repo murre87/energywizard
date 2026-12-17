@@ -52,10 +52,15 @@ def compute(conn, now=None):
     except Exception:
         sun = None
     show_heat = True                     # okänd installation (configen går inte att läsa): som förut
+    car_names = {}
     try:
         house = house_config.load_house_config(os.environ.get("HOUSE_CONFIG_PATH", "/house_config.yaml"))
         show_heat = house_config.has_heat_pump(house)
         show_hot_water = hot_water_runtime.selected(house)
+        # Bilens name till plan-headline (nattloop 2026-12-17: "Kia_optima"
+        # när mounten inte nådde planvägen — namnet ska följa med härifrån,
+        # och plan_brief gör id:t läsbart om configen ändå saknas).
+        car_names = house_config.car_names(house)
     except Exception:
         show_hot_water = False
     water = None
@@ -69,5 +74,5 @@ def compute(conn, now=None):
                                    [tuple(r) for r in ev_rows], nordpool.calculate_day_strategy,
                                    int(ch[0]) if ch and ch[0] else 8, mode_row[0] if mode_row else None,
                                    battery_rows=[tuple(r) for r in bat_rows], currency=cost["currency"], symbol=cost["symbol"],
-                                   hot_water=water, heat=show_heat)
+                                   hot_water=water, heat=show_heat, car_names=car_names)
     return {**brief, "solar_days": sun}

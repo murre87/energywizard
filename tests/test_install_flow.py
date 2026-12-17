@@ -154,7 +154,7 @@ def test_save_refused_without_installer_flag(wd, tmp_path, monkeypatch):
     monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(p))
     monkeypatch.delenv("HOUSE_CONFIG_WRITABLE", raising=False)
     st = asyncio.run(wd.api_house_config_status(_FakeRequest(cookies=_cookie(wd))))
-    assert st == {"writable": False}
+    assert st == {"writable": False, "reason": "env_off"}
     r = asyncio.run(wd.api_save_house_config(_FakeRequest(SEL, _cookie(wd))))
     assert r.status_code == 409
     assert p.read_text() == 'house_id: "mitt"\n'          # handskriven config rörs aldrig
@@ -177,7 +177,7 @@ def test_save_writes_in_place(wd, tmp_path, monkeypatch):
     monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(p))
     monkeypatch.setenv("HOUSE_CONFIG_WRITABLE", "1")
     st = asyncio.run(wd.api_house_config_status(_FakeRequest(cookies=_cookie(wd))))
-    assert st == {"writable": True}
+    assert st == {"writable": True, "reason": None}
     r = asyncio.run(wd.api_save_house_config(_FakeRequest(SEL, _cookie(wd))))
     assert r["ok"] is True
     text = p.read_text()
@@ -297,7 +297,7 @@ def test_car_soc_refuses_other_device_guest_and_locked_file(wd, tmp_path, monkey
     assert config.read_text(encoding="utf-8") == text
 
 
-def test_setup_merge_updates_car_fields_and_replaces_changed_driver():
+def test_setup_merge_keeps_configured_car_and_replaces_changed_driver():
     import house_config
     existing = {"evs": [{"id": "car", "battery_kwh": 75, "manual": True,
                          "charger": {"phases": 1, "max_a": 10}}, {"id": "removed"}],
@@ -305,7 +305,9 @@ def test_setup_merge_updates_car_fields_and_replaces_changed_driver():
     new = {"evs": [{"id": "car", "battery_kwh": 60, "charger": {"id": "selected"}}],
            "battery": {"driver": "generic", "enabled": True}}
     merged = house_config.merge_setup_config(existing, new)
-    assert merged["evs"] == [{"id": "car", "battery_kwh": 60, "manual": True,
-                              "charger": {"phases": 1, "max_a": 10, "id": "selected"}}]
+    # #983: den konfigurerade bilen vinner över skanningens gissningar
+    # (batteristorlek och laddbox), manuella fält behålls.
+    assert merged["evs"] == [{"id": "car", "battery_kwh": 75, "manual": True,
+                              "charger": {"phases": 1, "max_a": 10}}]
     assert merged["battery"] == new["battery"]
     assert existing["battery"]["host"] == "old-device"

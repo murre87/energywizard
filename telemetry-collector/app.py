@@ -24,7 +24,7 @@ import json
 import os
 import smtplib
 import sqlite3
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from email.mime.text import MIMEText
 
@@ -119,7 +119,13 @@ def _notify_shadow_to_live(house: str, version: str, drivers: list[str]) -> None
             print(f"❌ Kunde inte skicka skarp-styrning-push till HA: {e}")
 
 
-app = FastAPI(title="EnergyWizard Telemetri-samlare")
+@asynccontextmanager
+async def _lifespan(_app):
+    await _print_welcome()
+    yield
+
+
+app = FastAPI(title="EnergyWizard Telemetri-samlare", lifespan=_lifespan)
 
 
 @contextmanager
@@ -169,7 +175,6 @@ def _db():
         conn.close()
 
 
-@app.on_event("startup")
 async def _print_welcome():
     print("")
     print("=" * 60)

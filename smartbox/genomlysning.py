@@ -14,7 +14,7 @@ import house_config
 
 
 def check(cfg: dict, discovered: dict | None = None, registered: bool = False,
-          lamp_entitled: bool | None = None) -> list[dict]:
+          lamp_entitled: bool | None = None, claims: dict | None = None) -> list[dict]:
     """[{code, equipment}] — tom lista = gränssnittet ljuger inte."""
     cfg = cfg or {}
     found = []
@@ -40,6 +40,21 @@ def check(cfg: dict, discovered: dict | None = None, registered: bool = False,
             found.append({"code": "generic_60kwh_car", "equipment": "ev"})
     if registered and lamp_entitled is False:
         found.append({"code": "lamp_asks_registered", "equipment": "lamps"})
+    # Varv 2: påståenden från API:erna jämförs mot konfigen.
+    claims = claims or {}
+    mode = house_config.hot_water_mode(cfg)
+    if claims.get("hot_water_enabled") is False and mode != "off":
+        found.append({"code": "hot_water_status_denies_control", "equipment": "heat_pump"})
+    if claims.get("temp_cheap") is not None and claims.get("temp_expensive") is not None \
+            and claims["temp_expensive"] >= claims["temp_cheap"]:
+        found.append({"code": "temp_expensive_not_below_cheap", "equipment": "heat_pump"})
+    if claims.get("peak_shaving_active") and claims.get("peak_shaving_enabled") is False:
+        found.append({"code": "peak_shaving_active_while_disabled", "equipment": "meter"})
+    if claims.get("notify_effective") and not claims.get("notify_selected") \
+            and not claims.get("notify_source"):
+        found.append({"code": "notify_recipient_unexplained", "equipment": "notify"})
+    if claims.get("spa_ready_at_past"):
+        found.append({"code": "spa_ready_at_in_past", "equipment": "spa"})
     if discovered is not None:
         if (discovered.get("solar") and not solar.get("enabled")
                 and cfg.get("solar_expected")):

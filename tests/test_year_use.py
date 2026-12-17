@@ -113,9 +113,11 @@ def test_solel_hela_minuten_kostar_inget_aven_utan_pris():
 def test_kostnadsfragan_tar_med_varmvatten_och_alla_delar():
     import year_use
     sql = year_use._valued_sql()
-    for part in ("ev", "pump", "spa", "other", "hot_water"):
-        assert f"'{part}'" in sql
+    for expr in ("ev_w", "pump_w", "spa_w", "other_w", "hot_w"):
+        assert expr in sql
     assert "hot_water_power_w" in sql and "unexplained_w" in sql
+    # En aggregeringspass över joinen, inte en per del (UNION ALL x5 var långsamt).
+    assert "UNION ALL" not in sql and sql.count("GROUP BY 1") == 2
 
 
 def test_aret_summerar_kostnad_och_tar_bort_varmvatten_fran_ovrigt():
@@ -217,3 +219,98 @@ def test_inskrivet_och_kostnad_tillsammans():
     assert february["costs"]["ev"]["cost_kr"] == 0.5
     assert out["parts"]["costs"]["ev"]["cost_kr"] is None                     # januari har elbilsenergi men ingen kostnad
     assert out["parts"]["costs"]["other"]["cost_kr"] == 1.2
+
+
+def test_cache_splittrar_avslutade_manader_fran_innevarande():
+    """Varv 14: historiska månader cachas långt, innevarande kort; dagen efter
+    månadsskiftet (för lead-dt) filtreras bort ur historiken."""
+    import year_use
+    year_use._clear_cache()
+    calls = []
+    split = datetime(2026, 12, 1, tzinfo=SWE)
+
+    def fetch(start, end):
+        calls.append((start, end))
+        if start < split:      # historiskt fönster går en dag in i december
+            return [(datetime(2026, 11, 1, tzinfo=SWE), 10.0, 4.0),
+                    (datetime(2026, 12, 1, tzinfo=SWE), 1.0, 1.0)]
+        return [(datetime(2026, 12, 1, tzinfo=SWE), 2.0, 1.0)]
+
+    conn = object()
+    args = (conn, "meter", "sql", datetime(2026, 1, 1, tzinfo=SWE),
+            datetime(2026, 12, 17, tzinfo=SWE), split, fetch)
+    rows = year_use._fetch_split(*args)
+    assert [row[1] for row in rows] == [10.0, 2.0]
+    assert calls[0][1] == datetime(2026, 12, 2, tzinfo=SWE)   # +1 dag för dt vid skiftet
+    assert year_use._fetch_split(*args) == rows and len(calls) == 2   # cacheträff, ingen ny fråga
+    year_use._clear_cache()
+
+
+def test_cache_sparar_inte_fel_och_valued_begransar_sensor_log():
+    import year_use
+    year_use._clear_cache()
+    attempts = []
+
+    def flaky():
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise RuntimeError("db nere")
+        return ["ok"]
+
+    conn = object()
+    try:
+        year_use._cached(conn, "meter", "sql", None, None, 60, flaky)
+        raise AssertionError("skulle ha kastat")
+    except RuntimeError:
+        pass
+    assert year_use._cached(conn, "meter", "sql", None, None, 60, flaky) == ["ok"]
+    year_use._clear_cache()
+    sql = year_use._valued_sql()
+    assert "min(timestamp)) FROM lb" in sql and "price::float8" in sql
+
+
+def test_forvarmning_fraschar_vid_halva_ttl_och_behaller_gammal_vid_fel():
+    """Varv 15: warm() ska fräscha historikcachen innan 6 h-TTL:en går ut
+    framför en besökare, men aldrig kasta bort giltig cache vid DB-fel.
+    Besökarvägen (warm=False) rör inte cachen före TTL-utgång."""
+    import time
+
+    import year_use
+    year_use._clear_cache()
+    conn = object()
+    calls = []
+
+    def fetch(value):
+        def _fetch():
+            calls.append(value)
+            return [value]
+        return _fetch
+
+    def backdate(seconds):
+        for key, (_ts, value) in list(year_use._CACHE.items()):
+            year_use._CACHE[key] = (time.monotonic() - seconds, value)
+
+    ttl = year_use._HIST_TTL
+    assert year_use._cached(conn, "meter", "sql", None, None, ttl, fetch("a"), warm=True) == ["a"]
+    backdate(ttl / 4)            # ung cache: förvärmning hämtar inte om
+    assert year_use._cached(conn, "meter", "sql", None, None, ttl, fetch("b"), warm=True) == ["a"]
+    backdate(ttl * 3 / 4)        # äldre än halva TTL: besökare får träff, warm fräschar
+    assert year_use._cached(conn, "meter", "sql", None, None, ttl, fetch("b")) == ["a"]
+    assert year_use._cached(conn, "meter", "sql", None, None, ttl, fetch("b"), warm=True) == ["b"]
+    backdate(ttl * 3 / 4)        # DB-fel under förvärmning: gammal träff står kvar
+
+    def broken():
+        raise RuntimeError("db nere")
+
+    assert year_use._cached(conn, "meter", "sql", None, None, ttl, broken, warm=True) == ["b"]
+    year_use._clear_cache()
+
+
+def test_warm_laddar_innevarande_ar_med_warm_flagga(monkeypatch):
+    import year_use
+    seen = {}
+    monkeypatch.setattr(year_use, "load",
+                        lambda conn, year, now=None, history=None, warm=False:
+                        seen.update(year=year, warm=warm) or {"ok": True})
+    assert year_use.warm(object()) == {"ok": True}
+    assert seen == {"year": None, "warm": True}

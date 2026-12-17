@@ -27,6 +27,26 @@ def target():
     return _auto_target["name"]
 
 
+def resolve_target(selected="", env="", phones=(), others=(), scripts=()) -> dict:
+    """Aviseringsvalet ärligt (nattloop 2026-12-17: valet såg tomt ut och
+    effective var fel). Ett sparat val vars tjänst försvunnit ur Home
+    Assistant visas som saknat — effective pekar fortfarande dit (motorn
+    försöker dit och misslyckas synligt), den byts aldrig tyst till en
+    annan persons telefon."""
+    def norm(n):
+        n = (n or "").strip()
+        return n if n.startswith("script.") else n.removeprefix("notify.")
+    selected, env = norm(selected), norm(env)
+    known = set(phones or ()) | set(others or ()) | {x.get("id") if isinstance(x, dict) else x
+                                                     for x in (scripts or ())}
+    effective = env or selected or (sorted(phones)[0] if phones else "")
+    source = "env" if env else "settings" if selected else "auto" if phones else "none"
+    return {"selected": selected, "env": env, "effective": effective, "source": source,
+            "selected_exists": bool(selected and selected in known),
+            "effective_exists": bool(effective and effective in known),
+            "stale": bool(effective and source in ("env", "settings") and effective not in known)}
+
+
 def _find_mobile_app():
     _init()
     try:

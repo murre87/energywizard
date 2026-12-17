@@ -57,11 +57,28 @@ def _stable_app_version():
     return v if isinstance(v, str) and re.fullmatch(r"1\.\d+", v) else None
 
 
+def running_version(app_version: str | None = None):
+    """Versionen som visas, eller None när den inte är känd (nattloop
+    2026-12-17: "Version unknown"). dev/local/unknown/tomt är ingen
+    version och visas aldrig som en. Allt-i-ett-bilden sätter commit-SHA:
+    den visas kort (7 tecken), inte som "unknown"."""
+    v = (os.environ.get("APP_VERSION", "") if app_version is None else app_version or "").strip()
+    if not v or v.lower() in ("dev", "local", "unknown", "none"):
+        return None
+    if re.fullmatch(r"[0-9a-f]{40}", v):
+        return v[:7]
+    return v
+
+
 def _docker_info(app_version: str):
     import requests
     m = re.fullmatch(r"1\.(\d+)", app_version or "")
     if not m:
-        return {"kind": "unknown", "running": app_version or None, "latest": None, "outdated": False}
+        running = running_version(app_version)
+        # Commit-SHA (allt-i-ett) eller annan känd version utan körningsnummer:
+        # versionen är känd, bara uppdateringsjämförelsen saknas.
+        return {"kind": "docker" if running else "unknown", "running": running,
+                "latest": None, "outdated": False}
     if channel() == "stable":
         latest = _stable_app_version()
         return {"kind": "docker", "running": app_version, "latest": latest,

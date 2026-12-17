@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import time
-import subprocess
+import shutil
 import subprocess
 
 import pytest
@@ -20,10 +20,7 @@ import webauth
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_spa_sheet_dom_input_is_escaped():
-    subprocess.run(['node', 'tests/test_codeql_dom.cjs'], cwd=ROOT, check=True)
-
-
+@pytest.mark.skipif(shutil.which('node') is None, reason='Node.js required')
 def test_spa_sheet_dom_input_is_escaped():
     subprocess.run(['node', 'tests/test_codeql_dom.cjs'], cwd=ROOT, check=True)
 
@@ -96,8 +93,9 @@ def test_setting_identifiers_cannot_reach_sql(apps, monkeypatch):
     with pytest.raises(HTTPException) as error:
         asyncio.run(ew.set_setting(Request({'key': 'temp_cheap = 0; DROP TABLE system_settings; --', 'value': 20})))
     assert error.value.status_code == 400 and not seen
-    assert asyncio.run(ew.set_setting(Request({'key': 'temp_cheap', 'value': 20})))['ok']
-    assert seen == [('UPDATE system_settings SET temp_cheap = :v WHERE id = 1', {'v': 20.0})]
+    # 21, inte 20: dyrt-temperaturen (standard 20) måste ligga under billigt
+    assert asyncio.run(ew.set_setting(Request({'key': 'temp_cheap', 'value': 21})))['ok']
+    assert seen == [('UPDATE system_settings SET temp_cheap = :v WHERE id = 1', {'v': 21.0})]
 
 
 def test_translation_files_use_existing_directory_entries(tmp_path, monkeypatch):

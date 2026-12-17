@@ -188,6 +188,24 @@ def effective_indoor_max(indoor_max, temp_cheap) -> float:
     return max(stored, floor)
 
 
+def effective_temp_pair(temp_cheap, temp_expensive) -> tuple:
+    """(billigt, dyrt) som motorn faktiskt styr mot (nattloop 2026-12-17:
+    lagrat par kunde vara omvänt, temp_cheap < temp_expensive, och UI
+    visade det råa paret medan motorn klampade i tysthet). Dyrt klampas
+    till billigt - 0,5 °C; samma regel i motor, webb och app."""
+    try:
+        cheap = float(temp_cheap) if temp_cheap is not None else 22.0
+    except (TypeError, ValueError):
+        cheap = 22.0
+    try:
+        expensive = float(temp_expensive) if temp_expensive is not None else 20.0
+    except (TypeError, ValueError):
+        expensive = 20.0
+    if expensive >= cheap:
+        expensive = cheap - 0.5
+    return cheap, expensive
+
+
 def get_settings(_retry=True):
     """Hämtar de aktuella inställningarna från databasen.
 
@@ -260,6 +278,17 @@ def get_settings(_retry=True):
                 result["cheap_hours_count"] = int(result["cheap_hours_count"])
                 result["temp_cheap"]        = float(result["temp_cheap"])
                 result["temp_expensive"]    = float(result["temp_expensive"])
+                if result["temp_expensive"] >= result["temp_cheap"]:
+                    # Inverterat par i DB (äldre installation): klampa defensivt
+                    # så prisstyrningen aldrig går baklänges. Varna en gång per
+                    # värdepar, inte vid varje läsning (20 ggr/7 min hos Emil).
+                    _pair = (result["temp_cheap"], result["temp_expensive"])
+                    if globals().get("_temp_pair_warned") != _pair:
+                        globals()["_temp_pair_warned"] = _pair
+                        print(f"⚠️ temp_expensive {result['temp_expensive']:g} >= temp_cheap "
+                              f"{result['temp_cheap']:g} — klampas till {result['temp_cheap'] - 0.5:g}")
+                    result["temp_cheap"], result["temp_expensive"] = effective_temp_pair(
+                        result["temp_cheap"], result["temp_expensive"])
                 result["indoor_max"]        = effective_indoor_max(result["indoor_max"], result["temp_cheap"])  # #884
                 result["indoor_min"]        = float(result["indoor_min"])
                 result["power_limit_kw"]    = float(result["power_limit_kw"])

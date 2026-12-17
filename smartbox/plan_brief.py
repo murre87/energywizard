@@ -86,7 +86,15 @@ def _price_lookup(prices):
     return pts, at
 
 
-def ev_items(ev_rows, prices, now, currency="SEK", symbol="kr"):
+def _car_label(car, car_names=None) -> str:
+    name = (car_names or {}).get(car)
+    if isinstance(name, str) and name.strip():
+        return name.strip()
+    pretty = str(car).replace("_", " ").replace("-", " ").strip()
+    return pretty[:1].upper() + pretty[1:] if pretty else "Bil"
+
+
+def ev_items(ev_rows, prices, now, currency="SEK", symbol="kr", car_names=None):
     """Sammanhängande laddpass per bil som inte redan är slut."""
     now = _local(now)
     pts, price_at = _price_lookup(prices)
@@ -126,7 +134,7 @@ def ev_items(ev_rows, prices, now, currency="SEK", symbol="kr"):
             items.append({
                 "kind": "ev", "car": car, "start": b["start"].isoformat(), "end": b["end"].isoformat(),
                 "when": _span(max(b["start"], now), b["end"], now),
-                "title": f"🚗 {car.capitalize()} laddar",
+                "title": f"🚗 {_car_label(car, car_names)} laddar",
                 "detail": " · ".join(x for x in (f"{_num(kw_max)} kW", f"{_num(kwh)} kWh", why) if x),
                 "active": b["start"] <= now < b["end"],
             })
@@ -275,7 +283,7 @@ def hot_water_items(status, now):
              "detail": "Planerat tidsfönster för varmvatten."}]
 
 
-def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_mode=None, battery_rows=None, currency="SEK", symbol="kr", *, hot_water=None, heat=True):
+def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_mode=None, battery_rows=None, currency="SEK", symbol="kr", *, hot_water=None, heat=True, car_names=None):
     """{'headline': str, 'items': [...], 'note': str}. items sorterade på starttid, de som
     pågår nu markerade active=True.
 
@@ -283,7 +291,7 @@ def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_
     bara ur elpriset och skulle beskriva något som inte händer, så de och noten om värmepumpen utelämnas."""
     now = _local(now)
     heat_rows = heat_items(prices, now, strategy_fn, cheap_hours_count, current_mode, currency, symbol) if heat else []
-    items = ev_items(ev_rows, prices, now, currency, symbol) + heat_rows \
+    items = ev_items(ev_rows, prices, now, currency, symbol, car_names=car_names) + heat_rows \
         + battery_items(battery_rows, now, currency, symbol) + hot_water_items(hot_water, now)
     items = [i for i in items if datetime.fromisoformat(i["start"]) < now + HORIZON]
     items.sort(key=lambda i: (i["start"], i["kind"] != "ev"))

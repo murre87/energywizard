@@ -131,6 +131,36 @@ def age_min(stamp, now):
     return max(0.0, (ref - t).total_seconds() / 60.0)
 
 
+ONLINE_FRESH_MIN = 15.0   # online-entitetens puls är färskare än så = integrationen lever
+
+
+def data_age_min(status_raw, online_raw, now):
+    """Ålder på laddboxens data, inte på statussträngen (Anton 2026-12-17).
+
+    Easee-integrationen rapporterar bara vid ändring: en full bil står på
+    ready_to_charge/0 kW i timmar, så statusentitetens tidsstämpel blir
+    timmar gammal fast laddboxen är online, pulsen färsk och SignalR
+    ansluten. Motorn sa då "laddboxens data var 229 min gammal" om data
+    som var aktuell (ewapp räknade redan minsta åldern över
+    status/effekt/online). En färsk online-puls med ansluten SignalR
+    bevisar att en statusändring skulle ha rapporterats - då är den
+    oförändrade statusen aktuell, inte gammal. Är online av/gammal eller
+    SignalR nere gäller statusens egen ålder som förut."""
+    status_age = age_min((status_raw or {}).get("last_reported")
+                         or (status_raw or {}).get("last_updated"), now)
+    online = online_raw or {}
+    if str(online.get("state") or "").strip().lower() not in ("on", "true", "1", "1.0"):
+        return status_age
+    attrs = online.get("attributes") or {}
+    for key in ("state_signalRConnected", "state_connectedToCloud"):
+        if attrs.get(key) is False or str(attrs.get(key)).strip().lower() == "false":
+            return status_age
+    online_age = age_min(online.get("last_reported") or online.get("last_updated"), now)
+    if online_age is None or online_age > ONLINE_FRESH_MIN:
+        return status_age
+    return online_age if status_age is None else min(status_age, online_age)
+
+
 def _note(kind, at, text, source, reading, data_age_min):
     stale = data_age_min is not None and data_age_min > STALE_MIN
     if stale:

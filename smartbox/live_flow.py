@@ -204,7 +204,7 @@ def house_parts(hc: dict):
             if not cid:
                 continue
             idx = order.index(home[cid]) if home.get(cid) in order else -1
-            cars.append((cid, ev.get("name") or cid.capitalize(), cols[idx] if 0 <= idx < len(cols) else None))
+            cars.append((cid, house_config.car_display_name(ev), cols[idx] if 0 <= idx < len(cols) else None))
         return cars, has_spa, has_heat
     except Exception as e:
         print(f"⚠️ Bilar/spa ur installationen: {e}", flush=True)

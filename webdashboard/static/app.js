@@ -750,7 +750,7 @@ async function renderOversikt() {
       };
     }
   }
-  if (d.planner_cloud && d.planner_cloud.active === false && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") {
+  if (d.planner_cloud && d.planner_cloud.active === false && (!d.planner_cloud.status || d.planner_cloud.status === "inactive") && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") { // inte "aktivera" till den som redan är registrerad (payment_required/shadow)
     if (fillBanner("plannerslot", `<div class="card" id="plannercloudbanner" style="margin-bottom:16px;border-color:var(--acc,#10b981)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div style="flex:1 1 260px">
@@ -1831,13 +1831,13 @@ async function renderElforbrukning() {
     return `
     <div class="grid" style="margin-bottom:16px">
       ${statTile("⚡ Hus totalt just nu", fmt(d.house_consumption_w != null ? d.house_consumption_w / 1000 : null, 2, " kW"), "nät + sol − batteri")}
-      ${d.has_heat === false ? "" : statTile("♨️ Värmepump nu", fmt(d.avg_w_tot != null ? d.avg_w_tot / 1000 : null, 2, " kW"))}
+      ${d.has_heat === false ? "" : statTile("♨️ Värmepump nu", fmt((d.pump_power_w ?? d.avg_w_tot) != null ? (d.pump_power_w ?? d.avg_w_tot) / 1000 : null, 2, " kW"))}
       ${statTile("📐 Prognos baslast", fmt(d.predicted_base_load_kw, 2, " kW"))}
       ${statTile("🛡️ Effektvakt", d.peak_shaving_active ? badge("warn", "griper in") : badge("on", "normal läge"))}
     </div>
     <div class="card" style="margin-bottom:16px">
       <h2>🔌 Faser <span class="muted" style="font-weight:400;font-size:.8em">(huvudsäkring ${fmt(fuse, 0, " A")}, full stapel = 150 %)</span></h2>
-      ${["l1", "l2", "l3"].map((ph) => phaseBar(ph.toUpperCase(), d["avg_w_" + ph], fuse)).join("")}
+      ${["l1", "l2", "l3"].map((ph) => phaseBar(ph.toUpperCase(), d["phase_a_" + ph] ?? d["avg_w_" + ph], fuse)).join("")}
     </div>
     <div id="yearuse"></div>
     ${b ? `<div class="card">
@@ -1913,7 +1913,7 @@ async function renderSpabad() {
       <div class="note" style="margin-top:6px">Varje rad räknas från sin dag. Slutar tiden före starttiden gäller den till nästa dag: torsdag 22:00–15:00 = torsdag kväll till fredag 15:00.</div>
       <button class="icobtn" id="bathsave" style="margin-top:10px">Spara</button></div>
     <div class="card" style="margin-bottom:16px"><h2>📈 Senaste dygnet</h2><div class="note">Temperatur mot mål. Skuggat = värmaren gick.</div><div id="spachart" style="height:240px;margin-top:10px"></div></div>
-    <div class="card"><h2>📡 Trådlös anslutning</h2><div class="note">Signal: ${fmt(d.signal_pct, 0, "%")} · Kanal: ${d.rf_channel != null ? d.rf_channel : "–"}</div></div>`);
+    ${d.signal_pct != null || d.rf_channel != null ? `<div class="card"><h2>📡 Trådlös anslutning</h2><div class="note">Signal: ${fmt(d.signal_pct, 0, "%")} · Kanal: ${d.rf_channel != null ? d.rf_channel : "–"}</div></div>` : ""}`);
   if (d) {
     document.querySelectorAll(".bathfrom, .bathto").forEach((x) => x.onchange = () => { const i = x.dataset.i;
       const f = document.querySelector(`.bathfrom[data-i="${i}"]`).value, t = document.querySelector(`.bathto[data-i="${i}"]`).value;
@@ -1968,8 +1968,8 @@ function temperaturesHtml(d) {
     <div class="grid" style="margin-bottom:16px">
       ${statTile("🏠 Inne", fmt(d.indoor_temp, 1, "°C"), d.indoor_humidity != null ? "💧 " + d.indoor_humidity.toFixed(0) + "%" : "")}
       ${statTile("🌳 Ute", fmt(d.outdoor_temp, 1, "°C"))}
-      ${statTile("🌬️ Ventilation in", fmt(d.vent_supply_temp, 1, "°C"))}
-      ${statTile("🌬️ Ventilation ut", fmt(d.vent_exhaust_temp, 1, "°C"))}
+      ${d.vent_supply_temp != null ? statTile("🌬️ Ventilation in", fmt(d.vent_supply_temp, 1, "°C")) : ""}
+      ${d.vent_exhaust_temp != null ? statTile("🌬️ Ventilation ut", fmt(d.vent_exhaust_temp, 1, "°C")) : ""}
     </div>
     <div class="card"><h2>🌡️ Rum</h2>${rooms}</div>
   </div>`;
@@ -2715,13 +2715,18 @@ async function mountPhoneSetting() {
   if (!card || !d) return;
   card.hidden = false;
   if (!d.ok) { body.innerHTML = `<div class="note">${esc(d.error || "")}</div>`; return; }
-  if (d.env) { body.innerHTML = `<div class="note">Styrs av NOTIFY_TARGET i miljön: ${esc(d.env)}</div>`; return; }
+  if (d.env) { body.innerHTML = `<div class="note">Styrs av NOTIFY_TARGET i miljön: ${esc(d.env)}${d.stale ? " — tjänsten finns inte i Home Assistant, aviseringarna kommer inte fram" : ""}</div>`; return; }
   const opt = (v, label) => `<option value="${esc(v)}"${v === d.selected ? " selected" : ""}>${esc(label)}</option>`;
   const grp = (label, items) => items.length ? `<optgroup label="${label}">${items.join("")}</optgroup>` : "";
-  body.innerHTML = `<select id="phonesel" style="width:100%"><option value="">Första telefonen i Home Assistant${d.phones[0] ? " (" + esc(d.phones[0]) + ")" : ""}</option>
+  // Sparat val vars tjänst försvunnit: visa det som valt och saknat, inte som tomt val.
+  const staleOpt = d.selected && !d.selected_exists
+    ? `<option value="${esc(d.selected)}" selected>${esc(d.selected)} (saknas i Home Assistant)</option>` : "";
+  const effNote = d.effective
+    ? `<div class="note" style="margin-top:6px">Aviseringarna går till: ${esc(d.effective)}${d.stale ? " — tjänsten saknas i Home Assistant, välj en annan" : d.source === "auto" ? " (automatiskt vald, första telefonen)" : ""}</div>` : "";
+  body.innerHTML = `<select id="phonesel" style="width:100%"><option value="">Första telefonen i Home Assistant${d.phones[0] ? " (" + esc(d.phones[0]) + ")" : ""}</option>${staleOpt}
       ${grp("Telefoner", d.phones.map((p) => opt(p, p.replace(/^mobile_app_/, ""))))}
       ${grp("Andra notify-tjänster", (d.others || []).map((p) => opt(p, "notify." + p)))}
-      ${grp("Egna skript", (d.scripts || []).map((x) => opt(x.id, x.name)))}</select>
+      ${grp("Egna skript", (d.scripts || []).map((x) => opt(x.id, x.name)))}</select>${effNote}
     <div class="note" style="margin-top:6px">Ett skript anropas med variablerna <code>title</code> (rubrik) och <code>message</code> (texten), t.ex. för att skicka vidare till högtalare, Telegram eller flera telefoner.</div>
     <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="phonehome"${d.home_only ? " checked" : ""} style="margin-top:3px">
       <span>Bara till den som är hemma<br><span class="note">Aviseringar om huset går till telefonerna som är hemma enligt Home Assistant. Är ingen hemma går de till alla. Vet Home Assistant inte var någon är går de till telefonen ovan.</span></span></label>
@@ -3425,8 +3430,14 @@ async function renderVarmepump() {
     try { await postJSON("api/heat-feedback", { mode: b.dataset.hf }); document.querySelectorAll("#hfseg button").forEach((x) => x.classList.toggle("on", x === b)); toast("Sparat - gäller från nästa beslut (inom 15 min)"); }
     catch (e) { toast(e.message); } });
   document.getElementById("savetempbtn").onclick = async () => {
-    await postAction("api/settings-action", { key: "temp_cheap", value: parseFloat(document.getElementById("tempcheap").value) });
-    await postAction("api/settings-action", { key: "temp_expensive", value: parseFloat(document.getElementById("tempexpensive").value) });
+    const cheap = parseFloat(document.getElementById("tempcheap").value);
+    const expensive = parseFloat(document.getElementById("tempexpensive").value);
+    // Spara i ordning som aldrig vänder paret mitt i (billigt måste ligga
+    // över dyrt): sänks billigt under gamla dyrt sparas dyrt först.
+    const order = cheap <= (d.temp_expensive ?? expensive)
+      ? [["temp_expensive", expensive], ["temp_cheap", cheap]]
+      : [["temp_cheap", cheap], ["temp_expensive", expensive]];
+    for (const [key, value] of order) await postAction("api/settings-action", { key, value });
     renderVarmepump();
   };
   document.getElementById("savebandbtn").onclick = async () => {
@@ -5567,6 +5578,16 @@ async function renderOm() {
     ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--acc,#10b981);background:rgba(16,185,129,.08)">
         <b>✅ Molnoptimeraren är aktiv (Gratis öppen beta)</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
       </div>`
+    : st.status === "payment_required"
+    ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--warn,#f59e0b)">
+        <b>⚠️ Molnoptimeraren är registrerad men prenumerationen är inaktiv</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
+        <div class="note" style="margin-top:4px">Lokal basstyrning gäller tills prenumerationen är aktiv igen.</div>
+      </div>`
+    : st.status === "shadow"
+    ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)">
+        <b>Molnoptimeraren kör i skuggläge</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
+        <div class="note" style="margin-top:4px">Den jämför bara sina beslut med den lokala styrningen och styr ingenting ännu.</div>
+      </div>`
     : `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--acc,#10b981)">
         <b>✨ Aktivera molnoptimeraren gratis (öppen beta)</b>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
@@ -5686,7 +5707,7 @@ function setupHA(total, prev) {
 
 function showRunningVersion(running, status = "unknown") {
   const badge = document.getElementById("running-version");
-  if (!running) { badge.hidden = true; return; }
+  if (!running || ["dev", "local", "unknown"].includes(String(running).toLowerCase())) { badge.hidden = true; return; }
   const labels = {
     up_to_date: "Du kör senaste versionen",
     update_available: "Ny version tillgänglig",

@@ -113,6 +113,71 @@ def _utan_varme(step):
         out["log"] = [l for l in step["log"] if not (isinstance(l, str) and any(t in l for t in ("Prio 5 (HUS)", "Prio 5b", "Prio 8", "Prio 9 (WATCHDOG)")))]
     return out
 
+def _normaliserat_pris(step):
+    """Varv 4 (2026-12-16, avsiktlig ändring): grundlägesraden visar priset med tre
+    decimaler ("0.717 kr" i stället för "0.72 kr") så små prisskillnader syns.
+    Facit gjordes före det; pris med tre decimaler avrundas till två i jämförelsen,
+    resten av raden och alla beslut måste stämma exakt."""
+    import re
+    if not isinstance(step.get("log"), list):
+        return step
+    out = dict(step)
+    out["log"] = [re.sub(r"(-?\d+\.\d{3}) kr\b",
+                         lambda m: f"{float(m.group(1)):.2f} kr", l)
+                  if isinstance(l, str) else l for l in step["log"]]
+    return out
+
+
+def _normaliserad_arlig_biltext(step):
+    """Varv 12/B (2026-12-16/17, avsiktlig ändring): vid ~0 kW dragning säger
+    loggen "Laddfönster ... men bilen drar ingen ström just nu" i stället för
+    "Laddar enligt schema"/"Bilen laddas" (Anton: full Kia utan SOC), och en
+    full bil utan SOC kallas "klar enligt laddboxen" i stället för "None%".
+    Facit gjordes före det; bara formuleringen normaliseras, alla beslut och
+    strömgränser måste stämma exakt."""
+    import re
+    if not isinstance(step.get("log"), list):
+        return step
+    out = dict(step)
+    lines = []
+    for l in step["log"]:
+        if isinstance(l, str):
+            l = re.sub(r"Laddfönster enligt schema( \(PANIC MODE aktivt!\))?, men bilen drar ingen ström just nu( \(SOC saknas, kan vara full\))?\.",
+                       r"Laddar enligt schema\1.", l)
+            l = l.replace("🛁 Prio 4 (SPA): Laddfönster för elbilen är öppet men bilen drar ingen ström just nu, och el köps från nätet. Blockerar",
+                          "🛁 Prio 4 (SPA): Elbil laddas och el köps från nätet. Blockerar")
+            l = l.replace("🛁 Prio 4 (SPA): Laddfönster för elbilen är öppet men bilen drar ingen ström just nu. Pausar",
+                          "🛁 Prio 4 (SPA): Bilen laddas. Pausar")
+            l = l.replace("är fulladdad (klar enligt laddboxen, SOC saknas)",
+                          "är fulladdad (None%)")
+        lines.append(l)
+    out["log"] = lines
+    return out
+
+
+def _normaliserad_grazon(g, e):
+    """38ad5d0 (2026-12-16, avsiktlig ändring): "Billig el" loggas bara när
+    priset faktiskt är under gränsen, annars "Gråzon ... Ligger kvar i läge".
+    Facit sa t.ex. "Billig el (0.64 kr <= 0.55 kr)". Läget (pump_mode) är
+    detsamma; bara grundlägesraden jämförs i gemensam form när priset i
+    raderna är detsamma."""
+    import re
+    gl, el = g.get("log"), e.get("log")
+    if not isinstance(gl, list) or not isinstance(el, list):
+        return g, e
+    out = []
+    for a, b in zip(gl, el):
+        if isinstance(a, str) and isinstance(b, str) and "Grundläge: Gråzon (" in a \
+                and "Grundläge: Billig el (" in b:
+            pa = re.search(r"Gråzon \((-?[\d.]+) kr\)", a)
+            pb = re.search(r"Billig el \((-?[\d.]+) kr", b)
+            if pa and pb and pa.group(1) == pb.group(1):
+                a = b
+        out.append(a)
+    out.extend(gl[len(el):])
+    return {**g, "log": out}, e
+
+
 def _normaliserad_spa_859(g, e):
     """#859 (2026-12-11, avsiktlig ändring): spabadets normaldrift förvärmer nu +1 °C på dygnets billigaste kvartil
     och sänker / aktiverar Eco vid dyra pristoppar. Facit gjordes före det; vid sådant avsiktligt spabeslut
@@ -149,7 +214,8 @@ def test_samma_beslut_som_fore_ombyggnaden(monkeypatch):
         heat_free = False
         for k, (g, e) in enumerate(zip(g_seq, e_seq)):
             g = {kk: vv for kk, vv in g.items() if kk in e}         # nya nycklar får finnas, gamla måste stämma
-            g, e = _normaliserad_solrad(_utan_borvarde(g)), _normaliserad_solrad(_utan_borvarde(e))
+            g, e = _normaliserad_arlig_biltext(_normaliserat_pris(_normaliserad_solrad(_utan_borvarde(g)))), _normaliserad_arlig_biltext(_normaliserat_pris(_normaliserad_solrad(_utan_borvarde(e))))
+            g, e = _normaliserad_grazon(g, e)
             g, e = _normaliserad_spa_859(g, e)
             g, e = _utan_fas_tillbaka_3fas(states[i][k] if k < len(states[i]) else {}, g, e)
             if g != e and not heat_free and _laset_respekterar(g, {kk for kk in set(g) | set(e) if g.get(kk) != e.get(kk)}):

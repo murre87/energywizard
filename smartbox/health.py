@@ -86,6 +86,17 @@ class MeterFreeze:
         return abs(sig[0]) > 300 and (now_s - self.since) >= self.FREEZE_AFTER_S
 
 
+def breakdown_total(known_w, house_consumption_w):
+    """En sanning för husets totala effekt (Anton 2026-12-16: tre totaler
+    som inte stämde). Mätaren (sol + nät - batteri) är sanningen när den
+    finns; delarna (bil, pumpens schablon, spa) är förklaringar under
+    den, aldrig en större total via max(). Saknas mätaren är summan av
+    delarna det bästa som finns."""
+    if house_consumption_w is not None:
+        return max(0.0, float(house_consumption_w))
+    return max(0.0, float(known_w or 0.0))
+
+
 def load_check(total_w, known_w, net_w, phase_currents, pv_frozen=False, volt=230.0, meter_frozen=False,
                *, hot_water_expected=False):
     """Oförklarad last med extra kontroll från FASSTRÖMMARNA (Tibber, oberoende av solsensorn).

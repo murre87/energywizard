@@ -791,6 +791,24 @@
      "min_c": {"type": "number"}, "max_c": {"type": "number"},
      "rated_w": {"type": ["number", "null"]}, "current_c": {"type": ["number", "null"]}, "schedule": {"type": "array", "items": {"type": "object"}}},
     "additionalProperties": false}
+  },
+  "ev_power_kw": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "x-evidence": "main-code",
+   "description": "Uppmätt laddboxeffekt totalt (kW), 0 när bilen drar ingen ström. Avgör om texten får säga att bilen laddar.",
+   "x-covered-by-scenarios": false
+  },
+  "legionella_temp": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "x-evidence": "main-code",
+   "description": "Inställd legionellatemperatur (°C).",
+   "x-covered-by-scenarios": false
   }
  },
  "patternProperties": {

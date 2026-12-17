@@ -957,6 +957,17 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     _sum_sensors = [e for e in power_sol if re.search(r"solceller.*(total|summa)|total.*solceller", e.get("e") or "", re.I)]
     if _sum_sensors and len(power_sol) > len(_sum_sensors):
         power_sol = _sum_sensors[:1]
+    # Growatt hos Anton: varje anläggning har BÅDE en totalenhet
+    # (sensor.hus_total_uteffekt) och växelriktarens egen enhet
+    # (sensor.pzl0chp0nf_uteffekt) med samma uteffekt. De är olika
+    # HA-enheter, så en-per-enhet-valet tog alla fyra och förslaget
+    # dubbelräknade solen. Finns totaler av samma mätning är de ensamma
+    # sanningen; komponenterna under dem tas bort.
+    _totals = [e for e in power_sol if re.search(r"_total_(uteffekt|output|power)$", e.get("e") or "", re.I)]
+    if _totals:
+        _suffixes = {re.search(r"_total_(\w+)$", e["e"], re.I).group(1).lower() for e in _totals}
+        power_sol = [e for e in power_sol if e in _totals or not any(
+            re.search(rf"_{s}$", e.get("e") or "", re.I) for s in _suffixes)]
     solar_e = max(power_sol, key=_solar_rank, default=None)
     solar = None
     if solar_e:
@@ -971,6 +982,14 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             if row and row["e"] not in seen_today:
                 seen_today.add(row["e"])
                 today_rows.append(row)
+        if not today_rows and _sum_sensors:
+            # Summasensorn för effekt har en syster för idag
+            # (sensor.solceller_idag): den ensam, aldrig plus varje
+            # anläggnings idag-sensor (dubbelräkning igen).
+            _today_sum = [e for e in entities if e["e"].startswith("sensor.")
+                          and e.get("u") in ("kWh", "Wh")
+                          and re.search(r"solceller.*(idag|today)", e["e"], re.I)]
+            today_rows = _today_sum[:1]
         today_rows.sort(key=lambda e: e["e"])
         today_ids = [e["e"] for e in today_rows]
         today_kwh = today_rows[0] if len(today_rows) == 1 else None

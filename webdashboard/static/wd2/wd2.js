@@ -230,7 +230,7 @@
     const k2 = ind == null ? `<div class="v">–</div>` : `<div class="v ${dev != null && Math.abs(dev) > 1 ? "warn" : "good"}">${N(ind, 1)} <small>°C</small></div><div class="s">Mål ${N(tgt, 1)} °C${dev != null ? ` · ${dev >= 0 ? "+" : "−"}${N(Math.abs(dev), 1)}` : ""}</div>`;
     let k3 = `<div class="v">${d.net_power_w != null ? N(Math.abs(d.net_power_w) / 1000, 1) : "–"} <small>kW ${d.net_power_w != null && d.net_power_w < 0 ? "säljer" : "köper"}</small></div>`;
     if (cons && cons.ok && cons.fuse_size_a) {
-      const ph = [cons.avg_w_l1, cons.avg_w_l2, cons.avg_w_l3].filter((x) => x != null);
+      const ph = [cons.phase_a_l1 ?? cons.avg_w_l1, cons.phase_a_l2 ?? cons.avg_w_l2, cons.phase_a_l3 ?? cons.avg_w_l3].filter((x) => x != null); // ampere, inte watt
       const mx = ph.length ? Math.max(...ph) : null;
       if (mx != null) k3 += `<div class="s">Högsta fas ${N(mx, 0)} A av ${N(cons.fuse_size_a, 0)} A</div><div class="w2-bar"><i style="width:${Math.min(100, mx / cons.fuse_size_a * 100)}%;${mx / cons.fuse_size_a > 0.85 ? "background:var(--warn)" : ""}"></i></div>`;
     }
@@ -456,7 +456,7 @@
 
   function strategyCard(cons, cap) {
     const fuse = cons && cons.ok ? cons.fuse_size_a : null;
-    const ph = cons && cons.ok ? [["L1", cons.avg_w_l1], ["L2", cons.avg_w_l2], ["L3", cons.avg_w_l3]] : [];
+    const ph = cons && cons.ok ? [["L1", cons.phase_a_l1 ?? cons.avg_w_l1], ["L2", cons.phase_a_l2 ?? cons.avg_w_l2], ["L3", cons.phase_a_l3 ?? cons.avg_w_l3]] : []; // ampere, inte watt
     const phases = fuse ? ph.filter((p) => p[1] != null).map((p) => `<div class="kl-phase"><div class="t"><span>${p[0]}</span><span>${N(p[1], 0)} A / ${N(fuse, 0)} A</span></div><div class="w2-bar"><i style="width:${Math.min(100, p[1] / fuse * 100)}%;${p[1] / fuse > 0.85 ? "background:var(--warn)" : ""}"></i></div></div>`).join("") : "";
     const guard = cons && cons.ok ? `<div class="kl-row"><span>Effektvakt</span><b>${cons.peak_shaving_active ? "Stryper just nu" : "Inte aktiv"}</b></div>` : "";
     let tariff = "";
