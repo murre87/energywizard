@@ -1146,7 +1146,7 @@ function askPassword(what) {
 let nativeTheme = null;
 function applyThemeAttr(n) {
   document.documentElement.setAttribute("data-theme", n);
-  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = n === "dark" ? "#0F2233" : "#F4F7FA";
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = n === "dark" ? "#0C1B29" : "#F4F7FA";
 }
 window.__ewSetTheme = (n) => {
   if (!isNativeApp() || (n !== "light" && n !== "dark") || n === nativeTheme) return;
@@ -1174,7 +1174,7 @@ function cycleTheme() {
   try { n === "auto" ? localStorage.removeItem("ew_theme") : localStorage.setItem("ew_theme", n); } catch {}
   if (n === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", n);
   const dark = n === "dark" || (n === "auto" && !matchMedia("(prefers-color-scheme: light)").matches);
-  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = dark ? "#0F2233" : "#F4F7FA";
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = dark ? "#0C1B29" : "#F4F7FA";
   toast(n === "auto" ? "Tema: följer telefonen" : n === "light" ? "Tema: ljust" : "Tema: mörkt");
   render();
 }
@@ -1218,6 +1218,7 @@ async function settingsSheet() {
         <div class="setrow" style="margin-top:10px"><span>Skuggläge<div class="note">${SHD && SHD.active ? "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden." : "Skarp styrning är på."}</div></span><button class="sw${SHD && SHD.active ? " on" : ""}" data-s="gr:shadow" aria-label="Skuggläge"></button></div>`;
     },
     notiser: () => (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
+      + (LS.get("ew_push_tested", "") === "1" ? "" : `<div class="setrow"><span>Testnotis<div class="note">Skickar en notis till den här telefonen. Knappen försvinner när den har gått fram.</div></span><button class="mini" data-s="pushtest">Skicka testnotis</button></div>`)
       + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${row("notify_spa_open", "Avisera: spalocket öppet")}`
       + (NL && window.EWJournal ? `<div style="margin-top:14px">${EWJournal.notifyHtml(NL, { compact: true })}</div>` : `<div class="note" style="margin-top:14px">Hämtar skickade aviseringar…</div>`),
     logg: () => `<div class="seg">${[["", "Allt"], ["fel", "Fel"], ["varning", "Varningar"], ["notis", "Notiser"]].map(([v, t]) => `<button data-s="lg:${v}" class="${LGL === v ? "on" : ""}">${t}</button>`).join("")}</div>
@@ -1248,6 +1249,16 @@ async function settingsSheet() {
     if (s.startsWith("sec:")) { setSec = s.slice(4); if (setSec === "grid") GRD = null; if (setSec === "notiser") NL = null; if (setSec === "logg") { LG = null; LOGREQ = null; } settingsSheet(); return; }
     if (s.startsWith("lg:")) { LGL = s.slice(3); LG = null; settingsSheet(); return; }
     if (s.startsWith("np:")) { const k = s.slice(3), c = (NP || []).find((x) => x.key === k); if (!c) return; try { NP = (await api("notify-prefs", { on: { [k]: !c.on } })).categories; } catch (er) { toast(er.message); } settingsSheet(); return; }
+    if (s === "pushtest") {
+      y.disabled = true;
+      try {
+        const r = await api("mobile/push/test", {});
+        if (r.ok) { LS.set("ew_push_tested", "1"); toast("Testnotisen är skickad"); }
+        else toast("Ingen telefon tar emot notiser ännu. Slå på notiser i appen och försök igen.");
+      } catch (er) { toast(er.message); }
+      settingsSheet();
+      return;
+    }
     if (s.startsWith("lang:")) { const l = s.slice(5); if (ER() === "owner") { try { await api("setup/language", { language: l }); } catch {} } I18N.set(l); return; }
     if (s === "sponsornotice") { try { const r = await api("sponsor/notice", { enabled: !(SPONSOR && SPONSOR.enabled) }); SPONSOR = { ...(SPONSOR || {}), enabled: r.enabled }; } catch (er) { toast(er.message); } settingsSheet(); return; }
     if (s.startsWith("style:")) { LS.set("ew_style", s.slice(6)); applyLook(); render(); settingsSheet(); return; }

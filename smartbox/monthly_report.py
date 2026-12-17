@@ -903,9 +903,10 @@ def maybe_send_due(now=None, conn_factory=None, send_fn=None, mail_fn=None,
         sender = send_fn
         if sender is None:
             import notifier
+            link = deep_link(month)
             sender = lambda t, m: notifier.send_emil(  # noqa: E731
-                t, m, {"tag": f"monthly_report_{month}", "url": deep_link(month),
-                       "monthly_report": month}, key="system")
+                t, m, {"tag": f"monthly_report_{month}", "url": link,
+                       "clickAction": link, "monthly_report": month}, key="system")
         if sender(title, msg):
             sent["push"] = int(time.time())
             result["push"] = True

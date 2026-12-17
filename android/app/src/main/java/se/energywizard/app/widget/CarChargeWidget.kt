@@ -81,12 +81,12 @@ class CarChargeWidget : GlanceAppWidget() {
 
 @Composable
 private fun CarChargeWidgetContent(isPaired: Boolean, summary: WidgetSummary?, car: CarWidgetSummary?) {
-    val bgCanvas = Color(0xFF0B1222)
-    val bgButtonSecondary = Color(0xFF172540)
-    val emerald = Color(0xFF22C55E)
-    val emeraldInk = Color(0xFF042110)
-    val textPrimary = ColorProvider(Color(0xFFF8FAFC))
-    val textMuted = ColorProvider(Color(0xFF94A3B8))
+    val bgCanvas = Color(0xFFF4F7FA)
+    val bgButtonSecondary = Color(0xFFE3EEF7)
+    val emerald = Color(0xFF1E7A4C)
+    val primary = Color(0xFF1D6FB8)
+    val textPrimary = ColorProvider(Color(0xFF142433))
+    val textMuted = ColorProvider(Color(0xFF52697D))
 
     Column(
         modifier = GlanceModifier
@@ -155,8 +155,8 @@ private fun CarChargeWidgetContent(isPaired: Boolean, summary: WidgetSummary?, c
                         actionParametersOf(PARAM_CAR_ID to car.id, PARAM_ACTION_KIND to "start")
                     ),
                     colors = ButtonDefaults.buttonColors(
-                        backgroundColor = ColorProvider(emerald),
-                        contentColor = ColorProvider(emeraldInk),
+                        backgroundColor = ColorProvider(primary),
+                        contentColor = ColorProvider(Color(0xFFFFFFFF)),
                     ),
                     modifier = GlanceModifier.defaultWeight(),
                 )

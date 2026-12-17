@@ -344,9 +344,10 @@ html[data-glass] .card.qt, html[data-glass] .card.cr { border-color:rgba(255,255
    Lugna ytor, en accent, inga gradienter/glöd/glas, inga versaler med spärrning, vikt 500-600. Flödet "Just nu" är
    skärmens enda färgstarka del. Glas och dygnsfärger finns kvar som val i Inställningar men är av som standard.
    unslop av Damir Sokolovsky (@heydamir), CC BY 4.0 */
-:root:not([data-classic]), :root:not([data-classic])[data-theme=dark] { --bg:#0F2233; --card:#142433; --card2:#1B3042; --line:rgba(214,226,236,.16); --txt:#F4F7FA; --mut:#A9BCCB; --acc:#5EA9DD; --acc2:#1D6FB8; --warn:#E8A33D; --bad:#F08A80; --r:14px; }
-:root:not([data-classic])[data-theme=light] { --bg:#F4F7FA; --card:#FFFFFF; --card2:#E3EEF7; --line:#D6E2EC; --txt:#142433; --mut:#51677A; --acc:#1D6FB8; --acc2:#0F4C81; }
-@media (prefers-color-scheme: light) { :root:not([data-classic]):not([data-theme]) { --bg:#F4F7FA; --card:#FFFFFF; --card2:#E3EEF7; --line:#D6E2EC; --txt:#142433; --mut:#51677A; --acc:#1D6FB8; --acc2:#0F4C81; } }
+/* #957: samma token som WD Nordisk blå. Mörkt följer WD:s mörka variant. */
+:root:not([data-classic]), :root:not([data-classic])[data-theme=dark] { --bg:#0C1B29; --card:#12293D; --card2:#16324A; --soft:#16324A; --line:#24455F; --txt:#EAF2F9; --mut:#9DB4C9; --acc:#4C9BDD; --acc2:#7DB8EC; --ok:#3FB68B; --warn:#F5C86B; --bad:#F87171; --r:14px; }
+:root:not([data-classic])[data-theme=light] { --bg:#F4F7FA; --card:#FFFFFF; --card2:#FFFFFF; --soft:#E3EEF7; --line:#D6E2EC; --txt:#142433; --mut:#52697D; --acc:#1D6FB8; --acc2:#0F4C81; --ok:#1E7A4C; --warn:#B45309; --bad:#B91C1C; }
+@media (prefers-color-scheme: light) { :root:not([data-classic]):not([data-theme]) { --bg:#F4F7FA; --card:#FFFFFF; --card2:#FFFFFF; --soft:#E3EEF7; --line:#D6E2EC; --txt:#142433; --mut:#52697D; --acc:#1D6FB8; --acc2:#0F4C81; --ok:#1E7A4C; --warn:#B45309; --bad:#B91C1C; } }
 html:not([data-classic]):not([data-ambient]) body { background:var(--bg); }
 html:not([data-classic]) .card { backdrop-filter:none; -webkit-backdrop-filter:none; }
 html:not([data-classic]) .dot { box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); }
@@ -380,6 +381,12 @@ html:not([data-classic]) .greet .gprice { font-size:.85rem; color:var(--txt); }
 .greet .gprice { display:flex; flex-wrap:wrap; column-gap:12px; row-gap:2px; }
 .gprice > span { white-space:nowrap; }
 html:not([data-classic]) .ljquick .night { border-color:var(--line); color:var(--txt); background:var(--card); }
+html:not([data-classic]) .sv-pill { background:var(--soft); color:var(--acc); border-color:var(--line); }
+html:not([data-classic]) .chip.ok { border-color:var(--line); }
+html:not([data-classic]) .bars span.low { background:var(--ok); }
+html:not([data-classic]) .sw.on { background:color-mix(in srgb, var(--acc) 18%, transparent); }
+html:not([data-classic]) .installbar { background:var(--card); border-color:var(--line); }
+html:not([data-classic]) .instbox { background-image:none; }
 /* #394: Ladda nu - välj mål */
 .cn-tg { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:12px; }
 .cn-tg .mini { width:100%; min-height:44px; }

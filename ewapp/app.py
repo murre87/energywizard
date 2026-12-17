@@ -386,6 +386,18 @@ def _push_bearer(request: Request):
     return info
 
 
+def _push_test_user(request: Request):
+    """#957: testnotisen går till den som är inloggad, med kaka eller Bearer.
+    Registrering kräver fortfarande Bearer, så prenumerationen kan knytas till enhetstoken."""
+    if push_notify is None:
+        raise HTTPException(503, "Pushnotiser är inte tillgängliga i den här versionen")
+    role, user = _session(request)
+    if not user or role not in ("owner", "family"):
+        raise HTTPException(401 if role is None else 403,
+                            "Inte inloggad" if role is None else "Bara ägare och familj kan ta emot pushnotiser")
+    return {"role": role, "user": user}
+
+
 @app.get("/api/mobile/push")
 async def mobile_push_info(request: Request):
     """VAPID-nyckeln appen registrerar sig med + egna prenumerationer (metadata, aldrig endpoint)."""
@@ -436,7 +448,7 @@ async def mobile_push_unregister(request: Request):
 @app.post("/api/mobile/push/test")
 async def mobile_push_test(request: Request):
     """Testnotis till den egna användarens telefoner, högst en per minut."""
-    info = _push_bearer(request)
+    info = _push_test_user(request)
     now = time.time()
     if now - _push_test_last.get(info["user"], 0) < 60:
         raise HTTPException(429, "Vänta en minut mellan testnotiser")

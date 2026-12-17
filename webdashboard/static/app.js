@@ -2126,7 +2126,7 @@ async function mrCardHtml() {
   let d;
   try { d = await api("api/monthly-reports"); } catch (e) { return ""; }
   const months = d.reports || [];
-  const hashMonth = (/manadsrapport\/(\d{4}-\d{2})/.exec(location.hash) || [])[1];
+  const hashMonth = reportMonthFromHash(location.hash);
   if (hashMonth && !mrOpenMonth) mrOpenMonth = hashMonth;
   const list = months.length
     ? months.map((r) => `<button class="icobtn" data-mrmonth="${r.month}" style="text-transform:capitalize;${r.month === mrOpenMonth ? "font-weight:800" : ""}">${esc(r.label)} · ${mrKr(r.total_kr)}</button>`).join(" ")
@@ -2335,6 +2335,19 @@ function pageIdFromHash(hash) {
   const m = /^#\/([a-z0-9_-]+)/.exec(String(hash || ""));
   return m ? m[1] : "";
 }
+function reportMonthFromHash(hash) {
+  const m = /manadsrapport\/(\d{4}-\d{2})/.exec(String(hash || ""));
+  return m ? m[1] : "";
+}
+// #957: #/historik/manadsrapport/2026-11 ska inte skrivas om till #/historik,
+// annars öppnar notisen Historik utan månaden.
+function pageHashToWrite(currentHash, id) {
+  const cur = String(currentHash || "");
+  if (!id) return cur;
+  const base = "#/" + id;
+  if (cur === base || cur.indexOf(base + "/") === 0) return cur;
+  return base;
+}
 function foldTarget(id, pages) {
   const page = (pages || []).find((p) => p.id === id);
   const target = page && page.fold;
@@ -2398,8 +2411,8 @@ function setPageTitle(name) {
 
 function writePageHash(id) {
   if (!id) return;
-  const next = "#/" + id;
-  if (location.hash === next) return;
+  const next = pageHashToWrite(location.hash, id);
+  if (next === location.hash) return;
   ignoreHash = next;
   location.hash = next;
 }

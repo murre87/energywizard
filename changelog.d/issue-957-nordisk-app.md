@@ -1,0 +1,1 @@
+- **Appen i Nordisk blå (#957).** ewapp och Android-skalet använder samma platta ljusa tema som webbdashboarden. Under Inställningar → Notiser finns knappen Skicka testnotis, utan Avancerat, och den försvinner när notisen har gått fram. En månadsrapportnotis öppnar den månaden i Historik.
