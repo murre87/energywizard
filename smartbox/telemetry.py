@@ -601,6 +601,11 @@ def report_error(cfg: dict, module: str, error_type: str) -> None:
         last = _ERROR_SEEN.get(key)
         if last is not None and (now - last) < ERROR_REPEAT:
             return
+        # Globalt tak (2026-12-17): en felstorm där varje modul rapporterar sin
+        # egen variant av samma rotfel ska inte bli hundratals rapporter/dygn.
+        recent = [t for t in _ERROR_SEEN.values() if (now - t) < ERROR_REPEAT]
+        if len(recent) >= 30:
+            return
         _ERROR_SEEN[key] = now
         payload = {
             "house": house_hash(cfg),

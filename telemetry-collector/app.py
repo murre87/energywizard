@@ -157,6 +157,7 @@ def _db():
                 conn.execute("ALTER TABLE errors ADD COLUMN has_support INTEGER DEFAULT 0")
         except Exception:
             pass
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_errors_house_time ON errors (house, received_at)")
         try:                                                # 2026-12-01: besparingen per hus (dygnsrapporten)
             cols = {r[1] for r in conn.execute("PRAGMA table_info(driver_snapshots)").fetchall()}
             if "savings" not in cols:
@@ -306,8 +307,31 @@ async def ingest_error(request: Request):
     support = body.get("support")
     # #227: sanera igen här (skydd i två lager) innan utdraget kan hamna i ett offentligt ärende
     support_txt = log_scrub.scrub(str(support)[:60000]) if isinstance(support, str) and support.strip() else ""
-    now = datetime.now(timezone.utc).isoformat()
+    now_dt = datetime.now(timezone.utc)
+    now = now_dt.isoformat()
     with _db() as c:
+        # Strypning i samlaren (2026-12-17): ett hus på gammal version (beb1b4b, före
+        # env-grupperingen 2026-11-13) skickade PoolTimeout från ~15 moduler varje
+        # timme i över en månad - 11 364 rapporter, 64 % av alla fel någonsin.
+        # Klienten avdubblar numera själv, men samlaren måste tåla gamla klienter:
+        # samma hus+modul+feltyp högst en gång/timme, miljöfel (databas/disk) slås
+        # ihop till en rapport per hus och sex timmar oavsett modul, och ett tak
+        # per hus och dygn stoppar en felstorm med många olika moduler.
+        hour_ago = (now_dt - timedelta(hours=1)).isoformat()
+        if c.execute("SELECT 1 FROM errors WHERE house = ? AND module = ? AND error_type = ? "
+                     "AND received_at >= ? LIMIT 1", (house, module, error_type, hour_ago)).fetchone():
+            return {"ok": True, "deduped": True}
+        if error_type in ENV_ERROR_TYPES:
+            six_h_ago = (now_dt - timedelta(hours=6)).isoformat()
+            marks = ",".join("?" * len(ENV_ERROR_TYPES))
+            if c.execute(f"SELECT 1 FROM errors WHERE house = ? AND error_type IN ({marks}) "
+                         "AND received_at >= ? LIMIT 1",
+                         (house, *sorted(ENV_ERROR_TYPES), six_h_ago)).fetchone():
+                return {"ok": True, "deduped": True}
+        day_ago = (now_dt - timedelta(days=1)).isoformat()
+        if c.execute("SELECT COUNT(*) FROM errors WHERE house = ? AND received_at >= ?",
+                     (house, day_ago)).fetchone()[0] >= 200:
+            return {"ok": True, "deduped": True}
         c.execute(
             "INSERT INTO errors (received_at, house, version, module, error_type, ts, has_support) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (now, house, version, module, error_type, _str_field(body, "ts", 64), 1 if support_txt else 0),

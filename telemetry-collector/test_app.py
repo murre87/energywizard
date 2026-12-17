@@ -102,7 +102,7 @@ def test_error_groups_grupperar_utan_hus(monkeypatch):
     c.post("/ingest/drivers", json={"house": "a" * 16, "version": "1.50", "drivers": ["battery:generic@Solis"]})
     assert c.get("/api/error-groups").status_code == 403
     g = c.get("/api/error-groups", headers={"X-Stats-Token": "hemlig"}).json()["groups"]
-    assert g[0]["key"] == "logger.log_data: UndefinedColumn" and g[0]["houses"] == 2 and g[0]["reports"] == 3
+    assert g[0]["key"] == "logger.log_data: UndefinedColumn" and g[0]["houses"] == 2 and g[0]["reports"] == 2
     assert g[0]["versions"] == ["1.50"]
     assert "a" * 16 not in str(g)
     s = c.get("/api/stats", headers={"X-Stats-Token": "hemlig"}).json()
@@ -447,3 +447,28 @@ def test_flik_nyheter_visar_bara_utskickade_utgavor_pa_ratt_sprak(monkeypatch, t
     r = client.get("/news/issues", params={"lang": "en", "limit": 1})
     assert r.status_code == 200 and r.json()["ok"] and len(r.json()["issues"]) <= 1 and "max-age" in r.headers["cache-control"]
     assert mod.news.issue_time("skräp") is None and mod.news.issue_time("2026-w48").isoformat().startswith("2026-11-26T11:00")
+
+
+def test_felstrypning_pooltimeout_huset(monkeypatch):
+    """2026-12-17: hus 556484fe på gammal version skickade PoolTimeout från ~15
+    moduler varje timme i en månad (11 364 rapporter). Samlaren ska slå ihop
+    miljöfel per hus och avdubbla samma modul+feltyp inom en timme."""
+    import sqlite3
+    c, mod = _client(monkeypatch)
+    h = "556484fe6cb95ede"
+    for module in ("main.<module>", "logger.log_status", "nordpool.init_db", "settings.get_settings"):
+        c.post("/ingest/error", json={"house": h, "version": "beb1b4b", "module": module,
+                                      "error_type": "PoolTimeout"})
+    c.post("/ingest/error", json={"house": h, "version": "beb1b4b", "module": "logger.log_status",
+                                  "error_type": "DiskFull"})
+    with sqlite3.connect(mod.DB_PATH) as db:
+        assert db.execute("SELECT COUNT(*) FROM errors WHERE house = ?", (h,)).fetchone()[0] == 1
+    # Annat hus påverkas inte, och ett riktigt programfel från samma hus går igenom en gång.
+    c.post("/ingest/error", json={"house": "a" * 16, "version": "x", "module": "logger.log_status",
+                                  "error_type": "PoolTimeout"})
+    for _ in range(3):
+        c.post("/ingest/error", json={"house": h, "version": "beb1b4b", "module": "mpc.run",
+                                      "error_type": "TypeError"})
+    with sqlite3.connect(mod.DB_PATH) as db:
+        assert db.execute("SELECT COUNT(*) FROM errors WHERE house = ?", (h,)).fetchone()[0] == 2
+        assert db.execute("SELECT COUNT(*) FROM errors WHERE house = ?", ("a" * 16,)).fetchone()[0] == 1
