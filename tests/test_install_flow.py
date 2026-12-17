@@ -134,7 +134,7 @@ def test_configured_cars_read_current_yaml_without_discovery(wd, tmp_path, monke
     config.write_text(yaml.safe_dump({"evs": [car]}), encoding="utf-8")
     assert asyncio.run(wd.api_configured_cars(request)) == {"cars": [{
         "id": "IONIQ", "driver": "generic_ev", "battery_kwh": 38, "soc": "sensor.ioniq_ev_battery_level",
-        "plugged_in": "binary_sensor.ioniq_ev_battery_plug", "climate": "climate.ioniq",
+        "plugged_in": "binary_sensor.ioniq_ev_battery_plug", "climate": "climate.ioniq", "phases": "auto",
     }]}
     denied = asyncio.run(wd.api_configured_cars(_FakeRequest(cookies=_cookie(wd, "guest"))))
     assert denied.status_code == 403
