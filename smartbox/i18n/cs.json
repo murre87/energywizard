@@ -4103,5 +4103,21 @@
  "Högsta innetemperatur": "Nejvyšší vnitřní teplota",
  "Spara gränser": "Uložit limity",
   "Din växelriktare kan inte styras av EnergyWizard (bara läsning), så exportgränsen går inte att sätta här. Det kräver en styrbar exportgräns i Home Assistant eller Modbus till växelriktaren.": "Váš střídač nemůže EnergyWizard ovládat (jen čtení), takže limit exportu zde nelze nastavit. Vyžaduje ovladatelný limit exportu v Home Assistant nebo Modbus ke střídači.",
-  "redan konfigurerad — värdena behålls": "již nakonfigurováno — hodnoty se zachovají"
+  "redan konfigurerad — värdena behålls": "již nakonfigurováno — hodnoty se zachovají",
+  "Laddboxens mätare": "Měřič wallboxu",
+  "Månad för månad ur Home Assistants statistik, senaste månaden först.": "Měsíc po měsíci ze statistik Home Assistant, nejnovější měsíc první.",
+  "Home Assistant har redan månaderna, så ett konto hos laddboxens tillverkare behövs inte.": "Home Assistant už měsíce má, takže účet u výrobce wallboxu není potřeba.",
+  "Home Assistant har ingen månadshistorik för laddboxen än.": "Home Assistant zatím nemá měsíční historii wallboxu.",
+  "Ingen energisensor från laddboxen i Home Assistant, så månaderna kan inte räknas här.": "V Home Assistant není senzor energie wallboxu, takže měsíce zde nelze spočítat.",
+  "Fick inget svar från Home Assistant.": "Home Assistant neodpověděl.",
+  "Home Assistant har inte månaderna, så kontot används som komplement.": "Home Assistant měsíce nemá, takže účet slouží jako doplněk.",
+  "Livstidsmätare": "Měřič za celou dobu",
+  "Sessionens mätare": "Měřič relace",
+  "Dagens mätare, summerad av Home Assistant": "Denní měřič, sečtený Home Assistantem",
+  "Vänta en stund innan nästa hämtning.": "Chvíli počkejte před dalším načtením.",
+  "Ingen månadshistorik för den här boxen.": "Pro tento wallbox není měsíční historie.",
+  "Enheten gick inte att läsa, så talen räknas som kWh.": "Jednotku nešlo přečíst, takže čísla se počítají jako kWh.",
+  "Home Assistant är inte kopplat, så månaderna kan inte hämtas.": "Home Assistant není připojen, takže měsíce nelze načíst.",
+  "Home Assistant tog inte emot anslutningen.": "Home Assistant spojení nepřijal.",
+  "Home Assistant svarade inte med månaderna.": "Home Assistant neodpověděl měsíci."
 }

@@ -221,6 +221,23 @@ def test_balboa_spa_hittas_med_egen_drivrutin():
     assert result["spa"]["driver"] == "balboa" and result["spa"]["driver_known"] is True
 
 
+def test_zaptec_far_livstidsmatare_fore_session_och_effekt():
+    """#988: en box utan Easee-drivrutin får energisensorn i förslaget, livstid före session."""
+    def row(eid, name, dc=None, unit=None, sc=None):
+        return {"e": eid, "n": name, "a": "Garage", "d": "dev_zaptec", "dn": "Zaptec Go",
+                "m": "Zaptec", "mo": "Go", "dc": dc, "u": unit, "st": "0", "sc": sc}
+    ents = [
+        row("sensor.zaptec_status", "Status"),
+        row("sensor.zaptec_power", "Power", "power", "kW", "measurement"),
+        row("sensor.zaptec_session", "Session energy", "energy", "kWh", "total_increasing"),
+        row("sensor.zaptec_total", "Total energy", "energy", "kWh", "total_increasing"),
+        row("switch.zaptec_charging", "Charging"),
+    ]
+    suggestion = discover_house(ents)["chargers"][0]["generic_suggestion"]["entities"]
+    assert suggestion["lifetime_kwh"] == "sensor.zaptec_total"
+    assert "session_kwh" not in suggestion and suggestion["switch"] == "switch.zaptec_charging"
+
+
 def test_easee_laddare_hittas():
     result = discover_house(SYNTHETIC_ENTITIES)
     assert len(result["chargers"]) == 1

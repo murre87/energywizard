@@ -4103,5 +4103,21 @@
  "Högsta innetemperatur": "Highest indoor temperature",
  "Spara gränser": "Save limits",
   "Din växelriktare kan inte styras av EnergyWizard (bara läsning), så exportgränsen går inte att sätta här. Det kräver en styrbar exportgräns i Home Assistant eller Modbus till växelriktaren.": "Your inverter cannot be controlled by EnergyWizard (read-only), so the export limit cannot be set here. It requires a controllable export limit in Home Assistant or Modbus to the inverter.",
-  "redan konfigurerad — värdena behålls": "already configured — values are kept"
+  "redan konfigurerad — värdena behålls": "already configured — values are kept",
+  "Laddboxens mätare": "Charger meter",
+  "Månad för månad ur Home Assistants statistik, senaste månaden först.": "Month by month from Home Assistant statistics, newest month first.",
+  "Home Assistant har redan månaderna, så ett konto hos laddboxens tillverkare behövs inte.": "Home Assistant already has the months, so an account with the charger manufacturer is not needed.",
+  "Home Assistant har ingen månadshistorik för laddboxen än.": "Home Assistant has no monthly history for the charger yet.",
+  "Ingen energisensor från laddboxen i Home Assistant, så månaderna kan inte räknas här.": "No energy sensor from the charger in Home Assistant, so the months cannot be calculated here.",
+  "Fick inget svar från Home Assistant.": "No answer from Home Assistant.",
+  "Home Assistant har inte månaderna, så kontot används som komplement.": "Home Assistant does not have the months, so the account is used as a complement.",
+  "Livstidsmätare": "Lifetime meter",
+  "Sessionens mätare": "Session meter",
+  "Dagens mätare, summerad av Home Assistant": "Today's meter, summed by Home Assistant",
+  "Vänta en stund innan nästa hämtning.": "Wait a moment before the next fetch.",
+  "Ingen månadshistorik för den här boxen.": "No monthly history for this charger.",
+  "Enheten gick inte att läsa, så talen räknas som kWh.": "The unit could not be read, so the numbers are counted as kWh.",
+  "Home Assistant är inte kopplat, så månaderna kan inte hämtas.": "Home Assistant is not connected, so the months cannot be fetched.",
+  "Home Assistant tog inte emot anslutningen.": "Home Assistant did not accept the connection.",
+  "Home Assistant svarade inte med månaderna.": "Home Assistant did not answer with the months."
 }

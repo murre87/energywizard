@@ -139,7 +139,7 @@ def _easee_mapping(ents: list, status_e: dict) -> dict:
         "reason_no_current": pick("sensor", r"anledning|reason"),
         "online": pick("binary_sensor", r"online"),
     }
-    out = {"easee_entities": {k: v for k, v in m.items() if v}}
+    out = {"easee_entities": _with_energy(ents, {k: v for k, v in m.items() if v})}
     # Laddboxen på/av ("Laddboxen aktiverad" / "Charger enabled") - inte touchknappen, kabellåset eller smart laddning
     sw = pick("switch", r"(laddbox|laddare|charger)\w*.?(aktiverad|enabled)|is.?enabled$")
     if sw:
@@ -147,6 +147,20 @@ def _easee_mapping(ents: list, status_e: dict) -> dict:
     cid = next((e.get("ci") for e in ents if e.get("ci") and re.fullmatch(r"[A-Z0-9]{6,12}", str(e.get("ci")))), None)
     if cid:
         out["charger_id"] = cid
+    return out
+
+
+def _with_energy(ents, mapping):
+    """#988: livstids- eller sessionsmätaren, så månaderna kan läsas ur Home Assistant
+    utan tillverkarens konto. En sensor som redan är vald (Easee-namnen) rörs inte."""
+    if any(mapping.get(k) for k in ("lifetime_kwh", "session_kwh", "today_kwh")):
+        return mapping
+    from charger_meter import pick_energy_entity
+    picked = pick_energy_entity(ents)
+    if not picked:
+        return mapping
+    out = dict(mapping)
+    out[picked[1]] = picked[0]
     return out
 
 
@@ -1250,7 +1264,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             "driver": driver, "driver_known": driver in CHARGER_DRIVER_REGISTRY,
         }
         if preset_entities:
-            charger["generic_suggestion"] = {"driver": "generic", "entities": preset_entities}
+            charger["generic_suggestion"] = {"driver": "generic", "entities": _with_energy(ents, preset_entities)}
             if sungrow_entities:
                 charger["note"] = ("Sungrow (ha-modbus-manager): provad mot mallen och evcc:s drivrutin, "
                                    "inte på riktig hårdvara - börja i skuggläge.")
@@ -1285,7 +1299,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                                       and not OCPP_STATION_MAX.search(e["e"])), None)
                 if number_e:
                     suggested["current_limit"] = number_e["e"]
-                charger["generic_suggestion"] = {"driver": "generic", "entities": suggested}
+                charger["generic_suggestion"] = {"driver": "generic", "entities": _with_energy(ents, suggested)}
         chargers.append(charger)
 
     # --- Husbatteri: känt märke, ELLER en battery-%-sensor på en enhet som inte redan

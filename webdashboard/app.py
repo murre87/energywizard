@@ -2691,6 +2691,23 @@ async def api_easee_history_save(request: Request):
     return view
 
 
+@app.get("/api/charger-meter")
+async def api_charger_meter(refresh: int = 0):
+    """Månader ur Home Assistants energistatistik (#988). Inget lösenord, ingen tillverkare."""
+    import charger_meter
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+    cfg = _ev_house_cfg()
+    before = ew_settings.get("charger_meter")
+    before = dict(before) if isinstance(before, dict) else {}
+    stored, view = charger_meter.sync(
+        cfg, now, before, charger_meter.ha_statistics, charger_meter.ha_unit,
+        installation_timezone(), force=bool(refresh))
+    if stored != before:
+        ew_settings.update(charger_meter=stored or None)
+    return view
+
+
 @app.get("/api/savings")
 async def api_savings():
     """Besparingskortet: per dag de senaste ~40 dygnen + Idag / 7 dagar / Månad. Samma formel

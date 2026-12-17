@@ -1,0 +1,1 @@
+- **Laddboxens mätare månad för månad, utan tillverkarens konto (#988).** Elbil-sidan läser laddboxens energisensor i Home Assistant (livstid före session) och visar månaderna, senaste först. Finns månaderna där behövs inget Easee-konto. Saknas de står det, och Easee-kontot visas bara då som komplement.

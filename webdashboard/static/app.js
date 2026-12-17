@@ -881,7 +881,60 @@ function goalText(g) {
 
 // #605: Easees egen månadshistorik. Lösenordet skickas bara vid sparning och kommer aldrig tillbaka.
 const EE_KWH = (v) => v == null ? "–" : v.toLocaleString("sv-SE", { maximumFractionDigits: 0 }) + " kWh";
-async function renderEaseeHistory(preset) {
+// #988: månader ur Home Assistant. Easee-kontot ritas bara när de saknas.
+const METER_KWH = (v) => v == null ? "–" : v.toLocaleString("sv-SE", { maximumFractionDigits: 1 }) + " kWh";
+const METER_KIND = {
+  lifetime_kwh: "Livstidsmätare",
+  session_kwh: "Sessionens mätare",
+  today_kwh: "Dagens mätare, summerad av Home Assistant",
+};
+async function renderChargerMeter(force) {
+  const box = document.getElementById("chargermeter");
+  const easee = document.getElementById("easeehist");
+  if (!box) return;
+  let d;
+  try { d = await api("api/charger-meter" + (force ? "?refresh=1" : "")); }
+  catch (e) {
+    if (box.isConnected) box.innerHTML = `<div class="card"><h2>🔌 <span>Laddboxens mätare</span></h2><div class="note">${esc(e.message)}</div></div>`;
+    if (easee && easee.isConnected) renderEaseeHistory(null, true);
+    return;
+  }
+  if (!box.isConnected) return;
+  if (!d || d.note === "no_charger") {
+    box.innerHTML = "";
+    if (easee) easee.innerHTML = "";
+    return;
+  }
+  const note = {
+    no_sensor: "Ingen energisensor från laddboxen i Home Assistant, så månaderna kan inte räknas här.",
+    no_history: "Home Assistant har ingen månadshistorik för laddboxen än.",
+    ha_down: "Fick inget svar från Home Assistant.",
+  }[d.note] || "";
+  const showList = d.note === "ha" || (d.chargers || []).some((c) => (c.months || []).length);
+  const chargers = (d.chargers || []).map((ch) => {
+    const rows = (ch.months || []).map((m) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span data-noi18n>${esc(m.month)}</span><b data-noi18n>${METER_KWH(m.kwh)}</b></div>`).join("");
+    const assumed = ch.unit_assumed ? `<div class="note"><span>Enheten gick inte att läsa, så talen räknas som kWh.</span></div>` : "";
+    return `<div style="margin-top:12px"><div style="font-weight:700"><span data-noi18n>${esc(ch.car_name || ch.name || ch.id || "")}</span></div>
+      <div class="note"><span>${METER_KIND[ch.kind] || METER_KIND.lifetime_kwh}</span> · <span data-noi18n>${esc(ch.entity || "")}</span></div>
+      ${assumed}${rows || `<div class="note"><span>Ingen månadshistorik för den här boxen.</span></div>`}</div>`;
+  }).join("");
+  box.innerHTML = `<div class="card"><h2>🔌 <span>Laddboxens mätare</span></h2>
+    <div class="note"><span>Månad för månad ur Home Assistants statistik, senaste månaden först.</span></div>
+    ${d.error ? `<div class="note" style="margin-top:8px"><span>${esc(d.error)}</span></div>` : ""}
+    ${!showList && note && !d.error ? `<div class="note" style="margin-top:8px"><span>${note}</span></div>` : ""}
+    ${d.fetched_at ? `<div class="note" style="margin-top:6px"><span>Hämtad</span> <span data-noi18n>${esc(String(d.fetched_at).slice(0, 16).replace("T", " "))}</span></div>` : ""}
+    ${showList ? chargers : ""}
+    <div style="margin-top:10px"><button class="icobtn" id="meterrefresh" type="button">Hämta igen</button></div></div>`;
+  const refresh = box.querySelector("#meterrefresh");
+  if (refresh) refresh.onclick = () => { renderChargerMeter(true); };
+  if (d.vendor_needed) renderEaseeHistory(null, true);
+  else if (easee) {
+    easee.innerHTML = d.note === "ha"
+      ? `<div class="card"><div class="note"><span>Home Assistant har redan månaderna, så ett konto hos laddboxens tillverkare behövs inte.</span></div></div>`
+      : "";
+  }
+}
+async function renderEaseeHistory(preset, complement) {
   const box = document.getElementById("easeehist"); if (!box) return;
   let d = preset;
   if (!d) { try { d = await api("api/easee-history"); } catch (e) { if (box.isConnected) box.innerHTML = `<div class="card"><h2>Easee</h2><div class="note">${esc(e.message)}</div></div>`; return; } }
@@ -905,6 +958,7 @@ async function renderEaseeHistory(preset) {
   }).join("");
   box.innerHTML = `<div class="card"><h2>🔌 <span>Easee</span></h2>
     <div class="note"><span>Laddboxens egen mätare, månad för månad. Den gäller före EnergyWizards uppskattning av elbilens förbrukning. Senaste timmen kan saknas, för boxen rapporterar en gång i timmen.</span></div>
+    ${complement ? `<div class="note" style="margin-top:6px"><span>Home Assistant har inte månaderna, så kontot används som komplement.</span></div>` : ""}
     ${d.error ? `<div class="note" style="margin-top:8px">${esc(d.error)}</div>` : ""}
     ${d.fetched_at ? `<div class="note" style="margin-top:6px"><span>Hämtad</span> <span data-noi18n>${esc(String(d.fetched_at).slice(0, 16).replace("T", " "))}</span></div>` : ""}
     ${chargers}
@@ -1008,10 +1062,11 @@ async function renderElbil() {
     </div>
     <div class="card" style="margin-bottom:16px"><h2>🔌 Laddplanen</h2><div class="note">Planerad laddeffekt per kvart mot elpriset. Håll muspekaren över en stapel för batterinivån.</div>${d.plan && d.plan.length ? `<div id="evplanchart" style="height:260px;margin-top:10px"></div>` : `<div class="note" style="margin-top:8px">Ingen laddning planerad just nu.</div>`}</div>
     <div class="note">Laddström: ${fmt(d.current_a, 0, " A")} · Dynamisk gräns: ${fmt(d.dynamic_limit_a, 0, " A")} · Målgräns just nu: ${fmt(d.current_target_limit, 0, " A")}</div>
+    <div id="chargermeter" style="margin-top:16px"></div>
     <div id="easeehist" style="margin-top:16px"></div>
     <div id="tesla-access" style="margin-top:16px"></div>`);
   if (!d) return;
-  renderEaseeHistory();
+  renderChargerMeter();
   if (d.plan && d.plan.length) evPlanChart("evplanchart", d);
   document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => postAction(`api/car/${b.dataset.car}/action`, { kind: b.dataset.kind }).then(renderElbil));
   loadTeslaAccess();
