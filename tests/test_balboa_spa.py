@@ -14,15 +14,15 @@ def test_build_spa_driver_skickar_med_entities_fran_configen():
     cfg = {"spa": {"enabled": True, "driver": "balboa", "entities": {"climate": "climate.spa"}}}
     driver = build_spa_driver(cfg)
     assert isinstance(driver, BalboaSpaDriver)
-    assert driver._e == {"climate": "climate.spa"}
+    assert driver._e == {"climate": "climate.spa", "range_select": "select.spa_temperature_range"}
 
 
 def test_read_state_lasar_climate_och_range_select():
     with patch("drivers.spa_balboa.homeassistant") as mock_ha:
         mock_ha._get_numeric_attribute.side_effect = [21.5, 38.0]  # current, target
-        mock_ha._get_raw_state.side_effect = ["heat", "High"]  # heater_state, economy_mode
+        mock_ha._get_raw_state.side_effect = ["heat", "High", "High"]  # heater_state, economy_mode (läst 2 ggr)
         state = BalboaSpaDriver(entities={"climate": "climate.spa", "range_select": "select.range"}).read_state()
-    assert state == {"current_temp": 21.5, "target_temp": 38.0, "heater_state": "heat", "economy_mode": "High"}
+    assert state == {"current_temp": 21.5, "target_temp": 38.0, "heater_state": "heat", "economy_mode": 0.0}  # normaliserat som Gecko (drivers 0.3.10)
     mock_ha._get_numeric_attribute.assert_any_call("climate.spa", "current_temperature")
     mock_ha._get_numeric_attribute.assert_any_call("climate.spa", "temperature")
 
@@ -35,14 +35,16 @@ def test_set_target_temp_anropar_generisk_climate():
 
 def test_set_economy_true_valjer_low():
     with patch("drivers.spa_balboa.homeassistant") as mock_ha:
+        mock_ha.get_attribute.return_value = ["low", "high"]
         BalboaSpaDriver(entities={"range_select": "select.range"}).set_economy(True)
-    mock_ha.set_select.assert_called_once_with("select.range", "Low")
+    mock_ha.set_select.assert_called_once_with("select.range", "low")
 
 
 def test_set_economy_false_valjer_high():
     with patch("drivers.spa_balboa.homeassistant") as mock_ha:
+        mock_ha.get_attribute.return_value = ["low", "high"]
         BalboaSpaDriver(entities={"range_select": "select.range"}).set_economy(False)
-    mock_ha.set_select.assert_called_once_with("select.range", "High")
+    mock_ha.set_select.assert_called_once_with("select.range", "high")
 
 
 def test_read_power_w_utan_entitet_ger_none():
