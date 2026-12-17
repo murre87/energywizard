@@ -44,8 +44,8 @@ function heatBatteryHtml(hb, compact) {
 // temperaturgivare, inte startbörvärdet - laddnivån kräver börvärdenas number-entiteter.
 function hotWaterSensorsHtml(hw) {
   if (!hw) return "";
-  const rows = [["Varmvatten topp (BT7)", hw.bt7], ["Varmvatten laddning (BT6)", hw.bt6],
-                ["Varmvatten startgivare (BT5)", hw.bt5],
+  const rows = [["Varmvatten topp", hw.bt7], ["Varmvatten laddning", hw.bt6],
+                ["Varmvatten startgivare", hw.bt5],
                 ["Varmvatten start, börvärde", hw.start_setpoint],
                 ["Varmvatten stopp, börvärde", hw.stop_setpoint]]
     .filter(([, v]) => v != null);
@@ -3362,7 +3362,7 @@ async function renderVarmepump() {
       <h2>🔋 Varmvattenberedaren som värmebatteri</h2>
       <div class="note">${d.heat_battery ? `Laddas till ${d.heat_battery.ceiling.toFixed(0)}°C när elen är billig eller solen räcker - töms (kompressorn vilar) när elen är dyr.` : "Varmvattnets start- och stopptemperatur syns inte än, så laddnivån kan inte visas. Kontrollera att värmepumpens varmvattenentiteter är valda i installationen."}</div>
       ${hotWaterSensorsHtml(d.hot_water)}
-      ${d.heat_battery ? "" : `<div class="note" style="margin-top:8px"><span>BT5, BT6 och BT7 är temperaturgivare som väljs var för sig i installationen. Laddnivån räknas mot start- och stoppbörvärdena, som är egna number-entiteter i Home Assistant - utan dem visas givarna men ingen laddnivå.</span> <a href="${hotWaterHelpUrl()}" target="_blank" rel="noopener"><span>Hjälp: varmvatten och givare</span></a></div>`}
+      ${d.heat_battery ? "" : `<div class="note" style="margin-top:8px"><span>Varmvattengivarna (topp, laddning och startgivare) väljs var för sig i installationen. Laddnivån räknas mot start- och stoppbörvärdena, som är egna number-entiteter i Home Assistant - utan dem visas givarna men ingen laddnivå.</span> <a href="${hotWaterHelpUrl()}" target="_blank" rel="noopener"><span>Hjälp: varmvatten och givare</span></a></div>`}
       <div style="margin-top:18px">${heatBatteryHtml(d.heat_battery, false)}</div>
     </div>
     <div class="grid" style="margin-bottom:16px">

@@ -583,7 +583,7 @@ async def api_solar_order_save(request: Request):
     try:
         order = solar_order.merge_visible(ew_settings.get("solar_order"), raw, cfg)
     except ValueError as e:
-        return JSONResponse({"detail": str(e)}, status_code=400)
+        return JSONResponse({"detail": "Ordningen ska innehålla varje last huset har en gång"}, status_code=400)
     ew_settings.update(solar_order=None if order == solar_order.DEFAULT else order)
     return {"ok": True, "order": solar_order.visible_order(order, cfg),
             "message": "Sparat - gäller från nästa beslut"}
