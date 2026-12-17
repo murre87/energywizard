@@ -95,13 +95,24 @@ def nodes(row, decision_items=None, cars=None, has_spa=None, pump_w=None, manual
         add("nat", "Elnät", "🔌", net, abs(net) > 50,
             (f"Säljer {_effekt(-net)}" if net < -50 else f"Köper {_effekt(net)}"), "elforbrukning", "grid")
 
-    house = _f(r.get("house_consumption_w"))
-    if house is None and net is not None and pv is not None and _f(r.get("battery_power_w")) is not None:
-        house = net + pv - _f(r.get("battery_power_w"))
-    add("hus", "Hemmet", "🏠", house, True,
-        "–" if house is None else _effekt(house), "oversikt", "hub")
-
     bat = _f(r.get("battery_power_w"))
+    house = _f(r.get("house_consumption_w"))
+    # #901: nätet köper och batteriet laddar ur, men solgivaren saknas. Då blev
+    # Hemmet ett streck och kabeln från nätet såg ut att vara hela huset.
+    # Känt batteri räcker: saknad sol räknas inte som produktion och sägs vara okänd.
+    # #800: nätet ensamt (varken sol eller batteri) förblir okänt, inte påhittade nollor.
+    solar_unknown = False
+    if house is None and net is not None and bat is not None and pv is not None:
+        house = net + pv - bat
+    elif house is None and net is not None and bat is not None:
+        guessed = net - bat
+        if guessed >= -300:
+            house = guessed
+            solar_unknown = True
+    add("hus", "Hemmet", "🏠", house, True,
+        "–" if house is None else _effekt(house) + (" · sol okänd" if solar_unknown else ""),
+        "oversikt", "hub")
+
     if bat is not None:
         soc = _f(r.get("battery_soc"))
         add("batteri", "Batteri", "🔋", bat, abs(bat) > 30,

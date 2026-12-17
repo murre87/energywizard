@@ -303,6 +303,14 @@
     const pg = (n) => (n && n.page ? ` data-page="${E(n.page)}"` : "");
     const label = (n, x, y, anchor) => n ? `<g class="n"${pg(n)}><title>${E(n.detail || n.label)}</title><text class="th" x="${x}" y="${y}" text-anchor="${anchor || "middle"}">${E(short(n.label, 18))}</text><text class="ts" x="${x}" y="${y + 17}" text-anchor="${anchor || "middle"}">${fw(n.w)}${n.detail ? " · " + E(short(String(n.detail).split(" · ")[0], 16)) : ""}</text></g>` : "";
     const sell = nat && nat.w != null && nat.w < -50;
+    // #901: förbrukningen under taket, och nät/sol/batteri var för sig så en urladdning
+    // inte ser ut som att samma watt köps från nätet. Delarna är nodernas egna texter.
+    const balanceBits = [];
+    if (nat && nat.w != null && Math.abs(nat.w) > 50 && nat.detail && nat.detail !== "–") balanceBits.push(nat.detail);
+    if (sol && sol.w != null && sol.w > 50 && sol.detail && sol.detail !== "–") balanceBits.push("Sol " + sol.detail);
+    else if (hus && String(hus.detail || "").indexOf("sol okänd") >= 0) balanceBits.push("sol okänd");
+    if (bat && bat.w != null && Math.abs(bat.w) > 30 && bat.detail) balanceBits.push(bat.detail);
+    const balance = `<div class="w2-balance"><b>Hemmet ${hus && hus.w != null ? fw(hus.w) : "–"}</b>${balanceBits.length ? `<span>${E(balanceBits.join(" · "))}</span>` : ""}</div>`;
     const W = 640; const stackN = cars.length + (spa ? 1 : 0); const H = houseVariant === 'a' ? Math.max(360, 198 + Math.max(0, stackN - 1) * 64 + 38) : houseVariant === 'c' ? Math.max(360, 190 + Math.max(0, stackN - 1) * 75 + 36) : houseVariant === 'd' ? Math.max(360, 80 + Math.max(0, stackN - 1) * 80 + 42) : 360;
     let s = "";
     if (houseVariant === "b") {
@@ -339,10 +347,11 @@
     } else {
       // A Tvärsnitt (förvald): huset i genomskärning, allt synligt samtidigt utan klick.
       s += `<path class="roof" d="M170 150L335 62L500 150L478 150L335 80L192 150Z"/><rect class="wall" x="195" y="150" width="280" height="150"/><path class="st" d="M335 150V300M195 225H475" opacity=".55"/>`;
+      s += `<text class="th" x="335" y="128" text-anchor="middle">Hemmet ${hus && hus.w != null ? fw(hus.w) : "–"}</text>`;
       if (sol) s += `<g class="n"${pg(sol)}><path class="room${sol.active ? " on" : ""}" d="M205 132L320 70L338 82L223 144Z"/><text class="th" x="300" y="52" text-anchor="middle">☀ Sol ${fw(sol.w)}</text></g>` + flowLine(285, 120, 300, 190, sol, false, "sun");
       const rooms = [[pump, 265, 182], [hw, 405, 182], [bat, 265, 258]].filter(([n]) => n);
       rooms.forEach(([n, x, y]) => { s += label(n, x, y); });
-      s += `<text class="th" x="405" y="258" text-anchor="middle">${d && d.indoor_temp != null ? "Inne " + N(d.indoor_temp, 1) + " °C" : "Hemmet"}</text><text class="ts" x="405" y="275" text-anchor="middle">${hus ? fw(hus.w) : ""}</text>`;
+      s += d && d.indoor_temp != null ? `<text class="th" x="405" y="266" text-anchor="middle">Inne ${N(d.indoor_temp, 1)} °C</text>` : "";
       if (nat) s += `<path class="st" d="M70 300L88 130M110 300L92 130M62 140H118M68 168H112"/><circle cx="118" cy="140" r="3" class="fillm"/>` + label(nat, 90, 322) + flowLine(118, 150, 230, 210, nat, sell, sell ? "sell" : "");
       [pump, hw, bat].filter(Boolean).forEach((n) => { const t = rooms.find(([r]) => r === n); if (t) s += flowLine(335, 225, t[1], t[2] - 8, n, n === bat && (n.w || 0) < -30, ""); });
       cars.forEach((n, i) => { const x = 560, y = 198 + i * 64; s += `<rect class="box${n.active ? " on" : ""}" x="${x - 66}" y="${y - 30}" width="132" height="60" rx="14"/>` + label(n, x, y - 4) + flowLine(475, 240, x - 66, y, n, false, ""); });
@@ -353,7 +362,7 @@
     const choice = `<div class="w2-housechoice" role="group" aria-label="Välj husbild"><span class="lbl">Husbild:</span>`
       + HOUSE_VARIANTS.map(([v, t]) => `<button type="button" data-house-variant="${v}" class="${houseVariant === v ? "on" : ""}" aria-pressed="${houseVariant === v}" aria-label="${t}" title="${t}"><span class="vlet">${v.toUpperCase()}</span><span class="vname"> ${t.slice(2)}${v === "a" ? " ★" : ""}</span></button>`).join("")
       + `<button type="button" data-house-pause aria-pressed="${housePaused}">${housePaused ? "▶ Starta" : "⏸ Pausa"}</button></div>`;
-    return `<div class="w2-housewrap"><svg class="w2-house" data-house-variant="${houseVariant}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Husets energiflöde, variant ${houseVariant.toUpperCase()}">${s}</svg>${choice}<div class="w2-chips">${chips}</div></div>`;
+    return `<div class="w2-housewrap"><svg class="w2-house" data-house-variant="${houseVariant}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Husets energiflöde, variant ${houseVariant.toUpperCase()}">${s}</svg>${balance}${choice}<div class="w2-chips">${chips}</div></div>`;
   }
 
   function bindHouse() {
