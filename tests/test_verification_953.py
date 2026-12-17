@@ -95,7 +95,8 @@ def test_delbekraftelser_kommas_ihag():
     draft = v.make_draft(items, ["spabad", "sakring", "okand-post"], "owner", 123)
     assert v.draft_answers(draft, items) == ["spabad", "sakring"]
     changed = v.build_items({**FULL, "fuse": {"main_fuse_a": 25}}, {}, indoor_labels=["Hall"])
-    assert v.draft_answers(draft, changed) == []
+    # #980: bara det ändrade kortet (säkringen) nollställs, övriga kommas ihåg.
+    assert v.draft_answers(draft, changed) == ["spabad"]
     assert v.draft_answers(None, items) == []
 
 

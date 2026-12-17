@@ -27,12 +27,18 @@ def test_utan_spa_bil_varmepump_sol_doljs_flikarna():
 
 
 def test_med_allt_visas_allt_och_batteri_haller_solceller_kvar():
-    cfg = {"spa": {"enabled": True}, "evs": [{"id": "tesla"}], "heat_pump": {"enabled": True}, "solar": {"enabled": True}}
+    cfg = {"spa": {"enabled": True, "driver": "balboa", "entities": {"climate": "climate.spa"}},
+           "evs": [{"id": "tesla"}], "heat_pump": {"enabled": True, "driver": "shelly"},
+           "solar": {"enabled": True}}
     assert _wd()._hidden_pages(cfg) == set()
-    assert "solceller" not in _wd()._hidden_pages({"battery": {"enabled": True}})
+    assert "solceller" not in _wd()._hidden_pages({"battery": {"enabled": True, "capacity_kwh": 10}})
+    # #984: tomma skal (enabled utan innehåll) håller inga flikar öppna.
+    assert _wd()._hidden_pages({"battery": {"enabled": True}, "spa": {"enabled": True},
+                                "heat_pump": {"enabled": True}}) == {"spabad", "elbil", "varmepump", "solceller"}
 
 
 def test_egna_dolda_flikar_men_aldrig_oversikt_eller_installningar():
-    cfg = {"spa": {"enabled": True}, "evs": [{"id": "x"}], "heat_pump": {"enabled": True}, "solar": {"enabled": True},
+    cfg = {"spa": {"enabled": True, "driver": "balboa", "entities": {"climate": "climate.spa"}},
+           "evs": [{"id": "x"}], "heat_pump": {"enabled": True, "driver": "shelly"}, "solar": {"enabled": True},
            "ui": {"hidden_tabs": ["prognos", "temperaturer", "oversikt", "installningar"]}}
     assert _wd()._hidden_pages(cfg) == {"prognos", "temperaturer"}

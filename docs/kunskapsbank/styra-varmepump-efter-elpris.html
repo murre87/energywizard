@@ -26,13 +26,26 @@
   <h3>Vilka värmepumpar stöds?</h3>
   <table>
     <tr><th>Värmepump</th><th>Väg</th><th>Läge</th></tr>
-    <tr><td>Thermia (Diplomat m.fl.)</td><td>Husdata H66, Modbus direkt</td><td>✅ i drift sedan länge</td></tr>
+    <tr><td>Thermia via Husdata H66 (se modeller nedan)</td><td>Husdata H66, Modbus direkt</td><td>✅ Diplomat Optimum G3 i drift; övriga modeller enligt tabellen nedan</td></tr>
     <tr><td>Thermia via ThermIQ</td><td>ThermIQ-MQTT och ThermIQ:s integration i Home Assistant</td><td>byggd, ej provad mot pump</td></tr>
     <tr><td>NIBE som redan finns i Home Assistant</td><td>entiteterna guiden kopplar (nibegw, Nibe Heat Pump, HA:s myUplink)</td><td>läser givarna; styr rumsbörvärde eller kurvförskjutning (47011) när den entiteten går att skriva</td></tr>
     <tr><td>Alla med en <code>climate</code>-entitet i Home Assistant</td><td>HA (rumstemperatur)</td><td>✅ grundstyrning</td></tr>
     <tr><td>NIBE S-serien (S735, S1155, S1255, S320 …)</td><td>pumpens lokala REST-API</td><td>byggd, ej provad mot pump</td></tr>
     <tr><td>NIBE, Bosch, Atlantic, Daikin via myUplink</td><td>myUplink (molnet)</td><td>byggd, ej provad mot pump</td></tr>
     <tr><td>Panasonic Aquarea</td><td><a href="https://github.com/Egyras/HeishaMon">HeishaMon</a>, lokalt</td><td>byggd, ej provad mot pump</td></tr>
+  </table>
+
+  <h3>Thermia-modeller via Husdata H66: verifieringsstatus</h3>
+  <p>Registerkartan väljs efter namnen i gatewayens egen registerlista, inte efter
+  fasta index — äldre modeller har extra register (t.ex. Pool) som förskjuter resten.
+  Fält som en modell saknar (t.ex. köldbärare på en luft/vattenpump) läses inte alls,
+  aldrig som 0. Före skarp styrning visas vald karta och avlästa värden att bekräfta;
+  en modell vars karta inte går att verifiera stannar i skuggläge.</p>
+  <table>
+    <tr><th>Modell</th><th>Status</th></tr>
+    <tr><td>Thermia Diplomat Optimum G3</td><td>✅ verifierad, körs skarpt</td></tr>
+    <tr><td>Thermia Atria Optimum (luft/vatten, förskjuten karta)</td><td>läsning verifierad hos användare; skrivvägar bekräftas i skuggläge vid installation</td></tr>
+    <tr><td>Övriga Thermia/Rego-modeller via H66</td><td>ej verifierade — kartan väljs efter namn och värdena ska bekräftas i skuggläge innan skarp styrning släpps</td></tr>
   </table>
 
   <h3>Samma språk för alla märken</h3>

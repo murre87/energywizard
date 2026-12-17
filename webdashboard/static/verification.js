@@ -52,6 +52,30 @@
     bind();
   }
 
+  // #980: Ändra gränser öppnar redigering direkt i kortet — lägsta inne,
+  // lägsta varmvatten och bilens klockslag, förifyllt med det som gäller nu
+  // och även utan registrerad värmepump/bil. Fälten wrappar, ingen
+  // horisontell scroll på mobil.
+  function comfortEditorHtml() {
+    var c = (state.data && state.data.comfort) || {};
+    var num = function (id, label, value, step, min, max) {
+      return '<label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+        esc(tr(label)) + ' <input type="number" id="' + id + '" step="' + step +
+        '" min="' + min + '" max="' + max + '" value="' + esc(value) +
+        '" style="width:88px"> °C</label>';
+    };
+    return '<div class="vactions" style="flex-wrap:wrap;align-items:center;gap:10px">' +
+      num("vcomfortmin", "Lägsta innetemperatur", c.indoor_min != null ? c.indoor_min : 19, "0.5", "15", "23") +
+      num("vcomfortmax", "Högsta innetemperatur", c.indoor_max != null ? c.indoor_max : 22.5, "0.5", "19", "27") +
+      num("vcomfortwater", "Lägsta varmvatten", c.hot_water_min != null ? c.hot_water_min : 40, "1", "35", "60") +
+      '<label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+      esc(tr("Bilen klar senast kl")) +
+      ' <input type="text" inputmode="numeric" maxlength="5" placeholder="TT:MM" id="vcomfortcar" value="' +
+      esc(c.car_ready_time || "07:00") + '" style="width:5.6em;text-align:center"></label>' +
+      '<button type="button" class="vbtn yes" data-v="comfort-save">' + esc(tr("Spara gränser")) + "</button>" +
+      '<button type="button" class="vbtn no" data-v="comfort-cancel">' + esc(tr("Avbryt")) + "</button></div>";
+  }
+
   function render() {
     var d = state.data, items = state.items;
     var left = items.length - confirmedCount();
@@ -70,10 +94,7 @@
         '<div class="vdesc">' + esc(tr(item.desc)) + "</div>" +
         (item.warn && !yes ? '<div class="vwarn">' + esc(tr(item.warn_note)) + "</div>" : "") +
         (item.id === "komfort" && state.comfort && !yes
-          ? '<div class="vactions" style="flex-wrap:wrap;align-items:center;gap:8px">' +
-            '<label>' + esc(tr("Lägsta innetemperatur")) + ' <input type="number" id="vcomfortmin" step="0.5" min="15" max="23" value="19" style="width:72px"> °C</label>' +
-            '<label>' + esc(tr("Högsta innetemperatur")) + ' <input type="number" id="vcomfortmax" step="0.5" min="19" max="27" value="22.5" style="width:72px"> °C</label>' +
-            '<button type="button" class="vbtn yes" data-v="comfort-save">' + esc(tr("Spara gränser")) + "</button></div>"
+          ? comfortEditorHtml()
           : yes
           ? '<div class="vdone">✓ ' + esc(tr("Bekräftat")) + "</div>"
           : '<div class="vactions">' +
@@ -138,16 +159,41 @@
       // Komfortgränser ska gå att välja direkt här, oavsett värmepump (Emil 2026-12-16).
       state.comfort = true; state.paused = null; render();
     }
+    else if (action === "comfort-cancel") { state.comfort = false; render(); }
     else if (action === "comfort-save") {
       var lo = parseFloat(document.getElementById("vcomfortmin").value);
       var hi = parseFloat(document.getElementById("vcomfortmax").value);
-      var save = function (key, value) {
-        return fetch("api/settings-action", { method: "POST", credentials: "same-origin",
+      var water = parseFloat(document.getElementById("vcomfortwater").value);
+      var carTime = document.getElementById("vcomfortcar").value.trim();
+      var post = function (url, body) {
+        return fetch(url, { method: "POST", credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: key, value: value }) });
+          body: JSON.stringify(body) }).then(function (r) {
+            if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) {
+              throw new Error(j.error || j.detail || ("HTTP " + r.status)); });
+            return r;
+          });
       };
-      save("indoor_max", hi).then(function () { return save("indoor_min", lo); })
-        .then(function () { state.comfort = false; act("yes", "komfort", btn); })
+      // Server-side först (överlever omladdning/omstart, även utan pump/bil),
+      // sedan motorns innetemperaturband och bilarnas laddschema.
+      post("api/verification/comfort", { indoor_min: lo, indoor_max: hi,
+        hot_water_min: water, car_ready_time: carTime })
+        .then(function () { return post("api/settings-action", { key: "indoor_max", value: hi }); })
+        .then(function () { return post("api/settings-action", { key: "indoor_min", value: lo }); })
+        .then(function () {
+          var cars = ((state.data && state.data.comfort) || {}).cars || [];
+          return cars.reduce(function (p, car) {
+            return p.then(function () {
+              return post("api/schedule", { car: car.id, days: [0, 1, 2, 3, 4, 5, 6],
+                time: carTime, soc: car.soc || 100, enabled: true });
+            });
+          }, Promise.resolve());
+        })
+        .then(function () {
+          if (state.data) state.data.comfort = Object.assign({}, state.data.comfort,
+            { indoor_min: lo, indoor_max: hi, hot_water_min: water, car_ready_time: carTime });
+          state.comfort = false; act("yes", "komfort", btn);
+        })
         .catch(function (e) { if (window.toast) window.toast(e.message); });
     }
     else if (action === "no") {

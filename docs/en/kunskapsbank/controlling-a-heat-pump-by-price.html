@@ -35,13 +35,26 @@
   <h3>Which heat pumps are supported?</h3>
   <table>
     <tr><th>Heat pump</th><th>Route</th><th>Status</th></tr>
-    <tr><td>Thermia (Diplomat and others)</td><td>Husdata H66, Modbus direct</td><td>✅ in daily use</td></tr>
+    <tr><td>Thermia via Husdata H66 (models below)</td><td>Husdata H66, Modbus direct</td><td>✅ Diplomat Optimum G3 in daily use; other models per the table below</td></tr>
     <tr><td>Thermia via ThermIQ</td><td>ThermIQ MQTT and ThermIQ's Home Assistant integration</td><td>built, not run against a pump</td></tr>
     <tr><td>NIBE already in Home Assistant</td><td>the entities the wizard maps (nibegw, Nibe Heat Pump, HA's myUplink)</td><td>reads the sensors; controls the room setpoint or the curve offset (47011) when that entity is writable</td></tr>
     <tr><td>Anything with a <code>climate</code> entity in Home Assistant</td><td>HA (room temperature)</td><td>✅ basic control</td></tr>
     <tr><td>NIBE S series (S735, S1155, S1255, S320 …)</td><td>the pump's local REST API</td><td>built, not run against a pump</td></tr>
     <tr><td>NIBE, Bosch, Atlantic, Daikin via myUplink</td><td>myUplink (cloud)</td><td>built, not run against a pump</td></tr>
     <tr><td>Panasonic Aquarea</td><td><a href="https://github.com/Egyras/HeishaMon">HeishaMon</a>, local</td><td>built, not run against a pump</td></tr>
+  </table>
+
+  <h3>Thermia models via Husdata H66: verification status</h3>
+  <p>The register map is chosen by the names in the gateway's own register list, not
+  by fixed indexes — older models have extra registers (e.g. Pool) that shift the rest.
+  Fields a model does not have (e.g. brine on an air/water pump) are not read at all,
+  never as 0. Before live control, the chosen map and the read values are shown for
+  confirmation; a model whose map cannot be verified stays in shadow mode.</p>
+  <table>
+    <tr><th>Model</th><th>Status</th></tr>
+    <tr><td>Thermia Diplomat Optimum G3</td><td>✅ verified, running live</td></tr>
+    <tr><td>Thermia Atria Optimum (air/water, shifted map)</td><td>reading verified at a user's home; write paths are confirmed in shadow mode at installation</td></tr>
+    <tr><td>Other Thermia/Rego models via H66</td><td>not verified — the map is chosen by name and values must be confirmed in shadow mode before live control is allowed</td></tr>
   </table>
 
   <h3>One language for every brand</h3>

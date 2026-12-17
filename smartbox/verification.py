@@ -98,10 +98,50 @@ def collect_facts(cfg=None) -> dict:
                     values[sensor.get("label") or sensor["entity"]] = value
         if values:
             facts["indoor_values"] = values
-        outdoor = _d(_d(cfg).get("heat_pump")).get("entities", {}).get("outdoor_temp") \
-            if isinstance(_d(_d(cfg).get("heat_pump")).get("entities"), dict) else None
-        if outdoor:
-            facts["outdoor_value"] = homeassistant._get_numeric_state(outdoor)
+        hp_ents = _d(_d(cfg).get("heat_pump")).get("entities")
+        hp_ents = hp_ents if isinstance(hp_ents, dict) else {}
+        if hp_ents.get("outdoor_temp"):
+            facts["outdoor_value"] = homeassistant._get_numeric_state(hp_ents["outdoor_temp"])
+        # Pumpens egen rumsgivare: namn + värde även utan HA-rumsgivare (#980).
+        if hp_ents.get("indoor_temp") and not values:
+            value = homeassistant._get_numeric_state(hp_ents["indoor_temp"])
+            if value is not None:
+                facts["indoor_values"] = {"värmepumpens rumsgivare": value}
+    except Exception:
+        pass
+    # Husdata/Thermia (#977): vald registerkarta + avlästa värden att bekräfta.
+    # Bara startsidan (HTTP) och drivrutinens serialiserade läsning; fel ger
+    # ingen fakta, och kortet blockerar då skarp styrning med förklaring.
+    try:
+        hp = _d(_d(cfg).get("heat_pump"))
+        if _enabled(hp) and str(hp.get("driver") or "") == "thermia_husdata":
+            from drivers import thermia_pump
+            ip = thermia_pump.PUMP_IPS[0] if thermia_pump.PUMP_IPS else None
+            page = (thermia_pump._page_cache.get(ip) if ip else None) or \
+                (thermia_pump.fetch_home_page(ip) if ip else None)
+            if page:
+                report = thermia_pump.register_map_report(page) \
+                    if hasattr(thermia_pump, "register_map_report") else None
+                if report is None:   # äldre vendored drivrutin före 0.3.11-synk
+                    resolved = thermia_pump.resolve_register_map(page)
+                    problems = thermia_pump.check_register_map(page)
+                    report = {"controller": page.get("controller"),
+                              "firmware": page.get("firmware"),
+                              "status": "lasverifierad" if resolved else "overifierad",
+                              "variant": "karta vald efter gatewayens lista" if resolved
+                                         else "ingen karta kunde väljas",
+                              "missing_names": [], "problems": problems,
+                              "sharp_blocked": not resolved}
+                values = {}
+                try:
+                    sensors = thermia_pump.read_sensors() or {}
+                    for key, label in (("outdoor_temp", "ute"), ("forward_temp", "framledning"),
+                                       ("water_temp_top", "varmvatten")):
+                        if sensors.get(key) is not None:
+                            values[label] = sensors[key]
+                except Exception:
+                    pass
+                facts["husdata"] = {**report, "values": values}
     except Exception:
         pass
     return facts
@@ -289,6 +329,50 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
                 confirmed="Ingen värmepump — bekräftat",
                 fix="Lägg till värmepumpen först, så värmen kan styras."))
 
+    # Husdata/Thermia: registerkartan väljs efter namn i gatewayens lista, men
+    # modellen ska bekräftas med avlästa värden innan skarp styrning (#977).
+    # Overifierad karta (väsentliga fält saknas / listan oläsbar) blockerar:
+    # värdena kan då vara en annan givares. Läsverifierad variant varnar och
+    # kräver bekräftelse av värdena — det är skuggverifieringen av skrivvägarna.
+    if _enabled(hp) and str(hp.get("driver") or "") == "thermia_husdata":
+        hd = _d(facts.get("husdata"))
+        if not hd or hd.get("sharp_blocked"):
+            problems = "; ".join(str(p) for p in (hd.get("problems") or [])) or \
+                "registerlistan på Husdata-gatewayen gick inte att läsa"
+            items.append(_item(
+                "husdata_karta", "Styr", "Värmepumpens registerkarta: overifierad",
+                f"EnergyWizard kunde inte välja en säker registerkarta för pumpen ({problems}). "
+                "Värdena kan vara en annan givares, så pumpen stannar i skuggläge tills "
+                "kartan är verifierad.",
+                warn=True,
+                warn_note="Overifierad Husdata-modell blockerar skarp styrning. "
+                          "Kontrollera gatewayen och kör verifieringen igen.",
+                yes="Stämmer", no="Kontrollera gatewayen",
+                confirmed="Husdata-karta overifierad",
+                fix="Kontrollera att Husdata-gatewayen svarar och att pumpen är en "
+                    "Thermia med Rego-styrenhet, så kör vi verifieringen igen.",
+                blocking=True))
+        else:
+            missing = hd.get("missing_names") or []
+            vals = _fmt_values(hd.get("values"))
+            warn = hd.get("status") != "verifierad"
+            items.append(_item(
+                "husdata_karta", "Styr",
+                f"Värmepumpens registerkarta: {hd.get('variant') or 'vald efter gatewayens lista'}",
+                (f"Styrenhet {hd.get('controller') or 'okänd'}, firmware {hd.get('firmware') or 'okänd'}. "
+                 + (f"Avläst just nu: {vals}. Stämmer det med pumpen? " if vals else "")
+                 + (f"Fält modellen saknar läses inte (inte 0): {', '.join(missing)}. " if missing else "")
+                 + "Bekräfta värdena innan skarp styrning — skrivningarna går till de här registren."),
+                warn=warn,
+                warn_note=("Den här kartvarianten är läsverifierad men inte körd skarpt på alla "
+                           "modeller. Bekräfta att värdena stämmer med pumpens display."
+                           if warn else ""),
+                yes="Värdena stämmer", no="Värdena stämmer inte",
+                confirmed=f"Husdata-karta bekräftad: {hd.get('variant') or 'vald efter lista'}"
+                          + (f", saknar {', '.join(missing)}" if missing else ""),
+                fix="Då stannar pumpen i skuggläge. Kontrollera modell och gateway, "
+                    "så kör vi verifieringen igen."))
+
     hw = _d(hp.get("hot_water_control"))
     # Pump med egen varmvattenstyrning via drivrutinen (Husdata/Thermia, Nibe ...)
     # räknas även utan HA-entiteter: varmvattnet läses/styrs via pumpen.
@@ -383,14 +467,26 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
             confirmed="Ingen effektavgift — bekräftat",
             fix="Lägg in effektavgiftens regler först, så planen håller nere topparna."))
 
-    lo = settings.get("heat_feedback_min_sp")
+    # Konkreta gränser i kortet (#980): sparade komfortgränser (ew_settings
+    # comfort_limits) + lägsta börvärde. Värdena ska gå att bedöma, inte bara
+    # bekräftas blint; Ändra gränser öppnar redigering direkt i kortet.
+    comfort = _d(settings.get("comfort_limits"))
     comfort_bits = []
+    if comfort.get("indoor_min") is not None:
+        comfort_bits.append(f"lägsta innetemperatur {float(comfort['indoor_min']):g} °C")
+    if comfort.get("indoor_max") is not None:
+        comfort_bits.append(f"högsta innetemperatur {float(comfort['indoor_max']):g} °C")
+    if comfort.get("hot_water_min") is not None:
+        comfort_bits.append(f"lägsta varmvatten {float(comfort['hot_water_min']):g} °C")
+    if comfort.get("car_ready_time"):
+        comfort_bits.append(f"bilen klar senast kl {comfort['car_ready_time']}")
+    lo = settings.get("heat_feedback_min_sp")
     if lo:
         comfort_bits.append(f"lägsta börvärde {float(lo):g} °C")
     items.append(_item(
         "komfort", "Skydd & avtal", "Komfortgränser",
         "Lägsta innetemperatur, lägsta varmvatten och tiden bilen ska vara klar"
-        + (f" ({', '.join(comfort_bits)})" if comfort_bits else "") +
+        + (f": {', '.join(comfort_bits)}" if comfort_bits else " (inga egna gränser satta än)") +
         ". Det är löftet styrningen aldrig får bryta för att spara.",
         no="Ändra gränser", confirmed="Komfortgränser — bekräftade",
         fix="Ställ in gränserna först. Utan dem vet vi inte vad som är okej att flytta."))
@@ -420,10 +516,25 @@ def validate_answers(items, answers) -> str | None:
     return None
 
 
+def _item_fingerprint(item) -> str:
+    payload = json.dumps([item["id"], item["title"], item["confirmed_as"], item["blocking"]],
+                         ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
 def draft_answers(saved, items) -> list:
     """Sparade delbekräftelser (Emil 2026-12-16: valen ska kommas ihåg om man går
-    ut och in igen). Gäller bara om utrustningen är exakt densamma (fingeravtryck)."""
-    if not isinstance(saved, dict) or saved.get("fingerprint") != fingerprint(items):
+    ut och in igen, server-side så de överlever omladdning/omstart). Per kort
+    (#980): ett kort vars utrustning ändrats nollställer bara sig självt, inte
+    alla 14. Äldre draft utan per-kort-hash gäller bara vid exakt samma
+    fingeravtryck för hela listan."""
+    if not isinstance(saved, dict):
+        return []
+    per_item = saved.get("item_fingerprints")
+    if isinstance(per_item, dict) and per_item:
+        now = {i["id"]: _item_fingerprint(i) for i in items}
+        return [a for a in (saved.get("answers") or []) if per_item.get(a) == now.get(a)]
+    if saved.get("fingerprint") != fingerprint(items):
         return []
     valid = {i["id"] for i in items}
     return [a for a in (saved.get("answers") or []) if a in valid]
@@ -431,8 +542,10 @@ def draft_answers(saved, items) -> list:
 
 def make_draft(items, answers, user, ts) -> dict:
     valid = {i["id"] for i in items}
+    kept = [a for a in (answers or []) if a in valid]
     return {"fingerprint": fingerprint(items), "user": user or "owner", "ts": ts,
-            "answers": [a for a in (answers or []) if a in valid]}
+            "answers": kept,
+            "item_fingerprints": {i["id"]: _item_fingerprint(i) for i in items if i["id"] in kept}}
 
 
 def receipt(items, user, ts) -> dict:
@@ -440,7 +553,56 @@ def receipt(items, user, ts) -> dict:
         "ts": ts, "user": user or "owner",
         "fingerprint": fingerprint(items),
         "answers": {i["id"]: i["confirmed_as"] for i in items},
+        "item_fingerprints": {i["id"]: _item_fingerprint(i) for i in items},
     }
+
+
+def unchanged_answers(saved, items) -> list:
+    """Kort som redan bekräftats i ett sparat kvitto och inte ändrats sedan dess
+    (#980: ändras utrustningen frågar vi igen om det nya — bara det ändrade
+    kortet ska bekräftas på nytt, oförändrade förifylls). Äldre kvitton utan
+    per-kort-hash jämförs på confirmed_as-texten de sparade."""
+    if not isinstance(saved, dict):
+        return []
+    per_item = saved.get("item_fingerprints")
+    if isinstance(per_item, dict) and per_item:
+        now = {i["id"]: _item_fingerprint(i) for i in items}
+        return [i["id"] for i in items if per_item.get(i["id"]) == now.get(i["id"])]
+    answers = saved.get("answers")
+    if not isinstance(answers, dict):
+        return []
+    return [i["id"] for i in items if answers.get(i["id"]) == i["confirmed_as"]]
+
+
+def clean_comfort_limits(body) -> dict:
+    """#980: komfortgränserna från Ändra gränser i verifieringskortet, validerade
+    server-side. Ska gå att sätta även utan registrerad värmepump/bil — det är
+    husets löfte, inte pumpens inställning. Ogiltigt värde = ValueError."""
+    import re
+    body = _d(body)
+    out = {}
+    ranges = {"indoor_min": (15.0, 23.0), "indoor_max": (19.0, 27.0),
+              "hot_water_min": (35.0, 60.0)}
+    for key, (lo, hi) in ranges.items():
+        if body.get(key) is None:
+            continue
+        try:
+            value = float(body[key])
+        except (TypeError, ValueError):
+            raise ValueError(key) from None
+        if not lo <= value <= hi:
+            raise ValueError(key)
+        out[key] = value
+    if "indoor_min" in out and "indoor_max" in out and out["indoor_min"] >= out["indoor_max"]:
+        raise ValueError("indoor_min")
+    ready = str(body.get("car_ready_time") or "").strip()
+    if ready:
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", ready):
+            raise ValueError("car_ready_time")
+        out["car_ready_time"] = ready
+    if not out:
+        raise ValueError("tomt")
+    return out
 
 
 def receipt_valid(saved, items) -> bool:

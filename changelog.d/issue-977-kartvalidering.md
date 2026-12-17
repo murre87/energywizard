@@ -1,0 +1,1 @@
+- **Husdata-pumpens registerkarta bekräftas före skarp styrning (#977).** Verifieringen visar vald karta och avlästa värden; fält modellen saknar läses inte som 0, och en overifierad modell stannar i skuggläge med förklaring.

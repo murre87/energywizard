@@ -16,6 +16,7 @@ class ThermiaHusdataHeatPumpDriver(HeatPumpDriver):
     # bara startvärdet (0212) skrivs, se water_setpoints.py
     WATER_START_ONLY = True
     WATER_START_RANGE = (30.0, 55.0)  # installatörsmenyn SERVICE -> HOT WATER -> START
+    WATER_STOP_RANGE = (50.0, 65.0)   # TOPH. STOP: bara legionellamål skriver det (water_setpoints.plan)
 
     def read_sensors(self) -> dict:
         return pump.read_sensors() or {}

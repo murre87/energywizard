@@ -76,7 +76,10 @@ def test_parse_real_home_page():
 def test_other_controller_map_is_detected():
     rego = PAGE.replace("Brine in/Evaporator", "Heat carrier return").replace(">Outdoor<", ">Heat fluid out<")
     bad = pump.check_register_map(pump.parse_home_page(rego))
-    assert any("register 2" in b for b in bad) and any("register 4" in b for b in bad)
+    # #977: brine saknas ärligt på luft/vatten och är ingen avvikelse;
+    # utetemperatur är väsentlig och ska fortfarande larma.
+    assert any("outdoor" in b for b in bad)
+    assert not any("brine" in b.lower() for b in bad)
     assert pump.check_register_map({"registers": {}})            # tom sida = kan inte kontrolleras
 
 
@@ -89,13 +92,15 @@ def test_register_map_check_is_logged_once(monkeypatch, capsys):
     assert calls == ["h66.test"] and "registerkartan stämmer" in capsys.readouterr().out
 
 
-def test_wrong_map_is_warned_not_fatal(monkeypatch, capsys):
+def test_missing_brine_is_honest_not_wrong_map(monkeypatch, capsys):
     monkeypatch.setattr(pump, "_map_checked", set())
     rego = PAGE.replace("Thermia Diplomat", "Rego 600").replace("Brine in/Evaporator", "Heat carrier return")
     monkeypatch.setattr(pump, "fetch_home_page", lambda ip: pump.parse_home_page(rego))
     monkeypatch.setattr(pump, "_get_client", lambda: _client(_regs()))
     assert pump.read_sensors() is not None
-    assert "annan registerkarta" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    # #977: saknad brine läses inte som 0 och är inte fel karta.
+    assert "annan registerkarta" not in out and "brine in" in out
 
 
 # --- 3. en klient åt gången, omförsök ---
