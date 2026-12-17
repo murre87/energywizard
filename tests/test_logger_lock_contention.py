@@ -155,7 +155,8 @@ def test_minutlogg_last_upptaget_ar_varning(fake_db, capsys):
 # --- #789: log_load_breakdown --------------------------------------------------
 
 def test_load_breakdown_befintlig_tabell_ger_ingen_ddl(fake_db):
-    fake_db["handler"] = lambda sql, params: (1,) if "pg_attribute" in sql else None
+    # extra_w + timestamp-index finns redan (katalogsvaret) -> ingen DDL alls.
+    fake_db["handler"] = lambda sql, params: (True, "load_breakdown_timestamp_idx") if "pg_attribute" in sql else None
     assert logger.log_load_breakdown(2000, 500, 700, 300, 500, extra={"lamp": 20}) is True
     assert ddl(fake_db["executed"]) == []            # förut: CREATE+ALTER varje minut
     assert any(s.strip().startswith("INSERT INTO load_breakdown") for s in fake_db["executed"])
@@ -180,7 +181,7 @@ def test_load_breakdown_insert_last_upptaget_hoppar_over_minuten(fake_db, capsys
     def handler(sql, params):
         if "INSERT INTO load_breakdown" in sql:
             raise lock_error()                       # någon annans DDL håller ACCESS EXCLUSIVE
-        return (1,) if "pg_attribute" in sql else None
+        return (True, "load_breakdown_timestamp_idx") if "pg_attribute" in sql else None
     fake_db["handler"] = handler
     assert logger.log_load_breakdown(2000, 500, 700, 300, 500) is False
     out = capsys.readouterr().out
