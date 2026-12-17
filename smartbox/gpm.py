@@ -810,7 +810,10 @@ class GlobalPriorityManager:
                 if actions.get(f"{c}_set_phases"):
                     continue
                 _ph = ev_power.phase_count(state.get(f'{c}_phases'))
-                if specs[c]["phases"] == "1" and _ph == 3 and not any(solar_needs.values()):   # som förut
+                if specs[c]["phases"] == "1" and _ph != 1 and not any(solar_needs.values()):
+                    # Okänt fasläge (None, ingen fassensor/state under rätt id) ska också
+                    # sättas till 1-fas en gång - annars står boxen kvar på 3-fas för en
+                    # 1-fasbil (Anton/Kia 2026-12-17). Efter lyckat byte sparas läget.
                     actions[f"{c}_set_phases"] = 1
                 elif specs[c]["phases"] != "1" and _ph == 1 and (_switch_ok or not any(solar_needs.values())):
                     actions[f"{c}_set_phases"] = 3

@@ -98,3 +98,11 @@ def test_trasig_fil_ger_okänt_läge(easee):
     f, path = easee
     path.write_text("{inte json")
     assert ha_easee.read_charger({"status": "sensor.s"}, "EH1")["phases"] is None
+
+
+def test_1_fasbil_ställs_till_1_fas_även_när_fasläget_är_okänt():
+    # Anton/Kia 2026-12-17: ingen fassensor och state under fel id gav
+    # okänt läge, boxen stod kvar på 3-fas. Okänt ska sättas en gång.
+    from gpm import GlobalPriorityManager
+    a = GlobalPriorityManager().evaluate(_state(NATT, nissan_phases=None, nissan_connected=False, tesla_connected=False, avg_net_w=6000.0))
+    assert a.get("nissan_set_phases") == 1

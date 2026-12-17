@@ -48,3 +48,12 @@ def test_engine_and_dashboard_use_same_explicit_reset_without_temperature_histor
              'house_config': SimpleNamespace(load_house_config=lambda path: config)}
     dashboard = load(root/'webdashboard/app.py', '_legionella_last', scope)
     assert dashboard(connection, 60).timestamp() == reset
+
+
+def test_days_since_accepts_epoch_installed_at():
+    # funnel.py skriver installed_at som epoch; Anton 2026-12-17 fick 999
+    # dygn och tvingande legionella varje pass för att det inte tolkades.
+    now = datetime.fromtimestamp(NOW, timezone.utc)
+    assert hot_water_hygiene.days_since(None, NOW - 86400, now=now) == pytest.approx(1.0)
+    assert hot_water_hygiene.days_since(None, NOW - 20 * 86400, now=now) == pytest.approx(20.0)
+    assert hot_water_hygiene.days_since(None, True, now=now) == 999.0

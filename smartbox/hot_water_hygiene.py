@@ -29,8 +29,14 @@ def days_since(last, installed_at=None, *, now=None):
         last = last.replace(tzinfo=timezone.utc) if last.tzinfo is None else last
         return max(0.0, (now - last).total_seconds() / 86400.0)
     try:
-        installed = datetime.fromisoformat(str(installed_at).replace("Z", "+00:00"))
-    except (TypeError, ValueError):
+        # installed_at skrivs som epoch (funnel.py) eller ISO (sponsor.py) -
+        # båda måste tolkas, annars 999 dygn och tvingande legionella varje
+        # pass hos en ny installation (Anton 2026-12-17).
+        if isinstance(installed_at, (int, float)) and not isinstance(installed_at, bool):
+            installed = datetime.fromtimestamp(installed_at, timezone.utc)
+        else:
+            installed = datetime.fromisoformat(str(installed_at).replace("Z", "+00:00"))
+    except (TypeError, ValueError, OverflowError, OSError):
         return 999.0
     if installed.tzinfo is None:
         installed = installed.replace(tzinfo=timezone.utc)

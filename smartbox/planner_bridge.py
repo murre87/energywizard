@@ -263,9 +263,11 @@ class Bridge:
         diffs = parity.diff(local, remote)
         with self._lock:
             self.stats["remote"] += 1
-            if diffs:
+            if diffs and self._unexpected(diffs):
                 self.stats["diffs"] += 1
                 self.stats["last_diff"] = [(p, a, b) for p, a, b in diffs[:5]]
+            elif diffs:
+                self.stats["expected_diffs"] = self.stats.get("expected_diffs", 0) + 1
             else:
                 self.stats["identical"] += 1
         if diffs:
@@ -308,6 +310,9 @@ class Bridge:
             if not diffs:
                 self.stats["identical"] += 1
                 return
+            if not warm and not self._unexpected(diffs):
+                self.stats["expected_diffs"] = self.stats.get("expected_diffs", 0) + 1
+                return
             self.stats["warmup_diffs" if warm else "diffs"] += 1
             self.stats["last_diff"] = [(p, a, b) for p, a, b in diffs[:5]]
         if not warm:
@@ -346,12 +351,13 @@ class Bridge:
     # grunden), inte ett fel. Allt annat är en oväntad diff som ska synas.
     _EXPECTED_DIFF = ("mpc", "dhw", "hot_water", "spa_eco", "preheat", "log")
 
+    def _unexpected(self, diffs):
+        return [d for d in diffs
+                if not any(k in str(d[0]).lower() for k in self._EXPECTED_DIFF)]
+
     def _log_diff(self, diffs, who="skugga"):
-        unexpected = [d for d in diffs
-                      if not any(k in str(d[0]).lower() for k in self._EXPECTED_DIFF)]
+        unexpected = self._unexpected(diffs)
         if not unexpected:
-            with self._lock:
-                self.stats["expected_diffs"] = self.stats.get("expected_diffs", 0) + 1
             return
         shown = "; ".join(f"{p}: {a!r} != {b!r}" for p, a, b in unexpected[:3])
         key = "|".join(sorted(p for p, _, _ in unexpected[:5]))
@@ -374,7 +380,7 @@ class Bridge:
     def summary(self):
         s = self.stats
         if self.mode == "remote":
-            return (f"🧭 Planerare (remote): {s['remote']} beslut från planeringens process ({s['identical']} identiska med den gamla vägen, {s['diffs']} skiljde), "
+            return (f"🧭 Planerare (remote): {s['remote']} beslut från planeringens process ({s['identical']} identiska med den gamla vägen, {s.get('expected_diffs', 0)} bara väntad premiumdiff, {s['diffs']} oväntad diff), "
                     f"{s['fallback']} varv styrdes av den gamla vägen, {s['invalid']} ogiltiga svar, {s['errors']} fel, {s['restarts']} omstarter")
         return (f"🧪 Planerare (skugga): {s['submitted']} jämförelser, {s['identical']} identiska, {s['diffs']} skillnader "
                 f"(+{s['warmup_diffs']} under uppvärmning), {s['errors']} fel, {s['skipped']} hoppade över, {s['restarts']} omstarter")
