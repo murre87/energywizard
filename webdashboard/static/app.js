@@ -5345,6 +5345,7 @@ async function runDiscovery(ev, cached) {
 
   html += `<button class="icobtn" id="savebtn" style="margin-top:6px;display:none">Spara och starta</button>
     <button class="icobtn" id="genbtn" style="margin-top:6px">Ladda ner house_config.yaml</button>
+    <div class="note">Nedladdningen tar med värmepump och säkring från filen motorn läser, inte bara det som är ikryssat här.</div>
     <div class="note" id="savemsg" style="margin-top:6px"></div>`;
   results.innerHTML = html;
   wireHeatPumpPicker();

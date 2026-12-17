@@ -131,8 +131,10 @@ docker run -d --name energywizard --restart unless-stopped -p 8503:8503 -p 8502:
    att starta. Se `config/house_config.example.yaml` för allt som går att ställa in, och
    `config/examples/emil_house.yaml` för ett riktigt, ifyllt hus.
    Sätt `HOUSE_CONFIG_HOST_PATH=./config/house_config.yaml` i `.env`.
-3. `docker compose --profile webdashboard up -d`. Motorn (`smartbox`) syns i
-   `docker compose logs -f smartbox`, webben på port 8503.
+3. `docker compose --profile webdashboard up -d --build`. Utan `--build` hämtas den
+   publicerade imagen och källkoden i repot används inte. Motorn (`smartbox`) syns i
+   `docker compose logs -f smartbox`, webben på port 8503. Guidens knapp
+   Ladda ner house_config.yaml tar med värmepump och säkring från filen motorn läser.
 
 Mobilappen (`ewapp`) har ingen egen port. Den nås via en reverse proxy, se
 kommentarerna i `docker-compose.yml`. Vill du köra EnergyWizard under samma adress

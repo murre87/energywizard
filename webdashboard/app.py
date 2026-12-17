@@ -4300,6 +4300,20 @@ async def ftw_drivers():
 async def api_generate_house_config(request: Request):
     sel = await request.json()
     yaml_text = _build_house_config_yaml(sel)
+    # #869: nedladdningen tar med värmepump och säkring från filen motorn läser.
+    import yaml
+    generated = yaml.safe_load(yaml_text) or {}
+    path = os.environ.get("HOUSE_CONFIG_PATH", "/house_config.yaml")
+    if isinstance(generated, dict) and os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as current:
+                existing = yaml.safe_load(current) or {}
+            if isinstance(existing, dict):
+                merged = house_config.running_config_for_download(
+                    existing, generated, heat_pump_selected=bool(sel.get("heat_pump")))
+                yaml_text = yaml.safe_dump(merged, allow_unicode=True, sort_keys=False)
+        except Exception:
+            pass
     # Egenkontroll innan den lämnas ut: ska gå att läsa in och bygga drivrutiner
     # från, inte bara vara syntaktiskt rätt YAML - samma verktyg som redan finns.
     import tempfile

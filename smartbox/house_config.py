@@ -146,6 +146,24 @@ def merge_setup_config(existing: dict, generated: dict) -> dict:
     return out
 
 
+def running_config_for_download(existing, generated, *, heat_pump_selected: bool) -> dict:
+    """Guidens nedladdning ska visa filen motorn läser, inte bara det som är ikryssat.
+
+    fuse behålls av merge_setup_config. En pump som redan står i filen behålls
+    när guiden inte valt en pump (annars skrivs den som enabled: false)."""
+    if not isinstance(generated, dict):
+        return {}
+    if not isinstance(existing, dict):
+        return generated
+    from copy import deepcopy
+    merged = merge_setup_config(existing, generated)
+    hp = existing.get("heat_pump")
+    if (not heat_pump_selected and isinstance(hp, dict)
+            and (hp.get("enabled") or hp.get("driver"))):
+        merged["heat_pump"] = deepcopy(hp)
+    return merged
+
+
 def load_house_config(path: str) -> dict:
     """Läser en house_config.yaml. En helt tom/minimal fil (bara house_id) är giltig."""
     with open(path, encoding="utf-8") as f:

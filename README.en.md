@@ -106,6 +106,12 @@ Prefer doing it yourself? `docker-compose.enkel.yml` is enough - save it as `doc
 docker run -d --name energywizard --restart unless-stopped -p 8503:8503 -p 8502:8502 -v energywizard:/data ghcr.io/murre87/energywizard:latest
 ```
 
+**From source:** use `docker-compose.yml`, not `docker-compose.enkel.yml`. Run
+`docker compose --profile webdashboard up -d --build`. Without `--build` Compose uses the
+published image, so edits in your checkout are not what runs. Point `HOUSE_CONFIG_HOST_PATH`
+in `.env` at your `config/house_config.yaml`. The engine reads that file. The guide's
+download includes the heat pump and fuse already in it, not only the boxes you tick.
+
 **Australia / Amber:** select Australia (AUD) in price settings and choose your Home Assistant price sensor.
 See [Australian prices and dynamic forecast refreshes](docs/australian-prices.md) for GST, timezone, and current-price setup.
 
