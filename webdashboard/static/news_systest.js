@@ -143,6 +143,73 @@ async function portalCard(main) {
   };
 }
 
+// Beslutet efter 14 dygn i skuggläge (variant A "Beslutet först", shadow_report.py):
+// beslutet överst - så här mycket hade styrningen sparat, tydligt märkt simulering
+// med intervall, aldrig fakta. Styrning separat från solel och elstöd, total nytta
+// labelad. Väg vidare: Granska verifieringen (#953) eller stanna 14 dygn till.
+// Efter beslutet gäller 30/60-rapporten nedan som förut. Klarspråk, aldrig "MPC".
+async function shadowDecisionCard(slot, st) {
+  const d = st.decision, u = moneyUnit();
+  const row = (label, val) => `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 0;border-top:1px solid var(--line,#d7e3ef)"><span>${label}</span><b>${val}</b></div>`;
+  let body;
+  if (d.insufficient_data) {
+    body = `<div class="note" style="margin-bottom:8px"><span>EnergyWizard har räknat i 14 dygn men har för lite mätdata för en ärlig siffra än.</span> <span>Stanna i skuggläge 14 dygn till så räknar den vidare, eller granska verifieringen och slå på skarp styrning ändå.</span></div>`;
+  } else {
+    const comfort = d.comfort && (d.comfort.indoor_min != null || d.comfort.indoor_max != null)
+      ? `<span>Komfortgränserna du satt, ${d.comfort.indoor_min ?? "–"}–${d.comfort.indoor_max ?? "–"} °C inne, hade gällt hela perioden.</span>`
+      : `<span>Komfortgränser sätter du i verifieringen innan skarp styrning startar.</span>`;
+    body = `
+    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0">
+      <span style="font-size:2rem;font-weight:800;color:var(--acc)">ca ${Math.round(d.steering_14d_kr)} ${u}</span>
+      <span class="note"><span>hade styrningen sparat på 14 dygn</span> (${Math.round(d.steering_14d_low_kr)}–${Math.round(d.steering_14d_high_kr)} ${u} <span>med osäkerhet</span>)</span>
+    </div>
+    <div class="note" style="margin-bottom:8px"><span>Det motsvarar ca ${Math.round(d.steering_monthly_low_kr)}–${Math.round(d.steering_monthly_high_kr)} ${u}/mån.</span> <span>Räknat på ${d.counted_days} räknade dygn mot ett vanligt hushåll utan styrning.</span> <span>EnergyWizard har ännu inte styrt något i skuggläget.</span></div>
+    ${row(`<span>Styrning (simulering)</span>`, `ca ${Math.round(d.steering_14d_kr)} ${u}`)}
+    ${row(`<span>Solel, räknas separat</span>`, `ca ${Math.round(d.solar_14d_kr)} ${u}`)}
+    ${row(`<span>Elstöd, räknas separat</span>`, `ca ${Math.round(d.support_14d_kr)} ${u}`)}
+    ${row(`<span>Total nytta (styrning + solel, utan elstöd)</span>`, `ca ${Math.round(d.total_benefit_14d_kr)} ${u}`)}
+    <div class="note" style="margin:8px 0"><span>Komforten hålls:</span> ${comfort} <span>I skuggläge har EnergyWizard inte styrt, så komforten hittills är husets egen.</span></div>
+    <div id="shadowdecisiontimeline" class="note" style="margin-bottom:8px"></div>`;
+  }
+  const verifyBtn = st.forced_by_env ? "" : `<button class="icobtn" id="shadowdecisionverify" style="font-weight:700">⚡ Granska verifieringen och slå på skarpt</button>`;
+  const envNote = st.forced_by_env ? `<div class="note" style="margin-bottom:8px"><span>Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån.</span></div>` : "";
+  slot.innerHTML = `<div class="card" id="shadowreportcard" style="margin-bottom:16px;border-color:var(--acc)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <h2 style="margin:0">🕶️ <span>14 dygn i skuggläge – dags att bestämma</span></h2>
+      <span style="font-size:.75rem;font-weight:700;letter-spacing:.04em;border:1.5px solid var(--acc);color:var(--acc);border-radius:999px;padding:2px 10px">SIMULERING</span>
+    </div>
+    ${body}${envNote}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${verifyBtn}<button class="icobtn" id="shadowdecisionextend">Stanna i skuggläge 14 dygn till</button><button class="icobtn" id="shadowreportdismiss">Inte nu</button></div>
+  </div>`;
+  const dismiss = document.getElementById("shadowreportdismiss");
+  if (dismiss) dismiss.onclick = async () => {
+    try { await postJSON("api/shadow-report/dismiss", {}); } catch (e) { /* dölj ändå lokalt */ }
+    slot.innerHTML = "";
+  };
+  const extend = document.getElementById("shadowdecisionextend");
+  if (extend) extend.onclick = async () => {
+    extend.disabled = true;
+    try {
+      const r = await postJSON("api/shadow-report/extend", {});
+      const when = r && r.decision_due_ts ? new Date(r.decision_due_ts * 1000).toLocaleDateString() : "";
+      slot.innerHTML = `<div class="card" style="margin-bottom:16px;border-color:var(--acc)"><div class="note"><span>Klart – du stannar i skuggläge. Beslutet återkommer om 14 dygn</span>${when ? ` (${esc(when)})` : ""}.</div></div>`;
+    } catch (e) { extend.disabled = false; toast(e.message || "Kunde inte förlänga skuggläget"); }
+  };
+  const verify = document.getElementById("shadowdecisionverify");
+  if (verify) verify.onclick = () => { if (window.openVerification) window.openVerification(); };
+  // Tidslinje: det senaste EnergyWizard hade gjort. Planklockan på Översikt
+  // visar planen timme för timme framåt - den dupliceras inte här.
+  const tl = document.getElementById("shadowdecisiontimeline");
+  if (tl) {
+    try {
+      const sh = await api("api/shadow");
+      const acts = (sh && sh.actions || []).slice(0, 5);
+      if (acts.length) tl.innerHTML = `<b><span>Senast hade EnergyWizard gjort:</span></b>` +
+        acts.map((a) => `<div style="display:flex;gap:10px;flex-wrap:wrap;padding:2px 0"><span data-noi18n>${esc(String(a.ts || "").slice(5, 16))}</span><span data-noi18n>${esc(a.what || "")}</span></div>`).join("");
+    } catch (e) { /* tidslinjen är ett plus, aldrig ett krav */ }
+  }
+}
+
 // Skugglägesrapporten (shadow_report.py): efter 30 räknade dygn i skuggläge, uppdaterad
 // vid 60. Samma siffror som Sparat-kortet: styrningen är huvudvärdet, total nytta inkl.
 // solel separat, solel/elstöd egna poster. Klarspråk, aldrig "MPC". Döljbar med "Inte nu".
@@ -152,7 +219,19 @@ async function shadowReportCard(tries = 0) {
   let st;
   try { st = await api("api/shadow-report"); } catch (e) { return; }
   if (!st || !st.active || st.dismissed) return;
+  if (st.decision && st.pending && st.decision.insufficient_data && tries < 6) {
+    setTimeout(() => shadowReportCard(tries + 1), 3000); return;   // cachen värms: visa inte "för lite data" i onödan
+  }
+  if (st.decision) { await shadowDecisionCard(slot, st); return; }   // beslutet först
   const r = st.report;
+  if (!r && st.decision_due_ts && !st.due_reached) {
+    // Skuggläge med utgångsdatum: säg när beslutet kommer, lova inget utskick.
+    const when = new Date(st.decision_due_ts * 1000).toLocaleDateString();
+    slot.innerHTML = `<div class="card" id="shadowreportcard" style="margin-bottom:16px">
+      <div class="note">🕶️ <span>Skuggläget har ett utgångsdatum:</span> <b data-noi18n>${esc(when)}</b> <span>(${st.days_left} dygn kvar). Då visas beslutet här – en simulering av vad styrningen hade sparat – och du väljer att granska verifieringen eller stanna 14 dygn till.</span></div>
+    </div>`;
+    return;
+  }
   if (!r) {  // besparingscachen värms upp i bakgrunden - prova igen en stund
     if (st.pending && tries < 6) setTimeout(() => shadowReportCard(tries + 1), 3000);
     return;

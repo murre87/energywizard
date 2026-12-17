@@ -263,6 +263,15 @@ def publish_states(entities: dict):
         except Exception:
             return
 
+def states_snapshot(fetch=True):
+    """Alla HA-states som dict entity_id -> state-objekt (entitetshälsan i
+    verifieringen). Hämtar bara om cachen är tom och fetch=True — motorns
+    telemetri använder fetch=False och räknar på det som redan lästs."""
+    if fetch and not _states_cache:
+        update_states()
+    return dict(_states_cache)
+
+
 last_update_ok = True   # Senaste update_states() lyckades? (används av health.LinkWatch)
 
 _ha_fail = {"n": 0}
@@ -892,6 +901,20 @@ def _landed(entity_id: str, payload: dict) -> bool:
     return False
 
 
+def _receipt(service: str, outcome: str) -> None:
+    """Kommandokvitto (funnel.py): bara kommandotyp + utfall, aldrig entiteten.
+    I skuggläget skickas ingenting på riktigt (FakeResponse), så inget kvitto —
+    annars skulle första-kommandot-steget nås utan att huset styrts."""
+    try:
+        import shadow
+        if shadow.active():
+            return
+        import funnel
+        funnel.record_command(service, outcome)
+    except Exception:
+        pass
+
+
 def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = True) -> bool:
     """POST /services/<service> med en omprövning vid transient drift: read-timeout,
     avbrott eller 502/503/504 från Supervisor-proxyn medan HA är upptagen eller startar om.
@@ -909,6 +932,7 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 verify=_VERIFY,
             )
             r.raise_for_status()
+            _receipt(service, "confirmed")
             return True
         except requests.HTTPError as e:
             status = getattr(getattr(e, "response", None), "status_code", None)
@@ -917,6 +941,7 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 time.sleep(2)
                 continue
             _record_rejected(entity_id, service)
+            _receipt(service, "rejected")
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
         except requests.RequestException as e:
@@ -928,12 +953,15 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 # Integrationer som ringer ett moln (Tesla, myUplink) svarar ibland efter timeout fast kommandot gick
                 # igenom (#568): står entiteten redan på värdet var det ingen tappad styrsignal.
                 print(f"⚠️ {service} på {entity_id}: svaret dröjde men värdet gick igenom")
+                _receipt(service, "confirmed")   # återläst på entiteten trots timeout
                 return True
             _record_rejected(entity_id, service)
+            _receipt(service, "timeout" if isinstance(e, (requests.Timeout, requests.ConnectionError)) else "rejected")
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
         except Exception as e:
             _record_rejected(entity_id, service)
+            _receipt(service, "rejected")
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
     return False

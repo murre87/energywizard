@@ -114,38 +114,53 @@ def merge_setup_config(existing: dict, generated: dict) -> dict:
         for key in defaults:
             if key in old:
                 out[name][key] = deepcopy(old[key])
-    old_cars = {car.get("id"): car for car in existing.get("evs", []) if isinstance(car, dict)}
-    gen_cars = [car for car in generated.get("evs", []) if isinstance(car, dict)]
     old_list = [car for car in existing.get("evs", []) if isinstance(car, dict)]
+    gen_cars = [car for car in generated.get("evs", []) if isinstance(car, dict)]
+    # #983: skanningen/Spara får aldrig skriva över en befintlig bilkonfig med
+    # generiska värden (odlan: kia_optima 11,26 kWh blev generic_ev 60 kWh med
+    # död SOC-sensor). Matchning på id, eller 1-mot-1 när skanningen hittat
+    # samma bil under generiskt id. Den konfigurerade bilens värden vinner;
+    # skanningen får bara fylla i det som saknas. Befintliga bilar som inte
+    # finns i skanningen behålls alltid (även tomt skanningsresultat).
+    unmatched_old = list(old_list)
     merged_cars = []
     claimed = set()
-    exact_ids = {car.get("id") for car in gen_cars} & set(old_cars)
+    exact_ids = {car.get("id") for car in gen_cars} & {car.get("id") for car in old_list}
     for car in gen_cars:
-        old = old_cars.get(car.get("id"))
-        if old is None and len(old_list) == 1 and old_list[0].get("id") not in claimed \
-                and old_list[0].get("id") not in exact_ids:
+        old = next((o for o in unmatched_old if o.get("id") == car.get("id")), None)
+        generic = car.get("driver") in (None, "generic_ev")
+        if old is None and len(old_list) == 1 and unmatched_old \
+                and old_list[0].get("id") not in exact_ids \
+                and (len(gen_cars) == 1 or generic):
             # #983: skanningen hittar samma bil men med generiskt id (generic_ev)
             # och 60 kWh. Den får aldrig skriva över den konfigurerade bilen
             # (kia_optima 11,26 kWh, carport_kontakt, ingen SOC på odlan).
             # Gäller även när skanningen föreslår flera bilar: den första
             # generiska är den befintliga bilen, inte en ny.
-            old = old_list[0]
-            car = {**car, "id": old.get("id")}
-        elif old is not None and old.get("id") in claimed:
-            continue   # samma befintliga bil föreslagen två gånger: en rad räcker
-        if old is not None:
-            claimed.add(old.get("id"))
-            # Befintlig bil vinner alltid över skanningens gissningar -
-            # även vid samma id, där merge() annars lät 60 kWh, fel
-            # SOC-entitet och fel plugged_in skriva över kia_optima.
-            car = {**car, "id": old.get("id")}
-            for key in ("battery_kwh", "name", "max_charge_kw", "entities", "charger", "driver"):
-                if old.get(key) is not None:
-                    car[key] = deepcopy(old[key])
-        elif len(old_list) == 1 and car.get("battery_kwh") == 60 \
-                and car.get("driver") in (None, "generic_ev") and not car.get("name"):
-            continue   # generisk dubblett av den enda befintliga bilen
-        merged_cars.append(merge(old or {}, car))
+            old = unmatched_old[0]
+        if old is None:
+            if car.get("id") in claimed:
+                continue   # samma befintliga bil föreslagen två gånger: en rad räcker
+            if len(old_list) == 1 and not unmatched_old and car.get("battery_kwh") == 60 \
+                    and generic and not car.get("name"):
+                continue   # generisk dubblett av den enda befintliga bilen
+            merged_cars.append(deepcopy(car))   # ny bil ur skanningen (förslag användaren kryssat i)
+            continue
+        unmatched_old.remove(old)
+        claimed.add(old.get("id"))
+        merged = merge(old, car)
+        merged["id"] = old.get("id")
+        # Befintlig bil vinner alltid över skanningens gissningar - även vid
+        # samma id, där merge() annars lät 60 kWh, fel SOC-entitet och fel
+        # plugged_in skriva över kia_optima.
+        for key in ("battery_kwh", "name", "max_charge_kw", "entities", "charger"):
+            if old.get(key) is not None:
+                merged[key] = deepcopy(old[key])
+        # Drivrutin: generisk får aldrig ersätta en känd, men generisk -> känd är en förbättring.
+        if old.get("driver") and not (old["driver"] == "generic_ev" and car.get("driver") not in (None, "generic_ev")):
+            merged["driver"] = old["driver"]
+        merged_cars.append(merged)
+    merged_cars.extend(deepcopy(car) for car in unmatched_old)
     out["evs"] = merged_cars
     return out
 
@@ -244,10 +259,36 @@ def vehicle_entity_of(charger_cfg: dict) -> str | None:
     return raw if _ENTITY_ID.match(raw) else None
 
 
+def _shadow_guard_charger(drv):
+    """#981: automatisk laddboxstyrning spärras i skuggläge och loggen säger
+    ärligt att inget skickades. Spärren sitter i core runt drivrutinen
+    (smartbox/drivers/ är vendored; Easee-drivrutinens egen skugglogg från
+    PR #976 skrevs över av en drivers-synk och loggen ljög igen på odlan).
+    Manuella kommandon och systemtestet går via shadow.bypass() och passerar;
+    då är shadow.active() False här. Returnerar False = inget skickades."""
+    for name in ("set_limit_a", "set_phases", "turn_on", "turn_off"):
+        orig = getattr(drv, name, None)
+        if not callable(orig):
+            continue
+
+        def guarded(*args, _orig=orig, _name=name, **kwargs):
+            import shadow
+            if shadow.active():
+                detail = ", ".join(str(a) for a in args)
+                shadow.record(f"laddbox {_name}", f"{getattr(drv, 'id', '?')} {detail}".strip())
+                print(f"🕶️ Laddbox ({getattr(drv, 'id', '?')}): skuggläge, "
+                      f"'{_name}{detail and ' ' + detail}' skickades INTE")
+                return False
+            return _orig(*args, **kwargs)
+
+        setattr(drv, name, guarded)
+    return drv
+
+
 def _build_charger_driver(charger_cfg: dict):
     driver_cls = CHARGER_DRIVER_REGISTRY.get(charger_cfg.get("driver"), NullChargerDriver)
     if driver_cls is EaseeChargerDriver:
-        return _easee_driver(charger_cfg)
+        return _shadow_guard_charger(_easee_driver(charger_cfg))
     if driver_cls is GenericChargerDriver:
         drv = GenericChargerDriver(id=charger_cfg.get("id", ""), entities=(charger_cfg.get("entities") or {}),
                                    current_limit_service=charger_cfg.get("current_limit_service"))
@@ -272,7 +313,7 @@ def _build_charger_driver(charger_cfg: dict):
             drv.grid_limit_a = float(_grid) if _grid is not None else None
         except (TypeError, ValueError):
             drv.grid_limit_a = None
-        return drv
+        return _shadow_guard_charger(drv)
     return driver_cls(id=charger_cfg.get("id", ""))
 
 
@@ -545,7 +586,6 @@ def has_battery(cfg: dict) -> bool:
         or bat.get("host") or bat.get("control"))
 
 
-
 def solar_can_limit_export(cfg: dict) -> bool:
     """#982: kan EnergyWizard faktiskt sätta exportgränsen? Speglar drivrutinerna
     supports_curtailment() utan att bygga dem: Growatt via moln (generic_number
@@ -576,7 +616,6 @@ def solar_can_limit_export(cfg: dict) -> bool:
     return False
 
 
-
 def equipment_present(cfg: dict) -> dict:
     """#984: vad huset faktiskt har, för att gråa ut/dölja inställningar för
     utrustning som inte finns i stället för att visa aktiva val som luras."""
@@ -599,7 +638,6 @@ def equipment_present(cfg: dict) -> dict:
         "charger": bool(chargers),
         "lamps": bool((cfg.get("lamps") or {}).get("groups")),
     }
-
 
 
 def build_solar_driver(cfg: dict) -> SolarDriver:

@@ -12,6 +12,10 @@ Vad som skickas (och bara det):
   - fel: modul + feltyp (exceptionens klassnamn, ALDRIG str(exception) - kan
     innehålla sensorvärden eller sökvägar)
   - tidsstämpel och git-commit-hash (grov versionsindikator)
+  - installationsfunnel och kommandokvitto (funnel.py, 2026-12-17): vilka steg
+    installationen nått (installerad → skanning → … → skarp → aktiv efter 7 dygn)
+    med sekunder sedan mätstart, och antal kommandon per typ som bekräftats,
+    avvisats eller fått timeout. Bara namn ur fasta listor, inga entiteter.
   - i dygnsrapporten: vad prisstyrningen sparat innevarande månad och sedan start (samma siffra som besparingskortet,
     savings.py), avrundat till hela tiotal i installationens valuta (Emils beslut 2026-12-01)
   - en sanerad logg för de senaste 14 dygnen, bara när en administratör bett om den (#559). Saknas inställningen
@@ -103,6 +107,12 @@ def house_hash(cfg: dict | None = None, create: bool = True) -> str:
 
 
 def _software_version() -> str:
+    """Versionen som rapporteras. Aldrig "unknown"/"x" (2026-12-17: 9 hus
+    rapporterade okänd version och gick inte att hjälpa). Bildbygget sätter
+    APP_VERSION och samma värde som OCI-labeln org.opencontainers.image.revision
+    (smartbox/Dockerfile, ha-addon/smartbox/Dockerfile); tillägget skriver
+    commiten i VERSION. Utanför ett bygge (utveckling) rapporteras "dev" —
+    ett ärligt värde som samlaren kan skilja från riktiga versioner."""
     v = os.environ.get("APP_VERSION", "").strip()          # satt av bildbygget; git finns inte i bilden
     if v and v != "dev":
         return v[:7] if len(v) == 40 and all(c in "0123456789abcdef" for c in v) else v[:40]
@@ -114,9 +124,9 @@ def _software_version() -> str:
         pass
     try:
         r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=3, cwd=Path(__file__).parent)
-        return r.stdout.strip() or "unknown"
+        return r.stdout.strip() or "dev"
     except Exception:
-        return "unknown"
+        return "dev"
 
 
 def _first_entity(section: dict) -> str | None:
@@ -312,13 +322,34 @@ def _setup_summary(cfg: dict) -> list[str]:
         out.append(f"mode:battery_{ctl if ctl in ('styr', 'samarbete', 'av') else 'samarbete'}")
         if bat.get("modes"):
             out.append(f"mode:preset_{str(bat.get('preset') or 'egen')[:30]}")
+    # Läget anges alltid (2026-12-17): 32 % av aktiva hus saknade lägestagg i
+    # genomlysningen, så det gick inte att se om de styrde skarpt. Nu skickas
+    # mode:shadow eller mode:sharp i varje rapport, aldrig ingetdera.
     try:
-        import ew_settings
-        if ew_settings.get("shadow_mode"):
-            out.append("mode:shadow")
+        import funnel
+        out.append(f"mode:{funnel.mode()}")
     except Exception:
         pass
     return out
+
+
+def _entity_health_tags(cfg: dict) -> list[str]:
+    """Entitetshälsa A, anonymt: bara "entityhealth:<typ>:<felkod>" ur fasta
+    listor (entity_health.TYPES/ERROR_CODES) så samlaren kan räkna per
+    entitetstyp. Inga entitets-id, namn eller värden. Räknas på HA-cachen
+    motorn redan läst — ingen extra hämtning för telemetrins skull."""
+    try:
+        import entity_health
+        import ew_settings
+        import homeassistant
+        choice = ew_settings.get("fuse_choice") or {}
+        health = entity_health.collect(
+            cfg, homeassistant.states_snapshot(fetch=False),
+            indoor_sensors=homeassistant.indoor_sensors(),
+            fuse_chosen=choice.get("a") if isinstance(choice, dict) else None)
+        return entity_health.telemetry_tags(health)
+    except Exception:
+        return []
 
 
 def maybe_send_daily(cfg: dict, now: datetime | None = None) -> None:
@@ -572,9 +603,19 @@ def send_driver_snapshot(cfg: dict, with_savings: bool = False) -> None:
         payload = {
             "house": house_hash(cfg),
             "version": _software_version(),
-            "drivers": _driver_summary(cfg, _ha_maker) + _state_summary(_ha_maker),
+            "drivers": _driver_summary(cfg, _ha_maker) + _state_summary(_ha_maker)
+                       + _entity_health_tags(cfg),
             "ts": datetime.now(timezone.utc).isoformat(),
         }
+        try:
+            # Installationsfunnel + kommandokvitto (funnel.py): bara stegnamn,
+            # kommandotyper och utfall ur fasta listor, sekunder sedan mätstart.
+            import ew_settings
+            import funnel
+            payload["funnel"] = funnel.payload(cfg, ew_settings.load())
+            funnel.note_version(payload["version"])
+        except Exception:
+            pass
         if with_savings:
             sv = _savings_summary()
             if sv:
@@ -616,6 +657,11 @@ def report_error(cfg: dict, module: str, error_type: str) -> None:
         now = datetime.now(timezone.utc)
         last = _ERROR_SEEN.get(key)
         if last is not None and (now - last) < ERROR_REPEAT:
+            return
+        # Globalt tak (2026-12-17): en felstorm där varje modul rapporterar sin
+        # egen variant av samma rotfel ska inte bli hundratals rapporter/dygn.
+        recent = [t for t in _ERROR_SEEN.values() if (now - t) < ERROR_REPEAT]
+        if len(recent) >= 30:
             return
         _ERROR_SEEN[key] = now
         payload = {
