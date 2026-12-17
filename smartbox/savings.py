@@ -187,7 +187,17 @@ def all_time(conn, today):
 
 
 _benefit_cache = {"t": 0.0, "day": None, "val": None}
-_refresh = {"running": False}
+_refresh = {"running": False, "error": None}
+
+
+def benefit_status():
+    """pending|error|ready — API:t ska skilja räknar från fel från klar
+    (genomlysning 2026-12-16: benefit null för evigt vid trådfel)."""
+    if _benefit_cache["val"] is not None:
+        return "ready"
+    if _refresh.get("error"):
+        return "error"
+    return "pending"
 
 
 def cached(conn, today):
@@ -211,7 +221,8 @@ def cached(conn, today):
                     money_all(c2, today)                        # pengarna sedan start (Ekonomi, period Totalt) fylls av samma tråd
                     history_fill(c2, today)                     # månader och år på Ekonomi fylls av samma tråd
             except Exception as e:
-                print(f"⚠️ Total nytta: {type(e).__name__}: {str(e)[:120]}")
+                _refresh["error"] = type(e).__name__
+                print(f"⚠️ Total nytta: {type(e).__name__}: {str(e)[:120]}", flush=True)
             finally:
                 _refresh["running"] = False
         threading.Thread(target=run, daemon=True, name="savings-refresh").start()

@@ -24,7 +24,7 @@ import json
 import os
 import smtplib
 import sqlite3
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from email.mime.text import MIMEText
 
@@ -119,7 +119,83 @@ def _notify_shadow_to_live(house: str, version: str, drivers: list[str]) -> None
             print(f"❌ Kunde inte skicka skarp-styrning-push till HA: {e}")
 
 
-app = FastAPI(title="EnergyWizard Telemetri-samlare")
+# Veckobrevet (2026-12-17): triggen låg i värdens cron utanför repot och
+# genereringen är manuell — w51 saknades tyst. Nu kör samlaren själv:
+# torsdag kl 11 svensk tid skickas veckans fil (idempotent via news_sends),
+# och saknas filen onsdag kväll/torsdag morgon larmas Emil i stället för tyst exit.
+_news_alerted = set()
+
+
+def _news_week_id(now=None):
+    from zoneinfo import ZoneInfo
+    n = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo("Europe/Stockholm"))
+    iso = n.isocalendar()
+    return n, f"{iso[0]}-w{iso[1]:02d}"
+
+
+def _news_alert(text):
+    if not (SMTP_HOST and ALERT_EMAIL_TO):
+        print(f"⚠️ Veckobrev: {text}")
+        return
+    try:
+        msg = MIMEText(text)
+        msg["Subject"] = "⚠️ Veckobrevet"
+        msg["From"] = SMTP_FROM
+        msg["To"] = ALERT_EMAIL_TO
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as s:
+            s.starttls()
+            if SMTP_USER:
+                s.login(SMTP_USER, SMTP_PASSWORD)
+            s.send_message(msg)
+    except Exception as e:
+        print(f"❌ Veckobrev-larm: {e}")
+
+
+def _news_tick(now=None):
+    """En kontroll: skicka i fönstret, larma om veckofilen saknas. Returnerar åtgärd."""
+    import news_core
+    import news_send
+    n, wid = _news_week_id(now)
+    path = os.path.join(news_core.NEWS_DIR, f"{wid}.json")
+    if news_send.in_send_window(now):
+        if os.path.exists(path):
+            sent, fail, _ = news_send.run(path, go=True)
+            return f"sent:{sent}/{fail}"
+        if wid not in _news_alerted:
+            _news_alerted.add(wid)
+            _news_alert(f"Veckobrevet {wid} saknas ({path}) — inget skickades torsdag kl 11.")
+        return "missing"
+    # Onsdag 18:00 eller torsdag 10:00: varna i tid om filen saknas/hålls.
+    if (n.weekday(), n.hour) in ((2, 18), (3, 10)) and f"warn:{wid}" not in _news_alerted:
+        if not os.path.exists(path) or os.path.exists(path + ".hold"):
+            _news_alerted.add(f"warn:{wid}")
+            _news_alert(f"Veckobrevet {wid} saknas eller hålls (.hold) inför torsdag kl 11.")
+            return "warned"
+    return "idle"
+
+
+async def _news_loop():
+    import asyncio
+    while True:
+        try:
+            await asyncio.to_thread(_news_tick)
+        except Exception as e:
+            print(f"❌ Veckobrev-loopen: {e}")
+        await asyncio.sleep(900)
+
+
+@asynccontextmanager
+async def _lifespan(_app):
+    import asyncio
+    await _print_welcome()
+    task = asyncio.create_task(_news_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
+app = FastAPI(title="EnergyWizard Telemetri-samlare", lifespan=_lifespan)
 
 
 @contextmanager
@@ -169,7 +245,6 @@ def _db():
         conn.close()
 
 
-@app.on_event("startup")
 async def _print_welcome():
     print("")
     print("=" * 60)

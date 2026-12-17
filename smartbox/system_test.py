@@ -330,6 +330,18 @@ def collect_reads(ctx, now=None):
         probes.append((f"{c['label']}, drivrutinens läsning", c["driver"].read_state, [("status", "Status"), ("current_a", "Ström"), ("power_kw", "Effekt")]))
     if (ctx.get("battery") or {}).get("driver") is not None:
         probes.append(("Batteri, drivrutinens läsning", ctx["battery"]["driver"].read_state, [("soc_pct", "Laddnivå"), ("power_w", "Effekt")]))
+    rejected = []
+    try:
+        rejected = (ctx.get("rejected_commands") or (lambda: []))() or []
+    except Exception:
+        rejected = []
+    if rejected:
+        items = [{"label": "Avvisat kommando", "entity": "", "status": sc.FAIL,
+                  "note": f"Home Assistant avvisade {r.get('service')} ({r.get('domain')}) "
+                          f"{r.get('count')} gånger senaste dygnet — styrningen når inte fram."}
+                 for r in rejected if isinstance(r, dict) and r.get("count")]
+        if items:
+            groups.append({"device": "Avvisade kommandon", "items": items, "worst": sc.FAIL})
     for label, fn, keys in probes:
         try:
             state = fn()

@@ -34,9 +34,18 @@ TOL = 0.6  # °C; registren har tiondelar och vissa pumpar avrundar till hela gr
 
 
 def plan(target, start_only=False, start_range=None, stop_range=None):
-    """(stopp, start) i °C för gpm:s varmvattenmål. stopp = None betyder: skrivs inte."""
+    """(stopp, start) i °C för gpm:s varmvattenmål. stopp = None betyder: skrivs inte.
+
+    Start-only (Thermia/Husdata): normala mål skriver bara startvärdet.
+    Ett legionellamål över startens max (55 °C) kan kompressorn aldrig nå
+    ensam - då skrivs även stoppet (TOPH. STOP, elpatronens
+    legionellastopp, tillåtet 50-65) så pumpen verkligen kan köra dit.
+    Hos Anton stod stoppet redan på 60 och vattnet på 54 med start 55:
+    "tvingande körning till 60" var bara startvärdet."""
     target = float(target)
     stop = None if start_only else target
+    if start_only and stop_range and start_range and target > float(start_range[1]):
+        stop = target
     if stop is not None and stop_range:
         stop = min(max(stop, float(stop_range[0])), float(stop_range[1]))
     start = target - 5.0

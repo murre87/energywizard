@@ -401,7 +401,8 @@ def _system_test_ctx():
             "battery": None if isinstance(battery_driver, house_config.NullBatteryDriver) else
                        {"driver": battery_driver, "cfg": battery_cfg, "apply": _system_test_apply},
             "heatpump": None if isinstance(heat_pump_driver, house_config.NullHeatPumpDriver) else heat_pump_driver,
-            "spa": spa_driver if HAS_SPA else None, "chargers": chargers}
+            "spa": spa_driver if HAS_SPA else None, "chargers": chargers,
+            "rejected_commands": homeassistant.rejected_commands}
 
 
 def _bpt_cap(intent, battery_w, assumed_w=None):
@@ -451,6 +452,7 @@ def _bpt_pause_ev(wait_s):
 
 def _bpt_resume_ev():
     last_sent_ev_limit.clear()         # motorn skickar bilarnas gränser på nytt i nästa varv
+    _ev_limit_pending.clear()
 
 
 def _bpt_ctx():
@@ -671,9 +673,7 @@ CAR_SOC_MAX_AGE_H = 48
 _soc_mem = _dd(lambda: (None, None)); _soc_mem.update({"loaded": False})   # bil -> (värde, tid); "<bil>_wake"/"<bil>_poll" -> tid   # (värde, tid för senaste LIVE-värde)
 # Stalled-charging-vakt (2026-10-30): om ström beordras men laddaren inte faktiskt drar ström,
 # är "status" fastnad på ett ord turn_on-villkoret inte känner igen. Mäter verklig ström istället.
-_ev_stall = _dd(lambda: None)   # bil -> tidpunkt sedan vi först sett 0A trots beordrad ström
-EV_STALL_RETRY_MIN = 8          # så länge väntar vi innan vi tvingar ett nytt turn_on
-EV_STALL_ALERT_MIN = 25         # så länge innan vi varnar Emil (annars tyst retry)
+_ev_stall = {}                  # bil -> ev_stall.StallWatch (8 min till första turn_on, sedan var 15:e, larm vid 25)
 EV_STALL_CURRENT_A = 2.0        # under detta anses laddaren inte dra ström alls
 # Morgongolv-larm (2026-10-30): varnar Emil i god tid om en bil riskerar missa 50%-golvet kl 06,
 # istället för att han upptäcker det när han redan sitter i bilen. Larmar max en gång/dag/bil.
@@ -781,6 +781,8 @@ def _log_charger_status_if_changed(car_id, charger_data):
 import ev_hold as _ev_hold_mod
 import ev_missed as _ev_missed_mod
 import ev_stop as _ev_stop_mod   # #802: senaste laddstoppets skäl / varför bilen väntar
+import ev_completed as _ev_completed_mod   # completed-bevis över omstart (Anton: full Kia utan SOC planerades om)
+import ev_stall as _ev_stall_mod           # stall-vaktens backoff/larm (Anton: 58 turn_on på en natt, larmet nåddes aldrig)
 _goal_risk_alerted = {}   # #390: bil -> mål (klar-tid) som det redan aviserats om
 import ev_in_meter
 _EV_METER = {"in": None, "at": 0.0}
@@ -804,12 +806,16 @@ _ev_stop = _ev_stop_mod.StopWatch()
 
 
 def _charger_data_age_min(car_id, now_dt):
-    """Ålder på laddboxens statusdata i HA (pilotdata, #802): minuter sedan entiteten senast
-    rapporterade, None när det inte går att veta. Gammal data markeras, visas inte som aktuell."""
+    """Ålder på laddboxens data i HA (pilotdata, #802): status + online-puls
+    (ev_stop.data_age_min - en oförändrad status hos en full bil är inte
+    gammal data när laddboxen rapporterar online färskt). None när det
+    inte går att veta. Gammal data markeras, visas inte som aktuell."""
     try:
-        ent = (((_EV_BY_ID.get(car_id) or {}).get("charger") or {}).get("entities") or {}).get("status")
-        raw = homeassistant._states_cache.get(ent) or {}
-        return _ev_stop_mod.age_min(raw.get("last_reported") or raw.get("last_updated"), now_dt)
+        ents = (((_EV_BY_ID.get(car_id) or {}).get("charger") or {}).get("entities") or {})
+        return _ev_stop_mod.data_age_min(
+            homeassistant._states_cache.get(ents.get("status")) or {},
+            homeassistant._states_cache.get(ents.get("online")) or {},
+            now_dt)
     except Exception:
         return None
 _EV_NAMES = {ev.get("id"): ev.get("name") or str(ev.get("id")).capitalize() for ev in (house_cfg.get("evs") or []) if ev.get("id")}
@@ -818,32 +824,35 @@ _EV_NAMES = {ev.get("id"): ev.get("name") or str(ev.get("id")).capitalize() for 
 def _check_ev_stall(car_id, amps, charger_data, charger_id, phase_switch_active, now_dt):
     """Stalled-charging-vakt: om vi beordrat ström men laddaren mätbart inte drar någon,
     tvingar vi fram ett nytt turn_on oavsett status-ord (se 2026-10-30, Leaf-incidenten natt
-    28/29 okt då bilen stod still hela natten trots 'Laddar enligt schema' i loggen)."""
-    if amps <= 0 or phase_switch_active:
-        _ev_stall[car_id] = None
+    28/29 okt då bilen stod still hela natten trots 'Laddar enligt schema' i loggen).
+    En bil laddboxen redan sagt completed om tvingas aldrig: den är full, inte fastnad."""
+    watch = _ev_stall.setdefault(car_id, _ev_stall_mod.StallWatch())
+    if amps <= 0 or phase_switch_active or (charger_data or {}).get("status") == "completed" \
+            or ev_connection_state.get(car_id, {}).get('charge_completed'):
+        watch.reset()
         return
     actual_a = charger_data.get("current_a") if charger_data else None
     if actual_a is not None and actual_a >= EV_STALL_CURRENT_A:
-        _ev_stall[car_id] = None
+        watch.reset()
         return
-    since = _ev_stall.get(car_id)
-    if since is None:
-        _ev_stall[car_id] = now_dt
-        return
-    stalled_min = (now_dt - since).total_seconds() / 60.0
-    if stalled_min >= EV_STALL_RETRY_MIN:
-        status = charger_data.get("status") if charger_data else None
+    # Backoff + larm i ev_stall.py: första turn_on efter 8 min, sedan var
+    # 15:e minut, larm en gång vid 25 min sammanlagt. Förut nollställdes
+    # klockan vid varje försök: turn_on var ~9:e minut hela natten mot
+    # Antons fulla Kia och 25-minuterslarmet nåddes aldrig.
+    retry, alert = watch.check(now_dt.timestamp())
+    stalled_min = watch.stalled_min(now_dt.timestamp())
+    status = charger_data.get("status") if charger_data else None
+    if retry:
         print(f"⚠️ {car_id.capitalize()}: {amps}A beordrat men laddaren drar ~0A i {stalled_min:.0f} min (status={status!r}). Tvingar turn_on igen.")
         charger_turn_on(charger_id)
-        _ev_stall[car_id] = now_dt - timedelta(minutes=EV_STALL_RETRY_MIN - 2)  # försök igen om ~2 min, inte varje loop
-        if stalled_min >= EV_STALL_ALERT_MIN:
-            notifier.send_emil(
-                f"⚠️ {car_id.capitalize()} laddar inte",
-                f"{amps}A beordrat i {stalled_min:.0f} minuter men laddaren drar ingen ström "
-                f"(status: {status}). EnergyWizard försöker starta om laddningen, men kolla kabeln/laddaren.",
-                {"tag": f"ev_stall_{car_id}"},
-                key="elbil",
-            )
+    if alert:
+        notifier.send_emil(
+            f"⚠️ {car_id.capitalize()} laddar inte",
+            f"{amps}A beordrat i {stalled_min:.0f} minuter men laddaren drar ingen ström "
+            f"(status: {status}). Bilen kan vara full om SOC saknas. EnergyWizard försöker starta om laddningen med längre mellanrum, men kolla kabeln/laddaren.",
+            {"tag": f"ev_stall_{car_id}"},
+            key="elbil",
+        )
 
 
 _ev_unpaused = {}
@@ -1116,6 +1125,7 @@ def _battery_fuse_cap_w(battery_w):
     caps = [c for c in caps if c is not None]
     return min(caps) if caps else None
 last_sent_ev_limit = {}  # {car_id: int|None} - ersätter de tidigare hårdkodade _nissan/_tesla-varianterna
+_ev_limit_pending = {}   # {car_id: ts} - +1 A-ökning som hålls mot flappande gräns (fuse_guard.damp_limit_increase)
 _switch_only_blocked = {}  # {car_id: förklaring} - #876: switch-only-laddare som väntar på säkringsutrymme
 
 _ev_heating_model_cache = {"at": None, "model": None}
@@ -1181,6 +1191,27 @@ ev_charge_plan = None
 
 ev_connection_state = {c: {'connected': False, 'time': None, 'soc_start': None, 'soc_5min': None, 'charge_completed': False, 'last_status': None} for c in car_ids}
 
+# Completed-bevis per bil, sparat så en omstart inte planerar om en full bil
+# utan SOC (ev_completed.py). Laddas en gång, skrivs bara vid ändring.
+try:
+    _ev_completed_stored = _ew_settings.get("ev_charge_completed")
+    _ev_completed_stored = dict(_ev_completed_stored) if isinstance(_ev_completed_stored, dict) else {}
+except Exception:
+    _ev_completed_stored = {}
+
+
+def _ev_completed_save(car_id, rec):
+    if _ev_completed_stored.get(car_id) == rec:
+        return
+    if rec is None:
+        _ev_completed_stored.pop(car_id, None)
+    else:
+        _ev_completed_stored[car_id] = rec
+    try:
+        _ew_settings.update(ev_charge_completed=dict(_ev_completed_stored))
+    except Exception as _e:
+        print(f"⚠️ Kunde inte spara laddklar-bevis för {car_id}: {_e}")
+
 def _override_amps(val):
     """Tolka en force-amps/phases-override SÄKERT: 'auto'/'0'/tomt/icke-numeriskt → 0, annars int.
     Skyddar huvudloopen mot ValueError om dashboarden skriver en ogiltig override."""
@@ -1204,7 +1235,7 @@ def _persist_ev_plan(df):
             for _, r in df[df[kc] > 0.05].iterrows():
                 ts = r["t_slot"]
                 rows.append({"c": car, "t": ts.to_pydatetime().replace(tzinfo=None) if hasattr(ts, "to_pydatetime") else ts, "kw": float(r[kc]),
-                             "s": float(r[sc]) if sc in df.columns and r[sc] == r[sc] else None, "e": float(r[ec]) if ec in df.columns and r[ec] == r[ec] else None})
+                             "s": float(r[sc]) if sc in df.columns and r[sc] is not None and r[sc] == r[sc] else None, "e": float(r[ec]) if ec in df.columns and r[ec] is not None and r[ec] == r[ec] else None})
     with engine.begin() as c:
         c.execute(_t("CREATE TABLE IF NOT EXISTS ev_plan_slots (car_id TEXT, t_slot TIMESTAMP, kw DOUBLE PRECISION, start_soc DOUBLE PRECISION, end_soc DOUBLE PRECISION, updated_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (car_id, t_slot))"))
         c.execute(_t("DELETE FROM ev_plan_slots"))
@@ -1295,6 +1326,10 @@ def _persist_solar_state(active, amps, phases, now):
 
 
 
+class _SkipAutoSchedule(Exception):
+    pass
+
+
 def _learned_departure_time(car_id, target_day, default="07:00"):
     """ML/data-förbättring #3: härled typisk avfärdstid ur den inlärda vaneprofilen
     (get_ev_habit_profile, {(veckodag,timme): sannolikhet_hemma}) i stället för fast 07:00.
@@ -1302,7 +1337,9 @@ def _learned_departure_time(car_id, target_day, default="07:00"):
     Konservativ: laddar klart 1h före typisk avfärd, och faller tillbaka på `default`
     om profilen är gles/otydlig (så vi aldrig missar laddning)."""
     prof = _cached_ev_profiles.get(car_id, {})
-    if not prof:
+    # Gles profil (ny installation, en enda dag) får inte flytta tiden från
+    # 07:00 — kräver observationer för flera timmar den veckodagen.
+    if not prof or sum(1 for (d, _h) in prof if d == target_day) < 8:
         return default
     for h in range(4, 19):  # leta morgon/dag-avfärd
         p = prof.get((target_day, h), 1.0)
@@ -1335,7 +1372,16 @@ def update_soc_tracker(car_id, car_data, charger_data, now, schedule):
         state['time'] = now
         state['soc_start'] = car_data.get('soc') if car_data else None
         state['soc_5min'] = None
-        state['charge_completed'] = False
+        # Omstart mitt i natten: bilen var redan klar (completed) före
+        # omstarten och står fortfarande inkopplad med orörd
+        # livstidsräknare - då är den fortfarande klar, inte ett nytt behov.
+        state['charge_completed'] = _ev_completed_mod.restore_ok(
+            _ev_completed_stored.get(car_id), current_status,
+            (charger_data or {}).get('power_kw'), (charger_data or {}).get('lifetime_kwh'),
+            now.timestamp())
+        if state['charge_completed']:
+            state['stopped_self'] = True
+            print(f"🚗 {car_id.capitalize()} var redan klar enligt laddboxen före omstarten - planerar ingen ny laddning.")
         print(f"🚗 {car_id.capitalize()} ansluten. SOC: {state['soc_start']}%")
         
         has_future_schedule = False
@@ -1355,10 +1401,17 @@ def update_soc_tracker(car_id, car_data, charger_data, now, schedule):
         if not has_future_schedule:
             try:
                 target_day = now.weekday() if now.hour < 7 else (now.weekday() + 1) % 7
+                # Skriv aldrig över en användaravstängd rad, och skapa inget
+                # auto-mål för helg (genomlysning 2026-12-16: 06:00 alla dagar).
+                if target_day >= 5 or schedule.get(car_id, {}).get(target_day):
+                    print(f"📅 Inget auto-schema för {car_id.capitalize()} (helg eller användarrad finns).")
+                    raise _SkipAutoSchedule
                 dep_time = _learned_departure_time(car_id, target_day, default='07:00')
                 _auto_soc = ev_schedule_auto.soc_for(schedule.get(car_id, {}), target_day)    # användarens egen nivå, inte alltid 100 (#576)
                 settings.save_ev_schedule_day(car_id, target_day, dep_time, _auto_soc, True)
                 print(f"📅 Auto-skapade nytt laddschema för {car_id.capitalize()} till kl {dep_time}, {_auto_soc} % (inlärd avfärd, fallback 07:00).")
+            except _SkipAutoSchedule:
+                pass
             except Exception as e:
                 print(f"❌ Fel vid auto-schema: {e}")
         else:
@@ -1369,21 +1422,43 @@ def update_soc_tracker(car_id, car_data, charger_data, now, schedule):
         state['time'], state['soc_start'], state['soc_5min'] = None, None, None
         state['charge_completed'] = False
         state['stopped_self'] = False
+        _ev_completed_save(car_id, None)   # urkopplad: nästa inkoppling är ett nytt laddbehov
         print(f"🚗 {car_id.capitalize()} frånkopplad.")
         gpm_engine.ev_charging_since[car_id] = None
 
     elif is_connected and state['time'] and (now - state['time']) > timedelta(minutes=5) and state['soc_5min'] is None:
-        state['soc_5min'] = car_data.get('soc') if car_data else None
-        print(f"🚗 {car_id.capitalize()} SOC efter 5 min: {state['soc_5min']}%")
+        # Utan SOC (Anton: Kia utan SOC-API) förblev soc_5min None och raden
+        # skrevs om varje minut: "SOC efter 5 min: None%". Sätt och logga bara
+        # när det finns en siffra; kommer SOC senare fångas den då.
+        _soc_5min = car_data.get('soc') if car_data else None
+        if _soc_5min is not None:
+            state['soc_5min'] = _soc_5min
+            print(f"🚗 {car_id.capitalize()} SOC efter 5 min: {state['soc_5min']}%")
 
     if state['charge_completed'] and car_data:
         soc = car_data.get("soc")
         if soc is not None and soc < 95:
             state['charge_completed'] = False
+            _ev_completed_save(car_id, None)
             print(f"🚗 {car_id.capitalize()} SOC sjönk till {soc}%. Återställer laddningsstatus.")
 
-    if current_status == 'charging':
+    if _ev_completed_mod.real_charging(current_status, (charger_data or {}).get('power_kw'),
+                                       (charger_data or {}).get('lifetime_kwh'),
+                                       _ev_completed_stored.get(car_id)):
+        # Verklig laddning rensar klar-flaggan. En ensekunds charging-blip
+        # efter motorns eget turn_on (full bil, ~0 kW) gör det inte.
         state['stopped_self'] = False
+        state['charge_completed'] = False
+        _ev_completed_save(car_id, None)
+    if current_status == 'completed' and is_connected:
+        # Laddboxen säger klar: lås även utan SOC (Kia), annars planeras
+        # den fulla bilen om hela natten (genomlysning 2026-12-16).
+        state['charge_completed'] = True
+        state['stopped_self'] = True
+        _ev_completed_save(car_id, _ev_completed_mod.record(
+            current_status, (charger_data or {}).get('power_kw'),
+            (charger_data or {}).get('lifetime_kwh'), (charger_data or {}).get('session_kwh'),
+            now.timestamp()))
     if state['last_status'] == 'charging' and current_status != 'charging' and is_connected:
         last_sent_limit_for_car = last_sent_ev_limit.get(car_id)
         if last_sent_limit_for_car is None or last_sent_limit_for_car > 0:
@@ -1671,7 +1746,7 @@ def _run_load_breakdown_and_alerts(now, _charger_list, car_charger_data, avg_tot
             (house_cfg or {}).get("electric_heat"),
             lambda _e, _used=_used_power: None if _e in _used else homeassistant.get_power_w(_e)))
         _known_w = _ev_w + _pump_w + _spa_w + sum(x["w"] for x in _extra)
-        _total_w = max(_known_w, max(0.0, house_consumption_w)) if house_consumption_w is not None else _known_w
+        _total_w = health.breakdown_total(_known_w, house_consumption_w)
         if solar_prod_w is not None:      # okänd sol (#800) ska inte se ut som fryst 0 W
             _pv_hist.append(round(solar_prod_w))
         del _pv_hist[:-5]
@@ -1962,6 +2037,7 @@ while True:
             try:
                 import update_check
                 update_check.notify_if_new()                # en avisering per ny version (kollas högst var sjätte timme)
+                update_check.notify_android_if_new()        # ny Android-APK aviseras en gång per version
             except Exception:
                 pass
             try:
@@ -2385,6 +2461,7 @@ while True:
                     car_data_for_plan[f"{_c}_soc"] = car_soc.get(_c)
                     car_data_for_plan[f"{_c}_phases"] = (car_charger_data.get(_c) or {}).get('phases')
                     car_data_for_plan[f"{_c}_plugged_in"] = ev_connection_state[_c]['connected'] or ev_gps_state[_c]['approaching']
+                    car_data_for_plan[f"{_c}_completed"] = bool(ev_connection_state[_c].get('charge_completed'))
                     # #200: "klar senast" ur en valfri HA-entitet (evs[].entities.ready_by / ready_soc)
                     _rents = (_EV_BY_ID.get(_c) or {}).get("entities") or {}
                     car_data_for_plan[f"{_c}_ready_by"] = homeassistant.read_ready_by(_rents.get("ready_by"), now)
@@ -2759,7 +2836,8 @@ while True:
             leg_max_days = cfg.get("legionella_days", 14)
             wt_norm = cfg.get("water_target_normal", 50.0)
             last_leg = get_last_legionella(leg_temp)
-            days_since_leg = (now - last_leg).total_seconds() / 86400.0 if last_leg else 999.0
+            days_since_leg = hot_water_hygiene.days_since(
+                last_leg, _ew_settings.get("installed_at"), now=now)
 
             consumed_kwh_this_hour = homeassistant.read_hour_kwh()
             if consumed_kwh_this_hour is None:      # mätaren saknar timsensor: integrerat ur nettoeffekten
@@ -2814,7 +2892,11 @@ while True:
                 print(f"⚠️ Effektavgiften (högsta timmar): {_cte}")
 
             power_limit_w = current_target_limit * 1000
-            peak_shaving_active = 1 if (house_consumption_w is not None and house_consumption_w > power_limit_w) else 0
+            # "Aktiv" kräver att funktionen är påslagen — annars ljuger logg/API
+            # (genomlysning 2026-12-16: active:true + enabled:false samtidigt).
+            peak_shaving_active = 1 if (cfg.get("peak_shaving_enabled", True)
+                                        and house_consumption_w is not None
+                                        and house_consumption_w > power_limit_w) else 0
             force_heating_active = 1 if cfg.get("spa_force_heat", False) else 0
             watchdog_trips = 0 
             
@@ -3279,6 +3361,7 @@ while True:
                 'spa_measured_w': spa_power_w,  # 3-fas-mätt spa-effekt → gpm använder verkligt värde
                 'spa_normal_temp': cfg.get("spa_normal_temp", 34.0), 'days_since_legionella': days_since_leg,
                 'last_heartbeat': last_heartbeat, 'legionella_max_days': leg_max_days,
+                'legionella_temp': leg_temp,
                 'spa_force_heat': cfg.get("spa_force_heat", False), 'spa_force_eco': all_overrides.get("spa_force_eco") == "on",
                 'spa_max_temp': cfg.get("spa_max_temp", 40.0), 'spa_low_temp': cfg.get("spa_low_temp", 15.0),
                 'spa_target_scheduled': _spa_sched_temp, 'spa_target_scheduled_active': spa_schedule_active,
@@ -3301,6 +3384,7 @@ while True:
                 'all_prices_tou': strategy.get("prices_tou"),    # spot + tidstariff per kvart (#179), för pumpens prisval
                 'prices_tomorrow_tou': nordpool.tomorrow_prices_tou(now),   # morgondagens dito när de är publicerade, annars None (varmvatten-ML över midnatt)
                 'max_fuse_a': cfg.get('fuse_size_a', decisions.MAX_FUSE_A), 'house_load_a': house_load_excluding_ev_a, 'ev_actual_a': 0,
+                'ev_power_kw': sum(max(0.0, float((car_charger_data.get(_c) or {}).get("power_kw") or 0)) for _c in car_ids),
                 'ev_fuse_cap_a': ev_fuse_cap_a, 'ev_load_cap_a': ev_load_cap_a,
                 'current_solar_limit_pct': current_solar_limit_pct, 'current_target_limit': current_target_limit,
                 'ev_plan': ev_charge_plan,
@@ -3336,7 +3420,7 @@ while True:
             
             gpm_actions = _planner.evaluate(gpm_engine, gpm_state)      # local: samma som gpm_engine.evaluate; shadow: dessutom jämförelse mot planerarens egen process
             _core_api_publish(gpm_actions) if _core_api else None       # Core-API (steg 6a/6b): beslutet och planen
-            gpm_actions["log"] = legionella_text.explain(gpm_actions["log"], days_since_leg, leg_max_days, leg_temp, shadow.active())   # #583
+            gpm_actions["log"] = legionella_text.explain(gpm_actions["log"], days_since_leg, leg_max_days, leg_temp, shadow.active(), never=last_leg is None)   # #583
             for _eh_line in electric_heat.plan((house_cfg or {}).get("electric_heat"), gpm_actions.get("pump_mode"),
                                               homeassistant.get_power_w):
                 gpm_actions["log"].append(_eh_line)   # #431: börvärde och uppmätt effekt, ingen skrivning till elementet
@@ -3735,6 +3819,20 @@ while True:
                     # FIX: hoppa över ström-sättning under pågående fasbyte (laddaren ska ligga på 0A)
                     if not ev_phase_switch_active[car_id]:
                         _drv = physical_charger_drivers.get(charger_id)
+                        if not getattr(_drv, "switch_only", False):
+                            # Hysteres bara uppåt +1 A (sänkning/start direkt):
+                            # gränsen ska inte flappar med huslasten vid 0 A.
+                            _held_from = _ev_limit_pending.get(car_id)
+                            ev_amps[car_id], _pend = fuse_guard.damp_limit_increase(
+                                last_sent_ev_limit.get(car_id), ev_amps[car_id],
+                                _held_from, ts=time.time())
+                            if _pend is None:
+                                _ev_limit_pending.pop(car_id, None)
+                            else:
+                                if _held_from is None:
+                                    print(f"⚡ {car_id}: håller laddgränsen {ev_amps[car_id]} A "
+                                          f"(+1 A väntar, säkringstaket svänger).")
+                                _ev_limit_pending[car_id] = _pend
                         if ev_amps[car_id] > 0 and getattr(_drv, "switch_only", False):
                             # #876: grinden ovan har släppt igenom den, så laddaren drar full
                             # ström - registrera det som skickat, annars ser nödbromsen (10 s)
@@ -3786,6 +3884,7 @@ while True:
                         print(f"⚠️ Kontroll av laddmålet ({car_id}): {_gre}")
                 else:
                     last_sent_ev_limit[car_id] = None
+                    _ev_limit_pending.pop(car_id, None)
                     if all_overrides.get(f"{car_id}_limit_note"):
                         logger.set_override(f"{car_id}_limit_note", "")
                         all_overrides[f"{car_id}_limit_note"] = ""
@@ -3951,6 +4050,16 @@ while True:
             # Spabad
             new_spa_target = gpm_actions["spa_target"]
             new_spa_eco = gpm_actions["spa_eco"]
+            # Hård spärr (Anton 2026-12-17): målet får aldrig över inställd max,
+            # och mål på/under eco-golvet är alltid eco — även om beslutet kom
+            # från molnplaneraren med äldre kod. Annars går Balboa till high-range,
+            # HA avvisar 10 °C och high-lägets gamla börvärde (~30) värmer badet.
+            _spa_max = cfg.get("spa_max_temp")
+            if new_spa_target is not None and _spa_max is not None:
+                new_spa_target = min(float(new_spa_target), float(_spa_max))
+            _spa_floor = cfg.get("spa_low_temp")
+            if new_spa_target is not None and _spa_floor is not None and float(new_spa_target) <= float(_spa_floor):
+                new_spa_eco = True
             if _gr_shift_ctx is not None and not cfg.get('spa_force_heat', False) \
                     and not spa_schedule_active:
                 # Grid Rewards-block: spabadets uppvärmning skjuts till eco-golvet
@@ -4048,7 +4157,7 @@ while True:
                 c_temp = gecko_data.get("current_temp")
                 t_temp = gecko_data.get("target_temp")
                 if c_temp is not None and t_temp is not None:
-                    is_reached = c_temp >= t_temp
+                    is_reached = c_temp >= t_temp and t_temp >= 26.5  # vintermål 10 °C är aldrig "redo att bada"
                     if is_reached and not last_spa_reached:
                         if cfg.get("notify_spa_ready", True) and (last_spa_ready_notify_time is None or (now - last_spa_ready_notify_time) > timedelta(hours=4)):
                             notifier.notify_spa_ready(c_temp)
@@ -4141,7 +4250,7 @@ while True:
             # COP Estimering
             cop = None
             _pump_el = energy_balance.pump_el(pump_data, _estimate_pump_el_w)   # med källmärkning (#900)
-            avg_tot = _pump_el["w"] or 0.0
+            avg_tot = _pump_el["w"]   # okänd = None/NULL, aldrig 0 (genomlysning 2026-12-16)
             if pump_data is not None:
                 pump_data["compressor_power_source"] = _pump_el["source"]
             if pump_data and pump_data.get("compressor_running") == 1:

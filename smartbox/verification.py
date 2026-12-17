@@ -52,14 +52,31 @@ def _charger_ids(cfg: dict) -> list:
     return ids
 
 
+def _fix_sharp(fix: str) -> str:
+    """Samma rätta-först-text när skarp styrning redan är på (Emil 2026-12-17:
+    underrubrik/paustext sa skuggläge trots skarp styrning). Påstå aldrig
+    skuggläge som inte gäller."""
+    out = fix.replace("Ni stannar i skuggläge tills det är klart.",
+                      "Skarp styrning är på — rätta det så fort ni kan.")
+    out = out.replace("Ni stannar i skuggläge tills det är rättat.",
+                      "Skarp styrning är på — rätta det så fort ni kan.")
+    out = out.replace("det här blockerar skarp styrning",
+                      "det här måste rättas för att styrningen ska vara säker")
+    out = out.replace("Lägg till den först — det här blockerar skarp styrning.",
+                      "Lägg till den först.")
+    return out
+
+
 def _item(id_, group, title, desc, *, warn=False, warn_note="", yes="Stämmer",
           no="Ändra", confirmed=None, fix="", blocking=False):
+    fix = fix or "Då rättar vi det först. Ni stannar i skuggläge tills det är klart."
     return {
         "id": id_, "group": group, "group_note": GROUP_NOTES[group],
         "title": title, "desc": desc, "warn": bool(warn),
         "warn_note": warn_note, "yes_label": yes, "no_label": no,
         "confirmed_as": confirmed or title,
-        "fix_text": fix or "Då rättar vi det först. Ni stannar i skuggläge tills det är klart.",
+        "fix_text": fix,
+        "fix_text_sharp": _fix_sharp(fix),
         "blocking": bool(blocking),
     }
 
@@ -385,8 +402,8 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
     hw = _d(hp.get("hot_water_control"))
     # Pump med egen varmvattenstyrning via drivrutinen (Husdata/Thermia, Nibe ...)
     # räknas även utan HA-entiteter: varmvattnet läses/styrs via pumpen.
-    pump_hw = _enabled(hp) and str(hp.get("driver") or "") in (
-        "thermia_husdata", "nibe_local", "nibe_myuplink", "heishamon", "daikin")
+    import house_config as _hc
+    pump_hw = _enabled(hp) and str(hp.get("driver") or "") in _hc.PUMP_HOT_WATER_DRIVERS
     has_hw = bool(hp_entities.get("water_temp") or hp_entities.get("water_temp_top") or hp_entities.get("water_temp_mid")
               or hp_entities.get("water_temp_start") or hp_entities.get("water_start") or hw.get("enabled")
               or pump_hw)
@@ -533,10 +550,10 @@ def _item_fingerprint(item) -> str:
 
 def draft_answers(saved, items) -> list:
     """Sparade delbekräftelser (Emil 2026-12-16: valen ska kommas ihåg om man går
-    ut och in igen, server-side så de överlever omladdning/omstart). Per kort
-    (#980): ett kort vars utrustning ändrats nollställer bara sig självt, inte
-    alla 14. Äldre draft utan per-kort-hash gäller bara vid exakt samma
-    fingeravtryck för hela listan."""
+    ut och in igen). Per kort (nattloop 2026-12-17, Antons draft blev tom):
+    ett kort vars utrustning ändrats (t.ex. innegivarlistan flippade när HA
+    var tillfälligt onåbar) nollställer bara sig självt, inte alla 14.
+    Äldre draft utan per-kort-hash gäller bara vid exakt samma fingeravtryck."""
     if not isinstance(saved, dict):
         return []
     per_item = saved.get("item_fingerprints")
@@ -567,6 +584,12 @@ def receipt(items, user, ts) -> dict:
 
 
 def unchanged_answers(saved, items) -> list:
+    """Kort som redan bekräftats i ett sparat kvitto och inte ändrats sedan
+    dess (Anton/odlan 2026-12-17: spabadet slogs på 6 min efter kvittot,
+    kvittot blev ogiltigt och alla 14 kort krävdes igen trots löftet
+    "ändras utrustningen frågar vi igen om det nya"). Bara det ändrade
+    kortet ska bekräftas på nytt; oförändrade förifylls. Äldre kvitton
+    utan per-kort-hash jämförs på confirmed_as-texten de sparade."""
     """Kort som redan bekräftats i ett sparat kvitto och inte ändrats sedan dess
     (#980: ändras utrustningen frågar vi igen om det nya — bara det ändrade
     kortet ska bekräftas på nytt, oförändrade förifylls). Äldre kvitton utan

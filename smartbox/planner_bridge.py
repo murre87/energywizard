@@ -43,6 +43,16 @@ def _http_post(base_url, path, wire, timeout, token=None):
 DEFAULT_CLOUD_PLANNER_URL = "https://energywizzard.profitalgos.com/planner"
 
 
+def _http_error_text(e):
+    """HTTP-fel med kort svarskropp: kroppen är enda spåret till rotorsaken
+    vid t.ex. HTTP 500 från molnplaneraren (Anton varv 12). Aldrig header."""
+    try:
+        body = e.read().decode("utf-8", "replace").strip().replace("\n", " ")[:200]
+    except Exception:
+        body = ""
+    return f"HTTPError: HTTP {e.code}" + (f": {body}" if body else "")
+
+
 def _saved_remote_config():
     """Läser sparad molnoptimerare ur ew_settings (från 1-klicksregistreringen i dashboarden)."""
     try:
@@ -55,6 +65,59 @@ def _saved_remote_config():
         return (mode if mode in MODES else "remote", url, tok)
     except Exception:
         return None
+
+
+def honest_remote(actions, state):
+    """Remote-beslutet får inte ljuga om bilen (Anton/odlan 2026-12-16).
+
+    Den lokala vägen säger ärligt "laddfönstret är öppet men bilen drar
+    ingen ström" när laddboxen mäter ~0 kW; remote-planeraren sa ändå
+    "Elbil laddas" och blockerade spabadet för en full Kia utan SOC.
+    Här rättas bara det mätningen bevisar: texten vid ~0 kW, och 0 A till
+    en bil laddboxen sagt completed om. Spabadets mål höjs aldrig här -
+    eco-golvet står kvar, bara bilskälet tas bort ur texten."""
+    if not isinstance(actions, dict) or not isinstance(state, dict):
+        return actions
+    try:
+        drawing = float(state.get("ev_power_kw") or 0) > 0.3
+    except (TypeError, ValueError):
+        drawing = False
+    completed = [c for c in (state.get("car_ids") or [])
+                 if state.get(f"{c}_charge_completed")]
+    for car_id in completed:
+        if f"{car_id}_limit_a" in actions:
+            actions[f"{car_id}_limit_a"] = 0
+    log = actions.get("log")
+    if isinstance(log, list):
+        out = []
+        for line in log:
+            if isinstance(line, str) and not drawing:
+                line = line.replace(
+                    "Elbil laddas och el köps från nätet.",
+                    "Laddfönster för elbilen är öppet men bilen drar ingen ström just nu, och el köps från nätet.")
+                line = line.replace(
+                    "Bilen laddas. Pausar badets uppvärmning",
+                    "Laddfönster för elbilen är öppet men bilen drar ingen ström just nu. Pausar badets uppvärmning")
+            if isinstance(line, str) and completed and "(SPA)" in line and (
+                    "Blockerar spabadsvärme" in line or "Pausar badets uppvärmning" in line):
+                line = ("🛁 Prio 4 (SPA): Bilen är klar enligt laddboxen och drar ingen ström, "
+                        "så badet blockeras inte av bilen. Det hålls kvar på eco-golvet den här kvarten.")
+            elif isinstance(line, str) and completed and "Laddar enligt schema" in line:
+                line = ("🚗 Prio 3 (EV Plan): Bilen är klar enligt laddboxen - ingen laddning "
+                        "planeras förrän kabeln kopplats ur och i igen.")
+            elif isinstance(line, str) and not drawing and "Laddar enligt schema" in line:
+                # Inget completed-bevis, men mätningen säger ~0 kW: fönstret
+                # är öppet, bilen laddar inte just nu. Utan SOC kan den vara
+                # full - det påstår vi inte (Anton varv 12: UI:t sa "Laddar
+                # enligt schema 16A" samtidigt som ev_power_kw var 0).
+                _no_soc = any(state.get(f"{c}_soc") is None for c in (state.get("car_ids") or []))
+                line = line.replace(
+                    "Laddar enligt schema",
+                    "Laddfönster enligt schema, men bilen drar ingen ström just nu"
+                    + (" (SOC saknas, kan vara full)" if _no_soc else ""))
+            out.append(line)
+        actions["log"] = out
+    return actions
 
 
 class Bridge:
@@ -129,7 +192,7 @@ class Bridge:
                     self._submit(body, actions)
                 self._maybe_report()
             elif body is not None:
-                return self._remote(body, actions)
+                return self._remote(body, actions, state)
             else:
                 self._fallback("kunde inte bygga anropet")
         except Exception as e:
@@ -155,7 +218,7 @@ class Bridge:
         except Exception:
             pass
 
-    def _remote(self, body, local_actions):
+    def _remote(self, body, local_actions, state=None):
         """Beslutet från planeringens process, eller den gamla vägens om tjänsten inte svarar eller svaret inte går att lita på."""
         import urllib.error
         if getattr(self, "_pause_until", 0.0) > self._clock():
@@ -174,7 +237,7 @@ class Bridge:
                 return local_actions
             starting = self._clock() < self._starting_until
             if not starting:
-                self._error(f"HTTPError: HTTP {e.code}")
+                self._error(_http_error_text(e))
             self._fallback("tjänsten startar" if starting else f"HTTP {e.code}")
             return local_actions
         except Exception as e:
@@ -192,6 +255,11 @@ class Bridge:
             self._fallback("ogiltigt svar")
             return local_actions
         self._set_planner_status("active")
+        # Ärlighetsrättningen först: diffen ska gälla beslutet som faktiskt
+        # används, inte remote-text vi själva rättar (spa/EV vid 0 kW).
+        # Kvarvarande diff hos Anton är premiumplanerarens MPC-värme och
+        # varmvatten-PRO, som den lokala grunden saknar - väntat, inte fel.
+        remote = honest_remote(remote, state or {})
         diffs = parity.diff(local, remote)
         with self._lock:
             self.stats["remote"] += 1
@@ -228,7 +296,9 @@ class Bridge:
         except Exception as e:
             if self._clock() < self._starting_until:
                 return                                   # tjänsten håller på att starta: inte ett fel än
-            self._error(f"{type(e).__name__}: {e}")
+            import urllib.error
+            self._error(_http_error_text(e) if isinstance(e, urllib.error.HTTPError)
+                        else f"{type(e).__name__}: {e}")
             return
         diffs = parity.diff(local, remote)
         with self._lock:
@@ -269,12 +339,25 @@ class Bridge:
         with self._lock:
             self.stats["errors"] += 1
             self.stats["last_error"] = text[:200]
-        self._rate_limited("error", f"⚠️ Planerare (skugga): {text[:160]}")
+        # Läget i texten: Anton kör remote men felet sa "(skugga)".
+        self._rate_limited("error", f"⚠️ Planerare ({self.mode}): {text[:160]}")
+
+    # Premiumplanerarens egna fält: diff här är väntat (molnet kan mer än
+    # grunden), inte ett fel. Allt annat är en oväntad diff som ska synas.
+    _EXPECTED_DIFF = ("mpc", "dhw", "hot_water", "spa_eco", "preheat", "log")
 
     def _log_diff(self, diffs, who="skugga"):
-        shown = "; ".join(f"{p}: {a!r} != {b!r}" for p, a, b in diffs[:3])
-        key = "|".join(sorted(p for p, _, _ in diffs[:5]))
-        self._rate_limited("diff:" + key, f"🧪 Planerare ({who}): beslutet skiljer sig från den gamla vägen ({len(diffs)} fält): {shown}")
+        unexpected = [d for d in diffs
+                      if not any(k in str(d[0]).lower() for k in self._EXPECTED_DIFF)]
+        if not unexpected:
+            with self._lock:
+                self.stats["expected_diffs"] = self.stats.get("expected_diffs", 0) + 1
+            return
+        shown = "; ".join(f"{p}: {a!r} != {b!r}" for p, a, b in unexpected[:3])
+        key = "|".join(sorted(p for p, _, _ in unexpected[:5]))
+        self._rate_limited("diff:" + key,
+                           f"🧪 Planerare ({who}): OVÄNTAD diff mot gamla vägen "
+                           f"({len(unexpected)} av {len(diffs)} fält, resten är premium): {shown}")
 
     def _rate_limited(self, key, text, every_s=600.0):
         now = self._clock()

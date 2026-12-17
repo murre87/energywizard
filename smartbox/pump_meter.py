@@ -108,7 +108,16 @@ def from_house_config(house_cfg) -> dict:
     pw = hp_ents.get("power_w")
     pump_entities = [e for e in (pw if isinstance(pw, list) else [pw]) if isinstance(e, str)]
     pm_ents = ((cfg.get("power_meter") or {}).get("entities") or {})
-    main = pm_ents.get("power_w")
+    # Pulse lagras som import_w/export_w utan power_w — editorn visade tomt
+    # trots mätare i drift (genomlysning 2026-12-16).
+    main = pm_ents.get("power_w") or pm_ents.get("import_w")
+    if not main:
+        # Tibber Pulse lagrad med bara fasströmmar: effektentiteten heter
+        # samma prefix + _effekt (editorn visade tomt hos Emil 2026-12-17).
+        for _v in pm_ents.values():
+            if isinstance(_v, str) and "_strom" in _v:
+                main = _v.split("_strom")[0] + "_effekt"
+                break
     try:
         return normalize({"pump": {"mode": "phases" if len(pump_entities) > 1 else "total",
                                    "entities": pump_entities},
@@ -122,7 +131,13 @@ def load(house_cfg=None) -> dict:
     saved = ew_settings.get(KEY)
     if isinstance(saved, dict) and saved:
         try:
-            return normalize(saved)
+            cfg = normalize(saved)
+            # Sparad tom main får inte maskera en huvudmätare i house_config.
+            if not cfg["main"]["entities"]:
+                from_house = from_house_config(house_cfg)
+                if from_house["main"]["entities"]:
+                    cfg["main"] = from_house["main"]
+            return cfg
         except MeterError:
             pass
     return from_house_config(house_cfg)

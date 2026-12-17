@@ -57,11 +57,28 @@ def _stable_app_version():
     return v if isinstance(v, str) and re.fullmatch(r"1\.\d+", v) else None
 
 
+def running_version(app_version: str | None = None):
+    """Versionen som visas, eller None när den inte är känd (nattloop
+    2026-12-17: "Version unknown"). dev/local/unknown/tomt är ingen
+    version och visas aldrig som en. Allt-i-ett-bilden sätter commit-SHA:
+    den visas kort (7 tecken), inte som "unknown"."""
+    v = (os.environ.get("APP_VERSION", "") if app_version is None else app_version or "").strip()
+    if not v or v.lower() in ("dev", "local", "unknown", "none"):
+        return None
+    if re.fullmatch(r"[0-9a-f]{40}", v):
+        return v[:7]
+    return v
+
+
 def _docker_info(app_version: str):
     import requests
     m = re.fullmatch(r"1\.(\d+)", app_version or "")
     if not m:
-        return {"kind": "unknown", "running": app_version or None, "latest": None, "outdated": False}
+        running = running_version(app_version)
+        # Commit-SHA (allt-i-ett) eller annan känd version utan körningsnummer:
+        # versionen är känd, bara uppdateringsjämförelsen saknas.
+        return {"kind": "docker" if running else "unknown", "running": running,
+                "latest": None, "outdated": False}
     if channel() == "stable":
         latest = _stable_app_version()
         return {"kind": "docker", "running": app_version, "latest": latest,
@@ -125,5 +142,62 @@ def notify_if_new() -> None:
                            key="system")
         ew_settings.update(update_notified=s["latest"])
         _notified["version"] = s["latest"]
+    except Exception:
+        pass
+
+# --- Android-appen (2026-12-17): avisera när ny APK-release finns ---
+ANDROID_RELEASE_URL = "https://api.github.com/repos/murre87/energywizard-android/releases/latest"
+ANDROID_APK_URL = "https://github.com/murre87/energywizard-android/releases/latest"
+_android_state: dict = {"at": 0.0, "result": None, "busy": False}
+
+
+def _android_refresh():
+    try:
+        import requests
+        r = requests.get(ANDROID_RELEASE_URL, timeout=8,
+                         headers={"Accept": "application/vnd.github+json"})
+        r.raise_for_status()
+        d = r.json() or {}
+        tag = str(d.get("tag_name") or "").strip()
+        if tag:
+            _android_state["result"] = {"latest": tag, "url": d.get("html_url") or ANDROID_APK_URL,
+                                        "checked": int(time.time())}
+    except Exception:
+        pass                                   # nät nere: behåll förra svaret, påstå inget nytt
+    finally:
+        _android_state.update(at=time.time(), busy=False)
+
+
+def android_status(block: bool = False) -> dict | None:
+    """Senaste Android-release ({latest,url,checked}) eller None om okänt. Högst var 6:e timme."""
+    with _lock:
+        stale = time.time() - _android_state["at"] > REFRESH_S
+        if stale and not _android_state["busy"]:
+            _android_state["busy"] = True
+            if block:
+                _android_refresh()
+            else:
+                threading.Thread(target=_android_refresh, daemon=True,
+                                 name="ew-android-check").start()
+    return _android_state["result"]
+
+
+def notify_android_if_new() -> None:
+    """En avisering per ny Android-version. Första kollen sätter bara baslinjen
+    (ingen avisering för versionen som redan fanns när funktionen slog på)."""
+    s = android_status()
+    if not s or not s.get("latest"):
+        return
+    try:
+        import ew_settings
+        seen = ew_settings.get("android_update_notified")
+        if seen == s["latest"]:
+            return
+        if seen:
+            import notifier
+            notifier.send_emil(f"📱 Ny Android-app: {s['latest']}",
+                               f"En ny version av EnergyWizard-appen finns. Hämta den här: {s['url']}",
+                               key="system")
+        ew_settings.update(android_update_notified=s["latest"])
     except Exception:
         pass
