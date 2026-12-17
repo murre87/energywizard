@@ -4603,7 +4603,24 @@ const EW_HELP = {
 function helpBtn(key) {
   const h = EW_HELP[key];
   if (!h) return "";
-  return `<button type="button" class="helpbtn" data-help="${key}" aria-label="Hjälp: ${esc(h.title)}" title="Vad ska jag välja här?">?</button>`;
+  // Förklaringsbalk A (Emil 2026-12-17): inga ?-knappar — markören samlas
+  // i den fasta blå balken längst ner i stället.
+  return `<span hidden data-help-key="${key}"></span>`;
+}
+function mountExplainBar() {
+  let bar = document.getElementById("explainbar");
+  const keys = [...new Set([...document.querySelectorAll("[data-help-key]")].map((e) => e.dataset.helpKey))];
+  if (!keys.length) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "explainbar"; document.body.appendChild(bar); }
+  const open = bar.dataset.open === "1";
+  bar.innerHTML = `<button type="button" id="explainbartoggle" aria-expanded="${open}" style="width:100%;background:#1D6FB8;color:#fff;border:0;padding:12px 16px;font-weight:700;font-size:1rem;text-align:left;cursor:pointer">💡 Förklaring ${open ? "▾" : "▴"}</button>
+    ${open ? `<div style="background:#123a5c;color:#eaf4ff;max-height:55vh;overflow:auto;padding:12px 16px">${keys.map((k) => { const h = EW_HELP[k]; return h ? `<div style="margin-bottom:14px"><b>${esc(h.title)}</b><div><b>Vad ska väljas:</b> ${esc(h.what)}</div><div><b>Exempel:</b> ${esc(h.example)}</div><div><b>Fel val:</b> ${esc(h.wrong)}</div><div><b>Om du lämnar tomt:</b> ${esc(h.empty)}</div></div>` : ""; }).join("")}</div>` : ""}`;
+  bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:900;box-shadow:0 -2px 12px rgba(0,0,0,.25)";
+  document.getElementById("explainbartoggle").onclick = () => { bar.dataset.open = open ? "" : "1"; mountExplainBar(); };
+}
+if (typeof document !== "undefined" && document.addEventListener) {
+  new MutationObserver(() => { clearTimeout(window._explainT); window._explainT = setTimeout(mountExplainBar, 300); })
+    .observe(document.documentElement, { childList: true, subtree: true });
 }
 function openHelp(key) {
   const h = EW_HELP[key];
