@@ -31,6 +31,7 @@ import time
 from datetime import datetime
 
 from battery_follow import target_tolerance_w
+import room_setpoint   # #978: börvärdet klampas till pumpens intervall (Thermia 10-29 °C) även i testet
 
 OVERRIDE_REQ = "system_test_request"
 OVERRIDE_STATUS = "system_test_status"
@@ -451,7 +452,7 @@ def start(ctx, selected, set_override, ew_settings, shadow_mod, sleep=time.sleep
                     if hasattr(hp, "read_room_target") and hp.read_room_target() is not None:
                         publish(step="heatpump")
                         r = run_setpoint_test("heatpump", "Värmepump: rumsbörvärde", read_fresh(hp.read_room_target),
-                                              lambda v: hp.set_room_temp(round(v, 1)), float(getattr(hp, "room_target_step", HP_STEP_C)), 5.0, 30.0, WAIT_HP_S,
+                                              lambda v: hp.set_room_temp(room_setpoint.clamp(hp, round(v, 1))), float(getattr(hp, "room_target_step", HP_STEP_C)), 5.0, 30.0, WAIT_HP_S,
                                               lambda v: add_restore("heatpump", v), lambda: drop_restore("heatpump"), sleep, clock)
                     else:
                         r = _row("heatpump", "Värmepump: rumsbörvärde")
@@ -503,7 +504,7 @@ def recover(ctx, ew_settings, shadow_mod) -> bool:
                 oid, val, ok = op.get("id"), op.get("value"), False
                 try:
                     if oid == "heatpump" and ctx.get("heatpump") is not None:
-                        ok = ctx["heatpump"].set_room_temp(float(val)) is not False
+                        ok = ctx["heatpump"].set_room_temp(room_setpoint.clamp(ctx["heatpump"], float(val))) is not False
                     elif oid == "spa" and ctx.get("spa") is not None:
                         ctx["spa"].set_target_temp(float(val)); ok = True
                     elif str(oid).startswith("charger:"):

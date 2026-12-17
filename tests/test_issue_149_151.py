@@ -28,4 +28,5 @@ def test_utegivare_kanns_igen():
 def test_rumsborvardet_skickas_i_grader():
     src = (Path(__file__).resolve().parent.parent / "smartbox" / "main.py").read_text(encoding="utf-8")
     calls = re.findall(r"heat_pump_driver\.set_room_temp\(([^)]*)\)", src)
-    assert calls == ["current_chosen_temp / 10.0"]
+    # #978: det klampade värdet (effective_chosen_temp, tiondelar) skickas i °C.
+    assert calls == ["effective_chosen_temp / 10.0"]

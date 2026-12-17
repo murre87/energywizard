@@ -3,8 +3,10 @@
 #971: dropdownen för "Varmvatten komfortläge (47041)" listade husets alla select-entiteter
 (användarens belysningsscener). Bara rimliga komfortkandidater ska listas, och en
 sensor/input_select som visar läget ska kunna väljas (läget läses bara).
-#978: rumsbörvärde utanför pumpens 10-29 °C klampas i omslaget i stället för att
-avvisas med ❌ i vendored thermia_pump._write_value_ok.
+#978: rumsbörvärde utanför pumpens 10-29 °C klampas på core-sidan (room_setpoint,
+där set_room_temp anropas) i stället för att avvisas med ❌ i vendored
+thermia_pump._write_value_ok. smartbox/drivers är vendored och rörs inte här;
+intervallet hör på sikt hemma som ROOM_TARGET_RANGE i drivers-repot.
 #629/#119: Supervisor-omstart (400 "not running") och 429 är drift (⚠️) även i
 skrivvägen (_fail) och hur länge omstarten än varar i update_states; övriga 4xx
 förblir ❌ med HA:s svar.
@@ -66,18 +68,26 @@ def test_971_guiden_kopplar_sensor_komfortlage_och_foredrar_select():
 
 # --- #978 ---
 
-def test_978_rumsborvarde_klampas_till_pumpens_10_29(capsys):
+def test_978_rumsborvarde_klampas_till_pumpens_10_29():
+    import room_setpoint
     from drivers import heatpump_thermia
     d = heatpump_thermia.ThermiaHusdataHeatPumpDriver()
+    # Core klampas före anropet: drivrutinen får aldrig ett värde registret avvisar.
+    assert room_setpoint.clamp(d, 5.0) == 10.0         # lågt bortamål -> pumpens golv
+    assert room_setpoint.clamp(d, 35.0) == 29.0
+    assert room_setpoint.clamp(d, 21.5) == 21.5        # inom intervallet: oförändrat
     with patch.object(heatpump_thermia.pump, "set_room_temp", return_value=True) as write:
-        assert d.set_room_temp(5.0) is True
+        assert d.set_room_temp(room_setpoint.clamp(d, 5.0)) is True
         assert write.call_args.args == (100,)          # 10,0 °C i tiondelar, inte avvisat
-        assert d.set_room_temp(35.0) is True
-        assert write.call_args.args == (290,)
-        assert d.set_room_temp(21.5) is True
-        assert write.call_args.args == (215,)          # inom intervallet: oförändrat
-    out = capsys.readouterr().out
-    assert "❌" not in out and out.count("⚠️") == 2
+    # Drivrutin som själv anger intervallet (drivers-repot på sikt) vinner över core-tabellen.
+    class Egen:
+        ROOM_TARGET_RANGE = (12.0, 28.0)
+    assert room_setpoint.clamp(Egen(), 5.0) == 12.0
+    # Okänd pump: inget påhittat intervall, målet går igenom som det är.
+    class Okand:
+        pass
+    assert room_setpoint.clamp(Okand(), 5.0) == 5.0
+    assert room_setpoint.clamp(None, 35.0) == 35.0
 
 
 # --- #629/#119 ---
