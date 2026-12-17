@@ -423,8 +423,10 @@ function benefitSheet() {
     ${b.support_pending ? `<div class="note" style="margin-top:6px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}
     <button class="mini" data-a="closesheet">Stäng</button>`);
 }
-function shadowReportCard() {                            // skugglägesrapport efter 30/60 räknade dygn (shadow_report.py), bara ägaren via SV
-  const st = SV && SV.shadow_report, r = st && !st.dismissed && st.report;
+function shadowReportCard() {                            // beslutet efter 14 dygn + skugglägesrapport 30/60 (shadow_report.py), bara ägaren via SV
+  const st = SV && SV.shadow_report;
+  if (st && !st.dismissed && st.decision) return shadowDecisionCard(st);
+  const r = st && !st.dismissed && st.report;
   if (!r) return "";
   const u = moneyUnit();
   const steering = Math.round(r.steering_monthly_kr), total = Math.round(r.total_monthly_kr);
@@ -435,6 +437,34 @@ function shadowReportCard() {                            // skugglägesrapport e
     <div class="note" style="margin-top:6px"><span>${first}</span> <span>Total nytta inkl. solel är ca ${total} ${u}/mån, där solel och elstöd räknas separat.</span></div>
     <div class="note" style="margin-top:6px"><span>EnergyWizard har ännu inte styrt något i skuggläget.</span> <span>Slå på skarp styrning i webdashboarden så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt.</span> <span>Registrerar du dig gratis får du dessutom den smarta planeringen som förbättras i molnet.</span> <span>Grunden fungerar utan registrering.</span></div>
     <button class="mini" data-a="shadowreportx" style="margin-top:8px">Inte nu</button></section>`;
+}
+function shadowDecisionCard(st) {                        // variant A "Beslutet först": simulering med intervall, aldrig fakta
+  const d = st.decision, u = moneyUnit();
+  const row = (label, val) => `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 0;border-top:1px solid var(--line,#d7e3ef)"><span>${label}</span><b>${val}</b></div>`;
+  let body;
+  if (d.insufficient_data) {
+    body = `<div class="note" style="margin-top:6px"><span>EnergyWizard har räknat i 14 dygn men har för lite mätdata för en ärlig siffra än.</span> <span>Stanna i skuggläge 14 dygn till så räknar den vidare, eller granska verifieringen och slå på skarp styrning ändå.</span></div>`;
+  } else {
+    const comfort = d.comfort && (d.comfort.indoor_min != null || d.comfort.indoor_max != null)
+      ? `<span>Komfortgränserna du satt, ${d.comfort.indoor_min ?? "–"}–${d.comfort.indoor_max ?? "–"} °C inne, hade gällt hela perioden.</span>`
+      : `<span>Komfortgränser sätter du i verifieringen innan skarp styrning startar.</span>`;
+    body = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0">
+        <span style="font-size:1.8rem;font-weight:800;color:var(--acc)">ca ${Math.round(d.steering_14d_kr)} ${u}</span>
+        <span class="note"><span>hade styrningen sparat på 14 dygn</span> (${Math.round(d.steering_14d_low_kr)}–${Math.round(d.steering_14d_high_kr)} ${u} <span>med osäkerhet</span>)</span>
+      </div>
+      <div class="note"><span>Det motsvarar ca ${Math.round(d.steering_monthly_low_kr)}–${Math.round(d.steering_monthly_high_kr)} ${u}/mån.</span> <span>Räknat på ${d.counted_days} räknade dygn mot ett vanligt hushåll utan styrning.</span> <span>EnergyWizard har ännu inte styrt något i skuggläget.</span></div>
+      ${row(`<span>Styrning (simulering)</span>`, `ca ${Math.round(d.steering_14d_kr)} ${u}`)}
+      ${row(`<span>Solel, räknas separat</span>`, `ca ${Math.round(d.solar_14d_kr)} ${u}`)}
+      ${row(`<span>Elstöd, räknas separat</span>`, `ca ${Math.round(d.support_14d_kr)} ${u}`)}
+      ${row(`<span>Total nytta (styrning + solel, utan elstöd)</span>`, `ca ${Math.round(d.total_benefit_14d_kr)} ${u}`)}
+      <div class="note" style="margin-top:6px"><span>Komforten hålls:</span> ${comfort} <span>I skuggläge har EnergyWizard inte styrt, så komforten hittills är husets egen.</span></div>`;
+  }
+  return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <h4 style="margin:0">🕶️ <span>14 dygn i skuggläge – dags att bestämma</span></h4>
+      <span style="font-size:.75rem;font-weight:700;letter-spacing:.04em;border:1.5px solid var(--acc);color:var(--acc);border-radius:999px;padding:2px 10px">SIMULERING</span>
+    </div>${body}
+    <div class="note" style="margin-top:6px"><span>Granska verifieringen i webdashboarden för att slå på skarp styrning.</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="mini" data-a="shadowreportextend">Stanna i skuggläge 14 dygn till</button><button class="mini" data-a="shadowreportx">Inte nu</button></div></section>`;
 }
 function svBattery() {                                   // #398: vad styrningen gav utöver batteriet i självförbrukningsläge
   const b = SV && SV.battery_vs_selfuse && SV.battery_vs_selfuse[svPeriod];
@@ -1362,6 +1392,7 @@ document.addEventListener("click", async (e) => {
   if (a === "report") return reportSheet();
   if (a === "benefit") return benefitSheet();
   if (a === "shadowreportx") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, dismissed: true, report: null }; render(); api("shadow-report/dismiss", {}).catch(() => {}); return; }
+  if (a === "shadowreportextend") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, decision: null }; render(); api("shadow-report/extend", {}).catch(() => {}); return; }
   if (a === "closesheet") return closeSheet();
   if (a === "retry") { load(); return; }
   if (a === "nowsheet") return nowSheet();

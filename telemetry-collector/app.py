@@ -211,6 +211,12 @@ def _db():
             version TEXT, module TEXT, error_type TEXT, ts TEXT)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS known_houses (
             house TEXT PRIMARY KEY, first_seen TEXT)""")
+        # Installationsfunnel + kommandokvitto (2026-12-17, smartbox/funnel.py):
+        # senaste rapporten per hus (steg -> sekunder sedan mätstart, räknare per
+        # kommandotyp/utfall). Bara namn ur fasta listor lagras, se _clean_funnel.
+        conn.execute("""CREATE TABLE IF NOT EXISTS funnel_reports (
+            house TEXT PRIMARY KEY, received_at TEXT, version TEXT, mode TEXT,
+            steps TEXT, commands TEXT)""")
         # #227: sanerat supportutdrag (valfritt fält på felrapporter)
         conn.execute("""CREATE TABLE IF NOT EXISTS error_support (
             id INTEGER PRIMARY KEY AUTOINCREMENT, received_at TEXT, house TEXT,
@@ -233,6 +239,7 @@ def _db():
                 conn.execute("ALTER TABLE errors ADD COLUMN has_support INTEGER DEFAULT 0")
         except Exception:
             pass
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_errors_house_time ON errors (house, received_at)")
         try:                                                # 2026-12-01: besparingen per hus (dygnsrapporten)
             cols = {r[1] for r in conn.execute("PRAGMA table_info(driver_snapshots)").fetchall()}
             if "savings" not in cols:
@@ -325,13 +332,102 @@ def _scrub_driver_tag(tag: str) -> str:
     return f"{head}@{maker}#{model}" if model else f"{head}@{maker}"
 
 
+# Entitetshälsa A: anonym räkning per entitetstyp. Bara typ + felkod ur de
+# fasta listorna (samma som smartbox/entity_health.py) får lagras — en tagg
+# med något annat efter prefixet (entitets-id, värde, fri text) tappas helt.
+_ENTITY_HEALTH_TYPES = {"lastmatare", "innetemp", "sol", "varme", "laddbox", "sakring"}
+_ENTITY_HEALTH_CODES = {"unavailable", "unknown", "frozen", "wrong_unit",
+                        "unreasonable", "forecast_as_meter", "default_unconfirmed"}
+
+
+def _clean_entity_health_tag(tag: str) -> str | None:
+    if not tag.startswith("entityhealth:"):
+        return tag
+    parts = tag.split(":")
+    if len(parts) == 3 and parts[1] in _ENTITY_HEALTH_TYPES \
+            and parts[2] in _ENTITY_HEALTH_CODES:
+        return tag
+    return None
+# Funnelns fasta listor — samma som smartbox/funnel.py, håll i synk. Allt annat kastas.
+FUNNEL_STEPS = ("installed", "scan_done", "equipment_saved", "meter_selected", "indoor_selected",
+                "verification_opened", "verification_approved", "shadow", "sharp",
+                "first_command_ok", "active_7d")
+FUNNEL_STEP_LABELS = {"installed": "Installerad", "scan_done": "Skanning körd",
+                      "equipment_saved": "Utrustning sparad", "meter_selected": "Mätare vald",
+                      "indoor_selected": "Innegivare vald", "verification_opened": "Verifiering öppnad",
+                      "verification_approved": "Verifiering godkänd", "shadow": "Skuggläge",
+                      "sharp": "Skarp styrning", "first_command_ok": "Första kommandot lyckades",
+                      "active_7d": "Aktiv efter 7 dygn"}
+FUNNEL_COMMAND_TYPES = ("climate_set_temperature", "climate_set_hvac_mode", "switch_on", "switch_off",
+                        "number_set_value", "select_option", "light_on", "light_off",
+                        "water_heater_set_temperature", "water_heater_set_operation_mode", "other")
+FUNNEL_OUTCOMES = ("confirmed", "rejected", "timeout")
+
+
+def _clean_funnel(v) -> tuple[dict, dict, str] | None:
+    """Sanera funnelrapporten: bara steg/typer/utfall ur de fasta listorna och
+    heltal. Inget annat kan lagras, vad klienten än skickar (#986)."""
+    if not isinstance(v, dict):
+        return None
+    def num(x, cap):
+        return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x <= cap else None
+    steps = {}
+    for step in FUNNEL_STEPS:
+        n = num((v.get("steps") or {}).get(step), 10 * 365 * 86400)
+        if n is not None:
+            steps[step] = n
+    commands = {}
+    for typ in FUNNEL_COMMAND_TYPES:
+        row = {}
+        for outcome in FUNNEL_OUTCOMES:
+            n = num(((v.get("commands") or {}).get(typ) or {}).get(outcome), 10_000_000)
+            if n:
+                row[outcome] = n
+        if row:
+            commands[typ] = row
+    mode = v.get("mode") if v.get("mode") in ("shadow", "sharp") else ""
+    return steps, commands, mode
+
+
+def _store_funnel(c, house: str, version: str, raw) -> None:
+    """Senaste rapporten per hus vinner, men stegtider/räknare slås ihop
+    (minsta tid, största räknare) så en ominstallation med samma id eller en
+    äldre rapport som kommer sent aldrig raderar mätning."""
+    cleaned = _clean_funnel(raw)
+    if not cleaned or not house:
+        return
+    steps, commands, mode = cleaned
+    prev = c.execute("SELECT steps, commands FROM funnel_reports WHERE house = ?", (house,)).fetchone()
+    if prev:
+        try:
+            old_steps, old_cmds = json.loads(prev[0] or "{}"), json.loads(prev[1] or "{}")
+        except ValueError:
+            old_steps, old_cmds = {}, {}
+        for k, val in old_steps.items():
+            if k in FUNNEL_STEPS and isinstance(val, (int, float)):
+                steps[k] = min(steps[k], int(val)) if k in steps else int(val)
+        for typ, row in old_cmds.items():
+            if typ in FUNNEL_COMMAND_TYPES and isinstance(row, dict):
+                cur = commands.setdefault(typ, {})
+                for outcome, n in row.items():
+                    if outcome in FUNNEL_OUTCOMES and isinstance(n, (int, float)):
+                        cur[outcome] = max(int(cur.get(outcome, 0)), int(n))
+    c.execute(
+        "INSERT INTO funnel_reports (house, received_at, version, mode, steps, commands) VALUES (?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(house) DO UPDATE SET received_at = excluded.received_at, version = excluded.version, "
+        "mode = excluded.mode, steps = excluded.steps, commands = excluded.commands",
+        (house, datetime.now(timezone.utc).isoformat(), version, mode,
+         json.dumps(steps), json.dumps(commands)))
+
+
 @app.post("/ingest/drivers")
 async def ingest_drivers(request: Request):
     body = await request.json()
     house = _str_field(body, "house", 64)
     version = _str_field(body, "version", 64)
     is_ping = body.get("ping") is True
-    raw_drivers = [_scrub_driver_tag(str(x)) for x in (body.get("drivers") or [])]
+    raw_drivers = [t for t in (_clean_entity_health_tag(_scrub_driver_tag(str(x)))
+                               for x in (body.get("drivers") or [])) if t]
     drivers_str = PING_MARK if is_ping else ",".join(raw_drivers)[:2000]
     is_new_house = False
     switched_to_live = False
@@ -358,6 +454,8 @@ async def ingest_drivers(request: Request):
                 _clean_savings(body.get("savings")),
             ),
         )
+        if house and not is_ping:
+            _store_funnel(c, house, version, body.get("funnel"))
         if house:
             existing = c.execute("SELECT 1 FROM known_houses WHERE house = ?", (house,)).fetchone()
             if not existing:
@@ -381,8 +479,31 @@ async def ingest_error(request: Request):
     support = body.get("support")
     # #227: sanera igen här (skydd i två lager) innan utdraget kan hamna i ett offentligt ärende
     support_txt = log_scrub.scrub(str(support)[:60000]) if isinstance(support, str) and support.strip() else ""
-    now = datetime.now(timezone.utc).isoformat()
+    now_dt = datetime.now(timezone.utc)
+    now = now_dt.isoformat()
     with _db() as c:
+        # Strypning i samlaren (2026-12-17): ett hus på gammal version (beb1b4b, före
+        # env-grupperingen 2026-11-13) skickade PoolTimeout från ~15 moduler varje
+        # timme i över en månad - 11 364 rapporter, 64 % av alla fel någonsin.
+        # Klienten avdubblar numera själv, men samlaren måste tåla gamla klienter:
+        # samma hus+modul+feltyp högst en gång/timme, miljöfel (databas/disk) slås
+        # ihop till en rapport per hus och sex timmar oavsett modul, och ett tak
+        # per hus och dygn stoppar en felstorm med många olika moduler.
+        hour_ago = (now_dt - timedelta(hours=1)).isoformat()
+        if c.execute("SELECT 1 FROM errors WHERE house = ? AND module = ? AND error_type = ? "
+                     "AND received_at >= ? LIMIT 1", (house, module, error_type, hour_ago)).fetchone():
+            return {"ok": True, "deduped": True}
+        if error_type in ENV_ERROR_TYPES:
+            six_h_ago = (now_dt - timedelta(hours=6)).isoformat()
+            marks = ",".join("?" * len(ENV_ERROR_TYPES))
+            if c.execute(f"SELECT 1 FROM errors WHERE house = ? AND error_type IN ({marks}) "
+                         "AND received_at >= ? LIMIT 1",
+                         (house, *sorted(ENV_ERROR_TYPES), six_h_ago)).fetchone():
+                return {"ok": True, "deduped": True}
+        day_ago = (now_dt - timedelta(days=1)).isoformat()
+        if c.execute("SELECT COUNT(*) FROM errors WHERE house = ? AND received_at >= ?",
+                     (house, day_ago)).fetchone()[0] >= 200:
+            return {"ok": True, "deduped": True}
         c.execute(
             "INSERT INTO errors (received_at, house, version, module, error_type, ts, has_support) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (now, house, version, module, error_type, _str_field(body, "ts", 64), 1 if support_txt else 0),
@@ -689,6 +810,136 @@ def _merge_reinstalls(latest: dict, first: dict, last_seen: dict) -> dict:
                 latest.pop(dev)
                 break
     return merged
+
+
+@app.get("/api/funnel")
+async def funnel_api(request: Request):
+    """Installationsfunnel + kommandokvitto (variant A "Funnel först").
+
+    Mätningen börjar med den version som först skickar funnelrapporten.
+    Hus utan rapport är saknade mätpunkter och räknas rakt som det — deras
+    historiska steg kan inte återskapas och påhittas aldrig. Tysta hus
+    (>7 dygn) visas med sista kända tillstånd: sista funnelsteg, läge, version.
+    Bara husprefix (8 tecken, som supportvyn) lämnar samlaren."""
+    if not _token_ok(request):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    now = datetime.now(timezone.utc)
+    with _db() as c:
+        reports = {}
+        for house, received, version, mode, steps, commands in c.execute(
+                "SELECT house, received_at, version, mode, steps, commands FROM funnel_reports"):
+            if not _is_real_house(house):
+                continue
+            try:
+                reports[house] = {"received_at": received, "version": version, "mode": mode,
+                                  "steps": json.loads(steps or "{}"), "commands": json.loads(commands or "{}")}
+            except ValueError:
+                continue
+        # Senaste snapshot per hus (alla tider): aktivitet, version, läge ur taggarna
+        latest = {}
+        for house, version, drivers, received in c.execute(
+                "SELECT house, version, drivers, received_at FROM driver_snapshots ORDER BY id"):
+            if _is_real_house(house) and drivers != PING_MARK:
+                latest[house] = {"version": version, "drivers": drivers or "", "last_seen": received}
+        first = {h: t for h, t in c.execute("SELECT house, first_seen FROM known_houses") if _is_real_house(h)}
+        vfirst = {v: t for v, t in c.execute(
+            "SELECT version, min(received_at) FROM driver_snapshots WHERE version IS NOT NULL GROUP BY version")}
+
+    def _median(xs):
+        xs = sorted(xs)
+        if not xs:
+            return None
+        mid = len(xs) // 2
+        return xs[mid] if len(xs) % 2 else round((xs[mid - 1] + xs[mid]) / 2)
+
+    measured = len(reports)
+    steps_out = []
+    prev_houses = None
+    for step in FUNNEL_STEPS:
+        times = [r["steps"][step] for r in reports.values() if step in r["steps"]]
+        # active_7d kan också härledas ur samlarens egen historik: huset hördes
+        # minst 7 dygn efter att det först sågs. Det gäller även hus vars klient
+        # aldrig hann rapportera steget — men bara för hus med funnelrapport,
+        # annars blandas mätta och omätta hus i samma siffra.
+        if step == "active_7d":
+            extra = 0
+            for h, r in reports.items():
+                if step in r["steps"]:
+                    continue
+                a, b = _parse_ts(first.get(h) or ""), _parse_ts((latest.get(h) or {}).get("last_seen") or "")
+                if a and b and (b - a) >= timedelta(days=7):
+                    extra += 1
+            houses_n = len(times) + extra
+        else:
+            houses_n = len(times)
+        steps_out.append({
+            "step": step, "label": FUNNEL_STEP_LABELS[step], "houses": houses_n,
+            "pct_of_measured": round(100 * houses_n / measured) if measured else None,
+            "dropped_from_prev": (prev_houses - houses_n) if prev_houses is not None else None,
+            "median_after_s": _median(times),
+        })
+        prev_houses = houses_n
+
+    # Var sessionen tog slut: sista nådda steget per mätt hus
+    ended_at = {}
+    for r in reports.values():
+        reached = [s for s in FUNNEL_STEPS if s in r["steps"]]
+        last = reached[-1] if reached else "installed"
+        ended_at[last] = ended_at.get(last, 0) + 1
+
+    commands_out = {}
+    for r in reports.values():
+        for typ, row in r["commands"].items():
+            agg = commands_out.setdefault(typ, {o: 0 for o in FUNNEL_OUTCOMES})
+            for outcome in FUNNEL_OUTCOMES:
+                agg[outcome] += int(row.get(outcome) or 0)
+    for agg in commands_out.values():
+        agg["sent"] = sum(agg[o] for o in FUNNEL_OUTCOMES)
+
+    # Tysta hus med sista kända tillstånd + versionsbilden
+    silent, active7, unknown_version, old_version_active = [], 0, 0, 0
+    versions = {}
+    for house, info in latest.items():
+        seen = _parse_ts(info["last_seen"] or "")
+        age_d = (now - seen).total_seconds() / 86400 if seen else None
+        ver = info["version"] or ""
+        if age_d is not None and age_d <= 7:
+            active7 += 1
+            versions[ver or "okänd"] = versions.get(ver or "okänd", 0) + 1
+            if ver in ("", "unknown", "x"):
+                unknown_version += 1
+            vf = _parse_ts(vfirst.get(ver) or "")
+            if vf and (now - vf) > timedelta(days=14):
+                old_version_active += 1
+        if age_d is not None and age_d > 7:
+            r = reports.get(house)
+            reached = [s for s in FUNNEL_STEPS if r and s in r["steps"]]
+            tags = {t.strip() for t in info["drivers"].split(",") if t.strip()}
+            silent.append({
+                "house": house[:8], "silent_days": round(age_d),
+                "last_step": FUNNEL_STEP_LABELS[reached[-1]] if reached else None,
+                "mode": (r or {}).get("mode") or ("shadow" if "mode:shadow" in tags else
+                                                  "sharp" if "mode:sharp" in tags else None),
+                "version": ver or None,
+            })
+    silent.sort(key=lambda x: -x["silent_days"])
+    return {
+        "measured_houses": measured,
+        "total_houses": len(latest),
+        "missing_measurement": len([h for h in latest if h not in reports]),
+        "active_7d": active7,
+        "silent_7d": len(silent),
+        "steps": steps_out,
+        "ended_at": [{"step": s, "label": FUNNEL_STEP_LABELS[s], "houses": ended_at.get(s, 0)}
+                     for s in FUNNEL_STEPS],
+        "commands": commands_out,
+        "silent_houses": silent[:100],
+        "versions_active": versions,
+        "unknown_version_active": unknown_version,
+        "old_version_active_14d": old_version_active,
+        "note": ("Mätningen börjar med versionen som skickar funnelrapporten. Hus utan rapport är "
+                 "saknade mätpunkter; deras historiska steg kan inte återskapas."),
+    }
 
 
 @app.get("/api/stats")

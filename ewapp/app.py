@@ -1575,7 +1575,11 @@ async def shadow_post(request: Request):
             raise HTTPException(409, err)
     if ew_settings is None:
         raise HTTPException(503, "Inställningarna är inte tillgängliga i den här versionen")
+    was_active = bool(ew_settings.get("shadow_mode", False))
     ew_settings.update(shadow_mode=True if active else None)
+    if active and not was_active:
+        import shadow_report
+        shadow_report.start_period()   # utgångsdatum om 14 dygn: beslutskort + notis
     logact(request, "Skuggläge på (mobilen)" if active else "Skarp styrning på (mobilen)")
     return {"ok": True, "active": active}
 
@@ -1809,14 +1813,19 @@ def savings_api(request: Request):
         except Exception as e:
             print(f"⚠️ Jämförelse mot självförbrukning: {e}")
             c.rollback()
-    # Skugglägesrapporten (shadow_report.py) på Hem efter 30 räknade dygn, uppdaterad
-    # vid 60 - samma siffror som Sparat-kortet, bara i skuggläge och tills bortklickad.
+    # Skugglägesrapporten (shadow_report.py) på Hem: beslutet efter 14 dygn
+    # (simulering med intervall), sedan 30/60-rapporten - samma siffror som Sparat.
     report = None
     try:
         import shadow
         import shadow_report
         if shadow.active():
-            report = shadow_report.state(base.get("benefit"))
+            per = shadow_report.ensure_period()
+            daily = None
+            if per["due_reached"]:
+                with ENGINE.connect() as c:
+                    daily = shadow_report.fetch_daily_kr(c, per["shadow_since_ts"])
+            report = shadow_report.state(base.get("benefit"), daily_kr=daily)
     except Exception:
         report = None
     return {"ok": True, "today": base.get("today"), "periods": base.get("periods"),
@@ -1830,6 +1839,16 @@ def shadow_report_dismiss(request: Request):
         raise HTTPException(403, "Bara ägaren kan klicka bort rapporten")
     import shadow_report
     return {"ok": True, **shadow_report.dismiss()}
+
+
+@app.post("/api/shadow-report/extend")
+def shadow_report_extend(request: Request):
+    """'Stanna i skuggläge 14 dygn till' från mobilen: samma utgångsdatum
+    som webben flyttas fram, beslutet återkommer då."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan förlänga skuggläget")
+    import shadow_report
+    return {"ok": True, **shadow_report.extend()}
 
 
 @app.get("/api/plan")

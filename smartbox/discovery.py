@@ -1508,7 +1508,10 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                                f"({', '.join(battery['banks'])}). Fyll i varje banks storlek (bank_kwh) så vägs laddnivån rätt.").strip()
 
     # Alla effektsensorer, för fritt val av elmätare (issue #86: en IAMMETER för hela huset hittas inte som "nätmätare")
-    power_sensors = sorted(({"entity": e["e"], "name": e.get("n") or e["e"], "unit": e.get("u"), "state": e.get("st"), "state_class": e.get("sc")}
+    # maker/device_name följer med så mätarvalet kan rangordna källan
+    # (Pulse/P1 före växelriktare före laddbox, installationsguide A).
+    power_sensors = sorted(({"entity": e["e"], "name": e.get("n") or e["e"], "unit": e.get("u"), "state": e.get("st"), "state_class": e.get("sc"),
+                             "maker": e.get("m"), "device_name": e.get("dn")}
                             for e in entities if e["e"].startswith("sensor.") and (e.get("dc") == "power" or e.get("u") in ("W", "kW"))),
                            key=lambda x: x["name"].lower())
     hint = ftw_control_suggestion(battery, solar)

@@ -495,6 +495,17 @@ class GlobalPriorityManager:
         # ovan, av de oförändrade timpriserna.
         cheap_t = float(state.get('temp_cheap', 22.0) or 22.0)
         save_t = float(state.get('temp_expensive', 20.0) or 20.0)
+        # #980: komfortgränsens lägsta varmvatten (comfort_limits.hot_water_min, sparas i
+        # verifieringen) är golv i varmvattenplaneringen, inte bara ett sparat värde.
+        # Målvärdet här är stopp och start = mål - 5 (water_setpoints.plan), så golvet
+        # för målet är hot_water_min + 5: tanken ska börja värmas innan den faller under
+        # användarens lägsta. Utan satt gräns är planeringen som förut. Bortaläget
+        # (Prio 5.5, användarens uttryckliga val) stänger ändå varmvattnet.
+        _hw_min_raw = state.get('hot_water_min')
+        hot_water_min = None
+        if isinstance(_hw_min_raw, (int, float)) and _hw_min_raw == _hw_min_raw:
+            hot_water_min = max(35.0, min(60.0, float(_hw_min_raw)))
+        hw_floor_target = hot_water_min + 5.0 if hot_water_min is not None else None
         if base_pump_mode == "CHEAP":
             pump_target = cheap_t
         else:
@@ -503,7 +514,8 @@ class GlobalPriorityManager:
             "spa_target": state.get('spa_low_temp', 15.0),
             "spa_eco": True,
             "pump_target_temp": pump_target,
-            "water_target_temp": state.get('water_target_normal', 50.0) if base_pump_mode == "CHEAP" else (state.get('water_target_normal', 50.0) - 10.0),
+            "water_target_temp": max(state.get('water_target_normal', 50.0) if base_pump_mode == "CHEAP" else (state.get('water_target_normal', 50.0) - 10.0),
+                                     hw_floor_target or 0.0),
             "pump_mode": base_pump_mode,
             "space_heat_price_high": current_price is not None and price_cmp >= dyn_limit + hysteresis,
             "spa_solar_boost_active": False,
@@ -1162,9 +1174,13 @@ class GlobalPriorityManager:
                                                   state.get('all_prices_tou') or state.get('all_prices') or [], _q,
                                                   state.get('prices_tomorrow_tou'))
             hw_target = hw_ml.target_for_start(hw_start)
+            if hw_floor_target is not None and hw_target < hw_floor_target:
+                # #980: ML får vänta med varmvattnet, men inte under komfortgolvet.
+                hw_target = hw_floor_target
+                hw_why += f"; höjt till komfortgolvet lägsta varmvatten {hot_water_min:g} °C"
             if hw_mode == "på":
                 actions["water_target_temp"] = hw_target
-                actions["log"].append(f"🚿 Prio 4.4 (VARMVATTEN, ML): Start {hw_start:.0f} °C - {hw_why}.")
+                actions["log"].append(f"🚿 Prio 4.4 (VARMVATTEN, ML): Start {hw_target - 5:.0f} °C - {hw_why}.")
             else:
                 actions["log"].append(f"🧪 Prio 4.4 (VARMVATTEN, ML): I skugga skulle start bli {hw_start:.0f} °C (nu "
                                       f"{float(actions['water_target_temp']) - 5:.0f} °C) - {hw_why}.")
@@ -1557,9 +1573,14 @@ class GlobalPriorityManager:
             actions["water_target_temp"] = leg_temp
             actions["log"].append(f"🦠 Prio 7 (LEGIONELLA): Proaktiv körning (Dag {leg_max - 2}+ och gynnsamt pris/sol) till {leg_temp:.0f}°C.")
             
-        if water_temp is not None and water_temp < 38.0:
-            actions["water_target_temp"] = state.get('water_target_normal', 50.0)
-            actions["log"].append(f"💧 Prio 6 (VV-FAILSAFE): Vattnet är kritiskt svalt ({water_temp:.1f}°C). Tvingar varmvatten oavsett elpris och effekttak!")
+        # #980: failsafens tröskel är komfortgolvet när användaren satt ett högre än
+        # den gamla fasta 38 °C-gränsen; målet hålls över golvet (start = mål - 5).
+        hw_failsafe_below = max(38.0, hot_water_min or 38.0)
+        if water_temp is not None and water_temp < hw_failsafe_below and not state.get('away_mode_active'):
+            actions["water_target_temp"] = max(state.get('water_target_normal', 50.0), hw_floor_target or 0.0)
+            actions["pump_run_water"] = True
+            _floor_note = f" under komfortgolvet lägsta varmvatten {hot_water_min:g} °C" if hot_water_min and hot_water_min > 38.0 else " kritiskt svalt"
+            actions["log"].append(f"💧 Prio 6 (VV-FAILSAFE): Vattnet är{_floor_note} ({water_temp:.1f}°C). Tvingar varmvatten oavsett elpris och effekttak!")
 
         # --- Prio 8: KOMPRESSORSKYDD (State Memory) ---
         # Låset hindrar att LÄGET växlar fram och tillbaka (kortcykling). Det skrev förut också tillbaka ett fast börvärde
@@ -1736,12 +1757,19 @@ class GlobalPriorityManager:
                     if not is_importing:
                         actions["log"].append(f"💡 Prio 10 (PEAK): Energibudget nådd, men huset drivs av solöverskott. Undantar Värmepumpen från strypning.")
                     else:
-                        # Tvinga kompressorn att stanna helt omedelbart genom att sätta börvärden långt under verkligheten
+                        # Tvinga kompressorn att stanna helt omedelbart genom att sätta börvärden långt under verkligheten.
+                        # #980: varmvatten under komfortgolvet stryps inte (samma undantag som
+                        # kallt inne ovan) - failsafens mål står kvar.
+                        _wt = state.get('water_temp')
+                        _hw_below_floor = (hot_water_min is not None and isinstance(_wt, (int, float))
+                                           and _wt < hot_water_min and not state.get('away_mode_active'))
                         actions["pump_target_temp"] = min(state.get('indoor_min', 19.0) - 1.0, 15.0)
-                        actions["water_target_temp"] = 10.0
-                        actions["pump_run_water"] = False
+                        if not _hw_below_floor:
+                            actions["water_target_temp"] = 10.0
+                            actions["pump_run_water"] = False
                         actions["pump_mode"] = "EXPENSIVE"
-                        actions["log"].append(f"🚨 Prio 10 (PEAK): Energibudget nådd! ({consumed_kwh:.2f}/{allowed_kwh_now:.2f} kWh). STRYPER VÄRMEPUMP, Varmvatten och {ev_str}Spa!{panic_msg}")
+                        _hw_note = f" Varmvattnet undantas: under komfortgolvet {hot_water_min:g} °C." if _hw_below_floor else ""
+                        actions["log"].append(f"🚨 Prio 10 (PEAK): Energibudget nådd! ({consumed_kwh:.2f}/{allowed_kwh_now:.2f} kWh). STRYPER VÄRMEPUMP{'' if _hw_below_floor else ', Varmvatten'} och {ev_str}Spa!{panic_msg}{_hw_note}")
         else:
              actions["log"].append("💡 Prio 10 (PEAK): Peak Shaving är inaktiverat av användaren. Skyddar ej effekttak.")
 
