@@ -189,6 +189,7 @@ html.w2m .w2-chip.on { background:none; }
 html.w2m .w2-house { display:block; } /* #956: huset syns även kompakt på mobil */
 html.w2m .w2-chips { margin-top:0; }
 html.w2m .grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+html.w2m .grid:has(> .card) { grid-template-columns:1fr; }
 html.w2m .grid .stat { padding:13px 14px; }
 html.w2m .grid .stat .v { font-size:1.25rem; }
 html.w2m .sidebar { padding-bottom:calc(86px + env(safe-area-inset-bottom)); }
@@ -220,3 +221,9 @@ html.w2m .numfield > span { white-space:normal !important; }
 html.w2m .numfield input[type=number] { max-width:76px; }
 html.w2m .w2-housechoice .vname { display:none; }
 html.w2m .w2-housechoice .vlet { font-size:.95rem; font-weight:800; }
+
+/* enhetssidor mobilmall A Staplat kort (Emil 2026-12-17) */
+@media (max-width:640px){ .card input,.card select,.card button{min-height:48px} .numfield{flex-wrap:nowrap} .numfield span{white-space:nowrap} input[type="date"],input[type="time"]{width:100%} }
+
+/* Just nu-text A 18px semibold, 17 mobil (Emil 2026-12-17) */
+@media (max-width:640px){ .dhead{font-size:17px !important} }

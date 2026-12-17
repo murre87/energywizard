@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 import zoneinfo
+from contextlib import asynccontextmanager
 
 import re
 import requests
@@ -193,10 +194,21 @@ def _ct_eq(a, b) -> bool:
     return hmac.compare_digest(str(a).encode("utf-8"), str(b).encode("utf-8"))
 
 
-app = FastAPI(title="EnergyWizard Webdashboard")
+@asynccontextmanager
+async def _lifespan(_app):
+    await _start_image_checks()
+    await _start_year_use_warm()
+    await _print_welcome()
+    try:
+        yield
+    finally:
+        await _stop_image_checks()
 
 
-@app.on_event("startup")
+app = FastAPI(title="EnergyWizard Webdashboard", docs_url=None, redoc_url=None, openapi_url=None,
+              lifespan=_lifespan)
+
+
 async def _start_image_checks():
     global _image_update_task
     _image_update_task = asyncio.create_task(_image_update_loop())
@@ -211,7 +223,36 @@ async def _start_image_checks():
         pass
 
 
-@app.on_event("shutdown")
+# Årsförbrukningen (consumption-year) skannar årets minuttabeller kallt
+# (27-31 s på Emils nuc, varv 14/15); cachen i year_use lever 6 h för
+# avslutade månader. Förvärm i bakgrundstråd vid uppstart och var 4:e timme
+# (warm() fräschar vid halva TTL:en) så ingen besökare får den kalla frågan.
+# Blockerar aldrig uppstarten och felar tyst i loggen, sidan funkar ändå.
+_YEAR_WARM_INTERVAL_S = 4 * 3600
+
+
+def _warm_year_use():
+    try:
+        import year_use
+        t0 = time.monotonic()
+        with ENGINE.connect() as c:
+            year_use.warm(c)
+        print(f"🔥 Årsförbrukningens cache förvärmd på {time.monotonic() - t0:.1f} s", flush=True)
+    except Exception as e:
+        print(f"⚠️ Förvärmningen av årsförbrukningen felade: {e}", flush=True)
+
+
+def _year_use_warm_loop():
+    time.sleep(20)               # låt dashboarden (och savings-värmningen) komma upp först
+    while True:
+        _warm_year_use()
+        time.sleep(_YEAR_WARM_INTERVAL_S)
+
+
+async def _start_year_use_warm():
+    threading.Thread(target=_year_use_warm_loop, daemon=True, name="year-use-warm").start()
+
+
 async def _stop_image_checks():
     if _image_update_task:
         _image_update_task.cancel()
@@ -232,7 +273,6 @@ except Exception as _je:
     print(f"⚠️ Loggen startade inte: {_je}")
 
 
-@app.on_event("startup")
 async def _print_welcome():
     """Skriver ut adressen i docker-loggarna direkt vid start, samma mönster som
     ha-gateway/print-url.sh - annars är README den ENDA platsen en ny användare kan
@@ -519,9 +559,14 @@ def _ev_house_cfg():
 
 @app.get("/api/solar-order")
 async def api_solar_order():
-    """#430: ordningen för solöverskottet."""
+    """#430: ordningen för solöverskottet. Bara laster huset har visas
+    (inget "Husbatteri först" utan husbatteri)."""
     import solar_order
-    return {"order": solar_order.normalize(ew_settings.get("solar_order")), "default": solar_order.DEFAULT, "names": solar_order.NAMES}
+    cfg = _ev_house_cfg()
+    return {"order": solar_order.visible_order(ew_settings.get("solar_order"), cfg),
+            "default": solar_order.visible_order(None, cfg),
+            "available": solar_order.available_loads(cfg),
+            "names": solar_order.NAMES}
 
 
 @app.post("/api/solar-order")
@@ -532,11 +577,16 @@ async def api_solar_order_save(request: Request):
         return JSONResponse({"detail": "Bara ägaren kan ändra ordningen"}, status_code=403)
     body = await request.json()
     raw = body.get("order")
-    if not isinstance(raw, list) or sorted(set(raw)) != sorted(solar_order.LOADS):
-        return JSONResponse({"detail": "Ordningen ska innehålla varje last en gång"}, status_code=400)
-    order = solar_order.normalize(raw)
+    cfg = _ev_house_cfg()
+    if not isinstance(raw, list):
+        return JSONResponse({"detail": "Ordningen ska innehålla varje last huset har en gång"}, status_code=400)
+    try:
+        order = solar_order.merge_visible(ew_settings.get("solar_order"), raw, cfg)
+    except ValueError as e:
+        return JSONResponse({"detail": "Ordningen ska innehålla varje last huset har en gång"}, status_code=400)
     ew_settings.update(solar_order=None if order == solar_order.DEFAULT else order)
-    return {"ok": True, "order": order, "message": "Sparat - gäller från nästa beslut"}
+    return {"ok": True, "order": solar_order.visible_order(order, cfg),
+            "message": "Sparat - gäller från nästa beslut"}
 
 
 @app.get("/api/ev-rules")
@@ -923,18 +973,26 @@ async def shadow_report_get():
     import shadow
     import shadow_report
     benefit = None
+    benefit_status = "error"
     try:
         import savings
         from datetime import datetime
         today = datetime.now(installation_timezone()).date().isoformat()
         with ENGINE.connect() as c:
             _all, benefit = savings.cached(c, today)
+        benefit_status = savings.benefit_status()
     except Exception:
         benefit = None
     st = shadow_report.state(benefit)
+    # pending = väntar på 30 dygn. Kall/felande benefit-cache är inte
+    # datasamling (genomlysning 2026-12-16).
+    days = (benefit or {}).get("days") if isinstance(benefit, dict) else None
     return {"ok": True, "active": shadow.active(),
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
-            "pending": benefit is None, **st}
+            "pending": bool(days is not None and days < 30),
+            "pending_reason": ("collecting" if days is not None and days < 30
+                               else "computing" if benefit is None else None),
+            "benefit_status": benefit_status, **st}
 
 
 @app.post("/api/shadow-report/dismiss")
@@ -975,11 +1033,20 @@ async def verification_get():
     import shadow
     import verification
     items, saved, valid = _verification_state()
+    # Oförändrade kort från ett gammalt kvitto förifylls: bara det som
+    # ändrats (t.ex. spabad påslaget efter kvittot) ska bekräftas igen.
+    prefilled = list(dict.fromkeys(
+        verification.unchanged_answers(saved, items)
+        + verification.draft_answers(
+            ew_settings.get("sharp_verification_draft"), items)))
     return {"ok": True, "items": items, "active": shadow.active(),
-            "draft_answers": verification.draft_answers(
-                ew_settings.get("sharp_verification_draft"), items),
+            "draft_answers": prefilled,
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "verified": valid, "receipt": saved if isinstance(saved, dict) else None,
+            # Skarp styrning kör men kvittot gäller inte längre (konfigen
+            # ändrad efter verifieringen): säg det rakt ut i stället för
+            # verified:false + active:false utan förklaring (odlan 2026-12-16).
+            "needs_reverification": bool(not valid and not shadow.active()),
             "fuse_guard_always_on": True}
 
 
@@ -993,7 +1060,11 @@ async def verification_draft(request: Request):
     import verification
     body = await request.json() or {}
     items, _saved, _valid = _verification_state()
-    draft = verification.make_draft(items, body.get("answers") or [], user, int(time.time()))
+    # Per kort server-side: en gammal flik som sparar sin kortare lista får
+    # aldrig radera bekräftelser som redan sparats för oförändrade kort.
+    kept = verification.draft_answers(ew_settings.get("sharp_verification_draft"), items)
+    answers = list(dict.fromkeys(kept + [a for a in (body.get("answers") or []) if isinstance(a, str)]))
+    draft = verification.make_draft(items, answers, user, int(time.time()))
     ew_settings.update(sharp_verification_draft=draft)
     return {"ok": True, "draft_answers": draft["answers"]}
 
@@ -1143,17 +1214,48 @@ _CLOUD_PLANNER_URL = os.environ.get("EW_PLANNER_URL", "").strip().rstrip("/") or
 
 
 def _planner_cloud_status() -> dict:
+    """Molnoptimerarens läge, härlett med samma regler som bryggan
+    (smartbox/planner_bridge.py) så active och status aldrig motsäger
+    varandra (förut: active:false men status:"active" ur en lagrad status
+    som aldrig nollställdes, och active:true fast läget var local/shadow
+    eller prenumerationen inaktiv).
+
+    active = molnet styr faktiskt nu. status säger varför inte annars:
+    inactive (inte aktiverad/lokalt läge), shadow (jämför bara),
+    payment_required (registrerad men prenumerationen inaktiv)."""
     try:
-        env_remote = os.environ.get("EW_PLANNER_MODE", "").strip().lower() == "remote"
-        saved_tok = bool(ew_settings.get("planner_token"))
-        active = bool(env_remote or saved_tok)
+        env_mode = os.environ.get("EW_PLANNER_MODE", "").strip().lower()
+        saved_tok = bool(str(ew_settings.get("planner_token") or "").strip())
+        if env_mode:
+            # Uttryckligt env-läge vinner över sparad registrering, precis
+            # som i bryggan. Moln kräver dessutom en moln-URL i env; remote
+            # utan URL är planerarens lokala process, inte molnet.
+            mode = env_mode if env_mode in ("local", "shadow", "remote") else "local"
+            cloud = mode == "remote" and bool(os.environ.get("EW_PLANNER_URL", "").strip())
+        elif saved_tok:
+            mode = str(ew_settings.get("planner_mode") or "remote").strip().lower()
+            if mode not in ("local", "shadow", "remote"):
+                mode = "remote"
+            cloud = mode == "remote"
+        else:
+            mode, cloud = "local", False
+        stored = str(ew_settings.get("planner_status") or "").strip().lower()
+        if cloud and stored == "payment_required":
+            active, status = False, "payment_required"
+        elif cloud:
+            active, status = True, "active"
+        elif mode == "shadow" and (saved_tok or env_mode):
+            active, status = False, "shadow"
+        else:
+            active, status = False, "inactive"
         return {
             "active": active,
-            "status": ew_settings.get("planner_status") or ("active" if active else "inactive"),
+            "status": status,
+            "mode": mode,
             "email": ew_settings.get("planner_email") or None,
         }
     except Exception:
-        return {"active": False, "status": "inactive", "email": None}
+        return {"active": False, "status": "inactive", "mode": "local", "email": None}
 
 
 @app.get("/api/planner/status")
@@ -1331,8 +1433,12 @@ async def notify_target_get(request: Request):
                           for s in st if str(s.get("entity_id", "")).startswith("script.")), key=lambda x: x["name"].lower())
     except Exception:
         pass
-    return {"ok": True, "phones": phones, "others": others, "scripts": scripts, "home_only": bool(ew_settings.get("notify_home_only")),
-            "selected": ew_settings.get("notify_target") or "", "env": os.environ.get("NOTIFY_TARGET", "")}
+    import notifier
+    resolved = notifier.resolve_target(ew_settings.get("notify_target") or "",
+                                       os.environ.get("NOTIFY_TARGET", ""),
+                                       phones, others, scripts)
+    return {"ok": True, "phones": phones, "others": others, "scripts": scripts,
+            "home_only": bool(ew_settings.get("notify_home_only")), **resolved}
 
 
 @app.post("/api/notify-target")
@@ -1342,6 +1448,9 @@ async def notify_target_set(request: Request):
         return JSONResponse({"error": "Bara ägaren kan välja telefon"}, status_code=403)
     body = await request.json()
     t = str(body.get("target") or "").strip()
+    if os.environ.get("NOTIFY_TARGET", "").strip() and "target" in body:
+        # Env vinner i motorn — en sparning här vore tyst verkningslös.
+        return JSONResponse({"error": "Aviseringsmottagaren styrs av NOTIFY_TARGET i miljön och kan inte ändras här"}, status_code=409)
     if t and not re.fullmatch(r"(script\.)?[a-z0-9_]+", t):
         return JSONResponse({"error": "Ogiltig mottagare"}, status_code=400)
     ew_settings.update(notify_target=t or None)
@@ -1464,7 +1573,7 @@ def api_version():
     """Running dashboard build and freshness for the configured release channel."""
     import update_check
 
-    running = os.environ.get("APP_VERSION", "").strip() or None
+    running = update_check.running_version()
     status = "unknown"
     if IMAGE_UPDATES.image and IMAGE_UPDATES.running:
         check = IMAGE_UPDATES.snapshot()
@@ -1525,17 +1634,24 @@ def api_hot_water_control_status(request: Request):
     import hot_water_status
     unknown = {"state": "unknown", "fresh": False}
     try:
-        enabled = hot_water_runtime.selected(house_config.load_house_config(HOUSE_CONFIG_FILE))
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        mode = house_config.hot_water_mode(cfg)
+        boost = hot_water_runtime.selected(cfg)
     except Exception:
-        return {"ok": True, "enabled": None, "status": unknown}
-    if not enabled:
-        return {"ok": True, "enabled": False, "status": unknown}
+        return {"ok": True, "enabled": None, "mode": None, "boost_enabled": None, "status": unknown}
+    if mode == "pump":
+        # Varmvatten styrs via pumpens börvärden — inte "av/okänt".
+        return {"ok": True, "enabled": True, "mode": "pump", "boost_enabled": False,
+                "status": {"state": "pump_controlled", "fresh": True,
+                           "text": "Styrs via värmepumpens börvärden; boost gäller bara Nibe lokalt"}}
+    if not boost:
+        return {"ok": True, "enabled": False, "mode": mode, "boost_enabled": False, "status": unknown}
     try:
         with ENGINE.connect() as connection:
             status = hot_water_status.read(connection)
-        return {"ok": True, "enabled": True, "status": status}
+        return {"ok": True, "enabled": True, "mode": "boost", "boost_enabled": True, "status": status}
     except Exception:
-        return {"ok": True, "enabled": True, "status": unknown}
+        return {"ok": True, "enabled": True, "mode": "boost", "boost_enabled": True, "status": unknown}
 
 
 @app.get("/api/smart-plug-status")
@@ -1690,11 +1806,11 @@ async def notify_prefs_set(request: Request):
 
 
 # ---- Givare (2026-11-04): innegivare, utegivare och fukt väljs av användaren - inget är hårdkodat --------------------
-_INDOOR_HINT = re.compile(r"inne|inomhus|vardagsrum|sovrum|kök|kok|hall|kontor|living|bedroom|kitchen|room|rum|indoor|matter|zigbee|aqara|timmerflotte", re.I)
+_INDOOR_HINT = re.compile(r"inne|inomhus|vardagsrum|sovrum|kök|kok|hall|kontor|living|bedroom|kitchen|room|rum|indoor|matter|zigbee|aqara|timmerflotte|esp|tempsensor|temperaturgivare", re.I)
 _OUTDOOR_HINT = re.compile(r"\bute\b|utomhus|outdoor|outside|ute_|_ute", re.I)
 _NOT_ROOM = re.compile(r"cpu|processor|battery|batteri|tesla|leaf|car|bil|inverter|växelriktare|framledning|retur|forward|return|"
                        r"brine|köldbärare|varmvatten|hot ?water|dhw|spa|pool|bad|tank|frys|kyl|freezer|fridge|motor|chip|disk|nas|router|"
-                       r"compressor|kompressor|wled|esp32 internal|board", re.I)
+                       r"compressor|kompressor|wled|esp32 internal|board|matkällare|tvättstuga|garage|uterum|förråd|källare", re.I)
 
 
 @app.get("/api/sensors")
@@ -1723,7 +1839,14 @@ async def sensors_get(request: Request):
         text_ = f"{e} {name}"
         if dc == "temperature" or unit in ("°C", "°F"):
             room = bool(_INDOOR_HINT.search(text_)) and not _NOT_ROOM.search(text_) and not _OUTDOOR_HINT.search(text_)
-            temps.append({"entity": e, "name": name, "value": val, "suggest_indoor": room and val is not None and 10 <= val <= 30,
+            suggest = room and val is not None and 10 <= val <= 30
+            # Varför en givare inte föreslås ska aldrig vara tyst.
+            reason = None if suggest else ("not_room" if _NOT_ROOM.search(text_)
+                                           else "outdoor" if _OUTDOOR_HINT.search(text_)
+                                           else "value" if val is None or not 10 <= val <= 30
+                                           else "no_hint")
+            temps.append({"entity": e, "name": name, "value": val, "suggest_indoor": suggest,
+                          "suggest_reason": reason,
                           "suggest_outdoor": bool(_OUTDOOR_HINT.search(text_)) and not _NOT_ROOM.search(text_)})
         elif dc == "humidity" or (unit == "%" and re.search(r"humid|fukt", text_, re.I)):
             hums.append({"entity": e, "name": name, "value": val})
@@ -1929,6 +2052,11 @@ def _hidden_pages(cfg: dict) -> set:
     return hidden - {"oversikt", "app", "installningar", "system"}
 
 
+def _running_version():
+    import update_check
+    return update_check.running_version()
+
+
 @app.get("/api/me")
 async def me(request: Request):
     role, user = AUTH.session(request)
@@ -1948,7 +2076,8 @@ async def me(request: Request):
         pages.insert(len(pages) - 1, INSTALLS_PAGE)
     return {"role": role, "user": user, "pages": pages, "mode": "house",
             "default_page": "oversikt",
-            "version": os.environ.get("APP_VERSION", "").strip() or None,
+            "version": _running_version(),
+            "house_id": __import__("telemetry").house_hash({}, create=False),
             "currency": c["currency"], "currency_symbol": c["symbol"]}
 
 
@@ -2017,10 +2146,19 @@ def _comfort_band(cfg) -> tuple:
     return lo, max(hi, cheap + 1.0)
 
 
+def _effective_temp_pair(cfg) -> tuple:
+    """(billigt, dyrt) som motorn styr mot (samma regel som
+    smartbox/settings.effective_temp_pair): lagrat omvänt par visas klampat."""
+    cheap = _n(cfg.get("temp_cheap"), 22.0)
+    expensive = _n(cfg.get("temp_expensive"), 20.0)
+    return cheap, (cheap - 0.5 if expensive >= cheap else expensive)
+
+
 def _temp_target(conn, mode: str) -> float:
     row = conn.execute(text("SELECT temp_cheap, temp_expensive FROM system_settings WHERE id = 1")).fetchone()
-    cheap, expensive = (row[0], row[1]) if row else (None, None)
-    return float(cheap if cheap is not None else 22.0) if mode == "CHEAP" else float(expensive if expensive is not None else 20.0)
+    cheap, expensive = _effective_temp_pair(
+        {"temp_cheap": row[0], "temp_expensive": row[1]} if row else {})
+    return cheap if mode == "CHEAP" else expensive
 
 
 def shown_indoor_target(logged, fallback):
@@ -2091,7 +2229,7 @@ async def overview(request: Request):
         "mode": mode,
         "heat_mode": ov.get("heat", "auto"), "hotwater_mode": ov.get("hotwater", "auto"),
         "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov),
-        "temp_cheap": _n(cfg.get("temp_cheap")), "temp_expensive": _n(cfg.get("temp_expensive")),
+        "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1],
         "indoor_min": _comfort_band(cfg)[0], "indoor_max": _comfort_band(cfg)[1],   # #884: bandet som gäller
         "legionella_days": _n(cfg.get("legionella_days")) or 14, "legionella_temp": _n(cfg.get("legionella_temp")) or 60.0,
         "legionella_last": leg_last.isoformat() if leg_last else None,
@@ -2100,6 +2238,7 @@ async def overview(request: Request):
         "price": spot_price,
         "total_purchase_price": nordpool.full_buy_cost(spot_price, row["timestamp"]) if spot_price is not None else None,
         "indoor_temp": _n(row.get("indoor_temp")),
+        "rooms": [r for r in homeassistant.room_temps() if r["temp"] is not None],
         "indoor_target": target_room,
         "indoor_humidity": _n(row.get("indoor_humidity")),
         "outdoor_temp": _n(row.get("outdoor_temp")),
@@ -2200,7 +2339,10 @@ async def updates(request: Request, force: bool = False):
             _wt_cache["ts"] = now
         except requests.RequestException as e:
             if _wt_cache["data"] is None:
-                return {"ok": False, "error": "Kunde inte nå Watchtower"}
+                # Watchtower stoppad/ej igång är ett tillstånd, inte ett fel —
+                # samma mönster som token saknas (genomlysning 2026-12-16).
+                return {"ok": True, "configured": False, "reason": "watchtower_unreachable",
+                        "addon": bool(homeassistant.SUPERVISOR_TOKEN)}
     containers = _wt_cache["data"].get("containers", [])
     pending = [c["name"] for c in containers if c.get("update_available")]
     return {
@@ -2441,8 +2583,9 @@ async def api_solar():
             "solar_today_kwh": _n(row.get("solar_today_kwh")) if row.get("solar_today_kwh") is not None else _n(pv_today),
             "solar_forecast_w": _n(row.get("solar_forecast_w")), "solar_limit_pct": _n(row.get("solar_limit_pct")),
             "inverter_status": row.get("inverter_status"), "battery_soc": _n(row.get("battery_soc")),
-            "battery_soc_at": str(row.get("sthlm_time") or "")[:16] or None,
-            "battery_soc_age_min": _battery_soc_age_min(row),
+            # Ingen färsk tidsstämpel på ett värde som inte finns.
+            "battery_soc_at": (str(row.get("sthlm_time") or "")[:16] or None) if row.get("battery_soc") is not None else None,
+            "battery_soc_age_min": _battery_soc_age_min(row) if row.get("battery_soc") is not None else None,
             "battery_power_w": _n(row.get("battery_power_w")), "net_power_w": _n(row.get("net_power")),
             "price": _n(row.get("price")), "price_24h": price_24h,
             "auto_export": auto, "ai_limit": auto and price_now is not None and price_now < 0,
@@ -2487,7 +2630,10 @@ async def api_economy():
     span = savings.price_span(today_prices)
     spot, buy = span["spot"], span["buy"]
     settings = nordpool.cost_settings()
-    return {"ok": True, "price": _n(row.get("price")), "price_min": spot["min"],
+    _price_now = _n(row.get("price"))
+    return {"ok": True, "price": _price_now,
+            "price_buy_now": nordpool.full_buy_cost(_price_now, now) if _price_now is not None else None,
+            "price_min": spot["min"],
             "price_avg": spot["avg"], "price_max": spot["max"],
             "price_buy_min": buy["min"], "price_buy_avg": buy["avg"], "price_buy_max": buy["max"],
             "price_24h": price_24h,
@@ -2541,11 +2687,12 @@ def api_arbitrage_preview(request: Request):
     saved = ew_settings.get("arbitrage_preview")
     saved = saved if isinstance(saved, dict) else {}
     mode = "support" if saved.get("mode") == "support" else "standard"
+    bs = house_config.battery_settings(_ev_house_cfg())
     result = {"enabled": saved.get("enabled") is True, "mode": mode,
+              "has_battery": bs.get("control", "av") != "av",
               "writable": AUTH.session(request)[0] == "owner", "pair": None, "credit_status": "standard"}
     if not result["enabled"]:
         return result
-    bs = house_config.battery_settings(_ev_house_cfg())
     if bs["control"] == "av":
         return result
     now = datetime.now(timezone.utc)
@@ -2950,6 +3097,15 @@ async def api_consumption():
             "has_spa": has_spa, "has_heat": has_heat, "has_ev": None if cars is None else bool(cars),
             "avg_w_l1": _n(row.get("avg_w_l1")), "avg_w_l2": _n(row.get("avg_w_l2")),
             "avg_w_l3": _n(row.get("avg_w_l3")), "avg_w_tot": _n(row.get("avg_w_tot")),
+            # Rätt namn/enhet (avg_w_* är historiska alias, använd dem inte i ny
+            # kod): faserna är AMPERE trots _w i kolumnnamnet — de märktes som
+            # watt. avg_w_tot är värmepumpens eleffekt i watt, inte husets.
+            "phase_a_l1": _n(row.get("avg_w_l1")), "phase_a_l2": _n(row.get("avg_w_l2")),
+            "phase_a_l3": _n(row.get("avg_w_l3")), "phase_unit": "A",
+            "pump_power_w": (None if _n(row.get("avg_w_tot")) == 0
+                             and row.get("compressor_power_source") == "okänd"
+                             else _n(row.get("avg_w_tot"))),
+            "pump_power_source": row.get("compressor_power_source"),
             "house_consumption_w": _n(row.get("house_consumption_w")), "power_oven_w": _n(row.get("power_oven_w")),
             "power_computer_w": _n(row.get("power_computer_w")), "peak_shaving_active": bool(row.get("peak_shaving_active")),
             "predicted_base_load_kw": _n(row.get("predicted_base_load_kw")),
@@ -2977,6 +3133,7 @@ async def api_consumption_year(request: Request, year: int = 0):
     with ENGINE.connect() as c:
         out = year_use.load(c, year or None, history=history)
     out.update(owner=(role == "owner"), csv_columns=year_use.CSV_COLUMNS, history_months=len(history),
+               imported_history_months=len(history),
                has_spa=_house_parts()[1])             # None = okänt -> visa allt, False = inget spa i huset
     return out
 
@@ -3078,18 +3235,32 @@ async def api_spa():
             return {"ok": False, "error": "Ingen data i sensor_log än"}
         cfg = _settings_row(c, ("spa_force_heat", "spa_normal_temp", "spa_max_temp", "spa_low_temp",
                                 "spa_schedule_enabled", "spa_target_datetime", "spa_target_temp"))
-        ov = _overrides(c, ("spa_force_eco",))
+        ov = _overrides(c, ("spa_force_eco", "spa_force_eco_until"))
         hist = c.execute(text(local_sql("""SELECT date_trunc('hour', timestamp AT TIME ZONE __EW_TIMEZONE__) h, avg(spa_temp), avg(spa_target),
                                         avg(spa_heater_running::int) FROM sensor_log WHERE timestamp > now() - interval '24 hours'
                                  GROUP BY 1 ORDER BY 1"""))).fetchall()
+    # ready_at bara när schemat är på OCH tiden ligger i framtiden — annars
+    # visades ett förflutet datum som aktivt (genomlysning 2026-12-16).
+    import datetime as _dt
+    _ready_dt = cfg.get("spa_target_datetime")
+    _ready_on = bool(cfg.get("spa_schedule_enabled")) and _ready_dt is not None \
+        and _ready_dt > _dt.datetime.now(_ready_dt.tzinfo)
+    import timed_override as _to
+    _eco_manual = _to.spa_eco_manual(ov, time.time())
     return {"ok": True, "temp": _n(row.get("spa_temp")), "target": _n(row.get("spa_target")),
             "heater_running": bool(row.get("spa_heater_running")), "power_w": _n(row.get("spa_power_w")),
             "signal_pct": _n(row.get("spa_signal_pct")), "rf_channel": _n(row.get("spa_rf_channel")),
-            "force_heat": bool(cfg.get("spa_force_heat")), "eco": ov.get("spa_force_eco") == "on",
+            "force_heat": bool(cfg.get("spa_force_heat")),
+            # Eco-flaggan ärligt: manuell Eco som fortfarande gäller (utgången
+            # tid = Auto även innan motorn skrivit tillbaka). Faktiskt läge i
+            # badet finns inte i sensor_log, så eco_actual är None här.
+            "eco": _eco_manual, "eco_manual": _eco_manual, "eco_actual": None,
+            "eco_until": (int(float(ov["spa_force_eco_until"]))
+                          if _eco_manual and ov.get("spa_force_eco_until") else None),
             "normal_temp": _n(cfg.get("spa_normal_temp")), "max_temp": _n(cfg.get("spa_max_temp")), "low_temp": _n(cfg.get("spa_low_temp")),
-            "ready_enabled": bool(cfg.get("spa_schedule_enabled")),
-            "ready_at": cfg["spa_target_datetime"].astimezone(__import__("read_services").local_tz()).strftime("%Y-%m-%dT%H:%M") if cfg.get("spa_target_datetime") else None,
-            "ready_temp": _n(cfg.get("spa_target_temp")),
+            "ready_enabled": _ready_on,
+            "ready_at": _ready_dt.astimezone(__import__("read_services").local_tz()).strftime("%Y-%m-%dT%H:%M") if _ready_on else None,
+            "ready_temp": _n(cfg.get("spa_target_temp")) if _ready_on else None,
             "bath_suggestion": _bath_suggestion(), "bath_windows": _bath_windows(), "bath_mode": ew_settings.get("spa_bath_mode") or "bath",
             "history": [{"t": h.isoformat(), "temp": _n(a), "target": _n(b), "heating": _n(hr)} for h, a, b, hr in hist]}
 
@@ -3353,10 +3524,19 @@ async def api_lamp_menu_entities(request: Request):
     if (bad := _lamp_guard(request)) is not None:
         return bad
     ents = await asyncio.to_thread(discovery.read_all_entities)
-    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st")}
+    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st"),
+            "members": e.get("members")}
            for e in ents if str(e.get("e", "")).startswith(("light.", "switch."))]
     out.sort(key=lambda e: (e["area"] or "", e["name"].lower()))
-    return {"ok": True, "entities": out}
+    # HA:s egna grupper: light-entiteter med medlemmar + områden med lampor.
+    groups = [{"name": e["name"], "entities": [m for m in e["members"] if str(m).startswith(("light.", "switch."))]}
+              for e in out if isinstance(e.get("members"), list) and len(e["members"]) > 1]
+    areas = {}
+    for e in out:
+        if e["area"] and not (isinstance(e.get("members"), list) and len(e["members"]) > 1):
+            areas.setdefault(e["area"], []).append(e["entity"])
+    groups += [{"name": a, "entities": v} for a, v in sorted(areas.items()) if len(v) > 1]
+    return {"ok": True, "entities": out, "ha_groups": groups}
 
 
 @app.post("/api/lamp-menu")
@@ -3663,6 +3843,17 @@ async def api_system_test(request: Request):
         status = _json.loads(ov.get(system_test.OVERRIDE_STATUS) or "null")
     except ValueError:
         status = None
+    # Ett test som "kör" i timmar är avbrutet (omstart mitt i) — säg det
+    # i stället för att blockera nya tester för alltid (odlan 2026-12-16).
+    if isinstance(status, dict) and status.get("state") == "running":
+        try:
+            from datetime import datetime as _dt
+            _age = (_dt.now() - _dt.fromisoformat(str(status.get("started")))).total_seconds()
+            if _age > 1800:
+                status = {**status, "state": "failed", "stale": True,
+                          "summary": "Testet avbröts (systemet startades om under testet). Kör det igen."}
+        except Exception:
+            pass
     req = ov.get(system_test.OVERRIDE_REQ)
     return {"ok": True, "tests": tests, "eligible": True, "reason": "", "status": status,
             "requested": bool(req) and str(req).lower() != "false"}
@@ -3686,8 +3877,12 @@ async def api_system_test_start(request: Request):
     with ENGINE.begin() as c:
         cur = _overrides(c, (system_test.OVERRIDE_STATUS,))
         try:
-            running = (_json.loads(cur.get(system_test.OVERRIDE_STATUS) or "null") or {}).get("state") == "running"
-        except ValueError:
+            _st = _json.loads(cur.get(system_test.OVERRIDE_STATUS) or "null") or {}
+            running = _st.get("state") == "running"
+            if running:
+                from datetime import datetime as _dt
+                running = (_dt.now() - _dt.fromisoformat(str(_st.get("started")))).total_seconds() <= 1800
+        except Exception:
             running = False
         if running:
             return JSONResponse({"detail": "Ett test pågår redan"}, status_code=409)
@@ -3861,7 +4056,32 @@ async def api_discover():
         os.replace(tmp, _last_discovery_path())
     except Exception as e:
         print(f"⚠️ Kunde inte spara senaste skanningen: {e}")
-    return _attach_learned_limits(res)
+    return _attach_learned_limits(_annotate_configured_cars(res))
+
+
+def _annotate_configured_cars(res):
+    """Skanningen får aldrig se ut att ersätta en konfigurerad bil (#983):
+    föreslagen generisk bil annoteras med befintlig bil (id/kWh/namn) så
+    UI:t visar "redan konfigurerad — värdena behålls" i stället för 60 kWh."""
+    try:
+        evs = [e for e in (house_config.load_house_config(HOUSE_CONFIG_FILE).get("evs") or []) if isinstance(e, dict)]
+    except Exception:
+        evs = []
+    if not evs:
+        return res
+    for c in res.get("cars") or []:
+        if not isinstance(c, dict):
+            continue
+        # Sparad skanning kan ha configured_id utan configured_kwh (Anton
+        # 2026-12-17 visade 60) — uppdatera alltid mot aktuell konfig.
+        match = next((e for e in evs if e.get("id") in (c.get("configured_id"), c.get("id"), c.get("driver"))), None)
+        if match is None and len(evs) == 1 and (c.get("driver") == "generic_ev" or not c.get("battery_kwh")):
+            match = evs[0]
+        if match:
+            c["configured_id"] = match.get("id")
+            c["configured_kwh"] = match.get("battery_kwh")
+            c["configured_name"] = house_config.car_display_name(match)
+    return res
 
 
 def _last_discovery_path() -> str:
@@ -3919,7 +4139,21 @@ async def api_discover_last(request: Request):
     except Exception:
         return {"ok": False}
     res["form"] = _wizard_form()
-    return _attach_learned_limits(res)
+    return _attach_learned_limits(_annotate_configured_cars(res))
+
+
+@app.get("/api/modbus-current")
+async def api_modbus_current():
+    """Aktuell Modbus-anslutning (Emil 2026-12-17: kortet ska visa vad som
+    redan är anslutet, t.ex. Thermia via Husdata H66 på IP:502)."""
+    try:
+        hp = house_config.load_house_config(HOUSE_CONFIG_FILE).get("heat_pump") or {}
+    except Exception:
+        hp = {}
+    conn = hp.get("connection") or {}
+    host = conn.get("modbus_host") or hp.get("host")
+    return {"ok": True, "enabled": bool(hp.get("enabled")), "driver": hp.get("driver"),
+            "host": host, "port": conn.get("modbus_port") or hp.get("port") or (502 if host else None)}
 
 
 @app.post("/api/discover-modbus")
@@ -4331,7 +4565,11 @@ def _config_writable() -> bool:
 @app.get("/api/house-config-status")
 async def api_house_config_status(request: Request):
     role, _ = AUTH.session(request)
-    return {"writable": role == "owner" and _config_writable()}
+    writable = role == "owner" and _config_writable()
+    reason = None if writable else ("not_owner" if role != "owner"
+                                     else "env_off" if os.environ.get("HOUSE_CONFIG_WRITABLE") != "1"
+                                     else "file_readonly")
+    return {"writable": writable, "reason": reason}
 
 
 def _configured_car_rows(configured, entities=None):
@@ -4347,6 +4585,7 @@ def _configured_car_rows(configured, entities=None):
             "soc": ents.get("soc"),
             "plugged_in": ents.get("plugged_in"),
             "climate": ents.get("climate"),
+            "phases": str((car.get("charger") or {}).get("phases") or "auto"),
         }
         if entities is not None:
             row["soc_options"] = discovery.soc_options(entities, ents.get("soc") if isinstance(ents.get("soc"), str) else None)
@@ -4377,6 +4616,28 @@ async def api_configured_cars(request: Request):
     except Exception:
         return JSONResponse({"error": "Kunde inte läsa bilar från house_config.yaml."}, status_code=500)
     return {"cars": cars}
+
+
+@app.post("/api/house-config/car-phases")
+async def api_set_car_phases(request: Request):
+    """Fasval 1/3 för generic bil (Emil 2026-12-17: användaren väljer själv)."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan spara"}, status_code=403)
+    if not _config_writable():
+        return JSONResponse({"error": "Den här installationen sparar inte från webben."}, status_code=409)
+    body = await request.json()
+    phases = str(body.get("phases") or "")
+    if phases not in ("1", "3", "auto"):
+        return JSONResponse({"error": "Välj 1 fas, 3 fas eller Auto"}, status_code=400)
+    import yaml as _yaml
+    cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    car = next((c for c in (cfg.get("evs") or []) if isinstance(c, dict) and c.get("id") == body.get("id")), None)
+    if car is None:
+        return JSONResponse({"error": "Bilen finns inte."}, status_code=404)
+    car.setdefault("charger", {})["phases"] = int(phases) if phases in ("1", "3") else "auto"
+    with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+        _yaml.safe_dump(cfg, f, allow_unicode=True, sort_keys=False)
+    return {"ok": True, "message": "Sparat. Motorn läser in fasvalet inom en minut."}
 
 
 @app.post("/api/house-config/car-soc")

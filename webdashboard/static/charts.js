@@ -1,8 +1,13 @@
 // Ekonomi- och besparingsgrafer (utbrutna ur webdashboard/static/app.js).
 // Kostnad per dag (Ekonomi): uppåt = kostnad, nedåt (grönt) = dagar då solen gav mer än elen kostade.
+function chartEmpty(el, text) {
+  el.innerHTML = `<div class="note" style="display:flex;align-items:center;justify-content:center;height:100%;text-align:center;padding:0 16px">${text}</div>`;
+}
+
 function costBars(elId, days, sym, onPick) {
   const el = document.getElementById(elId);
-  if (!el || !days.length) return;
+  if (!el) return;
+  if (!days || !days.length || days.every((r) => r.net == null)) { chartEmpty(el, "Samlar data — ingen mätdata än. Staplarna visas när första dagen är uppmätt."); return; }
   const chart = echarts.init(el, null, { renderer: "svg" });
   const css = getComputedStyle(document.documentElement);
   const blue = css.getPropertyValue("--acc2").trim() || "#38bdf8", good = css.getPropertyValue("--acc").trim() || "#22d3a0";
@@ -22,7 +27,12 @@ function costBars(elId, days, sym, onPick) {
 
 function savingsBars(elId, days, height, onPick) {
   const el = document.getElementById(elId);
-  if (!el || !days || !days.length) return;
+  if (!el) return;
+  if (!days || !days.length || days.every((r) => r.saved_kr == null)) {
+    const n = days ? days.length : 0;
+    chartEmpty(el, n ? `Samlar data — ${n} ${n === 1 ? "dag" : "dagar"} hittills, ingen besparing uppmätt än. Staplarna visas när första dagen är klar.` : "Samlar data — ingen besparing uppmätt än. Staplarna visas när första dagen är klar.");
+    return;
+  }
   const chart = echarts.init(el, null, { renderer: "svg" });
   const css = getComputedStyle(document.documentElement);
   const good = css.getPropertyValue("--acc").trim() || "#22d3a0", bad = css.getPropertyValue("--bad").trim() || "#f87171";

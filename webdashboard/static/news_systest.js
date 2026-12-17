@@ -8,7 +8,7 @@ async function renderNyheter() {
   const issues = d.issues || [];
   const cards = issues.length ? issues.map((i) => `<div class="card" style="margin-bottom:16px" data-noi18n><h2 style="margin:0 0 4px">${esc(I18N.tr("Vecka"))} ${esc(String(i.id).split("-w")[1] || "")}${i.period ? ` · ${esc(i.period)}` : ""}</h2>
       ${i.versions ? `<div class="note" style="margin-bottom:10px">${esc(I18N.tr("version"))} ${esc(i.versions)}</div>` : ""}
-      ${(i.items || []).map(([t, x]) => `<div style="margin:10px 0"><b>${esc(t)}</b><div class="note" style="margin-top:2px">${esc(x)}</div></div>`).join("")}</div>`).join("")
+      ${(i.items || []).map(([t, x]) => `<div style="margin:10px 0"><b>${esc(t)}</b><div class="note" style="margin-top:2px">${esc(x).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div></div>`).join("")}</div>`).join("")
     : `<div class="card"><h2 style="margin:0 0 8px">Nyheter</h2><div class="note"><span>Inga veckobrev ännu. Det första kommer på en torsdag kl 11.</span></div></div>`;
   main.innerHTML = `<div id="newscard-top"></div>${cards}`;
   newsCard(document.getElementById("newscard-top"), {});
@@ -65,9 +65,19 @@ async function systemTestCard(host, opts) {
   const reads = sysReadsHtml(st && st.reads);
   let body;
   if (running) {
-    body = `<div class="note" style="margin-bottom:6px"><span>Testet pågår. Låt installationen vara, det tar några minuter.</span></div>${reads ? `<div style="margin-top:8px"><b>Läsningar</b></div>${reads}` : ""}${steps ? `<div style="margin-top:8px"><b>Styrning</b></div>${steps}` : ""}`;
+    const doneSteps = ((st && st.steps) || []).length, totalSteps = (d.tests || []).filter((t) => t.eligible).length;
+    const pct = reads && totalSteps ? Math.min(95, 30 + Math.round(65 * doneSteps / totalSteps)) : reads ? 60 : 15;
+    const nowWhat = steps ? "Provar styrningen" : reads ? "Läser av enheterna" : "Startar testet";
+    body = `<div style="font-weight:700;margin-bottom:6px">⏳ <span>Testet pågår</span> — <span>${nowWhat}</span></div>
+      <div role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${pct}%;background:var(--acc);transition:width .6s"></div></div>
+      <div class="note" style="margin-bottom:6px"><span>Låt installationen vara, det tar några minuter. Sidan uppdateras själv.</span></div>${reads ? `<div style="margin-top:8px"><b>Läsningar</b></div>${reads}` : ""}${steps ? `<div style="margin-top:8px"><b>Styrning</b></div>${steps}` : ""}`;
   } else if (st && (st.state === "done" || st.state === "failed")) {
-    body = `<div style="font-weight:700;margin-bottom:6px">${esc(st.summary || "")}</div>
+    const allItems = (st.reads || []).flatMap((g) => g.items || []);
+    const nWarn = allItems.filter((i) => i.status === "warn").length, nFail = allItems.filter((i) => i.status === "fail").length;
+    const nBadSteps = ((st.steps) || []).filter((r) => r.ok === false).length;
+    body = `<div style="font-weight:700;font-size:1.05rem;margin-bottom:6px">${nFail || nBadSteps ? "❌" : nWarn ? "⚠️" : "✅"} <span>Testet är klart</span>${nWarn ? ` — ${nWarn} <span>varningar</span>` : ""}${nFail ? ` — ${nFail} <span>fel</span>` : ""}</div>
+      <div role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:8px"><div style="height:100%;width:100%;background:${nFail || nBadSteps ? "var(--bad,#e74c3c)" : "var(--acc)"}"></div></div>
+      <div style="font-weight:700;margin-bottom:6px">${esc(st.summary || "")}</div>
       ${reads ? `<div style="margin-top:8px"><b>Läsningar</b></div>${reads}` : ""}${steps ? `<div style="margin-top:8px"><b>Styrning</b></div>${steps}` : ""}
       ${steps ? '<div class="note" style="margin-top:6px"><span>Det som ändrades under testet har satts tillbaka.</span></div>' : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="icobtn" id="systestagain">Kör om testet</button><button class="icobtn" id="systestsend">Skicka resultatet till utvecklaren</button></div><div class="note" id="systestref"></div>`;
