@@ -4616,6 +4616,11 @@ const EW_HELP = {
     example: "http://homeassistant.local:8123 eller 192.168.1.10.",
     wrong: "Ditt HA-lösenord är inte en token och ska aldrig klistras in här. Tokenen kan tas bort i HA när som helst.",
     empty: "Utan HA-koppling hittar EnergyWizard ingen utrustning och kan inte styra något." },
+  place: { title: "Ort",
+    what: "Orten och koordinaterna hämtas från Home Assistants hemzon. EnergyWizard använder dem för väderprognos, solprognos och elområde - du ska inte fylla i dem igen.",
+    example: "Taberg, med koordinaterna från hemzonen i Home Assistant.",
+    wrong: "Fel ort ger fel solprognos och kan ge fel elområde. Rätta hemzonen i Home Assistant, inte här.",
+    empty: "Hittas ingen hemzon säger guiden det rakt ut. Sätt hemzonen i Home Assistant och skanna igen." },
   discovery: { title: "Hitta utrustning",
     what: "EnergyWizard skannar Home Assistant och föreslår bil, värmepump, solceller, spa, laddare och mätare. Du bekräftar förslagen ett steg i taget - inget sparas förrän du trycker Spara och starta.",
     example: "En Easee-laddare och en Tibber Pulse hittas automatiskt och förifylls.",
@@ -4676,6 +4681,7 @@ function meterOptions(selected) {
   const extra = [...sel].filter(e => !known.has(e)).map(e => ({ entity: e, name: e, state: null, unit: null }));
   return [...(_meter.entities || []), ...extra].map(e => {
     const mark = e.verdict === "recommended" ? "★ Rekommenderad · "
+      : e.verdict === "warn" ? "⚠ Varning som huvudmätare · "
       : e.verdict === "wrong" ? "⚠ Fel val som huvudmätare · " : "";
     return `<option value="${esc(e.entity)}"${sel.has(e.entity) ? " selected" : ""}>${mark}${esc(e.name)} · ${esc(e.entity)}${e.state != null ? " · " + esc(e.state) + (e.unit ? " " + esc(e.unit) : "") : ""}</option>`;
   }).join("");
@@ -5251,10 +5257,199 @@ function paintMeterPhaseWarning() {
   const conflict = meterOverrideConflict(_discovered, checked, aggregate);
   const wrong = !!aggregate && /max|peak|topp|min[ _-]?effekt|min[ _-]?power|minimum|lägsta|genomsnitt|average|medel|snitt|elproduktion|produktion|production|export/i.test(aggregate);
   const text = wrong ? METER_WRONG_WARNING : conflict ? METER_PHASE_WARNING : "";
-  box.hidden = !text;
-  box.textContent = text ? (window.I18N ? I18N.tr(text) : text) : "";
-  return !!text;
+  if (text) {
+    box.hidden = false;
+    box.textContent = window.I18N ? I18N.tr(text) : text;
+    return true;
+  }
+  // Växelriktar-/laddboxmätare varnas men stoppas inte (installationsguide A):
+  // den kan vara det enda som finns, men Pulse/P1 är alltid bättre.
+  const ranked = ((_discovered || {}).install_guide || {}).meters || [];
+  const chosen = ranked.find((m) => m.entity === aggregate);
+  const warn = chosen && chosen.verdict === "warn" ? chosen.reason : "";
+  box.hidden = !warn;
+  box.textContent = warn ? (window.I18N ? I18N.tr(warn) : warn) : "";
+  return false;
 }
+// Installationsguide A (Emils val): checklista till vänster, en fråga per
+// skärm, förslaget förvalt med en mening om varför. Guiden frågar aldrig
+// det Home Assistant redan vet (ort/koordinater, land, elområde) och minns
+// var man var - läget sparas på servern och på enheten, så den går att
+// lämna och återuppta. Korten från skanningen flyttas in i stegen; valen
+// sparas som förut med Spara och starta i sista steget. #974/#975.
+const GUIDE_STEPS = [
+  { id: "plats", title: "Ort", question: "Stämmer orten?", help: "place" },
+  { id: "varme", title: "Värme", question: "Hur värms huset?", help: "heat_pump" },
+  { id: "huvudmatare", title: "Huvudmätare", question: "Vilken mätare sitter på inkommande el?", help: "main_meter" },
+  { id: "sol_batteri", title: "Sol och batteri", question: "Har huset solceller, batteri eller spa?", help: "solar" },
+  { id: "bil_laddare", title: "Bil och laddare", question: "Vilken bil och laddare ska planeras?", help: "cars" },
+  { id: "elpris_klart", title: "Elpris och klart", question: "Stämmer elpriset?", help: "price" },
+];
+
+function guidePlaceCard(d) {
+  const known = ((d || {}).install_guide || {}).known || {};
+  let body;
+  if (known.place_known) {
+    const place = known.place_name || "";
+    body = `<div class="guide-known">
+      ${place ? `<div class="guide-known-place" data-noi18n>${esc(place)}</div>` : ""}
+      <div class="note"><span>Koordinater från Home Assistant</span>: <span data-noi18n>${esc(known.latitude)}, ${esc(known.longitude)}</span></div>
+      ${known.price_area ? `<div class="note"><span>Elområde</span>: <span data-noi18n>${esc(known.price_area)}</span>${known.country ? ` · <span data-noi18n>${esc(known.country)}</span>` : ""}</div>` : ""}
+      <div class="note" style="margin-top:6px"><span>Det här vet vi redan från Home Assistant, så guiden frågar det inte. Stämmer orten inte rättar du hemzonen i Home Assistant och skannar igen.</span></div>
+    </div>`;
+  } else {
+    body = `<div class="note"><span>Home Assistant har ingen hemzon satt, så orten är okänd. Sätt hemzonen i Home Assistant (Inställningar, Områden och zoner) och skanna igen - då fylls ort, koordinater och elområde i automatiskt. Du kan gå vidare ändå, men solprognosen blir sämre.</span></div>`;
+  }
+  return `<div class="card" data-guide-step="plats" style="margin-bottom:16px"><h2>📍 <span>Ort</span>${helpBtn("place")}</h2>${body}</div>`;
+}
+
+function guideMeterProposal(d) {
+  const guide = (d || {}).install_guide || {};
+  const rec = guide.recommended_meter;
+  const warns = (guide.meters || []).filter((m) => m.verdict === "warn").slice(0, 2);
+  let html = "";
+  if (rec) {
+    html += `<div class="meterproposal guide-proposal">
+      <span class="tag">Förvalt förslag</span> <b data-noi18n>${esc(rec.name)}</b>
+      <div class="note" style="margin-top:4px"><span data-noi18n>${esc(rec.entity)}</span>${rec.state != null ? ` · <span data-noi18n>${esc(rec.state)} ${esc(rec.unit || "")}</span>` : ""}</div>
+      <div class="note" style="margin-top:4px"><span>${esc(rec.why)}</span> <span>Detta kan du ändra senare.</span></div>
+    </div>`;
+  } else if ((guide.meters || []).length) {
+    html += `<div class="note" style="margin-top:8px"><span>Ingen mätare kunde pekas ut säkert, så inget är förvalt. Välj mätaren på inkommande el - en Tibber Pulse eller P1-mätare är bäst.</span></div>`;
+  }
+  warns.forEach((m) => {
+    html += `<div class="guide-warn" role="note">⚠ <b data-noi18n>${esc(m.name)}</b>
+      <div class="note"><span>${esc(m.reason)}</span></div></div>`;
+  });
+  return html;
+}
+
+function mountInstallGuide(d) {
+  const results = document.getElementById("discoverResults");
+  if (!results || results.querySelector(".guide")) return;
+  const guide = (d || {}).install_guide || {};
+  const saved = guide.progress || {};
+  let step = Number.isInteger(saved.step) ? saved.step : 0;
+  let done = new Set(saved.done || []);
+  try {
+    const local = JSON.parse(localStorage.getItem("ew_install_guide") || "null");
+    if (local && Number.isInteger(local.step) && !(saved.done || []).length) {
+      step = local.step; done = new Set(local.done || []);
+    }
+  } catch (e) { /* serverns läge gäller */ }
+  step = Math.max(0, Math.min(step, GUIDE_STEPS.length - 1));
+
+  const shell = document.createElement("div");
+  shell.className = "guide";
+  shell.innerHTML = `
+    <aside class="guide-check" aria-label="Installationsguide">
+      <div class="guide-check-title"><span>Installationsguide</span>${helpBtn("discovery")}</div>
+      <ol class="guide-list">${GUIDE_STEPS.map((st, i) => `
+        <li><button type="button" class="guide-item" data-guide-go="${i}">
+          <span class="guide-box" aria-hidden="true"></span>
+          <span class="guide-item-text"><span>${esc(st.title)}</span>
+          <span class="guide-item-sub note"><span>Steg</span> ${i + 1} <span>av</span> ${GUIDE_STEPS.length}</span></span>
+        </button></li>`).join("")}
+      </ol>
+      <div class="note guide-resume"><span>Guiden minns var du var. Du kan lämna den och fortsätta senare.</span></div>
+    </aside>
+    <div class="guide-main">${GUIDE_STEPS.map((st, i) => `
+      <section class="guide-panel" data-guide-panel="${st.id}" ${i === step ? "" : "hidden"}>
+        <div class="note"><span>Steg</span> ${i + 1} <span>av</span> ${GUIDE_STEPS.length}</div>
+        <h2 class="guide-question"><span>${esc(st.question)}</span>${helpBtn(st.help)}</h2>
+        <div class="guide-slot"></div>
+        <div class="guide-why note" role="status" hidden></div>
+        <div class="guide-nav">
+          <button type="button" class="icobtn" data-guide-back ${i === 0 ? "hidden" : ""}><span>Tillbaka</span></button>
+          <button type="button" class="icobtn guide-dontknow" data-guide-dontknow><span>Jag vet inte – hjälp mig välja</span></button>
+          ${i < GUIDE_STEPS.length - 1
+            ? `<button type="button" class="icobtn guide-next" data-guide-next><span>Stämmer – nästa</span></button>`
+            : `<span class="note"><span>Spara och starta när allt stämmer. Allt går att ändra senare under Inställningar.</span></span>`}
+        </div>
+      </section>`).join("")}
+    </div>`;
+  const cards = [...results.querySelectorAll("[data-guide-step]")];
+  results.appendChild(shell);
+  cards.forEach((card) => {
+    const slot = shell.querySelector(`[data-guide-panel="${card.dataset.guideStep}"] .guide-slot`);
+    if (slot) slot.appendChild(card);
+  });
+  // Förslaget med varför överst i mätarsteget (steg 3 av 6).
+  const meterSlot = shell.querySelector('[data-guide-panel="huvudmatare"] .guide-slot');
+  if (meterSlot) meterSlot.insertAdjacentHTML("afterbegin", guideMeterProposal(d));
+  // Förvalt: rekommenderad mätare vald om ingen nätmätare redan föreslagits.
+  const rec = guide.recommended_meter;
+  const pmMain = document.getElementById("pm_main");
+  if (rec && pmMain && !d.power_meter && !pmMain.value) pmMain.value = rec.entity;
+
+  const paint = () => {
+    shell.querySelectorAll(".guide-panel").forEach((panel, i) => { panel.hidden = i !== step; });
+    shell.querySelectorAll(".guide-item").forEach((item, i) => {
+      const st = GUIDE_STEPS[i];
+      item.classList.toggle("on", i === step);
+      item.classList.toggle("done", done.has(st.id));
+      item.querySelector(".guide-box").textContent = done.has(st.id) ? "✓" : String(i + 1);
+      if (i === step) item.setAttribute("aria-current", "step"); else item.removeAttribute("aria-current");
+    });
+  };
+  const save = () => {
+    const progress = { step, done: GUIDE_STEPS.filter((st) => done.has(st.id)).map((st) => st.id) };
+    try { localStorage.setItem("ew_install_guide", JSON.stringify(progress)); } catch (e) {}
+    postJSON("api/install-guide/progress", progress).catch(() => {});
+  };
+  const go = (next, markDone) => {
+    if (markDone) done.add(GUIDE_STEPS[step].id);
+    step = Math.max(0, Math.min(next, GUIDE_STEPS.length - 1));
+    paint(); save();
+    shell.querySelector(".guide-question")?.scrollIntoView({ block: "nearest" });
+  };
+  const why = (text) => {
+    const box = shell.querySelectorAll(".guide-why")[step];
+    if (box) { box.hidden = false; box.textContent = window.I18N ? I18N.tr(text) : text; }
+  };
+  const check = (selector) => document.querySelectorAll(selector).forEach((cb) => { cb.checked = true; });
+
+  shell.querySelectorAll("[data-guide-go]").forEach((btn) =>
+    btn.addEventListener("click", () => go(Number(btn.dataset.guideGo), false)));
+  shell.querySelectorAll("[data-guide-back]").forEach((btn) =>
+    btn.addEventListener("click", () => go(step - 1, false)));
+  shell.querySelectorAll("[data-guide-next]").forEach((btn) =>
+    btn.addEventListener("click", () => go(step + 1, true)));
+  shell.querySelectorAll("[data-guide-dontknow]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const id = GUIDE_STEPS[step].id;
+      if (id === "plats") {
+        why("Orten hämtas från Home Assistant, så det finns inget att välja här. Gå vidare när orten stämmer.");
+      } else if (id === "varme") {
+        check('.pick[data-cat="Värmepump"]');
+        why(d.heat_pump ? "Värmepumpen från skanningen är vald. Styrningen börjar alltid i skuggläge, så inget ändras i huset förrän du slår på skarp styrning."
+          : "Ingen värmepump hittades i Home Assistant. Det är normalt om pumpen pratar direkt via Modbus - gå vidare och lägg till den senare.");
+      } else if (id === "huvudmatare") {
+        if (d.power_meter) {
+          check('.pick[data-cat="Elmätare"]');
+          if (pmMain) pmMain.value = "";
+          why("Mätaren på inkommande el är vald. Den visar hela husets effekt just nu, vilket säkringsskyddet behöver.");
+        } else if (rec && pmMain) {
+          pmMain.value = rec.entity;
+          pmMain.dispatchEvent(new Event("change"));
+          why(rec.why);
+        } else {
+          why("Ingen säker mätare hittades. Välj mätaren på inkommande el i listan, eller gå vidare och lägg till en Tibber Pulse eller P1-mätare senare - utan den ser säkringsskyddet inte husets last.");
+        }
+      } else if (id === "sol_batteri") {
+        check('.pick[data-cat="Solceller"], .pick[data-cat="Spabad"], .pick[data-cat="Husbatteri"]');
+        why("Det som hittades i Home Assistant är valt. En riktig givare går alltid före en prognos - prognoser väljs aldrig som mätare.");
+      } else if (id === "bil_laddare") {
+        check(".car-pick, .charger-pick");
+        why("Bil och laddare från skanningen är valda. Kontrollera batteristorleken i kWh - den gissas aldrig.");
+      } else {
+        why("Elområdet hämtas automatiskt, så det finns inget att välja här. Moms och avgifter ställer du in senare under Elpris och avgifter.");
+      }
+      done.add(id); paint(); save();
+    }));
+  paint();
+}
+
 async function runDiscovery(ev, cached) {
   const results = document.getElementById("discoverResults");
   let d = cached ? cached.d : null;
@@ -5292,10 +5487,10 @@ async function runDiscovery(ev, cached) {
       <input type="checkbox" class="generic-pick" data-key="${genericKey}"> Använd generisk styrning (grundläggande, inte märkets fulla funktioner)</label>`;
   };
 
-  let html = "";
+  let html = guidePlaceCard(d);
 
   const scannedAt = d.scanned_at ? new Date(d.scanned_at * 1000).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  html += `<div class="card" style="margin-bottom:16px"><h2>🚗 <span>${cached ? "Bilar i senaste skanningen" : "Bilar hittade i Home Assistant"}</span> (${d.cars.length})${helpBtn("cars")}</h2>
+  html += `<div class="card" data-guide-step="bil_laddare" style="margin-bottom:16px"><h2>🚗 <span>${cached ? "Bilar i senaste skanningen" : "Bilar hittade i Home Assistant"}</span> (${d.cars.length})${helpBtn("cars")}</h2>
     <div class="note"><span>${cached ? "Sparat skanningsresultat" : "Ny skanning"}</span>${scannedAt ? ` · ${esc(scannedAt)}` : ""}. <span>EnergyWizard använder bilarnas givare från house_config.yaml.</span></div>
     <button type="button" class="icobtn" id="rescanbtn" style="margin-top:8px">Skanna mitt Home Assistant</button>`;
   // #604: ett sparat skanningsresultat kan vara gammalt (givare från första skanningen) och såg ut som bilarnas aktuella
@@ -5317,15 +5512,16 @@ async function runDiscovery(ev, cached) {
   html += `<div id="learned-other"></div></div>`;
 
   const HELP_BY_TITLE = { "Värmepump": "heat_pump", "Solceller": "solar", "Spabad": "spa", "Husbatteri": "battery" };
+  const STEP_BY_TITLE = { "Värmepump": "varme", "Solceller": "sol_batteri", "Spabad": "sol_batteri", "Husbatteri": "sol_batteri" };
   const simpleCard = (icon, title, item, fields) => {
-    if (!item) return `<div class="card" style="margin-bottom:16px"><h2>${icon} ${title}${helpBtn(HELP_BY_TITLE[title])}</h2><div class="note">Inget hittades i Home Assistant${title === "Värmepump" ? " - normalt om din pump pratar direkt via Modbus istället för via en HA-integration (t.ex. Thermia/Husdata). Sätt heat_pump.enabled: true och fyll i anslutningen för hand i den nedladdade filen efteråt." : ""}.</div></div>`;
-    return `<div class="card" style="margin-bottom:16px"><h2>${icon} ${title}${helpBtn(HELP_BY_TITLE[title])}</h2>
+    if (!item) return `<div class="card" data-guide-step="${STEP_BY_TITLE[title]}" style="margin-bottom:16px"><h2>${icon} ${title}${helpBtn(HELP_BY_TITLE[title])}</h2><div class="note">Inget hittades i Home Assistant${title === "Värmepump" ? " - normalt om din pump pratar direkt via Modbus istället för via en HA-integration (t.ex. Thermia/Husdata). Sätt heat_pump.enabled: true och fyll i anslutningen för hand i den nedladdade filen efteråt." : ""}.</div></div>`;
+    return `<div class="card" data-guide-step="${STEP_BY_TITLE[title]}" style="margin-bottom:16px"><h2>${icon} ${title}${helpBtn(HELP_BY_TITLE[title])}</h2>
       <label><input type="checkbox" class="pick" data-cat="${title}" checked> Använd detta fynd</label> ${driverTag(item, title)}
       <div class="note" style="margin-top:6px;font-size:.8rem">${fields}</div>${item.note ? `<div class="note" style="margin-top:6px">${esc(item.note)}</div>` : ""}</div>`;
   };
   html += simpleCard("♨️", "Värmepump", d.heat_pump, d.heat_pump ? `<span data-noi18n>${esc(d.heat_pump.device_name || "")}</span> ${compressorPicker(d)}` : "");
   if ((d.radiators || []).length) {
-    html += `<div class="card" style="margin-bottom:16px"><h2>Direktel och luft-luft${helpBtn("heat_pump")}</h2>
+    html += `<div class="card" data-guide-step="varme" style="margin-bottom:16px"><h2>Direktel och luft-luft${helpBtn("heat_pump")}</h2>
       <div class="note">Kryssa i element, golvvärme och luft-luftvärmepumpar (även via Broadlink/SmartIR) som ska följa elpriset inom komfortbandet lägst–högst. Alla element behöver inte vara smarta. Schema (varmt morgon/kväll) går före priset. Styrningen är av tills du sätter control: true, så skuggläget visar börvärdet först.</div>`;
     d.radiators.forEach((r, i) => {
       html += `<div class="note" style="margin:10px 0"><label><input type="checkbox" class="heat-pick" data-i="${i}" data-entity="${esc(r.entity)}"> <b data-noi18n>${esc(r.name)}</b></label>
@@ -5347,7 +5543,7 @@ async function runDiscovery(ev, cached) {
   html += simpleCard("🛁", "Spabad", d.spa, d.spa ? `Temp: ${d.spa.current_temp_entity || "-"} · Effekt: ${d.spa.power_entity || "-"}` : "");
   html += simpleCard("🔋", "Husbatteri", d.battery, d.battery ? `SOC: ${d.battery.soc_entity || "-"} · Effekt: ${d.battery.power_entity || "-"} · bara läsning/enkel styrning, EnergyWizard fattar inga automatiska laddningsbeslut - kör Predbat parallellt för det.` : "");
 
-  html += `<div class="card" style="margin-bottom:16px"><h2>🔌 Laddare (${d.chargers.length})${helpBtn("chargers")}</h2>`;
+  html += `<div class="card" data-guide-step="bil_laddare" style="margin-bottom:16px"><h2>🔌 Laddare (${d.chargers.length})${helpBtn("chargers")}</h2>`;
   d.chargers.forEach((c, i) => {
     html += `<label style="display:block;margin:6px 0"><input type="checkbox" class="charger-pick" data-i="${i}" checked> <span data-noi18n>${esc(c.device_name)}</span></label> ${driverTag(c, `charger:${i}`)}`;
   });
@@ -5355,7 +5551,7 @@ async function runDiscovery(ev, cached) {
   html += `</div>`;
 
   // Enhet utan Home Assistant-integration: Sourcefuls FTW-drivrutin direkt mot enheten (Modbus/HTTP/MQTT)
-  html += `<div class="card" style="margin-bottom:16px"><h2>🔌 Batteri eller växelriktare utan Home Assistant-integration</h2>
+  html += `<div class="card" data-guide-step="sol_batteri" style="margin-bottom:16px"><h2>🔌 Batteri eller växelriktare utan Home Assistant-integration${helpBtn("battery")}</h2>
     <div class="note">Har du t.ex. Pixii, Sungrow, Deye, Sigenergy eller Victron utan integration i Home Assistant kan EnergyWizard läsa den direkt i nätverket med en av Sourcefuls 93 FTW-drivrutiner. Den läses alltid; har drivrutinen styrning kan du låta EnergyWizard styra batteriet (valet nedan).</div>
     <label style="display:flex;flex-direction:column;gap:4px;margin-top:10px"><span class="note">Drivrutin</span><select id="ftw_drv"><option value="">– ingen –</option></select></label>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
@@ -5379,7 +5575,7 @@ async function runDiscovery(ev, cached) {
     : phaseStatus.currentEntities.length
     ? "Fasdata är ofullständig: ström saknas för någon fas, så säkringsskyddet får inte hela bilden."
     : "Fasdata saknas: säkringsskyddet får ingen ström per fas och kan bara räkna på total effekt.";
-  html += `<div class="card" style="margin-bottom:16px"><h2>⚡ Elmätare / Tibber Pulse${helpBtn("grid_meter")}</h2>
+  html += `<div class="card" data-guide-step="huvudmatare" style="margin-bottom:16px"><h2>⚡ Elmätare / Tibber Pulse${helpBtn("grid_meter")}</h2>
     <div class="note">Krävs för effektvakten, säkringsskyddet och solladdningen. Bäst är en mätare med ström per fas (t.ex. Tibber Pulse); en smartmätare (HAN/P1) med bara effekt fungerar också.</div>
     ${d.power_meter ? `<label style="display:block;margin:8px 0"><input type="checkbox" class="pick" data-cat="Elmätare" checked> ${useMeter(d.power_meter)}</label>` : ""}
     <div class="note" id="pm_phase_status" style="margin-top:6px"><span>${phaseStatusText}</span></div>
@@ -5394,9 +5590,13 @@ async function runDiscovery(ev, cached) {
   // #974: samma klassning som servern (smartbox/meter_choice.py) så förslaget
   // märks Rekommenderad och fel val (Max/Min/Genomsnittlig/Elproduktion)
   // stoppas med varning i guiden också, inte bara i mätareditorn.
-  const wrongRx = /max|peak|topp|min[ _-]?effekt|min[ _-]?power|minimum|lägsta|genomsnitt|average|medel|snitt|elproduktion|produktion|production|export/i;
-  const meterMark = (p) => wrongRx.test(p.entity + " " + p.name) ? "⚠ Fel val som huvudmätare · "
-    : (p.state_class === "measurement" && /(effekt|power)$/i.test(p.entity)) ? "★ Rekommenderad · " : "";
+  const ranked = ((d.install_guide || {}).meters || []);
+  const rankOf = {}; ranked.forEach((m) => { rankOf[m.entity] = m; });
+  const meterMark = (p) => { const m = rankOf[p.entity] || {};
+    return m.verdict === "recommended" ? "★ Rekommenderad · "
+      : m.verdict === "warn" ? "⚠ Varning som huvudmätare · "
+      : m.verdict === "wrong" ? "⚠ Fel val som huvudmätare · " : ""; };
+  ps.sort((a, b) => ((rankOf[a.entity] || {}).rank ?? 3) - ((rankOf[b.entity] || {}).rank ?? 3));
   const opt = (sel0, mark) => ps.map((p) => `<option value="${esc(p.entity)}"${p.entity === sel0 ? " selected" : ""}>${mark ? meterMark(p) : ""}${esc(p.name)} (${esc(p.entity)}${p.state != null ? ", " + esc(p.state) + " " + esc(p.unit || "") : ""})</option>`).join("");
   if (ps.length) html += `
     <label style="display:flex;flex-direction:column;gap:4px;margin-top:12px"><span class="note">Elmätare för hela huset (valfri effektsensor, + = köper)</span>
@@ -5408,14 +5608,15 @@ async function runDiscovery(ev, cached) {
     <div class="note" id="pm_phase_warning" role="alert" hidden style="margin-top:10px;color:var(--bad,#b42318);font-weight:600"></div>`;
   html += `</div>`;
 
-  html += `<div class="card" style="margin-bottom:16px"><h2>💶 Elpris${helpBtn("price")}</h2>
+  html += `<div class="card" data-guide-step="elpris_klart" style="margin-bottom:16px"><h2>💶 Elpris${helpBtn("price")}</h2>
     <div class="note">Varifrån spotpriset hämtas. Utanför Sverige hämtas det automatiskt från Nord Pool, utom i Tjeckien och Australien där du väljer en prissensor i Home Assistant. Moms och avgifter ställer du in under Elpris och avgifter.</div>
     <div id="discprice" style="margin-top:8px"></div></div>`;
 
-  html += `<button class="icobtn" id="savebtn" style="margin-top:6px;display:none">Spara och starta</button>
+  html += `<div data-guide-step="elpris_klart"><button class="icobtn" id="savebtn" style="margin-top:6px;display:none">Spara och starta</button>
     <button class="icobtn" id="genbtn" style="margin-top:6px">Ladda ner house_config.yaml</button>
-    <div class="note" id="savemsg" style="margin-top:6px"></div>`;
+    <div class="note" id="savemsg" style="margin-top:6px"></div></div>`;
   results.innerHTML = html;
+  mountInstallGuide(d);
   wireHeatPumpPicker();
   document.getElementById("rescanbtn").onclick = runDiscovery;
   mountPriceSource("discprice");

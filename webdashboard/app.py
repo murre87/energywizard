@@ -3944,6 +3944,39 @@ async def tesla_access_state():
     return {"ok": True, "access": car.get("access") if car else None, "car": car.get("name") if car else None}
 
 
+def _install_guide(res: dict) -> dict:
+    """Installationsguide A ur en skanning: checklista, kända fakta (ort/
+    elområde från HA - frågas aldrig), rangordnade mätare med förvalt
+    förslag och sparat läge så guiden går att återuppta."""
+    import ew_settings
+    import install_guide
+    return install_guide.build_guide(
+        res, progress=ew_settings.get("install_guide_progress"))
+
+
+@app.get("/api/install-guide")
+async def api_install_guide(request: Request):
+    """Guidens läge utan ny skanning (kända fakta + var man var)."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    return {"ok": True, **_install_guide({})}
+
+
+@app.post("/api/install-guide/progress")
+async def api_install_guide_progress(request: Request):
+    """Spara var i checklistan man är, så guiden minns det till nästa gång."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import ew_settings
+    import install_guide
+    body = await request.json()
+    progress = install_guide.normalize_progress(body)
+    ew_settings.update(install_guide_progress=progress)
+    return {"ok": True, "progress": progress}
+
+
 @app.post("/api/discover")
 async def api_discover():
     """Entitetsväljare (Inställningar-sidan): skannar husets riktiga Home Assistant
@@ -3954,6 +3987,10 @@ async def api_discover():
     except Exception as e:
         return {"ok": False, "error": "Kunde inte skanna Home Assistant"}
     res["form"] = _wizard_form()                          # #173: tidigare sparade val fylls i även efter ny skanning
+    try:
+        res["install_guide"] = _install_guide(res)
+    except Exception:
+        pass                                              # guiden är hjälp, skanningen gäller ändå
     try:                                                   # #168: senaste skanningen visas igen när man kommer tillbaka
         import json as _json
         res["scanned_at"] = time.time()
@@ -4021,6 +4058,10 @@ async def api_discover_last(request: Request):
     except Exception:
         return {"ok": False}
     res["form"] = _wizard_form()
+    try:
+        res["install_guide"] = _install_guide(res)
+    except Exception:
+        pass
     return _attach_learned_limits(res)
 
 

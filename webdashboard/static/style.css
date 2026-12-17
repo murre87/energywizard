@@ -258,3 +258,45 @@ html,body{max-width:100%;overflow-x:clip} img,svg,canvas{max-width:100%} .card,.
 .meterwarn[hidden] { display:none; }
 select.meterpick { width:100%; max-width:100%; }
 select.meterpick option { white-space:normal; overflow-wrap:anywhere; }
+
+/* Installationsguide A: checklista till vänster, en fråga per skärm.
+   Platt Nordisk blå, ingen glass/gradient. Mobil: checklistan överst i
+   rutnät, aldrig sidscroll. */
+.guide { display:grid; grid-template-columns:220px minmax(0,1fr); gap:16px; align-items:start; }
+.guide-check { background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+  padding:14px 12px; position:sticky; top:76px; min-width:0; }
+.guide-check-title { font-weight:800; margin:0 4px 10px; }
+.guide-list { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+.guide-item { display:flex; gap:10px; align-items:center; width:100%; min-height:48px;
+  padding:8px; border:1px solid transparent; border-radius:var(--r-sm); background:none;
+  color:var(--mut); font:inherit; font-weight:600; text-align:left; cursor:pointer; min-width:0; }
+.guide-item:hover { background:var(--soft); }
+.guide-item.on { background:var(--soft); color:var(--deep); border-color:var(--line); }
+.guide-item.done { color:var(--txt); }
+.guide-box { flex:0 0 auto; width:26px; height:26px; border-radius:50%; border:2px solid var(--line);
+  display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:800;
+  background:var(--card); color:var(--mut); }
+.guide-item.on .guide-box { border-color:var(--primary); color:var(--primary); }
+.guide-item.done .guide-box { border-color:var(--ok); background:var(--ok); color:#fff; }
+.guide-item-text { display:grid; min-width:0; overflow-wrap:anywhere; }
+.guide-item-sub { font-size:.72rem; font-weight:500; }
+.guide-resume { margin:10px 4px 0; }
+.guide-main { min-width:0; }
+.guide-question { margin:2px 0 14px; font-size:1.25rem; }
+.guide-panel[hidden] { display:none; }
+.guide-known-place { font-size:1.3rem; font-weight:800; margin-bottom:4px; }
+.guide-proposal { margin:0 0 16px; }
+.guide-warn { margin:0 0 12px; padding:12px 14px; border:1px solid var(--amber);
+  border-radius:var(--r-sm); line-height:1.5; overflow-wrap:anywhere; }
+.guide-why { margin-top:12px; padding:12px 14px; border:1px solid var(--line);
+  background:var(--soft); border-radius:var(--r-sm); line-height:1.5; }
+.guide-nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px; }
+.guide-nav .guide-next { background:var(--primary); border-color:var(--primary); color:#fff; font-weight:700; }
+.guide-nav .guide-next:hover { background:var(--deep); }
+@media (max-width:720px) {
+  .guide { grid-template-columns:minmax(0,1fr); }
+  .guide-check { position:static; }
+  .guide-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .guide-resume { display:none; }
+  .guide-nav .icobtn { flex:1 1 auto; justify-content:center; }
+}
