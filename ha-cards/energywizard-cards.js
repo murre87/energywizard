@@ -12,8 +12,8 @@
  *
  * Ekonomi: type: custom:energywizard-economy-card
  *   period: today                        # today | week | month, startperiod (valfritt)
- *   Läser eco på samma sensor: köpt och såld el, sparat genom tajmning,
- *   uppskattat elstöd på månaden när det finns, och sparat mot batteriet i självförbrukning.
+ *   Läser eco på samma sensor: köpt och såld el, sparat genom tajmning
+ *   och sparat mot batteriet i självförbrukning. Uppskattat elstöd räknas inte in (#881).
  * Sol och batteri: type: custom:energywizard-battery-card
  *   Läser solar (produktion och prognos) och batt (laddnivå, effekt, plan) på samma sensor.
  *
@@ -859,13 +859,8 @@ class EnergyWizardEconomyCard extends EnergyWizardBase {
     html += row(t.bought, esc(kr(p.buy)), bought);
     html += row(t.sold, esc(kr(p.sell)), sold);
     html += row(t.net, esc(kr(p.net)), esc(t.netHint));
-    if (p.support) {
-      const sum = (p.saved || 0) + p.support;
-      const parts = [];
-      if (p.saved != null) parts.push(esc(kr(p.saved, true)) + " " + esc(t.timingShort));
-      parts.push(esc(kr(p.support, true)) + " " + esc(t.supportEstimate));
-      html += row(t.savedWithSupport, esc(kr(sum, true)), parts.join(" · "), tone(sum));
-    } else html += row(t.savedTiming, esc(kr(p.saved, true)), pct, tone(p.saved));
+    // #881: Sparat är bara tajmningen. support på månaden är elstöd och hör inte till siffran.
+    html += row(t.savedTiming, esc(kr(p.saved, true)), pct, tone(p.saved));
     if (p.bat != null) html += row(t.savedBat, esc(kr(p.bat, true)), "", tone(p.bat));
     return html + `<div class="why">${esc(t.ecoNote)}</div>`;
   }

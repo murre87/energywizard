@@ -323,9 +323,8 @@ function gridViz(net) {
 }
 // ---- Hem (Just nu) --------------------------------------------------------------------------------------------------------------
 const SVP = [["today", "Idag"], ["week", "7 d"], ["month", "Månad"], ["all", "Totalt"]];
-function svShown(p) {                                      // månad och totalt kan bära elstödet ovanpå tajmningen
-  const support = p && p.support_kr ? p.support_kr : 0;
-  return {kr: ((p && p.saved_kr) || 0) + support, support};
+function svShown(p) {                                      // #881: Sparat är bara tajmningen, elstödet läggs inte på
+  return {kr: p && p.saved_kr != null ? p.saved_kr : 0, support: 0};
 }
 let _ewOdoPrev = null;
 function applyEwOdo() {
@@ -379,22 +378,21 @@ function svLine() {                                       // besparingen på en 
   const p = SV.periods[svPeriod] || SV.periods.week, shown = svShown(p);
   const krVal = useHero ? b.total_kr : shown.kr, pos = krVal >= 0;
   const numTxt = `${krVal > 0 ? "+" : krVal < 0 ? "−" : ""}${f1(Math.abs(krVal), 0)}`;
-  const pct = !useHero && !shown.support && p.pct != null ? ` (${p.pct > 0 ? "+" : ""}${f1(p.pct, 0)} %)` : "";
-  const extra = useHero ? "" : (shown.support ? ` · varav ${f1(shown.support, 0)} elstöd` : pct);
+  const pct = !useHero && p.pct != null ? ` (${p.pct > 0 ? "+" : ""}${f1(p.pct, 0)} %)` : "";
+  const extra = useHero ? "" : pct;
   const hasBenSup = Boolean(b && b.items && b.items.some((it) => it.key === "support"));
-  const pending = !useHero && !shown.support && (svPeriod === "month" || (svPeriod === "all" && !hasBenSup)) && SV.periods.support_pending ? `<div class="note" style="flex-basis:100%">Elstödet är inte inräknat än.</div>` : "";
   const u = moneyUnit();
   const pillHtml = b ? savPills(b, u) : "";
   const pills = pillHtml
     ? pillHtml.replace("</div>", `<button class="link" data-a="benefit" style="margin-left:auto">Se alla poster</button></div>`)
     : (useHero && b ? `<div class="note" style="flex-basis:100%"><button class="link" data-a="benefit">Se alla poster</button></div>` : "");
-  const title = useHero ? (hasBenSup ? "Total ekonomisk nytta inkl. solel och elstöd" : "Total ekonomisk nytta inkl. solel") : (shown.support ? "Sparat" : "Sparat mot ett vanligt hushåll");
+  const title = useHero ? (hasBenSup ? "Total ekonomisk nytta inkl. solel och elstöd" : "Total ekonomisk nytta inkl. solel") : "Sparat mot ett vanligt hushåll";
   // Netto-snittpris för vald period: (köpt kr inkl. avgifter − sålt kr) / köpta kWh, samma som wd.
   // Saknas köpta kWh är avg_net null och raden visas inte (aldrig 0); negativt visas ärligt.
   const avgNet = SV.money && SV.money[svPeriod] ? SV.money[svPeriod].avg_net : null;
   const avgNetHtml = avgNet == null ? "" : `<div class="note" style="flex-basis:100%"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
   return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--acc)" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>
-    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${avgNetHtml}${pills}${pending}${useHero ? "" : svSince()}</section>`;
+    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${avgNetHtml}${pills}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
   const a = SV && SV.periods && SV.periods.all;
@@ -523,7 +521,7 @@ function quickGrid(s, g, net, flowShown) {             // flowShown: nät och so
     const ks = SVP.map(([k]) => k), i = Math.max(0, ks.indexOf(svPeriod)), p = SV.periods[svPeriod] || SV.periods.week, nxt = ks[(i + 1) % ks.length];
     const lbl = (SVP.find(([k]) => k === svPeriod) || [, ""])[1], shown = svShown(p);
     tiles.push(qt(`data-a="svp" data-v="${nxt}"`, `Sparat · ${lbl}`, `<span style="color:${shown.kr >= 0 ? "var(--acc)" : "var(--bad)"}">${shown.kr > 0 ? "+" : shown.kr < 0 ? "−" : ""}${f1(Math.abs(shown.kr), 0)}</span><small> ${moneyUnit()}</small>`,
-      shown.support ? `varav ${f1(shown.support, 0)} elstöd` : (svBattery() || (p.pct != null ? `${p.pct > 0 ? "+" : ""}${f1(p.pct, 0)} % billigare` : ""))));
+      svBattery() || (p.pct != null ? `${p.pct > 0 ? "+" : ""}${f1(p.pct, 0)} % billigare` : "")));
   }
   if (EN && EN.today_kwh != null) tiles.push(qt('data-a="tab" data-v="historik"', "Idag", `${f1(EN.today_kwh, 0)}<small> kWh</small>`, "förbrukat hittills"));
   return `<div class="qgrid">${tiles.join("")}</div>`;

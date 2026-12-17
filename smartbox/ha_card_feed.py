@@ -26,7 +26,8 @@ Schema (v1), alla fält är valfria för korten:
            tajmning mot ett vanligt hushåll, bat är sparat mot batteriet i
            självförbrukning (null utan jämförelse). En period utan dagar är null, inte noll.
            Ingen period för sedan start. support på månaden är uppskattat elstöd i kronor
-           när det kan gälla (#606). Idag och 7 dagar har inte fältet. Noll skrivs inte ut.
+           när det kan gälla (#606). Kortet räknar inte in det i Sparat (#881).
+           Idag och 7 dagar har inte fältet. Noll skrivs inte ut.
   solar    {w, today_kwh, tomorrow_kwh}  produktion nu och prognos i planfönstret (#558), eller null
   batt     {soc, w, plan, plan_kw}   laddnivå, effekt och plan (charge/hold/discharge/export/...), eller null
   bath     null, eller (#558): {water, water_set, spa, spa_set, in_bath, next, until, heat}

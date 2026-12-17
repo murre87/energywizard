@@ -1,0 +1,1 @@
+- **Sparat räknar inte med elstödet (#881).** Siffran på webben, i appen och på ekonomikortet är bara det EnergyWizard sparat genom tajmning. Uppskattat elstöd är en ersättning som betalas ut separat, och den läggs inte längre ovanpå den besparingen.
