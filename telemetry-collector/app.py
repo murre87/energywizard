@@ -799,6 +799,10 @@ async def stats(request: Request, me: str = ""):
         houses.append({"label": f"Hus {i}", "since": since[h][:10],
                        "reinstalls": len(merged.get(h, [])), "last_seen": last_seen.get(h), "current": _current(latest[h][0]),
                        "mine": bool(me) and (h == me or me in merged.get(h, [])), "devices": devs,
+                       # Land + stad/elområde per hushåll (Emil 2026-12-17), ärligt tomt där det saknas
+                       "place": {"country": (devs.get("country") or [None])[0],
+                                 "city": (devs.get("city") or [None])[0],
+                                 "area": (devs.get("area") or [None])[0]},
                        "shadow": "mode:shadow" in latest[h][1],
                        "ping_only": latest[h][2],     # bara anonymt livstecken (telemetrin av): ID + version
                        # Bara fel från husets nuvarande version: ett fel som rättats i en senare version försvinner

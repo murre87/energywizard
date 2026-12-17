@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -286,6 +287,21 @@ def _setup_summary(cfg: dict) -> list[str]:
         out.append(f"price:{nordpool.price_source()}")
         cs = nordpool.cost_settings()
         out.append(f"country:{cs['country']}")
+        if cs.get("area"):
+            out.append(f"area:{cs['area']}")
+        # Stad/ort för kundportalen (Emil 2026-12-17): bara ortnamnet ur
+        # place_name-cachen, aldrig koordinater. Saknas det skickas inget.
+        try:
+            import ew_settings as _ews
+            _cache = _ews.get("place_name_cache") or {}
+            _names = [v.get("name") for v in _cache.values()
+                      if isinstance(v, dict) and v.get("name")]
+            if _names:
+                _city = re.sub(r"[^\wåäöÅÄÖéèü -]", "", str(_names[-1]))[:40].strip()
+                if _city:
+                    out.append(f"city:{_city}")
+        except Exception:
+            pass
         if cs.get("tou_extra"):
             out.append("mode:tou_tariff")
     except Exception:
