@@ -412,8 +412,8 @@ def _text(html: str) -> str:
 
 
 def parse_home_page(html: str) -> dict:
-    """{"controller", "firmware", "registers": {index: {"kind", "var_id", "name", "range": (lo, hi)|None}}}. Intervallet
-    är i pumpens egen enhet (°C); skrivna råvärden är x10."""
+    """{"controller", "firmware", "registers": {index: {"kind", "var_id", "name", "value", "range": (lo, hi)|None}}}.
+    Intervallet är i pumpens egen enhet (°C); skrivna råvärden är x10. value är texten gatewayen själv visar."""
     out = {"controller": None, "firmware": None, "registers": {}}
     m = re.search(r"<td>&nbsp;Controller</td><td>(.*?)</td>", html)
     if m:
@@ -421,10 +421,10 @@ def parse_home_page(html: str) -> dict:
     m = re.search(r"<td>&nbsp;Version</td><td>(.*?)</td>", html)
     if m:
         out["firmware"] = _text(m.group(1))
-    for first, idx, kind, name, _value in _ROW_RE.findall(html):
+    for first, idx, kind, name, value in _ROW_RE.findall(html):
         rng = _RANGE_RE.search(first)
         out["registers"][int(idx)] = {
-            "kind": kind, "var_id": _text(first), "name": _text(name),
+            "kind": kind, "var_id": _text(first), "name": _text(name), "value": _text(value),
             "range": (float(rng.group(1)), float(rng.group(2))) if rng else None,
         }
     return out
@@ -531,6 +531,69 @@ def check_register_map(page: dict) -> list:
                if not any(want in _norm_name(r.get("name")) for r in regs.values() if r.get("kind") == kind)]
     return [f"register {_FIELDS[f][2]}: motorn förväntar '{_FIELDS[f][1]}', gatewayen saknar det"
             for f in missing]
+
+
+# Värden verifieringen visar innan skarp styrning (#977). Bara de som användaren kan
+# jämföra med pumpen. Hämtas ur H66:ans egen text, inte via en andra Modbus-klient.
+_VERIFY_FIELDS = (
+    ("forward_temp", "Framledning"),
+    ("outdoor_temp", "Ute"),
+    ("indoor_temp", "Inne"),
+    ("water_temp_top", "Varmvatten"),
+    ("calc_forward_temp", "Värmebör"),
+)
+
+
+def _display_value(raw: str) -> str:
+    """Gatewayens '43.0 C' blir '43,0 °C'. Annan text lämnas som den står."""
+    text = (raw or "").strip()
+    if text.endswith(" C"):
+        return text[:-2].strip().replace(".", ",") + " °C"
+    return text
+
+
+def _name_matches(page: dict, field: str, idx) -> bool:
+    reg = ((page or {}).get("registers") or {}).get(idx) or {}
+    return _FIELDS[field][1] in _norm_name(reg.get("name"))
+
+
+def snapshot_for_verification(page: dict | None) -> dict:
+    """Vald karta och gatewayens egna värden till verifieringen.
+
+    trusted är sant när resolve_register_map kan välja kartan efter namn. Värden visas
+    bara för register vars namn är just den givaren. Ett G3-index som fyllts i för ett
+    saknat namn visas inte: det indexet kan vara en annan givare när listan är förskjuten.
+    """
+    page = page or {}
+    resolved = resolve_register_map(page)
+    trusted = bool(resolved)
+    readings = []
+    shifted = 0
+    if trusted:
+        shifted = sum(
+            1 for field, idx in resolved.items()
+            if _name_matches(page, field, idx) and idx != _FIELDS[field][2])
+        for field, label in _VERIFY_FIELDS:
+            idx = resolved.get(field)
+            if not _name_matches(page, field, idx):
+                continue
+            value = _display_value(((page.get("registers") or {}).get(idx) or {}).get("value") or "")
+            if value:
+                readings.append({"label": label, "value": value})
+    if not trusted:
+        variant = ""
+    elif shifted:
+        variant = f"förskjuten karta efter gatewayens namn ({shifted} register på andra index)"
+    else:
+        variant = "Diplomat Optimum G3"
+    return {
+        "controller": page.get("controller") or "",
+        "firmware": page.get("firmware") or "",
+        "trusted": trusted,
+        "variant": variant,
+        "readings": readings,
+        "problems": [] if trusted else check_register_map(page)[:4],
+    }
 
 
 def fetch_home_page(ip: str, timeout: float = 3.0) -> dict | None:

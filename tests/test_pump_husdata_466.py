@@ -203,3 +203,53 @@ def test_no_watts_set_keeps_the_forward_temp_estimate(monkeypatch):
     d = pump.read_sensors()
     assert d["compressor_power_w"] is None
     assert energy_balance.pump_el_w(d, lambda fwd: 2655.0) == 2655.0
+
+
+# --- 6. vald karta och gatewayens värden till verifieringen (#977) ---
+
+def _insert_register(page, at, name):
+    regs = {}
+    for idx, reg in page["registers"].items():
+        regs[idx + (1 if idx >= at else 0)] = dict(reg)
+    regs[at] = {"kind": "Input", "name": name, "value": "12.0 C", "range": None, "var_id": ""}
+    return {**page, "registers": regs}
+
+
+def test_snapshot_diplomat_visar_gatewayens_varden():
+    page = pump.parse_home_page(PAGE)
+    assert page["registers"][1]["value"] == "43.0 C"
+    snap = pump.snapshot_for_verification(page)
+    assert snap["trusted"] and snap["controller"] == "Thermia Diplomat" and snap["firmware"] == "360301"
+    assert snap["variant"] == "Diplomat Optimum G3" and snap["problems"] == []
+    shown = {r["label"]: r["value"] for r in snap["readings"]}
+    assert shown["Framledning"] == "43,0 °C" and shown["Ute"] == "-1,0 °C"
+    assert shown["Inne"] == "20,0 °C" and shown["Varmvatten"] == "60,0 °C" and shown["Värmebör"] == "36,0 °C"
+
+
+def test_snapshot_forstjuten_karta_behaller_ratt_givare():
+    page = _insert_register(pump.parse_home_page(PAGE), 7, "Pool")
+    snap = pump.snapshot_for_verification(page)
+    assert snap["trusted"] and snap["variant"].startswith("förskjuten karta efter gatewayens namn")
+    shown = {r["label"]: r["value"] for r in snap["readings"]}
+    assert shown["Framledning"] == "43,0 °C" and shown["Värmebör"] == "36,0 °C"
+
+
+def test_snapshot_utan_namn_visar_inte_grannens_varde():
+    """Inne som bytt namn får inte G3-indexets värde. De andra givarna visas."""
+    page = pump.parse_home_page(PAGE)
+    page["registers"][5] = {**page["registers"][5], "name": "Spare"}
+    snap = pump.snapshot_for_verification(page)
+    assert snap["trusted"] and snap["variant"] == "Diplomat Optimum G3"
+    labels = [r["label"] for r in snap["readings"]]
+    assert "Inne" not in labels and "Framledning" in labels and "Ute" in labels
+
+
+def test_snapshot_ovantad_karta_visar_inga_varden():
+    page = pump.parse_home_page(PAGE)
+    page["registers"][4] = {**page["registers"][4], "name": "Heat fluid out"}
+    snap = pump.snapshot_for_verification(page)
+    assert snap["trusted"] is False and snap["readings"] == [] and snap["variant"] == ""
+    assert any("outdoor" in p for p in snap["problems"])
+    empty = pump.snapshot_for_verification({"registers": {}})
+    assert empty["readings"] == [] and "kunde inte läsa" in empty["problems"][0]
+    assert pump.snapshot_for_verification(None)["trusted"] is False

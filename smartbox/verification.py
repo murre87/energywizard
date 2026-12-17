@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections import Counter
 
 GROUPS = ("Mäter", "Styr", "Skydd & avtal")
@@ -74,11 +75,91 @@ def _fmt_values(values) -> str:
     return ", ".join(out)
 
 
+def _husdata_hosts(cfg) -> list:
+    """Adresser motorn faktiskt använder. PUMP_IP gör att configure() lämnar config orörd,
+    så en tyst config-adress skulle visa en annan pump. XXX är en platshållare."""
+    hp = _d(_d(cfg).get("heat_pump"))
+    if str(hp.get("driver") or "") != "thermia_husdata":
+        return []
+
+    def clean(candidates) -> list:
+        out = []
+        for candidate in candidates:
+            host = str(candidate or "").strip()
+            if host and "XXX" not in host and host not in out:
+                out.append(host)
+        return out
+
+    env = clean((os.environ.get("PUMP_IP", ""), os.environ.get("PUMP_IP_FALLBACK", "")))
+    if env:
+        return env
+    raw = _d(hp.get("connection")).get("modbus_host")
+    configured = [raw] if isinstance(raw, str) else list(raw or [])
+    return clean(configured)
+
+
+def husdata_snapshot(cfg):
+    """H66:ans startsida till verifieringen, eller None om den inte går att läsa.
+    Bara HTTP mot startsidan, aldrig en andra Modbus-klient mot gatewayen."""
+    hosts = _husdata_hosts(cfg)
+    if not hosts:
+        return None
+    try:
+        import pump
+    except Exception:
+        return None
+    for host in hosts[:2]:
+        try:
+            page = pump.fetch_home_page(host, timeout=2.0)
+        except Exception:
+            page = None
+        if page:
+            return pump.snapshot_for_verification(page)
+    return None
+
+
+def _husdata_card(snap) -> tuple:
+    """(text att lägga efter värmepumpens beskrivning, varna, varningstext)."""
+    if not isinstance(snap, dict) or "trusted" not in snap:
+        return (
+            " Registerlistan på H66 kunde inte läsas härifrån. Vald karta och avlästa värden "
+            "visas när startsidan går att nå.",
+            True,
+            "Jämför framledning, ute, inne och varmvatten med H66:ans startsida innan skarp styrning.",
+        )
+    ctrl = snap.get("controller") or "okänd styrenhet"
+    fw = snap.get("firmware")
+    who = f"{ctrl}, firmware {fw}" if fw else ctrl
+    if not snap.get("trusted"):
+        return (
+            f" Registerlistan från {who} gick att läsa, men kartan kunde inte väljas efter namnen. "
+            "Värdena visas när de väsentliga namnen finns i listan.",
+            True,
+            "Jämför med H66:ans startsida innan skarp styrning. En karta som inte valts efter namn "
+            "kan peka på fel givare.",
+        )
+    bits = [f"{r.get('label')} {r.get('value')}"
+            for r in (snap.get("readings") or []) if r.get("label") and r.get("value")]
+    variant = snap.get("variant") or "vald efter gatewayens namn"
+    text = f" Vald karta: {who}, {variant}."
+    if bits:
+        return text + " Avläst på gatewayen: " + ", ".join(bits) + ".", False, ""
+    return (
+        text + " Gatewayen visade inga värden för framledning, ute, inne, varmvatten eller värmebör.",
+        True,
+        "Kartan är vald. Värdena syntes inte på startsidan, så jämför dem där innan skarp styrning.",
+    )
+
+
 def collect_facts(cfg=None) -> dict:
     """Konkreta värden till verifieringskorten (Emil 2026-12-16: "Hur vet jag att det
     stämmer med ort här?") - ort/koordinater + prognostemp och givarnamn + värde, så
-    Stämmer/Fel går att bedöma. Bara i korttexten, aldrig i kvittots fingeravtryck."""
+    Stämmer/Fel går att bedöma. Husdata lägger till vald registerkarta och gatewayens
+    egna värden (#977). Bara i korttexten, aldrig i kvittots fingeravtryck."""
     facts = {}
+    snap = husdata_snapshot(cfg)
+    if snap:
+        facts["husdata"] = snap
     try:
         import weather
         lat, lon = weather.refresh_location()
@@ -266,11 +347,18 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
     if _enabled(hp):
         driver = str(hp.get("driver") or "").strip()
         via = " via Shelly" if driver in ("shelly", "switch") else (f" ({driver})" if driver else "")
-        items.append(_item(
-            "varmepump", "Styr", f"Värmepump{via}",
+        desc = (
             "EnergyWizard flyttar värmen till billigare timmar inom era komfortgränser."
             + (" Stämmer det att Shellyn sitter på värmepumpen — inte på något annat?"
-               if via == " via Shelly" else ""),
+               if via == " via Shelly" else "")
+        )
+        warn, warn_note = False, ""
+        if driver == "thermia_husdata":
+            extra, warn, warn_note = _husdata_card(facts.get("husdata"))
+            desc += extra
+        items.append(_item(
+            "varmepump", "Styr", f"Värmepump{via}", desc,
+            warn=warn, warn_note=warn_note,
             confirmed=f"Värmepump{via}, styrs av EnergyWizard",
             fix="Då rättar vi värmepumpen först. Att styra fel sak är värre än att vänta."))
     else:

@@ -146,3 +146,79 @@ def test_balboa_current_temp_nyckel_lases():
     finally:
         homeassistant._get_numeric_attribute, homeassistant._get_raw_state = orig_attr, orig_raw
     assert st["current_temp"] == 10.0 and st["target_temp"] == 10.0 and st["heater_state"] == "off"
+
+
+def _husdata_cfg():
+    return {**FULL, "heat_pump": {"enabled": True, "driver": "thermia_husdata",
+                                  "entities": {"water_temp": "sensor.vv", "outdoor_temp": "sensor.ute"}}}
+
+
+def _diplomat_snapshot():
+    import pump
+    from pathlib import Path
+    page = pump.parse_home_page(
+        (Path(__file__).parent / "fixtures" / "husdata_h66_home_thermia_diplomat.html").read_text(encoding="utf-8"))
+    return pump.snapshot_for_verification(page)
+
+
+def test_husdata_visar_karta_och_varden_fore_skarp_styrning():
+    """#977: vald karta och gatewayens värden syns på värmepumpsraden. Temperaturerna
+    ligger i texten, inte i kvittots fingeravtryck."""
+    snap = _diplomat_snapshot()
+    items = v.build_items(_husdata_cfg(), {}, indoor_labels=["Hall"], facts={"husdata": snap})
+    row = {i["id"]: i for i in items}["varmepump"]
+    assert "Vald karta: Thermia Diplomat, firmware 360301, Diplomat Optimum G3." in row["desc"]
+    assert "Framledning 43,0 °C" in row["desc"] and "Ute -1,0 °C" in row["desc"] and "Värmebör 36,0 °C" in row["desc"]
+    assert row["warn"] is False and row["blocking"] is False
+    assert len(items) == 14
+    warmer = {**snap, "readings": [
+        {**r, "value": "41,0 °C"} if r["label"] == "Framledning" else r for r in snap["readings"]]}
+    again = v.build_items(_husdata_cfg(), {}, indoor_labels=["Hall"], facts={"husdata": warmer})
+    assert v.fingerprint(items) == v.fingerprint(again)
+    assert "41,0 °C" in {i["id"]: i for i in again}["varmepump"]["desc"]
+
+
+def test_husdata_utan_lista_varnar_och_gissar_inte():
+    items = {i["id"]: i for i in v.build_items(_husdata_cfg(), {}, indoor_labels=["Hall"])}
+    row = items["varmepump"]
+    assert row["warn"] and "kunde inte läsas" in row["desc"]
+    assert "Framledning" not in row["desc"] and row["blocking"] is False
+    bad = {"trusted": False, "controller": "Rego 600", "firmware": "1", "variant": "",
+           "readings": [{"label": "Framledning", "value": "10,0 °C"}], "problems": ["outdoor saknas"]}
+    blocked = {i["id"]: i for i in v.build_items(
+        _husdata_cfg(), {}, indoor_labels=["Hall"], facts={"husdata": bad})}["varmepump"]
+    assert blocked["warn"] and "kunde inte väljas" in blocked["desc"]
+    assert "Framledning" not in blocked["desc"] and blocked["blocking"] is False
+
+
+def test_shelly_varmepump_ar_oforandrad():
+    row = {i["id"]: i for i in v.build_items(FULL, {}, indoor_labels=[])}["varmepump"]
+    assert "Shellyn" in row["desc"] and "Vald karta" not in row["desc"] and row["warn"] is False
+
+
+def test_husdata_snapshot_anvander_miljon_fore_config(monkeypatch):
+    import pump
+    from pathlib import Path
+    page = pump.parse_home_page(
+        (Path(__file__).parent / "fixtures" / "husdata_h66_home_thermia_diplomat.html").read_text(encoding="utf-8"))
+    seen = []
+    monkeypatch.setattr(pump, "fetch_home_page", lambda ip, timeout=3.0: seen.append((ip, timeout)) or (
+        None if ip == "10.9.9.9" else page))
+    monkeypatch.delenv("PUMP_IP", raising=False)
+    monkeypatch.delenv("PUMP_IP_FALLBACK", raising=False)
+    cfg = {"heat_pump": {"enabled": True, "driver": "thermia_husdata",
+                         "connection": {"modbus_host": "10.1.2.3"}}}
+    snap = v.husdata_snapshot(cfg)
+    assert seen == [("10.1.2.3", 2.0)] and snap["variant"] == "Diplomat Optimum G3"
+    monkeypatch.setenv("PUMP_IP", "10.9.9.9")
+    seen.clear()
+    assert v.husdata_snapshot(cfg) is None and seen == [("10.9.9.9", 2.0)]
+    monkeypatch.setenv("PUMP_IP_FALLBACK", "10.1.2.3")
+    seen.clear()
+    snap = v.husdata_snapshot(cfg)
+    assert seen == [("10.9.9.9", 2.0), ("10.1.2.3", 2.0)] and snap["variant"] == "Diplomat Optimum G3"
+    monkeypatch.delenv("PUMP_IP", raising=False)
+    monkeypatch.delenv("PUMP_IP_FALLBACK", raising=False)
+    assert v._husdata_hosts({"heat_pump": {"driver": "thermia_husdata",
+                                           "connection": {"modbus_host": "192.168.1.XXX"}}}) == []
+    assert v.husdata_snapshot({"heat_pump": {"driver": "shelly"}}) is None
