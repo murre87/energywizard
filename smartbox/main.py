@@ -2047,7 +2047,7 @@ while True:
                 pass
             try:
                 import shadow_report
-                shadow_report.maybe_notify()                # skugglägesrapport vid 30 och 60 räknade dygn (en gång vardera, dagtid)
+                shadow_report.maybe_notify()                # beslut vid 14 dygn i skuggläge + rapport vid 30/60 räknade dygn (dagtid)
             except Exception:
                 pass
             try:
@@ -3356,6 +3356,8 @@ while True:
                 'heat_horizon': _heat_horizon(now, dynamic_limit), 'heat_ml_bias': _heat_bias.value,
                 'indoor_cold_confirmed': _cold_gpm_watch.update(indoor_temp is not None and indoor_temp < cfg.get("indoor_min", 19.0), now), 'indoor_max': cfg.get("indoor_max", 22.5),
                 'water_temp': water_temp or 50.0, 'water_target_normal': wt_norm,
+                # #980: komfortgränsens lägsta varmvatten är golv i motorns planering (gpm).
+                'hot_water_min': (_ew_settings.get("comfort_limits") or {}).get("hot_water_min"),
                 'brine_out_temp': pump_data.get("brine_out_temp") if pump_data else None,
                 'spa_temp': gecko_data.get("current_temp") if gecko_data else None,
                 'spa_measured_w': spa_power_w,  # 3-fas-mätt spa-effekt → gpm använder verkligt värde

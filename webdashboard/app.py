@@ -559,22 +559,18 @@ def _ev_house_cfg():
 
 @app.get("/api/solar-order")
 async def api_solar_order():
-    """#430: ordningen för solöverskottet. Bara laster huset har visas
-    (inget "Husbatteri först" utan husbatteri)."""
+    """#430: ordningen för solöverskottet. #984: laster huset inte har märks
+    present:false så webben gråar ut dem i stället för aktivt val som luras.
+    available/visible_order (nattloop) listar bara lasterna huset har."""
     import solar_order
     cfg = _ev_house_cfg()
-    return {"order": solar_order.visible_order(ew_settings.get("solar_order"), cfg),
-            "default": solar_order.visible_order(None, cfg),
-            "available": solar_order.available_loads(cfg),
-            "names": solar_order.NAMES}
-    """#430: ordningen för solöverskottet. #984: laster huset inte har märks
-    present:false så webben gråar ut dem i stället för aktivt val som luras."""
-    import solar_order
-    present = house_config.equipment_present(_ev_house_cfg())
+    present = house_config.equipment_present(cfg)
     loads = {"battery": present["battery"], "ev": present["ev"], "spa": present["spa"],
              "hotwater": present["hotwater"], "house": True}
     return {"order": solar_order.normalize(ew_settings.get("solar_order")),
-            "default": solar_order.DEFAULT, "names": solar_order.NAMES, "present": loads}
+            "default": solar_order.DEFAULT, "names": solar_order.NAMES, "present": loads,
+            "available": solar_order.available_loads(cfg),
+            "visible_order": solar_order.visible_order(ew_settings.get("solar_order"), cfg)}
 
 
 @app.post("/api/solar-order")
@@ -976,22 +972,27 @@ async def shadow_get():
 
 @app.get("/api/shadow-report")
 async def shadow_report_get():
-    """Skugglägesrapporten (shadow_report.py): efter 30 räknade dygn, uppdaterad vid 60.
-    Siffrorna är Sparat-kortets (savings.total_benefit via cachen, blockerar aldrig)."""
+    """Skugglägesrapporten (shadow_report.py): beslutet efter 14 dygn i skuggläge
+    (simulering med intervall), sedan rapport efter 30 räknade dygn, uppdaterad
+    vid 60. Siffrorna är Sparat-kortets (savings.total_benefit via cachen)."""
     import shadow
     import shadow_report
     benefit = None
     benefit_status = "error"
+    daily = None
+    per = shadow_report.ensure_period()
     try:
         import savings
         from datetime import datetime
         today = datetime.now(installation_timezone()).date().isoformat()
         with ENGINE.connect() as c:
             _all, benefit = savings.cached(c, today)
+            if per["due_reached"]:
+                daily = shadow_report.fetch_daily_kr(c, per["shadow_since_ts"])
         benefit_status = savings.benefit_status()
     except Exception:
         benefit = None
-    st = shadow_report.state(benefit)
+    st = shadow_report.state(benefit, daily_kr=daily)
     # pending = väntar på 30 dygn. Kall/felande benefit-cache är inte
     # datasamling (genomlysning 2026-12-16).
     days = (benefit or {}).get("days") if isinstance(benefit, dict) else None
@@ -1010,6 +1011,17 @@ async def shadow_report_dismiss(request: Request):
         return JSONResponse({"error": "Bara ägaren kan klicka bort rapporten"}, status_code=403)
     import shadow_report
     return {"ok": True, **shadow_report.dismiss()}
+
+
+@app.post("/api/shadow-report/extend")
+async def shadow_report_extend(request: Request):
+    """'Stanna i skuggläge 14 dygn till': utgångsdatumet flyttas fram och
+    beslutskortet + notisen återkommer vid det nya datumet."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan förlänga skuggläget"}, status_code=403)
+    import shadow_report
+    return {"ok": True, **shadow_report.extend()}
 
 
 def _verification_state():
@@ -1088,11 +1100,23 @@ async def verification_get():
         cfg = {}
     # #980: delbekräftelser + oförändrade kort ur kvittot förifylls; bara det
     # som ändrats sedan sist behöver bekräftas på nytt.
+    try:
+        import funnel
+        funnel.record_step("verification_opened")   # funnel: var fastnar installationerna?
+    except Exception:
+        pass
     draft = verification.draft_answers(ew_settings.get("sharp_verification_draft"), items)
     unchanged = verification.unchanged_answers(saved, items) if not valid else []
+    choice = ew_settings.get("fuse_choice") or {}
+    fuse_a = (choice.get("a") if isinstance(choice, dict) else None) or \
+        (cfg.get("fuse") or {}).get("main_fuse_a")
     return {"ok": True, "items": items, "active": shadow.active(),
             "draft_answers": sorted(set(draft) | set(unchanged)),
             "comfort": _comfort_payload(cfg),
+            # Entitetshälsa A: säkringsväljaren i kortet förifylls med det som
+            # gäller; chosen=False = standardvärde ingen valt (blockerande).
+            "fuse": {"a": fuse_a, "sizes": list(verification.FUSE_SIZES_A),
+                     "chosen": bool(cfg.get("_fuse_in_file")) or bool(choice)},
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "verified": valid, "receipt": saved if isinstance(saved, dict) else None,
             # Skarp styrning kör men kvittot gäller inte längre (konfigen
@@ -1119,6 +1143,24 @@ async def verification_comfort(request: Request):
     merged = {**(ew_settings.get("comfort_limits") or {}), **limits}
     ew_settings.update(comfort_limits=merged)
     return {"ok": True, "comfort_limits": merged}
+
+
+@app.post("/api/verification/fuse")
+async def verification_fuse(request: Request):
+    """Entitetshälsa A: huvudsäkringens storlek vald i verifieringskortet
+    sparas server-side (ew_settings fuse_choice) så standardvärdet slutar
+    blockera. Själva motorns gräns skrivs av webben via settings-action
+    fuse_size_a först — samma mönster som komfortgränserna (#980)."""
+    role, user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan välja huvudsäkring"}, status_code=403)
+    import verification
+    try:
+        amps = verification.clean_fuse_choice(await request.json() or {})
+    except ValueError:
+        return JSONResponse({"error": "Ogiltig säkringsstorlek"}, status_code=400)
+    ew_settings.update(fuse_choice={"a": amps, "user": user, "ts": int(time.time())})
+    return {"ok": True, "fuse": {"a": amps, "chosen": True}}
 
 
 @app.post("/api/verification/draft")
@@ -1159,6 +1201,12 @@ async def verification_activate(request: Request):
     rec = verification.receipt(items, user, int(time.time()))
     ew_settings.update(sharp_verification=rec, shadow_mode=None,
                        sharp_verification_draft=None)
+    try:
+        import funnel
+        funnel.record_step("verification_approved")
+        funnel.record_step("sharp")
+    except Exception:
+        pass
     def _report_live():
         try:
             import telemetry
@@ -1270,6 +1318,14 @@ async def shadow_set(request: Request):
             return JSONResponse({"error": verification.leave_shadow_error(_items, _saved, lang),
                                  "needs_verification": True}, status_code=409)
     ew_settings.update(shadow_mode=new_active or None)
+    if new_active and not was_active:
+        import shadow_report
+        shadow_report.start_period()   # utgångsdatum om 14 dygn: beslutskort + notis
+    try:
+        import funnel
+        funnel.record_step("shadow" if new_active else "sharp")
+    except Exception:
+        pass
     if was_active and not new_active:
         def _report_live():
             try:
@@ -1635,7 +1691,16 @@ def api_notify_log(days: int = 7):
 def api_update_status():
     """Finns en nyare EnergyWizard? (smartbox/update_check.py) - samma i appen och webben. None = inte känt än."""
     import update_check
-    return {"ok": True, "status": update_check.status(block=True),     # väntar bara när svaret är äldre än sex timmar
+    st = update_check.status(block=True)     # väntar bara när svaret är äldre än sex timmar
+    nudge = None
+    try:
+        # Nudge när den körande versionen körts här >14 dygn och en nyare finns (funnel.py)
+        import funnel
+        running = (st or {}).get("running") or os.environ.get("APP_VERSION", "").strip()
+        nudge = funnel.update_nudge(st, funnel.note_version(running) if running else None)
+    except Exception:
+        pass
+    return {"ok": True, "status": st, "nudge": nudge,
             "android": update_check.android_status(),
             "version": os.environ.get("APP_VERSION") or None}
 
@@ -4079,7 +4144,7 @@ async def proxy_setting(request: Request):
     webdashboards sidor faktiskt visar kontroller för."""
     body = await request.json()
     if body.get("key") not in ("peak_shaving_enabled", "power_limit_kw", "temp_cheap", "temp_expensive",
-                               "indoor_min", "indoor_max",
+                               "indoor_min", "indoor_max", "fuse_size_a",
                                "spa_normal_temp", "spa_max_temp", "spa_low_temp", "legionella_days", "legionella_temp"):
         return JSONResponse({"detail": "Okänd inställning"}, status_code=400)
     return await _ewapp_proxy("/api/settings", body)
@@ -4139,6 +4204,39 @@ async def tesla_access_state():
     return {"ok": True, "access": car.get("access") if car else None, "car": car.get("name") if car else None}
 
 
+def _install_guide(res: dict) -> dict:
+    """Installationsguide A ur en skanning: checklista, kända fakta (ort/
+    elområde från HA - frågas aldrig), rangordnade mätare med förvalt
+    förslag och sparat läge så guiden går att återuppta."""
+    import ew_settings
+    import install_guide
+    return install_guide.build_guide(
+        res, progress=ew_settings.get("install_guide_progress"))
+
+
+@app.get("/api/install-guide")
+async def api_install_guide(request: Request):
+    """Guidens läge utan ny skanning (kända fakta + var man var)."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    return {"ok": True, **_install_guide({})}
+
+
+@app.post("/api/install-guide/progress")
+async def api_install_guide_progress(request: Request):
+    """Spara var i checklistan man är, så guiden minns det till nästa gång."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import ew_settings
+    import install_guide
+    body = await request.json()
+    progress = install_guide.normalize_progress(body)
+    ew_settings.update(install_guide_progress=progress)
+    return {"ok": True, "progress": progress}
+
+
 @app.post("/api/discover")
 async def api_discover():
     """Entitetsväljare (Inställningar-sidan): skannar husets riktiga Home Assistant
@@ -4146,9 +4244,18 @@ async def api_discover():
     inte cachat/automatiskt som /api/overview."""
     try:
         res = {"ok": True, **discovery.discover_house()}
+        try:
+            import funnel
+            funnel.record_step("scan_done")
+        except Exception:
+            pass
     except Exception as e:
         return {"ok": False, "error": "Kunde inte skanna Home Assistant"}
     res["form"] = _wizard_form()                          # #173: tidigare sparade val fylls i även efter ny skanning
+    try:
+        res["install_guide"] = _install_guide(res)
+    except Exception:
+        pass                                              # guiden är hjälp, skanningen gäller ändå
     try:                                                   # #168: senaste skanningen visas igen när man kommer tillbaka
         import json as _json
         res["scanned_at"] = time.time()
@@ -4241,6 +4348,10 @@ async def api_discover_last(request: Request):
     except Exception:
         return {"ok": False}
     res["form"] = _wizard_form()
+    try:
+        res["install_guide"] = _install_guide(res)
+    except Exception:
+        pass
     return _attach_learned_limits(_annotate_configured_cars(res))
 
 
@@ -4270,6 +4381,340 @@ async def api_discover_modbus():
         return {"ok": True, "found": found}
     except Exception as e:
         return {"ok": False, "error": "Kunde inte söka på nätverket"}
+
+
+def _home_search_owner(request: Request):
+    role, _ = AUTH.session(request)
+    return role == "owner"
+
+
+def _ha_ws_result(msg_type: str, payload: dict | None = None):
+    """Ett läsande websocket-anrop mot HA (energipanel m.m.), eller None."""
+    try:
+        import charger_history
+        import homeassistant
+        url = charger_history.ws_url(homeassistant._BASE)
+        token = homeassistant._HEADERS.get("Authorization", "").replace(
+            "Bearer ", "")
+        if not url or not token:
+            return None
+        ws = charger_history._connect(url)
+        try:
+            hello = json.loads(ws.recv())
+            if not isinstance(hello, dict) or \
+                    hello.get("type") != "auth_required":
+                return None
+            ws.send(json.dumps({"type": "auth", "access_token": token}))
+            if json.loads(ws.recv()).get("type") != "auth_ok":
+                return None
+            ws.send(json.dumps({"id": 1, "type": msg_type,
+                                **(payload or {})}))
+            return charger_history._recv_result(ws, 1)
+        finally:
+            ws.close()
+    except Exception:
+        return None
+
+
+def _run_home_search() -> dict:
+    """Sök i mitt hem A: HA + MQTT + Modbus + LAN parallellt i trådar.
+
+    Bara läsning överallt. Modbus probas bara med känd registersignatur
+    (Husdata), MQTT prenumererar kort på discovery-topics, LAN lyssnar
+    efter SSDP/mDNS. Hittat är inte styrt: ägaren väljs på kortet och
+    skuggläge gäller som förut.
+    """
+    import concurrent.futures
+
+    import home_search
+    import mqtt_bridge
+
+    def ha_leg():
+        try:
+            result = discovery.discover_house()
+            return home_search.ha_candidates(result), result
+        except Exception:
+            return [], {}
+
+    def mqtt_leg():
+        broker = mqtt_bridge.config()
+        if not broker:
+            # #1013: broker hittas via HA:s MQTT-integration om möjligt.
+            entries = _ha_ws_result("config_entries/get",
+                                    {"domain": "mqtt"})
+            if entries:
+                return {"ok": False, "devices": [],
+                        "why": "Home Assistant har en MQTT-integration. "
+                               "Fyll i samma broker under Home Assistant "
+                               "via MQTT, så söker vi där också."}
+        return home_search.probe_mqtt(broker)
+
+    def modbus_leg():
+        try:
+            return pump.scan_for_husdata()
+        except Exception:
+            return []
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        futures = {
+            "ha": pool.submit(ha_leg),
+            "mqtt": pool.submit(mqtt_leg),
+            "modbus": pool.submit(modbus_leg),
+            "ssdp": pool.submit(home_search.probe_ssdp),
+            "mdns": pool.submit(home_search.probe_mdns),
+            "energy": pool.submit(_ha_ws_result, "energy/get_prefs"),
+            "ha_config": pool.submit(_ha_ws_result, "get_config"),
+        }
+        done = {}
+        for name, future in futures.items():
+            try:
+                done[name] = future.result(timeout=90)
+            except Exception:
+                done[name] = None
+    ha_devices, _discovery = done.get("ha") or ([], {})
+    checks = {
+        "ha_reachable": bool(ha_devices) or done.get("ha_config") is not None,
+        "mqtt_broker": bool((done.get("mqtt") or {}).get("ok")),
+        "disk": _disk_free_ok(),
+    }
+    bridge = home_search.docker_bridge_hint(_local_addresses(), None)
+    if bridge:
+        checks["docker_bridge"] = False
+    result = home_search.search_home(
+        ha_devices=ha_devices,
+        mqtt_result=done.get("mqtt") or {},
+        modbus_found=done.get("modbus") or [],
+        lan_results=[done.get("ssdp") or {}, done.get("mdns") or {}],
+        energy_prefs=done.get("energy"),
+        checks=checks)
+    result["known_facts"] = home_search.known_house_facts(
+        done.get("ha_config"), _install_guide({}).get("known"))
+    if bridge:
+        result["docker_bridge"] = bridge
+    return result
+
+
+def _local_addresses() -> list:
+    import socket as _socket
+    try:
+        return [_socket.gethostbyname(_socket.gethostname())]
+    except Exception:
+        return []
+
+
+def _disk_free_ok() -> bool:
+    try:
+        import shutil
+        return shutil.disk_usage("/").free > 200 * 1024 * 1024
+    except Exception:
+        return True
+
+
+@app.post("/api/home-search")
+async def api_home_search(request: Request):
+    """En knapp: Sök i mitt hem. Kräver uttryckligt samtycke i kroppen,
+    eftersom Modbus/LAN-benet probear andra enheter på användarens nät."""
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    body = await request.json()
+    if not isinstance(body, dict) or body.get("consent") is not True:
+        return JSONResponse(
+            {"ok": False,
+             "error": "Sökningen letar i ditt lokala nätverk och läser "
+                      "bara. Bekräfta för att starta."},
+            status_code=400)
+    result = await asyncio.to_thread(_run_home_search)
+    try:
+        import funnel
+        funnel.record_step("scan_done")
+    except Exception:
+        pass
+    return {"ok": True, **result}
+
+
+@app.get("/api/home-search/demo")
+async def api_home_search_demo(request: Request):
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import home_search
+    return {"ok": True, **home_search.demo_house()}
+
+
+@app.post("/api/home-search/owner")
+async def api_home_search_owner_choice(request: Request):
+    """Ägarvalet sparas med snapshot före ändringen (#1016). Bara ägaren
+    får styra; övriga vägar förblir läsning/reserv."""
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import ew_settings
+    import home_search
+    body = await request.json()
+    if not isinstance(body, dict):
+        return JSONResponse({"error": "Ogiltigt"}, status_code=400)
+    device_id = str(body.get("device_id") or "")[:32]
+    owner = str(body.get("owner") or "")
+    sources = [s for s in (body.get("sources") or [])
+               if s in home_search.SOURCES]
+    if not device_id or owner not in sources:
+        return JSONResponse(
+            {"ok": False,
+             "error": "Den vägen hittades inte för enheten."},
+            status_code=400)
+    owners = ew_settings.get("home_search_owners") or {}
+    snapshot = home_search.config_snapshot(
+        {"home_search_owners": owners}, label="före ägarval")
+    owners = {**owners, device_id: {
+        "owner": owner,
+        "reserve": [s for s in sources if s != owner],
+        "kind": str(body.get("kind") or "")[:32],
+        "name": str(body.get("name") or "")[:80],
+        "at": int(time.time())}}
+    ew_settings.update(home_search_owners=owners,
+                       home_search_snapshot=snapshot)
+    return {"ok": True, "owners": owners,
+            "why": "Sparat. Bara ägaren får styra, övriga vägar är "
+                   "läsning och reserv. Skuggläge gäller som förut."}
+
+
+@app.post("/api/home-search/restore")
+async def api_home_search_restore(request: Request):
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import ew_settings
+    snapshot = ew_settings.get("home_search_snapshot") or {}
+    config = snapshot.get("config") or {}
+    if "home_search_owners" not in config:
+        return JSONResponse({"ok": False,
+                             "error": "Ingen snapshot att återställa."},
+                            status_code=404)
+    ew_settings.update(
+        home_search_owners=config.get("home_search_owners") or {})
+    return {"ok": True, "why": "Återställt till läget före ändringen."}
+
+
+@app.post("/api/home-search/support-package")
+async def api_home_search_support(request: Request):
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import ew_settings
+    import home_search
+    body = await request.json()
+    body = body if isinstance(body, dict) else {}
+    package = home_search.support_package(
+        os.environ.get("APP_VERSION") or "okänd",
+        body.get("checks") or {},
+        body.get("search") or {},
+        ew_settings.get("home_search_owners") or {},
+        body.get("errors") or [])
+    return {"ok": True, "package": package}
+
+
+@app.post("/api/home-search/history-proof")
+async def api_home_search_history(request: Request):
+    """24 h-repris för en vald givare före Spara (#1014)."""
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import home_search
+    body = await request.json()
+    entity = str((body or {}).get("entity") or "")
+    _domain, _dot, _object = entity.partition(".")
+    if not _dot or len(entity) > 160 or not _domain.isalpha() \
+            or not _object or not all(
+                c.islower() or c.isdigit() or c == "_" for c in _object):
+        return JSONResponse({"error": "Ogiltig entitet"}, status_code=400)
+
+    def fetch():
+        import datetime as _dt
+        import homeassistant
+        start = (_dt.datetime.now(_dt.timezone.utc)
+                 - _dt.timedelta(hours=24)).isoformat()
+        try:
+            r = requests.get(
+                f"{homeassistant._BASE}/history/period/{start}",
+                headers=homeassistant._HEADERS,
+                params={"filter_entity_id": entity, "minimal_response": ""},
+                timeout=15, verify=homeassistant._VERIFY)
+            r.raise_for_status()
+            rows = (r.json() or [[]])[0]
+        except Exception:
+            return []
+        series = []
+        for row in rows:
+            try:
+                series.append(float(row.get("state")))
+            except (TypeError, ValueError, AttributeError):
+                continue
+        return series
+
+    series = await asyncio.to_thread(fetch)
+    # Glesa till högst 96 punkter för kurvan i guiden.
+    step = max(1, len(series) // 96)
+    proof = home_search.analyze_history(
+        series, (body or {}).get("unit"), (body or {}).get("role") or "grid")
+    return {"ok": True, "entity": entity, "series": series[::step],
+            "proof": proof}
+
+
+@app.post("/api/home-search/sum-helper")
+async def api_home_search_sum_helper(request: Request):
+    """Summa-hjälpare: förhandsvisning först, skapande bara på godkännande
+    och märkt som skapad av EnergyWizard (#1014)."""
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import home_search
+    body = await request.json()
+    body = body if isinstance(body, dict) else {}
+    plan = home_search.sum_helper_plan(body.get("entities") or [],
+                                       str(body.get("name") or
+                                           "Solel totalt")[:60])
+    if not plan["ok"] or body.get("approve") is not True:
+        return {"ok": plan["ok"], "plan": plan, "created": False}
+    created = await asyncio.to_thread(_create_sum_helper, plan)
+    return {"ok": bool(created.get("ok")), "plan": plan,
+            "created": bool(created.get("ok")), **created}
+
+
+def _create_sum_helper(plan: dict) -> dict:
+    """Template-hjälpare via HA:s config-flow. Misslyckas det sägs det
+    rakt ut och planen kan läggas in manuellt; inget halvt skapas tyst."""
+    try:
+        import homeassistant
+        r = requests.post(
+            f"{homeassistant._BASE}/config/config_entries/flow",
+            headers=homeassistant._HEADERS, json={"handler": "template"},
+            timeout=10, verify=homeassistant._VERIFY)
+        r.raise_for_status()
+        flow = r.json()
+        flow_id = flow["flow_id"]
+        # Första steget väljer hjälpartyp; andra steget tar template.
+        step = requests.post(
+            f"{homeassistant._BASE}/config/config_entries/flow/{flow_id}",
+            headers=homeassistant._HEADERS,
+            json={"next_step_id": "sensor"}, timeout=10,
+            verify=homeassistant._VERIFY)
+        step.raise_for_status()
+        done = requests.post(
+            f"{homeassistant._BASE}/config/config_entries/flow/{flow_id}",
+            headers=homeassistant._HEADERS,
+            json={"name": plan["name"], "state": plan["template"],
+                  "unit_of_measurement": plan["unit"],
+                  "device_class": "power", "state_class": "measurement"},
+            timeout=10, verify=homeassistant._VERIFY)
+        done.raise_for_status()
+        result = done.json()
+        if result.get("type") != "create_entry":
+            return {"ok": False,
+                    "error": "Home Assistant tog inte emot hjälparen. "
+                             "Lägg in förhandsvisningen manuellt under "
+                             "Hjälpare i Home Assistant."}
+        return {"ok": True, "entry_id": (result.get("result") or {}).get(
+            "entry_id"),
+            "why": "Summa-hjälparen är skapad och märkt i Home "
+                   "Assistant. Den kan tas bort därifrån."}
+    except Exception:
+        return {"ok": False,
+                "error": "Kunde inte skapa hjälparen i Home Assistant. "
+                         "Förhandsvisningen ovan kan läggas in manuellt."}
 
 
 def _yaml_str(v) -> str:
