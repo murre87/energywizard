@@ -41,7 +41,10 @@ services:
   ####################################################################
   smartbox:
     image: ghcr.io/murre87/energywizard-smartbox:latest   # byggs av GitHub vid push och hämtas av Watchtower
-    build: ./smartbox
+    build:
+      context: ./smartbox
+      args:
+        APP_VERSION: ${APP_VERSION:-local}
     labels:
       - com.centurylinklabs.watchtower.enable=true
     container_name: smartbox
@@ -125,6 +128,8 @@ services:
     build:
       context: .
       dockerfile: webdashboard/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-local}
     labels:
       - com.centurylinklabs.watchtower.enable=true
     container_name: webdashboard
@@ -162,6 +167,9 @@ services:
       - TELEMETRY_ADMIN_USERS=${TELEMETRY_ADMIN_USERS:-}
       # Samma priskälla som motorn, så att Inställningar -> Elpris visar den som faktiskt används
       - PRICE_SOURCE=${PRICE_SOURCE:-elprisetjustnu}
+      # Samma aviseringsmottagare som motorn, annars visar webben tomt val
+      # och en sparning där blir tyst verkningslös (genomlysning 2026-12-16)
+      - NOTIFY_TARGET=${NOTIFY_TARGET:-}
       - NORDPOOL_HA_ENTITY=${NORDPOOL_HA_ENTITY:-sensor.nordpool}
       - TELEMETRY_STATS_TOKEN=${TELEMETRY_STATS_TOKEN:-}
       - HOUSE_CONFIG_PATH=/house_config.yaml

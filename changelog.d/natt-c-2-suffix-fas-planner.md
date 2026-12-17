@@ -1,0 +1,4 @@
+- **Effekten i appen tål _2-entiteter.** Har Home Assistant döpt om EnergyWizards entiteter med _2-suffix läser appen värdet därifrån i stället för att visa streck, och saknas effekten helt visas ett ärligt fel som namnger entiteten.
+- **Fasströmmar märks som ampere.** Webbens fasvärden läses nu under sina ampere-namn (phase_a) i stället för det historiska watt-namnet, så de inte kan märkas som watt.
+- **Årets förbrukning laddar snabbare.** Frågorna skannar bara de år de faktiskt läser, kostnadsuppdelningen räknas i en pass i stället för fem, och lastuppdelningen har fått ett tidsindex.
+- **Molnoptimerarens status motsäger inte sig själv.** Aktiv/inaktiv härleds med samma regler som styrningen: skuggläge, lokalt läge och inaktiv prenumeration visas som vad de är, aldrig som aktiv.

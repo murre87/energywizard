@@ -1,0 +1,3 @@
+- **Bilen "laddar" inte längre i texten när den drar 0 kW.** Utan SOC och utan laddboxens completed-bevis säger beslutet nu ärligt att laddfönstret är öppet men bilen drar ingen ström just nu (kan vara full), i stället för "Laddar enligt schema" hela natten. En klar bil utan SOC skrivs inte längre som "fulladdad (None%)".
+- **Stall-vakten hamrar inte längre på en stillastående bil.** Första omstarten efter 8 minuter, därefter högst var 15:e minut, och larmet vid 25 minuter nås nu faktiskt (förut nollställdes klockan vid varje försök).
+- **Molnplanerarens fel går att felsöka.** HTTP-fel loggar nu en kort svarskropp och rätt läge (remote/skugga), och skillnadsloggen jämför beslutet som faktiskt används.

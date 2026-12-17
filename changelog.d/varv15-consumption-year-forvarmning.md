@@ -1,0 +1,1 @@
+- **Årets förbrukning är varm direkt efter omstart.** Webdashboarden förvärmer årsförbrukningens cache i bakgrunden vid uppstart och var 4:e timme, så den kalla frågan (27–31 s på nucen) inte hamnar på första besökaren efter omstart eller när cachen går ut. Värdena är oförändrade.
