@@ -93,6 +93,32 @@ def _normaliserad_solrad(step):
     return out
 
 
+def _normaliserad_grundlage(step):
+    """2026-12-16 (avsiktlig ändring, 38ad5d0d: "billig el bara när priset faktiskt är under gränsen,
+    annars gråzon"): facit säger "🟢 Billig el (0.64 kr <= 0.55 kr)" när läget låg kvar i CHEAP i
+    gråzonen - en falsk olikhet. Nu säger raden "⏸️ Gråzon (0.64 kr). Ligger kvar i läge 'CHEAP'."
+    Bara loggraden ändrades, beslutet (pump_mode CHEAP m.m.) är detsamma; båda formuleringarna
+    jämförs i gemensam form. En sann billig-el-rad (pris <= gräns) lämnas orörd."""
+    import re
+    if not isinstance(step.get("log"), list):
+        return step
+
+    def _rad(l):
+        if not isinstance(l, str):
+            return l
+        m = re.match(r"🟢 Grundläge: Billig el \((-?[\d.]+) (\S+) <= (-?[\d.]+) \S+\)\.", l)
+        if m and float(m.group(1)) > float(m.group(3)):
+            return f"Grundläge: CHEAP i gråzon ({m.group(1)} {m.group(2)})."
+        m = re.match(r"⏸️ Grundläge: Gråzon \((-?[\d.]+) (\S+)\)\. Ligger kvar i läge 'CHEAP'\.", l)
+        if m:
+            return f"Grundläge: CHEAP i gråzon ({m.group(1)} {m.group(2)})."
+        return l
+
+    out = dict(step)
+    out["log"] = [_rad(l) for l in step["log"]]
+    return out
+
+
 HEAT_KEYS = ("pump_mode", "pump_target_temp")
 
 
@@ -214,7 +240,7 @@ def test_samma_beslut_som_fore_ombyggnaden(monkeypatch):
         heat_free = False
         for k, (g, e) in enumerate(zip(g_seq, e_seq)):
             g = {kk: vv for kk, vv in g.items() if kk in e}         # nya nycklar får finnas, gamla måste stämma
-            g, e = _normaliserad_arlig_biltext(_normaliserat_pris(_normaliserad_solrad(_utan_borvarde(g)))), _normaliserad_arlig_biltext(_normaliserat_pris(_normaliserad_solrad(_utan_borvarde(e))))
+            g, e = _normaliserad_arlig_biltext(_normaliserat_pris(_normaliserad_grundlage(_normaliserad_solrad(_utan_borvarde(g))))), _normaliserad_arlig_biltext(_normaliserat_pris(_normaliserad_grundlage(_normaliserad_solrad(_utan_borvarde(e)))))
             g, e = _normaliserad_grazon(g, e)
             g, e = _normaliserad_spa_859(g, e)
             g, e = _utan_fas_tillbaka_3fas(states[i][k] if k < len(states[i]) else {}, g, e)
