@@ -197,6 +197,8 @@ def tr(s: str, lang: str | None = None) -> str:
     if not s or lang == "sv":
         return s
     d = _dict(lang)
+    if s in d:                              # exakt katalognyckel, även med avslutande blanksteg
+        return d[s]
     complete = _lookup(s.strip(), d, catalog_only=True)
     if complete is not None:
         return s[:len(s) - len(s.lstrip())] + complete + s[len(s.rstrip()):]

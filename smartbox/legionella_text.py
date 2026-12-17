@@ -12,7 +12,7 @@ def _fmt(t):
     return f"{float(t):.0f}"
 
 
-def explain(log, days, leg_max, leg_temp, shadow):
+def explain(log, days, leg_max, leg_temp, shadow, never=False):
     """Returnerar en ny loggrad-lista där legionellaraden "N dagar passerade -> Tvingande körning till T°C" ersatts."""
     out = []
     for line in log:
@@ -20,7 +20,7 @@ def explain(log, days, leg_max, leg_temp, shadow):
             out.append(line)
             continue
         t, m = _fmt(leg_temp), int(leg_max)
-        if days is None or days >= NEVER_DAYS:
+        if never or days is None or days >= NEVER_DAYS:
             head = f"🦠 Prio 7 (LEGIONELLA): Varmvattnet har aldrig mätts på {t}°C sedan start (gräns {m} dagar)"
         else:
             head = (f"🦠 Prio 7 (LEGIONELLA): {int(days)} dagar sedan varmvattnet senast mättes på {t}°C "
@@ -28,5 +28,8 @@ def explain(log, days, leg_max, leg_temp, shadow):
         if shadow:
             out.append(f"{head} -> Skuggläge, ingen tvingande körning till {t}°C skickas.")
         else:
-            out.append(f"{head} -> Tvingande körning till {t}°C.")
+            # Ärligt: motorn beställer målet, pumpen/elpatronen avgör om
+            # det nås (Anton: start max 55, vatten 54, aldrig 60 mätt).
+            # Klar är körningen först när temperaturen uppmätts.
+            out.append(f"{head} -> Körning mot {t}°C beställd; klar först när {t}°C uppmätts.")
     return out

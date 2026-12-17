@@ -155,7 +155,7 @@ _SENSOR_LOG_COLUMNS = (
     ("pi_p_term", "NUMERIC"), ("pi_i_term", "NUMERIC"), ("peak_shaving_active", "SMALLINT"), ("force_heating_active", "SMALLINT"),
     ("watchdog_trips", "INTEGER"), ("predicted_cooling_rate", "NUMERIC"), ("expected_energy_wh", "NUMERIC"), ("current_target_limit", "NUMERIC"),
     ("predicted_base_load_kw", "NUMERIC"), ("allowed_kwh_now", "NUMERIC"), ("mower_status", "VARCHAR(50)"), ("mower_power_w", "NUMERIC"),
-    ("temp_garage", "NUMERIC"),
+    ("temp_garage", "NUMERIC"), ("power_oven_w", "NUMERIC"), ("power_computer_w", "NUMERIC"),
 )
 
 
@@ -731,9 +731,17 @@ def _ensure_load_breakdown(cur):
     LockNotAvailable när en läsning höll låset längre än lock_timeout. Katalogkollen tar inget lås på
     load_breakdown, så i drift (tabellen finns sedan länge) är det här en billig SELECT och ingen DDL.
     DDL:en som verkligen behövs får kort låsväntan i stället för att bromsa huvudloopen i 5 s."""
-    cur.execute("SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('load_breakdown') "
-                "AND attname = 'extra_w' AND NOT attisdropped")
-    if cur.fetchone() is not None:
+    # timestamp-index: utan det seq-scannar + sorterar varje historikfråga
+    # (consumption-year, senaste uppdelning) hela minuttabellen. Samma
+    # katalogkoll som extra_w, så ingen DDL körs i drift när båda finns.
+    cur.execute("SELECT EXISTS (SELECT 1 FROM pg_attribute "
+                "WHERE attrelid = to_regclass('load_breakdown') "
+                "AND attname = 'extra_w' AND NOT attisdropped), "
+                "to_regclass('load_breakdown_timestamp_idx')")
+    row = cur.fetchone() or ()
+    has_extra = bool(row and row[0])
+    has_index = bool(len(row) > 1 and row[1])
+    if has_extra and has_index:
         return
     cur.execute("SET LOCAL lock_timeout = '1000'")
     cur.execute("""
@@ -744,6 +752,9 @@ def _ensure_load_breakdown(cur):
         )
     """)
     cur.execute("ALTER TABLE load_breakdown ADD COLUMN IF NOT EXISTS extra_w TEXT")
+    if not has_index:
+        cur.execute("CREATE INDEX IF NOT EXISTS load_breakdown_timestamp_idx "
+                    "ON load_breakdown (timestamp)")
 
 
 def init_load_breakdown_db():
