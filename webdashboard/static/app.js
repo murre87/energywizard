@@ -4649,7 +4649,7 @@ function mountExplainBar() {
   bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:900;box-shadow:0 -2px 12px rgba(0,0,0,.25)";
   document.getElementById("explainbartoggle").onclick = () => { bar.dataset.open = open ? "" : "1"; mountExplainBar(); };
 }
-if (typeof document !== "undefined" && document.addEventListener) {
+if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
   new MutationObserver(() => { clearTimeout(window._explainT); window._explainT = setTimeout(mountExplainBar, 300); })
     .observe(document.documentElement, { childList: true, subtree: true });
 }
