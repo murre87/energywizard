@@ -29,8 +29,14 @@ class ThermiaHusdataHeatPumpDriver(HeatPumpDriver):
         return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
 
     def set_room_temp(self, target_c: float) -> bool:
-        # Husdata-registret vill ha tiondelar (pump.set_room_temp); drivrutinens gränssnitt tar °C (#151)
-        return bool(pump.set_room_temp(int(round(float(target_c) * 10))))
+        # Husdata-registret vill ha tiondelar (pump.set_room_temp); drivrutinens gränssnitt tar °C (#151).
+        # #978: pumpens rumsbörvärde tillåter 10-29 °C (register 15) - ett mål utanför (t.ex. lågt
+        # bortamål) klampas här i stället för att avvisas av skyddet i thermia_pump._write_value_ok
+        # med ❌/telemetriärende och ingen skrivning alls.
+        clamped = max(10.0, min(29.0, float(target_c)))
+        if clamped != float(target_c):
+            print(f"⚠️ Thermia: rumsbörvärde {float(target_c):.1f} °C ligger utanför pumpens 10-29 °C - skriver {clamped:.1f} °C.")
+        return bool(pump.set_room_temp(int(round(clamped * 10))))
 
     def set_water_stop_temp(self, target_c: float) -> bool:
         return bool(pump.set_water_stop_temp(target_c))

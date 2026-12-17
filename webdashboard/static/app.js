@@ -5200,12 +5200,19 @@ async function runDiscovery(ev, cached) {
   try {
     const conf = await api("api/house-config/cars");
     const rows = (conf && conf.cars) || [];
-    if (rows.length === 1 && d.cars.length === 1) {
-      const r = rows[0], c = d.cars[0];
+    const used = new Set();
+    d.cars.forEach((c) => {
+      // Befintlig bil känns igen på gemensam givare, eller 1-mot-1 (#983).
+      let r = rows.find((row) => !used.has(row.id) && [row.soc, row.plugged_in, row.climate].some(
+        (e) => e && (e === c.soc_entity || e === c.plugged_in_entity || e === c.climate_entity)));
+      if (!r && rows.length === 1 && d.cars.length === 1) r = rows[0];
+      if (!r) return;
+      used.add(r.id);
       c.configured_id = r.id; c.configured_kwh = r.battery_kwh;
       if (r.plugged_in) c.plugged_in_entity = r.plugged_in;
-      if (!r.soc) c.soc_candidates = [];
-    }
+      if (!r.soc) { c.soc_candidates = []; c.soc_entity = null; }
+      else c.soc_entity = r.soc;
+    });
   } catch (e) { /* skanningen visas ändå */ }
 
   const driverTag = (item, genericKey) => {
@@ -5230,7 +5237,7 @@ async function runDiscovery(ev, cached) {
     html += `<div class="note" style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px">
       <label><input type="checkbox" class="car-pick" data-i="${i}" checked> <b data-noi18n>${esc(c.device_name)}</b></label> ${driverTag(c)}<br>
       id: <input type="text" class="car-id" data-i="${i}" value="${esc(c.configured_id || c.driver)}" style="width:100px"> &nbsp;
-      batteri (kWh): <input type="number" class="car-kwh" data-i="${i}" value="${esc(c.configured_kwh || 60)}" style="width:70px">${c.configured_id ? ` <span class="note">redan konfigurerad — värdena behålls</span>` : ""}<br>
+      batteri (kWh): <input type="number" class="car-kwh" data-i="${i}" value="${esc(c.configured_kwh || c.battery_kwh_suggestion || "")}" placeholder="fyll i" style="width:70px">${helpBtn("cars")} ${c.configured_id ? `<span class="note">redan konfigurerad — värdena behålls</span>` : `<span class="note">förslag från skanningen — kontrollera batteristorleken</span>`}<br>
       ${carSocSelect(c, i, "car-soc")}${(c.soc_candidates || []).length > 1 ? `<div class="note">Välj bilens laddnivå, inte 12 V-batteriet.</div>` : ""}
       <span style="font-size:.8rem"><span>Kabel</span>: ${esc(c.plugged_in_entity || "-")} · <span>Klimat</span>: ${esc(c.climate_entity || "-")}</span>
       <div class="car-learned" data-i="${i}"></div>
@@ -5428,18 +5435,28 @@ async function generateConfig(save) {
   const sel = { cars: [], heat_pump: null, solar: null, spa: null, battery: null };
   const pickedChargers = [];
   document.querySelectorAll(".charger-pick:checked").forEach(cb => pickedChargers.push(_discovered.chargers[cb.dataset.i]));
+  let missingKwh = null;
   document.querySelectorAll(".car-pick:checked").forEach((cb, idx) => {
     const i = cb.dataset.i;
     const car = { ..._discovered.cars[i] };
     car.id = document.querySelector(`.car-id[data-i="${i}"]`).value || car.driver;
-    car.battery_kwh = parseFloat(document.querySelector(`.car-kwh[data-i="${i}"]`).value) || 60;
+    // #983: ingen 60 kWh-standard - tom storlek stoppar sparandet med besked.
+    const kwhEl = document.querySelector(`.car-kwh[data-i="${i}"]`);
+    car.battery_kwh = parseFloat(String(kwhEl.value).replace(",", "."));
+    if (!(car.battery_kwh > 0) && !missingKwh) missingKwh = kwhEl;
     const socSel = document.querySelector(`.car-soc[data-i="${i}"]`);
-    if (socSel && socSel.value) car.soc_entity = socSel.value;
+    car.soc_entity = socSel && socSel.value ? socSel.value : null;
     // Ihopparning laddare<->bil är en gissning (index-ordning) - markerad i YAML:ns
     // kommentar, inte tyst: handskakningen (se main.py) kan ändå byta dem vid behov.
     car.charger = pickedChargers[idx] || null;
     sel.cars.push(car);
   });
+  if (missingKwh) {
+    const msg = document.getElementById("savemsg");
+    if (msg) msg.textContent = say("Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.");
+    if (missingKwh.focus) missingKwh.focus();
+    return;
+  }
   document.querySelectorAll(".pick:checked").forEach(cb => {
     const cat = cb.dataset.cat;
     if (cat === "Värmepump") sel.heat_pump = selectedHeatPump(_discovered.heat_pump);

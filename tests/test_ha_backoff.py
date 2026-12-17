@@ -97,7 +97,9 @@ def test_unauthorized_ha_still_requires_action(monkeypatch, capsys):
 
 
 def test_supervisor_400_during_restart_warns_then_escalates_with_body(monkeypatch, capsys):
-    """#119: Supervisor-proxyn svarar ibland 400 under HA-omstart; varna de första 29 försöken, eskalera vid 30 med svarskropp."""
+    """#119: Supervisor-proxyn svarar ibland 400 under HA-omstart. Eskaleringen till ❌ vid 30 försök
+    togs bort 2026-12-17: svarskroppen bevisar omstart, och ❌ blev telemetriärenden i 33 hus vid
+    långa uppdateringar - samma regel som 502/503/504 (#228)."""
     monkeypatch.setattr(ha, "_states_cache", {})
     monkeypatch.setattr(ha, "_ha_fail", {"n": 0})
     monkeypatch.setattr(ha, "_BASE", "http://supervisor/core/api")
@@ -111,10 +113,10 @@ def test_supervisor_400_during_restart_warns_then_escalates_with_body(monkeypatc
         out_warn = capsys.readouterr().out
         assert "⚠️ HA svarar inte än (HTTPError 400)" in out_warn
         assert "❌" not in out_warn
-        assert ha.update_states() is False
+        for _ in range(31):                            # förbi gamla 30-gränsen: fortfarande bara ⚠️
+            assert ha.update_states() is False
         out_err = capsys.readouterr().out
-        assert "❌ HA: Fel vid update_states (30 i rad)" in out_err
-        assert "HA svarade 400:" in out_err and "not running" in out_err
+        assert "❌" not in out_err and "fortsätter försöka" in out_err
 
 
 def test_non_supervisor_400_still_escalates_after_three_attempts(monkeypatch, capsys):
