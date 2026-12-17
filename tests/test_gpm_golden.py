@@ -48,7 +48,9 @@ def _okänt_fasläge_först(states, k, diff):
     solladdningen växlar uttryckligen till 1 fas. Scenariot jämförs inte vidare om första avvikelsen är just ett sådant
     fasbyte i ett varv där fasläget var okänt (resten av scenariot följer av det)."""
     st = states[k] if k < len(states) else {}
-    return "tesla_set_phases" in diff and diff["tesla_set_phases"][1] is None and not st.get("tesla_phases")
+    # 2026-12-17 (Anton/Kia): samma för 1-fasbil - okänt läge sätts till 1 fas en gång.
+    return any(f"{c}_set_phases" in diff and diff[f"{c}_set_phases"][1] is None and not st.get(f"{c}_phases")
+               for c in ("tesla", "nissan"))
 
 
 def _utan_fas_tillbaka_3fas(st, g, w):
