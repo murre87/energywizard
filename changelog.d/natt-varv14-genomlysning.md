@@ -1,0 +1,1 @@
+- **Ingen upprepad "SOC efter 5 min: None%" i loggen.** Bilar utan SOC (t.ex. Kia utan SOC-API) fick raden skriven varje minut eftersom värdet aldrig sattes; nu loggas 5-minuters-SOC bara när det finns en siffra.

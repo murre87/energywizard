@@ -2,6 +2,7 @@
 Serveras under /m/ (nginx tar bort prefixet). Allt kräver inloggning med samma lösenord som dashboarden. Bil-knapparna skriver samma överstyrningar som dashboarden (overrides) och slår på/av laddaren direkt."""
 import base64, hashlib, hmac, ipaddress, json, math, os, re, sys, time, datetime as dt
 from zoneinfo import ZoneInfo
+from contextlib import asynccontextmanager
 
 # Image updates must not import shared helpers from an older host checkout.
 sys.path.insert(0, "/opt/energywizard/smartbox" if os.path.isdir("/opt/energywizard/smartbox") else "/smartbox")
@@ -85,7 +86,7 @@ def _load_cars():
         ch = ev.get("charger") or {}
         ce = ch.get("entities") or {}
         cars[cid] = {
-            "name": ev.get("name") or cid.capitalize(), "charger": getattr(drivers.get(cid), "id", "") or "",
+            "name": HC.car_display_name(ev), "charger": getattr(drivers.get(cid), "id", "") or "",
             "status": ce.get("status"), "power": ce.get("power_kw") or ce.get("power"), "online": ce.get("online"),
             "soc": e.get("soc"), "tracker": e.get("tracker"), "plugged_in": ev.get("plugged_in") or e.get("plugged_in"), "cap_kwh": float(ev.get("battery_kwh") or 60),
             "phases": 1 if specs.get(cid, {}).get("phases") == "1" else 3, "fixed_phases": specs.get(cid, {}).get("phases") == "1",
@@ -158,7 +159,9 @@ def first_num(st: dict, ents):
 
 def attr_num(st: dict, e, a):
     try:
-        v = ((st.get(e) or {}).get("attributes") or {}).get(a) if e else None
+        # resolve_entity definieras längre ned; suffixvarianten (_2) gäller även attribut.
+        resolved = resolve_entity(st, e) if e else None
+        v = ((st.get(resolved) or {}).get("attributes") or {}).get(a) if resolved else None
         return float(v) if v is not None else None
     except (TypeError, ValueError):
         return None
@@ -169,6 +172,12 @@ def spa_temps(st: dict):
     e = SPA_E
     temp = num(st, e["current_temp"]) if e.get("current_temp") else None
     target = num(st, e["target_temp"]) if e.get("target_temp") else None
+    # Balboa: current_temp/target_temp pekar på climate-entiteten (state
+    # "heat", temperaturerna i attribut) — appen visade null (odlan 2026-12-16).
+    _clim = e.get("climate") or next((x for x in (e.get("current_temp"), e.get("target_temp"))
+                                      if isinstance(x, str) and x.startswith("climate.")), None)
+    if _clim:
+        e = {**e, "climate": _clim}
     if e.get("climate"):
         temp = temp if temp is not None else attr_num(st, e["climate"], "current_temperature")
         t = attr_num(st, e["climate"], "temperature")
@@ -191,7 +200,14 @@ def _ct_eq(a, b) -> bool:
     return hmac.compare_digest(str(a).encode("utf-8"), str(b).encode("utf-8"))
 
 
-app = FastAPI(title="EnergyWizard Mobil")
+@asynccontextmanager
+async def _lifespan(_app):
+    _start_watch()
+    yield
+
+
+app = FastAPI(title="EnergyWizard Mobil", docs_url=None, redoc_url=None, openapi_url=None,
+              lifespan=_lifespan)
 try:
     import ew_journal
     ew_journal.install("app")                  # installationens logg (smartbox/ew_journal.py)
@@ -528,9 +544,38 @@ def states() -> dict:
     raise last
 
 
+def _usable(s) -> bool:
+    return s is not None and s.get("state") not in (None, "unavailable", "unknown", "")
+
+
+def resolve_entity(st: dict, e: str):
+    """Entitets-id som faktiskt finns i HA. HA döper om en återskapad entitet
+    till <id>_2 (sedan _3 ...) när det gamla id:t redan är upptaget — då visade
+    Hem bara streck för effekt fast värdet fanns under _2-namnet (Emil
+    2026-12-17). Exakt id med användbart värde vinner alltid; suffixvarianten
+    används bara när exakt id saknas eller är unavailable/unknown. Saknas
+    båda returneras None, så anroparen kan visa ett ärligt fel."""
+    if not e:
+        return None
+    if _usable(st.get(e)):
+        return e
+    for n in range(2, 21):
+        cand = f"{e}_{n}"
+        if _usable(st.get(cand)):
+            return cand
+    if e in st:
+        return e
+    for n in range(2, 21):
+        cand = f"{e}_{n}"
+        if cand in st:
+            return cand
+    return None
+
+
 def val(st: dict, e: str):
-    s = st.get(e)
-    return None if s is None or s["state"] in ("unavailable", "unknown", "") else s["state"]
+    resolved = resolve_entity(st, e)
+    s = st.get(resolved) if resolved else None
+    return None if not _usable(s) else s["state"]
 
 
 def num(st: dict, e: str):
@@ -689,15 +734,21 @@ def age_h(st: dict, e: str):
         return None
 
 
-def _charger_age_h(st: dict, e: str):
-    """Timmar sedan laddboxen senast rapporterade status (#802). last_reported går före
-    last_updated: en oförändrad status som integrationen ändå rapporterar om är färsk data."""
-    s = st.get(e) or {}
-    try:
-        stamp = s.get("last_reported") or s["last_updated"]
-        return round(max(0.0, (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(stamp)).total_seconds()) / 3600.0, 2)
-    except Exception:
-        return None
+def _charger_age_h(st: dict, entities):
+    """Timmar sedan laddboxen senast rapporterade något (#802). Minsta ålder
+    över status/effekt/online: en oförändrad statussträng i timmar är normalt
+    och betyder inte gammal data (genomlysning 2026-12-16)."""
+    if isinstance(entities, str):
+        entities = [entities]
+    ages = []
+    for e in entities:
+        s = st.get(e) or {}
+        try:
+            stamp = s.get("last_reported") or s["last_updated"]
+            ages.append(max(0.0, (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(stamp)).total_seconds()) / 3600.0)
+        except Exception:
+            pass
+    return round(min(ages), 2) if ages else None
 
 
 def _stop_note(raw):
@@ -782,7 +833,12 @@ def car_state(key: str, st: dict, ov: dict) -> dict:
     soc_stale = False
     if soc is None and fresh_mem and mem.get("soc") is not None:
         soc, soc_stale = float(mem["soc"]), True
-    if tracker in ("unknown", "unavailable") and fresh_mem and mem.get("home") is not None:
+    if power_kw > 0.3 or status == "charging":
+        plugged = True
+        home = True
+    if tracker in ("unknown", "unavailable") and fresh_mem and mem.get("home") is not None \
+            and not plugged and power_kw <= 0.3:
+        # Minnet får aldrig skriva över levande kabel/laddning.
         home = bool(mem["home"])
     elif tracker not in ("unknown", "unavailable") and soc is not None and not soc_stale:
         _car_mem_save(key, soc, home)
@@ -834,7 +890,7 @@ def car_state(key: str, st: dict, ov: dict) -> dict:
             # #802: senaste laddstoppets skäl / varför bilen väntar (motorn, ev_stop.py). Visas bara
             # inkopplad och inte laddande - ett gammalt stopp ska inte se ut som nuvarande läge.
             "stop_note": _stop_note(ov.get(f"{key}_stop_note")) if plugged and not charging else None,
-            "charger_age_h": _charger_age_h(st, c["status"]) if plugged else None,   # pilotdata-utgång (#802)
+            "charger_age_h": _charger_age_h(st, [c.get("status"), c.get("power"), c.get("online")]) if plugged else None,   # pilotdata-utgång (#802)
             "soc": None if soc is None else round(soc), "soc_stale": soc_stale, "status": status, "plugged": plugged, "home": home, "charging": charging, "power_kw": round(power_kw, 1),
             "mode": mode, "amps": amps, "phases": phases, "eta": eta, "away": away, "online": (val(st, c["online"]) or "off") == "on", "default_phases": c["phases"],
             # Klimatet är igång när man kör - det är inte "förvärmning". Visas hemma och borta, bara inte i körläge.
@@ -1201,7 +1257,7 @@ async def car_access(car: str, request: Request):
 # -- Hus: värme, varmvatten, spabad, effekt ----------------------------------------------------------------
 SETTING_RULES = {  # kolumn: (typ, min, max, steg)
     "peak_shaving_enabled": ("bool",), "power_limit_kw": ("float", 3.0, 25.0, 0.5), "fuse_size_a": ("float", 16.0, 63.0, 1.0),
-    "temp_cheap": ("float", 17.0, 25.0, 0.5), "temp_expensive": ("float", 15.0, 24.0, 0.5), "spa_normal_temp": ("float", 10.0, 40.0, 0.5), "spa_max_temp": ("float", 30.0, 40.0, 0.5), "spa_low_temp": ("float", 10.0, 30.0, 0.5),
+    "temp_cheap": ("float", 17.0, 25.0, 0.5), "temp_expensive": ("float", 15.0, 24.0, 0.5), "spa_normal_temp": ("float", 10.0, 40.0, 0.5), "spa_max_temp": ("float", 10.0, 40.0, 0.5), "spa_low_temp": ("float", 10.0, 30.0, 0.5),
     # Komfortbandet (#884): golvet tvingar värme oavsett pris, taket slår på överhettningsskyddet.
     # Gränserna hålls i synk med smartbox/settings.py INDOOR_MIN/MAX_RANGE.
     "indoor_min": ("float", 15.0, 23.0, 0.5), "indoor_max": ("float", 19.0, 27.0, 0.5),
@@ -1288,24 +1344,72 @@ def _aux_heat():
         return None
 
 
+def _spa_eco_actual(st: dict):
+    """Badets faktiska eco-läge ur spa.entities.economy_mode (switch on/off,
+    Balboa low/high) eller None när det inte går att läsa. Motorns
+    automatiska eco syns här — den manuella Eco-knappen är eco_manual."""
+    ent = SPA_E.get("economy_mode")
+    if not ent:
+        return None
+    raw = val(st, ent)
+    if raw is None:
+        return None
+    s = str(raw).strip().lower()
+    if s in ("on", "true", "1", "1.0", "low", "eco", "economy"):
+        return True
+    if s in ("off", "false", "0", "0.0", "high", "normal"):
+        return False
+    return None
+
+
+def _peak_fields(cfg: dict, total_w) -> dict:
+    """Effektvakten ärligt separerad (nattloop 2026-12-17): enabled är
+    inställningen, near_limit är läget just nu. Förut delade de en flagga
+    ("peak") så UI sa "Effektvakt av" hos Anton fast vakten var på men
+    effekten låg. peak behålls = near_limit för äldre klienter."""
+    enabled = bool(cfg.get("peak_shaving_enabled"))
+    limit = float(cfg.get("power_limit_kw") or 0)
+    near = bool(enabled and limit > 0 and total_w is not None
+                and float(total_w) >= 0.9 * limit * 1000)
+    return {"peak_enabled": enabled, "peak_near_limit": near, "peak": near}
+
+
+def _power_error(st: dict):
+    """Ärligt fel i stället för tyst streck när effekten saknas i HA.
+    None när värdet finns (även under _2-namn)."""
+    total = num(st, "sensor.smartbox_effekt_total")
+    if total is not None:
+        return None
+    resolved = resolve_entity(st, "sensor.smartbox_effekt_total")
+    if resolved is None:
+        return ("Effekten saknas i Home Assistant: sensor.smartbox_effekt_total "
+                "(eller samma namn med _2-suffix) finns inte. Kontrollera att "
+                "EnergyWizard publicerar till HA.")
+    return (f"Effekten svarar inte i Home Assistant: {resolved} är "
+            f"{(st.get(resolved) or {}).get('state') or 'okänd'} just nu.")
+
+
 @app.get("/api/home")
 def home():
     st = states()
     ov = overrides()
     cfg = get_settings_row()
+    _eco_manual = timed_override.spa_eco_manual(ov, time.time())
     return {"ok": True,
             "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov),
             "heat": {"inside": num(st, "sensor.smartbox_inomhustemp"), "target": num(st, "sensor.smartbox_maltemperatur"), "outside": num(st, "sensor.smartbox_utetemperatur"), "mode": ov.get("heat", "auto"),
-                     "pump_w": num(st, "sensor.smartbox_effekt_varmepump"), "price_mode": val(st, "sensor.smartbox_lage"), "cop": num(st, "sensor.smartbox_cop"), "temp_cheap": cfg.get("temp_cheap"), "temp_expensive": cfg.get("temp_expensive"), "aux": _aux_heat(),
+                     "pump_w": num(st, "sensor.smartbox_effekt_varmepump"), "price_mode": val(st, "sensor.smartbox_lage"), "cop": num(st, "sensor.smartbox_cop"), "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1], "aux": _aux_heat(),
                      "until": intval(ov.get("heat_until")) or None if ov.get("heat") in ("on", "off") else None},
             "water": {"temp": num(st, "sensor.smartbox_varmvatten"), "mode": ov.get("hotwater", "auto"),
                       "until": intval(ov.get("hotwater_until")) or None if ov.get("hotwater") in ("on", "off") else None},
             "spa": {"bath_suggestion": _spa_bath_suggestion(), "bath_windows": _spa_bath_listing(), "bath_mode": (ew_settings.get("spa_bath_mode") if ew_settings else None) or "bath", "temp": spa_temps(st)[0], "target": spa_temps(st)[1], "heater": spa_temps(st)[2],
-                    "force_heat": bool(cfg.get("spa_force_heat")), "eco": ov.get("spa_force_eco") == "on",
+                    "force_heat": bool(cfg.get("spa_force_heat")), "eco": _eco_manual, "eco_manual": _eco_manual,
+                    "eco_actual": _spa_eco_actual(st),
                     "force_heat_until": intval(ov.get("spa_force_heat_until")) or None if cfg.get("spa_force_heat") else None,
-                    "eco_until": intval(ov.get("spa_force_eco_until")) or None if ov.get("spa_force_eco") == "on" else None,
-                    "ready_at": (cfg["spa_target_datetime"].astimezone(tz()).strftime("%a %H:%M") if cfg.get("spa_schedule_enabled") and cfg.get("spa_target_datetime") else None), "ready_temp": cfg.get("spa_target_temp") if cfg.get("spa_schedule_enabled") else None, "power_w": num(st, "sensor.smartbox_effekt_spa"), "error": val(st, SPA_E["error"]) if SPA_E.get("error") else None},
-            "power": {"total_w": num(st, "sensor.smartbox_effekt_total"), "ev_w": num(st, "sensor.smartbox_effekt_elbil"), "limit_kw": cfg.get("power_limit_kw"), "peak": bool(cfg.get("peak_shaving_enabled")),
+                    "eco_until": intval(ov.get("spa_force_eco_until")) or None if _eco_manual else None,
+                    "ready_at": (cfg["spa_target_datetime"].astimezone(tz()).strftime("%a %H:%M") if cfg.get("spa_schedule_enabled") and cfg.get("spa_target_datetime") else None), "ready_temp": cfg.get("spa_target_temp") if cfg.get("spa_schedule_enabled") else None, "power_w": num(st, "sensor.smartbox_effekt_spa"), "error": (lambda e: e if e and str(e).lower() not in ("unavailable", "unknown", "none", "ok", "no error") else None)(val(st, SPA_E["error"]) if SPA_E.get("error") else None)},
+            "power": {"total_w": num(st, "sensor.smartbox_effekt_total"), "error": _power_error(st), "ev_w": num(st, "sensor.smartbox_effekt_elbil"), "limit_kw": cfg.get("power_limit_kw"),
+                      **_peak_fields(cfg, num(st, "sensor.smartbox_effekt_total")),
                       "solar_w": first_num(st, SOLAR["pv"]), "solar_forecast_w": num(st, "sensor.smartbox_solprognos"), "saving_today": num(st, "sensor.smartbox_besparing_idag"),
                       "net_w": net_now(), "solar_limit_pct": num(st, SOLAR["limit"]) if SOLAR["limit"] else None, "price_now": prices().get("now")}}
 
@@ -1474,6 +1578,17 @@ async def shadow_post(request: Request):
     ew_settings.update(shadow_mode=True if active else None)
     logact(request, "Skuggläge på (mobilen)" if active else "Skarp styrning på (mobilen)")
     return {"ok": True, "active": active}
+
+
+def _effective_temp_pair(cfg) -> tuple:
+    """(billigt, dyrt) som motorn styr mot (samma regel som
+    smartbox/settings.effective_temp_pair): ett lagrat omvänt par
+    (temp_cheap < temp_expensive) visas klampat, inte rått."""
+    cheap = float(cfg["temp_cheap"]) if cfg.get("temp_cheap") is not None else 22.0
+    expensive = float(cfg["temp_expensive"]) if cfg.get("temp_expensive") is not None else 20.0
+    return cheap, (cheap - 0.5 if expensive >= cheap else expensive)
+
+
 def _effective_indoor_max(cfg) -> float:
     """Taket motorn styr mot (#884, samma regel som smartbox/settings.effective_indoor_max):
     aldrig under billigt-temperaturen + 1 °C, annars slår överhettningsskyddet till
@@ -1489,6 +1604,7 @@ def get_settings():
     values = {k: cfg.get(k) for k in SETTING_RULES}
     if cfg:   # visa taket som gäller, inte ett lägre lagrat värde motorn ändå lyfter (#884)
         values["indoor_max"] = _effective_indoor_max(cfg)
+        values["temp_cheap"], values["temp_expensive"] = _effective_temp_pair(cfg)
         if values.get("indoor_min") is None:
             values["indoor_min"] = 19.0
     # Nuvarande VAT-läge går inte att läsa tillbaka från HA på något sätt (varken config
@@ -1527,6 +1643,14 @@ async def set_setting(request: Request):
     if key == "power_limit_kw" and not get_settings_row().get("peak_shaving_enabled"):
         raise HTTPException(409, "Effektgränsen gäller bara när effektvakten är på")
     extra, msg = {}, None
+    if key in ("temp_cheap", "temp_expensive"):
+        # Dyrt-temperaturen måste ligga under billigt-temperaturen, annars
+        # inverteras prisstyrningen (genomlysning 2026-12-16: 21,0 < 22,0).
+        cfg = get_settings_row()
+        cheap = v if key == "temp_cheap" else (float(cfg["temp_cheap"]) if cfg.get("temp_cheap") is not None else 22.0)
+        exp = v if key == "temp_expensive" else (float(cfg["temp_expensive"]) if cfg.get("temp_expensive") is not None else 20.0)
+        if exp >= cheap:
+            raise HTTPException(400, f"Dyrt-temperaturen ({exp:g} °C) måste vara lägre än billigt-temperaturen ({cheap:g} °C), annars värmer huset mer när elen är dyr")
     if key in ("temp_cheap", "indoor_min", "indoor_max"):
         # Komfortbandet (#884) valideras som helhet: golvet under taket, och taket
         # minst billigt + 1 °C. Höjs billigt-temperaturen över taket lyfts taket med
@@ -2246,14 +2370,81 @@ def _deg(v) -> str:
     return f"{round(float(v))}°"
 
 
+def _display_name(user, role=None, en=False) -> str:
+    """Hälsningens namn (nattloop 2026-12-17: Anton fick "Hej, du!").
+    names kan vara nycklat på användaren, på "owner" (ägaren innan ett eget
+    konto lades till, t.ex. odlan) eller med annan versalisering. Saknas
+    namn används användarnamnet — aldrig "du" för en känd användare."""
+    names = _names()
+    lowered = {str(k).lower(): v for k, v in names.items() if isinstance(v, str) and v.strip()}
+    u = str(user or "").strip()
+    if u.lower() in lowered:
+        return lowered[u.lower()]
+    if role == "owner" and "owner" in lowered:
+        return lowered["owner"]
+    if role == "guest" or u.lower() in ("gäst", "guest"):
+        return "guest" if en else "gäst"
+    if u and u.lower() not in ("owner", "familj", "family"):
+        return u[:1].upper() + u[1:]
+    return "you" if en else "du"
+
+
+def _forecast_for_day(forecast, today):
+    """Dagens post ur HA:s dygnsprognos. forecast[0] är inte alltid idag
+    (på kvällen/natten kan första posten vara imorgon) — då visades fel
+    väderspann. Poster utan datum: första, som förut. Daterade poster som
+    ingen matchar idag: None (inget spann hellre än fel spann)."""
+    rows = [f for f in (forecast or []) if isinstance(f, dict)]
+    if not rows:
+        return None
+    dated = []
+    for f in rows:
+        raw = str(f.get("datetime") or "")
+        try:
+            parsed = dt.datetime.fromisoformat(raw.replace("Z", "+00:00")) if raw else None
+            day = (parsed.astimezone(tz()).date() if parsed.tzinfo else parsed.date()) if parsed else None
+        except ValueError:
+            day = None
+        if day is not None:
+            dated.append((day, f))
+    if not dated:
+        return rows[0]
+    return next((f for day, f in dated if day == today), None)
+
+
+def _wind_ms(wa: dict):
+    """Vind i m/s ur HA:s väderattribut. Enheten står i wind_speed_unit
+    (m/s, km/h eller mph beroende på HA-inställning) — att alltid dela
+    med 3,6 gav fel vind där enheten redan var m/s."""
+    v = wa.get("wind_speed")
+    if v is None:
+        return None
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    unit = str(wa.get("wind_speed_unit") or "km/h").strip().lower()
+    if unit in ("m/s", "ms", "mps"):
+        return v
+    if unit in ("mph", "mi/h"):
+        return v * 0.44704
+    return v / 3.6          # km/h (HA:s standard) och okänd enhet
+
+
 def forecast_today(st: dict):
     we = weather_entity(st)
     if not we:
         return None, None, None
     try:
         r = requests.post(f"{H._BASE}/services/weather/get_forecasts?return_response", headers=H._HEADERS, json={"entity_id": we, "type": "daily"}, timeout=8, verify=False)
-        f = r.json()["service_response"][we]["forecast"][0]
-        return f.get("temperature"), f.get("templow"), f.get("precipitation")
+        f = _forecast_for_day(r.json()["service_response"][we]["forecast"],
+                              dt.datetime.now(tz()).date())
+        if not f:
+            return None, None, None
+        hi, lo = f.get("temperature"), f.get("templow")
+        if hi is not None and lo is not None and float(lo) > float(hi):
+            hi, lo = lo, hi          # spannet visas alltid lägst–högst
+        return hi, lo, f.get("precipitation")
     except Exception:
         return None, None, None
 
@@ -2266,20 +2457,22 @@ def greeting(request: Request):
     elif role == "owner" and request.query_params.get("as") == "guest":
         role, user = "guest", "gäst"
     now = dt.datetime.now(tz())
-    name = _names().get(user or "") or (("guest" if request.query_params.get("lang") == "en" else "gäst") if role == "guest" else ("you" if request.query_params.get("lang") == "en" else "du"))
     en = request.query_params.get("lang") == "en"
+    name = _display_name(user, role, en)
     part = ("Good night" if now.hour < 5 else "Good morning" if now.hour < 10 else "Hello" if now.hour < 17 else "Good evening") if en else ("God natt" if now.hour < 5 else "God morgon" if now.hour < 10 else "Hej" if now.hour < 17 else "God kväll")
     st = states()
     w = st.get(weather_entity(st) or "") or {}
     wa = w.get("attributes", {})
     hi, lo, rain = forecast_today(st)
-    bits = [(COND_EN if en else COND).get(w.get("state"), (w.get("state") or "").capitalize())]
+    _cond = (COND_EN if en else COND).get(w.get("state"))
+    bits = [_cond] if _cond else []  # unavailable/unknown visas aldrig rakt ut (genomlysning 2026-12-17)
     _po = pump_outdoor()                      # pumpens utegivare går före väderentitetens siffra
     _tnow = _po if _po is not None else wa.get("temperature")
     if _tnow is not None:
         bits.append(_deg(_tnow) + (f" ({round(float(lo))}–{_deg(hi)})" if hi is not None and lo is not None else ""))
-    if wa.get("wind_speed") is not None:
-        bits.append(f"{'wind' if en else 'vind'} {wa['wind_speed'] / 3.6:.0f} m/s")
+    _wind = _wind_ms(wa)
+    if _wind is not None:
+        bits.append(f"{'wind' if en else 'vind'} {_wind:.0f} m/s")
     if rain:
         bits.append(f"{'rain' if en else 'regn'} {rain:.0f} mm")
     pool = (_pep(user, "en") + PROVERBS_EN) if en else (_pep(user, "sv") + PROVERBS)
@@ -2300,8 +2493,10 @@ def greeting(request: Request):
 
 # -- Familjelogg ------------------------------------------------------------------------------------------------------------
 def _who(request: Request) -> str:
-    u = _session(request)[1] or "?"
-    return _names().get(u) or ("Ägaren" if u == "owner" else u.capitalize())
+    role, u = _session(request)
+    u = u or "?"
+    name = _display_name(u, role)
+    return "Ägaren" if name == "du" else name
 
 
 def logact(request: Request, txt: str) -> None:
@@ -2824,7 +3019,7 @@ def _house_channels() -> list:
     heat, hw = three("heat", ("Varm", "Sänkt")), three("hotwater", ("Till", "Från"))
     return [("input_select.energywizard_varme", "Värme inne läge", *heat),
             ("input_select.energywizard_varmvatten", "Varmvatten läge", *hw),
-            ("input_select.energywizard_spabad", "Spabad läge", lambda ov: "Värm nu" if _spa_force_heat() else ("Eco" if ov.get("spa_force_eco") == "on" else "Auto"), _spa_apply, ["Auto", "Värm nu", "Eco"])]
+            ("input_select.energywizard_spabad", "Spabad läge", lambda ov: "Värm nu" if _spa_force_heat() else ("Eco" if timed_override.spa_eco_manual(ov, time.time()) else "Auto"), _spa_apply, ["Auto", "Värm nu", "Eco"])]
 
 
 def _channels() -> list:
@@ -2899,7 +3094,6 @@ def _bridge_loop():
         time.sleep(5)
 
 
-@app.on_event("startup")
 def _start_watch():
     import threading
     if os.environ.get("EW_NO_WATCH") == "1":         # testkopia: inga bevakningar, inga notiser, ingen HA-brygga

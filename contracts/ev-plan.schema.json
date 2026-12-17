@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/murre87/energywizard/contracts/ev-plan.schema.json",
   "title": "EV charging plan (planner -> core)",
-  "description": "Elbilsladdningens körplan i kvartsrutor (i dag decisions.calculate_ev_charge_plan). Core verkställer den ruta som gäller nu, inom säkringen och effektgränsen. Per bil finns <bil>_kw och <bil>_panic. Interna kolumner (t_hour) ingår inte.",
+  "description": "Elbilsladdningens körplan i kvartsrutor (i dag decisions.calculate_ev_charge_plan). Core verkställer den ruta som gäller nu, inom säkringen och effektgränsen. Per bil finns <bil>_kw, <bil>_panic och SOC-banan <bil>_start_soc/<bil>_end_soc (null när SOC är okänd). Interna kolumner (t_hour) ingår inte.",
   "x-api-version": "1.4.0",
   "type": "object",
   "required": ["rows"],
@@ -29,7 +29,8 @@
       },
       "patternProperties": {
         "^[a-z0-9_]+_kw$": {"type": "number", "minimum": 0},
-        "^[a-z0-9_]+_panic$": {"type": "boolean"}
+        "^[a-z0-9_]+_panic$": {"type": "boolean"},
+        "^[a-z0-9_]+_(start|end)_soc$": {"type": ["number", "null"], "minimum": 0, "maximum": 100}
       },
       "additionalProperties": false
     }

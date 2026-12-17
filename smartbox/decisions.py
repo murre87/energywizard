@@ -359,6 +359,8 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
                                                        car_data.get(f'{cid}_ready_by'), car_data.get(f'{cid}_ready_soc'),
                                                        floor_soc=car_data.get(f'{cid}_floor_soc'),
                                                        open_goal=_open if _open[0] else None)
+        if car_data.get(f'{cid}_completed'):
+            kwh = 0   # laddboxen/bilen säger klar — planera inte om full bil
         cars[cid] = {"soc": soc, "plugged": car_data.get(f'{cid}_plugged_in', False), "phases": _phases(cid),
                      "max_a": int(sp.get('max_a') or 16), "battery_kwh": bkwh,
                      "kw_per_amp": ev_power.kw_per_amp(sp.get('max_charge_kw'), int(sp.get('max_a') or 16), _phases(cid)),
@@ -670,4 +672,18 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
                         df_plan.at[idx, 'allocated_kw'] += power_to_add
                         kwh_rem -= power_to_add / 4.0
 
-    return df_plan.sort_values('t_slot')
+    df_plan = df_plan.sort_values('t_slot')
+    # SOC-bana per kvart (konsumenten _persist_ev_plan väntar start/end;
+    # utan den blev plan-SOC alltid null trots känd SOC).
+    for cid in car_ids:
+        cur = cars[cid]["soc"]
+        starts, ends = [], []
+        for kw in df_plan[f'{cid}_kw']:
+            if cur is None:
+                starts.append(None); ends.append(None); continue
+            starts.append(round(float(cur), 1))
+            cur = min(100.0, float(cur) + float(kw) * 0.25 / 1.12 / cars[cid]["battery_kwh"] * 100)
+            ends.append(round(float(cur), 1))
+        df_plan[f'{cid}_start_soc'] = starts
+        df_plan[f'{cid}_end_soc'] = ends
+    return df_plan

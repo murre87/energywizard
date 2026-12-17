@@ -40,7 +40,7 @@ def _clean(rule) -> dict:
         out["max_price"] = mp if mp is None or mp >= 0 else None
         out["open_soc"] = _num(rule.get("open_soc"), None, 20, 100)
         out["max_wait_h"] = _num(rule.get("max_wait_h"), 36, 6, 72)
-        out["floor_soc"] = _num(rule.get("floor_soc"), FLOOR_DEFAULT, 0, 50)
+        out["floor_soc"] = _num(rule.get("floor_soc"), FLOOR_DEFAULT, 0, 100)
         out["solar_soc"] = _num(rule.get("solar_soc"), None, 20, 100)
         out["solar_start_kw"] = _num(rule.get("solar_start_kw"), None, 1.4, 11)
         out["solar_balance_w"] = _num(rule.get("solar_balance_w"), 0, -2000, 2000)
@@ -112,7 +112,7 @@ def validate(rule) -> tuple[dict | None, str | None]:
         if not 0 <= mp <= 20:
             return None, "Maxpriset ska vara 0–20 kr/kWh"
     for key, lo, hi, msg in (("open_soc", 20, 100, "Laddmålet ska vara 20–100 %"), ("max_wait_h", 6, 72, "Väntetiden ska vara 6–72 timmar"),
-                             ("floor_soc", 0, 50, "Morgongolvet ska vara 0–50 %"), ("solar_soc", 20, 100, "Solmålet ska vara 20–100 %"),
+                             ("floor_soc", 0, 100, "Morgongolvet ska vara 0–100 %"), ("solar_soc", 20, 100, "Solmålet ska vara 20–100 %"),
                              ("solar_start_kw", 1.4, 11, "Starttröskeln ska vara 1,4–11 kW"),
                              ("solar_balance_w", -2000, 2000, "Balanspunkten ska vara -2000–2000 W")):
         v = rule.get(key)

@@ -170,7 +170,8 @@ function solarText(c) {
   return "Laddar automatiskt när solen ger överskott";
 }
 function statusInfo(c) {
-  if (!c.home) {
+  if (c.charging) return { t: `Laddar ${f1(c.power_kw)} kW` + (c.eta ? ` · klar kl ${c.eta}` : ""), sun: c.solar && c.solar.active };
+  if (!c.home && !c.plugged) {
     if (!c.away) return { t: "Inte hemma" }; const a = c.away;
     return { t: (a.dest_home === true ? "På väg hem · " : "") + (a.arrival ? `ankommer ${a.arrival}` : a.arrived ? "framme (parkerad)" : "borta") };         // vi kan inte se adressen bilen navigerar till – bara ankomsttid och kvarvarande km
   }
@@ -302,10 +303,10 @@ function pageHus() {
   <section class="card tile wide"><h4>Hemma eller borta</h4><div class="note">${awayNote(H)}</div>${seg("away", H.away ? "away" : "home", [["home", "Hemma"], ["away", "Borta"]])}</section>
   <section class="card tile"><h4>Värme inne <button class="link" data-a="rooms" style="padding:0 0 0 6px;font-size:.8rem">alla rum</button></h4><div class="v">${f1(h.inside)}<small> °C</small></div><div class="note">Mål ${f1(h.target)}° · ute ${f1(h.outside, 0)}° · pump ${h.pump_w != null ? Math.round(h.pump_w) : "–"} W${h.until ? ` · Auto om ${hwLeft(h.until)}` : ""}</div>${auxNote(h.aux)}${seg("heat", h.mode, [["auto", "Auto"], ["on", "Varm"], ["off", "Sänkt"]])}</section>
   <section class="card tile"><h4>Varmvatten</h4><div class="v">${f1(w.temp, 0)}<small> °C</small></div><div class="note">COP ${f1(h.cop)}${w.until ? ` · Auto om ${hwLeft(w.until)}` : ""}</div>${seg("hotwater", w.mode, [["auto", "Auto"], ["on", "Till"], ["off", "Från"]])}</section>
-  <section class="card tile wide"><h4>Spabad</h4><div class="v">${f1(sp.temp)}<small> °C</small></div><div class="note">Mål ${f1(sp.target)}° · ${esc(sp.heater || "")}${sp.error && sp.error !== "None" ? ` · ${esc(sp.error)}` : ""}${sp.force_heat_until ? ` · Auto om ${hwLeft(sp.force_heat_until)}` : sp.eco_until ? ` · Auto om ${hwLeft(sp.eco_until)}` : ""}</div>
+  <section class="card tile wide"><h4>Spabad</h4><div class="v">${f1(sp.temp)}<small> °C</small></div><div class="note">Mål ${f1(sp.target)}° · ${esc(sp.heater || "")}${sp.error && sp.error !== "None" ? ` · ${esc(sp.error)}` : ""}${sp.eco_actual && !sp.eco_manual ? " · Eco på (automatisk)" : ""}${sp.force_heat_until ? ` · Auto om ${hwLeft(sp.force_heat_until)}` : sp.eco_until ? ` · Auto om ${hwLeft(sp.eco_until)}` : ""}</div>
     <div class="tilelink"><button class="link" data-a="spaready" style="padding:0;font-size:.82rem">${sp.ready_at ? `Klart ${esc(sp.ready_at)} (${f1(sp.ready_temp)}°) – ändra` : "Ställ in: klart kl…"}</button>${ROLE !== "guest" ? ` · <button class="link" data-a="spabath" style="padding:0;font-size:.82rem">Badtider${(sp.bath_windows || []).some((w) => w.on) ? ` (${(sp.bath_windows || []).filter((w) => w.on).length})` : ""}</button>` : ""}</div><div class="seg"><button data-a="spa" data-k="spa_auto" data-v="1" class="${!sp.force_heat && !sp.eco ? "on" : ""}" title="Följer sitt eget schema, som Home Assistant styr">Auto</button><button data-a="spa" data-k="spa_heat" data-v="${sp.force_heat ? 0 : 1}" class="${sp.force_heat ? "on" : ""}">Värm nu</button><button data-a="spa" data-k="spa_eco" data-v="${sp.eco ? 0 : 1}" class="${sp.eco ? "on" : ""}">Eco</button></div></section>
-  <section class="card tile wide"><div style="display:flex;justify-content:space-between;align-items:baseline"><h4>Effekt nu</h4><span class="note">${pw.peak ? `Effektvakt på · gräns ${f1(pw.limit_kw)} kW` : "Effektvakt av"}</span></div><div class="v">${pw.total_w != null ? effektHtml(pw.total_w) : "–"}</div>
-    <div class="meter" ${pw.peak ? "" : 'style="opacity:.35"'}><i class="${pct > 85 ? "hi" : ""}" style="width:${pw.peak ? pct : 0}%"></i></div><div class="chips" style="justify-content:flex-start">${gridChip(pw)}${limitChip(pw)}<span class="chip">Elbil ${pw.ev_w != null ? effekt(pw.ev_w) : "–"}</span><span class="chip ${pw.solar_w > 100 ? "ok" : ""}">Sol ${pw.solar_w != null ? effekt(pw.solar_w) : "–"}</span><span class="chip ok">Sparat idag ${f1(pw.saving_today, 1)} ${moneyUnit()}</span></div></section>
+  <section class="card tile wide"><div style="display:flex;justify-content:space-between;align-items:baseline"><h4>Effekt nu</h4><span class="note">${pw.peak_enabled ? `Effektvakt på · gräns ${f1(pw.limit_kw)} kW${pw.peak_near_limit ? " · nära gränsen" : ""}` : "Effektvakt av"}</span></div><div class="v">${pw.total_w != null ? effektHtml(pw.total_w) : "–"}</div>${pw.total_w == null && pw.error ? `<div class="note">${esc(pw.error)}</div>` : ""}
+    <div class="meter" ${pw.peak_enabled ? "" : 'style="opacity:.35"'}><i class="${pct > 85 ? "hi" : ""}" style="width:${pw.peak_enabled ? pct : 0}%"></i></div><div class="chips" style="justify-content:flex-start">${gridChip(pw)}${limitChip(pw)}<span class="chip">Elbil ${pw.ev_w != null ? effekt(pw.ev_w) : "–"}</span><span class="chip ${pw.solar_w > 100 ? "ok" : ""}">Sol ${pw.solar_w != null ? effekt(pw.solar_w) : "–"}</span><span class="chip ok">Sparat idag ${f1(pw.saving_today, 1)} ${moneyUnit()}</span></div></section>
   </div></div>`;
 }
 // ---- levande bilder i energikorten: styrka avgör storlek, glöd och fart ------------------------------------------------------------------
@@ -837,8 +838,9 @@ function verBadge() {
 }
 function versionFooter() {                             // versionen längst ner i Inställningar, inte på Hem
   const u = UPD && UPD.status, v = (u && u.running) || (S && S.version);
-  if (!v || v === "dev" || v === "local") return "";
-  return `<div class="note" style="text-align:center;margin-top:10px">EnergyWizard v${esc(v)}${u && u.latest && !u.outdated ? " ✓ senaste" : ""}</div>`;
+  if (!v || ["dev", "local", "unknown"].includes(String(v).toLowerCase())) return "";
+  const shown = /^[0-9a-f]{40}$/.test(v) ? v.slice(0, 7) : v;
+  return `<div class="note" style="text-align:center;margin-top:10px">EnergyWizard v${esc(shown)}${u && u.latest && !u.outdated ? " ✓ senaste" : ""}</div>`;
 }
 function updateSheet() {
   const u = (UPD && UPD.status) || {};
@@ -1446,18 +1448,23 @@ let _instShown = false, _instHelp = false;
 function drawInstallPrompt() {
   let o = document.getElementById("instp"); if (!o) { o = document.createElement("div"); o.id = "instp"; document.body.appendChild(o); }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-label="Installera appen"><button class="instx" aria-label="Stäng">×</button><img src="icons/icon-192.png" alt="" class="insti"><h3>Installera appen</h3><p>Få EnergyWizard på hemskärmen: snabbare start, notiser och alltid senaste versionen.</p>${_instHelp ? `<div class="note" style="line-height:1.5">${ios ? "Tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen." : "Öppna Chrome-menyn (tre prickar) och välj Installera app eller Lägg till på startskärmen."}</div>` : ""}<button class="btn instgo">Installera appen</button></div>`;
-  o.querySelector(".instx").onclick = () => o.remove();
+  const android = /android/i.test(navigator.userAgent);
+  // Android = riktig APK, iPhone = webbapp på hemskärmen (Emil 2026-12-17).
+  o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-label="Installera appen"><button class="instx" aria-label="Stäng">×</button><img src="icons/icon-192.png" alt="" class="insti"><h3>Installera appen</h3><p>${android ? "Ladda ner Android-appen: snabbare start och notiser." : "Få EnergyWizard på hemskärmen: snabbare start, notiser och alltid senaste versionen."}</p>${_instHelp ? `<div class="note" style="line-height:1.5">${ios ? "Tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen." : "Öppna Chrome-menyn (tre prickar) och välj Installera app eller Lägg till på startskärmen."}</div>` : ""}<button class="btn instgo">${android ? "Ladda ner appen (APK)" : "Installera appen"}</button></div>`;
+  o.querySelector(".instx").onclick = () => { LS.set("ew_install_dismissed", String(Date.now())); o.remove(); };
   o.querySelector(".instgo").onclick = async () => {
+    if (android) { LS.set("ew_install_dismissed", String(Date.now())); location.href = "https://murre87.github.io/energywizard/downloads/energywizard-android.apk"; o.remove(); return; }
     if (installEvt) { try { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === "accepted") { LS.set("ew_installed", "1"); o.remove(); } } catch (e) {} installEvt = null; }
     else { _instHelp = true; drawInstallPrompt(); }
   };
 }
 function maybeInstallPrompt() {
   if (_instShown || !needInstall()) return;
+  const dis = Number(LS.get("ew_install_dismissed", "0")) || 0;
+  if (dis && Date.now() - dis < 14 * 86400000) return;   // avvisad: fråga inte igen på två veckor
   _instShown = true;
   // Not on top of the login form (or the offline view): wait until signed in.
-  const later = () => { if (!needInstall()) return; if (document.getElementById("lf") || document.getElementById("offline")) { setTimeout(later, 3000); return; } drawInstallPrompt(); };
+  const later = () => { if (!needInstall()) return; if (document.getElementById("lf") || document.getElementById("offline") || document.querySelector("[data-p]")) { setTimeout(later, 3000); return; } drawInstallPrompt(); };
   setTimeout(later, 1500);
 }
 window.addEventListener("beforeinstallprompt", () => { if (document.getElementById("instp")) setTimeout(drawInstallPrompt, 0); });

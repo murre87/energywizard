@@ -1,0 +1,2 @@
+- **Laddboxens data kallas inte gammal när den är aktuell.** En full bil står på samma status i timmar och Easee rapporterar bara vid ändring; motorn räknar nu även online-pulsen, så texten om varför bilen väntar inte längre påstår att aktuell data är timmar gammal.
+- **Hus-sidan i mobilappen fungerar igen.** /api/home svarade 422 eftersom route-dekoratorn satt på fel funktion.

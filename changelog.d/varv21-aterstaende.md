@@ -1,0 +1,4 @@
+- Systemtest och genomlysning fångar nu kommandon som Home Assistant avvisar (spa-incidenten 2026-12-17: 10 °C nekades 76 gånger/dygn men testet sa ok).
+- Veckobrevet skickas nu av samlaren själv torsdag kl 11 svensk tid och larmar om veckofilen saknas, i stället för tyst uteblivet utskick.
+- Ny Android-appversion aviseras en gång per version och syns i uppdateringsstatusen.
+- Molnplanerardiff: väntad premiumdiff (MPC/varmvatten) loggas inte längre som fel, bara oväntad diff syns.

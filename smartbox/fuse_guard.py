@@ -212,6 +212,33 @@ class FuseThermalModel:
         return own_w + max(0.0, room) * volt * phases
 
 
+LIMIT_INCREASE_HOLD_S = 300.0   # en +1 A-ökning som består så här länge skrivs ändå
+
+
+def damp_limit_increase(sent_a, wanted_a, pending_since=None, ts=None,
+                        hold_s=LIMIT_INCREASE_HOLD_S):
+    """Hysteres mot att laddboxgränsen flappar (Anton/odlan 2026-12-17:
+    14->13->12->13->16 A på några minuter vid 0 A dragning, för att taket
+    för en stillastående bil räknas på värsta fasens ögonblicksvärde och
+    huslasten svänger). Returnerar (amps_att_skicka, pending_since).
+
+    Bara en ökning på exakt 1 A hålls, och högst hold_s: den lägre gränsen
+    är alltid säkrare för säkringen, så skyddet försvagas aldrig. En
+    sänkning (skydd), en start från 0/okänd och en ökning på 2 A eller mer
+    skrivs direkt. Pendlar taket tillbaka ner nollställs väntan, så
+    12->13->12->13 aldrig skriver 13; ligger taket kvar på 13 skrivs den
+    efter hold_s, så bilen inte fastnar 1 A under taket för gott."""
+    ts = time.time() if ts is None else float(ts)
+    wanted = int(wanted_a)
+    if sent_a is None or int(sent_a) <= 0 or wanted != int(sent_a) + 1:
+        return wanted, None
+    if pending_since is None:
+        return int(sent_a), ts
+    if ts - float(pending_since) >= float(hold_s):
+        return wanted, None
+    return int(sent_a), float(pending_since)
+
+
 def fast_trip_limits(model, fuse_a, sent_limits, margin_a=0.0, min_charge_a=6, ts=None):
     """10-sekundersloopens nödbroms. Returnerar {car_id: ny_gräns} för de bilar som ska strypas
     NU (en avläsning över 1,2 × säkringen), annars {}. Varje laddande bil sänks med hela

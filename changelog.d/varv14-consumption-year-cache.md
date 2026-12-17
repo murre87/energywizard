@@ -1,0 +1,1 @@
+- **Årets förbrukning laddar snabbt.** Avslutade månaders aggregat cachas i processen (6 h) och innevarande månad i 60 s, så sidan inte skannar hela årets minuttabeller vid varje öppning (27–32 s på nucen). Kostnadsfrågan begränsas dessutom till minuter som finns i lastfördelningen, och summorna räknas i float i stället för numeric. Värdena är oförändrade.

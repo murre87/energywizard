@@ -50,8 +50,20 @@ class BalboaSpaDriver(SpaDriver):
 
     def set_target_temp(self, temp_c: float) -> None:
         climate_e = self._e.get("climate")
-        if climate_e:
-            homeassistant.set_climate_temperature(climate_e, temp_c)
+        if not climate_e:
+            return
+        # Balboa climate accepterar bara 26,5-40 °C (Anton 2026-12-17: EW
+        # skickade vintermål 10 °C, 76 avvisade fel/dygn, badet värmde mot
+        # gammalt mål 30). Under 26,5 = eco low-range, aldrig ogiltig temp.
+        lo = homeassistant.get_attribute(climate_e, "min_temp")
+        hi = homeassistant.get_attribute(climate_e, "max_temp")
+        lo = float(lo) if isinstance(lo, (int, float)) else 26.5
+        hi = float(hi) if isinstance(hi, (int, float)) else 40.0
+        if temp_c < lo:
+            self.set_economy(True)
+            print(f"🛁 Spa-mål {temp_c} °C under Balboas min {lo} °C: eco low-range, skickar ingen ogiltig temperatur.")
+            return
+        homeassistant.set_climate_temperature(climate_e, min(temp_c, hi))
 
     def set_economy(self, enable: bool) -> None:
         range_e = self._e.get("range_select")
