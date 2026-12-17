@@ -1463,6 +1463,7 @@ async function mountArbitragePreview() {
   try {
     const d = await api("api/economy/arbitrage");
     if (!panel.isConnected) return;
+    if (!d.has_battery) { const card = document.getElementById("arbitrage-card"); if (card) card.style.display = "none"; return; }
     const status = {
       outside_period: "Högkostnadsskyddet gäller inte denna månad. Ordinarie priser används.",
       missing: "Underlaget för elstöd saknas. Ordinarie priser används.",
@@ -1547,7 +1548,7 @@ async function renderEkonomi() {
       <div id="electricity-support-result" aria-live="polite" style="margin-top:8px"></div>
       <button class="icobtn" id="electricity-support-calculate" style="margin-top:8px">Beräkna elstöd</button>
     </div>` : ""}
-    <div class="card" style="margin-bottom:16px">
+    <div class="card" id="arbitrage-card" style="margin-bottom:16px">
       <h2>Batteriarbitrage</h2><div id="arbitrage-preview">Laddar…</div>
     </div>
     <div class="card" style="margin-bottom:16px"><h2>💸 ${costTitle}</h2>
@@ -1555,7 +1556,7 @@ async function renderEkonomi() {
       <div id="econcostbars" style="height:220px;margin-top:10px"></div></div>
     <div class="card" style="margin-bottom:16px"><h2>📊 ${saveTitle}</h2><div class="note">Jämfört med ett vanligt hushåll utan styrning, inkl. moms. Grönt = billigare, rött = dyrare.</div><div id="econsavingsbars" style="height:220px;margin-top:10px"></div></div>
     <div class="grid" style="margin-bottom:16px">
-      ${statTile("💸 Elpris just nu", fmtKrOre(d.price) + "/kWh", "spotpris")}
+      ${paidTile("💸", "Elpris just nu", d.price_buy_now, d.price)}
       ${paidTile("📉", "Lägst idag", d.price_buy_min, d.price_min)}
       ${paidTile("📊", "Snitt idag", d.price_buy_avg, d.price_avg)}
       ${paidTile("📈", "Högst idag", d.price_buy_max, d.price_max)}
@@ -3383,25 +3384,34 @@ async function renderVarmepump() {
     </div>
     <div class="card">
       <h2>🎯 Måltemperatur (Auto-läget)</h2>
-      <div class="note">Vid billig el / Auto: ${fmt(d.temp_cheap, 1, "°C")} · Vid dyr el: ${fmt(d.temp_expensive, 1, "°C")}</div>
-      <div class="numfield" style="margin-top:10px">Billigt: <input type="number" id="tempcheap" step="0.5" min="16" max="26" value="${esc(d.temp_cheap != null ? d.temp_cheap : "")}"> °C
-        Dyrt: <input type="number" id="tempexpensive" step="0.5" min="14" max="24" value="${esc(d.temp_expensive != null ? d.temp_expensive : "")}"> °C
+      <h3 style="margin:14px 0 4px;font-size:15px">Innetemperatur vid billig och dyr el</h3>
+      <div class="note">Så varmt huset hålls när elen är billig respektive dyr. Nu: billig el ${fmt(d.temp_cheap, 1, "°C")} · dyr el ${fmt(d.temp_expensive, 1, "°C")}.</div>
+      <div class="numfield" style="margin-top:8px">
+        <span style="white-space:nowrap">Billig el: <input type="number" id="tempcheap" step="0.5" min="16" max="26" value="${esc(d.temp_cheap != null ? d.temp_cheap : "")}"> °C</span>
+        <span style="white-space:nowrap">Dyr el: <input type="number" id="tempexpensive" step="0.5" min="14" max="24" value="${esc(d.temp_expensive != null ? d.temp_expensive : "")}"> °C</span>
         <button class="icobtn" id="savetempbtn">Spara</button></div>
-      <div class="note" style="margin-top:12px">Komfortbandet: under golvet värms huset oavsett elpris, över taket slår överhettningsskyddet till. Taket ligger alltid minst 1 °C över billigt-temperaturen.</div>
-      <div class="numfield" style="margin-top:8px"><span>Lägst:</span> <input type="number" id="indoormin" step="0.5" min="15" max="23" value="${esc(d.indoor_min != null ? d.indoor_min : 19)}"> °C
-        <span>Högst:</span> <input type="number" id="indoormax" step="0.5" min="19" max="27" value="${esc(d.indoor_max != null ? d.indoor_max : 22.5)}"> °C
+      <h3 style="margin:16px 0 4px;font-size:15px">Komfortgränser för innetemperaturen</h3>
+      <div class="note">Under lägsta värms huset oavsett elpris, över högsta slår överhettningsskyddet till. Högsta ligger alltid minst 1 °C över billig-el-temperaturen.</div>
+      <div class="numfield" style="margin-top:8px">
+        <span style="white-space:nowrap">Lägst: <input type="number" id="indoormin" step="0.5" min="15" max="23" value="${esc(d.indoor_min != null ? d.indoor_min : 19)}"> °C</span>
+        <span style="white-space:nowrap">Högst: <input type="number" id="indoormax" step="0.5" min="19" max="27" value="${esc(d.indoor_max != null ? d.indoor_max : 22.5)}"> °C</span>
         <button class="icobtn" id="savebandbtn">Spara</button></div>
-      <div class="note" style="margin-top:12px">Följ rumsgivarna: när det är dyrt och huset har värme att ge av sänks börvärdet en grad under dyrt-temperaturen, och när det är billigt lagras värme med en grad över billigt-temperaturen tills huset är 0,5 °C under maxgränsen. Nära golvet höjs börvärdet alltid. Skugga loggar bara vad som skulle ha gjorts.</div>
+      <h3 style="margin:16px 0 4px;font-size:15px">Följ rumsgivarna (justera börvärdet efter inneklimatet)</h3>
+      <div class="note">När det är dyrt och huset har värme att ge av sänks börvärdet en grad under dyr-el-temperaturen, och när det är billigt lagras värme med en grad över billig-el-temperaturen tills huset är 0,5 °C under maxgränsen. Nära golvet höjs börvärdet alltid. Skugga loggar bara vad som skulle ha gjorts.</div>
       <div class="seg" id="hfseg" style="margin-top:6px">${[["av", "Av"], ["skugga", "Skugga"], ["på", "På"]].map(([k, l]) => `<button data-hf="${k}">${l}</button>`).join("")}</div>
       <div id="hfbox"></div>
-      <div class="numfield" style="margin-top:8px">Börvärde lägst: <input type="number" id="hfmin" step="0.5" min="15" max="25" placeholder="${d.temp_expensive != null ? d.temp_expensive - 1 : 19}"> °C
-        högst: <input type="number" id="hfmax" step="0.5" min="15" max="25" placeholder="${d.temp_cheap != null ? d.temp_cheap + 1 : 23}"> °C
+      <h3 style="margin:16px 0 4px;font-size:15px">Börvärdets gränser till värmepumpen</h3>
+      <div class="note">Lägsta och högsta börvärde som får skickas till pumpen. Tomt = standard (en grad under dyr-el-temperaturen och en över billig-el-temperaturen). Tillåtet 15–25 °C. Innetemperaturen hålls ändå mellan komfortgränserna.</div>
+      <div class="numfield" style="margin-top:8px">
+        <span style="white-space:nowrap">Lägst: <input type="number" id="hfmin" step="0.5" min="15" max="25" placeholder="${d.temp_expensive != null ? d.temp_expensive - 1 : 19}"> °C</span>
+        <span style="white-space:nowrap">Högst: <input type="number" id="hfmax" step="0.5" min="15" max="25" placeholder="${d.temp_cheap != null ? d.temp_cheap + 1 : 23}"> °C</span>
         <button class="icobtn" id="hfsave">Spara</button></div>
-      <div class="note">Tomt = standard (en grad under dyrt-temperaturen och en över billigt-temperaturen). Tillåtet 15–25 °C. Innetemperaturen hålls ändå mellan golvet och maxgränsen.</div>
-      <div class="numfield" style="margin-top:8px">Ledtid: sänk <input type="number" id="hfleaddn" step="5" min="0" max="240" placeholder="0"> min före dyrt · höj
-        <input type="number" id="hfleadup" step="5" min="0" max="240" placeholder="0"> min före billigt
-        <button class="icobtn" id="hfleadsave">Spara</button></div>
+      <h3 style="margin:16px 0 4px;font-size:15px">Ledtid före prisskifte</h3>
       <div class="note">Värmepumpen styr på gradminuter och svarar först 30 minuter till flera timmar efter ett börvärdesbyte. Med ledtid byts börvärdet före prisskiftet. Tomt eller 0 = av. Golvvakten gäller som vanligt.</div>
+      <div class="numfield" style="margin-top:8px">
+        <span style="white-space:nowrap">Sänk <input type="number" id="hfleaddn" step="5" min="0" max="240" placeholder="0"> min före dyr el</span>
+        <span style="white-space:nowrap">Höj <input type="number" id="hfleadup" step="5" min="0" max="240" placeholder="0"> min före billig el</span>
+        <button class="icobtn" id="hfleadsave">Spara</button></div>
     </div>`;
   document.querySelectorAll("#heatseg button").forEach(b => b.onclick = () => postAction("api/home-action/heat", { value: b.dataset.m }).then(renderVarmepump));
   document.querySelectorAll("#awayseg button").forEach(b => b.onclick = () => postAction("api/home-action/away", { value: b.dataset.m }).then(renderVarmepump));

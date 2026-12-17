@@ -2628,7 +2628,10 @@ async def api_economy():
     span = savings.price_span(today_prices)
     spot, buy = span["spot"], span["buy"]
     settings = nordpool.cost_settings()
-    return {"ok": True, "price": _n(row.get("price")), "price_min": spot["min"],
+    _price_now = _n(row.get("price"))
+    return {"ok": True, "price": _price_now,
+            "price_buy_now": nordpool.full_buy_cost(_price_now, now) if _price_now is not None else None,
+            "price_min": spot["min"],
             "price_avg": spot["avg"], "price_max": spot["max"],
             "price_buy_min": buy["min"], "price_buy_avg": buy["avg"], "price_buy_max": buy["max"],
             "price_24h": price_24h,
@@ -2682,11 +2685,12 @@ def api_arbitrage_preview(request: Request):
     saved = ew_settings.get("arbitrage_preview")
     saved = saved if isinstance(saved, dict) else {}
     mode = "support" if saved.get("mode") == "support" else "standard"
+    bs = house_config.battery_settings(_ev_house_cfg())
     result = {"enabled": saved.get("enabled") is True, "mode": mode,
+              "has_battery": bs.get("control", "av") != "av",
               "writable": AUTH.session(request)[0] == "owner", "pair": None, "credit_status": "standard"}
     if not result["enabled"]:
         return result
-    bs = house_config.battery_settings(_ev_house_cfg())
     if bs["control"] == "av":
         return result
     now = datetime.now(timezone.utc)
