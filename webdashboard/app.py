@@ -4585,6 +4585,7 @@ def _configured_car_rows(configured, entities=None):
             "soc": ents.get("soc"),
             "plugged_in": ents.get("plugged_in"),
             "climate": ents.get("climate"),
+            "phases": str((car.get("charger") or {}).get("phases") or "auto"),
         }
         if entities is not None:
             row["soc_options"] = discovery.soc_options(entities, ents.get("soc") if isinstance(ents.get("soc"), str) else None)
@@ -4615,6 +4616,28 @@ async def api_configured_cars(request: Request):
     except Exception:
         return JSONResponse({"error": "Kunde inte läsa bilar från house_config.yaml."}, status_code=500)
     return {"cars": cars}
+
+
+@app.post("/api/house-config/car-phases")
+async def api_set_car_phases(request: Request):
+    """Fasval 1/3 för generic bil (Emil 2026-12-17: användaren väljer själv)."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan spara"}, status_code=403)
+    if not _config_writable():
+        return JSONResponse({"error": "Den här installationen sparar inte från webben."}, status_code=409)
+    body = await request.json()
+    phases = str(body.get("phases") or "")
+    if phases not in ("1", "3", "auto"):
+        return JSONResponse({"error": "Välj 1 fas, 3 fas eller Auto"}, status_code=400)
+    import yaml as _yaml
+    cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    car = next((c for c in (cfg.get("evs") or []) if isinstance(c, dict) and c.get("id") == body.get("id")), None)
+    if car is None:
+        return JSONResponse({"error": "Bilen finns inte."}, status_code=404)
+    car.setdefault("charger", {})["phases"] = int(phases) if phases in ("1", "3") else "auto"
+    with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+        _yaml.safe_dump(cfg, f, allow_unicode=True, sort_keys=False)
+    return {"ok": True, "message": "Sparat. Motorn läser in fasvalet inom en minut."}
 
 
 @app.post("/api/house-config/car-soc")

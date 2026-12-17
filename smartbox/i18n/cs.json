@@ -4196,5 +4196,9 @@
   "Sparade": "Uloženo",
   "Väntar": "Čeká",
   "Aktiv styrning": "Aktivní řízení",
-  "Okänd status": "Neznámý stav"
+  "Okänd status": "Neznámý stav",
+  "Laddar på": "Nabíjí na",
+  "1 fas (max ~3,3 kW)": "1 fáze (max ~3,3 kW)",
+  "3 fas": "3 fáze",
+  "Spara fasval": "Uložit volbu fází"
 }

@@ -4196,5 +4196,9 @@
   "Sparade": "Saved",
   "Väntar": "Waiting",
   "Aktiv styrning": "Active control",
-  "Okänd status": "Unknown status"
+  "Okänd status": "Unknown status",
+  "Laddar på": "Charges on",
+  "1 fas (max ~3,3 kW)": "1 phase (max ~3.3 kW)",
+  "3 fas": "3 phases",
+  "Spara fasval": "Save phase choice"
 }

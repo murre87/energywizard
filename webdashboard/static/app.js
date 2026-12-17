@@ -3851,9 +3851,27 @@ async function mountConfiguredCars() {
       return `<div class="note" style="margin-top:8px;overflow-wrap:anywhere">
         <b data-noi18n>${esc(car.id ?? "–")}</b> · <span data-noi18n>${esc(car.driver ?? "–")}</span> · <span data-noi18n>${esc(car.battery_kwh == null ? "–" : car.battery_kwh + " kWh")}</span><br>
         ${picker}
+        <label style="display:block;margin-top:6px"><span>Laddar på</span>
+          <select class="cfg-car-phases" data-i="${i}">
+            <option value="auto"${car.phases === "auto" ? " selected" : ""}>Auto</option>
+            <option value="1"${car.phases === "1" ? " selected" : ""}>1 fas (max ~3,3 kW)</option>
+            <option value="3"${car.phases === "3" ? " selected" : ""}>3 fas</option>
+          </select></label>
+        <button type="button" class="icobtn cfg-car-phases-save" data-i="${i}" style="margin-top:6px">Spara fasval</button>
+        <div class="note cfg-car-phases-msg" data-i="${i}"></div>
         <span>Kabel</span> <code data-noi18n>${esc(car.plugged_in ?? "–")}</code> · <span>Klimat</span> <code data-noi18n>${esc(car.climate ?? "–")}</code>
       </div>`;
     }).join("") : '<div class="note">Inga bilar är konfigurerade.</div>';
+    panel.querySelectorAll(".cfg-car-phases-save").forEach((btn) => {
+      btn.onclick = async () => {
+        const car = cars[btn.dataset.i];
+        const sel = panel.querySelector(`.cfg-car-phases[data-i="${btn.dataset.i}"]`);
+        const msg = panel.querySelector(`.cfg-car-phases-msg[data-i="${btn.dataset.i}"]`);
+        try { const saved = await postJSON("api/house-config/car-phases", { id: car.id, phases: sel.value });
+          if (msg) msg.textContent = say(saved.message || ""); }
+        catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+      };
+    });
     panel.querySelectorAll(".cfg-car-soc-save").forEach((btn) => {
       btn.onclick = async () => {
         const car = cars[btn.dataset.i];
