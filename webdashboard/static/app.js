@@ -2452,7 +2452,7 @@ function snapshotStatusHtml(status) {
     saving:"Sparar",failed:"Sparning misslyckades eller tappades",saved:"Sparad",unknown:"Okänd eller inaktuell status"};
   const stamp = value => value == null ? "–" : new Date(value * 1000).toLocaleString("sv-SE");
   const state = status && status.fresh ? status.state : "unknown";
-  return `<div><b>${labels[state] || labels.unknown}</b></div>
+  return `<div><b>${state === "saved" ? "✅" : state === "failed" ? "❌" : state === "unknown" ? "⚠️" : "⏳"} ${labels[state] || labels.unknown}</b></div>
     ${status && status.fresh ? `<div class="note"><span>Senast sparad</span>: ${esc(stamp(status.last_saved_at))}<br>
     <span>Misslyckade sedan motorstart</span>: ${esc(status.failed)} · <span>Tappade sedan motorstart</span>: ${esc(status.dropped)}</div>` : ""}
     <div class="note">Status rapporteras av motorn. Inga råa inställningar eller feltexter visas.</div>`;
@@ -2541,7 +2541,7 @@ function hotWaterControlHtml(status) {
   const date = value => Number.isFinite(value) ? new Date(value * 1000).toLocaleString("sv-SE") : "–";
   const windowHtml = ["planned","active","start_pending","release_pending"].includes(state) ?
     `<div class="note">${esc(tr("Planerad start"))}: ${esc(date(status.start))}<br>${esc(tr("Senast klart"))}: ${esc(date(status.end))}</div>` : "";
-  return `<div><b>${esc(tr(labels[state]))}</b></div>${windowHtml}
+  return `<div><b>${state === "unknown" || state === "unavailable" ? "⚠️" : state === "active" || state === "complete" ? "✅" : "ℹ️"} ${esc(tr(labels[state]))}</b></div>${windowHtml}
     <div class="note">${esc(tr("Booststyrningen ersätter ordinarie varmvattenplanering. Manuell styrning och hygienkörning har företräde."))}</div>`;
 }
 
@@ -2883,7 +2883,9 @@ async function mountSensorSettings() {
   const humFor = (e) => { const base = e.replace(/_(temperature|temperatur|temp)(_\d+)?$/, "");
     const h = d.humidities.find((x) => x.entity.startsWith(base) && /humid|fukt/.test(x.entity)); return h ? h.entity : ""; };
   const anySel = Object.keys(sel).length > 0;
-  const rows = d.temperatures.map((t) => {
+  const rows = [...d.temperatures].sort((a, b) =>
+    ((sel[b.entity] || b.suggest_indoor && !anySel) ? 1 : 0) - ((sel[a.entity] || a.suggest_indoor && !anySel) ? 1 : 0)
+    || a.name.localeCompare(b.name, "sv")).map((t) => {
     const cur = sel[t.entity] || {};
     if (t.suggest_outdoor)            // utegivare räknas aldrig in i innetemperaturen (issue #149) - välj den nedan
       return `<div class="sensrow" data-e="${esc(t.entity)}" data-out="1" style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)">
@@ -3354,7 +3356,11 @@ async function renderVarmepump() {
   main.innerHTML = `
     <div class="card" style="margin-bottom:16px">
       <div style="font-size:1.1rem;font-weight:700">♨️ Värmepump</div>
-      <div class="note" style="margin-top:4px">Ute ${fmt(d.outdoor_temp, 1, "°C")} · Inne ${fmt(d.indoor_temp, 1, "°C")} (mål ${fmt(d.indoor_target, 1, "°C")})</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-top:10px">
+        <div><div class="note">Ute</div><div style="font-size:1.4rem;font-weight:700">${fmt(d.outdoor_temp, 1, "°C")}</div></div>
+        <div><div class="note">Inne (mål ${fmt(d.indoor_target, 1, "°C")})</div><div style="font-size:1.4rem;font-weight:700">${fmt(d.indoor_temp, 1, "°C")}</div></div>
+        ${(d.rooms || []).map(r => `<div><div class="note">${esc(r.name)}</div><div style="font-size:1.4rem;font-weight:700">${fmt(r.temp, 1, "°C")}</div></div>`).join("")}
+      </div>
     </div>
     ${pumpCardHtml(d.pump)}
     <div class="card" style="margin-bottom:16px" id="pumpmodes"><h2>🔥 Driftläge, senaste 24 timmarna</h2><div class="note">Laddar…</div></div>
@@ -4031,17 +4037,17 @@ function houseStatusCardsHtml() {
   return `<section class="setgroup" id="set-status"><h2 class="sethead">Status</h2>
     <div class="card" style="margin-bottom:16px" id="snapshotstatuscard">
       <h2>Planernas ögonblicksbilder</h2>
-      <div id="snapshotstatusbody" class="note">Laddar…</div>
+      <div id="snapshotstatusbody" class="note">⏳ Laddar status…<div role="progressbar" aria-label="Laddar" style="height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0"><div style="height:100%;width:40%;background:var(--acc);animation:ewload 1.2s ease-in-out infinite alternate"></div></div><style>@keyframes ewload{from{margin-left:0}to{margin-left:60%}}</style></div>
       <button class="icobtn" id="snapshotstatusrefresh" style="margin-top:8px">Uppdatera status</button>
     </div>
     <div class="card" style="margin-bottom:16px" id="hotwaterstatuscard" hidden>
       <h2>Varmvatten – rådgivande plan</h2>
-      <div id="hotwaterstatusbody" class="note">Laddar…</div>
+      <div id="hotwaterstatusbody" class="note">⏳ Laddar status…<div role="progressbar" aria-label="Laddar" style="height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0"><div style="height:100%;width:40%;background:var(--acc);animation:ewload 1.2s ease-in-out infinite alternate"></div></div><style>@keyframes ewload{from{margin-left:0}to{margin-left:60%}}</style></div>
       <button class="icobtn" id="hotwaterstatusrefresh" style="margin-top:8px">Uppdatera status</button>
     </div>
     <div class="card" style="margin-bottom:16px" id="hotwatercontrolcard" hidden>
       <h2>Varmvattenstyrning</h2>
-      <div id="hotwatercontrolbody" class="note">Laddar…</div>
+      <div id="hotwatercontrolbody" class="note">⏳ Laddar status…<div role="progressbar" aria-label="Laddar" style="height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0"><div style="height:100%;width:40%;background:var(--acc);animation:ewload 1.2s ease-in-out infinite alternate"></div></div><style>@keyframes ewload{from{margin-left:0}to{margin-left:60%}}</style></div>
       <button class="icobtn" id="hotwatercontrolrefresh" style="margin-top:8px">Uppdatera status</button>
     </div>
     <div class="card" style="margin-bottom:16px" id="smartplugstatuscard" hidden>
@@ -4136,7 +4142,8 @@ async function mountLampMenu() {
     };
     return;
   }
-  try { _lamp.entities = (await api("api/lamp-menu/entities")).entities || []; } catch (e) { _lamp.entities = []; }
+  try { const le = await api("api/lamp-menu/entities"); _lamp.entities = le.entities || []; _lamp.haGroups = le.ha_groups || []; }
+  catch (e) { _lamp.entities = []; _lamp.haGroups = []; }
   renderLampMenu();
 }
 
@@ -4192,6 +4199,10 @@ function renderLampMenu() {
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">${(cfg.groups || []).map((g) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="lampappbtn" value="${esc(g.id)}"${(cfg.app_buttons || []).includes(g.id) ? " checked" : ""}> ${esc(g.name)}</label>`).join("")}</div>
     </div>
     ${groups}
+    ${(_lamp.haGroups || []).length ? `<div style="margin-top:14px"><div style="font-weight:700"><span>Läs in grupper från Home Assistant</span></div>
+      <div class="note"><span>HA:s lampgrupper och områden. Importera en grupp så slipper du välja lamporna för hand.</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${_lamp.haGroups.map((g, i) =>
+        `<button type="button" class="icobtn lampimport" data-i="${i}">${esc(g.name)} (${g.entities.length})</button>`).join("")}</div></div>` : ""}
     <button type="button" class="icobtn" id="lampaddgroup" style="margin-top:12px">Lägg till grupp</button>
     <div style="margin-top:16px">
       <div style="font-weight:700"><span>Nattregel</span></div>
@@ -4221,6 +4232,12 @@ function renderLampMenu() {
     };
     el.querySelectorAll(".ls-del").forEach((btn) => { btn.onclick = () => { btn.closest(".lampsched").remove(); }; });
   });
+  document.querySelectorAll(".lampimport").forEach((btn) => { btn.onclick = () => {
+    const g = (_lamp.haGroups || [])[Number(btn.dataset.i)]; if (!g) return;
+    _lamp.config = collectLamp();
+    _lamp.config.groups.push({ id: "grupp" + Date.now(), name: g.name, entities: g.entities, schedules: [] });
+    renderLampMenu();
+  }; });
   document.getElementById("lampaddgroup").onclick = () => {
     _lamp.config = collectLamp();
     _lamp.config.groups.push({ id: "grupp" + Date.now(), name: "Ny grupp", entities: [], schedules: [] });
@@ -4864,6 +4881,7 @@ async function renderInstallningar() {
     <div class="card" style="margin-bottom:16px">
       <div style="font-size:1.1rem;font-weight:700">📡 Sök Modbus-värmepump på nätverket${helpBtn("heat_pump")}</div>
       <div class="note" style="margin-top:4px">Om din värmepump inte syns i Home Assistant alls (pratar direkt Modbus) kan den här knappen leta upp den på ditt lokala nätverk istället. Kan ta upp till en minut - söker bara, ändrar inget.</div>
+      <div id="modbuscurrent" class="note" style="margin-top:8px"></div>
       <button class="icobtn" id="scanmodbusbtn" style="margin-top:10px">Sök Modbus-värmepump på nätverket</button>
     </div>
     <div id="modbusScanResults"></div>
@@ -4988,6 +5006,9 @@ async function renderInstallningar() {
     }
   } catch (e) {}
   document.getElementById("scanmodbusbtn").onclick = runModbusScan;
+  api("api/modbus-current").then((d) => { const el = document.getElementById("modbuscurrent"); if (!el || !d) return;
+    el.innerHTML = d.host ? `✅ <b>Ansluten via Modbus:</b> ${esc(d.driver || "värmepump")} på ${esc(d.host)}:${esc(d.port)}` : "Ingen Modbus-anslutning konfigurerad än.";
+  }).catch(() => {});
   mountLangSelect("setlang", true);
   mountBatteryPlanSettings();
   mountBatteryPowerTest();

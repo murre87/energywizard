@@ -2237,6 +2237,7 @@ async def overview(request: Request):
         "price": spot_price,
         "total_purchase_price": nordpool.full_buy_cost(spot_price, row["timestamp"]) if spot_price is not None else None,
         "indoor_temp": _n(row.get("indoor_temp")),
+        "rooms": [r for r in homeassistant.room_temps() if r["temp"] is not None],
         "indoor_target": target_room,
         "indoor_humidity": _n(row.get("indoor_humidity")),
         "outdoor_temp": _n(row.get("outdoor_temp")),
@@ -3522,10 +3523,19 @@ async def api_lamp_menu_entities(request: Request):
     if (bad := _lamp_guard(request)) is not None:
         return bad
     ents = await asyncio.to_thread(discovery.read_all_entities)
-    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st")}
+    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st"),
+            "members": e.get("members")}
            for e in ents if str(e.get("e", "")).startswith(("light.", "switch."))]
     out.sort(key=lambda e: (e["area"] or "", e["name"].lower()))
-    return {"ok": True, "entities": out}
+    # HA:s egna grupper: light-entiteter med medlemmar + områden med lampor.
+    groups = [{"name": e["name"], "entities": [m for m in e["members"] if str(m).startswith(("light.", "switch."))]}
+              for e in out if isinstance(e.get("members"), list) and len(e["members"]) > 1]
+    areas = {}
+    for e in out:
+        if e["area"] and not (isinstance(e.get("members"), list) and len(e["members"]) > 1):
+            areas.setdefault(e["area"], []).append(e["entity"])
+    groups += [{"name": a, "entities": v} for a, v in sorted(areas.items()) if len(v) > 1]
+    return {"ok": True, "entities": out, "ha_groups": groups}
 
 
 @app.post("/api/lamp-menu")
@@ -4059,9 +4069,11 @@ def _annotate_configured_cars(res):
     if not evs:
         return res
     for c in res.get("cars") or []:
-        if not isinstance(c, dict) or c.get("configured_id"):
+        if not isinstance(c, dict):
             continue
-        match = next((e for e in evs if e.get("id") == c.get("id") or e.get("id") == c.get("driver")), None)
+        # Sparad skanning kan ha configured_id utan configured_kwh (Anton
+        # 2026-12-17 visade 60) — uppdatera alltid mot aktuell konfig.
+        match = next((e for e in evs if e.get("id") in (c.get("configured_id"), c.get("id"), c.get("driver"))), None)
         if match is None and len(evs) == 1 and (c.get("driver") == "generic_ev" or not c.get("battery_kwh")):
             match = evs[0]
         if match:
@@ -4127,6 +4139,20 @@ async def api_discover_last(request: Request):
         return {"ok": False}
     res["form"] = _wizard_form()
     return _attach_learned_limits(_annotate_configured_cars(res))
+
+
+@app.get("/api/modbus-current")
+async def api_modbus_current():
+    """Aktuell Modbus-anslutning (Emil 2026-12-17: kortet ska visa vad som
+    redan är anslutet, t.ex. Thermia via Husdata H66 på IP:502)."""
+    try:
+        hp = house_config.load_house_config(HOUSE_CONFIG_FILE).get("heat_pump") or {}
+    except Exception:
+        hp = {}
+    conn = hp.get("connection") or {}
+    host = conn.get("modbus_host") or hp.get("host")
+    return {"ok": True, "enabled": bool(hp.get("enabled")), "driver": hp.get("driver"),
+            "host": host, "port": conn.get("modbus_port") or hp.get("port") or (502 if host else None)}
 
 
 @app.post("/api/discover-modbus")

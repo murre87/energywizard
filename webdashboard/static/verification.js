@@ -234,14 +234,34 @@
       }).catch(function () {});
   }
 
+  function refreshCloud() {
+    var btn = document.getElementById("cloudbtn");
+    if (!btn) return;
+    fetch("api/planner/status", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        btn.hidden = false;
+        btn.classList.toggle("shadow", !d.active);
+        btn.textContent = d.active ? "☁️ " + tr("Moln på") : "☁️ " + tr("Moln av");
+        btn.title = d.active
+          ? tr("Molnoptimeraren är på — tryck för att se vad den gör")
+          : tr("Molnoptimeraren är av — tryck för att se fördelarna och koppla in den");
+        btn.setAttribute("aria-label", btn.title);
+      }).catch(function () {});
+  }
+
   function init() {
     var btn = document.getElementById("sharpbtn");
     if (btn) btn.onclick = open;
+    var cloud = document.getElementById("cloudbtn");
+    if (cloud) cloud.onclick = function () { if (window.openPage) window.openPage("om"); };
+    refreshCloud();
     refreshButton();
     // Skuggläget kan ändras från Inställningar: håll knappen aktuell utan att störa.
     setInterval(function () {
       var shell = document.getElementById("shell");
-      if (shell && shell.classList.contains("on") && overlay().hidden) refreshButton();
+      if (shell && shell.classList.contains("on") && overlay().hidden) { refreshButton(); refreshCloud(); }
     }, 30000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

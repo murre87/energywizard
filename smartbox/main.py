@@ -4038,6 +4038,16 @@ while True:
             # Spabad
             new_spa_target = gpm_actions["spa_target"]
             new_spa_eco = gpm_actions["spa_eco"]
+            # Hård spärr (Anton 2026-12-17): målet får aldrig över inställd max,
+            # och mål på/under eco-golvet är alltid eco — även om beslutet kom
+            # från molnplaneraren med äldre kod. Annars går Balboa till high-range,
+            # HA avvisar 10 °C och high-lägets gamla börvärde (~30) värmer badet.
+            _spa_max = cfg.get("spa_max_temp")
+            if new_spa_target is not None and _spa_max is not None:
+                new_spa_target = min(float(new_spa_target), float(_spa_max))
+            _spa_floor = cfg.get("spa_low_temp")
+            if new_spa_target is not None and _spa_floor is not None and float(new_spa_target) <= float(_spa_floor):
+                new_spa_eco = True
             if _gr_shift_ctx is not None and not cfg.get('spa_force_heat', False) \
                     and not spa_schedule_active:
                 # Grid Rewards-block: spabadets uppvärmning skjuts till eco-golvet

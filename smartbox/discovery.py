@@ -102,6 +102,7 @@ _TEMPLATE = """{% set ns = namespace(out=[]) %}
       "u": s.attributes.unit_of_measurement | default(none),
       "st": s.state,
       "options": s.attributes.options | default(none) if s.entity_id.startswith('select.') else none,
+      "members": s.attributes.entity_id | default(none) if s.entity_id.startswith('light.') else none,
       "ci": s.attributes.id | default(none) if s.entity_id.startswith('sensor.') and (s.attributes.id | default(none)) is string else none
   }] %}
 {% endfor %}
