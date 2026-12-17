@@ -4328,10 +4328,32 @@ def _config_writable() -> bool:
     return os.environ.get("HOUSE_CONFIG_WRITABLE") == "1" and os.access(HOUSE_CONFIG_FILE, os.W_OK)
 
 
+def _config_present() -> bool:
+    return os.path.isfile(HOUSE_CONFIG_FILE)
+
+
 @app.get("/api/house-config-status")
 async def api_house_config_status(request: Request):
     role, _ = AUTH.session(request)
-    return {"writable": role == "owner" and _config_writable()}
+    owner = role == "owner"
+    return {"writable": owner and _config_writable(), "present": owner and _config_present()}
+
+
+@app.get("/api/house-config/file")
+async def api_house_config_file(request: Request):
+    """#869: filen motorn faktiskt läser, oförändrad. Guidens nedladdning är en ny fil från kryssen
+    och innehåller inte värmepump eller säkring som bara står i den monterade filen."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    try:
+        with open(HOUSE_CONFIG_FILE, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        return JSONResponse({"error": "Ingen house_config.yaml är monterad."}, status_code=404)
+    except OSError:
+        return JSONResponse({"error": "Kunde inte läsa house_config.yaml."}, status_code=500)
+    return Response(content=text, media_type="text/yaml; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=house_config.yaml"})
 
 
 def _configured_car_rows(configured, entities=None):

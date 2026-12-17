@@ -1,0 +1,1 @@
+- **Utvecklare ser filen motorn läser (#869).** Guiden skiljer på en ny fil från kryssen och den monterade house_config.yaml. Instruktionen för att köra från källkoden bygger om avbilden.

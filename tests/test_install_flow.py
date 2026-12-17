@@ -154,7 +154,7 @@ def test_save_refused_without_installer_flag(wd, tmp_path, monkeypatch):
     monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(p))
     monkeypatch.delenv("HOUSE_CONFIG_WRITABLE", raising=False)
     st = asyncio.run(wd.api_house_config_status(_FakeRequest(cookies=_cookie(wd))))
-    assert st == {"writable": False}
+    assert st == {"writable": False, "present": True}
     r = asyncio.run(wd.api_save_house_config(_FakeRequest(SEL, _cookie(wd))))
     assert r.status_code == 409
     assert p.read_text() == 'house_id: "mitt"\n'          # handskriven config rörs aldrig
@@ -177,7 +177,7 @@ def test_save_writes_in_place(wd, tmp_path, monkeypatch):
     monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(p))
     monkeypatch.setenv("HOUSE_CONFIG_WRITABLE", "1")
     st = asyncio.run(wd.api_house_config_status(_FakeRequest(cookies=_cookie(wd))))
-    assert st == {"writable": True}
+    assert st == {"writable": True, "present": True}
     r = asyncio.run(wd.api_save_house_config(_FakeRequest(SEL, _cookie(wd))))
     assert r["ok"] is True
     text = p.read_text()
@@ -185,6 +185,37 @@ def test_save_writes_in_place(wd, tmp_path, monkeypatch):
     assert p.stat().st_ino == inode                       # samma fil: Docker-monteringen ser ändringen
     import house_config
     house_config.load_house_config(str(p))                # och motorn kan läsa den
+
+
+def test_house_config_file_is_the_mounted_text(wd, tmp_path, monkeypatch):
+    raw = (
+        'house_id: "mitt"  # kommentar\n'
+        "heat_pump:\n  enabled: true\n  driver: min_egen\n"
+        "fuse:\n  main_fuse_a: 20\n"
+    )
+    p = tmp_path / "house_config.yaml"
+    p.write_text(raw, encoding="utf-8")
+    monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(p))
+    owner = asyncio.run(wd.api_house_config_file(_FakeRequest(cookies=_cookie(wd))))
+    assert owner.status_code == 200
+    assert owner.body.decode("utf-8") == raw
+    assert owner.headers["content-disposition"] == "attachment; filename=house_config.yaml"
+    guest = asyncio.run(wd.api_house_config_file(_FakeRequest(cookies=_cookie(wd, "guest"))))
+    assert guest.status_code == 403
+    monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(tmp_path / "saknas.yaml"))
+    gone = asyncio.run(wd.api_house_config_file(_FakeRequest(cookies=_cookie(wd))))
+    assert gone.status_code == 404
+
+
+def test_source_instructions_distinguish_the_engine_file():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "docker compose --profile webdashboard up -d --build" in readme
+    assert "Ladda ner filen motorn läser" in readme
+    english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+    assert "up -d --build" in english
+    app = (ROOT / "webdashboard" / "static" / "app.js").read_text(encoding="utf-8")
+    assert "Skapa house_config.yaml från de här valen" in app
+    assert 'href="api/house-config/file"' in app
 
 
 def test_setup_save_preserves_manual_configuration(wd, tmp_path, monkeypatch):

@@ -131,8 +131,18 @@ docker run -d --name energywizard --restart unless-stopped -p 8503:8503 -p 8502:
    att starta. Se `config/house_config.example.yaml` för allt som går att ställa in, och
    `config/examples/emil_house.yaml` för ett riktigt, ifyllt hus.
    Sätt `HOUSE_CONFIG_HOST_PATH=./config/house_config.yaml` i `.env`.
-3. `docker compose --profile webdashboard up -d`. Motorn (`smartbox`) syns i
-   `docker compose logs -f smartbox`, webben på port 8503.
+3. `docker compose --profile webdashboard up -d --build`. Utan `--build` startar
+   Docker den publicerade avbilden, och koden i klonen används inte. Kör inte
+   Watchtower mot de här containrarna medan du provar egen kod: etiketten på
+   tjänsterna gör att den byter tillbaka till den publicerade avbilden.
+   Motorn (`smartbox`) syns i `docker compose logs -f smartbox`, webben på port 8503.
+4. En egen drivrutin måste registreras i `smartbox/house_config.py` under samma
+   namn som `heat_pump.driver` (eller motsvarande register för bil, laddbox, sol,
+   spabad eller batteri), med `enabled: true`. Ett namn som inte står i registret
+   läses men styr inget.
+5. Knappen **Skapa house_config.yaml från de här valen** i guiden bygger en ny fil
+   från kryssen. Den är inte filen motorn läser. Värmepump och säkring som du
+   skrivit i `config/house_config.yaml` syns med **Ladda ner filen motorn läser**.
 
 Mobilappen (`ewapp`) har ingen egen port. Den nås via en reverse proxy, se
 kommentarerna i `docker-compose.yml`. Vill du köra EnergyWizard under samma adress

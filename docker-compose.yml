@@ -40,7 +40,7 @@ services:
   # Smartbox: Värmepumpsstyrning (Hjärnan)
   ####################################################################
   smartbox:
-    image: ghcr.io/murre87/energywizard-smartbox:latest   # byggs av GitHub vid push och hämtas av Watchtower
+    image: ghcr.io/murre87/energywizard-smartbox:latest   # publicerad avbild. Egen kod: docker compose up -d --build (#869)
     build: ./smartbox
     labels:
       - com.centurylinklabs.watchtower.enable=true

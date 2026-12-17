@@ -5344,7 +5344,9 @@ async function runDiscovery(ev, cached) {
     <div id="discprice" style="margin-top:8px"></div></div>`;
 
   html += `<button class="icobtn" id="savebtn" style="margin-top:6px;display:none">Spara och starta</button>
-    <button class="icobtn" id="genbtn" style="margin-top:6px">Ladda ner house_config.yaml</button>
+    <button class="icobtn" id="genbtn" style="margin-top:6px">Skapa house_config.yaml från de här valen</button>
+    <a class="icobtn" id="filebtn" href="api/house-config/file" hidden style="text-decoration:none;margin-top:6px">Ladda ner filen motorn läser</a>
+    <div class="note" id="cfgnote">Knappen skapar en ny fil från kryssen. Värmepump, säkring och en egen drivrutin som redan står i den monterade filen följer inte med. Motorn läser den monterade filen.</div>
     <div class="note" id="savemsg" style="margin-top:6px"></div>`;
   results.innerHTML = html;
   wireHeatPumpPicker();
@@ -5369,6 +5371,8 @@ async function runDiscovery(ev, cached) {
   // Spara direkt bara i installationer där install.sh gjort filen skrivbar; annars bara nedladdning.
   fetch("api/house-config-status", { credentials: "same-origin" }).then(r => r.ok ? r.json() : {}).then(st => {
     if (st && st.writable) document.getElementById("savebtn").style.display = "";
+    const filebtn = document.getElementById("filebtn");
+    if (filebtn && st && st.present) filebtn.hidden = false;
   }).catch(() => {});
 
   // Kryssar man i "Använd generisk styrning" skrivs fyndets driver/entities om till

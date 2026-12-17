@@ -102,6 +102,16 @@ next to your current system, but sends nothing to your devices, and shows a list
 Prefer doing it yourself? `docker-compose.enkel.yml` is enough - save it as `docker-compose.yml` and run
 `docker compose up -d`. Or without compose:
 
+**Developers, running from the clone:** copy `.env.example` to `.env`, create `config/house_config.yaml`
+(see `config/house_config.example.yaml`) and set `HOUSE_CONFIG_HOST_PATH=./config/house_config.yaml`.
+Then `docker compose --profile webdashboard up -d --build`. Without `--build` Docker runs the published
+image and ignores the clone. Do not run Watchtower against these containers while testing your own code,
+or it replaces the local image. A driver you added has to be registered in `smartbox/house_config.py`
+under the same name as `heat_pump.driver` (or the matching registry), with `enabled: true`. An unknown
+name is read and then does nothing. In the wizard, **Create house_config.yaml from these choices** builds
+a new file from the ticks. It is not the file the engine reads. Heat pump and fuse written in
+`config/house_config.yaml` are in **Download the file the engine reads**.
+
 ```bash
 docker run -d --name energywizard --restart unless-stopped -p 8503:8503 -p 8502:8502 -v energywizard:/data ghcr.io/murre87/energywizard:latest
 ```
