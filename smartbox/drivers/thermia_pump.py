@@ -188,15 +188,28 @@ def _read_sensors_once():
         regmap = _register_map()   # verifieringen kan ha valt kartan; använd den
 
         def raw(field):
-            idx = regmap[field]
+            """Råvärde, eller None när fältet saknas i den här modellens registerlista (#977).
+            Ett saknat fält är inte 0 och inte G3-indexet: det indexet kan vara en annan givare."""
+            idx = regmap.get(field)
+            if idx is None:
+                return None
             seq = reg if _FIELDS[field][0] == "Input" else hold
             pos = idx if _FIELDS[field][0] == "Input" else idx - hold_lo
-            return seq[pos] if 0 <= pos < len(seq) else 0
+            return seq[pos] if 0 <= pos < len(seq) else None
+
+        def tenths(field, signed=True):
+            val = raw(field)
+            if val is None:
+                return None
+            return (_to_signed(val) if signed else val) / 10.0
 
         def get_temp(field, allow_minus_40=False):
             """Temperaturer från Husdata är oftast heltal multiplicerat med 10. None för en givare som inte är
-            inkopplad (fast skenvärde, se _NO_SENSOR_RAW)."""
-            val = _to_signed(raw(field))
+            inkopplad (fast skenvärde, se _NO_SENSOR_RAW) eller som modellen inte har."""
+            val = raw(field)
+            if val is None:
+                return None
+            val = _to_signed(val)
             if val in _NO_SENSOR_RAW and not (allow_minus_40 and val == -400):
                 return None
             return val / 10.0
@@ -215,10 +228,10 @@ def _read_sensors_once():
             "water_temp_top":     water_temp_top,   # 6: Warm water 1 / Top
             "hot_gas_temp":       hot_gas_temp,     # 7: Pressure tube / Hot gas
             "cooling_temp":       get_temp("cooling_temp"),      # 8: Cooling
-            "degree_minutes":     _to_signed(raw("degree_minutes")), # 9: Degree min/integral
+            "degree_minutes":     None if raw("degree_minutes") is None else _to_signed(raw("degree_minutes")), # 9
             "calc_forward_temp":  get_temp("calc_forward_temp"),     # 10: Heating setpoint
-            "circ_pump_speed":    raw("circ_pump_speed") / 10.0,   # 11: Circ pump speed %
-            "brine_pump_speed":   raw("brine_pump_speed") / 10.0,   # 12: Brine pump speed %
+            "circ_pump_speed":    tenths("circ_pump_speed", signed=False),   # 11: Circ pump speed %
+            "brine_pump_speed":   tenths("brine_pump_speed", signed=False),   # 12: Brine pump speed %
 
             # Kompatibilitetsfält (saknas, men skickas som None så logger inte kraschar)
             "water_temp_mid":     None, "suction_gas_temp": None, 
@@ -227,31 +240,32 @@ def _read_sensors_once():
             # Inställningar (Holding Registers) offset 0 = register 13. Hela namngivna kartan
             # (Husdata H66 / Thermia Diplomat) exponeras nu så GPM/dashboard kan samverka med
             # pumpens egna inställningar i stället för att gissa/kringgå.
-            "water_setpoint":      _to_signed(raw("water_setpoint")) / 10.0, # 13 (0208): Warm Water stop temp
+            "water_setpoint":      tenths("water_setpoint"), # 13 (0208): Warm Water stop temp
             # Husdata har ofta Operating Mode inställt som "Temp" (typ 0), vilket gör att 1 blir 10.
-            "operating_mode":      int(raw("operating_mode") / 10) if raw("operating_mode") >= 10 else int(raw("operating_mode")),  # 14 (2201)
-            "room_temp_setpoint":  _to_signed(raw("room_temp_setpoint")) / 10.0, # 15 (0203): Room temp setpoint
-            "room_sensor_influence": _to_signed(raw("room_sensor_influence")) / 10.0, # 16 (2204): Room sensor influence
-            "heat_curve_left":     _to_signed(raw("heat_curve_left")) / 10.0, # 17 (0205): Heat set 1, CurveL
-            "heat_curve_right":    _to_signed(raw("heat_curve_right")) / 10.0, # 18 (0206): Heat set 2, CurveR
+            "operating_mode":      (None if raw("operating_mode") is None else
+                                    int(raw("operating_mode") / 10) if raw("operating_mode") >= 10 else int(raw("operating_mode"))),  # 14 (2201)
+            "room_temp_setpoint":  tenths("room_temp_setpoint"), # 15 (0203): Room temp setpoint
+            "room_sensor_influence": tenths("room_sensor_influence"), # 16 (2204): Room sensor influence
+            "heat_curve_left":     tenths("heat_curve_left"), # 17 (0205): Heat set 1, CurveL
+            "heat_curve_right":    tenths("heat_curve_right"), # 18 (0206): Heat set 2, CurveR
             # 19 (0211) "Heating setpnt./start" = utetemp-tröskel där värmesäsongen startar/stoppar
             # (i praktiken VÄRMESTOPP: över denna utetemp slutar pumpen värma huset i auto-läge).
-            "heating_setpnt_start": _to_signed(raw("heating_setpnt_start")) / 10.0,
-            "heat_stop_outdoor":   _to_signed(raw("heating_setpnt_start")) / 10.0, # alias: tydligare namn för värmestoppet
-            "water_start_temp":    _to_signed(raw("water_start_temp")) / 10.0, # 20 (0212): Warm Water start temp
-            "cooling_temp_setpoint": _to_signed(raw("cooling_temp_setpoint")) / 10.0, # 21 (0214): Cooling temp setpoint
-            "outdoor_temp_offset": _to_signed(raw("outdoor_temp_offset")) / 10.0, # 22 (0217): Outdoor temp offset
-            "external_control":    _to_signed(raw("external_control")) / 10.0, # 23 (0233): External control
+            "heating_setpnt_start": tenths("heating_setpnt_start"),
+            "heat_stop_outdoor":   tenths("heating_setpnt_start"), # alias: tydligare namn för värmestoppet
+            "water_start_temp":    tenths("water_start_temp"), # 20 (0212): Warm Water start temp
+            "cooling_temp_setpoint": tenths("cooling_temp_setpoint"), # 21 (0214): Cooling temp setpoint
+            "outdoor_temp_offset": tenths("outdoor_temp_offset"), # 22 (0217): Outdoor temp offset
+            "external_control":    tenths("external_control"), # 23 (0233): External control
 
             # Historik och Kompressor (Input Registers)
             "compressor_power_kw":  0.0,  # Beräknas via elmätare i main.py ändå
             "compressor_speed_pct": 0.0,
-            "compressor_running":   raw("compressor_running"),        # 25: Compressor
+            "compressor_running":   raw("compressor_running"),        # 25: Compressor. None om modellen saknar fältet.
             "pump_heat_running":    raw("pump_radiator_running"),        # 29: Pump Radiator
             "pump_radiator_running":raw("pump_radiator_running"),
             "add_heat_1":           raw("add_heat_1"),        # 26 (1A02): Add heat step 1 (0/1), elpatron steg 1
             "add_heat_2":           raw("add_heat_2"),        # 27 (1A03): Add heat step 2 (0/1)
-            "add_heat_pct":         raw("add_heat_pct") / 10.0, # 31 (3104): Add heat status, procent
+            "add_heat_pct":         tenths("add_heat_pct", signed=False), # 31 (3104): Add heat status, procent
             "hotwater_valve":       raw("hotwater_valve"),        # 30: Switch valve 1 (1A07): 0 = husvärme, 1 = varmvatten
             "hgw_running":          None,           # Husdata H66 saknar HGW-register; 1 °C-stigning i water_temp_top falsktriggade på vanlig avrundning
 
@@ -263,11 +277,11 @@ def _read_sensors_once():
             "aux_runtime_h":        raw("aux_runtime_h"),        # 35: Aux runtime
             "aux_runtime_2_h":      raw("aux_runtime_2_h"),        # 36: Aux runtime 2
             "warm_water_runtime_h": raw("warm_water_runtime_h"),        # 37: Warm water runtime
-            "power_consumption_w":  raw("power_consumption_w"),        # 38: Power consumption
+            "power_consumption_w":  raw("power_consumption_w"),        # 38: Power consumption. None om fältet saknas.
             # H66:ans egen summa av de watt man angett per statusvariabel (kompressor, tillsats, pumpar). 0 = inga watt
             # inställda: då är det inget mätvärde, och motorn använder sin uppskattning ur framledningen (#466).
-            "compressor_power_w":   float(raw("power_consumption_w")) if raw("power_consumption_w") > 0 else None,
-            "accumulated_consumption_kwh": raw("accumulated_consumption_kwh") / 10.0, # 39: Accumulated consumption
+            "compressor_power_w":   float(raw("power_consumption_w")) if (raw("power_consumption_w") or 0) > 0 else None,
+            "accumulated_consumption_kwh": tenths("accumulated_consumption_kwh", signed=False), # 39
         }
 
     except _READ_TRANSPORT_ERRORS as e:
@@ -283,6 +297,11 @@ def _read_sensors_once():
 def _write_holding(reg_addr, value, retries=3, field=None):
     """Hjälpfunktion för att skriva till ett Modbus Holding-register med retries."""
     if not PUMP_IPS:                          # ingen pump angiven (#172: skuggläget visade skrivningar till en pump som inte finns)
+        return False
+    if reg_addr is None:
+        # Fältet finns inte i den här modellens lista. G3-indexet kan vara ett annat register (#977).
+        label = _FIELDS[field][1] if field in _FIELDS else "fältet"
+        print(f"⚠️ Husdata: {label} finns inte i den här modellens registerlista. Skriver inte.")
         return False
     try:
         value = int(value)
@@ -460,7 +479,9 @@ _FIELDS = {
 }
 # Fält som måste hittas i listan för att kartan ska litas på (läsning + skrivning). Saknas något är det en annan
 # styrenhet (t.ex. IVT/Bosch Rego 600) och motorn ska varna i stället för att gissa.
-_ESSENTIAL_FIELDS = ("forward_temp", "brine_in_temp", "outdoor_temp", "water_temp_top", "calc_forward_temp",
+# Brine är inte med: en luft/vatten (Atria och liknande) kan sakna köldbärare. Det fältet är då frånvarande,
+# inte 0 och inte Diplomat-indexet (#977).
+_ESSENTIAL_FIELDS = ("forward_temp", "outdoor_temp", "water_temp_top", "calc_forward_temp",
                      "water_setpoint", "operating_mode", "room_temp_setpoint",
                      "compressor_running", "hotwater_valve", "alarm_active", "compressor_runtime_h")
 _map_cache = {}   # ip -> {fält: index} vald efter gatewayens lista
@@ -471,8 +492,8 @@ def _norm_name(name: str) -> str:
     return re.sub(r"\s+0w$", "", (name or "").strip().lower())
 
 
-def resolve_register_map(page: dict) -> dict:
-    """{fält: index} efter namnen i H66:ans registerlista. Tom dict om ett väsentligt fält saknas."""
+def _match_fields(page: dict) -> dict:
+    """{fält: index} för de namn H66:ans lista faktiskt har. Saknade fält utelämnas."""
     regs = (page or {}).get("registers") or {}
     out = {}
     for field, (kind, want, _g3) in _FIELDS.items():
@@ -490,11 +511,17 @@ def resolve_register_map(page: dict) -> dict:
                     continue
                 out[field] = idx
                 break
+    return out
+
+
+def resolve_register_map(page: dict) -> dict:
+    """{fält: index} efter namnen i H66:ans registerlista. Tom dict om ett väsentligt fält saknas.
+    Fält som modellen inte har (brine på luft/vatten, pool som vi inte läser) är inte med.
+    De fylls inte med G3-indexet: det indexet kan vara en annan givare när listan är förskjuten (#977)."""
+    out = _match_fields(page)
     if any(f not in out for f in _ESSENTIAL_FIELDS):
         return {}
-    # Fält som saknas i listan (t.ex. brine på en luft/vatten utan den givaren) får G3-indexet
-    # som reserv så läsningen aldrig kraschar; check_register_map rapporterar dem som avvikelse.
-    return {field: out.get(field, g3) for field, (_k, _w, g3) in _FIELDS.items()}
+    return out
 
 
 def _register_map(ip: str | None = None) -> dict:
@@ -515,22 +542,68 @@ def _register_map(ip: str | None = None) -> dict:
     return {field: g3 for field, (_k, _w, g3) in _FIELDS.items()}
 
 
-def _reg(field: str) -> int:
-    """Aktuellt registerindex för ett fält på den anslutna pumpen."""
-    return _register_map().get(field, _FIELDS[field][2])
+def _reg(field: str) -> int | None:
+    """Index i den valda kartan, eller None när modellen saknar fältet.
+    G3-reserven (sidan gick inte att läsa) innehåller alla fält, så skrivningarna dit är oförändrade."""
+    return _register_map().get(field)
 
 
 def check_register_map(page: dict) -> list:
-    """Avvikelser mellan H66:ans registerlista och det motorn behöver. Tom lista = kartan kan väljas efter
-    namnen (G3 eller förskjuten variant som Atria Optimum). Saknas väsentliga fält är det en annan styrenhet."""
+    """Avvikelser mellan H66:ans registerlista och det motorn behöver för att lita på kartan.
+    Tom lista = kartan kan väljas efter namnen (G3 eller förskjuten variant som Atria Optimum).
+    Ett fält som modellen ärligt saknar (brine, pool) är ingen avvikelse. Saknas ett väsentligt
+    fält är det en annan styrenhet."""
     regs = (page or {}).get("registers") or {}
     if not regs:
         return ["kunde inte läsa registerlistan på H66:ans startsida"]
-    names = [_norm_name(r.get("name")) for r in regs.values() if r.get("kind")]
-    missing = [f for f, (kind, want, _g) in _FIELDS.items()
-               if not any(want in _norm_name(r.get("name")) for r in regs.values() if r.get("kind") == kind)]
+    named = _match_fields(page)
+    missing = [f for f in _ESSENTIAL_FIELDS if f not in named]
     return [f"register {_FIELDS[f][2]}: motorn förväntar '{_FIELDS[f][1]}', gatewayen saknar det"
             for f in missing]
+
+
+# Verifieringsstatus per modell (#977). Endast det som är uppmätt på riktig hårdvara
+# får kallas verifierat: Diplomat Optimum G3 är körd skarpt, Atria Optimum-varianten
+# (förskjuten karta) är läsverifierad hos en användare. Allt annat är overifierat
+# tills en riktig användare bekräftat avlästa värden i skuggläge.
+MODEL_STATUS = {
+    "verifierad": "Diplomat Optimum G3-kartan, körd skarpt",
+    "lasverifierad": "förskjuten karta vald efter namn (t.ex. Atria Optimum), "
+                     "läsning verifierad, skrivvägar bekräftas i skuggläge",
+    "overifierad": "registerlistan matchar ingen känd karta",
+}
+
+
+def register_map_report(page: dict) -> dict:
+    """Underlag för verifieringen före skarp styrning (#977): vald karta,
+    verifieringsstatus, fält modellen saknar och om skarp ska blockeras.
+    Blockerad = väsentliga fält saknas eller listan går inte att läsa;
+    då kan värdena vara en annan givares och pumpen stannar i skuggläge."""
+    resolved = resolve_register_map(page)
+    problems = check_register_map(page)
+    missing = [f for f in _FIELDS if f not in resolved] if resolved else []
+    shifted = [f for f, idx in resolved.items() if idx != _FIELDS[f][2]]
+    if not resolved:
+        status, variant = "overifierad", "ingen karta kunde väljas"
+    elif not shifted and not missing:
+        status, variant = "verifierad", "Diplomat Optimum G3"
+    else:
+        status = "lasverifierad"
+        variant = (f"förskjuten variant vald efter gatewayens lista "
+                   f"({len(shifted)} register flyttade)" if shifted
+                   else "G3-karta med fält som modellen saknar")
+    return {
+        "controller": (page or {}).get("controller"),
+        "firmware": (page or {}).get("firmware"),
+        "status": status,
+        "status_text": MODEL_STATUS[status],
+        "variant": variant,
+        "missing_fields": missing,
+        "missing_names": [_FIELDS[f][1] for f in missing],
+        "shifted_fields": shifted,
+        "problems": problems,
+        "sharp_blocked": status == "overifierad",
+    }
 
 
 def fetch_home_page(ip: str, timeout: float = 3.0) -> dict | None:
@@ -582,7 +655,11 @@ def _verify_register_map_once(ip: str) -> None:
         shifted = [f for f, idx in resolved.items() if idx != _FIELDS[f][2]]
         variant = (f"förskjuten variant vald efter gatewayens lista ({len(shifted)} register flyttade, "
                    f"t.ex. {shifted[0]} på {resolved[shifted[0]]})" if shifted else "Diplomat Optimum G3")
-        print(f"✅ Husdata: registerkartan stämmer ({variant}, styrenhet: {ctrl}, firmware {page.get('firmware')}).")
+        absent = [f for f in _FIELDS if f not in resolved]
+        missing = ("" if not absent else
+                   " Saknas på modellen och läses inte: " + ", ".join(_FIELDS[f][1] for f in absent) + ".")
+        print(f"✅ Husdata: registerkartan stämmer ({variant}, styrenhet: {ctrl}, firmware {page.get('firmware')})."
+              f"{missing}")
     else:
         print(f"⚠️ Husdata: styrenhet '{ctrl}' har en annan registerkarta än Thermia Diplomat som motorn förutsätter - "
               f"värdena kan vara fel. {'; '.join(bad[:4])}")
@@ -598,7 +675,9 @@ def set_room_temp(target_temp):
 
 @_serialized
 def _read_holding(reg_addr, count=1):
-    """Läser holding-register (råvärden) eller None."""
+    """Läser holding-register (råvärden) eller None. Saknat fält (None) läses inte."""
+    if reg_addr is None:
+        return None
     client = _get_client()
     if not client:
         return None
@@ -632,6 +711,8 @@ def read_water_setpoints():
         return None
     for attempt in range(2):                  # gatewayen släpper ibland anslutningen direkt efter en skrivning
         stop, start = _reg("water_setpoint"), _reg("water_start_temp")
+        if stop is None or start is None:
+            return None
         regs = _read_holding(stop, count=start - stop + 1)
         if regs and len(regs) >= start - stop + 1:
             return _to_signed(regs[0]) / 10.0, _to_signed(regs[start - stop]) / 10.0

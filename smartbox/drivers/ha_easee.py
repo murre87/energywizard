@@ -130,14 +130,20 @@ def _read_phases(entity, charger_id):
     return _PHASE_STATE.get(charger_id)
 
 
+def _shadow_blocked(response) -> bool:
+    return bool(getattr(response, "shadow_blocked", False))
+
+
 def set_dynamic_limit(charger_id: str, ampere: int, reason: str = None):
     if int(ampere) > 0:
         ampere = max(6, min(int(ampere), 32))
     else:
         ampere = 0
     try:
-        ha.post_service("easee/set_charger_dynamic_limit", {"charger_id": charger_id, "current": ampere}, 5)
-        if ampere == 0 and reason:
+        r = ha.post_service("easee/set_charger_dynamic_limit", {"charger_id": charger_id, "current": ampere}, 5)
+        if _shadow_blocked(r):
+            print(f"🕶️ Easee: Dynamisk gräns {ampere} A skickades INTE (skuggläge).")
+        elif ampere == 0 and reason:
             print(f"⚡ Easee: Dynamisk gräns satt till 0 A. Anledning: {reason}")
         else:
             print(f"⚡ Easee: Dynamisk gräns satt till {ampere} A")
@@ -158,7 +164,10 @@ def set_phases(charger_id: str, phases: int):
         return False
     mode = "3_phase" if phases == 3 else "1_phase"
     try:
-        ha.post_service("easee/set_charger_phase_mode", {"charger_id": charger_id, "phase_mode": mode}, 10)
+        r = ha.post_service("easee/set_charger_phase_mode", {"charger_id": charger_id, "phase_mode": mode}, 10)
+        if _shadow_blocked(r):
+            print(f"🕶️ Easee ({charger_id}): Fasläge {phases}-fas skickades INTE (skuggläge).")
+            return True
         _load_phase_state()
         _PHASE_STATE[charger_id] = "ThreePhase" if phases == 3 else "SinglePhase"
         _save_phase_state()
@@ -175,8 +184,11 @@ def turn_on(charger_id: str, entity_id: str | None = None):
         print(f"ℹ️ Easee ({charger_id}): ingen påslagsbrytare (enable_switch) i installationen - kan inte slå på/av laddboxen.")
         return False
     try:
-        ha.post_service("switch/turn_on", {"entity_id": entity_id}, 5)
-        print(f"⚡ Easee ({charger_id}): Skickade 'turn_on' för att tvinga igång laddningen.")
+        r = ha.post_service("switch/turn_on", {"entity_id": entity_id}, 5)
+        if _shadow_blocked(r):
+            print(f"🕶️ Easee ({charger_id}): 'turn_on' skickades INTE (skuggläge).")
+        else:
+            print(f"⚡ Easee ({charger_id}): Skickade 'turn_on' för att tvinga igång laddningen.")
         return True
     except Exception as e:
         ha.report_failure(f"Easee ({charger_id}): Fel vid turn_on: {e}", e)
@@ -189,8 +201,11 @@ def turn_off(charger_id: str, entity_id: str | None = None):
         print(f"ℹ️ Easee ({charger_id}): ingen påslagsbrytare (enable_switch) i installationen - kan inte slå på/av laddboxen.")
         return False
     try:
-        ha.post_service("switch/turn_off", {"entity_id": entity_id}, 5)
-        print(f"⚡ Easee ({charger_id}): Skickade 'turn_off' för att stoppa laddningen.")
+        r = ha.post_service("switch/turn_off", {"entity_id": entity_id}, 5)
+        if _shadow_blocked(r):
+            print(f"🕶️ Easee ({charger_id}): 'turn_off' skickades INTE (skuggläge).")
+        else:
+            print(f"⚡ Easee ({charger_id}): Skickade 'turn_off' för att stoppa laddningen.")
         return True
     except Exception as e:
         ha.report_failure(f"Easee ({charger_id}): Fel vid turn_off: {e}", e)

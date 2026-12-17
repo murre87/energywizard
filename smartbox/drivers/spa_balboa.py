@@ -31,6 +31,9 @@ class BalboaSpaDriver(SpaDriver):
         # spasidan visade "-" trots climate.bp6013g1 10,0/10,0 i HA).
         if not self._e.get("climate"):
             self._e["climate"] = self._e.get("current_temp") or self._e.get("target_temp")
+        if not self._e.get("range_select") and self._e.get("climate"):
+            # climate.bp6013g1 -> select.bp6013g1_temperature_range (HA balboa)
+            self._e["range_select"] = "select." + str(self._e["climate"]).split(".", 1)[-1] + "_temperature_range"
 
     def read_state(self) -> dict:
         climate_e = self._e.get("climate")
@@ -39,18 +42,38 @@ class BalboaSpaDriver(SpaDriver):
             "current_temp": homeassistant._get_numeric_attribute(climate_e, "current_temperature") if climate_e else None,
             "target_temp": homeassistant._get_numeric_attribute(climate_e, "temperature") if climate_e else None,
             "heater_state": _heater_state(homeassistant, climate_e),
-            "economy_mode": homeassistant._get_raw_state(range_e) if range_e else None,
+            # Normaliserat 1.0/0.0 som Gecko: rå "low" jämfördes mot 1.0 i
+            # motorn och gav omskick varje minut (genomlysning 2026-12-16).
+            "economy_mode": (1.0 if str(homeassistant._get_raw_state(range_e)).lower() == "low"
+                             else 0.0 if range_e and homeassistant._get_raw_state(range_e) else None),
         }
 
     def set_target_temp(self, temp_c: float) -> None:
         climate_e = self._e.get("climate")
-        if climate_e:
-            homeassistant.set_climate_temperature(climate_e, temp_c)
+        if not climate_e:
+            return
+        # Balboa climate accepterar bara 26,5-40 °C (Anton 2026-12-17: EW
+        # skickade vintermål 10 °C, 76 avvisade fel/dygn, badet värmde mot
+        # gammalt mål 30). Under 26,5 = eco low-range, aldrig ogiltig temp.
+        lo = homeassistant.get_attribute(climate_e, "min_temp")
+        hi = homeassistant.get_attribute(climate_e, "max_temp")
+        lo = float(lo) if isinstance(lo, (int, float)) else 26.5
+        hi = float(hi) if isinstance(hi, (int, float)) else 40.0
+        if temp_c < lo:
+            self.set_economy(True)
+            print(f"🛁 Spa-mål {temp_c} °C under Balboas min {lo} °C: eco low-range, skickar ingen ogiltig temperatur.")
+            return
+        homeassistant.set_climate_temperature(climate_e, min(temp_c, hi))
 
     def set_economy(self, enable: bool) -> None:
         range_e = self._e.get("range_select")
         if range_e:
-            homeassistant.set_select(range_e, "Low" if enable else "High")
+            # HA:s alternativ är "low"/"high" (odlan 2026-12-16: "Low" gav 400).
+            # Matcha mot entitetens egna options, skiftlägesokänsligt.
+            want = "low" if enable else "high"
+            options = homeassistant.get_attribute(range_e, "options") or []
+            option = next((o for o in options if str(o).lower() == want), want)
+            homeassistant.set_select(range_e, option)
 
     def read_power_w(self) -> float | None:
         power_e = self._e.get("power")
