@@ -29,10 +29,7 @@ def check(cfg: dict, discovered: dict | None = None, registered: bool = False,
         found.append({"code": "spa_enabled_without_entities", "equipment": "spa"})
     solar = cfg.get("solar") or {}
     if solar.get("enabled"):
-        ents = solar.get("entities") if isinstance(solar.get("entities"), dict) else solar
-        can_limit = bool((ents or {}).get("export_limit_pct") or (ents or {}).get("export_limit_w")) \
-            or solar.get("driver") in ("solaredge", "huawei", "sungrow", "ferroamp", "fronius")
-        if not can_limit and solar.get("export_limit_ui_active"):
+        if not house_config.solar_can_limit_export(cfg) and solar.get("export_limit_ui_active"):
             found.append({"code": "export_limit_uncontrollable", "equipment": "solar"})
     for car in cfg.get("evs") or []:
         if isinstance(car, dict) and car.get("battery_kwh") == 60 and car.get("driver") == "generic_ev" \
