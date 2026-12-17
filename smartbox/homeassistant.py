@@ -494,7 +494,9 @@ _PULSE_PATTERNS = {
     "hour": re.compile(r"^sensor\.(.+?)_(?:ackumulerad_forbrukning_under_aktuell_timme|accumulated_consumption_current_hour)$"),
     # Verklig köp- och säljeffekt (W). Pulsens fasström saknar tecken, så U x I kan inte se export (issue #114).
     "import": re.compile(r"^sensor\.(.+?)_(?:power|effekt)$"),
-    "export": re.compile(r"^sensor\.(.+?)_(?:power_production|effekt_produktion|produktionseffekt|production_power)$"),
+    # Anton/odlan: exporten heter sensor.tibber_pulse_elproduktion. Utan den
+    # kastades importen och U x I (skenbar effekt, inget tecken) blev nätet.
+    "export": re.compile(r"^sensor\.(.+?)_(?:power_production|effekt_produktion|produktionseffekt|production_power|elproduktion)$"),
 }
 
 
@@ -551,6 +553,17 @@ def read_power_meter():
                "spänning × ström - kan inte se försäljning; välj elmätarens köp- och säljeffekt i installationen")
         print(f"🔌 Elmätare: ingen power_meter i house_config.yaml - hittade en Tibber Pulse automatiskt ({how}).")
         e = POWER_METER
+    if e.get("voltage_l1") and not e.get("import_w") and not e.get("power_w") and _states_cache:
+        # Befintlig config med bara spänning/ström (Anton): samma Pulse har
+        # verklig köp-/säljeffekt i HA. U x I är skenbar effekt (~5 % hög
+        # hos Anton, PF 95 %) och ser aldrig export - en av tre
+        # effekttotaler som inte stämde. Bara samma mätare (samma
+        # spänningsentitet) får uppgraderas, aldrig en gissad annan.
+        auto = detect_tibber_pulse(_states_cache.keys())
+        if auto.get("import_w") and auto.get("export_w") and auto.get("voltage_l1") == e.get("voltage_l1"):
+            e["import_w"], e["export_w"] = auto["import_w"], auto["export_w"]
+            print(f"🔌 Elmätare: använder verklig köp-/säljeffekt ({auto['import_w']} / {auto['export_w']}) "
+                  "i stället för spänning × ström.")
     try:
         cur = [reading.current_a(_get_numeric_state(e[k]), f"elmätarens fasström {k}") if e.get(k) else None
                for k in ("current_l1", "current_l2", "current_l3")]

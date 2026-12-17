@@ -120,6 +120,7 @@
     if (!s || lang === "sv") return s;
     // Match complete catalog entries before stripping icons/punctuation or
     // splitting paragraphs; some headings and help texts include those.
+    if (dict[s] !== undefined && dict[s] !== "") return dict[s]; // exakt katalognyckel, även med avslutande blanksteg
     const complete = lookup(s.trim(), true);
     if (complete !== null) return (s.match(/^\s*/) || [""])[0] + complete + (s.match(/\s*$/) || [""])[0];
     // Notification bodies contain paragraphs; match each line independently.

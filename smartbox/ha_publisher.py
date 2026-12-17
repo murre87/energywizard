@@ -94,7 +94,7 @@ def _collect():
                 ent[f"sensor.smartbox_fas_l{i}"] = (_num(a, 1), {"friendly_name": f"Smartbox Fasström L{i} (nät)", "unit_of_measurement": "A", "device_class": "current", "icon": "mdi:current-ac"})
 
         r = c.execute(text(
-            "SELECT avg(cop) FILTER (WHERE cop > 0), avg(compressor_running) * 100 FROM sensor_log "
+            "SELECT avg(cop) FILTER (WHERE cop > 0), avg(CASE WHEN compressor_running > 0 THEN 1.0 ELSE 0.0 END) * 100 FROM sensor_log "
             "WHERE timestamp > now() - interval '24 hours'")).fetchone()
         if r:
             ent["sensor.smartbox_cop_24h"] = (_num(r[0], 2), {"friendly_name": "Smartbox COP (24 h)", "icon": "mdi:heat-pump"})
