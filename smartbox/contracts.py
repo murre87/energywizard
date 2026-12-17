@@ -85,9 +85,15 @@ def planner_input_from_wire(wire: dict) -> dict:
         if "t_slot" in df.columns:
             df["t_slot"] = pd.to_datetime(df["t_slot"])
         out["ev_plan"] = df
-    prof = out.get("hw_profile")
-    if isinstance(prof, dict):
-        out["hw_profile"] = {tuple(int(i) for i in k.split(",")): v for k, v in prof.items()}
+    for key in list(out):
+        # hw_profile och <bil>_habit_profile: tupelnycklar (veckodag, timme)
+        # blir "d,h" på tråden och måste tillbaka, annars triggar aldrig
+        # prediktiv laddning i molnet (rotorsak molndiff 2026-12-17).
+        if key == "hw_profile" or key.endswith("_habit_profile"):
+            prof = out.get(key)
+            if isinstance(prof, dict):
+                out[key] = {tuple(int(i) for i in k.split(",")): v
+                            for k, v in prof.items() if "," in str(k)}
     if isinstance(out.get("heat_horizon"), list):
         out["heat_horizon"] = tuple(out["heat_horizon"])
     return out
