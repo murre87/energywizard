@@ -91,6 +91,7 @@ import charge_now    # #394: "Ladda nu till X %" som avslutas av sig själv
 _CN_STARTED = time.time()   # urdragen kabel räknas först när motorn hunnit läsa av laddarna (annars rensas Ladda nu vid varje omstart)
 import ramp_budget     # #399: beviljade ökningar som ännu inte syns i mätningen
 import water_setpoints  # Varmvattnets start/stopp: stoppet aldrig under normal, kontroll efter skrivning
+import room_setpoint    # #978: rumsbörvärdet klampas till pumpens intervall (Thermia 10-29 °C) före skrivning
 import hot_water_monitor  # Default-off advisory shadow monitor; no device writes
 import hot_water_runtime  # Explicit opt-in bounded local boost owner
 import nibe_space_heating
@@ -3962,29 +3963,38 @@ while True:
                         current_chosen_temp = int(round(_shift["heat_target_c"] * 10))
                 
                 actual_pump_setpoint = pump_data.get("room_temp_setpoint") if pump_data else None
+                # #978: målet kan ligga utanför pumpens registerintervall (Thermia 10-29 °C, t.ex. lågt
+                # bortamål). Det som jämförs, journalförs och skrivs är det klampade värdet - annars
+                # avvisas skrivningen med ❌, eller skrivs samma klampade värde om varje minut för att
+                # pumpen aldrig kan visa det oklampade målet. Visat mål (current_chosen_temp) ändras inte.
+                effective_chosen_temp = int(round(room_setpoint.clamp(heat_pump_driver, current_chosen_temp / 10.0) * 10))
                 needs_update = False
                 # #865: logga bara journalavvikelse när vi redan skickat detta börvärde i ett tidigare varv
                 # (inte samma minut som vi precis byter måltemp, innan set_room_temp ens hunnit anropas).
-                if last_sent_temp == current_chosen_temp:
-                    _journal.append(control_journal.check_pump(current_chosen_temp / 10.0, actual_pump_setpoint))
+                if last_sent_temp == effective_chosen_temp:
+                    _journal.append(control_journal.check_pump(effective_chosen_temp / 10.0, actual_pump_setpoint))
                 if actual_pump_setpoint is not None:
                     # #865: pumpar som lagrar hela grader (Thermia/Husdata läser tillbaka 18,7 som 18,0) ska inte
                     # få samma värde omskrivet via Modbus varje minut när vi redan skickat det.
                     _quant_ok = (
-                        last_sent_temp == current_chosen_temp
+                        last_sent_temp == effective_chosen_temp
                         and actual_pump_setpoint == int(actual_pump_setpoint)
-                        and 0.0 <= (current_chosen_temp / 10.0 - actual_pump_setpoint) < 1.0
+                        and 0.0 <= (effective_chosen_temp / 10.0 - actual_pump_setpoint) < 1.0
                     )
-                    if not _quant_ok and abs(round(actual_pump_setpoint * 10) - current_chosen_temp) > 5:
+                    if not _quant_ok and abs(round(actual_pump_setpoint * 10) - effective_chosen_temp) > 5:
                         needs_update = True
-                elif last_sent_temp != current_chosen_temp:
+                elif last_sent_temp != effective_chosen_temp:
                     needs_update = True
-                
+
                 if needs_update and not system_test.active() and not _space_heat.owns_room_control:
-                    print(f"🔧 Sätter pumpens måltemp till {current_chosen_temp/10.0}°C...")
-                    # Drivrutinerna tar °C (HeatPumpDriver.set_room_temp); current_chosen_temp är i tiondelar (issue #151:
+                    if effective_chosen_temp != current_chosen_temp:
+                        _rng = room_setpoint.target_range(heat_pump_driver)
+                        print(f"⚠️ Rumsbörvärde {current_chosen_temp/10.0:.1f} °C ligger utanför pumpens "
+                              f"{_rng[0]:.0f}-{_rng[1]:.0f} °C - skriver {effective_chosen_temp/10.0:.1f} °C.")
+                    print(f"🔧 Sätter pumpens måltemp till {effective_chosen_temp/10.0}°C...")
+                    # Drivrutinerna tar °C (HeatPumpDriver.set_room_temp); effective_chosen_temp är i tiondelar (issue #151:
                     # NIBE/myUplink/climate fick 200 °C i stället för 20,0). Thermia räknar om till tiondelar själv.
-                    if heat_pump_driver.set_room_temp(current_chosen_temp / 10.0): last_sent_temp = current_chosen_temp
+                    if heat_pump_driver.set_room_temp(effective_chosen_temp / 10.0): last_sent_temp = effective_chosen_temp
             else:
                 ov_pump_mode = all_overrides.get("pump_operating_mode", "auto")
                 try:

@@ -236,6 +236,23 @@ _NIBE_WATER_NAME = {  # reserv när registernumret saknas i namnet (engelska/sve
     "water_start_luxury": _water_name("start", "(luxury|lyx)"),
     "water_stop_luxury": _water_name("stop", "(luxury|lyx)"),
 }
+# #971: komfortläget (47041) läses bara, så entiteten kan vara select, input_select eller en
+# sensor som visar läget - alla HA:s select-entiteter (t.ex. belysningsscener) är däremot
+# aldrig kandidater. Rimlig kandidat: namn/id säger komfort/varmvatten/47041, eller
+# select-alternativen är komfortlägena (Economy/Normal/Luxury).
+_COMFORT_MODE_RX = re.compile(r"[(_]47041\b|hot.?water.?comfort|varmvatten.{0,16}komfort|komfortl[äa]ge|comfort.?mode", re.I)
+_COMFORT_OPTIONS = {"economy", "ekonomi", "eco", "normal", "luxury", "lyx"}
+
+
+def _is_comfort_candidate(e) -> bool:
+    if e["e"].split(".")[0] not in ("select", "input_select", "sensor"):
+        return False
+    if _COMFORT_MODE_RX.search(f"{e.get('n') or ''} {e['e']}"):
+        return True
+    opts = {str(o).strip().lower() for o in (e.get("options") or [])}
+    return len(opts & _COMFORT_OPTIONS) >= 2
+
+
 _DEGREE_MIN = re.compile(r"degree.?minutes|gradminuter|gradminutter|astemin|[(_](40940|43005)\b", re.I)
 
 
@@ -296,9 +313,8 @@ def _nibe_bt_entities(ents) -> dict:
                                           f"{x.get('n') or ''} {x['e']}", re.I)), None)
         if hit:
             out[key] = hit
-    comfort = next((x["e"] for x in ents if x["e"].startswith("select.")
-                    and re.search(r"[(_]47041\b|hot.?water.?comfort|varmvatten.{0,16}komfort|komfortl[äa]ge",
-                                  f"{x.get('n') or ''} {x['e']}", re.I)), None)
+    comfort = next((x["e"] for x in sorted(ents, key=lambda x: not x["e"].startswith("select."))
+                    if _is_comfort_candidate(x)), None)
     if comfort:
         out["water_comfort_mode"] = comfort
     def blob(x):
@@ -450,10 +466,22 @@ _AUX_BATTERY = re.compile(r"12 ?v\b|auxiliary|\baux\b|car battery|starter|startb
 _TRACTION_BATTERY = re.compile(r"ev battery|traction|high.?voltage|\bhv\b|state of charge|battery level|battery_level|laddniv|\bsoc\b", re.I)
 
 
-def _car_soc_candidates(ents) -> list:
-    """Alla %-sensorer som kan vara bilens laddnivå, traktionsbatteriet först och 12 V-batteriet sist (#596)."""
+def _soc_state_live(x) -> bool:
+    """#983: en laddnivåsensor som står på 0/unknown/unavailable ger ingen
+    laddnivå (t.ex. PHEV med AC-laddning på odlan) och ska inte föreslås."""
+    raw = str(x.get("st") or "").strip().replace(",", ".")
+    try:
+        return float(raw) > 0
+    except ValueError:
+        return False
+
+
+def _car_soc_candidates(ents, live_only: bool = False) -> list:
+    """Alla %-sensorer som kan vara bilens laddnivå, traktionsbatteriet först och 12 V-batteriet sist (#596).
+    live_only: bara sensorer som faktiskt visar en laddnivå just nu (#983)."""
     cand = [x for x in ents if x["e"].startswith("sensor.") and x.get("u") == "%"
-            and (x.get("dc") == "battery" or _has(x.get("n"), _SOC_NAME))]
+            and (x.get("dc") == "battery" or _has(x.get("n"), _SOC_NAME))
+            and (not live_only or _soc_state_live(x))]
 
     def rank(x):
         name = f"{x.get('n') or ''} {x['e']}"
@@ -931,11 +959,18 @@ def discover_house(entities: list[dict] | None = None) -> dict:
         climate = next((x for x in ents if x["e"].startswith("climate.")), None)
         driver = "nissan" if _has(maker, re.compile("nissan", re.I)) else "tesla" if _has(maker, re.compile("tesla", re.I)) else "generic_ev"
         car_device_ids.add(device_id)
-        cands = _car_soc_candidates(ents)
-        battery = cands[0]
+        # #983: föreslå bara laddnivåsensorer som lever (inte 0/unknown), och
+        # aldrig 60 kWh som standard för en laddhybrid. Känd modell får rätt
+        # förslag (Kia Optima SW PHEV = 11,26 kWh, samma siffra som ?-hjälpen);
+        # okänd modell lämnas tom så användaren fyller i själv.
+        cands = _car_soc_candidates(ents, live_only=True)
+        blob = f"{maker} {model} {dname}"
+        kwh_suggestion = 11.26 if re.search(r"optima", blob, re.I) and re.search(r"phev|plug.?in", blob, re.I) else None
         cars.append({
             "device_name": ents[0].get("dn") or maker, "maker": maker or None,
-            "soc_entity": battery["e"], "soc_candidates": [_soc_option(x) for x in cands],
+            "model": model or None, "battery_kwh_suggestion": kwh_suggestion,
+            "soc_entity": cands[0]["e"] if cands else None,
+            "soc_candidates": [_soc_option(x) for x in cands],
             "plugged_in_entity": plugged["e"] if plugged else None,
             "climate_entity": climate["e"] if climate else None,
             "driver": driver, "driver_known": driver in CAR_DRIVER_REGISTRY,
@@ -1544,7 +1579,8 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     heat_pump_candidates = {
         "temperature": _cands(lambda e: e["e"].startswith("sensor.") and _is_temperature(e)),
         "number": _cands(lambda e: e["e"].startswith("number.")),
-        "select": _cands(lambda e: e["e"].startswith("select.")),   # #938: komfortlägesväljaren
+        # #971: bara rimliga komfortlägeskandidater, inte husets alla select-entiteter (scener m.m.).
+        "select": _cands(_is_comfort_candidate),
     }
     found = {"cars": cars, "heat_pump": heat_pump, "solar": solar, "spa": spa, "chargers": chargers,
              "radiators": radiators,

@@ -4195,7 +4195,14 @@ def _build_house_config_yaml(sel: dict) -> str:
         if _note:
             lines.append(_note)
         lines.append(f"    driver: {c.get('driver') or 'generic_ev'}")
-        lines.append(f"    battery_kwh: {c.get('battery_kwh') or 60}  # FYLL I - din bils batteristorlek i kWh")
+        # #983: ingen 60 kWh-standard (fel för laddhybrider) - saknas storleken
+        # lämnas raden som FYLL I-kommentar i stället för en gissning.
+        try:
+            _kwh = float(c.get("battery_kwh"))
+        except (TypeError, ValueError):
+            _kwh = 0
+        lines.append(f"    battery_kwh: {_kwh:g}  # din bils batteristorlek i kWh" if _kwh > 0
+                     else "    # battery_kwh: FYLL I - din bils batteristorlek i kWh (t.ex. 11.26 för Kia Optima SW PHEV)")
         lines.append("    entities:")
         _soc = c.get("soc_entity")
         if isinstance(_soc, str) and re.fullmatch(r"sensor\.[a-z0-9_]{1,128}", _soc):
