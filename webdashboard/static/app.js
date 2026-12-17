@@ -623,7 +623,7 @@ async function renderOversikt() {
       Kontrollera IP-adress och port i Inställningar → Skanna mitt Home Assistant (FTW-drivrutin), och att växelriktarens lokala gränssnitt är påslaget
       (Fronius: <i>Solar API</i> för port 80 eller <i>Modbus TCP</i> för port 502 i växelriktarens webbsida). Får du data i Home Assistant redan kan du i stället välja de entiteterna och ingen FTW-drivrutin.</div></div>`).join("")}
     <div class="card" style="margin-bottom:16px">
-      <div class="dhead" style="font-size:1.15rem;font-weight:700">${emoji} ${decisionHeadlineHtml(d.decision)}</div>
+      <div class="dhead" style="font-size:18px;font-weight:750">${emoji} ${decisionHeadlineHtml(d.decision)}</div>
       <div class="note heat-pump-readings">
         💸 <span><b>Spotpris</b> ${fmt(d.price, 2, " " + moneyUnit() + "/kWh")}</span>
         · <span><b>Totalt pris</b> ${fmt(d.total_purchase_price, 2, " " + moneyUnit() + "/kWh")}</span>
