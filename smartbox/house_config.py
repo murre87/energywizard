@@ -535,6 +535,73 @@ def has_solar(cfg: dict) -> bool:
     return bool(((cfg or {}).get("solar") or {}).get("enabled"))
 
 
+def has_battery(cfg: dict) -> bool:
+    """Finns ett verkligt husbatteri? Bara enabled:true utan drivrutin/kapacitet/
+    entiteter/host/control är ett tomt skal (Growatts tomma batterifält, #984) —
+    då ska inga batteriinställningar visas som aktiva val."""
+    bat = (cfg or {}).get("battery") or {}
+    return bool(bat.get("enabled")) and bool(
+        bat.get("driver") or bat.get("capacity_kwh") or bat.get("entities")
+        or bat.get("host") or bat.get("control"))
+
+
+
+def solar_can_limit_export(cfg: dict) -> bool:
+    """#982: kan EnergyWizard faktiskt sätta exportgränsen? Speglar drivrutinerna
+    supports_curtailment() utan att bygga dem: Growatt via moln (generic_number
+    utan skrivbar number-entitet) är bara läsning och ska inte visa en aktiv
+    exportgräns. En sensor.* är aldrig skrivbar, hur den än döpts i configen."""
+    sol = (cfg or {}).get("solar") or {}
+    if not sol.get("enabled"):
+        return False
+    driver = str(sol.get("driver") or "").strip()
+    ents = sol.get("entities") if isinstance(sol.get("entities"), dict) else {}
+    if driver == "solaredge":
+        return True
+    if driver == "generic_number":
+        return any(str(ents.get(k) or "").startswith("number.")
+                   for k in ("export_limit_pct", "export_limit_w"))
+    if driver == "huawei_solar":
+        return bool(ents.get("device_id"))
+    if driver == "modbus_register":
+        modbus = sol.get("modbus") or {}
+        return bool(modbus.get("hub") and modbus.get("pct_register") is not None)
+    if driver == "ferroamp_modbus":
+        modbus = sol.get("modbus") or {}
+        return bool(modbus.get("host")) and sol.get("control_enabled") is True
+    if driver == "ftw":
+        ftw = sol.get("ftw") or {}
+        nominal = ((ftw.get("config") or {}).get("nominal_w") or 0)
+        return bool(nominal) and bool(sol.get("control_unverified"))
+    return False
+
+
+
+def equipment_present(cfg: dict) -> dict:
+    """#984: vad huset faktiskt har, för att gråa ut/dölja inställningar för
+    utrustning som inte finns i stället för att visa aktiva val som luras."""
+    cfg = cfg or {}
+    hp = cfg.get("heat_pump") or {}
+    spa = cfg.get("spa") or {}
+    evs = [e for e in (cfg.get("evs") or []) if isinstance(e, dict)]
+    chargers = [c for c in (cfg.get("chargers") or []) if isinstance(c, dict) and c]
+    chargers += [e.get("charger") for e in evs if isinstance(e.get("charger"), dict) and e.get("charger")]
+    eh = cfg.get("electric_heat") or {}
+    return {
+        "battery": has_battery(cfg),
+        "solar": has_solar(cfg),
+        "spa": bool(spa.get("enabled")) and bool(spa.get("driver") or spa.get("entities")),
+        # Shelly/switch-pump finns i verifieringen men inte i drivrutinsregistret.
+        "heat_pump": bool(hp.get("enabled") and (hp.get("driver") or hp.get("entities")))
+                     or bool(eh.get("enabled") and (eh.get("zones") or [])),
+        "hotwater": bool(hp.get("enabled")),
+        "ev": bool(evs),
+        "charger": bool(chargers),
+        "lamps": bool((cfg.get("lamps") or {}).get("groups")),
+    }
+
+
+
 def build_solar_driver(cfg: dict) -> SolarDriver:
     sol = (cfg.get("solar") or {})
     if not sol.get("enabled"):
@@ -557,17 +624,6 @@ def build_solar_driver(cfg: dict) -> SolarDriver:
                                   max_export_w=sol.get("max_export_w"))
     return driver_cls()
 
-
-def solar_can_limit_export(cfg: dict) -> bool:
-    """Kan växelriktaren styras (exportgräns)? Growatt via HA-moln kan bara
-    läsas — då ska exportgränsen gråas ut, inte låtsas vara ställbar (#982)."""
-    sol = (cfg or {}).get("solar") or {}
-    if not sol.get("enabled"):
-        return False
-    try:
-        return bool(build_solar_driver(cfg).supports_curtailment())
-    except Exception:
-        return False
 
 
 def build_spa_driver(cfg: dict) -> SpaDriver:
