@@ -57,7 +57,7 @@ def test_tom_endpoint_betyder_standardadressen(monkeypatch):
 
 def _equipment(items):
     """Bara utrustningen - inställningarna (pris, land, läge) testas för sig."""
-    return [x for x in items if not x.startswith(("price:", "country:", "mode:"))]
+    return [x for x in items if not x.startswith(("price:", "country:", "mode:", "area:", "city:"))]
 
 
 def test_marke_fran_enhetsregistret_men_aldrig_entiteten(monkeypatch):
