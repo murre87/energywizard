@@ -2077,6 +2077,7 @@ async def me(request: Request):
     return {"role": role, "user": user, "pages": pages, "mode": "house",
             "default_page": "oversikt",
             "version": _running_version(),
+            "house_id": __import__("telemetry").house_hash({}, create=False),
             "currency": c["currency"], "currency_symbol": c["symbol"]}
 
 

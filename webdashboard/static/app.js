@@ -1463,7 +1463,10 @@ async function mountArbitragePreview() {
   try {
     const d = await api("api/economy/arbitrage");
     if (!panel.isConnected) return;
-    if (!d.has_battery) { const card = document.getElementById("arbitrage-card"); if (card) card.style.display = "none"; return; }
+    if (!d.has_battery) { const card = document.getElementById("arbitrage-card");
+      if (card) { card.classList.add("row-disabled"); card.querySelector("h2").innerHTML = "Batteriarbitrage · Av";
+        panel.innerHTML = `<div class="note"><span>Inget husbatteri anslutet, så arbitrage är avstängt och räknas inte in någonstans.</span></div>`; }
+      return; }
     const status = {
       outside_period: "Högkostnadsskyddet gäller inte denna månad. Ordinarie priser används.",
       missing: "Underlaget för elstöd saknas. Ordinarie priser används.",
@@ -1548,7 +1551,7 @@ async function renderEkonomi() {
       <div id="electricity-support-result" aria-live="polite" style="margin-top:8px"></div>
       <button class="icobtn" id="electricity-support-calculate" style="margin-top:8px">Beräkna elstöd</button>
     </div>` : ""}
-    <div class="card" id="arbitrage-card" style="margin-bottom:16px">
+    <span hidden data-help-key="battery"></span><div class="card" id="arbitrage-card" style="margin-bottom:16px">
       <h2>Batteriarbitrage</h2><div id="arbitrage-preview">Laddar…</div>
     </div>
     <div class="card" style="margin-bottom:16px"><h2>💸 ${costTitle}</h2>
@@ -5804,6 +5807,9 @@ async function boot() {
     if (st && me.role === "owner" && !st.ha_ok && !st.supervisor) { setupHA(total, st.ha_url); return; }
     showShell();
     showRunningVersion(me.version);
+    const hid = document.getElementById("house-id");
+    if (hid && me.house_id) { hid.hidden = false; hid.textContent = "hus " + me.house_id;
+      hid.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(me.house_id); toast("Hus-ID kopierat: " + me.house_id); }; }
     refreshRunningVersion();
     if (me.role === "owner") showSponsorBanner();
     if (st && me.role === "owner" && !st.devices_chosen) { openPage("installningar"); return; }

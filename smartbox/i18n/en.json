@@ -4179,5 +4179,6 @@
   "Låt installationen vara, det tar några minuter. Sidan uppdateras själv.": "Leave the installation alone, it takes a few minutes. The page updates itself.",
   "Testet är klart": "Test finished",
   "varningar": "warnings",
-  "fel": "errors"
+  "fel": "errors",
+  "Inget husbatteri anslutet, så arbitrage är avstängt och räknas inte in någonstans.": "No house battery connected, so arbitrage is off and counted nowhere."
 }

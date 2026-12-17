@@ -221,3 +221,6 @@ html.w2m .numfield > span { white-space:normal !important; }
 html.w2m .numfield input[type=number] { max-width:76px; }
 html.w2m .w2-housechoice .vname { display:none; }
 html.w2m .w2-housechoice .vlet { font-size:.95rem; font-weight:800; }
+
+/* enhetssidor mobilmall A Staplat kort (Emil 2026-12-17) */
+@media (max-width:640px){ .card input,.card select,.card button{min-height:48px} .numfield{flex-wrap:nowrap} .numfield span{white-space:nowrap} input[type="date"],input[type="time"]{width:100%} }
