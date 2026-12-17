@@ -105,6 +105,7 @@
             esc(tr(item.no_label)) + "</button></div>") +
         "</div>";
     });
+    var sharp = !d.active;   // skarp styrning redan på: texterna får inte påstå skuggläge
     var hint = d.forced_by_env
       ? tr("Skuggläget är påslaget med SHADOW_MODE i miljön och kan inte stängas av härifrån.")
       : blocking
@@ -112,15 +113,23 @@
         : state.paused
           ? tr("Rätta det som inte stämde, så kan ni fortsätta.")
           : ready
-            ? tr("Allt bekräftat. Verifieringen sparas med datum och era svar.")
+            ? tr(sharp ? "Allt bekräftat. Det nya kvittot sparas med datum och era svar."
+                       : "Allt bekräftat. Verifieringen sparas med datum och era svar.")
             : left + " " + tr(left === 1 ? "sak kvar att bekräfta." : "saker kvar att bekräfta.");
     overlay().innerHTML =
       '<div class="verifybox"><button type="button" class="vclose" data-v="close" aria-label="' +
       esc(tr("Stäng")) + '">✕</button>' +
-      "<h2>" + esc(tr("Innan vi börjar styra — stämmer detta?")) + "</h2>" +
-      '<p class="vsub">' + esc(tr("EnergyWizard har hittat utrustningen nedan. Bekräfta varje sak, " +
-        "så vet vi att styrningen bygger på rätt uppgifter. Tills dess kör vi bara i skuggläge " +
-        "och rör ingenting. Säkringsskyddet är alltid på, även i skuggläge.")) + "</p>" +
+      "<h2>" + esc(tr(sharp ? "Stämmer detta fortfarande?" : "Innan vi börjar styra — stämmer detta?")) + "</h2>" +
+      (d.needs_reverification
+        ? '<div class="vpaused"><b>' + esc(tr("Utrustningen har ändrats sedan verifieringen")) + "</b><br>" +
+          esc(tr("Skarp styrning är på, men kvittot gäller inte längre. Bekräfta listan igen så stämmer den med verkligheten.")) + "</div>"
+        : "") +
+      '<p class="vsub">' + esc(tr(sharp
+        ? "Skarp styrning är på. Bekräfta varje sak igen, så vet vi att styrningen " +
+          "bygger på rätt uppgifter. Säkringsskyddet är alltid på."
+        : "EnergyWizard har hittat utrustningen nedan. Bekräfta varje sak, " +
+          "så vet vi att styrningen bygger på rätt uppgifter. Tills dess kör vi bara i skuggläge " +
+          "och rör ingenting. Säkringsskyddet är alltid på, även i skuggläge.")) + "</p>" +
       (state.paused
         ? '<div class="vpaused"><b>' + esc(tr("Verifieringen är pausad")) + "</b><br>" +
           esc(tr(state.paused)) +
@@ -131,7 +140,7 @@
         : "") +
       rows +
       '<button type="button" class="vstart" data-v="activate"' + (ready ? "" : " disabled") + ">" +
-      esc(tr("Starta skarp styrning")) + "</button>" +
+      esc(tr(sharp ? "Bekräfta igen" : "Starta skarp styrning")) + "</button>" +
       '<p class="vhint">' + esc(hint) + "</p></div>";
     bind();
   }
@@ -198,7 +207,8 @@
     }
     else if (action === "no") {
       var item = state.items.filter(function (i) { return i.id === id; })[0];
-      state.paused = item ? item.fix_text : "";
+      state.paused = item ? (state.data && !state.data.active && item.fix_text_sharp
+        ? item.fix_text_sharp : item.fix_text) : "";
       render();
       overlay().scrollTop = 0;
     } else if (action === "resume") { state.paused = null; render(); }
@@ -219,13 +229,13 @@
           return j;
         });
       }).then(function (j) {
-        var items = state.items;
+        var items = state.items, wasSharp = state.data && !state.data.active;
         state = null;
         renderReceipt(j.receipt, items);
         refreshButton();
         var slot = document.getElementById("shadowslot");
         if (slot) slot.innerHTML = "";
-        if (typeof window.toast === "function") window.toast("Skarp styrning är nu på!");
+        if (typeof window.toast === "function") window.toast(wasSharp ? "Verifieringen är uppdaterad!" : "Skarp styrning är nu på!");
       }).catch(function (e) {
         btn.disabled = false;
         if (typeof window.toast === "function") window.toast(e.message);
@@ -258,10 +268,31 @@
         if (!d) return;
         btn.hidden = false;
         btn.classList.toggle("shadow", !!d.active);
-        btn.textContent = d.active ? "⚡ " + tr("Skarp styrning") : "⚡ " + tr("Skarp styrning på");
+        btn.textContent = d.active ? "⚡ " + tr("Skarp styrning")
+          : d.needs_reverification ? "⚠ " + tr("Verifiera igen")
+          : "⚡ " + tr("Skarp styrning på");
         btn.title = d.active
           ? tr("Skuggläge — tryck för att verifiera och starta skarp styrning")
-          : tr("Skarp styrning är på — tryck för att se verifieringen");
+          : d.needs_reverification
+            ? tr("Utrustningen har ändrats sedan verifieringen — tryck för att bekräfta igen")
+            : tr("Skarp styrning är på — tryck för att se verifieringen");
+        btn.setAttribute("aria-label", btn.title);
+      }).catch(function () {});
+  }
+
+  function refreshCloud() {
+    var btn = document.getElementById("cloudbtn");
+    if (!btn) return;
+    fetch("api/planner/status", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        btn.hidden = false;
+        btn.classList.toggle("shadow", !d.active);
+        btn.textContent = d.active ? "☁️ " + tr("Moln på") : "☁️ " + tr("Moln av");
+        btn.title = d.active
+          ? tr("Molnoptimeraren är på — tryck för att se vad den gör")
+          : tr("Molnoptimeraren är av — tryck för att se fördelarna och koppla in den");
         btn.setAttribute("aria-label", btn.title);
       }).catch(function () {});
   }
@@ -269,11 +300,14 @@
   function init() {
     var btn = document.getElementById("sharpbtn");
     if (btn) btn.onclick = open;
+    var cloud = document.getElementById("cloudbtn");
+    if (cloud) cloud.onclick = function () { if (window.openPage) window.openPage("om"); };
+    refreshCloud();
     refreshButton();
     // Skuggläget kan ändras från Inställningar: håll knappen aktuell utan att störa.
     setInterval(function () {
       var shell = document.getElementById("shell");
-      if (shell && shell.classList.contains("on") && overlay().hidden) refreshButton();
+      if (shell && shell.classList.contains("on") && overlay().hidden) { refreshButton(); refreshCloud(); }
     }, 30000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
