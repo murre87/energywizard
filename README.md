@@ -297,3 +297,5 @@ Du får använda, ändra och sprida koden fritt. Den som sprider en ändrad vers
 - `docs/` – den publika sidan (GitHub Pages).
 - Bilderna byggs av GitHub (`.github/workflows/docker.yml`) till
   `ghcr.io/murre87/energywizard-*` och hämtas automatiskt av Watchtower.
+
+
