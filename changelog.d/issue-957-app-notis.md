@@ -1,0 +1,1 @@
+- **Appen öppnar månadsrapporten och har en testnotis (#957).** En notis om månadsrapporten öppnar den månaden i appen. Under Inställningar → Notiser finns Skicka testnotis, och knappen försvinner när notisen gått igenom. Android-skalet använder samma platta Nordisk blå som webben.

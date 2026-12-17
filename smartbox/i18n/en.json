@@ -4106,5 +4106,15 @@
   "redan konfigurerad — värdena behålls": "already configured — values are kept",
   "fyll i": "enter",
   "förslag från skanningen — kontrollera batteristorleken": "suggestion from the scan — check the battery size",
-  "Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.": "Enter the car's battery size in kWh first (e.g. 11.26 for a Kia Optima SW PHEV) — EnergyWizard does not guess 60 kWh."
+  "Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.": "Enter the car's battery size in kWh first (e.g. 11.26 for a Kia Optima SW PHEV) — EnergyWizard does not guess 60 kWh.",
+  "Grid Rewards okänd": "Grid Rewards unknown",
+  "Ingen telefon är anmäld för notiser än": "No phone is signed up for notifications yet",
+  "Månadsrapport": "Monthly report",
+  "Notisen kom inte fram": "The notification did not arrive",
+  "Rapporten saknas": "The report is missing",
+  "Skickar en notis till telefonerna som är anmälda. Knappen försvinner när notisen gått igenom.": "Sends a notification to the phones that are signed up. The button disappears once the notification has gone through.",
+  "Testnotisen är skickad": "The test notification has been sent",
+  "Testnotis": "Test notification",
+  "Skicka testnotis": "Send test notification",
+  "total besparing": "total savings"
 }

@@ -929,6 +929,20 @@ def api_notify_log(days: int = 7):
         return {"ok": True, "rows": notify_log.recent(c, max(1, min(60, int(days))))}
 
 
+@app.get("/api/monthly-reports/{month}")
+def api_monthly_report(month: str):
+    """#957: notisen om månadsrapporten öppnar just den månaden i appen."""
+    import monthly_report
+    try:
+        rep = monthly_report.archived(month)
+        if rep is None:
+            with ENGINE.connect() as c:
+                rep = monthly_report.get_or_generate(c, month)
+    except monthly_report.MonthlyReportError as e:
+        raise HTTPException(404, str(e))
+    return {"ok": True, "report": rep}
+
+
 @app.get("/api/update-status")
 def api_update_status():
     """Finns en nyare EnergyWizard? (smartbox/update_check.py) - samma i appen och webben. None = inte känt än."""

@@ -81,12 +81,13 @@ class CarChargeWidget : GlanceAppWidget() {
 
 @Composable
 private fun CarChargeWidgetContent(isPaired: Boolean, summary: WidgetSummary?, car: CarWidgetSummary?) {
-    val bgCanvas = Color(0xFF0B1222)
-    val bgButtonSecondary = Color(0xFF172540)
-    val emerald = Color(0xFF22C55E)
-    val emeraldInk = Color(0xFF042110)
-    val textPrimary = ColorProvider(Color(0xFFF8FAFC))
-    val textMuted = ColorProvider(Color(0xFF94A3B8))
+    val bgCanvas = Color(0xFFF4F7FA)
+    val bgButtonSecondary = Color(0xFFE3EEF7)
+    val primary = Color(0xFF1D6FB8)
+    val primaryInk = Color(0xFFFFFFFF)
+    val status = Color(0xFF1E7A4C)
+    val textPrimary = ColorProvider(Color(0xFF142433))
+    val textMuted = ColorProvider(Color(0xFF52697D))
 
     Column(
         modifier = GlanceModifier
@@ -125,7 +126,7 @@ private fun CarChargeWidgetContent(isPaired: Boolean, summary: WidgetSummary?, c
                 Text(
                     statusText,
                     style = TextStyle(
-                        color = ColorProvider(if (car.charging) emerald else Color(0xFF94A3B8)),
+                        color = ColorProvider(if (car.charging) status else Color(0xFF52697D)),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     )
@@ -134,7 +135,7 @@ private fun CarChargeWidgetContent(isPaired: Boolean, summary: WidgetSummary?, c
             Text(
                 socLabel,
                 style = TextStyle(
-                    color = if (car.charging) ColorProvider(emerald) else textPrimary,
+                    color = if (car.charging) ColorProvider(status) else textPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -155,8 +156,8 @@ private fun CarChargeWidgetContent(isPaired: Boolean, summary: WidgetSummary?, c
                         actionParametersOf(PARAM_CAR_ID to car.id, PARAM_ACTION_KIND to "start")
                     ),
                     colors = ButtonDefaults.buttonColors(
-                        backgroundColor = ColorProvider(emerald),
-                        contentColor = ColorProvider(emeraldInk),
+                        backgroundColor = ColorProvider(primary),
+                        contentColor = ColorProvider(primaryInk),
                     ),
                     modifier = GlanceModifier.defaultWeight(),
                 )

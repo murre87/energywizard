@@ -319,7 +319,7 @@ fun EwWebViewScreen(
                             factory = { ctx ->
                                 WebView(ctx).apply {
                                     webViewRef = this
-                                    setBackgroundColor(0xFF090F1D.toInt())
+                                    setBackgroundColor(0xFFF4F7FA.toInt())
                                     settings.apply {
                                         javaScriptEnabled = true
                                         domStorageEnabled = true

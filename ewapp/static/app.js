@@ -36,9 +36,37 @@ let FL = null;                     // "Just nu"-flödet på Hem (api/flow, samma
 let PC = null, PCAt = 0, PCNEW = false, PCEL = null, PCH = null;   // planklockan (planclock.js) - samma DOM-nod mellan omritningar så att visaren inte hoppar
 let LJ = null, VIEWAS = LS.get("ew_viewas", ""), GR = null, ME = "", ROLE = "owner", EN = null, S = null, H = null, page = LS.get("ew_page", "bil"), busy = false, timer = null, installEvt = null, SCH = null, CLIM = null, schCar = "", HIST = null, SET = null, PL = null, SV = null, HX = null, JR = null, jBack = 1, EC = null, ecAt = 0, TL = null, TLAt = 0;
 let GRD = null, SHD = null;   // Tibber Grid Rewards + skuggläge i Inställningar (#930/#953)
+let mrMonth = "", MR = null;     // #957: månadsrapporten notisen pekar på
 let svPeriod = LS.get("ew_sv_period", "week"), hxPeriod = LS.get("ew_hx_period", "today"), hxRange = LS.get("ew_hx_range", "24h");
 // gamla flikar (före fem-flik-layouten) pekas om så ingen hamnar på en tom sida
 page = ({ ljus: "hem", energi: "hem", schema: "plan", grafer: "historik" })[page] || page;
+function monthFromLink(link) {                                   // #957: #/historik/manadsrapport/2026-11
+  const m = /manadsrapport\/(\d{4}-\d{2})/.exec(String(link || ""));
+  return m ? m[1] : "";
+}
+function applyReportLink(link) {
+  const month = monthFromLink(link);
+  if (!month) return false;
+  mrMonth = month; MR = null; page = "historik";
+  LS.set("ew_page", page);
+  return true;
+}
+function reportOpenedHtml() {
+  if (!mrMonth) return "";
+  if (!MR) return `<section class="card" id="mrcard"><h3>Månadsrapport</h3><div class="note">Laddar ${esc(mrMonth)}…</div></section>`;
+  if (MR.error) return `<section class="card" id="mrcard"><h3>Månadsrapport ${esc(mrMonth)}</h3><div class="note">${esc(MR.error)}</div></section>`;
+  const u = MR.unit || moneyUnit();
+  const kr = (v) => (v == null ? "okänt" : `${Math.round(v)} ${u}`);
+  const gr = MR.grid_rewards_unknown ? "Grid Rewards okänd" : `Grid Rewards ${kr(MR.grid_rewards_kr)}`;
+  return `<section class="card" id="mrcard"><h3>Månadsrapport ${esc(MR.label || mrMonth)}</h3>
+    <div class="v" style="font-size:1.6rem;font-weight:800">${kr(MR.total_kr)} <small>total besparing</small></div>
+    <div class="note">Styrning ${kr(MR.steering_kr)} · solel ${kr(MR.solar_kr)} · ${gr}</div></section>`;
+}
+function pushTestRow() {                                        // #957: riktig knapp, borta när notisen gått igenom
+  if (LS.get("ew_push_tested", "") === "1") return "";
+  return `<div class="setrow"><span>Testnotis<div class="note">Skickar en notis till telefonerna som är anmälda. Knappen försvinner när notisen gått igenom.</div></span><button class="mini" data-s="pushtest">Skicka testnotis</button></div>`;
+}
+applyReportLink(typeof location !== "undefined" ? location.hash : "");
 const esc = (x) => (typeof window !== "undefined" && window.EWCommon && window.EWCommon.esc ? window.EWCommon.esc(x) : String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])));
 const buzz = (n = 15) => { try { navigator.vibrate && navigator.vibrate(n); } catch {} };
 // haptik: en liten vibration direkt när fingret nuddar en knapp (Android; iPhone saknar vibrations-API i webbläsaren, där ger tryckeffekten i CSS återkopplingen)
@@ -805,18 +833,19 @@ function dayChart(d) {
   return `<section class="card dayc" data-until="${esc(hours[lastI])}" data-lastprice="${price[lastI] == null ? "" : price[lastI]}"><div class="chead"><div><b>Dygnet</b><div class="note">Vänster om strecket är uppmätt. Höger är planerat, till sista priset från leverantören${until ? ` · ${until}` : ""}.</div></div><div class="nowp">${f1(nowPrice, 2)} <small>${moneyUnit()}</small><div class="note">nu</div></div></div><div class="dayleg"><span><i style="background:#38bdf8"></i>Elpris</span><span><i style="background:#fbbf24"></i>Sol</span><span>Starkare färg = mer</span></div><div class="dayframe"><div class="daylabs" style="height:${H}px">${scale}${laneLabs}</div><div class="dayscroll" data-nowx="${nx}"><svg viewBox="0 0 ${plotW} ${H}" width="${plotW}" height="${H}" role="img" aria-label="Elpris dygnet"><line x1="0" x2="${plotW}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="currentColor" stroke-opacity=".15"/>${bars}<path d="${path}" fill="none" stroke="#38bdf8" stroke-width="2"/>${laneSvg}<line data-now x1="${nx}" x2="${nx}" y1="${top}" y2="${H - bot}" stroke="currentColor" stroke-opacity=".7" stroke-dasharray="3 3"/>${labels}</svg></div></div></section>`;
 }
 function pageHistorik() {
+  const report = reportOpenedHtml();
   const seg = `<div class="seg">${[["energi", "Energi"], ["temp", "Temperatur"], ["pris", "Elpris"]].map(([k, l]) => `<button data-a="histview" data-v="${k}" class="${histView === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  if (histView === "pris") return `<div class="page">${seg}${dayChart(TL)}</div>`;
+  if (histView === "pris") return `<div class="page">${report}${seg}${dayChart(TL)}</div>`;
   if (histView !== "energi") {
-    if (!HIST) return `<div class="page">${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
+    if (!HIST) return `<div class="page">${report}${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
     const h = HIST, c = chart("Temperatur inne / ute", "°C", [h.indoor, h.outdoor], h.t, ["var(--warn)", "var(--mut)"], ["Inne", "Ute"], "temp");
-    return `<div class="page">${seg}<div class="charts one">${c}</div></div>`;
+    return `<div class="page">${report}${seg}<div class="charts one">${c}</div></div>`;
   }
-  if (!HX) return `<div class="page">${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
+  if (!HX) return `<div class="page">${report}${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
   const t = HX.totals[hxPeriod], L = HX.latest || {};
   const w = (x) => (x == null ? "–" : Math.abs(x) >= 1000 ? `${f1(x / 1000)} kW` : `${Math.round(x)} W`);
   const cells = t ? [kwhCell("Förbrukat", t.used_kwh, HC.house), t.solar_kwh != null ? kwhCell("Solel", t.solar_kwh, HC.solar) : "", kwhCell("Köpt", t.bought_kwh, HC.grid), kwhCell("Sålt", t.sold_kwh, HC.grid)].join("") : `<div class="note">Ingen mätdata</div>`;
-  return `<div class="page">${seg}
+  return `<div class="page">${report}${seg}
   <section class="card hxtot"><div class="seg">${[["today", "Idag"], ["7d", "7 dagar"], ["30d", "30 dagar"]].map(([k, l]) => `<button data-a="hp" data-v="${k}" class="${hxPeriod === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="kgrid">${cells}</div>${t && t.summary ? `<div class="note hxsum">${esc(t.summary)}</div>` : ""}</section>
   <section class="card chart hxchart"><div class="seg">${[["24h", "24 h"], ["7d", "7 d"], ["30d", "30 d"], ["1y", "1 år"]].map(([k, l]) => `<button data-a="hr" data-v="${k}" class="${hxRange === k ? "on" : ""}">${l}</button>`).join("")}</div>${powerSvg(HX.series)}
     <div class="latest"><span style="border-color:${HC.grid}">Nät <b>${L.grid_w == null ? "–" : w(Math.abs(L.grid_w))}</b> ${L.grid_w != null && L.grid_w < -50 ? "säljer" : "köper"}</span><span style="border-color:${HC.solar}">Sol <b>${w(L.solar_w)}</b></span>${L.battery_w != null ? `<span style="border-color:${HC.battery}">Batteri <b>${w(Math.abs(L.battery_w))}</b></span>` : ""}<span style="border-color:${HC.house}">Hus <b>${w(L.house_w)}</b></span></div>
@@ -856,7 +885,7 @@ const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar �
 function render() {
   if (page === "bil" && !primary() && S && S.cars.length) return chooseCar();
   const warn = S && S.health && S.health.length;
-  if (!TABS[ER()].includes(page)) page = "bil";
+  if (!TABS[ER()].includes(page) && !(page === "historik" && mrMonth)) page = "bil";
   const body = { hem: pageHem, bil: pageBil, hus: pageHus, plan: pagePlan, historik: pageHistorik, nyheter: pageNyheter }[page]();
   const ok = S ? S.ok : true;
   const tabs = TABS[ER()].map((k) => [k, TABNAME[k]]);
@@ -1026,6 +1055,7 @@ async function load() {
     if (page === "nyheter") { api("news/issues?lang=" + I18N.lang).then((d) => { const ch = !NF || JSON.stringify(NF) !== JSON.stringify(d.issues); NF = d.issues; if (ch && page === "nyheter") render(); }).catch(() => { if (!NF) { NF = []; if (page === "nyheter") render(); } });
       if (ER() === "owner") api("news").then((d) => { const ch = !NEWS || NEWS.status !== d.status; NEWS = d; if (ch && page === "nyheter") render(); }).catch(() => {}); }
     if (page === "historik") {
+      if (mrMonth && !MR) { try { const d = await api("monthly-reports/" + mrMonth); MR = d.report || { error: "Rapporten saknas" }; } catch (e) { MR = { error: e.message || "Rapporten saknas", month: mrMonth }; } }
       if (histView === "energi") { HX = await api("energyhistory?range=" + hxRange); JR = await api("control-journal?back=" + jBack).catch(() => JR); }
       else if (histView === "pris") { if (!TL || Date.now() - TLAt > 60000) { TL = await api("timeline").catch(() => TL); if (TL) TLAt = Date.now(); } }
       else if (!HIST) HIST = await api("history?hours=24");
@@ -1217,7 +1247,7 @@ async function settingsSheet() {
         <div class="note" style="margin-top:8px">${esc(GRD.info.premium)} ${esc(GRD.info.likely_label)} ${esc(GRD.info.no_password)}</div>
         <div class="setrow" style="margin-top:10px"><span>Skuggläge<div class="note">${SHD && SHD.active ? "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden." : "Skarp styrning är på."}</div></span><button class="sw${SHD && SHD.active ? " on" : ""}" data-s="gr:shadow" aria-label="Skuggläge"></button></div>`;
     },
-    notiser: () => (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
+    notiser: () => pushTestRow() + (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
       + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${row("notify_spa_open", "Avisera: spalocket öppet")}`
       + (NL && window.EWJournal ? `<div style="margin-top:14px">${EWJournal.notifyHtml(NL, { compact: true })}</div>` : `<div class="note" style="margin-top:14px">Hämtar skickade aviseringar…</div>`),
     logg: () => `<div class="seg">${[["", "Allt"], ["fel", "Fel"], ["varning", "Varningar"], ["notis", "Notiser"]].map(([v, t]) => `<button data-s="lg:${v}" class="${LGL === v ? "on" : ""}">${t}</button>`).join("")}</div>
@@ -1248,6 +1278,14 @@ async function settingsSheet() {
     if (s.startsWith("sec:")) { setSec = s.slice(4); if (setSec === "grid") GRD = null; if (setSec === "notiser") NL = null; if (setSec === "logg") { LG = null; LOGREQ = null; } settingsSheet(); return; }
     if (s.startsWith("lg:")) { LGL = s.slice(3); LG = null; settingsSheet(); return; }
     if (s.startsWith("np:")) { const k = s.slice(3), c = (NP || []).find((x) => x.key === k); if (!c) return; try { NP = (await api("notify-prefs", { on: { [k]: !c.on } })).categories; } catch (er) { toast(er.message); } settingsSheet(); return; }
+    if (s === "pushtest") {
+      try {
+        const r = await api("mobile/push/test", {});
+        if (r.ok && r.sent > 0) { LS.set("ew_push_tested", "1"); toast("Testnotisen är skickad"); }
+        else toast(r.subscriptions ? "Notisen kom inte fram" : "Ingen telefon är anmäld för notiser än");
+      } catch (er) { toast(er.message); }
+      settingsSheet(); return;
+    }
     if (s.startsWith("lang:")) { const l = s.slice(5); if (ER() === "owner") { try { await api("setup/language", { language: l }); } catch {} } I18N.set(l); return; }
     if (s === "sponsornotice") { try { const r = await api("sponsor/notice", { enabled: !(SPONSOR && SPONSOR.enabled) }); SPONSOR = { ...(SPONSOR || {}), enabled: r.enabled }; } catch (er) { toast(er.message); } settingsSheet(); return; }
     if (s.startsWith("style:")) { LS.set("ew_style", s.slice(6)); applyLook(); render(); settingsSheet(); return; }
@@ -1486,6 +1524,13 @@ function maybeStyleNotice() {
   });
 }
 setTimeout(maybeStyleNotice, 1500);
+window.addEventListener("hashchange", () => { if (applyReportLink(location.hash)) { render(); load(); } });
+if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    const url = e.data && e.data.type === "ew-open" ? e.data.url : "";
+    if (url && applyReportLink(url)) { render(); load(); }
+  });
+}
 async function maybeSponsor() {
   if (document.getElementById("lf") || document.getElementById("instp") || document.getElementById("stylenote")) { setTimeout(maybeSponsor, 5000); return; }
   try { const r = await fetch("api/sponsor?lang=" + I18N.lang); if (!r.ok) return; SPONSOR = await r.json(); } catch (e) { return; }

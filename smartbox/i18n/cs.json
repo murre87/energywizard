@@ -4106,5 +4106,15 @@
   "redan konfigurerad — värdena behålls": "již nakonfigurováno — hodnoty se zachovají",
   "fyll i": "vyplňte",
   "förslag från skanningen — kontrollera batteristorleken": "návrh ze skenování — zkontrolujte velikost baterie",
-  "Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.": "Nejprve vyplňte velikost baterie auta v kWh (např. 11,26 pro Kia Optima SW PHEV) — EnergyWizard nehádá 60 kWh."
+  "Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.": "Nejprve vyplňte velikost baterie auta v kWh (např. 11,26 pro Kia Optima SW PHEV) — EnergyWizard nehádá 60 kWh.",
+  "Grid Rewards okänd": "Grid Rewards neznámé",
+  "Ingen telefon är anmäld för notiser än": "Zatím není přihlášen žádný telefon k oznámením",
+  "Månadsrapport": "Měsíční zpráva",
+  "Notisen kom inte fram": "Oznámení nedorazilo",
+  "Rapporten saknas": "Zpráva chybí",
+  "Skickar en notis till telefonerna som är anmälda. Knappen försvinner när notisen gått igenom.": "Odešle oznámení na přihlášené telefony. Tlačítko zmizí, jakmile oznámení projde.",
+  "Testnotisen är skickad": "Testovací oznámení bylo odesláno",
+  "Testnotis": "Testovací oznámení",
+  "Skicka testnotis": "Odeslat testovací oznámení",
+  "total besparing": "celková úspora"
 }

@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -12,30 +12,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// #957 Nordisk blå, samma platta yta som webdashboarden. Grönt används inte som tema.
 object EwColors {
-    val Canvas = Color(0xFF090F1D)
-    val Surface = Color(0xFF111A2E)
-    val SurfaceElevated = Color(0xFF17233B)
-    val Hairline = Color(0xFF1E2D4A)
-    val Emerald = Color(0xFF22C55E)
-    val EmeraldInk = Color(0xFF042110)
-    val EmeraldTint = Color(0x1F22C55E)
-    val Sky = Color(0xFF38BDF8)
-    val Amber = Color(0xFFF59E0B)
-    val Coral = Color(0xFFF87171)
-    val CoralTint = Color(0x1FF87171)
-    val TextPrimary = Color(0xFFF8FAFC)
-    val TextSecondary = Color(0xFF94A3B8)
-    val TextMuted = Color(0xFF64748B)
+    val Canvas = Color(0xFFF4F7FA)
+    val Surface = Color(0xFFFFFFFF)
+    val SurfaceElevated = Color(0xFFE3EEF7)
+    val Hairline = Color(0xFFD6E2EC)
+    val Emerald = Color(0xFF1D6FB8)
+    val EmeraldInk = Color(0xFFFFFFFF)
+    val EmeraldTint = Color(0xFFE3EEF7)
+    val Sky = Color(0xFF0F4C81)
+    val Amber = Color(0xFFB45309)
+    val Coral = Color(0xFFB91C1C)
+    val CoralTint = Color(0xFFFEE2E2)
+    val TextPrimary = Color(0xFF142433)
+    val TextSecondary = Color(0xFF52697D)
+    val TextMuted = Color(0xFF7A90A3)
 }
 
-private val EwDarkColorScheme = darkColorScheme(
+private val EwColorScheme = lightColorScheme(
     primary = EwColors.Emerald,
     onPrimary = EwColors.EmeraldInk,
     primaryContainer = EwColors.EmeraldTint,
-    onPrimaryContainer = Color(0xFF86EFAC),
+    onPrimaryContainer = EwColors.Sky,
     secondary = EwColors.Sky,
-    onSecondary = Color(0xFF041C2C),
+    onSecondary = Color.White,
     secondaryContainer = EwColors.SurfaceElevated,
     onSecondaryContainer = EwColors.TextPrimary,
     background = EwColors.Canvas,
@@ -47,9 +48,9 @@ private val EwDarkColorScheme = darkColorScheme(
     outline = EwColors.Hairline,
     outlineVariant = EwColors.Hairline,
     error = EwColors.Coral,
-    onError = Color(0xFF3B0A0A),
+    onError = Color.White,
     errorContainer = EwColors.CoralTint,
-    onErrorContainer = Color(0xFFFECACA),
+    onErrorContainer = EwColors.Coral,
 )
 
 private val EwTypography = Typography(
@@ -121,7 +122,7 @@ private val EwShapes = Shapes(
 @Composable
 fun EnergyWizardTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = EwDarkColorScheme,
+        colorScheme = EwColorScheme,
         typography = EwTypography,
         shapes = EwShapes,
         content = content,

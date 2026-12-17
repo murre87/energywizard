@@ -54,10 +54,10 @@ class EnergyPriceWidget : GlanceAppWidget() {
 
 @Composable
 private fun EnergyPriceWidgetContent(isPaired: Boolean, summary: WidgetSummary?) {
-    val bgCanvas = Color(0xFF0B1222)
-    val bgTray = Color(0xFF142038)
-    val textPrimary = ColorProvider(Color(0xFFF8FAFC))
-    val textMuted = ColorProvider(Color(0xFF94A3B8))
+    val bgCanvas = Color(0xFFF4F7FA)
+    val bgTray = Color(0xFFE3EEF7)
+    val textPrimary = ColorProvider(Color(0xFF142433))
+    val textMuted = ColorProvider(Color(0xFF52697D))
 
     Column(
         modifier = GlanceModifier
@@ -81,9 +81,9 @@ private fun EnergyPriceWidgetContent(isPaired: Boolean, summary: WidgetSummary?)
         }
 
         val priceColor = when (summary.price.level) {
-            "cheap" -> Color(0xFF22C55E)
-            "expensive" -> Color(0xFFF87171)
-            else -> Color(0xFFF59E0B)
+            "cheap" -> Color(0xFF1E7A4C)
+            "expensive" -> Color(0xFFB91C1C)
+            else -> Color(0xFFB45309)
         }
         val priceLabel = summary.price.now?.let {
             String.format(Locale("sv", "SE"), "%.2f %s/kWh", it, summary.unit)
@@ -105,7 +105,7 @@ private fun EnergyPriceWidgetContent(isPaired: Boolean, summary: WidgetSummary?)
             }
             Text(
                 text = "Uppdatera",
-                style = TextStyle(color = ColorProvider(Color(0xFF38BDF8)), fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = ColorProvider(Color(0xFF1D6FB8)), fontSize = 11.sp, fontWeight = FontWeight.Medium),
                 modifier = GlanceModifier
                     .cornerRadius(10.dp)
                     .background(bgTray)
@@ -143,7 +143,7 @@ private fun EnergyPriceWidgetContent(isPaired: Boolean, summary: WidgetSummary?)
                 Spacer(modifier = GlanceModifier.height(8.dp))
                 Text(
                     "Sparat · ${parts.joinToString(" · ")}",
-                    style = TextStyle(color = ColorProvider(Color(0xFF86EFAC)), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    style = TextStyle(color = ColorProvider(Color(0xFF0F4C81)), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 )
             }
         }
@@ -153,8 +153,8 @@ private fun EnergyPriceWidgetContent(isPaired: Boolean, summary: WidgetSummary?)
 @Composable
 private fun FlowCell(label: String, value: String, modifier: GlanceModifier) {
     Column(modifier = modifier) {
-        Text(label, style = TextStyle(color = ColorProvider(Color(0xFF94A3B8)), fontSize = 10.sp))
-        Text(value, style = TextStyle(color = ColorProvider(Color(0xFFF8FAFC)), fontSize = 12.sp, fontWeight = FontWeight.Bold))
+        Text(label, style = TextStyle(color = ColorProvider(Color(0xFF52697D)), fontSize = 10.sp))
+        Text(value, style = TextStyle(color = ColorProvider(Color(0xFF142433)), fontSize = 12.sp, fontWeight = FontWeight.Bold))
     }
 }
 

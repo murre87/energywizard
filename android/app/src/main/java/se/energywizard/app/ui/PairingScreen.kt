@@ -372,7 +372,7 @@ fun PairingScreen(
                         Text(
                             text = message,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFFECACA),
+                            color = EwColors.Coral,
                         )
                     }
                 }
