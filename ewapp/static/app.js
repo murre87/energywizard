@@ -78,7 +78,11 @@ function effekt(w) { if (w == null || Number.isNaN(+w)) return "–"; const lang
 function effektHtml(w) { return effekt(w).replace(/ (W|kW)$/, "<small> $1</small>"); }
 function toast(t, ms = 2600) { const e = $("#toast"); e.textContent = window.I18N ? I18N.tr(t) : t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), ms); }
 ["gesturestart", "gesturechange", "gestureend"].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));   // iOS: ingen pinch-zoom
-document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });   // Android: ingen nyp-zoom (Emil 2026-12-13)
+if (navigator.userAgent.includes("EnergyWizardAndroid/")) {   // bara i Android-appen: ingen nyp-zoom (Emil 2026-12-13). I webbläsaren får man zooma (#774).
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (vp) vp.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+  document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+}
 // Android-appens WebView markerar sig i user-agent (" EnergyWizardAndroid/<version>"): då är appen redan
 // installerad och installationsprompt/-rader ska aldrig visas. Vanlig webbläsare påverkas inte.
 const isNativeApp = () => (navigator.userAgent || "").includes("EnergyWizardAndroid/");

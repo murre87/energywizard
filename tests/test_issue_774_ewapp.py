@@ -10,6 +10,13 @@ def test_ewapp_allows_zoom():
     assert "maximum-scale=1" not in html
 
 
+def test_ewapp_blocks_zoom_only_in_android_app():
+    js = (ROOT / "ewapp/static/app.js").read_text(encoding="utf-8")
+    i = js.index('if (navigator.userAgent.includes("EnergyWizardAndroid/")) {   // bara i Android-appen: ingen nyp-zoom')
+    block = js[i:i + 600]
+    assert "user-scalable=no" in block and "touchmove" in block
+
+
 def test_ewapp_confirms_away_and_climall():
     js = (ROOT / "ewapp/static/app.js").read_text(encoding="utf-8")
     assert "function awaySheet()" in js
