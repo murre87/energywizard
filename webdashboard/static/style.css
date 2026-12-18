@@ -321,3 +321,8 @@ select.meterpick option { white-space:normal; overflow-wrap:anywhere; }
 .hs-warn { border:1px solid var(--amber); border-radius:var(--r-sm); padding:10px 12px; margin-top:10px; }
 .hs-confirm { margin-top:12px; }
 @media (max-width:640px) { .hs-device { padding:12px; } .hs-path { padding:10px; } }
+/* Plug-and-play: färdigt val = en rad med pil (foldSection i app.js) */
+.pp-fold { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:10px; }
+.pp-fold-summary { min-width:0; overflow-wrap:anywhere; font-weight:600; }
+.pp-fold-btn { flex:none; min-height:44px; }
+.pp-unknown > summary { cursor:pointer; font-weight:700; padding:10px 0; min-height:44px; }
