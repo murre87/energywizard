@@ -125,6 +125,11 @@ services:
       # Molnstatus: samma läge/URL som motorn (ingen token här).
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
+      # Pumpadressen som motorn använder: verifieringen läser H66:ans
+      # registerkarta härifrån. Utan den står kortet overifierat/blockerande
+      # och "Verifiera igen" kommer tillbaka trots giltigt kvitto (Emil 2026-12-18).
+      - PUMP_IP=${PUMP_IP:-}
+      - PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK:-}
 
   ####################################################################
   # Webdashboard: ny dator-/surfplatte-dashboard (EnergyWizard Open Fas A-F),
@@ -169,6 +174,11 @@ services:
       # fast molnet styr (Emil 2026-12-18). Ingen token här.
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
+      # Pumpadressen som motorn använder: verifieringen läser H66:ans
+      # registerkarta härifrån. Utan den står kortet overifierat/blockerande
+      # och "Verifiera igen" kommer tillbaka trots giltigt kvitto (Emil 2026-12-18).
+      - PUMP_IP=${PUMP_IP:-}
+      - PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK:-}
       # System-sidan frågar Watchtowers HTTP-API om nya versioner finns för ALLA
       # containrar på NUC:en - watchtower delar docker-nät med den här stacken.
       - WATCHTOWER_API_TOKEN=${WATCHTOWER_API_TOKEN}
