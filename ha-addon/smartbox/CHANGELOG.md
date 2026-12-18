@@ -2,6 +2,12 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.341 (2026-12-18)
+- Guiden har nu "Prova mot gårdagen" under elmätaren (#1014): ditt val och de bäst rankade kandidaterna hämtas ur Home Assistants historik och visas som kurvor, och guiden säger vilken som beter sig som huvudmätare (köp och sälj) och vilka som är delmätare, till exempel en laddbox. Inget sparas av knappen.
+
+## 1.2.340 (2026-12-18)
+- En Husdata-värmepump som sökningen hittar sparas nu med ett tryck ("Använd den här pumpen") i stället för att du ska lägga PUMP_IP i .env och starta om (#1012). En annan värmepump som redan styrs tas aldrig över, och sökningen på nätverket kräver nu ägarinloggning.
+
 ## 1.2.339 (2026-12-18)
 - Docker: första steget "Koppla Home Assistant" letar själv efter Home Assistant i hemnätet (mDNS, homeassistant.local, Docker-värden) och fyller i adressen, med en länk direkt till tokensidan i HA (#1013). Bara privata adresser provas och inget sparas förrän du trycker Testa och spara. Tillägget får som förut adress och token från Supervisorn.
 

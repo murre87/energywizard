@@ -4780,6 +4780,50 @@ async def api_home_search_support(request: Request):
     return {"ok": True, "package": package}
 
 
+def _valid_entity(entity: str) -> bool:
+    _domain, _dot, _object = entity.partition(".")
+    return bool(_dot) and len(entity) <= 160 and _domain.isalpha() and bool(_object) and all(
+        c.islower() or c.isdigit() or c == "_" for c in _object)
+
+
+def _history_24h(entity: str) -> list:
+    """Senaste dygnets numeriska värden för en entitet ur HA:s historik (tom lista vid fel)."""
+    import datetime as _dt
+    import homeassistant
+    start = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=24)).isoformat()
+    try:
+        r = requests.get(f"{homeassistant._BASE}/history/period/{start}", headers=homeassistant._HEADERS,
+                         params={"filter_entity_id": entity, "minimal_response": ""},
+                         timeout=15, verify=homeassistant._VERIFY)
+        r.raise_for_status()
+        rows = (r.json() or [[]])[0]
+    except Exception:
+        return []
+    series = []
+    for row in rows:
+        try:
+            series.append(float(row.get("state")))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return series
+
+
+@app.post("/api/home-search/compare-meters")
+async def api_home_search_compare_meters(request: Request):
+    """#1014: vilken kandidat beter sig som huvudmätare respektive delmätare, ur gårdagens kurvor."""
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import home_search
+    body = await request.json()
+    entities = [str(e) for e in ((body or {}).get("entities") or []) if isinstance(e, str)][:4]
+    if not entities or not all(_valid_entity(e) for e in entities):
+        return JSONResponse({"error": "Ogiltig entitet"}, status_code=400)
+    series = await asyncio.gather(*(asyncio.to_thread(_history_24h, e) for e in entities))
+    rows = home_search.compare_meters([{"entity": e, "series": s} for e, s in zip(entities, series)])
+    step = lambda s: s[::max(1, len(s) // 96)]
+    return {"ok": True, "rows": rows, "series": {e: step(s) for e, s in zip(entities, series)}}
+
+
 @app.post("/api/home-search/history-proof")
 async def api_home_search_history(request: Request):
     """24 h-repris för en vald givare före Spara (#1014)."""
@@ -4794,30 +4838,7 @@ async def api_home_search_history(request: Request):
                 c.islower() or c.isdigit() or c == "_" for c in _object):
         return JSONResponse({"error": "Ogiltig entitet"}, status_code=400)
 
-    def fetch():
-        import datetime as _dt
-        import homeassistant
-        start = (_dt.datetime.now(_dt.timezone.utc)
-                 - _dt.timedelta(hours=24)).isoformat()
-        try:
-            r = requests.get(
-                f"{homeassistant._BASE}/history/period/{start}",
-                headers=homeassistant._HEADERS,
-                params={"filter_entity_id": entity, "minimal_response": ""},
-                timeout=15, verify=homeassistant._VERIFY)
-            r.raise_for_status()
-            rows = (r.json() or [[]])[0]
-        except Exception:
-            return []
-        series = []
-        for row in rows:
-            try:
-                series.append(float(row.get("state")))
-            except (TypeError, ValueError, AttributeError):
-                continue
-        return series
-
-    series = await asyncio.to_thread(fetch)
+    series = await asyncio.to_thread(_history_24h, entity)
     # Glesa till högst 96 punkter för kurvan i guiden.
     step = max(1, len(series) // 96)
     proof = home_search.analyze_history(

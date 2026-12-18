@@ -6101,6 +6101,8 @@ async function runDiscovery(ev, cached) {
     <label style="display:flex;flex-direction:column;gap:4px;margin-top:8px"><span class="note">Mätare för en annan byggnad (valfri, t.ex. ett annex - visas, styr inte säkringsskyddet)</span>
       <select id="pm_second"><option value="">– ingen –</option>${opt("")}</select></label>
     <div class="note" id="pm_phase_warning" role="alert" hidden style="margin-top:10px;color:var(--bad,#b42318);font-weight:600"></div>`;
+  if (ps.length) html += `<button class="icobtn" id="pm_proof" type="button" style="margin-top:10px">Prova mot gårdagen</button>
+    <div id="pm_proof_out" style="margin-top:8px"></div>`;
   html += `</div>`;
 
   html += `<div class="card" data-guide-step="elpris_klart" style="margin-bottom:16px"><h2>💶 Elpris${helpBtn("price")}</h2>
@@ -6177,6 +6179,38 @@ async function runDiscovery(ev, cached) {
   document.querySelector('.pick[data-cat="Elmätare"]')?.addEventListener("change", paintMeterPhaseWarning);
   paintMeterPhaseWarning();
   paintLearnedLimits(d);
+  const proofBtn = document.getElementById("pm_proof");
+  if (proofBtn) proofBtn.onclick = () => runMeterProof(d);
+}
+
+// #1014: bevisa mätarvalet mot gårdagens kurvor före Spara. Den valda mätaren plus de bäst
+// rankade kandidaterna jämförs: huvudmätaren känns igen på köp och sälj, delmätare på en del av totalen.
+function meterSparkline(series) {
+  const v = (series || []).filter((x) => typeof x === "number");
+  if (v.length < 2) return "";
+  const lo = Math.min(0, ...v), hi = Math.max(0, ...v), span = (hi - lo) || 1, w = 240, h = 40;
+  const pts = v.map((x, i) => `${(i / (v.length - 1) * w).toFixed(1)},${(h - (x - lo) / span * h).toFixed(1)}`).join(" ");
+  const zero = (h - (0 - lo) / span * h).toFixed(1);
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" aria-hidden="true" style="max-width:${w}px;display:block">
+    <line x1="0" x2="${w}" y1="${zero}" y2="${zero}" stroke="var(--line,#cbd5e1)" stroke-width="1"/>
+    <polyline points="${pts}" fill="none" stroke="var(--accent,#1d4ed8)" stroke-width="1.5"/></svg>`;
+}
+async function runMeterProof(d) {
+  const out = document.getElementById("pm_proof_out");
+  if (!out) return;
+  const chosen = (document.getElementById("pm_main") || {}).value || ((d.power_meter || {}).power_entity || "");
+  const ranked = ((d.install_guide || {}).meters || []).map((m) => m.entity);
+  const entities = [...new Set([chosen, ...ranked].filter(Boolean))].slice(0, 4);
+  if (!entities.length) { out.innerHTML = `<div class="note">${esc(I18N.tr("Välj en mätare först."))}</div>`; return; }
+  out.innerHTML = `<div class="note">${esc(I18N.tr("Hämtar gårdagens kurvor från Home Assistant..."))}</div>`;
+  let r;
+  try { r = await postJSON("api/home-search/compare-meters", { entities }); } catch (e) { out.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  const rows = r.rows || [];
+  if (!rows.length) { out.innerHTML = `<div class="note">${esc(I18N.tr("Home Assistant har ingen historik för de här givarna ännu. Skuggläget visar mer i morgon."))}</div>`; return; }
+  out.innerHTML = rows.map((row) => `<div style="padding:6px 0;border-top:1px solid var(--line)">
+      <div><b data-noi18n>${esc(row.entity)}</b>${row.entity === chosen ? ` <span class="hs-badge">${esc(I18N.tr("Ditt val"))}</span>` : ""}</div>
+      ${meterSparkline((r.series || {})[row.entity])}
+      <div class="note">${esc(I18N.tr(row.why))}</div></div>`).join("");
 }
 
 function learnedLimitHtml(row, withId) {

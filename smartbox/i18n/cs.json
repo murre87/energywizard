@@ -4540,5 +4540,13 @@
   "Använd den här pumpen": "Použít toto tepelné čerpadlo",
   "Den här installationen sparar inte från webben. Lägg heat_pump.connection.modbus_host i house_config.yaml.": "Tato instalace neukládá z webu. Zadejte heat_pump.connection.modbus_host do house_config.yaml.",
   "En annan värmepump styrs redan. EnergyWizard tar inte över den, så det blir aldrig två som styr samma pump.": "Jiné tepelné čerpadlo je již řízeno. EnergyWizard ho nepřevezme, takže stejné čerpadlo nikdy neřídí dva systémy.",
-  "Ogiltig adress": "Neplatná adresa"
+  "Ogiltig adress": "Neplatná adresa",
+  "Prova mot gårdagen": "Vyzkoušet na včerejšku",
+  "Välj en mätare först.": "Nejprve vyberte měřič.",
+  "Hämtar gårdagens kurvor från Home Assistant...": "Načítám včerejší křivky z Home Assistantu...",
+  "Home Assistant har ingen historik för de här givarna ännu. Skuggläget visar mer i morgon.": "Home Assistant zatím nemá historii těchto senzorů. Stínový režim ukáže víc zítra.",
+  "Ditt val": "Vaše volba",
+  "Beter sig som huvudmätare: både köp och sälj i kurvan.": "Chová se jako hlavní měřič: v křivce je odběr i dodávka.",
+  "Störst kurva, men bara ett tecken. Kontrollera.": "Největší křivka, ale jen jedno znaménko. Zkontrolujte.",
+  "Beter sig som delmätare: kurvan är en del av husets total.": "Chová se jako podružný měřič: křivka je částí celku domu."
 }

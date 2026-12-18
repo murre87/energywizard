@@ -4540,5 +4540,13 @@
   "Använd den här pumpen": "Use this heat pump",
   "Den här installationen sparar inte från webben. Lägg heat_pump.connection.modbus_host i house_config.yaml.": "This installation does not save from the web. Put heat_pump.connection.modbus_host in house_config.yaml.",
   "En annan värmepump styrs redan. EnergyWizard tar inte över den, så det blir aldrig två som styr samma pump.": "Another heat pump is already controlled. EnergyWizard does not take it over, so two controllers never drive the same pump.",
-  "Ogiltig adress": "Invalid address"
+  "Ogiltig adress": "Invalid address",
+  "Prova mot gårdagen": "Test against yesterday",
+  "Välj en mätare först.": "Choose a meter first.",
+  "Hämtar gårdagens kurvor från Home Assistant...": "Fetching yesterday's curves from Home Assistant...",
+  "Home Assistant har ingen historik för de här givarna ännu. Skuggläget visar mer i morgon.": "Home Assistant has no history for these sensors yet. Shadow mode will show more tomorrow.",
+  "Ditt val": "Your choice",
+  "Beter sig som huvudmätare: både köp och sälj i kurvan.": "Behaves like the main meter: both import and export in the curve.",
+  "Störst kurva, men bara ett tecken. Kontrollera.": "Largest curve, but only one sign. Check it.",
+  "Beter sig som delmätare: kurvan är en del av husets total.": "Behaves like a sub-meter: the curve is part of the house total."
 }
