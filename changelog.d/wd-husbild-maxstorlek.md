@@ -1,0 +1,1 @@
+- **Husbilden i Översikt blir inte jättestor på breda skärmar.** Bilden "Huset just nu" stannar på högst 760 px bredd och ryms på skärmen i höjd, centrerad i kortet. Mobil är oförändrad.
