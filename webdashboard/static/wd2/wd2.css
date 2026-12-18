@@ -228,6 +228,9 @@ summary { min-height:44px; }
 
 /* #956 husanimation: variantval direkt under husbilden + paus */
 .w2-housewrap{min-width:0;max-width:100%}
+/* Husbilden växer inte med breda skärmar: max 760px bred och 62vh hög, centrerad (svg skalas med viewBox). */
+.w2-housewrap{width:100%;max-width:min(100%,760px);margin:0 auto}
+.w2-house{max-height:62vh}
 .w2-balance{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:8px}
 .w2-balance b{font-weight:750}
 .w2-balance span{color:var(--mut);font-size:.84rem}

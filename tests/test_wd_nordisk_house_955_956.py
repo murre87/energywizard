@@ -126,3 +126,10 @@ def test_skarptest_mobil_topbar_husbild_elbil():
     app = _read("webdashboard/static/app.js")
     assert 'class="grid cargrid"' in app
     assert "(t1 - t0) / step > 5000" in app  # ogiltig pump-modes-data får inte låsa sidan
+
+
+def test_house_capped_on_wide_screens():
+    """Husbilden får inte skala upp till hela kortbredden på breda skärmar (Emil 2026-12-18)."""
+    css = (ROOT / "webdashboard" / "static" / "wd2" / "wd2.css").read_text(encoding="utf-8")
+    assert "max-width:min(100%,760px)" in css
+    assert ".w2-house{max-height:62vh}" in css
