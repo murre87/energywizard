@@ -3947,20 +3947,50 @@ async function mountConfiguredCars() {
   const panel = document.getElementById("configuredCars");
   if (!panel) return;
   try {
-    const [{ cars }, st] = await Promise.all([
+    const [{ cars, chargers }, st] = await Promise.all([
       api("api/house-config/cars?choices=1", { cache: "no-store" }),
       api("api/house-config-status").catch(() => ({ writable: false })),
     ]);
-    panel.innerHTML = cars.length ? cars.map((car, i) => {
+    const loneChargers = Array.isArray(chargers) ? chargers : [];
+    const manualForm = st && st.writable ? `
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+        <div style="font-weight:700"><span>Lägg till bil manuellt</span></div>
+        <div class="note" style="margin-top:4px"><span>För en bil som inte finns i Home Assistant. Ange namn, batteristorlek och laddnivå själv och välj laddaren bilen laddar på. Laddningen styrs genom laddaren. Uppdatera laddnivån när du kopplar in bilen.</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+          <label style="display:flex;flex-direction:column;gap:4px;flex:2 1 160px"><span class="note">Bilens namn</span>
+            <input id="manual-car-name" type="text" placeholder="Zeekr 7X" maxlength="60"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 90px"><span class="note">Batteri (kWh)</span>
+            <input id="manual-car-kwh" type="number" min="1" max="300" step="0.1" placeholder="100"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 90px"><span class="note">Laddnivå nu (%)</span>
+            <input id="manual-car-soc" type="number" min="0" max="100" step="1" placeholder="50"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;flex:2 1 160px"><span class="note">Laddare</span>
+            <select id="manual-car-charger">
+              <option value="">Ingen laddare än</option>
+              ${loneChargers.map((ch) => `<option value="${esc(ch.id)}" data-noi18n>${esc(ch.id)}</option>`).join("")}
+            </select></label>
+        </div>
+        ${loneChargers.length ? "" : `<div class="note" style="margin-top:6px"><span>Ingen ledig laddare finns i installationen än. Skanna Home Assistant nedan, kryssa i laddaren och tryck Spara och starta först - sedan går den att välja här.</span></div>`}
+        <button type="button" class="icobtn" id="manual-car-add" style="margin-top:10px;font-weight:700">Lägg till bilen</button>
+        <div class="note" id="manual-car-msg" style="margin-top:6px"></div>
+      </div>` : "";
+    panel.innerHTML = (cars.length ? cars.map((car, i) => {
       const options = Array.isArray(car.soc_options) ? car.soc_options : [];
-      const picker = st && st.writable && options.length > 1
+      const picker = car.manual
+        ? `<div><span>Manuell bil</span> · <span>Laddare</span>: <code data-noi18n>${esc(car.charger_id ?? "–")}</code></div>
+           <label style="display:block;margin-top:6px"><span>Laddnivå nu (%)</span>
+             <input type="number" class="cfg-manual-soc" data-i="${i}" min="0" max="100" step="1" value="${esc(car.manual_soc ?? "")}" style="width:88px"></label>
+           <div class="note">Uppdatera laddnivån när du kopplar in bilen.</div>
+           <button type="button" class="icobtn cfg-manual-soc-save" data-i="${i}" style="margin-top:8px">Spara laddnivå</button>
+           <button type="button" class="icobtn cfg-manual-remove" data-i="${i}" style="margin-top:8px">Ta bort bilen</button>
+           <div class="note cfg-manual-msg" data-i="${i}"></div>`
+        : st && st.writable && options.length > 1
         ? `${carSocSelect(car, i, "cfg-car-soc")}
            <div class="note">Välj bilens laddnivå, inte 12 V-batteriet.</div>
            <button type="button" class="icobtn cfg-car-soc-save" data-i="${i}" style="margin-top:8px">Spara laddnivå</button>
            <div class="note cfg-car-soc-msg" data-i="${i}"></div>`
         : `<div><span>Laddnivå</span> <code data-noi18n>${esc(car.soc ?? "–")}</code></div>`;
       return `<div class="note" style="margin-top:8px;overflow-wrap:anywhere">
-        <b data-noi18n>${esc(car.id ?? "–")}</b> · <span data-noi18n>${esc(car.driver ?? "–")}</span> · <span data-noi18n>${esc(car.battery_kwh == null ? "–" : car.battery_kwh + " kWh")}</span><br>
+        <b data-noi18n>${esc(car.name || car.id || "–")}</b> · <span data-noi18n>${esc(car.driver ?? "–")}</span> · <span data-noi18n>${esc(car.battery_kwh == null ? "–" : car.battery_kwh + " kWh")}</span><br>
         ${picker}
         <label style="display:block;margin-top:6px"><span>Laddar på</span>
           <select class="cfg-car-phases" data-i="${i}">
@@ -3972,7 +4002,45 @@ async function mountConfiguredCars() {
         <div class="note cfg-car-phases-msg" data-i="${i}"></div>
         <span>Kabel</span> <code data-noi18n>${esc(car.plugged_in ?? "–")}</code> · <span>Klimat</span> <code data-noi18n>${esc(car.climate ?? "–")}</code>
       </div>`;
-    }).join("") : '<div class="note">Inga bilar är konfigurerade.</div>';
+    }).join("") : '<div class="note">Inga bilar är konfigurerade.</div>') + manualForm;
+    // Manuell bil kopplas först; fas- och sensorknapparna nedan behåller sin ordning.
+    panel.querySelectorAll(".cfg-manual-soc-save").forEach((btn) => {
+      btn.onclick = async () => {
+        const car = cars[btn.dataset.i];
+        const input = panel.querySelector(`.cfg-manual-soc[data-i="${btn.dataset.i}"]`);
+        const msg = panel.querySelector(`.cfg-manual-msg[data-i="${btn.dataset.i}"]`);
+        if (!car || !input) return;
+        try {
+          const saved = await postJSON("api/house-config/manual-car-soc", { id: car.id, manual_soc: input.value });
+          if (msg) msg.textContent = say(saved.message || "");
+        } catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+      };
+    });
+    panel.querySelectorAll(".cfg-manual-remove").forEach((btn) => {
+      btn.onclick = async () => {
+        const car = cars[btn.dataset.i];
+        const msg = panel.querySelector(`.cfg-manual-msg[data-i="${btn.dataset.i}"]`);
+        if (!car) return;
+        try {
+          const saved = await postJSON("api/house-config/manual-car-remove", { id: car.id });
+          if (msg) msg.textContent = say(saved.message || "");
+          mountConfiguredCars();
+        } catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+      };
+    });
+    const addBtn = panel.querySelector ? panel.querySelector("#manual-car-add") : null;
+    if (addBtn) addBtn.onclick = async () => {
+      const msg = panel.querySelector("#manual-car-msg");
+      const val = (id) => (panel.querySelector(id) || {}).value || "";
+      try {
+        const saved = await postJSON("api/house-config/manual-car", {
+          name: val("#manual-car-name"), battery_kwh: val("#manual-car-kwh"),
+          manual_soc: val("#manual-car-soc"), charger_id: val("#manual-car-charger") || null,
+        });
+        if (msg) msg.textContent = say(saved.message || "");
+        mountConfiguredCars();
+      } catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+    };
     panel.querySelectorAll(".cfg-car-phases-save").forEach((btn) => {
       btn.onclick = async () => {
         const car = cars[btn.dataset.i];
@@ -6142,6 +6210,10 @@ async function generateConfig(save) {
     car.charger = pickedChargers[idx] || null;
     sel.cars.push(car);
   });
+  // Laddare utan bil att para med (bilen saknar HA-integration, t.ex. Zeekr):
+  // sparas som laddare utan bil i stället för att tappas. En manuell bil
+  // kopplas till den under Dina bilar efteråt.
+  sel.chargers = pickedChargers.slice(sel.cars.length);
   if (missingKwh) {
     const msg = document.getElementById("savemsg");
     if (msg) msg.textContent = say("Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.");

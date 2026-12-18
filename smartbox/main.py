@@ -2388,7 +2388,9 @@ while True:
                 home = _gps_home_or_unknown(lat, lon)
                 own_conn = physical_charger_connected.get(default_physical_for_car.get(car_id), False)
                 state = str(d.get("charging_state")).lower()
-                cable = (d.get("plugged_in") == 1.0) or (state in ['charging', 'stopped', 'complete']) or (own_conn and home and lat is not None)
+                # Manuell bil (utan HA-integration) kan inte rapportera kabeln själv:
+                # dess egen laddare ansluten är beviset, utan GPS-krav.
+                cable = (d.get("plugged_in") == 1.0) or (state in ['charging', 'stopped', 'complete']) or (own_conn and home and lat is not None) or (own_conn and d.get("manual"))
                 return cable and (home or own_conn)
 
             default_physical_for_car = {c: p for p, c in default_car_per_charger.items()}

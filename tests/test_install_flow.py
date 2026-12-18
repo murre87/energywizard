@@ -125,7 +125,7 @@ def test_configured_cars_read_current_yaml_without_discovery(wd, tmp_path, monke
     monkeypatch.setattr(wd, "_last_discovery_path", lambda: str(tmp_path / "last_discovery.json"))
     (tmp_path / "last_discovery.json").write_text('{"ok":true,"cars":[{"id":"old-scan"}]}', encoding="utf-8")
     request = _FakeRequest(cookies=_cookie(wd))
-    assert asyncio.run(wd.api_configured_cars(request)) == {"cars": []}
+    assert asyncio.run(wd.api_configured_cars(request)) == {"cars": [], "chargers": []}
 
     car = {"id": "IONIQ", "driver": "generic_ev", "battery_kwh": 38, "entities": {
         "soc": "sensor.ioniq_ev_battery_level", "plugged_in": "binary_sensor.ioniq_ev_battery_plug",
@@ -133,9 +133,11 @@ def test_configured_cars_read_current_yaml_without_discovery(wd, tmp_path, monke
     }}
     config.write_text(yaml.safe_dump({"evs": [car]}), encoding="utf-8")
     assert asyncio.run(wd.api_configured_cars(request)) == {"cars": [{
-        "id": "IONIQ", "driver": "generic_ev", "battery_kwh": 38, "soc": "sensor.ioniq_ev_battery_level",
+        "id": "IONIQ", "name": "IONIQ", "driver": "generic_ev", "battery_kwh": 38,
+        "soc": "sensor.ioniq_ev_battery_level",
         "plugged_in": "binary_sensor.ioniq_ev_battery_plug", "climate": "climate.ioniq", "phases": "auto",
-    }]}
+        "manual": False, "manual_soc": None, "charger_id": None,
+    }], "chargers": []}
     denied = asyncio.run(wd.api_configured_cars(_FakeRequest(cookies=_cookie(wd, "guest"))))
     assert denied.status_code == 403
 
@@ -143,9 +145,41 @@ def test_configured_cars_read_current_yaml_without_discovery(wd, tmp_path, monke
     updated = asyncio.run(wd.api_configured_cars(request))["cars"]
     assert [(row["id"], row["battery_kwh"]) for row in updated] == [("Traveller", 65)]
     config.write_text("evs: []\n", encoding="utf-8")
-    assert asyncio.run(wd.api_configured_cars(request)) == {"cars": []}
+    assert asyncio.run(wd.api_configured_cars(request)) == {"cars": [], "chargers": []}
     config.write_text("evs: [broken\n", encoding="utf-8")
     assert asyncio.run(wd.api_configured_cars(request)).status_code == 500
+
+
+def test_manuell_bil_via_api(wd, tmp_path, monkeypatch):
+    """Bil utan HA-integration läggs till, får ny laddnivå och tas bort via API:t."""
+    import yaml
+
+    config = tmp_path / "house_config.yaml"
+    monkeypatch.setattr(wd, "HOUSE_CONFIG_FILE", str(config))
+    monkeypatch.setenv("HOUSE_CONFIG_WRITABLE", "1")
+    config.write_text(yaml.safe_dump({"evs": [], "chargers": [
+        {"id": "fox_laddare", "driver": "generic",
+         "entities": {"status": "sensor.fox_status"}}]}), encoding="utf-8")
+    owner = _cookie(wd)
+    body = {"name": "Zeekr 7X", "battery_kwh": 100, "manual_soc": 50,
+            "charger_id": "fox_laddare"}
+    denied = asyncio.run(wd.api_add_manual_car(_FakeRequest(body, _cookie(wd, "guest"))))
+    assert denied.status_code == 403
+    saved = asyncio.run(wd.api_add_manual_car(_FakeRequest(body, owner)))
+    assert saved["ok"] and saved["car"]["id"] == "zeekr_7x"
+    cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
+    assert cfg["evs"][0]["driver"] == "manual" and cfg["evs"][0]["manual_soc"] == 50
+    assert cfg["evs"][0]["charger"]["id"] == "fox_laddare" and cfg["chargers"] == []
+    listed = asyncio.run(wd.api_configured_cars(_FakeRequest(cookies=owner)))
+    assert listed["cars"][0]["manual"] is True and listed["chargers"] == []
+    bad = asyncio.run(wd.api_set_manual_car_soc(
+        _FakeRequest({"id": "zeekr_7x", "manual_soc": 101}, owner)))
+    assert bad.status_code == 400
+    asyncio.run(wd.api_set_manual_car_soc(_FakeRequest({"id": "zeekr_7x", "manual_soc": 80}, owner)))
+    assert yaml.safe_load(config.read_text(encoding="utf-8"))["evs"][0]["manual_soc"] == 80
+    asyncio.run(wd.api_remove_manual_car(_FakeRequest({"id": "zeekr_7x"}, owner)))
+    cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
+    assert cfg["evs"] == [] and [c["id"] for c in cfg["chargers"]] == ["fox_laddare"]
 
 
 def test_save_refused_without_installer_flag(wd, tmp_path, monkeypatch):

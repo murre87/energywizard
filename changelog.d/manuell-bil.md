@@ -1,0 +1,1 @@
+- **Lägg till bil manuellt.** En bil som inte finns i Home Assistant (t.ex. Zeekr) kan nu läggas till under Inställningar → Dina bilar med namn, batteristorlek och manuell laddnivå, kopplad till en laddare i installationen. Laddningen styrs genom laddaren. En laddare som kryssas i skanningen utan bil sparas nu som laddare utan bil i stället för att tappas.

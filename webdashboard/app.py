@@ -43,6 +43,7 @@ except ImportError:                   # äldre smartbox/ på värden: /mobile/ �
 import discovery
 import electric_heat
 import house_config
+import manual_car
 from public_errors import validation_message
 from local_sql import local_sql, installation_timezone
 import pump_duty
@@ -4903,6 +4904,28 @@ def _build_house_config_yaml(sel: dict) -> str:
                 charger_entities.setdefault("status", charger["status_entity"])
             for key, val in charger_entities.items():
                 lines.append(f"        {key}: {val}")
+    # Laddare utan bil: ikryssad i skanningen men ingen bil att para med (bilen
+    # saknar HA-integration). Sparas i toppnivåns chargers[] i stället för att
+    # tappas; en manuell bil kopplas till den under Dina bilar efteråt.
+    lone_chargers = sel.get("chargers") or []
+    if lone_chargers:
+        lines.append("chargers:")
+        for charger in lone_chargers:
+            charger_driver = charger.get("driver") or "generic"
+            _cid = charger.get("charger_id") if charger_driver == "easee" else None
+            lines.append(f"  - id: {_cid or charger.get('device_name') or 'laddare'}")
+            lines.append(f"    driver: {charger_driver}  # laddare utan bil än - koppla en manuell bil under Dina bilar")
+            if charger_driver == "easee" and not _cid:
+                lines.append("    # FYLL I id: laddboxens serienummer (t.ex. EH123456), står i Easee-appen och i ström-sensorns attribut 'id'")
+            if charger_driver == "easee" and charger.get("enable_switch"):
+                lines.append(f"    enable_switch: {charger['enable_switch']}")
+            lines.append("    entities:")
+            charger_entities = {**(charger.get("easee_entities") or {}), **(charger.get("entities") or {})} \
+                if charger_driver == "easee" else (charger.get("entities") or {}).copy()
+            if charger.get("status_entity"):
+                charger_entities.setdefault("status", charger["status_entity"])
+            for key, val in charger_entities.items():
+                lines.append(f"      {key}: {val}")
     lines.append("")
 
     hp = sel.get("heat_pump")
@@ -5302,12 +5325,16 @@ def _configured_car_rows(configured, entities=None):
         ents = car.get("entities") if isinstance(car.get("entities"), dict) else {}
         row = {
             "id": car.get("id"),
+            "name": house_config.car_display_name(car),
             "driver": car.get("driver"),
             "battery_kwh": car.get("battery_kwh"),
             "soc": ents.get("soc"),
             "plugged_in": ents.get("plugged_in"),
             "climate": ents.get("climate"),
             "phases": str((car.get("charger") or {}).get("phases") or "auto"),
+            "manual": car.get("driver") == manual_car.DRIVER,
+            "manual_soc": manual_car.manual_soc_value(car.get("manual_soc")),
+            "charger_id": manual_car.charger_key(car.get("charger")) or None,
         }
         if entities is not None:
             row["soc_options"] = discovery.soc_options(entities, ents.get("soc") if isinstance(ents.get("soc"), str) else None)
@@ -5320,10 +5347,14 @@ async def api_configured_cars(request: Request):
     if AUTH.session(request)[0] != "owner":
         return JSONResponse({"error": "Bara ägaren"}, status_code=403)
     want_choices = str(getattr(request, "query_params", {}).get("choices") or "") == "1"
+    chargers = []
     try:
-        configured = house_config.load_house_config(HOUSE_CONFIG_FILE).get("evs") or []
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        configured = cfg.get("evs") or []
         if not isinstance(configured, list):
             raise ValueError("evs must be a list")
+        chargers = [{"id": manual_car.charger_key(ch), "driver": ch.get("driver")}
+                    for ch in manual_car.unassigned_chargers(cfg)]
         entities = None
         if want_choices:
             try:
@@ -5337,7 +5368,7 @@ async def api_configured_cars(request: Request):
         cars = []
     except Exception:
         return JSONResponse({"error": "Kunde inte läsa bilar från house_config.yaml."}, status_code=500)
-    return {"cars": cars}
+    return {"cars": cars, "chargers": chargers}
 
 
 @app.post("/api/house-config/car-phases")
@@ -5403,6 +5434,64 @@ async def api_set_car_soc(request: Request):
     with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as target:
         target.write(updated)
     return {"ok": True, "message": "Sparat. Motorn startar om och läser in den nya inställningen inom en minut."}
+
+
+def _manual_car_save(request, mutate):
+    """Gemensam väg för manuell bil: ägare + skrivbar config, validera hela
+    den nya configen innan filen rörs, skriv på plats (Docker-monterad fil)."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan spara"}, status_code=403)
+    if not _config_writable():
+        return JSONResponse({"error": "Den här installationen sparar inte från webben."}, status_code=409)
+    import yaml as _yaml
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except FileNotFoundError:
+        cfg = {"evs": []}
+    cfg.pop("_fuse_in_file", None)
+    try:
+        result = mutate(cfg)
+        house_config.build_car_drivers(cfg)
+        house_config.build_physical_charger_drivers(cfg)
+    except KeyError:
+        return JSONResponse({"error": "Bilen finns inte."}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+        _yaml.safe_dump(cfg, f, allow_unicode=True, sort_keys=False)
+    return result
+
+
+@app.post("/api/house-config/manual-car")
+async def api_add_manual_car(request: Request):
+    """Bil utan HA-integration (t.ex. Zeekr): namn, kWh, manuell laddnivå och
+    en laddare som redan finns i installationen. Laddningen styrs via laddaren."""
+    body = await request.json()
+    def mutate(cfg):
+        car = manual_car.add_manual_car(
+            cfg, name=body.get("name"), battery_kwh=body.get("battery_kwh"),
+            manual_soc=body.get("manual_soc"), charger_id=body.get("charger_id") or None)
+        return {"ok": True, "car": {"id": car["id"], "name": car["name"]},
+                "message": "Bilen är tillagd. Motorn läser in den inom en minut."}
+    return _manual_car_save(request, mutate)
+
+
+@app.post("/api/house-config/manual-car-soc")
+async def api_set_manual_car_soc(request: Request):
+    body = await request.json()
+    def mutate(cfg):
+        manual_car.set_manual_soc(cfg, body.get("id"), body.get("manual_soc"))
+        return {"ok": True, "message": "Laddnivån är sparad. Motorn läser in den inom en minut."}
+    return _manual_car_save(request, mutate)
+
+
+@app.post("/api/house-config/manual-car-remove")
+async def api_remove_manual_car(request: Request):
+    body = await request.json()
+    def mutate(cfg):
+        manual_car.remove_manual_car(cfg, body.get("id"))
+        return {"ok": True, "message": "Bilen är borttagen. Laddaren finns kvar i installationen."}
+    return _manual_car_save(request, mutate)
 
 
 @app.post("/api/save-house-config")

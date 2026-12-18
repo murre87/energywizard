@@ -53,9 +53,11 @@ from drivers.spa_switch import SwitchSpaDriver
 # skrivning blockerad utan control_unverified: true. Se drivers/homey.py.
 from drivers.homey import (HomeyBatteryDriver, HomeyCarDriver, HomeyChargerDriver,
                            HomeyHeatPumpDriver, HomeySolarDriver, HomeySpaDriver)
+# Manuell bil (utan HA-integration) bor i core, inte i vendored drivers/.
+from manual_car import ManualCarDriver
 
 CAR_DRIVER_REGISTRY = {"generic_ev": GenericEvCarDriver, "nissan": NissanCarDriver, "tesla": TeslaCarDriver,
-                       "homey": HomeyCarDriver}
+                       "homey": HomeyCarDriver, "manual": ManualCarDriver}
 CHARGER_DRIVER_REGISTRY = {"easee": EaseeChargerDriver, "generic": GenericChargerDriver,
                            "homey": HomeyChargerDriver}
 HEAT_PUMP_DRIVER_REGISTRY = {
@@ -203,7 +205,7 @@ def merge_setup_config(existing: dict, generated: dict, *,
         # Befintlig bil vinner alltid över skanningens gissningar - även vid
         # samma id, där merge() annars lät 60 kWh, fel SOC-entitet och fel
         # plugged_in skriva över kia_optima.
-        for key in ("battery_kwh", "name", "max_charge_kw", "entities", "charger"):
+        for key in ("battery_kwh", "name", "max_charge_kw", "entities", "charger", "manual_soc"):
             if old.get(key) is not None:
                 merged[key] = deepcopy(old[key])
         # Drivrutin: generisk får aldrig ersätta en känd, men generisk -> känd är en förbättring.
@@ -212,6 +214,29 @@ def merge_setup_config(existing: dict, generated: dict, *,
         merged_cars.append(merged)
     merged_cars.extend(deepcopy(car) for car in unmatched_old)
     out["evs"] = merged_cars
+    # Laddare utan bil (toppnivåns chargers[]): skanningen kan hitta en laddare
+    # innan bilen finns (manuell bil kopplas efteråt under Dina bilar). En
+    # ikryssad laddare utan bil sparas här i stället för att tappas, och en
+    # befintlig laddare försvinner aldrig för att skanningen inte såg den.
+    # En laddare som redan ligger under en bil skrivs inte dubbelt.
+    owned = {charger_physical_id(car["charger"]) for car in merged_cars
+             if isinstance(car.get("charger"), dict) and car["charger"]}
+    merged_chargers = []
+    seen_chargers = set()
+    old_chargers = {charger_physical_id(ch): ch for ch in (existing.get("chargers") or [])
+                    if isinstance(ch, dict) and ch}
+    for ch in list(generated.get("chargers") or []) + list(existing.get("chargers") or []):
+        if not isinstance(ch, dict) or not ch:
+            continue
+        pid = charger_physical_id(ch)
+        if pid in owned or pid in seen_chargers:
+            continue
+        seen_chargers.add(pid)
+        # Färsk skanning vinner, men handskrivna fält skanningen inte sätter
+        # (phases, car, vehicle_entity) behålls från den befintliga raden.
+        merged_chargers.append(merge(old_chargers.get(pid), deepcopy(ch)))
+    if merged_chargers or "chargers" in existing or "chargers" in generated:
+        out["chargers"] = merged_chargers
     if heat_pump_remove:
         out["heat_pump"] = {"enabled": False}
     return out
@@ -262,6 +287,11 @@ def build_car_drivers(cfg: dict) -> list:
             out.append(HomeyCarDriver(id=ev.get("id", ""), battery_kwh=ev.get("battery_kwh", 0.0),
                                       device_id=_homey_device_id(ev),
                                       control_unverified=bool(ev.get("control_unverified"))))
+            continue
+        if driver_cls is ManualCarDriver:
+            out.append(ManualCarDriver(id=ev.get("id", ""), battery_kwh=ev.get("battery_kwh", 0.0),
+                                       manual_soc=ev.get("manual_soc"),
+                                       entities=(ev.get("entities") or {})))
             continue
         out.append(driver_cls(id=ev.get("id", ""), battery_kwh=ev.get("battery_kwh", 0.0), entities=(ev.get("entities") or {})))
     return out
