@@ -9,11 +9,13 @@ def _form(**kw):
     return base
 
 
-def test_offer_only_without_other_battery():
-    assert fc.status({})["offer"] is True
+def test_offer_only_when_ferroamp_found_in_the_house():
+    # Plug-and-play (Emil 2026-12-18): "inget batteri" är inte ett fynd.
+    # Hus utan Ferroamp ska aldrig se märket; kortet nås via
+    # "Lägg till utrustning" för den som faktiskt har en EnergyHub.
+    assert fc.status({})["offer"] is False
     assert fc.status({"battery": {"enabled": True, "driver": "huawei"}})["offer"] is False
-    assert fc.status({"battery": {"enabled": True, "driver": "huawei"},
-                      "solar": {"driver": "ferroamp_modbus"}})["offer"] is True
+    assert fc.status({"solar": {"driver": "ferroamp_modbus"}})["offer"] is True
 
 
 def test_read_only_without_attestations():

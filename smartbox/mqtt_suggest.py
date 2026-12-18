@@ -22,6 +22,7 @@ _HOST = re.compile(r"[A-Za-z0-9.\-:\[\]]{1,253}")
 
 SOURCE_SUPERVISOR = "supervisor"
 SOURCE_HA_INTEGRATION = "ha_integration"
+SOURCE_HA_HOST_PROBE = "ha_host_probe"
 
 
 def _valid_host(host) -> str | None:
@@ -75,7 +76,33 @@ def from_integration(entries) -> dict | None:
     return None
 
 
-def suggest(ws_result=None, get=None) -> dict | None:
+def probe_host(host, port=1883, connect=None) -> dict | None:
+    """Sista källan (Docker, inget tillägg): svarar något på HA-värden:1883?
+
+    Bara en TCP-anslutning som stängs direkt - inget MQTT-handshake, ingen
+    inloggning, inget publiceras. Svarar porten är det med stor sannolikhet
+    brokern HA använder (Mosquitto på samma värd), och ägaren får en knapp
+    i stället för tomma fält. Användare/lösenord syns inte den här vägen."""
+    host = _valid_host(host)
+    if not host:
+        return None
+    port = _port(port)
+    if connect is None:
+        import socket
+        connect = socket.create_connection
+    try:
+        sock = connect((host, port), timeout=2)
+    except Exception:
+        return None
+    try:
+        sock.close()
+    except Exception:
+        pass
+    return {"host": host, "port": port, "user": None, "password": None,
+            "ssl": False}
+
+
+def suggest(ws_result=None, get=None, ha_host=None, connect=None) -> dict | None:
     """Förslag för webben, utan lösenord. ws_result(msg_type, payload) ger HA:s svar."""
     found = supervisor_service(get)
     source = SOURCE_SUPERVISOR
@@ -85,6 +112,9 @@ def suggest(ws_result=None, get=None) -> dict | None:
         except Exception:
             found = None
         source = SOURCE_HA_INTEGRATION
+    if not found and ha_host:
+        found = probe_host(ha_host, connect=connect)
+        source = SOURCE_HA_HOST_PROBE
     if not found:
         return None
     return {"source": source, "host": found["host"], "port": found["port"],

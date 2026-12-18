@@ -30,12 +30,14 @@ def status(cfg: dict) -> dict:
     bat = (cfg or {}).get("battery") or {}
     present = isinstance(bat, dict) and bat.get("driver") == "ferroamp_modbus"
     if not present:
-        # Erbjuds bara där det inte tar över ett annat batteri: inget batteri
-        # i filen, eller solen är redan Ferroamp (samma EnergyHub).
+        # Plug-and-play (Emil 2026-12-18): kortet visas bara när Ferroamp
+        # faktiskt finns i huset (solen är samma EnergyHub). "Inget batteri"
+        # är inte ett fynd - hus utan Ferroamp ska aldrig se märket.
+        # Den som har en EnergyHub men inget i configen ännu når kortet via
+        # "Lägg till utrustning" i Sök i mitt hem, som öppnar det uttryckligen.
         sol = (cfg or {}).get("solar") or {}
-        no_battery = not isinstance(bat, dict) or not bat.get("enabled") or not bat.get("driver")
         return {"present": False,
-                "offer": no_battery or (isinstance(sol, dict) and sol.get("driver") == "ferroamp_modbus")}
+                "offer": isinstance(sol, dict) and sol.get("driver") == "ferroamp_modbus"}
     transport = str(bat.get("command_transport") or "modbus")
     verified = bool(bat.get("default_mode_verified") if transport == "modbus" else bat.get("mqtt_control_verified"))
     exclusive = bool(bat.get("exclusive_owner_confirmed"))
