@@ -108,9 +108,28 @@ def known_facts() -> dict:
         cost = nordpool.cost_settings()
         facts.update(country=cost.get("country"), price_area=cost.get("area"),
                      currency=cost.get("currency"))
+        # #1013: ett elområde ingen valt är en gissning (SE3-default), inte ett känt faktum.
+        if nordpool._setting("price_area", "PRICE_AREA") is None:
+            facts["price_area"] = None
+            facts["price_area_suggestion"] = _price_area_suggestion(
+                facts.get("country"), facts.get("latitude"), facts.get("longitude"))
     except Exception:
         pass
     return facts
+
+
+def _price_area_suggestion(country, lat, lon):
+    import nordpool
+    import price_area_guess
+    entities = []
+    try:
+        for entity in nordpool._price_entities():
+            state = nordpool._ha_state(entity)
+            if state:                         # bara en sensor som faktiskt finns i HA
+                entities.append((entity, state.get("attributes") or {}))
+    except Exception:
+        pass
+    return price_area_guess.suggest(country, lat, lon, entities)
 
 
 def normalize_progress(body) -> dict:
@@ -147,7 +166,9 @@ def build_guide(discovery: dict | None = None, known: dict | None = None,
         "huvudmatare": bool(d.get("power_meter") or meters),
         "sol_batteri": bool(d.get("solar") or d.get("battery") or d.get("spa")),
         "bil_laddare": bool(d.get("cars") or d.get("chargers")),
-        "elpris_klart": bool(known.get("price_area") or known.get("country")),
+        # #1013: ett föreslaget men obekräftat elområde är inte klart.
+        "elpris_klart": bool(known.get("price_area") or
+                             (known.get("country") and not known.get("price_area_suggestion"))),
     }
     steps = [{**s, "found": found[s["id"]]} for s in STEPS]
     return {"steps": steps, "known": known, "meters": meters,

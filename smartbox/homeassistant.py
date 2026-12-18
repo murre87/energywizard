@@ -922,6 +922,8 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
     tappad styrsignal (#486: "skriv fel myUplink" - en enstaka read-timeout mot supervisor
     tappade värmepumpens kurvförskjutning number.offset_47011). Riktiga fel (401/404/...) är kvar
     som ❌ utan omprövning."""
+    if _refuse_invalid(entity_id, service, payload):
+        return False
     for attempt in ((1, 2) if retry else (1,)):
         try:
             r = requests.post(
@@ -965,6 +967,41 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
     return False
+
+
+def _invalid_for_entity(entity_id: str, service: str, payload: dict) -> str | None:
+    """#629: ett värde som HA ändå skulle avvisa med 400 (utanför number-entitetens min/max, eller ett
+    select-alternativ som inte finns) skickas inte. Skälet sägs som ⚠️ och räknas som avvisat, så att
+    systemtestet ser det, men det blir inget ❌-ärende. Värdet ändras aldrig (ingen klampning): fel
+    riktning kan värma eller ladda, och HA hade inte utfört anropet ändå."""
+    attrs = (_states_cache.get(entity_id) or {}).get("attributes") or {}
+    if service == "number/set_value":
+        try:
+            value = float(payload.get("value"))
+        except (TypeError, ValueError):
+            return None
+        for key, bad in (("min", lambda v, b: v < b), ("max", lambda v, b: v > b)):
+            try:
+                bound = float(attrs[key])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if bad(value, bound - 1e-9 if key == "min" else bound + 1e-9):
+                return f"{value:g} ligger utanför entitetens {key} {bound:g}"
+    elif service == "select/select_option":
+        options = attrs.get("options")
+        if isinstance(options, list) and options and payload.get("option") not in options:
+            return f"alternativet {payload.get('option')!r} finns inte ({', '.join(map(str, options[:8]))})"
+    return None
+
+
+def _refuse_invalid(entity_id: str, service: str, payload: dict) -> bool:
+    why = _invalid_for_entity(entity_id, service, payload)
+    if not why:
+        return False
+    _record_rejected(entity_id, service)
+    _receipt(service, "rejected")
+    print(f"⚠️ {service} på {entity_id} skickades inte: {why}")
+    return True
 
 
 def set_number(entity_id: str, value: float, force: bool = False) -> bool:

@@ -4509,6 +4509,11 @@
   "Home Assistants MQTT-integration": "integrace MQTT v Home Assistantu",
   "Hittade en broker i": "Nalezen broker v",
   "Home Assistant har en MQTT-integration. Tryck Använd den under Home Assistant via MQTT, så söker vi där också.": "Home Assistant má integraci MQTT. Stiskněte Použít v části Home Assistant přes MQTT a budeme hledat i tam.",
+  "Bekräfta under Elpris och avgifter.": "Potvrďte v části Cena elektřiny a poplatky.",
+  "Elområde, förslag": "Cenová oblast, návrh",
+  "Hemmet ligger nära en gräns mellan elområden, så kolla elnätsfakturan.": "Domov leží blízko hranice cenových oblastí, zkontrolujte proto fakturu za distribuci.",
+  "Enligt prissensorn i Home Assistant.": "Podle cenového senzoru v Home Assistantu.",
+  "Enligt hemmets position i Home Assistant.": "Podle polohy domova v Home Assistantu.",
   "Lägg till bil manuellt": "Přidat auto ručně",
   "För en bil som inte finns i Home Assistant. Ange namn, batteristorlek och laddnivå själv och välj laddaren bilen laddar på. Laddningen styrs genom laddaren. Uppdatera laddnivån när du kopplar in bilen.": "Pro auto, které není v Home Assistant. Zadejte název, velikost baterie a úroveň nabití sami a vyberte nabíječku, na které auto nabíjí. Nabíjení se řídí přes nabíječku. Úroveň nabití aktualizujte při připojení auta.",
   "Bilens namn": "Název auta",
@@ -4529,5 +4534,11 @@
   "Bilen är inte manuell.": "Auto není ruční.",
   "Bilen är tillagd. Motorn läser in den inom en minut.": "Auto bylo přidáno. Motor ho načte do minuty.",
   "Laddnivån är sparad. Motorn läser in den inom en minut.": "Úroveň nabití byla uložena. Motor ji načte do minuty.",
-  "Bilen är borttagen. Laddaren finns kvar i installationen.": "Auto bylo odebráno. Nabíječka zůstává v instalaci."
+  "Bilen är borttagen. Laddaren finns kvar i installationen.": "Auto bylo odebráno. Nabíječka zůstává v instalaci.",
+  "Hittade Home Assistant i nätet": "Home Assistant nalezen v síti",
+  "Öppna tokensidan i Home Assistant": "Otevřít stránku tokenů v Home Assistantu",
+  "Använd den här pumpen": "Použít toto tepelné čerpadlo",
+  "Den här installationen sparar inte från webben. Lägg heat_pump.connection.modbus_host i house_config.yaml.": "Tato instalace neukládá z webu. Zadejte heat_pump.connection.modbus_host do house_config.yaml.",
+  "En annan värmepump styrs redan. EnergyWizard tar inte över den, så det blir aldrig två som styr samma pump.": "Jiné tepelné čerpadlo je již řízeno. EnergyWizard ho nepřevezme, takže stejné čerpadlo nikdy neřídí dva systémy.",
+  "Ogiltig adress": "Neplatná adresa"
 }

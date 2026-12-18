@@ -5396,8 +5396,16 @@ async function runModbusScan() {
   if (!d.ok) { results.innerHTML = `<div class="placeholder">${d.error}</div>`; return; }
   if (!d.found.length) { results.innerHTML = `<div class="note">Ingen Husdata-värmepump hittades på nätverket.</div>`; return; }
   results.innerHTML = `<div class="card" style="margin-bottom:16px"><h2>📡 Hittat på nätverket</h2>` +
-    d.found.map(f => `<div class="note">Husdata-pump hittad på <b>${f.ip}</b> - lägg till <code>PUMP_IP=${f.ip}</code> i din .env och starta om smartbox.</div>`).join("") +
+    d.found.map(f => `<div class="note">Husdata-pump hittad på <b data-noi18n>${esc(f.ip)}</b>.</div>
+      <button class="icobtn husdata-use" data-ip="${esc(f.ip)}" style="margin:4px 0 8px">Använd den här pumpen</button>`).join("") +
     `</div>`;
+  // #1012: sparas direkt i installationen, ingen .env och ingen omstart.
+  results.querySelectorAll(".husdata-use").forEach(b => {
+    b.onclick = async () => {
+      try { const r = await postJSON("api/house-config/husdata", { ip: b.dataset.ip }); toast(r.message || "Sparat"); }
+      catch (e) { toast(e.message); }
+    };
+  });
 }
 
 // Sök i mitt hem A (#1012-#1018): kort med förslag först, ett kort per enhet,
@@ -5454,6 +5462,15 @@ function homeSearchPathRow(device, path) {
     <span class="hs-path-main"><b>${esc(path.source_name)}</b> ${owner ? `<span class="hs-badge">Ägare, får styra</span>` : `<span class="hs-badge hs-reserve">Läsning och reserv</span>`}
     <span class="note">${esc(live)} · ${esc(bits)}</span>${ftwHtml}</span></label>`;
 }
+// #1013: elområdet är inte valt ännu. Förslaget visas med källa och bekräftas under Elpris, sparas aldrig tyst.
+function priceAreaSuggestionHtml(s) {
+  if (!s || !s.area) return "";
+  const why = [s.kind === "price_entity" ? "Enligt prissensorn i Home Assistant." : "Enligt hemmets position i Home Assistant.",
+    s.near_border ? "Hemmet ligger nära en gräns mellan elområden, så kolla elnätsfakturan." : "",
+    "Bekräfta under Elpris och avgifter."].filter(Boolean).map(t => I18N.tr(t)).join(" ");
+  return `<div class="hs-warn"><b>${esc(I18N.tr("Elområde, förslag"))}: <span data-noi18n>${esc(s.area)}</span></b>
+    <div class="note">${esc(why)}</div></div>`;
+}
 function renderHomeSearch(d) {
   const box = document.getElementById("homesearchresults");
   if (!box) return;
@@ -5491,6 +5508,7 @@ function renderHomeSearch(d) {
   box.innerHTML = `
     ${d.demo ? `<div class="note"><b>Demohus.</b> Exempeldata, inget i ditt riktiga hus rörs.</div>` : ""}
     ${knownText ? `<div class="note">Det här vet vi redan från Home Assistant, så guiden frågar det inte: <b>${esc(knownText)}</b></div>` : ""}
+    ${priceAreaSuggestionHtml(known.price_area_suggestion)}
     ${sourceRows ? `<div class="hs-sources">${sourceRows}</div>` : ""}
     ${d.docker_bridge ? `<div class="hs-warn"><b>${esc(d.docker_bridge.why)}</b><div class="note">${esc(d.docker_bridge.action)}</div></div>` : ""}
     ${pre}
@@ -5764,7 +5782,7 @@ function guidePlaceCard(d) {
     body = `<div class="guide-known">
       ${place ? `<div class="guide-known-place" data-noi18n>${esc(place)}</div>` : ""}
       <div class="note"><span>Koordinater från Home Assistant</span>: <span data-noi18n>${esc(known.latitude)}, ${esc(known.longitude)}</span></div>
-      ${known.price_area ? `<div class="note"><span>Elområde</span>: <span data-noi18n>${esc(known.price_area)}</span>${known.country ? ` · <span data-noi18n>${esc(known.country)}</span>` : ""}</div>` : ""}
+      ${known.price_area ? `<div class="note"><span>Elområde</span>: <span data-noi18n>${esc(known.price_area)}</span>${known.country ? ` · <span data-noi18n>${esc(known.country)}</span>` : ""}</div>` : priceAreaSuggestionHtml(known.price_area_suggestion)}
       <div class="note" style="margin-top:6px"><span>Det här vet vi redan från Home Assistant, så guiden frågar det inte. Stämmer orten inte rättar du hemzonen i Home Assistant och skannar igen.</span></div>
     </div>`;
   } else {
@@ -6462,6 +6480,7 @@ function setupHA(total, prev) {
   showSetup(2, total, "koppla Home Assistant",
     `<div class="note">EnergyWizard läser och styr allt via Home Assistant. Detta kan du ändra senare under Inställningar.${helpBtn("setup_ha")}</div>
      <input type="text" id="s_url" placeholder="Adress, t.ex. 192.168.1.10 eller http://homeassistant.local:8123" value="${esc(prev || "")}" required>
+     <div class="note" id="s_found" hidden></div>
      <input type="password" id="s_tok" placeholder="Token" required>
      <details class="note"><summary>Var hittar jag token?</summary>
        I Home Assistant: klicka på ditt namn längst ner till vänster, välj fliken <b>Säkerhet</b>,
@@ -6474,6 +6493,19 @@ function setupHA(total, prev) {
       document.getElementById("setupok").textContent = j.message || "Kopplat!";
       setTimeout(boot, 900);
     });
+  if (!prev) suggestHomeAssistant();
+}
+
+// #1013: hittas Home Assistant i nätet fylls adressen i, och länken går direkt till tokensidan.
+async function suggestHomeAssistant() {
+  let d;
+  try { d = await api("api/setup/ha-suggest"); } catch (e) { return; }
+  const f = d && d.found, url = document.getElementById("s_url"), box = document.getElementById("s_found");
+  if (!f || !url || !box || url.value) return;
+  url.value = f.url;
+  box.hidden = false;
+  box.innerHTML = `${esc(I18N.tr("Hittade Home Assistant i nätet"))}: <b data-noi18n>${esc(f.url)}</b>. ` +
+    `<a href="${esc(f.token_page)}" target="_blank" rel="noopener">${esc(I18N.tr("Öppna tokensidan i Home Assistant"))}</a>`;
 }
 
 function showRunningVersion(running, status = "unknown") {

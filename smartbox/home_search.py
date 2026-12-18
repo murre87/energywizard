@@ -964,6 +964,7 @@ def known_house_facts(ha_config: dict | None, guide_known: dict | None) -> dict:
                        if isinstance(cfg.get("unit_system"), dict)
                        else cfg.get("unit_system"),
         "price_area": known.get("price_area"),
+        "price_area_suggestion": known.get("price_area_suggestion"),
         "language": cfg.get("language"),
     }
     facts["source"] = "Home Assistant"

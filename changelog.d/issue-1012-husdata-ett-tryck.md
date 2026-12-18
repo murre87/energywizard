@@ -1,0 +1,1 @@
+- En Husdata-värmepump som sökningen hittar sparas nu med ett tryck ("Använd den här pumpen") i stället för att du ska lägga PUMP_IP i .env och starta om (#1012). En annan värmepump som redan styrs tas aldrig över, och sökningen på nätverket kräver nu ägarinloggning.
