@@ -1,13 +1,19 @@
 /* #953 Verifiering A före skarp styrning — rent/platt Nordisk blå, ingen glass/gradient.
    Egen fil så dialogen inte krockar med resten av WD-temat. */
-#sharpbtn { margin-left:auto; font-weight:700; white-space:nowrap;
+/* Toppbar mobil: hus-ID:t får aldrig flyta in under Moln/Skarp-knapparna
+   (Emil 2026-12-18, text på varandra). Trunkera ID:t, knapparna fasta. */
+.topbar .brand-block { min-width:0; overflow:hidden; }
+#house-id { display:block; max-width:100%; white-space:nowrap; overflow:hidden;
+  text-overflow:ellipsis; text-align:left; }
+#cloudbtn { margin-left:auto; white-space:nowrap; flex:none; }
+#sharpbtn { font-weight:700; white-space:nowrap; flex:none;
   background:#1D6FB8; border:1px solid #1D6FB8; color:#fff; }
 #sharpbtn.shadow { background:#e8edf3; border-color:#c4cfdb; color:#5b6b7f; }
 #sharpbtn:hover { border-color:#0F4C81; }
 .topbar .brand-block { margin-right:4px; }
 @media (max-width:860px) {
   .topbar { padding:0 10px; gap:6px; }
-  #sharpbtn { padding:0 10px; font-size:.8rem; }
+  #sharpbtn, #cloudbtn { padding:0 10px; font-size:.8rem; }
   .topbar a.icobtn span { display:none; }
   #logoutbtn { padding:0 8px; font-size:.8rem; }
 }

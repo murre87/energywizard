@@ -80,6 +80,12 @@ services:
       - PRICE_SOURCE=${PRICE_SOURCE:-elprisetjustnu}
       - NORDPOOL_HA_ENTITY=${NORDPOOL_HA_ENTITY:-sensor.nordpool}
       - NOTIFY_TARGET=${NOTIFY_TARGET:-}
+      # Molnoptimeraren (premium/admin): samma läge/URL måste nå motorn OCH
+      # webben, annars styr molnet men knappen visar "Moln av" (Emil 2026-12-18).
+      # Token bara till motorn; webben behöver bara läge+URL för status.
+      - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
+      - EW_PLANNER_URL=${EW_PLANNER_URL:-}
+      - EW_PLANNER_TOKEN=${EW_PLANNER_TOKEN:-}
 
   ####################################################################
   # EnergyWizard Mobil: lätt mobilsida (PWA) för laddning. Nås på /m/ (nginx)
@@ -116,6 +122,9 @@ services:
       - HA_IP=${HA_IP}
       - HA_URL=${HA_URL:-}
       - HA_TOKEN=${HA_TOKEN}
+      # Molnstatus: samma läge/URL som motorn (ingen token här).
+      - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
+      - EW_PLANNER_URL=${EW_PLANNER_URL:-}
 
   ####################################################################
   # Webdashboard: ny dator-/surfplatte-dashboard (EnergyWizard Open Fas A-F),
@@ -156,6 +165,10 @@ services:
       - HA_IP=${HA_IP}
       - HA_URL=${HA_URL:-}
       - HA_TOKEN=${HA_TOKEN}
+      # Molnstatus: samma läge/URL som motorn, annars visar knappen "Moln av"
+      # fast molnet styr (Emil 2026-12-18). Ingen token här.
+      - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
+      - EW_PLANNER_URL=${EW_PLANNER_URL:-}
       # System-sidan frågar Watchtowers HTTP-API om nya versioner finns för ALLA
       # containrar på NUC:en - watchtower delar docker-nät med den här stacken.
       - WATCHTOWER_API_TOKEN=${WATCHTOWER_API_TOKEN}
