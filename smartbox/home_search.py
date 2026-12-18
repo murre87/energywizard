@@ -355,7 +355,10 @@ def _clean_device(device: dict) -> dict:
            ("kind", "name", "maker", "model", "serial", "mac", "ip",
             "integration", "area", "fingerprint") if device.get(k)}
     out["kind"] = out.get("kind") or "device"
-    out["name"] = out.get("name") or "Okänd enhet"
+    # Äkta namn först: märke/modell/integration säger mer än "Okänd enhet".
+    out["name"] = (out.get("name")
+                   or " ".join(str(out[k]) for k in ("maker", "model") if out.get(k))
+                   or out.get("integration") or "Okänd enhet")
     out["paths"] = [_clean_path(p) for p in device.get("paths") or []
                     if isinstance(p, dict) and p.get("source") in SOURCES]
     if device.get("uncertain"):
@@ -443,8 +446,24 @@ def recommend(device: dict) -> dict:
                "enheten på ditt nätverk och rapporterade rimliga värden. "
                "Styrning är av, skuggläge först.")
     elif best["source"] == "ha":
-        why = ("Vi föreslår Home Assistant: den är lokal, komplett och du "
-               "har redan namngett allt där.")
+        # Sann motivering per enhet (Emil 2026-12-18): säg aldrig "lokal,
+        # komplett" om vägen går via molnet, saknar värden eller inte kan
+        # styra - det var samma mening på varje kort, även Tibber/Balboa.
+        if best.get("cloud"):
+            why = ("Vi föreslår Home Assistant: det är vägen som finns, "
+                   "men den går via molnet.")
+        elif best.get("missing"):
+            why = ("Vi föreslår Home Assistant: den finns redan där, men "
+                   "saknar värden som styrningen behöver.")
+        elif not best.get("can_control"):
+            why = ("Vi föreslår Home Assistant: den är lokal och du har "
+                   "redan namngett allt där, men den kan bara läsa.")
+        elif best.get("live_value") is None:
+            why = ("Vi föreslår Home Assistant: den är lokal och du har "
+                   "redan namngett allt där, men inget värde syns ännu.")
+        else:
+            why = ("Vi föreslår Home Assistant: den är lokal, komplett "
+                   "och du har redan namngett allt där.")
     else:
         why = (f"Vi föreslår {best['source_name']}: det är den kompletta "
                "lokala vägen till enheten.")
@@ -520,8 +539,10 @@ def _ha_device(kind: str, item: dict) -> dict:
         can_control = False
     return {
         "kind": kind,
-        "name": item.get("name") or item.get("device_name") or item.get("id")
-                or "Enhet i Home Assistant",
+        "name": (item.get("name") or item.get("device_name") or item.get("id")
+                 or " ".join(str(item[k]) for k in ("maker", "manufacturer", "model")
+                             if item.get(k))
+                 or item.get("integration") or driver or "Enhet i Home Assistant"),
         "maker": item.get("maker") or item.get("manufacturer"),
         "model": item.get("model"),
         "serial": item.get("serial") or item.get("charger_id"),

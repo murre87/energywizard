@@ -950,7 +950,8 @@ async def mqtt_get(request: Request):
     if not st.get("mqtt_host"):
         # #1013: brokern som Home Assistant redan använder, som förslag (sparas aldrig av sig självt).
         import mqtt_suggest
-        ha_broker = await asyncio.to_thread(mqtt_suggest.suggest, _ha_ws_result)
+        ha_broker = await asyncio.to_thread(
+            lambda: mqtt_suggest.suggest(_ha_ws_result, ha_host=guess or None))
     return {"ok": True, "host": st.get("mqtt_host") or "", "port": st.get("mqtt_port") or 1883, "user": st.get("mqtt_user") or "",
             "has_password": bool(st.get("mqtt_password")), "status": st.get("mqtt_status"), "suggested_host": guess,
             "ha_broker": ha_broker}
@@ -3173,10 +3174,32 @@ async def sign_settings_get(request: Request):
         hc = {}
     bat, pm = (hc.get("battery") or {}), (hc.get("power_meter") or {})
     pm_e = pm.get("entities") if isinstance(pm.get("entities"), dict) else pm
+    pm_e = pm_e or {}
+    # Plug-and-play (Emil 2026-12-18): systemet ska känna tecknet själv.
+    # Känd givare = ingen fråga: Tibber Pulse och varje mätare med separata
+    # köp-/säljentiteter har tecknet inbyggt (netto = köp - sälj). Bara en
+    # ensam nettoeffektgivare kan visa tvärtom, och då ska live-värdet och
+    # energibalansen visas som bevis, aldrig en naken brytare.
+    grid_known = (pm.get("driver") == "tibber_pulse"
+                  or bool(pm_e.get("import_w") and pm_e.get("export_w"))
+                  or not pm_e.get("power_w"))
+    live = {}
+    try:
+        with ENGINE.connect() as c:
+            row = _latest_row(c) or {}
+        pv, net, bat_w = (_n(row.get(k)) for k in ("pv_power_w", "net_power", "battery_power_w"))
+        live = {"pv_w": None if pv is None else round(pv),
+                "net_w": None if net is None else round(net),
+                "battery_w": None if bat_w is None else round(bat_w),
+                # Husets förbrukning ska vara >= 0: sol + nät - batteri (+ laddar).
+                "house_w": None if net is None else round((pv or 0) + net - (bat_w or 0))}
+    except Exception:
+        live = {}
     return {"ok": True, "has_battery": bool(bat.get("enabled")) and bool(
                 bat.get("driver") or bat.get("capacity_kwh") or bat.get("entities") or bat.get("host") or bat.get("control")),
             "battery": bool(ew_settings.get("battery_power_invert", False)), "battery_locked": "power_invert" in bat,
-            "grid": bool(ew_settings.get("grid_power_invert", False)), "grid_locked": "power_w_invert" in (pm_e or {})}
+            "grid": bool(ew_settings.get("grid_power_invert", False)), "grid_locked": "power_w_invert" in pm_e,
+            "grid_known": grid_known, "live": live}
 
 
 @app.post("/api/sign-settings")

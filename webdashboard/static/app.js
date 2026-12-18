@@ -2738,11 +2738,13 @@ async function mountSmartPlugStatus() {
 // #1013: brokern Home Assistant redan använder, som förslag med källa. Sparas först när ägaren trycker Använd.
 function mqttHaBrokerHtml(b) {
   if (!b) return "";
-  const where = b.source === "supervisor" ? "Home Assistants MQTT-tjänst" : "Home Assistants MQTT-integration";
+  const where = b.source === "supervisor" ? "Home Assistants MQTT-tjänst"
+    : b.source === "ha_host_probe" ? "Home Assistants värd"
+    : "Home Assistants MQTT-integration";
   const addr = b.host + (b.port ? ":" + b.port : "");
   const login = b.user ? " · " + I18N.tr("användare") + " " + b.user : "";
   return `<div class="note" style="margin-top:8px">${esc(I18N.tr("Hittade en broker i") + " " + I18N.tr(where))}: <b>${esc(addr)}</b>${esc(login)}</div>
-    <button class="icobtn" id="mqusehabroker" style="margin-top:6px">Använd den</button>`;
+    <button class="icobtn" id="mqusehabroker" style="margin-top:6px;font-weight:700">Använd brokern från Home Assistant (${esc(b.host)})</button>`;
 }
 
 async function mountMqtt() {
@@ -2755,19 +2757,27 @@ async function mountMqtt() {
   const stat = !d.host ? "Av" : !st ? "Ansluter… (inom en minut)" : (st.ok ? "✅ " : "⚠️ ") + st.msg;
   const fld = (id, label, val, type, ph) => `<label style="display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:0"><span class="note">${label}</span>
       <input id="${id}" type="${type || "text"}" value="${esc(val ?? "")}" placeholder="${esc(ph || "")}" style="width:100%" autocomplete="off"></label>`;
-  body.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap">
+  // Plug-and-play: av = en rad. Hittad broker = en knapp överst. De tomma
+  // fälten bor under "Fyll i själv", aldrig som första intryck.
+  body.innerHTML = `
+    <div style="font-weight:600">Status: ${esc(stat)}${d.host ? " · " + esc(d.host) : ""}</div>
+    ${mqttHaBrokerHtml(d.ha_broker)}
+    <details id="mqdetails" style="margin-top:8px"${d.host && st && !st.ok ? " open" : ""}>
+      <summary style="font-weight:700;cursor:pointer;min-height:44px">${d.host ? "Ändra" : "Fyll i själv"} ▸</summary>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
       ${fld("mqhost", "Broker (adress)", d.host, "text", d.suggested_host)}${fld("mqport", "Port", d.port, "number")}
       ${fld("mquser", "Användare", d.user)}${fld("mqpass", "Lösenord", "", "password", d.has_password ? "(sparat - lämna tomt)" : "")}</div>
-    ${mqttHaBrokerHtml(d.ha_broker)}
-    <div style="margin-top:8px;font-weight:600">Status: ${esc(stat)}</div>
-    <button class="icobtn" id="mqsave" style="margin-top:8px">Spara</button>`;
+      <button class="icobtn" id="mqsave" style="margin-top:8px">Spara</button>
+    </details>`;
   const use = document.getElementById("mqusehabroker");
   if (use) use.onclick = async () => {
     const b = d.ha_broker;
     if (b.source !== "supervisor") {
-      // Bara adressen syns i HA:s integration: fyll i den, ägaren kompletterar och sparar.
+      // Bara adressen hittades: fyll i den och öppna fälten, ägaren
+      // kompletterar användare/lösenord om brokern kräver det och sparar.
       document.getElementById("mqhost").value = b.host;
       if (b.port) document.getElementById("mqport").value = b.port;
+      document.getElementById("mqdetails").open = true;
       toast("Adressen är ifylld - fyll i användare och lösenord och tryck Spara");
       return;
     }
@@ -2821,10 +2831,28 @@ async function mountSignSettings() {
   let d; try { d = await api("api/sign-settings"); } catch (e) { return; }
   const card = document.getElementById("signcard"), body = document.getElementById("signbody");
   if (!card || !d || !d.ok) return;
+  // Känd givare (Pulse, separata köp-/säljentiteter): systemet vet tecknet
+  // själv, ingen fråga. Utan batteri och med känd nätgivare finns inget
+  // att fråga om alls - kortet visas inte.
+  const askGrid = !d.grid_known, askBattery = !!d.has_battery;
+  if (!askGrid && !askBattery) { card.hidden = true; return; }
   card.hidden = false;
+  const live = d.live || {};
+  const liveText = live.net_w == null ? "" :
+    `<div class="note" style="margin-bottom:6px">Just nu: nätet ${effekt(live.net_w)} (${live.net_w >= 0 ? "köper" : "säljer"})` +
+    `${live.pv_w != null ? ` · sol ${effekt(live.pv_w)}` : ""}` +
+    `${live.battery_w != null && askBattery ? ` · batteri ${effekt(live.battery_w)} (${live.battery_w >= 0 ? "laddar" : "urladdar"})` : ""}` +
+    `${live.house_w != null ? ` · huset ${effekt(live.house_w)}` : ""}. ` +
+    `${live.house_w != null && live.house_w < -300
+      ? "Husets förbrukning blir negativ, så ett tecken är troligen omvänt."
+      : "Energibalansen går ihop, så tecknen stämmer troligen redan."}</div>`;
   const row = (key, label, on, locked) => `<div class="togglerow" style="padding:6px 0;gap:12px"><span style="flex:1 1 auto;min-width:0">${label}${locked ? `<div class="note">Låst i house_config.yaml</div>` : ""}</span>
       <label class="switch" style="flex:none"><input type="checkbox" data-sign="${key}" ${on ? "checked" : ""} ${locked ? "disabled" : ""}><span class="slider"></span></label></div>`;
-  body.innerHTML = row("grid", "Vänd tecknet på nätets effekt", d.grid, d.grid_locked) + (d.has_battery ? row("battery", "Vänd tecknet på batteriets effekt", d.battery, d.battery_locked) : "");
+  body.innerHTML = liveText +
+    `<details><summary style="font-weight:700;cursor:pointer;min-height:44px">Vänd tecknet själv ▸</summary>` +
+    (askGrid ? row("grid", "Vänd tecknet på nätets effekt", d.grid, d.grid_locked) : "") +
+    (askBattery ? row("battery", "Vänd tecknet på batteriets effekt", d.battery, d.battery_locked) : "") +
+    `</details>`;
   body.querySelectorAll("[data-sign]").forEach((cb) => cb.onchange = async () => {
     try { await postJSON("api/sign-settings", { [cb.dataset.sign]: cb.checked }); toast("Sparat - syns i Översikt inom en minut"); }
     catch (e) { cb.checked = !cb.checked; toast(e.message); }
@@ -2981,6 +3009,7 @@ async function mountHeatFeedbackBox(el, alwaysStatus, onDone) {
       if (onDone) onDone(); else mountHeatFeedbackBox(el, alwaysStatus, onDone);
     } catch (e) { toast(e.message); }
   });
+  return r;
 }
 
 // Givare: innegivare (med korrigering och fukt), utegivare. Inget förval i koden - förslagen kommer från namnen i HA.
@@ -3020,7 +3049,23 @@ async function mountSensorSettings() {
       <select id="sensout"><option value="">– ingen –</option>${d.temperatures.map((t) => `<option value="${esc(t.entity)}"${t.entity === outdoor ? " selected" : ""}>${t.suggest_outdoor ? "⭐ " : ""}${esc(t.name)} (${num(t.value)})</option>`).join("")}</select></label>
     <button class="icobtn" id="senssave" style="margin-top:10px">Spara givare</button>
     <div id="senshf"></div>`;
-  mountHeatFeedbackBox(document.getElementById("senshf"));
+  // Färdigt val = en rad med valda givare och deras värden.
+  const inNames = (d.selected.indoor || []).map((x) => {
+    const t = d.temperatures.find((y) => y.entity === x.entity);
+    return `${(t && t.name) || x.label || x.entity} ${num(t && t.value)}`;
+  });
+  const outT = d.temperatures.find((t) => t.entity === d.selected.outdoor);
+  if (typeof foldSection === "function") foldSection(body, inNames.length
+    ? `Inne: ${inNames.join(", ")} · Ute: ${outT ? outT.name + " " + num(outT.value) : "–"}`
+    : "Inga givare valda ännu", !inNames.length);
+  // En aktiv rekommendation får inte gömmas i ihopfällningen.
+  mountHeatFeedbackBox(document.getElementById("senshf")).then((r) => {
+    if (r && r.recommend && body.hidden) {
+      body.dataset.ppOpen = "1";
+      const row = body.previousElementSibling;
+      if (row && row.classList.contains("pp-fold")) paintFold(body, row);
+    }
+  });
   document.getElementById("sensfilter").oninput = (ev) => {
     const q = ev.target.value.toLowerCase();
     body.querySelectorAll(".sensrow").forEach((r) => r.hidden = q && !r.textContent.toLowerCase().includes(q) && !r.dataset.e.includes(q));
@@ -3145,6 +3190,8 @@ async function mountPriceSettings() {
       <div id="priceexample" style="margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);line-height:1.5">
         Exempel: spotpris <span data-noi18n>1,00 ${sym}</span> exkl. moms blir <b>${kr(d.example.buy)} ${sym}/kWh</b> att köpa och <b>${kr(d.example.sell)} ${sym}/kWh</b> att sälja.</div>
       <button class="icobtn" id="psave" style="margin-top:10px">Spara</button>`;
+    if (typeof foldSection === "function") foldSection(body, `${(d.countries[d.country] || {}).name || d.country} ${d.area} · ${
+      d.buy_mode === "fixed" ? "Fast pris" : d.buy_mode === "hdo" ? "NT/VT enligt HDO" : "Spotpris"}`, false);
     const loadSchedules = async () => {
       if (d.country !== "CZ" || !document.getElementById("phdodetails").open) return;
       const select = document.getElementById("phdo");
@@ -4009,6 +4056,9 @@ async function mountConfiguredCars() {
         <span>Kabel</span> <code data-noi18n>${esc(car.plugged_in ?? "–")}</code> · <span>Klimat</span> <code data-noi18n>${esc(car.climate ?? "–")}</code>
       </div>`;
     }).join("") : '<div class="note">Inga bilar är konfigurerade.</div>') + manualForm;
+    if (typeof foldSection === "function") foldSection(panel, cars.length
+      ? cars.map((car) => `${car.name || car.id}${car.manual && car.manual_soc != null ? " " + car.manual_soc + " %" : ""}`).join(" · ")
+      : "Inga bilar ännu", !cars.length);
     // Manuell bil kopplas först; fas- och sensorknapparna nedan behåller sin ordning.
     panel.querySelectorAll(".cfg-manual-soc-save").forEach((btn) => {
       btn.onclick = async () => {
@@ -4581,11 +4631,18 @@ let _gridRewards = null;
 
 async function mountGridRewards() {
   const body = document.getElementById("gridrewardsbody");
+  const card = document.getElementById("gridrewardscard");
   if (!body) return;
   let d;
   try { d = await api("api/grid-rewards"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
   _gridRewards = d;
-  renderGridRewards();
+  // Plug-and-play: kortet syns bara när Tibber faktiskt gäller huset
+  // (opt-in eller en enhet som Tibber styr). Valet görs under Vem styr
+  // vad? - väljs Tibber där dyker kortet upp här direkt.
+  const cfg = d.config || {};
+  const relevant = !!cfg.opt_in || (cfg.devices || []).some((x) => x.owner === "tibber" || x.owner === "manual");
+  if (card) card.hidden = !relevant;
+  if (relevant) renderGridRewards();
 }
 
 function gridDeviceHtml(dev, i) {
@@ -5048,6 +5105,10 @@ function renderMeterEditor() {
     }
   };
   paintMeterWarning();
+  const mainEnt = (_meter.entities || []).find(e => e.entity === mainChosen);
+  if (typeof foldSection === "function") foldSection(body, mainChosen
+    ? `Huvudmätare: ${(mainEnt && mainEnt.name) || mainChosen}${pumpOwn === "no" ? " · pumpen har ingen egen mätare" : " · pumpen har egen mätare"}`
+    : "Ingen huvudmätare vald ännu", !mainChosen);
 }
 function collectMeter() {
   const own = (document.querySelector("input[name=metermode]:checked") || {}).value || "no";
@@ -5064,14 +5125,17 @@ function collectMeter() {
 }
 // #1049: Ferroamp-styrning nåbar utan YAML. Samma intyg som YAML-vägen, skuggläge först,
 // och live_control_confirmed sätts aldrig härifrån.
-async function mountFerroamp() {
+async function mountFerroamp(force) {
   const card = document.getElementById("ferroampcard");
   const body = document.getElementById("ferroampbody");
   if (!card || !body) return;
   let d;
   try { d = await api("api/ferroamp-commissioning"); } catch (e) { return; }
-  if (!d.present && !d.offer) { card.hidden = true; return; }
+  // Bara vid fynd i huset, eller när ägaren själv valt märket under
+  // "Lägg till utrustning" (force). Aldrig för alla utan batteri.
+  if (!d.present && !d.offer && !force) { card.hidden = true; return; }
   card.hidden = false;
+  if (force) card.scrollIntoView({ behavior: "smooth", block: "start" });
   const chk = (id, on, text) => `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px">
       <input type="checkbox" id="${id}"${on ? " checked" : ""}><span>${text}</span></label>`;
   const state = !d.present ? "Ingen Ferroamp i installationen än. Fyll i adressen så läser EnergyWizard batteriet."
@@ -5201,6 +5265,37 @@ function renderLampor() {
   mountLampMenu();
 }
 
+// Plug-and-play (Emil 2026-12-18): färdiga val visas som en sammanfattningsrad
+// med pil, inte som hela formuläret. En generell komponent för alla kort:
+// foldSection(body, sammanfattning, öppenFrånStart) lägger en rad före body
+// och fäller ihop body tills användaren trycker Ändra. Användarens eget
+// öppna/stängda val behålls när kortet ritas om (spara, omladdning av delen).
+function foldSection(body, summary, startOpen) {
+  if (!body || !body.parentNode) return;
+  let row = body.previousElementSibling;
+  if (!row || !row.classList || !row.classList.contains("pp-fold")) {
+    row = document.createElement("div");
+    row.className = "pp-fold";
+    row.innerHTML = `<span class="pp-fold-summary"></span>
+      <button type="button" class="icobtn pp-fold-btn" aria-expanded="false">Ändra ▸</button>`;
+    body.parentNode.insertBefore(row, body);
+    row.querySelector(".pp-fold-btn").onclick = () => {
+      body.dataset.ppOpen = body.hidden ? "1" : "0";
+      paintFold(body, row);
+    };
+  }
+  row.querySelector(".pp-fold-summary").textContent = summary || "";
+  if (body.dataset.ppOpen === undefined) body.dataset.ppOpen = startOpen ? "1" : "0";
+  paintFold(body, row);
+}
+function paintFold(body, row) {
+  const open = body.dataset.ppOpen === "1";
+  body.hidden = !open;
+  const btn = row.querySelector(".pp-fold-btn");
+  btn.textContent = open ? "Visa mindre ▴" : "Ändra ▸";
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
 async function renderInstallningar() {
   const main = document.getElementById("main");
   main.innerHTML = settingsNavHtml(SETTINGS_GROUPS) + settingsGroupHtml("utrustning", `
@@ -5220,11 +5315,15 @@ async function renderInstallningar() {
         <button class="icobtn" id="homesearchrestore">Återställ ägarval</button>
       </div>
       <div id="homesearchresults" style="margin-top:12px"></div>
-    </div>
-    <div class="card" style="margin-bottom:16px">
-      <div style="font-size:1.1rem;font-weight:700">⚙️ Entitetsväljare${helpBtn("discovery")}</div>
-      <div class="note" style="margin-top:4px">Skannar ditt Home Assistant efter värmepump, bilar, solceller, batteri, spa och laddare. Kryssa i det som stämmer och tryck <b>Spara och starta</b>.</div>
-      <button class="icobtn" id="scanbtn" style="margin-top:10px">Skanna mitt Home Assistant</button>
+      <details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer;min-height:44px">Välj själv i Home Assistant ▸</summary>
+        <div class="note" style="margin-top:4px">Skannar ditt Home Assistant efter värmepump, bilar, solceller, batteri, spa och laddare. Kryssa i det som stämmer och tryck <b>Spara och starta</b>.</div>
+        <button class="icobtn" id="scanbtn" style="margin-top:10px">Skanna mitt Home Assistant</button>
+        <div id="lastscan" style="margin-top:10px"></div>
+      </details>
+      <details style="margin-top:4px"><summary style="font-weight:700;cursor:pointer;min-height:44px">Lägg till utrustning ▸</summary>
+        <div class="note" style="margin-top:4px">Utrustning som sökningen inte hittat ännu. Välj bara märket du faktiskt har.</div>
+        <button class="icobtn" id="addferroamp" style="margin-top:10px">Ferroamp EnergyHub</button>
+      </details>
     </div>
 
     <div id="discoverResults"></div>
@@ -5250,7 +5349,7 @@ async function renderInstallningar() {
     </div>
     <div class="card" style="margin-bottom:16px">
       <div style="font-size:1.1rem;font-weight:700">📡 Sök Modbus-värmepump på nätverket${helpBtn("heat_pump")}</div>
-      <div class="note" style="margin-top:4px">Om din värmepump inte syns i Home Assistant alls (pratar direkt Modbus) kan den här knappen leta upp den på ditt lokala nätverk istället. Kan ta upp till en minut - söker bara, ändrar inget.</div>
+      <div class="note" id="modbusnote" style="margin-top:4px">Om din värmepump inte syns i Home Assistant alls (pratar direkt Modbus) kan den här knappen leta upp den på ditt lokala nätverk istället. Kan ta upp till en minut - söker bara, ändrar inget.</div>
       <div id="modbuscurrent" class="note" style="margin-top:8px"></div>
       <button class="icobtn" id="scanmodbusbtn" style="margin-top:10px">Sök Modbus-värmepump på nätverket</button>
     </div>
@@ -5319,7 +5418,7 @@ async function renderInstallningar() {
       <div style="font-size:1.1rem;font-weight:700">♨️ <span>Overifierad värmepump</span>${helpBtn("sharp")}</div>
       <div id="pumpcontrolbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
-    <div class="card" style="margin-bottom:16px" id="gridrewardscard">
+    <div class="card" style="margin-bottom:16px" id="gridrewardscard" hidden>
       <div style="font-size:1.1rem;font-weight:700">🔌 <span>Tibber Grid Rewards</span>${helpBtn("chargers")}</div>
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Detaljer för den som vill: mål, avfärdstid, ersättning och exakta siffror via Home Assistant. Det vanliga valet gör du under Vem styr vad? ovan.</span></div>
       <div id="gridrewardsbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
@@ -5327,7 +5426,7 @@ async function renderInstallningar() {
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span>
-        <span>Använd samma broker som Home Assistant (oftast Mosquitto-tillägget).</span> <span>Tomt = av, sensorerna skickas då som förut.</span></div>
+        <span>Använd samma broker som Home Assistant (oftast Mosquitto-tillägget).</span></div>
       <div id="mqttbody" style="margin-top:10px"></div>
     </div>
   `) + settingsGroupHtml("appen", `
@@ -5374,18 +5473,42 @@ async function renderInstallningar() {
   wireSettingsNav();
   mountConfiguredCars();
   document.getElementById("scanbtn").onclick = runDiscovery;
-  // #168: senaste skanningen ligger sparad på servern och visas alltid när man kommer tillbaka (även efter att man
-  // sparat, och även när Home Assistant-appen startat en ny session)
-  try {
-    const last = await api("api/discover/last");
-    const results = document.getElementById("discoverResults");
-    if (last && last.ok && results && !results.hasChildNodes()) {
+  document.getElementById("addferroamp").onclick = () => mountFerroamp(true);
+  // #168 + plug-and-play: senaste skanningen ligger sparad på servern men
+  // visas inte om automatiskt - gamla resultat är brus i ett färdigt hus.
+  // Den finns kvar ihopfälld under "Välj själv" för den som vill se den.
+  api("api/discover/last").then((last) => {
+    const slot = document.getElementById("lastscan");
+    if (!slot || !last || !last.ok) return;
+    const when = last.scanned_at
+      ? new Date(last.scanned_at * 1000).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }) : "";
+    slot.innerHTML = `<button class="icobtn" id="lastscanbtn">Senaste skanning${when ? " " + esc(when) : ""} ▸</button>`;
+    document.getElementById("lastscanbtn").onclick = async () => {
+      slot.innerHTML = "";
       await runDiscovery(null, { d: last });
-    }
-  } catch (e) {}
+      const results = document.getElementById("discoverResults");
+      if (results) results.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  }).catch(() => {});
   document.getElementById("scanmodbusbtn").onclick = runModbusScan;
   api("api/modbus-current").then((d) => { const el = document.getElementById("modbuscurrent"); if (!el || !d) return;
-    el.innerHTML = d.host ? `✅ <b>Ansluten via Modbus:</b> ${esc(d.driver || "värmepump")} på ${esc(d.host)}:${esc(d.port)}` : "Ingen Modbus-anslutning konfigurerad än.";
+    if (d.host) {
+      // Pumpen är redan ansluten: en rad, sökknappen under pilen.
+      el.innerHTML = `✅ <b>Värmepump:</b> ${esc(d.driver || "värmepump")} på ${esc(d.host)}:${esc(d.port)}`;
+      const btn = document.getElementById("scanmodbusbtn");
+      const note = document.getElementById("modbusnote");
+      if (note) note.hidden = true;
+      if (btn) {
+        btn.hidden = true;
+        const toggle = document.createElement("button");
+        toggle.type = "button"; toggle.className = "icobtn"; toggle.style.marginTop = "10px";
+        toggle.textContent = "Sök igen ▸";
+        toggle.onclick = () => { btn.hidden = false; if (note) note.hidden = false; toggle.remove(); };
+        btn.parentNode.insertBefore(toggle, btn);
+      }
+    } else {
+      el.textContent = "Ingen Modbus-anslutning konfigurerad än.";
+    }
   }).catch(() => {});
   wireHomeSearch();
   mountLangSelect("setlang", true);
@@ -5495,8 +5618,10 @@ function homeSearchPathRow(device, path) {
   const ftwHtml = ftw ? `<span class="note">${esc(path.detail || "")}</span>
     ${ftw.setup_hint ? `<span class="note">Att slå på i enheten: ${esc(ftw.setup_hint)}</span>` : ""}
     ${(ftw.battery || ftw.solar) ? `<button type="button" class="icobtn hs-ftw-use" data-id="${esc(device.id)}">Använd förslaget</button>` : ""}` : "";
+  // En enda väg = redan ägare, inget att välja: ingen radioknapp.
+  const single = (device.paths || []).length < 2;
   return `<label class="hs-path${owner ? " hs-owner" : ""}">
-    <input type="radio" name="hs-${esc(device.id)}" value="${esc(path.source)}" ${owner ? "checked" : ""}>
+    ${single ? "" : `<input type="radio" name="hs-${esc(device.id)}" value="${esc(path.source)}" ${owner ? "checked" : ""}>`}
     <span class="hs-path-main"><b>${esc(path.source_name)}</b> ${owner ? `<span class="hs-badge">Ägare, får styra</span>` : `<span class="hs-badge hs-reserve">Läsning och reserv</span>`}
     <span class="note">${esc(live)} · ${esc(bits)}</span>${ftwHtml}</span></label>`;
 }
@@ -5530,7 +5655,18 @@ function renderHomeSearch(d) {
     `<div class="note">✓ ${esc(r.entity)} <span>från Home Assistants energipanel</span></div>`).join("");
   const pre = (d.precheck || []).filter(c => !c.ok).map(c =>
     `<div class="hs-warn"><b>${esc(c.what)}</b><div class="note">${esc(c.cause)} ${esc(c.action)}${haLink(c.ha_link)}</div></div>`).join("");
-  const cards = (d.devices || []).map(device => {
+  // Okända enheter som varken känns igen eller kan styras är brus som
+  // egna kort: de samlas i en ihopfälld rad med äkta namn. Kända eller
+  // styrbara enheter får kort som förut.
+  const devices = d.devices || [];
+  const isNoise = (device) => !device.profile && !(device.paths || []).some(p => p.can_control);
+  const shown = devices.filter(device => !isNoise(device));
+  const unknown = devices.filter(isNoise);
+  // Samma motivering på flera kort sägs en gång överst, inte per kort.
+  const whyCount = {};
+  devices.forEach(device => { const w = (device.recommendation || {}).why; if (w) whyCount[w] = (whyCount[w] || 0) + 1; });
+  const commonWhy = Object.keys(whyCount).filter(w => whyCount[w] > 1);
+  const cardHtml = (device) => {
     const rec = device.recommendation || {};
     const profile = device.profile
       ? `<span class="hs-badge">${esc(device.profile.maker)}-profil${device.profile.verified_houses ? `, verifierad på ${device.profile.verified_houses} hus` : ", overifierad, skuggläge först"}</span>`
@@ -5539,17 +5675,27 @@ function renderHomeSearch(d) {
       ? `<div class="note">${esc(device.guidance.why)} Peka ut: ${esc((device.guidance.wanted || []).join(", "))}.</div>`
       : device.profile && device.profile.pitfalls
         ? `<div class="note">${esc(device.profile.pitfalls)}</div>` : "";
+    const paths = device.paths || [];
+    // Bekräfta-knapp bara vid verkligt val: flera vägar eller osäker
+    // sammanslagning. En väg är redan ägare.
+    const confirm = paths.length > 1 || device.uncertain
+      ? `<button class="icobtn hs-confirm" data-id="${esc(device.id)}" data-kind="${esc(device.kind)}"
+        data-name="${esc(device.name)}" data-sources="${esc(paths.map(p => p.source).join(","))}">Bekräfta ägare</button>` : "";
     return `<div class="hs-device">
       <div class="hs-device-head"><b>${esc(device.name)}</b> ${profile}
         ${device.uncertain ? `<span class="hs-badge hs-warn-badge">Troligen samma enhet, bekräfta</span>` : ""}</div>
       <div class="note">${esc([device.maker, device.model, device.area].filter(Boolean).join(" · "))}</div>
-      <div class="hs-why">${esc(rec.why || "")}</div>
-      ${(device.paths || []).map(p => homeSearchPathRow(device, p)).join("")}
+      ${rec.why && !commonWhy.includes(rec.why) ? `<div class="hs-why">${esc(rec.why)}</div>` : ""}
+      ${paths.map(p => homeSearchPathRow(device, p)).join("")}
       ${guidance}
-      <button class="icobtn hs-confirm" data-id="${esc(device.id)}" data-kind="${esc(device.kind)}"
-        data-name="${esc(device.name)}" data-sources="${esc((device.paths || []).map(p => p.source).join(","))}">Bekräfta ägare</button>
+      ${confirm}
     </div>`;
-  }).join("");
+  };
+  const cards = commonWhy.map(w => `<div class="hs-why" style="margin-top:10px">${esc(w)}</div>`).join("")
+    + shown.map(cardHtml).join("")
+    + (unknown.length ? `<details class="pp-unknown"><summary>${unknown.length} enheter vi inte känner igen än ▸</summary>
+        <div class="note">${unknown.map(device => esc([device.name, device.maker, device.model].filter(Boolean).join(" · "))).join("<br>")}</div>
+        ${unknown.map(cardHtml).join("")}</details>` : "");
   box.innerHTML = `
     ${d.demo ? `<div class="note"><b>Demohus.</b> Exempeldata, inget i ditt riktiga hus rörs.</div>` : ""}
     ${knownText ? `<div class="note">Det här vet vi redan från Home Assistant, så guiden frågar det inte: <b>${esc(knownText)}</b></div>` : ""}
