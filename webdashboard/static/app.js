@@ -33,37 +33,6 @@ function fmt(v, dec, unit) { if (v == null || v !== v) return "–"; const s = v
 function effekt(w) { if (w == null || w !== w) return "–"; const sign = w < 0 ? "-" : "", a = Math.abs(w); if (a < 1000) { let n = Math.round(a); if (n === 0 && a > 0) n = 1; return `${sign}${n} W`; } return `${sign}${fmt(a / 1000, 1, " kW")}`; }
 function pct(v) { if (v == null || v !== v) return "–"; const n = fmt(v, 0, ""); const lang = (typeof window !== "undefined" && window.I18N && window.I18N.lang) || "sv"; return lang === "en" ? `${n}%` : `${n} %`; }
 
-// Plug-and-play (Emil 2026-12-18): färdiga val visas som en sammanfattningsrad
-// med pil, inte som hela formuläret. En generell komponent för alla kort:
-// foldSection(body, sammanfattning, öppenFrånStart) lägger en rad före body
-// och fäller ihop body tills användaren trycker Ändra. Användarens eget
-// öppna/stängda val behålls när kortet ritas om (spara, omladdning av delen).
-function foldSection(body, summary, startOpen) {
-  if (!body || !body.parentNode) return;
-  let row = body.previousElementSibling;
-  if (!row || !row.classList || !row.classList.contains("pp-fold")) {
-    row = document.createElement("div");
-    row.className = "pp-fold";
-    row.innerHTML = `<span class="pp-fold-summary"></span>
-      <button type="button" class="icobtn pp-fold-btn" aria-expanded="false">Ändra ▸</button>`;
-    body.parentNode.insertBefore(row, body);
-    row.querySelector(".pp-fold-btn").onclick = () => {
-      body.dataset.ppOpen = body.hidden ? "1" : "0";
-      paintFold(body, row);
-    };
-  }
-  row.querySelector(".pp-fold-summary").textContent = summary || "";
-  if (body.dataset.ppOpen === undefined) body.dataset.ppOpen = startOpen ? "1" : "0";
-  paintFold(body, row);
-}
-function paintFold(body, row) {
-  const open = body.dataset.ppOpen === "1";
-  body.hidden = !open;
-  const btn = row.querySelector(".pp-fold-btn");
-  btn.textContent = open ? "Visa mindre ▴" : "Ändra ▸";
-  btn.setAttribute("aria-expanded", open ? "true" : "false");
-}
-
 function metricCard(icon, label, value, sub) {
   return `<div class="card"><div class="note">${icon} ${label}</div><h2 style="margin-top:6px">${value}</h2>${sub ? `<div class="note">${sub}</div>` : ""}</div>`;
 }
@@ -3086,7 +3055,7 @@ async function mountSensorSettings() {
     return `${(t && t.name) || x.label || x.entity} ${num(t && t.value)}`;
   });
   const outT = d.temperatures.find((t) => t.entity === d.selected.outdoor);
-  foldSection(body, inNames.length
+  if (typeof foldSection === "function") foldSection(body, inNames.length
     ? `Inne: ${inNames.join(", ")} · Ute: ${outT ? outT.name + " " + num(outT.value) : "–"}`
     : "Inga givare valda ännu", !inNames.length);
   // En aktiv rekommendation får inte gömmas i ihopfällningen.
@@ -3221,7 +3190,7 @@ async function mountPriceSettings() {
       <div id="priceexample" style="margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);line-height:1.5">
         Exempel: spotpris <span data-noi18n>1,00 ${sym}</span> exkl. moms blir <b>${kr(d.example.buy)} ${sym}/kWh</b> att köpa och <b>${kr(d.example.sell)} ${sym}/kWh</b> att sälja.</div>
       <button class="icobtn" id="psave" style="margin-top:10px">Spara</button>`;
-    foldSection(body, `${(d.countries[d.country] || {}).name || d.country} ${d.area} · ${
+    if (typeof foldSection === "function") foldSection(body, `${(d.countries[d.country] || {}).name || d.country} ${d.area} · ${
       d.buy_mode === "fixed" ? "Fast pris" : d.buy_mode === "hdo" ? "NT/VT enligt HDO" : "Spotpris"}`, false);
     const loadSchedules = async () => {
       if (d.country !== "CZ" || !document.getElementById("phdodetails").open) return;
@@ -4087,7 +4056,7 @@ async function mountConfiguredCars() {
         <span>Kabel</span> <code data-noi18n>${esc(car.plugged_in ?? "–")}</code> · <span>Klimat</span> <code data-noi18n>${esc(car.climate ?? "–")}</code>
       </div>`;
     }).join("") : '<div class="note">Inga bilar är konfigurerade.</div>') + manualForm;
-    foldSection(panel, cars.length
+    if (typeof foldSection === "function") foldSection(panel, cars.length
       ? cars.map((car) => `${car.name || car.id}${car.manual && car.manual_soc != null ? " " + car.manual_soc + " %" : ""}`).join(" · ")
       : "Inga bilar ännu", !cars.length);
     // Manuell bil kopplas först; fas- och sensorknapparna nedan behåller sin ordning.
@@ -5137,7 +5106,7 @@ function renderMeterEditor() {
   };
   paintMeterWarning();
   const mainEnt = (_meter.entities || []).find(e => e.entity === mainChosen);
-  foldSection(body, mainChosen
+  if (typeof foldSection === "function") foldSection(body, mainChosen
     ? `Huvudmätare: ${(mainEnt && mainEnt.name) || mainChosen}${pumpOwn === "no" ? " · pumpen har ingen egen mätare" : " · pumpen har egen mätare"}`
     : "Ingen huvudmätare vald ännu", !mainChosen);
 }
@@ -5296,6 +5265,37 @@ function renderLampor() {
   mountLampMenu();
 }
 
+// Plug-and-play (Emil 2026-12-18): färdiga val visas som en sammanfattningsrad
+// med pil, inte som hela formuläret. En generell komponent för alla kort:
+// foldSection(body, sammanfattning, öppenFrånStart) lägger en rad före body
+// och fäller ihop body tills användaren trycker Ändra. Användarens eget
+// öppna/stängda val behålls när kortet ritas om (spara, omladdning av delen).
+function foldSection(body, summary, startOpen) {
+  if (!body || !body.parentNode) return;
+  let row = body.previousElementSibling;
+  if (!row || !row.classList || !row.classList.contains("pp-fold")) {
+    row = document.createElement("div");
+    row.className = "pp-fold";
+    row.innerHTML = `<span class="pp-fold-summary"></span>
+      <button type="button" class="icobtn pp-fold-btn" aria-expanded="false">Ändra ▸</button>`;
+    body.parentNode.insertBefore(row, body);
+    row.querySelector(".pp-fold-btn").onclick = () => {
+      body.dataset.ppOpen = body.hidden ? "1" : "0";
+      paintFold(body, row);
+    };
+  }
+  row.querySelector(".pp-fold-summary").textContent = summary || "";
+  if (body.dataset.ppOpen === undefined) body.dataset.ppOpen = startOpen ? "1" : "0";
+  paintFold(body, row);
+}
+function paintFold(body, row) {
+  const open = body.dataset.ppOpen === "1";
+  body.hidden = !open;
+  const btn = row.querySelector(".pp-fold-btn");
+  btn.textContent = open ? "Visa mindre ▴" : "Ändra ▸";
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
 async function renderInstallningar() {
   const main = document.getElementById("main");
   main.innerHTML = settingsNavHtml(SETTINGS_GROUPS) + settingsGroupHtml("utrustning", `
@@ -5425,7 +5425,8 @@ async function renderInstallningar() {
     </div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
-      <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span></div>
+      <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span>
+        <span>Använd samma broker som Home Assistant (oftast Mosquitto-tillägget).</span></div>
       <div id="mqttbody" style="margin-top:10px"></div>
     </div>
   `) + settingsGroupHtml("appen", `

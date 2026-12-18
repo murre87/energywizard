@@ -20,7 +20,7 @@ const context = vm.createContext({
   console,
 });
 vm.runInContext(
-  slice('function foldSection', 'function metricCard') +
+  slice('function foldSection', 'async function renderInstallningar') +
   slice('function homeSearchPathRow', '// #163/#168'), context);
 
 const path = (over) => Object.assign({
