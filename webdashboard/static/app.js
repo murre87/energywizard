@@ -5592,8 +5592,11 @@ function wireHomeSearch() {
   document.getElementById("homesearchsupport").onclick = async () => {
     const box = document.getElementById("homesearchresults");
     try {
+      // #1016: förkontrollen följer med i paketet (tidigare skickades den tom).
+      const checks = {};
+      ((_homeSearch || {}).precheck || []).forEach((c) => { checks[c.check] = !!c.ok; });
       const r = await postJSON("api/home-search/support-package",
-        { search: _homeSearch || {}, checks: {}, errors: [] });
+        { search: _homeSearch || {}, checks, errors: [] });
       box.innerHTML = `<div class="note">Granska paketet innan du delar det. Det innehåller inga tokens, lösenord, koordinater eller IP-adresser.</div>
         <textarea readonly rows="10" style="width:100%;margin-top:8px">${esc(JSON.stringify(r.package, null, 2))}</textarea>`;
     } catch (e) { box.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; }
@@ -5631,7 +5634,14 @@ function priceAreaSuggestionHtml(s) {
   return `<div class="hs-warn"><b>${esc(I18N.tr("Elområde, förslag"))}: <span data-noi18n>${esc(s.area)}</span></b>
     <div class="note">${esc(why)}</div></div>`;
 }
+// #1016: djup-länk till rätt sida i Home Assistant (bara relativa HA-sökvägar).
+function haLink(path) {
+  const base = window.EW_HA_UI;
+  if (!path || !/^\/[a-z0-9/_-]+$/.test(path) || base == null || (base && !/^https?:\/\//.test(base))) return "";
+  return ` <a href="${esc(base + path)}" target="_blank" rel="noopener">${esc(I18N.tr("Öppna i Home Assistant"))}</a>`;
+}
 function renderHomeSearch(d) {
+  window.EW_HA_UI = d.ha_ui;
   const box = document.getElementById("homesearchresults");
   if (!box) return;
   const sources = d.sources || {};
@@ -5644,7 +5654,7 @@ function renderHomeSearch(d) {
   const panel = (d.energy_panel || []).map(r =>
     `<div class="note">✓ ${esc(r.entity)} <span>från Home Assistants energipanel</span></div>`).join("");
   const pre = (d.precheck || []).filter(c => !c.ok).map(c =>
-    `<div class="hs-warn"><b>${esc(c.what)}</b><div class="note">${esc(c.cause)} ${esc(c.action)}</div></div>`).join("");
+    `<div class="hs-warn"><b>${esc(c.what)}</b><div class="note">${esc(c.cause)} ${esc(c.action)}${haLink(c.ha_link)}</div></div>`).join("");
   // Okända enheter som varken känns igen eller kan styras är brus som
   // egna kort: de samlas i en ihopfälld rad med äkta namn. Kända eller
   // styrbara enheter får kort som förut.
@@ -5691,7 +5701,8 @@ function renderHomeSearch(d) {
     ${knownText ? `<div class="note">Det här vet vi redan från Home Assistant, så guiden frågar det inte: <b>${esc(knownText)}</b></div>` : ""}
     ${priceAreaSuggestionHtml(known.price_area_suggestion)}
     ${sourceRows ? `<div class="hs-sources">${sourceRows}</div>` : ""}
-    ${d.docker_bridge ? `<div class="hs-warn"><b>${esc(d.docker_bridge.why)}</b><div class="note">${esc(d.docker_bridge.action)}</div></div>` : ""}
+    ${d.docker_bridge ? `<div class="hs-warn"><b>${esc(d.docker_bridge.why)}</b><div class="note">${esc(d.docker_bridge.action)}</div>
+      ${d.docker_bridge.compose ? `<pre data-noi18n style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">${esc(d.docker_bridge.compose)}</pre>` : ""}</div>` : ""}
     ${pre}
     ${panel ? `<div style="margin-top:10px"><b>Redan valt i energipanelen</b>${panel}</div>` : ""}
     ${cards || `<div class="note">Inga enheter hittades ännu. Det betyder inte att de saknas: kontrollera förkontrollen ovan och sök igen.</div>`}`;

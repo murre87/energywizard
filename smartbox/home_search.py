@@ -869,6 +869,14 @@ def ftw_candidates(proposals: list[dict]) -> list[dict]:
     return out
 
 
+# #1016: kopiera-klistra för docker-compose.yml (tjänsterna som söker i nätet).
+COMPOSE_HOST_NETWORK = """services:
+  smartbox:
+    network_mode: host
+  webdashboard:
+    network_mode: host"""
+
+
 def docker_bridge_hint(interfaces: list[str], ha_ip: str | None) -> dict | None:
     """#1016: bridge-nät som döljer LAN:et sägs rakt ut med vägen ut."""
     addrs = []
@@ -889,7 +897,8 @@ def docker_bridge_hint(interfaces: list[str], ha_ip: str | None) -> dict | None:
                 "action": "Kör med host network i compose eller som Home "
                           "Assistant-tillägg, så hörs hela nätverket. "
                           "Sökningen i Home Assistant och Modbus mot känd "
-                          "adress fungerar ändå."}
+                          "adress fungerar ändå.",
+                "compose": COMPOSE_HOST_NETWORK}
     return None
 
 

@@ -4569,6 +4569,7 @@
   "Välj bara mätaren som sitter på pumpens egen matning. Spärrade rader går inte att välja.": "Vyberte jen měřič na vlastním přívodu čerpadla. Blokované řádky nelze vybrat.",
   "husets huvudmätare – kan inte väljas här": "hlavní elektroměr domu – zde nelze vybrat",
   "fel sorts givare för pumpen": "špatný druh senzoru pro čerpadlo",
+  "Öppna i Home Assistant": "Otevřít v Home Assistantu",
   "Ändra ▸": "Změnit ▸",
   "Visa mindre ▴": "Zobrazit méně ▴",
   "Inga givare valda ännu": "Zatím nejsou vybrána žádná čidla",

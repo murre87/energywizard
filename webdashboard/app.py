@@ -4664,6 +4664,15 @@ def _run_home_search() -> dict:
         "ha_reachable": bool(ha_devices) or done.get("ha_config") is not None,
         "disk": _disk_free_ok(),
     }
+    # #1016: token, klocka och version i förkontrollen, inte bara nåbarhet.
+    checks.update(_precheck_ha_token_clock())
+    try:
+        import update_check
+        upd = update_check.status()
+        if upd and upd.get("latest"):
+            checks["version"] = not upd.get("outdated")
+    except Exception:
+        pass
     # MQTT av med flit (ingen broker inställd, ingen HA-integration) är
     # inget fel och ska inte varna.
     mqtt_result = done.get("mqtt") or {}
@@ -4685,7 +4694,28 @@ def _run_home_search() -> dict:
         done.get("ha_config"), _install_guide({}).get("known"))
     if bridge:
         result["docker_bridge"] = bridge
+    # #1016: bas för djup-länkar i förkontrollen. Som tillägg (Ingress) ligger HA på samma origin.
+    result["ha_ui"] = "" if homeassistant.SUPERVISOR_TOKEN else ((homeassistant.HA_URL or "").rstrip("/") or None)
     return result
+
+
+def _precheck_ha_token_clock() -> dict:
+    """#1016: gäller token (inte 401) och går klockan rätt mot HA:s (Date-huvudet, högst 2 min fel)?
+    Tomt när HA inte svarar alls - då säger ha_reachable redan det."""
+    import email.utils
+    import homeassistant
+    try:
+        r = requests.get(f"{homeassistant._BASE}/", headers=homeassistant._HEADERS, timeout=5,
+                         verify=homeassistant._VERIFY)
+    except Exception:
+        return {}
+    out = {"ha_token": r.status_code != 401}
+    try:
+        ha_now = email.utils.parsedate_to_datetime(r.headers.get("Date")).timestamp()
+        out["clock_dns"] = abs(ha_now - time.time()) <= 120
+    except Exception:
+        pass
+    return out
 
 
 def _local_addresses() -> list:
