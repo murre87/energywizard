@@ -4779,6 +4779,47 @@ def _local_addresses() -> list:
         return []
 
 
+_STORAGE_CACHE: dict = {}
+
+
+@app.get("/api/storage-health")
+async def api_storage_health():
+    """#1021: disk och databas, med varning långt före full disk. Bara läsning, cachas tio minuter."""
+    import time
+    from datetime import datetime
+
+    import storage_watch
+    from starlette.concurrency import run_in_threadpool
+
+    hit = _STORAGE_CACHE.get("v")
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+
+    def _load():
+        import shutil
+        info = {}
+        try:
+            disk = shutil.disk_usage("/")
+            info.update(disk_pct=disk.used / disk.total * 100, disk_free_gb=disk.free / 1e9)
+        except Exception:
+            pass
+        try:
+            with ENGINE.connect() as c:
+                info["db_total_gb"] = c.execute(text("SELECT pg_database_size(current_database())")).scalar() / 1e9
+                info["sensor_log_gb"] = c.execute(text("SELECT pg_total_relation_size('sensor_log')")).scalar() / 1e9
+        except Exception:
+            pass
+        day = datetime.now(installation_timezone()).date().isoformat()
+        samples = storage_watch.record(ew_settings.get("storage_samples"), day, info.get("db_total_gb"))
+        if samples != ew_settings.get("storage_samples"):
+            ew_settings.update(storage_samples=samples)
+        return storage_watch.assess(info, samples)
+
+    out = await run_in_threadpool(_load)
+    _STORAGE_CACHE["v"] = (time.time(), out)
+    return out
+
+
 def _disk_free_ok() -> bool:
     try:
         import shutil

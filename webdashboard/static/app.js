@@ -619,6 +619,7 @@ async function renderOversikt() {
     <div id="shadowslot"></div>
     <div id="shadowreportslot"></div>
     <div id="alertslot"></div>
+    <div id="diskslot"></div>
     <div id="updslot"></div>
     <div id="androidpromoslot"></div>
     <div id="meterslot"></div>
@@ -762,6 +763,7 @@ async function renderOversikt() {
     }
   }
   if (localStorage.getItem("ew_history_import_dismissed") !== "1") importedHistoryCard(fillBanner);
+  storageWarningCard(fillBanner);
   if (d.planner_cloud && d.planner_cloud.active === false && (!d.planner_cloud.status || d.planner_cloud.status === "inactive") && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") { // inte "aktivera" till den som redan är registrerad (payment_required/shadow)
     if (fillBanner("plannerslot", `<div class="card" id="plannercloudbanner" style="margin-bottom:16px;border-color:var(--acc,#10b981)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -3991,6 +3993,22 @@ function carSocSelect(c, i, cls) {
     <select class="${cls}" data-i="${i}">${opts}</select></label>`;
 }
 function say(text) { return window.I18N ? I18N.tr(text) : text; }
+
+// #1021: disken varnas i UI långt innan databasen stannar (#1010), inte bara som notis klockan 08.
+async function storageWarningCard(fillBanner) {
+  let h;
+  try { h = await api("api/storage-health"); } catch (e) { return; }
+  if (!h || !h.ok || (h.level !== "warn" && h.level !== "critical")) return;
+  const crit = h.level === "critical";
+  const n = (v, d) => fmt(Number(v), d, "");
+  if (!fillBanner("diskslot", `<div class="card" id="diskbanner" style="margin-bottom:16px;border-color:var(--${crit ? "bad,#dc2626" : "warn,#f59e0b"})">
+      <b>💾 ${esc(I18N.tr(crit ? "Disken är nästan full" : "Disken börjar bli full"))}</b>
+      <div class="note" style="margin-top:4px;line-height:1.5"><span data-noi18n>${esc(n(h.disk_pct, 0))} %</span> ${esc(I18N.tr("använt"))}, <span data-noi18n>${esc(n(h.free_gb, 1))} GB</span> ${esc(I18N.tr("ledigt"))}.
+        ${h.db_gb != null ? `${esc(I18N.tr("Databasen tar"))} <span data-noi18n>${esc(n(h.db_gb, 1))} GB</span>.` : ""}
+        ${h.days_left != null ? `${esc(I18N.tr("Med nuvarande tillväxt räcker det ungefär"))} <b data-noi18n>${esc(h.days_left)}</b> ${esc(I18N.tr("dygn till."))}` : ""}
+        ${esc(I18N.tr("När disken är full stannar databasen och styrningen. Frigör plats på servern eller utöka disken."))}</div>
+    </div>`)) return;
+}
 
 // #1020: husets förbrukning ur Home Assistants timstatistik tills egen logg finns (14 dygn).
 function importedHistorySpark(daily) {

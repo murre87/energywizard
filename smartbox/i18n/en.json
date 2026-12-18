@@ -4604,5 +4604,13 @@
   "Menar du": "Did you mean",
   "Priset är ovanligt högt för valutan. Skrev du cent eller öre i stället för hela valutan?": "The price is unusually high for the currency. Did you enter cents instead of the whole currency unit?",
   "Ja, använd": "Yes, use",
-  "Nej, beloppet stämmer": "No, the amount is correct"
+  "Nej, beloppet stämmer": "No, the amount is correct",
+  "Disken är nästan full": "The disk is almost full",
+  "Disken börjar bli full": "The disk is getting full",
+  "använt": "used",
+  "ledigt": "free",
+  "Databasen tar": "The database takes",
+  "Med nuvarande tillväxt räcker det ungefär": "At the current growth it lasts about",
+  "dygn till.": "more days.",
+  "När disken är full stannar databasen och styrningen. Frigör plats på servern eller utöka disken.": "When the disk is full the database and the control stop. Free up space on the server or enlarge the disk."
 }
