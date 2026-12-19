@@ -94,3 +94,19 @@ def test_price_alerts_and_battery_reason_use_contract_currency(monkeypatch):
                                     {'control': 'styr'}, {'auto', 'charge'})
     assert '-0.20 Kč/kWh' in result['reason']
     assert i18n_py.tr(result['reason'], 'cs').startswith('Záporná cena (-0.20 Kč/kWh)')
+
+
+@pytest.mark.parametrize('source', [
+    'klar · Home Assistant skannat.',
+    'ej klar · Ingen MQTT-broker är inställd ännu. Hitta den via Home Assistants MQTT-integration eller fyll i den under Home Assistant via MQTT.',
+    'klar · Modbus sökte bara efter kända registersignaturer, läste bara, skrev inget.',
+    'FTW-drivrutiner (auto-upptäckt)',
+    'klar · Enheter som ropar ut sig på nätverket. Hörs inga kan installationen sitta i ett Docker-nät som inte hör dem, det betyder inte att de saknas. mDNS hörs inte alltid genom Docker-nät; tomt svar är inte bevis för att enheter saknas.',
+    'klar · Sökte 172.30.33.0/24 på portarna 23, 80, 502, 1502, 8080, 0 värdar svarade, 0 drivrutiner provkördes läsande. Ingen drivrutin rapporterade rimliga värden. Kontrollera att Modbus TCP är påslaget i enheten (många tillverkare skickar det avstängt) och sök igen.',
+])
+def test_home_search_source_rows_translate_to_english(source):
+    # Skanningsraderna i Sök i mitt hem (Pavan, engelskt UI) ska inte
+    # visa svensk text: status, källnamn och backendens why-text.
+    out = i18n_py.tr(source, 'en')
+    assert not re.search(r'[åäöÅÄÖ]', out), out
+    assert out != source
