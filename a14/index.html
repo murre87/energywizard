@@ -1,0 +1,230 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>EnergyWizard — variant A14</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f2a43;background:#fff;line-height:1.5;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit}
+.switch{position:sticky;top:0;z-index:20;background:#0b2239;color:#cfe6f7;display:flex;gap:6px;align-items:center;padding:8px 14px;font-size:13px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.switch::-webkit-scrollbar{display:none}
+.switch a{color:#fff;text-decoration:none;border:1px solid #3a5a78;border-radius:999px;padding:2px 11px}
+.switch a.on{background:#1d7fd1;border-color:#1d7fd1;font-weight:700}
+.wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+.logo{font-weight:900;font-size:21px;letter-spacing:-.3px;text-decoration:none}.logo span{color:#1d7fd1}
+.btn{display:inline-flex;align-items:center;gap:10px;background:#1d7fd1;color:#fff;font-weight:800;text-decoration:none;padding:15px 28px;border-radius:999px;font-size:17px;border:2px solid #1d7fd1;transition:background .15s,color .15s}
+.btn:hover{background:#155fa0;border-color:#155fa0}
+.btn.ghost{background:transparent;color:#1d7fd1}
+.btn.ghost:hover{background:#1d7fd1;color:#fff}
+.btn.white{background:#fff;color:#0b2239;border-color:#fff}
+.btn.white:hover{background:#e3eff9;border-color:#e3eff9}
+.btn.line{background:transparent;color:#fff;border-color:#fff}
+.btn.line:hover{background:#fff;color:#0b2239}
+.btn .ar{transition:transform .15s}.btn:hover .ar{transform:translateX(4px)}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#1d7fd1}
+.more{font-weight:800;text-decoration:none;color:#1d7fd1;display:inline-flex;gap:6px;margin-top:14px}
+.more:hover{text-decoration:underline}
+.stars{color:#f5b301;letter-spacing:2px}
+.phone{border-radius:26px;border:7px solid #0b2239;background:#0b2239}
+.counter{font-variant-numeric:tabular-nums}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+footer.big{background:#0b2239;color:#cfe6f7;padding:64px 0 34px;margin-top:0}
+footer.big .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:28px}
+footer.big h4{color:#fff;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px}
+footer.big a{display:block;color:#cfe6f7;text-decoration:none;margin:6px 0}
+footer.big a:hover{color:#fff;text-decoration:underline}
+footer.big .legal{border-top:1px solid #23415f;margin-top:40px;padding-top:20px;font-size:13px;color:#8fb0cc}
+@media(max-width:760px){footer.big .cols{grid-template-columns:1fr 1fr}footer.big .cols>div:first-child{grid-column:1/-1}}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid #0f2a43;border-bottom:2px solid #0f2a43}
+.stats>div{padding:30px 18px;border-left:1px solid #c9dcec}.stats>div:first-child{border-left:0}
+.stats .num{display:block;font-size:clamp(40px,6vw,72px);font-weight:900;letter-spacing:-.03em;line-height:1;color:#0b2239}
+.stats .lbl{display:block;margin-top:10px;color:#3c5a73;font-size:15px}
+.stats a{color:#1d7fd1}
+.stats.dark{border-color:#fff}.stats.dark>div{border-color:#23415f}.stats.dark .num{color:#fff}.stats.dark .lbl{color:#cfe6f7}.stats.dark a{color:#8fd0ff}
+@media(max-width:760px){.stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(3){border-left:0}.stats>div:nth-child(n+3){border-top:1px solid #c9dcec}}
+
+.price{padding:90px 0}
+.price h2{font-size:clamp(30px,4.6vw,52px);font-weight:900;letter-spacing:-1px;line-height:1.05;margin:10px 0 34px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pc{border:2px solid #d5e4f1;border-radius:22px;padding:32px}
+.pc.hot{border-color:#1d7fd1;background:#f4f8fc}
+.pc h3{font-size:20px}.amt{font-size:40px;font-weight:900;letter-spacing:-1px;margin:6px 0 16px}
+.pc ul{list-style:none;margin-bottom:26px}.pc li{padding:7px 0 7px 28px;position:relative;color:#3c5a73;border-top:1px solid #e3eff9}
+.pc li:before{content:"✓";position:absolute;left:0;color:#1d7fd1;font-weight:900}
+@media(max-width:760px){.pgrid{grid-template-columns:1fr}}
+
+.top .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:18px;padding-bottom:18px}
+.hero{padding:40px 0 70px}
+.hero .g{display:grid;grid-template-columns:1fr 340px;gap:50px;align-items:center}
+.score{display:inline-flex;gap:12px;align-items:center;background:#f4f8fc;border-radius:16px;padding:10px 16px;font-size:14px;color:#3c5a73;text-decoration:none}
+.score b{color:#0f2a43;font-size:15px}
+.hero h1{font-size:clamp(44px,7.4vw,96px);font-weight:900;letter-spacing:-.035em;line-height:.95;margin:22px 0}
+.hero h1 u{text-decoration:none;box-shadow:inset 0 -.18em 0 #bfe0fb}
+.hero .lead{font-size:clamp(18px,2vw,21px);color:#3c5a73;max-width:30em;margin-bottom:28px}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero .phone{width:100%;max-width:320px;margin:0 auto}
+@media(max-width:860px){.hero .g{grid-template-columns:1fr}.hero .phone{max-width:260px}}
+.sys{padding:20px 0 90px}
+.sys .g{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.sys .c{border-radius:22px;padding:22px 18px;background:var(--c)}
+.sys .c .ic{font-size:34px}.sys h3{font-size:18px;margin:10px 0 4px}.sys p{font-size:15px;color:#2b4760}
+@media(max-width:1000px){.sys .g{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.sys .g{grid-template-columns:1fr 1fr}}
+.sec h2{font-size:clamp(30px,4.6vw,52px);font-weight:900;letter-spacing:-1px;line-height:1.05;margin:10px 0 0}
+.qbig{background:#e3eff9;padding:90px 0}
+.qbig .g{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:30px}
+.q{background:#fff;border-radius:22px;padding:26px}
+.q .stars{color:#1d7fd1;font-size:64px;line-height:.6;height:28px;font-family:Georgia,serif}.q blockquote{font-weight:700;font-size:18px;margin:10px 0}.q figcaption{color:#3c5a73;font-size:14px}
+.qbig .g>.q:first-child{grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
+.qbig .g>.q:first-child blockquote{font-size:clamp(24px,3.2vw,36px);line-height:1.2}
+@media(max-width:760px){.qbig .g{grid-template-columns:1fr}.qbig .g>.q:first-child{grid-row:auto}}
+.steps3{padding:90px 0}
+.steps3 .g{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:30px;border-top:2px solid #0f2a43}
+.steps3 .s{padding:26px 22px 26px 0}.steps3 .s+.s{border-left:1px solid #c9dcec;padding-left:22px}
+.steps3 .s b{font-size:14px;font-weight:800;color:#1d7fd1;letter-spacing:1.5px}
+.steps3 h3{font-size:22px;margin:6px 0 4px}.steps3 p{color:#3c5a73}
+@media(max-width:760px){.steps3 .g{grid-template-columns:1fr}.steps3 .s+.s{border-left:0;padding-left:0;border-top:1px solid #c9dcec}}
+.dock{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:none;background:#0b2239;color:#fff;border-radius:999px;padding:8px 8px 8px 20px;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:15px;transform:translateY(120%);transition:transform .25s}
+.dock.show{transform:none}
+.dock .btn{padding:11px 18px;font-size:15px}
+@media(max-width:760px){.dock{display:flex}body{padding-bottom:80px}}
+.closing{padding:0 0 90px}.closing .box{border:2px solid #0f2a43;border-radius:30px;padding:50px 34px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.closing h2{font-size:clamp(30px,4.6vw,52px);font-weight:900;letter-spacing:-1px;line-height:1.05;max-width:13em}
+
+.qtop{padding:18px 0 6px;background:#fff}
+.qhead{font-weight:800;color:#1d7fd1;letter-spacing:.4px;text-transform:uppercase;font-size:14px;margin:8px 0 4px}
+.qstrip{display:flex;gap:12px;overflow-x:auto;padding:14px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.qstrip .qcard{min-width:280px;max-width:340px;flex:0 0 auto;scroll-snap-align:start}
+.qrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.qcard{background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 2px 10px rgba(15,42,67,.07);border-left:5px solid #f5b301}
+.qcard blockquote{font-size:17px;font-weight:600;line-height:1.45}
+.qcard figcaption{margin-top:10px;color:#3c5a73;font-size:14px}.qcard figcaption span{color:#8aa5ba}
+.qunder{padding:0 0 70px}
+
+.hero h1{font-size:clamp(46px,8.4vw,112px);font-weight:900;line-height:.95;letter-spacing:-.035em;margin:14px 0 0}
+.hero h1 em{font-style:normal;color:#1d7fd1}
+.hero .lead{margin-top:26px}
+
+.hero h1{font-size:clamp(46px,8.4vw,112px);font-weight:900;line-height:.95;letter-spacing:-.035em;margin:14px 0 0}
+.hero .lead{margin-top:24px}
+.req{margin-top:16px;font-size:14px;color:#3c5a73}.req b{color:#0f2a43}
+.proof{display:inline-flex;gap:14px;align-items:center;background:#e9f8ef;border:2px solid #22c55e;border-radius:18px;padding:12px 18px;margin:0 0 22px;text-decoration:none}
+.proof .big{white-space:nowrap;font-size:30px;font-weight:900;color:#15803d;letter-spacing:-.02em;line-height:1}
+.proof .t{font-size:14px;color:#24543a;line-height:1.3}.proof .t b{color:#0f2a43}
+.fleet{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:#0f2a43;background:#f4f8fc;border-radius:999px;padding:6px 14px}
+.fleet i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px #22c55e33;display:inline-block}
+.qsec{padding:10px 0 70px}
+.qhead{font-weight:800;color:#1d7fd1;letter-spacing:.4px;text-transform:uppercase;font-size:14px;margin:0 0 4px}
+.qstrip{display:flex;gap:12px;overflow-x:auto;padding:14px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.qstrip .qcard{min-width:280px;max-width:340px;flex:0 0 auto;scroll-snap-align:start}
+.qwall{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:26px}
+.qcard{background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 2px 10px rgba(15,42,67,.07);border-left:5px solid #f5b301}
+.qcard blockquote{font-size:17px;font-weight:600;line-height:1.45}
+.qcard figcaption{margin-top:10px;color:#3c5a73;font-size:14px}.qcard figcaption span{color:#8aa5ba}
+.house{background:#0b2239;color:#fff;padding:90px 0}
+.house .eyebrow{color:#5fb4f5}
+.house h2{font-size:clamp(30px,4.6vw,52px);font-weight:900;letter-spacing:-1px;line-height:1.05;margin:10px 0 14px}
+.house .sub{color:#cfe6f7;max-width:40em}
+.house .g{display:grid;grid-template-columns:1fr 1.1fr;gap:40px;align-items:end;margin-top:36px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpi{background:#132f4c;border-radius:18px;padding:20px}
+.kpi .n{white-space:nowrap;font-size:clamp(26px,3.4vw,42px);font-weight:900;letter-spacing:-.03em;line-height:1}
+.kpi .n.g{color:#4ade80}.kpi .l{color:#cfe6f7;font-size:14px;margin-top:8px}
+.bars{display:flex;gap:10px;align-items:flex-end;height:230px;border-bottom:2px solid #23415f;padding-top:24px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:13px;color:#cfe6f7}
+.bar span{font-weight:800;color:#fff}
+.bar div{width:100%;background:#1d7fd1;border-radius:8px 8px 0 0}
+.bar.hi div{background:#4ade80}.bar.part div{background:repeating-linear-gradient(45deg,#1d7fd1 0 6px,#3f95dd 6px 12px)}
+.blabels{display:flex;gap:10px}.blabels div{flex:1;text-align:center;font-size:13px;color:#8fb0cc;padding-top:6px}
+.fine{font-size:13px;color:#8fb0cc;margin-top:22px;max-width:60em}
+@media(max-width:860px){.house .g{grid-template-columns:1fr}}
+.brands{padding:70px 0}
+.brands h2{font-size:clamp(28px,4vw,44px);font-weight:900;letter-spacing:-1px;line-height:1.05;margin:10px 0 22px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.bc{border:2px solid #d5e4f1;border-radius:18px;padding:18px 20px}
+.bc h3{font-size:15px;letter-spacing:1px;text-transform:uppercase;color:#1d7fd1;margin-bottom:6px}
+.bc p{font-weight:700;color:#0f2a43;line-height:1.5}
+.safe{padding:0 0 90px}
+.safe .box{background:#e3eff9;border-radius:30px;padding:46px 34px;display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center}
+.safe h2{font-size:clamp(28px,4vw,46px);font-weight:900;letter-spacing:-1px;line-height:1.05;margin:10px 0 14px}
+.safe ul{list-style:none}.safe li{padding:10px 0 10px 32px;position:relative;font-weight:700;border-top:1px solid #c9dcec}
+.safe li:before{content:"✓";position:absolute;left:0;color:#15803d;font-weight:900}
+@media(max-width:860px){.safe .box{grid-template-columns:1fr}}
+
+.hero{background:#0b2239;color:#fff;padding:70px 0 80px}
+.hero .eyebrow{color:#5fb4f5}.hero h1 em{color:#5fb4f5}.hero .lead{color:#cfe6f7}
+.hero .req{color:#cfe6f7}.hero .req b{color:#fff}.hero .phone{border-color:#23415f}
+.hero .proof{background:#123a2a;border-color:#4ade80}.hero .proof .big{color:#4ade80}.hero .proof .t{color:#cfe6f7}.hero .proof .t b{color:#fff}
+.hero .fleet{background:#132f4c;color:#fff}
+.qsec{padding-top:50px}
+</style></head><body><nav class="switch"><span>A med citat:</span><a class="" href="../a1/">A1</a><a class="" href="../a2/">A2</a><a class="" href="../a3/">A3</a><a class="" href="../a4/">A4</a><a class="" href="../a5/">A5</a><a class="" href="../a6/">A6</a><a class="" href="../a7/">A7</a><a class="" href="../a8/">A8</a><a class="" href="../a9/">A9</a><a class="" href="../a10/">A10</a><a class="" href="../a11/">A11</a><a class="" href="../a12/">A12</a><a class="" href="../a13/">A13</a><a class="on" href="../a14/">A14</a><a class="" href="../a15/">A15</a><a class="" href="../a16/">A16</a><a href="../a/">A utan citat</a><a href="../">Alla</a></nav>
+<header class="top"><div class="wrap"><a class="logo" href="#">⚡ Energy<span>Wizard</span></a><a class="more" style="margin:0" href="https://murre87.github.io/energywizard/">Kom igång →</a></div></header>
+<section class="hero"><div class="wrap g"><div>
+<span class="fleet"><i></i><span><b data-fleet>100+</b> kunder i 11 länder</span></span>
+<h1>Elpriset<br>styr. <em>Du<br>slipper.</em></h1>
+<p class="lead">Värmepump, elbil, solceller, batteri och spa planeras tillsammans, kvart för kvart — billigt när elen är billig, lugnt när den är dyr.</p>
+<a class="proof" href="#huset"><span class="big">−17 %</span><span class="t"><b>2 836 kr sparat</b> i ett riktigt hus<br>sedan mars — utan batteri</span></a>
+<div class="ctas"><a class="btn white" href="https://murre87.github.io/energywizard/">Kom igång gratis <span class="ar">→</span></a><a class="btn line" href="#skugga">Prova i skuggläge</a></div>
+<p class="req"><b>Kräver Home Assistant</b> (gratis) · tillägg eller Docker · prova riskfritt i skuggläge</p></div>
+<img class="phone" src="../img/oversikt.png" alt="Översikt i EnergyWizard"></div></section>
+<section class="qsec" id="omdomen"><div class="wrap"><p class="qhead">⭐ Vad kunderna säger</p><div class="qstrip"><figure class="qcard"><blockquote>”imponerande bygge, finns mycket pengar att spara med övergripande smart styrning som det här 💯 ville bara säga bra jobbat”</blockquote><figcaption><b>Roger Rönde</b> <span>· EnergyWizard-kund</span></figcaption></figure><figure class="qcard"><blockquote>”Wow - looks great. Am trying it now! Many thanks.”</blockquote><figcaption><b>Justin Davey</b> <span>· EnergyWizard-kund</span></figcaption></figure><figure class="qcard"><blockquote>”Ser oerhört elegant ut. Jag som kör Homey känner mig klart frånkörd.”</blockquote><figcaption><b>David Elmlund</b> <span>· EnergyWizard-kund</span></figcaption></figure><figure class="qcard"><blockquote>”Wow. Imponerande. Hatten av”</blockquote><figcaption><b>Camilla Rubin</b> <span>· EnergyWizard-kund</span></figcaption></figure><figure class="qcard"><blockquote>”This what I have been looking for.”</blockquote><figcaption><b>Antti Kostiainen</b> <span>· EnergyWizard-kund</span></figcaption></figure><figure class="qcard"><blockquote>”Men det är ju roligare att bidra till ett svenskt projekt!”</blockquote><figcaption><b>Henrik Sjöstrand</b> <span>· EnergyWizard-kund</span></figcaption></figure><figure class="qcard"><blockquote>”Men du har ju byggt något bättre.”</blockquote><figcaption><b>Sebastian Wijeyekoon</b> <span>· EnergyWizard-kund</span></figcaption></figure><figure class="qcard"><blockquote>”Imponerande!!!!”</blockquote><figcaption><b>Johan Lysén</b> <span>· EnergyWizard-kund</span></figcaption></figure></div></div></section>
+<section class="house" id="huset"><div class="wrap">
+<p class="eyebrow">Ett riktigt hus, inga påhittade siffror</p><h2>2 836 kr sparat. Utan batteri.</h2>
+<p class="sub">Samma hus, samma el — bara smartare köpt. Mest sparar den när det är kallt och elen svänger.</p>
+<div class="g"><div class="kpis">
+<div class="kpi"><div class="n g">−17 %</div><div class="l">lägre pris på köpt el</div></div>
+<div class="kpi"><div class="n">1 228 kr</div><div class="l">sparat i november</div></div>
+<div class="kpi"><div class="n">2 836 kr</div><div class="l">sparat sedan mars</div></div>
+<div class="kpi"><div class="n">1 772 kWh</div><div class="l">egen solel använd i huset</div></div>
+</div><div><div class="bars"><div class="bar "><span>155 kr</span><div style="height:13%"></div></div><div class="bar "><span>289 kr</span><div style="height:24%"></div></div><div class="bar "><span>435 kr</span><div style="height:35%"></div></div><div class="bar hi"><span>1 228 kr</span><div style="height:100%"></div></div><div class="bar part"><span>538 kr</span><div style="height:44%"></div></div></div><div class="blabels"><div>Aug</div><div>Sep</div><div>Okt</div><div>Nov</div><div>Dec*</div></div></div></div>
+<p class="fine">Ett riktigt hus i Jönköping (SE3): Thermia värmepump, solceller, två elbilar, spabad, inget batteri. Mätt 26 mars–18 dec 2026. Sparat = vad samma kWh hade kostat med ett vanligt hushålls förbrukningsprofil, inkl. moms. Såld solel och stöd är inte medräknade. Ditt resultat beror på ditt hus och elpriset. *December = 1–18 dec. Mars–juli: 0–10 kr/mån (ingen uppvärmning).</p>
+</div></section>
+<section id="funktioner" class="sys sec"><div class="wrap"><div class="g"><div class="c reveal" style="--c:#f59e0b1f"><div class="ic">☀️</div><h3>Solceller</h3><p>Använd solelen själv i stället för att sälja den billigt.</p></div><div class="c reveal" style="--c:#22c55e1f"><div class="ic">🔋</div><h3>Hembatteri</h3><p>Ladda billigt. Använd när elen är dyr.</p></div><div class="c reveal" style="--c:#3b82f61f"><div class="ic">🚗</div><h3>Elbil</h3><p>Fulladdad till avfärd — laddad på billigaste timmarna.</p></div><div class="c reveal" style="--c:#ef44441f"><div class="ic">🌡️</div><h3>Värmepump</h3><p>Värmer mer när elen är billig, vilar när den är dyr.</p></div><div class="c reveal" style="--c:#06b6d41f"><div class="ic">🛁</div><h3>Spabad</h3><p>Varmt när du vill bada, snålt däremellan.</p></div><div class="c reveal" style="--c:#8b5cf61f"><div class="ic">💧</div><h3>Varmvatten</h3><p>Värms på billiga timmar, redo på morgonen.</p></div></div></div></section>
+<section class="brands"><div class="wrap"><p class="eyebrow">Fungerar med</p><h2>Det du redan har hemma.</h2>
+<div class="bgrid">
+<div class="bc"><h3>Värmepump</h3><p>Thermia, NIBE, Panasonic, Daikin, Mitsubishi, CTC, Bosch, IVT</p></div>
+<div class="bc"><h3>Sol &amp; batteri</h3><p>Huawei, Growatt, Sungrow, SAJ, Solis, Fronius, Ferroamp, FoxESS, Sigenergy, Deye m.fl.</p></div>
+<div class="bc"><h3>Elbil &amp; laddbox</h3><p>Tesla, Nissan, Polestar, Zeekr · Easee, Zaptec, go-e, OCPP</p></div>
+<div class="bc"><h3>Mätare &amp; spa</h3><p>Tibber Pulse, P1/HAN · Gecko och Balboa</p></div>
+</div><a class="more" href="https://github.com/murre87/energywizard/blob/main/README.sv.md#st%C3%B6dda-m%C3%A4rken">Hela märkeslistan →</a></div></section>
+<section class="steps3 sec"><div class="wrap"><p class="eyebrow">Plug and play</p><h2>Från installation till styrning.</h2><div class="g"><div class="s reveal"><b>STEG 1</b><h3>Sök i mitt hem</h3><p>EnergyWizard hittar dina enheter själv.</p></div><div class="s reveal"><b>STEG 2</b><h3>Godkänn med ett tryck</h3><p>Du ser förslaget och varför. Inget styrs dubbelt.</p></div><div class="s reveal"><b>STEG 3</b><h3>Skuggläge först</h3><p>Se vad den skulle göra — innan den styr skarpt.</p></div></div><div style="margin-top:60px"><div class="stats">
+<div><div class="num" data-fleet>100+</div><div class="lbl">kunder kör EnergyWizard</div></div>
+<div><div class="num counter" data-count="11">11</div><div class="lbl">länder</div></div>
+<div><div class="num">−17 %</div><div class="lbl">elpris i ett riktigt hus</div></div>
+<div><div class="num">0 kr</div><div class="lbl">för grunden, för alltid</div></div>
+</div></div></div></section>
+<section class="safe" id="skugga"><div class="wrap"><div class="box"><div><p class="eyebrow">Ingen risk</p><h2>Se vad den gör innan den får styra.</h2>
+<p style="color:#3c5a73;font-size:18px">I skuggläge planerar EnergyWizard som vanligt men rör ingenting. Du ser vad den <i>hade</i> gjort — och slår på skarp styrning när du är övertygad.</p></div>
+<ul><li>Grunden kostar 0 kr, för alltid</li><li>Styr lokalt i ditt hus — inget moln krävs</li><li>Säkerhetsspärrar alltid lokala</li><li>Godkänn varje pryl med ett tryck</li></ul></div></div></section>
+<section id="pris" class="price"><div class="wrap">
+<p class="eyebrow">Pris</p><h2>Gratis grund. Premium när du vill.</h2>
+<div class="pgrid">
+<div class="pc"><h3>Grunden</h3><div class="amt">0 kr</div><ul><li>Öppen källkod (AGPL)</li><li>Styr lokalt, för alltid gratis</li><li>Säkerhetsspärrar alltid lokala</li></ul><a class="btn" href="https://murre87.github.io/energywizard/">Kom igång gratis <span class="ar">→</span></a></div>
+<div class="pc hot"><h3>Premium</h3><div class="amt">Gratis i beta</div><ul><li>Molnplanering som planerar smartare</li><li>Låg månadsavgift efter betan</li><li>Inga annonser, ingen dataförsäljning</li></ul><a class="btn ghost" href="https://murre87.github.io/energywizard/">Prova premium <span class="ar">→</span></a></div>
+</div></div></section>
+<section class="closing"><div class="wrap"><div class="box"><h2>Redo att låta elpriset styra — och slippa själv?</h2><a class="btn" href="https://murre87.github.io/energywizard/">Kom igång gratis <span class="ar">→</span></a></div></div></section>
+<div class="dock" id="dock"><span>−17 % på elen i ett riktigt hus</span><a class="btn" href="https://murre87.github.io/energywizard/">Kom igång</a></div>
+<script>(function(){var d=document.getElementById('dock');addEventListener('scroll',function(){d.classList.toggle('show',scrollY>500)},{passive:true})})();</script>
+<footer class="big"><div class="wrap"><div class="cols">
+<div><a class="logo" href="#" style="color:#fff;margin:0">⚡ Energy<span>Wizard</span></a><p style="margin-top:12px;max-width:26em">Styr hela huset efter elpriset. Öppen grund, lokal styrning, säkerhetsspärrar alltid lokala.</p>
+<p style="margin-top:18px"><a class="btn white" href="https://murre87.github.io/energywizard/" style="display:inline-flex">Kom igång gratis <span class="ar">→</span></a></p></div>
+<div><h4>Produkt</h4><a href="#funktioner">Vad som styrs</a><a href="#pris">Pris</a><a href="https://murre87.github.io/energywizard/#android">Android-appen</a></div>
+<div><h4>Kom igång</h4><a href="https://murre87.github.io/energywizard/">Installera</a><a href="https://github.com/murre87/energywizard/blob/main/README.sv.md#st%C3%B6dda-m%C3%A4rken">Stödda märken</a><a href="https://github.com/murre87/energywizard/blob/main/docs/telemetri.md">Telemetri</a></div>
+<div><h4>Projektet</h4><a href="https://github.com/murre87/energywizard">GitHub</a><a href="https://github.com/murre87/energywizard/issues">Rapportera fel</a><a href="https://github.com/sponsors/murre87">Sponsra</a></div>
+</div><div class="legal">EnergyWizard · öppen källkod (AGPL-3.0) · premium = molnplanering, gratis i beta</div></div></footer>
+
+<script>
+(function(){
+ var io='IntersectionObserver' in window? new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);if(e.target.dataset.count!==undefined)count(e.target)}})},{threshold:.2}):null;
+ function count(el){var to=+el.dataset.count,t0=null,d=1100;if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=to;return}
+  function f(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/d);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)}requestAnimationFrame(f)}
+ document.querySelectorAll('.reveal,[data-count]').forEach(function(el){io?io.observe(el):(el.classList.add('in'),el.dataset.count!==undefined&&(el.textContent=el.dataset.count))});
+ // Riktiga siffror från GitHub (fallback = värdet vid bygget)
+ fetch('https://api.github.com/repos/murre87/energywizard').then(function(r){return r.ok?r.json():null}).then(function(j){if(!j)return;
+  document.querySelectorAll('[data-gh]').forEach(function(el){var v=j[el.dataset.gh];if(typeof v==='number'){el.dataset.count=v;el.textContent=v}})}).catch(function(){});
+})();
+</script><script>fetch("https://murre87.github.io/energywizard/data/utrustning.json").then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.installations>=100)document.querySelectorAll("[data-fleet]").forEach(function(e){e.textContent=j.installations})}).catch(function(){});</script></body></html>
