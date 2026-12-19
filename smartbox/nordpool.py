@@ -311,8 +311,8 @@ NORDPOOL_API_COUNTRIES = ("SE", "NO", "DK", "FI", "EE", "LV", "LT", "DE", "NL", 
 
 def nordpool_api_supported(c=None) -> bool:
     c = c or cost_settings()
-    return (c["country"] in NORDPOOL_API_COUNTRIES and c["area"] in COUNTRIES.get(c["country"], {}).get("areas", [])
-            and c["currency"] in NORDPOOL_API_CURRENCIES)
+    return (c.get("country") in NORDPOOL_API_COUNTRIES and c.get("area") in COUNTRIES.get(c.get("country"), {}).get("areas", [])
+            and c.get("currency") in NORDPOOL_API_CURRENCIES)
 
 
 def fixed_only(c=None) -> bool:
@@ -918,7 +918,7 @@ def _price_entities():
         # Utanför Nord Pool-området finns ingen sensor.nordpool att prova:
         # fallbacken gav 404 varje minut i Perth (#1085). Ingen sensor vald
         # eller hittad = ingen probe, fast pris föreslås i stället.
-        if not nordpool_api_supported() and cost_settings()["country"] != "SE":
+        if not nordpool_api_supported() and cost_settings().get("country") not in (None, "SE"):
             return []
         e = NORDPOOL_HA_ENTITY
     out = [e]
