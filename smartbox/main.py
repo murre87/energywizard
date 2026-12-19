@@ -93,6 +93,7 @@ import charge_now    # #394: "Ladda nu till X %" som avslutas av sig själv
 _CN_STARTED = time.time()   # urdragen kabel räknas först när motorn hunnit läsa av laddarna (annars rensas Ladda nu vid varje omstart)
 import ramp_budget     # #399: beviljade ökningar som ännu inte syns i mätningen
 import water_setpoints  # Varmvattnets start/stopp: stoppet aldrig under normal, kontroll efter skrivning
+import pump_write_guard  # börvärdes-spam-skydd: ingen pump/misslyckad skrivning loggas inte varje minut
 import room_setpoint    # #978: rumsbörvärdet klampas till pumpens intervall (Thermia 10-29 °C) före skrivning
 import hot_water_monitor  # Default-off advisory shadow monitor; no device writes
 import hot_water_runtime  # Explicit opt-in bounded local boost owner
@@ -653,6 +654,7 @@ indoor_temp          = None  # FIX: för-initieras så pumpen offline vid uppsta
 # FIX: borttagna döda variabler last_kwh, solar_water, solar_heat (skrevs aldrig om/lästes aldrig)
 
 last_sent_temp           = None
+_pump_write_guard        = pump_write_guard.PumpWriteGuard()
 last_sent_water          = None
 water_sp = water_setpoints.WaterSetpoints()
 _hot_water_monitor = hot_water_monitor.Monitor()
@@ -1071,7 +1073,7 @@ weather_update_fail_count = 0
 weather_update_alerted = False
 last_spa_ready_notify_time = None
 pump_zero_read_count = 0
-_cached_outdoor_avg_5d = 10.0
+_cached_outdoor_avg_5d = None  # okänt tills mätt, aldrig svensk vår
 _cached_outdoor_avg_time = None
 last_summer_switch_notify = None  # strypning av sommarläge-notiser
 last_spa_safety_notify = None     # strypning av spa-säkerhetsnotiser
@@ -2114,7 +2116,7 @@ while True:
                 _cached_ev_profiles_time = now
 
             if _cached_outdoor_avg_time is None or (now - _cached_outdoor_avg_time) > timedelta(hours=4):
-                _cached_outdoor_avg_5d = logger.get_outdoor_temp_avg_5d() or 10.0
+                _cached_outdoor_avg_5d = logger.get_outdoor_temp_avg_5d()
                 _cached_outdoor_avg_time = now
 
             p_peaks = logger.get_monthly_power_peaks()
@@ -2450,7 +2452,14 @@ while True:
                     print(f"ℹ️ {_ef.message(_old, _new)}")
                     notifier.send_emil("Entitet bytte namn", _ef.message(_old, _new), key="system")
             except Exception as _efe:
-                print(f"⚠️ Entitetsföljaren: {type(_efe).__name__}: {_efe}")
+                # Ett fel här får aldrig bli 1 440 loggrader/dygn (299x i
+                # Pavans logg): första + en gång i timmen med antal.
+                _ef_err = globals().setdefault("_entity_follow_err", {"n": 0, "at": 0.0})
+                _ef_err["n"] += 1
+                if _ef_err["n"] == 1 or time.time() - _ef_err["at"] >= 3600:
+                    _ef_err["at"] = time.time()
+                    print(f"⚠️ Entitetsföljaren: {type(_efe).__name__}: {_efe}"
+                          f" ({_ef_err['n']} gånger)")
 
             # Handshake och Bilallokering (Steg 4:4 - generisk, se smartbox/ev_handshake.py)
             physical_charger_connected = {p: charger_connected(d) for p, d in physical_charger_data.items()}
@@ -2544,6 +2553,18 @@ while True:
             # i installationen är produktionen däremot verkligen 0.
             _raw_pv = reading.power_w((solar_data or {}).get('pv_power_w'), "solcellernas effektgivare",
                                       lo=0.0) if HAS_SOLAR else 0.0
+            # Fryst men numerisk solgivare är okänd, inte färsk: samma
+            # last_reported-koll som elmätaren, men 15 min (molnväxelriktare
+            # rapporterar glest och ska inte fladdra till okänt).
+            if HAS_SOLAR and _raw_pv is not None:
+                _pv_ents = ((house_cfg or {}).get("solar") or {}).get("entities") or {}
+                _pv_e = _pv_ents.get("pv_power_w")
+                _pv_list = ([e.strip() for e in _pv_e.split(",")] if isinstance(_pv_e, str)
+                            else _pv_e if isinstance(_pv_e, (list, tuple)) else [])
+                _ages = [homeassistant.entity_age_s(e) for e in _pv_list if isinstance(e, str)]
+                _ages = [a for a in _ages if a is not None]
+                if _ages and min(_ages) > 900:
+                    _raw_pv = None
             if solar_data is not None:
                 solar_data['pv_power_w'] = _raw_pv
                 if energy_balance.pv_floor_enabled(_ew_settings.get('pv_floor_from_export', True)):
@@ -2557,6 +2578,9 @@ while True:
                     _pv_floor = energy_balance.pv_floor_from_export(_raw_pv, avg_net, _bat_pre, _sun_up)
                     if _pv_floor is not None and (_raw_pv is None or _raw_pv < _pv_floor):
                         solar_data['pv_power_w'] = _pv_floor
+                        # Golvet är en undre gräns ur exporten, inte en mätning:
+                        # märks uppskattad så grafer/pengar inte låtsas annat.
+                        solar_data['pv_estimated'] = True
             solar_prod_w = (solar_data.get('pv_power_w') if solar_data else None) if HAS_SOLAR else 0.0
             solar_is_shaky = False
             
@@ -3618,6 +3642,7 @@ while True:
                 # #926: direktel/luft-luft-zoner till premiumplaneringens förvärmning.
                 # Öppna grunden (local) svarar tomt och enkel prisstyrning gäller.
                 'electric_heat_zones': electric_heat_control.planner_zones((house_cfg or {}).get("electric_heat"), lambda e: homeassistant._get_numeric_attribute(e, "current_temperature")),
+                'has_heat_pump': not isinstance(heat_pump_driver, house_config.NullHeatPumpDriver),
                 'car_ids': list(car_ids), 'car_specs': ev_limits.effective_car_specs(CAR_SPECS, {
                     _c: homeassistant._get_numeric_state(((_EV_BY_ID.get(_c) or {}).get("entities") or {}).get("charging_amps") or "")
                     for _c in car_ids
@@ -4017,7 +4042,8 @@ while True:
                     print(f"⚡ {(CAR_SPECS.get(car_id) or {}).get('name') or car_id}: {_note}")
                 _switch_only_blocked[car_id] = _note
 
-            current_chosen_temp = int(gpm_actions["pump_target_temp"] * 10)
+            current_chosen_temp = (int(gpm_actions["pump_target_temp"] * 10)
+                                   if gpm_actions.get("pump_target_temp") is not None else None)
             current_chosen_water = decisions.WATER_ON if gpm_actions.get("pump_run_water") else decisions.WATER_OFF
             current_mode = gpm_actions["pump_mode"]
 
@@ -4186,7 +4212,7 @@ while True:
                     last_sent_temp = None
             else:
                 globals()["_pump_self_reset_done"] = False
-            if ov_smart_mode != "manual" and not control_owners.pump_self(_owners):
+            if current_chosen_temp is not None and ov_smart_mode != "manual" and not control_owners.pump_self(_owners):
                 ov_heat  = all_overrides.get("heat", "auto")
                 if ov_heat == "on": current_chosen_temp = int(cfg["temp_cheap"] * 10)
                 elif ov_heat == "off": current_chosen_temp = int(cfg["temp_expensive"] * 10)
@@ -4228,20 +4254,32 @@ while True:
                 elif last_sent_temp != effective_chosen_temp:
                     needs_update = True
 
-                if needs_update and not system_test.active() and not _space_heat.owns_room_control:
+                _has_pump = not isinstance(heat_pump_driver, house_config.NullHeatPumpDriver)
+                if needs_update and not system_test.active() and (
+                        not _space_heat.owns_room_control
+                        and _pump_write_guard.should_attempt(
+                            effective_chosen_temp, time.time(), has_pump=_has_pump)):
                     if effective_chosen_temp != current_chosen_temp:
                         _rng = room_setpoint.target_range(heat_pump_driver)
                         print(f"⚠️ Rumsbörvärde {current_chosen_temp/10.0:.1f} °C ligger utanför pumpens "
                               f"{_rng[0]:.0f}-{_rng[1]:.0f} °C - skriver {effective_chosen_temp/10.0:.1f} °C.")
-                    print(f"🔧 Sätter pumpens måltemp till {effective_chosen_temp/10.0}°C...")
                     # Drivrutinerna tar °C (HeatPumpDriver.set_room_temp); effective_chosen_temp är i tiondelar (issue #151:
                     # NIBE/myUplink/climate fick 200 °C i stället för 20,0). Thermia räknar om till tiondelar själv.
-                    if heat_pump_driver.set_room_temp(effective_chosen_temp / 10.0): last_sent_temp = effective_chosen_temp
+                    _pump_ok = heat_pump_driver.set_room_temp(effective_chosen_temp / 10.0)
+                    _pump_write_guard.record(effective_chosen_temp, bool(_pump_ok), time.time())
+                    if _pump_ok:
+                        last_sent_temp = effective_chosen_temp
+                        print(f"🔧 Sätter pumpens måltemp till {effective_chosen_temp/10.0}°C...")
+                    else:
+                        print(f"⚠️ Kunde inte sätta pumpens måltemp till {effective_chosen_temp/10.0}°C "
+                              f"(pumpen svarar inte) - försöker igen om {pump_write_guard.RETRY_S/60:.0f} min.")
             else:
                 ov_pump_mode = all_overrides.get("pump_operating_mode", "auto")
                 try:
                     manual_mode = int(ov_pump_mode)
-                    if manual_mode != last_sent_operating_mode:
+                    if (manual_mode != last_sent_operating_mode
+                            and not isinstance(heat_pump_driver,
+                                               house_config.NullHeatPumpDriver)):
                         print(f"🔧 Överstyrning: Sätter pump manuellt till {manual_mode}")
                         if heat_pump_driver.set_operating_mode(manual_mode):
                             last_sent_operating_mode = manual_mode
@@ -4570,7 +4608,7 @@ while True:
                     _space_report = _space_heat.tick(
                         homeassistant._states_cache if homeassistant.last_update_ok else {}, now=time.time(),
                         price=smart_plugs.policy_price(current_price, strategy, now, nordpool.planning_buy_price),
-                        indoor=indoor_temp, target=current_chosen_temp / 10.0, shadow=shadow.active(),
+                        indoor=indoor_temp, target=(current_chosen_temp / 10.0 if current_chosen_temp is not None else cfg.get('temp_expensive', 20.0)), shadow=shadow.active(),
                         plan_price_high=(gpm_actions.get('space_heat_price_high') is True and current_mode == 'EXPENSIVE'
                                          and all_overrides.get('heat', 'auto') == 'auto'),
                         plan_indoor_min=cfg.get('indoor_min', 19.0),
@@ -4622,7 +4660,7 @@ while True:
             # ============================================================
             logger.log_status(
                 current_price, indoor_temp, water_temp,
-                current_chosen_temp / 10.0, current_chosen_water,
+                (current_chosen_temp / 10.0 if current_chosen_temp is not None else None), current_chosen_water,
                 forward_temp, return_temp, calc_forward, outdoor_temp,
                 avg_hl1, avg_hl2, avg_hl3, avg_tot,  # Använder Tibber faser för loggning här
                 consumed_kwh, current_kwh,
@@ -4672,7 +4710,7 @@ while True:
                     "sensor.smartbox_inomhustemp": (_r1(indoor_temp), {"friendly_name": "Smartbox Inomhustemperatur", "unit_of_measurement": "°C", "device_class": "temperature", "state_class": "measurement"}),
                     "sensor.smartbox_luftfuktighet": (_r1(ha_temps.get("indoor_humidity")), {"friendly_name": "Smartbox Luftfuktighet", "unit_of_measurement": "%", "device_class": "humidity", "state_class": "measurement"}),
                     "sensor.smartbox_elpris": (_r1(current_price, 3), {"friendly_name": "Smartbox Elpris", "unit_of_measurement": f"{nordpool.cost_settings()['symbol']}/kWh", "icon": "mdi:cash", "nasta_pris": _r1(next_price, 3)}),
-                    "sensor.smartbox_maltemperatur": (_r1(current_chosen_temp / 10.0), {"friendly_name": "Smartbox Måltemperatur", "unit_of_measurement": "°C", "device_class": "temperature", "state_class": "measurement"}),
+                    "sensor.smartbox_maltemperatur": (_r1(current_chosen_temp / 10.0 if current_chosen_temp is not None else None), {"friendly_name": "Smartbox Måltemperatur", "unit_of_measurement": "°C", "device_class": "temperature", "state_class": "measurement"}),
                     "sensor.smartbox_framledning": (_r1(forward_temp), {"friendly_name": "Smartbox Framledning", "unit_of_measurement": "°C", "device_class": "temperature", "retur": _r1(return_temp), "beraknad": _r1(calc_forward)}),
                     "sensor.smartbox_utetemperatur": (_r1(outdoor_temp), {"friendly_name": "Smartbox Utetemperatur", "unit_of_measurement": "°C", "device_class": "temperature"}),
                     "sensor.smartbox_varmvatten": (_r1(water_temp), {"friendly_name": "Smartbox Varmvatten", "unit_of_measurement": "°C", "device_class": "temperature"}),

@@ -110,3 +110,26 @@ def test_home_search_source_rows_translate_to_english(source):
     out = i18n_py.tr(source, 'en')
     assert not re.search(r'[åäöÅÄÖ]', out), out
     assert out != source
+
+
+def test_systemtestets_vardebarande_texter_har_oversattning():
+    """Pavan 2026-12-19: svenska systemtestnotiser läckte i engelsk UI för att
+    värdebärande f-strängar saknade #-mall i katalogen. Ny sådan text utan
+    översättning ska bli röd här, inte hos användaren."""
+    import ast
+    en = json.loads((ROOT / 'smartbox/i18n/en.json').read_text(encoding='utf-8'))
+    cs = json.loads((ROOT / 'smartbox/i18n/cs.json').read_text(encoding='utf-8'))
+    tree = ast.parse((ROOT / 'smartbox/system_test.py').read_text(encoding='utf-8'))
+    missing = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.JoinedStr):
+            txt = ''.join(v.value if isinstance(v, ast.Constant) else '#'
+                          for v in node.values)
+            # Bara hela meningar (börjar med versal/emoji), inte fragment.
+            if re.search(r'[åäöÅÄÖ]', txt) and re.match(r'^[^a-zåäö]', txt) \
+                    and len(txt) > 15 and txt not in en:
+                missing.append(txt)
+    assert missing == []
+    for txt in en:
+        if txt.startswith(('Batteriet laddade', 'Börvärdet', 'Ingen ström kom')):
+            assert txt in cs

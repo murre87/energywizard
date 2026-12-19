@@ -5742,11 +5742,17 @@ async function mountOcpp() {
   card.hidden = false;
   const stations = Array.isArray(d.stations) ? d.stations : [];
   const configured = new Set(d.configured || []);
+  const seenIds = new Set(stations.map((st) => st.id));
+  const offlineRows = (d.configured_offline || [])
+    .filter((st) => !seenIds.has(st.id))
+    .map((st) => `<div class="note" style="margin-top:10px;overflow-wrap:anywhere">
+      <b data-noi18n>${esc(st.id)}</b><br><span>Tillagd som laddbox, men inte ansluten just nu (offline). Starta om laddboxen eller kontrollera att dess OCPP-adress är</span> <code data-noi18n>${esc(d.address || "")}${esc(st.id)}</code></div>`)
+    .join("");
   const rows = stations.map((st) => {
     const name = [st.vendor, st.model].filter(Boolean).join(" ") || st.id;
     const state = st.connected
       ? `<span>Ansluten</span>${st.status ? ` · <span data-noi18n>${esc(st.status)}</span>` : ""}${st.power_w != null ? ` · <span data-noi18n>${esc(Math.round(st.power_w))} W</span>` : ""}`
-      : "<span>Inte ansluten just nu</span>";
+      : "<span>Inte ansluten just nu (offline). Starta om laddboxen eller kontrollera dess OCPP-adress.</span>";
     const action = configured.has(st.id)
       ? "<span>Tillagd som laddbox</span> ✅"
       : d.writable
@@ -5760,7 +5766,8 @@ async function mountOcpp() {
     <div class="note"><span>Har laddboxen OCPP (t.ex. Fox, Wallbox, go-e, GARO, DEFA) kan den kopplas direkt till EnergyWizard, utan Home Assistant-integration. Skriv den här adressen som OCPP-server i laddboxens app eller inställningar, med laddboxens eget id sist:</span></div>
     <div style="margin-top:8px"><code data-noi18n style="overflow-wrap:anywhere">${esc(d.address || "")}&lt;laddboxens id&gt;</code></div>
     <div class="note" style="margin-top:6px"><span>Exempel:</span> <code data-noi18n>${esc(d.address || "")}fox-laddbox</code> <span>- välj OCPP 1.6J om boxen frågar. När boxen kopplat upp sig dyker den upp här och läggs till med ett tryck. Börja i skuggläge: styrningen är inte verifierad på riktig hårdvara ännu.</span></div>
-    ${stations.length ? rows : `<div class="note" style="margin-top:10px"><span>Ingen laddbox har kopplat upp sig ännu.</span>${d.engine_seen ? "" : " <span>Motorn har inte rapporterat OCPP-status ännu - starta om EnergyWizard om adressen inte svarar.</span>"}</div>`}`;
+    ${offlineRows}
+    ${stations.length ? rows : (offlineRows ? "" : `<div class="note" style="margin-top:10px"><span>Ingen laddbox har kopplat upp sig ännu.</span>${d.engine_seen ? "" : " <span>Motorn har inte rapporterat OCPP-status ännu - starta om EnergyWizard om adressen inte svarar.</span>"}</div>`)}`;
   body.querySelectorAll(".ocpp-add").forEach((btn) => {
     btn.onclick = async () => {
       const msg = body.querySelector(`.ocpp-msg[data-id="${CSS.escape(btn.dataset.id)}"]`);

@@ -1210,16 +1210,25 @@ class GlobalPriorityManager:
         indoor_temp = state.get('indoor_temp')
         indoor_min = state.get('indoor_min', 19.0)
         indoor_max = state.get('indoor_max', 22.5)
-        outdoor_avg_5d = state.get('outdoor_avg_5d', 10.0)
-        if outdoor_avg_5d is None:
-            outdoor_avg_5d = 10.0
+        # Okänt ute-medel är okänt, aldrig svensk vår (10 °C): Perth-hus utan
+        # utegivare planerade värme i 37 °C. Sommar avgörs då av positivt
+        # värmebevis (ute nu/prognos), aldrig av saknad data.
+        outdoor_avg_5d = state.get('outdoor_avg_5d')
+        _warm_evidence = [v for v in (state.get('outdoor_temp'),
+                                      (state.get('outdoor_forecast') or [None])[0]
+                                      if isinstance(state.get('outdoor_forecast'), (list, tuple)) else None)
+                          if isinstance(v, (int, float))]
+        outdoor_now = max(_warm_evidence) if _warm_evidence else None
         
         # SAMVERKAN MED THERMIA: använd pumpens EGEN värmestopp-tröskel (reg 19 "Heating
         # setpnt./start", utetemp där värmesäsongen slutar) i stället för en hårdkodad gräns.
         # Då blockerar GPM billig nattvärme exakt när pumpen ändå inte värmer huset. Fallback 14°C.
         heat_stop = state.get('heat_stop_outdoor')
         summer_threshold = heat_stop if (heat_stop is not None and heat_stop > 0) else 14.0
-        is_summer = outdoor_avg_5d >= summer_threshold
+        is_summer = ((outdoor_avg_5d is not None and outdoor_avg_5d >= summer_threshold)
+                     or (outdoor_now is not None and outdoor_now >= 24.5))
+        if outdoor_avg_5d is None:
+            outdoor_avg_5d = outdoor_now if outdoor_now is not None else 0.0
         
         if indoor_temp is not None:
             # 1. Proaktiv avstängning (Derivata & Sol)
@@ -1333,6 +1342,10 @@ class GlobalPriorityManager:
             # Ingen innegivare: prisstyrningen ovan (grundläget) får skydd mot att huset kyls ut.
             if is_summer:
                 self.no_sensor_lowered_since = None
+                # Sommar utan innegivare: sänk målet till sparläget, lämna
+                # aldrig billig-målet (22 °C) kvar som värmebeställning.
+                actions["pump_target_temp"] = min(
+                    float(actions.get("pump_target_temp") or save_t), save_t)
             else:
                 mode, target, self.no_sensor_lowered_since, self.no_sensor_recover_until, why = no_sensor_heat(
                     actions["pump_mode"], state.get('outdoor_temp'), state.get('temp_cheap', 22.0),
@@ -1828,6 +1841,23 @@ class GlobalPriorityManager:
         # per bil (Prio 3.8, 11.5, 11.6, batteriskyddet ovan) - de loopar nu över car_ids
         # istället för en hårdkodad lista. Detta speglar bara slutresultatet till en generisk
         # form (actions['ev'][car_id]) som Fas 3 kan börja konsumera.
+        # Ingen värmepump / positivt värmebevis: ingen värmebeställning alls.
+        # None, inte 15 °C — en AC som sparats som "värmepump" skulle annars
+        # kyla huset mot 15 °C. Bara när motorn uttryckligen säger att pump
+        # saknas, eller ute/prognos är >= 24,5 °C (aldrig på saknad data).
+        _fc = state.get('outdoor_forecast')
+        _warm = [v for v in (state.get('outdoor_temp'),
+                             _fc[0] if isinstance(_fc, (list, tuple)) and _fc else None)
+                 if isinstance(v, (int, float))]
+        if state.get('has_heat_pump') is False or (_warm and max(_warm) >= 24.5):
+            actions["pump_target_temp"] = None
+            if state.get('has_heat_pump') is False:
+                actions["water_target_temp"] = None
+                actions["pump_run_water"] = False
+                actions["log"] = [l for l in actions["log"]
+                                  if "Prio 5" not in l and "varmvatten" not in l.lower()
+                                  and "husvärme" not in l.lower()]
+
         actions['ev'] = {
             cid: {
                 'limit_a': actions.get(f'{cid}_limit_a', 0),

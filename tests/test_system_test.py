@@ -360,3 +360,22 @@ def test_laddbox_utan_gransentitet_sager_varfor():
                               lambda a: False if a else True, lambda s: True,
                               lambda v: None, lambda: None, c.sleep, c, has_limit=False)
     assert row["ok"] is False and "Ingen strömgräns-entitet" in row["note"]
+
+
+def test_laddbox_offline_sager_offline_inte_ingen_bil():
+    # Pavan 2026-12-19: Fox-boxen offline efter omstart, testet sa
+    # "ingen bil är inkopplad". Orsakerna ska skiljas åt, inget skickas.
+    c = Clock()
+    cases = [
+        ({"status": "offline", "current_a": None, "connected": False}, "offline"),
+        ({"status": None, "current_a": None}, "okänd"),
+        ({"status": "unknown", "current_a": None}, "okänd"),
+        ({"status": "disconnected", "current_a": 0}, "ingen bil"),
+    ]
+    for stt, why in cases:
+        sent = []
+        row = st.run_charger_test("c", "Laddbox", lambda s=stt: s,
+                                  lambda a: sent.append(a) or True,
+                                  lambda s: False,
+                                  lambda v: None, lambda: None, c.sleep, c)
+        assert row["ok"] is None and why in row["note"] and sent == [], (stt, row)

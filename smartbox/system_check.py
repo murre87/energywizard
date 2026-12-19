@@ -243,6 +243,14 @@ def driver_rows(device: str, state: dict | None, keys) -> dict | None:
         v = state.get(key)
         if v is None:
             items.append({"label": label, "entity": "", "status": WARN, "note": "Ingen läsning (okänt eller ej vald)."})
+        elif key == "status" and str(v).strip().lower() in ("offline", "unavailable", "error"):
+            # En offline enhet är inte en OK-läsning (Pavan 2026-12-19:
+            # laddboxen var offline men statusraden visades grön).
+            items.append({"label": label, "entity": "", "status": FAIL,
+                          "note": "Enheten är offline. Starta om den eller kontrollera dess adress/integration."})
+        elif key == "status" and str(v).strip().lower() in ("", "unknown", "none"):
+            items.append({"label": label, "entity": "", "status": WARN,
+                          "note": "Statusen är okänd just nu."})
         else:
             items.append({"label": label, "entity": "", "status": OK, "note": f"{v:g}" if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)[:30]})
     rank = {OK: 0, WARN: 1, FAIL: 2}

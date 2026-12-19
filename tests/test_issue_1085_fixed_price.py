@@ -148,3 +148,36 @@ def test_api_fragar_menar_du_och_foreslar_fast_pris(perth, monkeypatch):
     ew_settings.update(price_buy_mode="spot", price_sell_mode="spot", price_ha_entity=None)
     monkeypatch.setattr(nordpool, "auto_price_entity", lambda c=None: (None, None))
     assert asyncio.run(app.price_settings_get())["suggest_fixed"] is True
+
+
+def test_au_utan_sensor_provar_aldrig_sensor_nordpool(perth, monkeypatch):
+    ew_settings.update(price_ha_entity=None)
+    monkeypatch.setattr(nordpool, "auto_price_entity", lambda c=None: (None, None))
+    assert nordpool._price_entities() == []
+
+
+def test_fast_forsaljning_utan_varde_kraschar_inte(perth):
+    ew_settings.update(price_buy_mode="fixed", price_buy_fixed=0.33,
+                       price_sell_mode="fixed", price_sell_fixed=None)
+    assert nordpool.fixed_only() is False
+    assert nordpool.full_sell_income(0.1) == pytest.approx(0.0)
+
+
+def test_nytt_hus_arver_land_och_tidszon_fran_ha(perth, monkeypatch):
+    ew_settings.update(price_country=None, price_timezone=None, price_currency=None)
+    monkeypatch.setattr(nordpool, "_ha_country_checked_at", 0.0)
+    import homeassistant
+    monkeypatch.setattr(homeassistant, "_BASE", "http://ha/api")
+    monkeypatch.setattr(homeassistant, "_HEADERS", {})
+    monkeypatch.setattr(homeassistant, "_VERIFY", True)
+    monkeypatch.setattr(nordpool.requests, "get", lambda *a, **kw: Mock(
+        status_code=200, json=lambda: {"country": "AU",
+                                       "time_zone": "Australia/Perth",
+                                       "currency": "AUD"}))
+    assert nordpool.adopt_ha_country(now=10_000.0) is True
+    c = nordpool.cost_settings()
+    assert c["country"] == "AU" and c["timezone"] == "Australia/Perth"
+    # Användarens val skrivs aldrig över
+    ew_settings.update(price_country="SE")
+    assert nordpool.adopt_ha_country(now=20_000.0) is False
+    assert nordpool.cost_settings()["country"] == "SE"

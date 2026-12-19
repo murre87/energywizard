@@ -51,6 +51,12 @@ DEFAULT_PORT = 9000
 MAX_FRAME = 256 * 1024
 MAX_STATIONS = 8
 CALL_TIMEOUT_S = 30.0
+HEARTBEAT_INTERVAL_S = 300
+# En tyst död anslutning (NAT/brandvägg) ska inte räknas som uppkopplad för
+# evigt: ingen trafik på drygt två heartbeat-intervall = stäng och låt boxen
+# koppla upp sig på nytt. Generöst så långsamma boxar inte flaxar offline.
+SILENCE_TIMEOUT_S = 660.0
+BIND_RETRY_S = 15.0
 STATUS_PATH = os.environ.get("EW_OCPP_STATUS_PATH", "/data/ocpp_status.json")
 _ID_OK = re.compile(r"^[A-Za-z0-9._\-]{1,64}$")
 
@@ -86,8 +92,22 @@ class Station:
         self.transaction_id = None
         self.last_seen = 0.0
         self.limit_a = None           # senast skickade gräns (None = okänd)
+        self.generation = 0           # ökar vid varje ny anslutning (drivrutinen ogiltigförklarar gamla skrivningar)
         self._conn = None             # _Connection när uppkopplad
         self._lock = threading.Lock()
+
+    def reset_session(self) -> None:
+        """Glöm förra anslutningens session: status/transaktion/gräns från en
+        död anslutning är inte sanning efter återanslutning (Pavan 2026-12-19:
+        gammal transaction_id/gräns gav fake-success). Identitet (vendor/
+        modell/serie) och energiregister behålls."""
+        self.status = None
+        self.error_code = ""
+        self.power_w = None
+        self.current_a = None
+        self.soc = None
+        self.transaction_id = None
+        self.limit_a = None
 
     def snapshot(self) -> dict:
         return {
@@ -110,6 +130,38 @@ class Registry:
         self._lock = threading.Lock()
         self._status_path = status_path
         self._next_tx = int(time.time()) % 1_000_000
+        # Boxar ägaren lagt till i installationen (drivrutinen registrerar
+        # sig). Bara de får kommandon/triggers; okända boxar får bara svar.
+        self.configured_ids: set[str] = set()
+        self._load_status()
+
+    def _load_status(self) -> None:
+        """Läs förra körningens statusfil: en känd box ska synas som offline
+        med last_seen efter omstart, inte som 'aldrig sedd' (och filen ska
+        inte skrivas över tom). Anslutna markeras aldrig ur filen."""
+        if not self._status_path:
+            return
+        try:
+            with open(self._status_path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return
+        for snap in (data or {}).get("stations") or []:
+            if not isinstance(snap, dict) or not _ID_OK.match(str(snap.get("id") or "")):
+                continue
+            st = Station(str(snap["id"]))
+            st.vendor = str(snap.get("vendor") or "")[:64]
+            st.model = str(snap.get("model") or "")[:64]
+            st.serial = str(snap.get("serial") or "")[:64]
+            st.firmware = str(snap.get("firmware") or "")[:64]
+            st.energy_wh = snap.get("energy_wh") if isinstance(snap.get("energy_wh"), (int, float)) else None
+            st.last_seen = float(snap.get("last_seen") or 0) if isinstance(snap.get("last_seen"), (int, float)) else 0.0
+            st.connected = False
+            self._stations[st.id] = st
+
+    def mark_configured(self, station_id: str) -> None:
+        if station_id:
+            self.configured_ids.add(str(station_id))
 
     def station(self, station_id: str) -> Station:
         with self._lock:
@@ -262,6 +314,15 @@ class _Connection:
         self.station.last_seen = time.time()
         self.registry.publish_status(self.port)
 
+    def _trigger_fresh(self) -> None:
+        for requested in ("StatusNotification", "MeterValues"):
+            try:
+                self.call("TriggerMessage",
+                          {"requestedMessage": requested, "connectorId": 1},
+                          timeout=10.0)
+            except Exception:
+                pass        # boxar utan TriggerMessage-stöd: tyst, aldrig krasch
+
     def handle(self, raw: str) -> None:
         try:
             msg = json.loads(raw)
@@ -284,16 +345,29 @@ class _Connection:
         st = self.station
         reply = None
         if action == "BootNotification":
+            st.reset_session()
             st.vendor = str(payload.get("chargePointVendor") or "")[:64]
             st.model = str(payload.get("chargePointModel") or "")[:64]
             st.serial = str(payload.get("chargePointSerialNumber") or "")[:64]
             st.firmware = str(payload.get("firmwareVersion") or "")[:64]
             print(f"🔌 OCPP: laddbox {st.id} kopplade upp sig ({st.vendor} {st.model})")
-            reply = {"status": "Accepted", "currentTime": _now_iso(), "interval": 300}
+            reply = {"status": "Accepted", "currentTime": _now_iso(),
+                     "interval": HEARTBEAT_INTERVAL_S}
+            if st.id in self.registry.configured_ids:
+                # Tillagd box: be om färsk status/mätvärden direkt, annars kan
+                # status stå på None tills boxen själv skickar (och motorn
+                # tror att ingen bil är inkopplad). Läsning, i egen tråd så
+                # svarsläsningen inte låser sig. Otillagd box: tystnad.
+                threading.Thread(target=self._trigger_fresh, daemon=True,
+                                 name=f"ocpp-trigger-{st.id}").start()
         elif action == "Heartbeat":
             reply = {"currentTime": _now_iso()}
         elif action == "StatusNotification":
-            if int(payload.get("connectorId") or 0) >= 1 or st.status is None:
+            try:
+                connector = int(payload.get("connectorId") or 0)
+            except (TypeError, ValueError):
+                connector = 0
+            if connector >= 1 or st.status is None:
                 st.status = str(payload.get("status") or "")[:32] or st.status
                 st.error_code = str(payload.get("errorCode") or "")[:32]
             reply = {}
@@ -330,6 +404,8 @@ class _Connection:
             old = st._conn
             st._conn = self
             st.connected = True
+            st.generation += 1
+            st.reset_session()
         if old is not None and old is not self:
             old.close()
         self._touch()
@@ -347,7 +423,7 @@ class _Connection:
                 if st._conn is self:
                     st._conn = None
                     st.connected = False
-                    st.power_w = None
+                    st.reset_session()
             with self._pending_lock:
                 for event, _box in self._pending.values():
                     event.set()
@@ -409,24 +485,27 @@ def _apply_meter_values(st: Station, payload: dict) -> None:
 # ------------------------------------------------------------------- server
 
 class OcppServer:
-    def __init__(self, port: int, registry: Registry = REGISTRY):
+    def __init__(self, port: int, registry: Registry = REGISTRY,
+                 bind_retry_s: float = BIND_RETRY_S):
         self.port = port
         self.registry = registry
         self._sock = None
         self._thread = None
+        self._bind_retry_s = bind_retry_s
+        self.listening = False
 
-    def start(self) -> bool:
-        if self.port <= 0:
-            print("🔌 OCPP-servern är avstängd (EW_OCPP_PORT=0)")
-            return False
+    def _bind(self) -> bool:
         try:
-            self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            self._sock.bind(("0.0.0.0", self.port))
-            self._sock.listen(8)
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("0.0.0.0", self.port))
+            sock.listen(8)
         except OSError as e:
-            print(f"⚠️ OCPP-servern kunde inte lyssna på port {self.port}: {e}")
+            print(f"⚠️ OCPP-servern kunde inte lyssna på port {self.port}: {e} "
+                  f"— försöker igen om {self._bind_retry_s:.0f} s")
             return False
+        self._sock = sock
+        self.listening = True
         self._thread = threading.Thread(target=self._accept_loop, daemon=True,
                                         name="ocpp-server")
         self._thread.start()
@@ -434,6 +513,23 @@ class OcppServer:
         print(f"🔌 OCPP-server lyssnar på port {self.port} "
               f"(laddboxen pekas mot ws://<denna dator>:{self.port}/<laddboxens id>)")
         return True
+
+    def start(self) -> bool:
+        if self.port <= 0:
+            print("🔌 OCPP-servern är avstängd (EW_OCPP_PORT=0)")
+            return False
+        if self._bind():
+            return True
+        # Porten kan hållas av förra containern under en uppdateringsomstart.
+        # Förut gav servern upp för alltid och laddboxen kom aldrig tillbaka;
+        # nu försöker den igen i bakgrunden tills porten släpps.
+        def retry():
+            while not self.listening:
+                time.sleep(self._bind_retry_s)
+                if self._bind():
+                    return
+        threading.Thread(target=retry, daemon=True, name="ocpp-bind-retry").start()
+        return False
 
     def _accept_loop(self):
         while True:
@@ -464,12 +560,17 @@ class OcppServer:
             station_id = unquote(urlparse(path).path.strip("/").split("/")[0])
             key = headers.get("sec-websocket-key", "")
             if not key or not _ID_OK.match(station_id or ""):
+                # Logga försöket: annars syns det aldrig om boxen ens försöker
+                # koppla upp sig med fel id/adress (Pavan 2026-12-19).
+                print(f"⚠️ OCPP: avvisade anslutning mot {path[:80]!r} "
+                      f"({'saknar websocket-nyckel' if not key else 'ogiltigt laddbox-id'})")
                 conn.sendall(b"HTTP/1.1 400 Bad Request\r\n\r\n")
                 conn.close()
                 return
             connected = sum(1 for s in self.registry.all() if s["connected"])
             station = self.registry.station(station_id)
             if not station.connected and connected >= MAX_STATIONS:
+                print(f"⚠️ OCPP: avvisade {station_id}, redan {MAX_STATIONS} laddboxar uppkopplade")
                 conn.sendall(b"HTTP/1.1 503 Service Unavailable\r\n\r\n")
                 conn.close()
                 return
@@ -482,7 +583,7 @@ class OcppServer:
                 + (f"Sec-WebSocket-Protocol: {proto}\r\n" if proto else "")
                 + "\r\n")
             conn.sendall(response.encode())
-            conn.settimeout(None)
+            conn.settimeout(SILENCE_TIMEOUT_S)
             _Connection(conn, station, self.registry, self.port).run()
         except (OSError, IndexError):
             try:

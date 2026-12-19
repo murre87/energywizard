@@ -100,3 +100,16 @@ def test_riktig_gammal_data_varnas_fortfarande_efter_tolv_timmar():
     cfg = {"spa": {"enabled": True, "driver": "gecko", "entities": {"current_temp": "sensor.bad"}}}
     gs = sc.check_entities(cfg, {"sensor.bad": S("38.5", "°C", age_min=900)}, NOW)
     assert gs[0]["worst"] == sc.WARN and "uppdaterad" in gs[0]["items"][0]["note"]
+
+
+def test_driver_status_offline_ar_fel_inte_ok():
+    import system_check as sc
+    group = sc.driver_rows("Laddbox (Zeekr), drivrutinens läsning",
+                           {"status": "offline", "current_a": None, "power_kw": None},
+                           [("status", "Status"), ("current_a", "Ström"), ("power_kw", "Effekt")])
+    assert group["worst"] == sc.FAIL
+    assert group["items"][0]["status"] == sc.FAIL
+    assert "offline" in group["items"][0]["note"]
+    group = sc.driver_rows("Laddbox", {"status": "charging"},
+                           [("status", "Status")])
+    assert group["worst"] == sc.OK

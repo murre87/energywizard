@@ -132,7 +132,7 @@ _SENSOR_LOG_COLUMNS = (
     ("compressor_power_kw", "NUMERIC"), ("compressor_speed_pct", "NUMERIC"), ("compressor_running", "SMALLINT"), ("pump_heat_running", "SMALLINT"),
     ("pump_radiator_running", "SMALLINT"), ("alarm_active", "SMALLINT"), ("alarm_code", "SMALLINT"), ("compr_kwh_total", "NUMERIC"),
     ("compr_kwh_heating", "NUMERIC"), ("compr_kwh_hotwater", "NUMERIC"), ("compressor_runtime_h", "NUMERIC"), ("compressor_starts", "NUMERIC"),
-    ("water_setpoint", "NUMERIC"), ("cop", "NUMERIC"), ("pv_power_w", "NUMERIC"), ("battery_soc", "NUMERIC"),
+    ("water_setpoint", "NUMERIC"), ("cop", "NUMERIC"), ("pv_power_w", "NUMERIC"), ("pv_estimated", "SMALLINT"), ("battery_soc", "NUMERIC"),
     ("battery_power_w", "NUMERIC"), ("battery_plan_id", "TEXT"), ("battery_plan_rule", "TEXT"), ("inverter_status", "SMALLINT"),
     ("solar_today_kwh", "NUMERIC"), ("temp_matter_1", "NUMERIC"), ("temp_matter_2", "NUMERIC"), ("temp_matter_3", "NUMERIC"),
     ("temp_esp", "NUMERIC"), ("indoor_humidity", "NUMERIC"), ("hum_matter_1", "NUMERIC"), ("hum_matter_2", "NUMERIC"),
@@ -475,6 +475,7 @@ def log_status(
             "compressor_runtime_h": p.get("compressor_runtime_h"),
             "compressor_starts": p.get("compressor_starts"),
             "pv_power_w": s.get("pv_power_w"),
+            "pv_estimated": 1 if s.get("pv_estimated") else 0,
             "solar_limit_pct": s.get("limit_pct"),       # SolarEdges exportgräns (%), för PI-autotuningen i learning.get_optimal_pi_params
             "battery_soc": s.get("battery_soc"),
             "battery_power_w": s.get("battery_power_w"),
