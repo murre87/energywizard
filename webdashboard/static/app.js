@@ -3640,6 +3640,7 @@ function pumpCardHtml(p) {
   const dutyName = { heat: "Värme", hot_water: "Varmvatten", other: "Övrigt" };
   if (p.compressor_running != null) tile("Kompressor", Number(p.compressor_running) ? "Går" : "Vilar");
   if (p.duty && dutyName[p.duty]) tile("Drift", dutyName[p.duty]);
+  if (p.hgw_running != null) tile(p.hgw_estimated ? "HGW (beräknad)" : "HGW", Number(p.hgw_running) ? "Körs" : "Ej sedd");
   if (p.compressor_frequency_hz != null) tile("Frekvens", `${fmt(p.compressor_frequency_hz, 0, "")} Hz`);
   if (p.compressor_power_w != null) tile("El in", `${fmt(p.compressor_power_w, 0, "")} W${p.compressor_power_source ? ` <span class="note">(${esc(p.compressor_power_source)})</span>` : ""}`);
   if (p.forward_temp != null) tile("Framledning", fmt(p.forward_temp, 1, "°C"));

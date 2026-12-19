@@ -60,3 +60,47 @@ def test_thermia_h66_does_not_guess_hgw():
     assert "HgwDetector" not in src
     assert '"hgw_running":          None' in src
 
+
+
+def _feed(det, temps, hg=75.0, comp=1, valve=0, aux=False, t0=0.0):
+    r, t = None, t0
+    for w in temps:
+        r = det.update(comp, valve, w, hg, now_ts=t, aux_heat=aux)
+        t += 60
+    return r, t
+
+
+def test_hgw_estimated_needs_two_degrees_and_hot_gas():
+    from drivers.hgw_detect import HgwDetector
+    # Emils facit 2026-12-19: topp 57->60 under husvärme, hetgas 75, ventil mot hus.
+    d = HgwDetector()
+    r, t = _feed(d, [57] * 10 + [58] * 10 + [59] * 10)
+    assert r == 1
+    # Hålls tills kompressorn stannar, även om hetgasen dippar.
+    r, t = _feed(d, [59], hg=50.0, t0=t)
+    assert r == 1
+    r, t = _feed(d, [59], comp=0, t0=t)
+    assert r == 0
+    # 1 °C räcker inte (falsktrigger på avrundning).
+    d = HgwDetector()
+    r, _ = _feed(d, [57] * 10 + [58] * 20)
+    assert r == 0
+    # Kall hetgas: ingen HGW trots stigning.
+    d = HgwDetector()
+    r, _ = _feed(d, [57] * 10 + [60] * 10, hg=60.0)
+    assert r == 0
+    # Varmvattenventil eller tillsats: aldrig beräknad HGW.
+    d = HgwDetector()
+    r, _ = _feed(d, [57] * 10 + [60] * 10, valve=1)
+    assert r == 0
+    d = HgwDetector()
+    r, _ = _feed(d, [57] * 10 + [60] * 10, aux=True)
+    assert r == 0
+
+
+def test_hgw_estimated_only_opt_in_husdata_and_tile_labelled():
+    root = Path(__file__).resolve().parents[1]
+    main = (root / "smartbox/main.py").read_text(encoding="utf-8")
+    assert 'hgw_estimated' in main and 'thermia_husdata' in main
+    app = (root / "webdashboard/static/app.js").read_text(encoding="utf-8")
+    assert "HGW (beräknad)" in app

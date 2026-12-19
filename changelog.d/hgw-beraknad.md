@@ -1,0 +1,1 @@
+- **HGW (beräknad) i pumpvyn (#587).** Husdata saknar HGW-register, så för pumpar med `heat_pump.hgw_estimated: true` räknas HGW ur kompressor, växelventil, hetgas och tanktoppens stigning (minst 2 °C) och visas ärligt märkt "HGW (beräknad)" med valfri notis en gång per körning.

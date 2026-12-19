@@ -4766,5 +4766,8 @@
   "Ogiltigt förslag": "Neplatný návrh",
   "EnergyWizard letar efter din utrustning — värmepump, laddbox, bil, solceller och elmätare — och föreslår vad som ska styras. Du bekräftar förslagen innan något sparas.": "EnergyWizard hledá vaše vybavení — tepelné čerpadlo, nabíječku, auto, solární panely a elektroměr — a navrhne, co řídit. Návrhy potvrdíte, než se cokoli uloží.",
   "Ja, sök i mitt lokala nätverk. Sökningen läser bara och ändrar inget.": "Ano, hledej v mé místní síti. Hledání pouze čte a nic nemění.",
-  "Söker efter din utrustning. Det kan ta en minut...": "Hledám vaše vybavení. Může to trvat minutu..."
+  "Söker efter din utrustning. Det kan ta en minut...": "Hledám vaše vybavení. Může to trvat minutu...",
+  "HGW (beräknad)": "HGW (odhad)",
+  "Ej sedd": "Nezaznamenáno",
+  "HGW": "HGW"
 }

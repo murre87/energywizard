@@ -150,7 +150,7 @@ _SENSOR_LOG_COLUMNS = (
     ("circ_pump_speed", "NUMERIC"), ("brine_pump_speed", "NUMERIC"), ("room_temp_setpoint", "NUMERIC"), ("heating_setpnt_start", "NUMERIC"),
     ("water_start_temp", "NUMERIC"), ("aux_runtime_h", "NUMERIC"), ("aux_runtime_2_h", "NUMERIC"), ("warm_water_runtime_h", "NUMERIC"),
     ("hotwater_valve", "SMALLINT"), ("add_heat_1", "SMALLINT"), ("add_heat_2", "SMALLINT"), ("add_heat_pct", "NUMERIC"),
-    ("hgw_running", "SMALLINT"), ("power_consumption_w", "NUMERIC"), ("accumulated_consumption_kwh", "NUMERIC"), ("active_mode", "VARCHAR(50)"),
+    ("hgw_running", "SMALLINT"), ("hgw_estimated", "SMALLINT"), ("power_consumption_w", "NUMERIC"), ("accumulated_consumption_kwh", "NUMERIC"), ("active_mode", "VARCHAR(50)"),
     ("active_decision", "TEXT"), ("decision_summary", "TEXT"), ("price_forecast", "NUMERIC"), ("house_consumption_w", "NUMERIC"),
     ("pi_p_term", "NUMERIC"), ("pi_i_term", "NUMERIC"), ("peak_shaving_active", "SMALLINT"), ("force_heating_active", "SMALLINT"),
     ("watchdog_trips", "INTEGER"), ("predicted_cooling_rate", "NUMERIC"), ("expected_energy_wh", "NUMERIC"), ("current_target_limit", "NUMERIC"),
@@ -534,6 +534,7 @@ def log_status(
             # HGW (hetgasvarmvatten, #587): drivrutinen rapporterar hgw_running 0/1 när registret är
             # kartlagt på riktig hårdvara; tills dess saknas fältet och kolumnen blir NULL (okänt, inte av).
             "hgw_running": (1 if p.get("hgw_running") else 0) if p.get("hgw_running") is not None else None,
+            "hgw_estimated": (1 if p.get("hgw_estimated") else 0) if p.get("hgw_estimated") is not None else None,
             "power_consumption_w": p.get("power_consumption_w"),
             "accumulated_consumption_kwh": p.get("accumulated_consumption_kwh"),
             "active_mode": active_mode,

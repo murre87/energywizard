@@ -4766,5 +4766,8 @@
   "Ogiltigt förslag": "Invalid suggestion",
   "EnergyWizard letar efter din utrustning — värmepump, laddbox, bil, solceller och elmätare — och föreslår vad som ska styras. Du bekräftar förslagen innan något sparas.": "EnergyWizard looks for your equipment — heat pump, charger, car, solar panels and electricity meter — and suggests what to control. You confirm the suggestions before anything is saved.",
   "Ja, sök i mitt lokala nätverk. Sökningen läser bara och ändrar inget.": "Yes, search my local network. The search only reads and changes nothing.",
-  "Söker efter din utrustning. Det kan ta en minut...": "Searching for your equipment. This can take a minute..."
+  "Söker efter din utrustning. Det kan ta en minut...": "Searching for your equipment. This can take a minute...",
+  "HGW (beräknad)": "HGW (estimated)",
+  "Ej sedd": "Not seen",
+  "HGW": "HGW"
 }

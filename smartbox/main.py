@@ -55,6 +55,7 @@ import ev_schedule_auto    # nivå för automatiskt skapade laddscheman (#576)
 import spa_bath_learn      # logg över badtillfällen och förslag på badtider
 import aux_heat_watch    # tillsats (elpatron) i värmepumpen -> notis
 import hgw_watch         # valfri telefonnotis när HGW (hetgasvarmvatten) körs (EW_NOTIFY_HGW=1)
+from drivers.hgw_detect import HgwDetector as _HgwDetector  # beräknad HGW för Husdata (#587)
 import heat_capacity         # lärt tak för börvärdet som pumpen klarar utan tillsats (2026-11-27)
 import car_preheat           # tid i förväg för bilvärmen, lärd ur bilens värmepass (#598)
 import car_climate_schedule   # kupévärme: normalisering och hålltid efter sluttiden (#598)
@@ -284,6 +285,7 @@ def _build_or_null(name, build, null):
 
 
 heat_pump_driver = _build_or_null("Värmepumpen", house_config.build_heat_pump_driver, house_config.NullHeatPumpDriver)
+_hgw_detector = _HgwDetector()  # beräknad HGW, bara när heat_pump.hgw_estimated är på (Emil)
 hot_water_driver = _build_or_null("Varmvattnet", lambda cfg: house_config.build_hot_water_driver(cfg, heat_pump_driver),
                                 house_config.NullHeatPumpDriver)
 solar_driver = _build_or_null("Solcellerna", house_config.build_solar_driver, house_config.NullSolarDriver)
@@ -2227,6 +2229,21 @@ while True:
             if pump_data:
                 pump_data = dict(pump_data, **hot_water_power.read(house_cfg.get("heat_pump") or {},
                                                                 pump_data, homeassistant._states_cache))
+            # Beräknad HGW (#587): Husdata saknar HGW-register. Bara för thermia_husdata
+            # med heat_pump.hgw_estimated: true i house_config (pumpar utan HGW, t.ex.
+            # Antons Atria, rörs inte). Märks hgw_estimated så UI:t aldrig låtsas mätvärde.
+            try:
+                _hp_cfg = house_cfg.get("heat_pump") or {}
+                if pump_data and pump_data.get("hgw_running") is None \
+                        and _hp_cfg.get("driver") == "thermia_husdata" and _hp_cfg.get("hgw_estimated"):
+                    _hgw = _hgw_detector.update(
+                        pump_data.get("compressor_running"), pump_data.get("hotwater_valve"),
+                        pump_data.get("water_temp_top"), pump_data.get("hot_gas_temp"),
+                        aux_heat=bool(pump_data.get("add_heat_1") or pump_data.get("add_heat_2")))
+                    if _hgw is not None:
+                        pump_data = dict(pump_data, hgw_running=_hgw, hgw_estimated=1)
+            except Exception as _hde:
+                print(f"⚠️ HGW-beräkning: {_hde}")
             current_price, dynamic_limit, strategy, all_prices = price_tuple
             # Explicit nonessential devices only; never switch from yesterday's
             # fallback profile or a missing current interval. Prices use the
@@ -2363,7 +2380,7 @@ while True:
                         _ew_settings.update(**{hgw_watch.STATE_KEY: _hnst})
                     if _hnotify and hgw_watch.is_enabled(_ew_settings.get("notify_hgw")):
                         notifier.send_emil(
-                            "🔥💧 HGW aktivt på värmepumpen",
+                            "🔥💧 HGW aktivt på värmepumpen (beräknat)" if pump_data.get("hgw_estimated") else "🔥💧 HGW aktivt på värmepumpen",
                             hgw_watch.message(
                                 pump_data.get("water_temp_top") or pump_data.get("water_temp"),
                                 pump_data.get("hot_gas_temp"),
