@@ -4815,5 +4815,6 @@
   "Systemuppdateringar kunde inte läsas just nu.": "Aktualizace systému právě nelze načíst.",
   "Du är inne via localhost, så telefonen kan inte använda den adressen. Skriv husets LAN-adress (t.ex. http://192.168.1.10:8503/mobile) som lokal adress innan du skapar QR-koden.": "Jste připojeni přes localhost, takže telefon tuto adresu nemůže použít. Před vytvořením QR kódu zadejte jako místní adresu LAN adresu domu (např. http://192.168.1.10:8503/mobile).",
   "du är inne via localhost - telefonen behöver husets LAN-adress i stället": "jste připojeni přes localhost - telefon místo toho potřebuje LAN adresu domu",
-  "Kunde inte skapa filen: ": "Soubor se nepodařilo vytvořit: "
+  "Kunde inte skapa filen: ": "Soubor se nepodařilo vytvořit: ",
+  "Kunde inte skapa filen:": "Soubor se nepodařilo vytvořit:"
 }
