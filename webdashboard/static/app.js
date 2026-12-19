@@ -670,6 +670,25 @@ function rightNowCard() {
 // och hittat en bil som inte är sparad. Kortet visar de verkliga värdena
 // och en verifieringsknapp - användaren ska aldrig behöva skanna igen.
 function autoFoundCard(p) {
+  if (p.kind === "attach_battery_sensors") {
+    return `<div class="card autofound-card" data-fingerprint="${esc(p.fingerprint)}"
+        style="margin-bottom:16px;border:1.5px solid var(--primary,#1D6FB8)">
+      <div style="font-size:1.05rem;font-weight:700">🔋 <span>Vi hittade ditt husbatteri i Home Assistant</span></div>
+      <div class="note" style="margin-top:4px">Husbatteriet är sparat i EnergyWizard men saknar sensorer, så laddnivån kan inte läsas. Home Assistant har dem.</div>
+      <div style="margin-top:8px;line-height:1.6">
+        <div><span>Husbatteri</span>: <b>${esc(p.found_name || p.target_name || "Husbatteri")}</b></div>
+        <div><span>Laddnivå just nu</span>: <b>${esc(String(p.soc_now))} %</b></div>
+        <div><span>Sensor</span>: <code>${esc(p.soc_entity)}</code></div>
+        ${p.power_entity ? `<div><span>Effektsensor</span>: <code>${esc(p.power_entity)}</code></div>` : ""}
+      </div>
+      <div class="note" style="margin-top:6px">Ingenting ändras förrän du trycker på knappen. Skuggläge och styrning påverkas inte av det här valet.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>Koppla sensorerna</span></button>
+        <button type="button" class="icobtn autofound-dismiss" style="opacity:.8">Nej tack</button>
+      </div>
+      <div class="autofound-error"></div>
+    </div>`;
+  }
   const lead = p.kind === "upgrade_manual"
     ? "Laddnivån kan nu hämtas automatiskt i stället för värdet du skriver in själv."
     : p.kind === "attach_soc"

@@ -6029,7 +6029,7 @@ async def api_auto_found_accept(request: Request):
                             status_code=409)
     proposal = next((p for p in found if p["fingerprint"] == body.get("fingerprint")), None)
     if proposal is None:
-        return JSONResponse({"error": "Bilen hittades inte längre i Home Assistant. Öppna bilens app så laddnivån visas där, och försök igen."},
+        return JSONResponse({"error": "Det hittades inte längre i Home Assistant. Öppna enhetens app så laddnivån visas där, och försök igen."},
                             status_code=409)
     import auto_found
     def mutate(cfg):

@@ -161,7 +161,14 @@ def context_notes(cfg) -> list:
         out.append(("Spabad", {"label": "Vattentemperatur", "entity": "", "status": FAIL, "note": "Ingen temperatursensor vald för spabadet."}))
     bat = cfg.get("battery") or {}
     if bat.get("enabled") and not (bat.get("entities") or {}).get("soc") and str(bat.get("driver") or "generic") == "generic":
-        out.append(("Batteri", {"label": "Laddnivå", "entity": "", "status": FAIL, "note": "Ingen sensor för batteriets laddnivå vald."}))
+        # Samarbete/av: ett annat system styr batteriet, så en saknad sensor
+        # är en varning (EnergyWizard kan inte visa laddnivån), inte ett fel
+        # i installationen (Pavan/FoxESS 2026-12-19). Styr EnergyWizard är
+        # laddnivån nödvändig och det förblir ett fel.
+        styr = str(bat.get("control") or "samarbete") == "styr"
+        out.append(("Batteri", {"label": "Laddnivå", "entity": "",
+                                "status": FAIL if styr else WARN,
+                                "note": "Ingen sensor för batteriets laddnivå vald."}))
     return out
 
 

@@ -67,11 +67,15 @@ def test_climate_entitet_som_temperatur_lases_ur_attribut():
 def test_avstangd_sektion_och_saknade_obligatoriska_val():
     cfg = {"heat_pump": {"enabled": False, "entities": {"indoor_temp": "sensor.x"}},
            "spa": {"enabled": True, "driver": "gecko", "entities": {}},
-           "battery": {"enabled": True, "driver": "generic", "entities": {}}}
+           "battery": {"enabled": True, "driver": "generic", "control": "styr", "entities": {}}}
     gs = sc.check_entities(cfg, {}, NOW)
     names = [g["device"] for g in gs]
     assert "Värmepump" not in names
     assert _g(gs, "Spabad")["worst"] == sc.FAIL and _g(gs, "Batteri")["worst"] == sc.FAIL
+    # Samarbete (standard): saknad laddnivåsensor varnar, felar inte.
+    cfg["battery"]["control"] = "samarbete"
+    gs = sc.check_entities(cfg, {}, NOW)
+    assert _g(gs, "Batteri")["worst"] == sc.WARN
 
 
 def test_drivrutinsrader_och_sammanfattning():
