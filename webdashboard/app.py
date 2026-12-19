@@ -2721,7 +2721,7 @@ def _pump_block(row, duty_today=None):
             "heat_produced_kwh_1h": produced, "electric_used_kwh_1h": used,
             "cop_1h": round(produced / used, 1) if produced is not None and used is not None and used >= 0.05 else None,
             "cop_est": _n(row.get("cop")),
-            "hgw_running": row.get("hgw_running"),
+            "hgw_running": row.get("hgw_running"), "hgw_estimated": row.get("hgw_estimated"),
             "duty": row.get("pump_duty") if row.get("pump_duty") in ("heat", "hot_water", "other") else None,
             "today": duty_today}
 
