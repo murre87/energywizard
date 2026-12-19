@@ -13,7 +13,7 @@ const source=fs.readFileSync('webdashboard/static/app.js','utf8');
 const elements=Object.fromEntries(['batplancard','batstyle','batstyledesc','batexport','batsupportarbitrage','batnormalmax','batreservebuffer','batwearore'].map(k=>[k,{}]));
 const sent=[];let reject=false;
 const ctx={document:{getElementById:k=>elements[k],querySelectorAll:()=>[]},
-  BAT_STYLES:{balanced:['Balanced','desc']},esc:x=>x,toast:()=>{},
+  BAT_STYLES:{balanced:['Balanced','desc']},esc:x=>x,toast:()=>{},userErr:e=>String((e&&e.message)||e),
   api:async()=>({has_battery:true,style:'balanced',styles:['balanced'],allow_export:false,support_arbitrage:false,normal_max_soc:90,discharge_buffer_soc:2,wear_ore_per_kwh:null,wear_default_ore_per_kwh:30}),
   postJSON:async(path,body)=>{if(reject)throw Error('synthetic');sent.push(body);return body;}};
 vm.createContext(ctx);
