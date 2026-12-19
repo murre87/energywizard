@@ -213,7 +213,9 @@ def test_beslutsnotis_en_gang_per_utgangsdatum_och_igen_efter_extend():
     assert len(sent) == 1
     title, msg = sent[0]
     assert "14 dygn" in title and "Simulering, inte fakta" in msg
-    assert "154 kr" in msg and "osäkerhet" in msg and "granska verifieringen" in msg
+    # Punkt 29: ingen månadstakt/osäkerhetsintervall före 30 räknade dygn.
+    assert "154 kr" in msg and "månadstakt visas från 30 dygn" in msg
+    assert "kr/mån" not in msg and "granska verifieringen" in msg
     assert "stödtjänster" not in msg and "MPC" not in title + msg
     # Samma utgångsdatum: aldrig igen.
     assert sr.maybe_notify(DEC, now_ts=T0 + 15 * 86400, local_hour=14, send_fn=send) is False

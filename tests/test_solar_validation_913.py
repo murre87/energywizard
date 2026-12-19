@@ -193,7 +193,7 @@ def test_collector_marker_solgivarfel_och_haller_total_utanfor_snitt(tmp_path, m
             c.execute(
                 "INSERT INTO driver_snapshots (received_at, house, version, drivers, ts, savings)"
                 " VALUES (?, ?, ?, ?, ?, ?)",
-                (now_iso, h, "1.705", "price:elprisetjustnu", now_iso, mod._clean_savings(sav)))
+                (now_iso, h, "1.705", "price:elprisetjustnu,mode:sharp", now_iso, mod._clean_savings(sav)))
 
     class _Req:
         headers = {"authorization": "Bearer secret"}

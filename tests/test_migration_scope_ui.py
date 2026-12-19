@@ -34,8 +34,9 @@ for(const lang of ['en','cs']){
  const passive=c.shadowScopeText({scoped_controls:[]});
  const mixed=c.shadowScopeText({scoped_controls:['hot_water','battery']});
  assert.notEqual(passive,mixed);assert(d[passive]);assert(d[mixed]);
- assert.equal(c.shadowScopeText({scoped_controls:null}),mixed);
- assert.equal(c.shadowScopeText({}),passive);
+ const unknown=c.shadowScopeText({scoped_controls:null});
+ assert.notEqual(unknown,passive);assert.notEqual(unknown,mixed);assert(d[unknown]);
+ assert.equal(c.shadowScopeText({}),unknown);  // saknat fält = okänt, påstås inte passivt
 }
 '''
     result=subprocess.run(['node','-e',script],cwd=Path(__file__).resolve().parents[1],capture_output=True,text=True)

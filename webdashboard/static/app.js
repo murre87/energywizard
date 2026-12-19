@@ -434,7 +434,7 @@ let flowTimer = null;
 function batteryUpcomingHtml(items) {
   return (items || []).map((item) => {
     const dates = new Intl.DateTimeFormat(({sv:"sv-SE", en:"en-GB", cs:"cs-CZ"})[window.I18N?.lang] || "sv-SE", {
-      timeZone: houseTz(), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      timeZone: typeof houseTz === "function" ? houseTz() : "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     });
     const start = new Date(item.start), end = new Date(item.end);
     if (!Number.isFinite(+start) || !Number.isFinite(+end) || end <= start) return "";
@@ -1512,11 +1512,12 @@ function econComfortCard(c) {
 
 function electricitySupportHtml(d) {
   if (!d.available) return '<div class="note">Elstödet kan inte beräknas just nu.</div>';
-  const amount = d.estimate_kr == null ? "" : `<div><b>${fmt(d.estimate_kr, 2, " " + moneyUnit())}</b></div>`;
+  const unit = typeof moneyUnit === "function" ? moneyUnit() : "kr";
+  const amount = d.estimate_kr == null ? "" : `<div><b>${fmt(d.estimate_kr, 2, " " + unit)}</b></div>`;
   const partial = d.imported_kwh != null && d.coverage < 1
     ? `<div class="note"><span>Mättäckning</span> <span data-noi18n>${fmt(d.coverage * 100, 1, " %")}</span>. <span>Luckor i nätimporten har inte räknats upp.</span></div>` : "";
   return `${amount}
-    <div class="note"><span>Spotmedel hittills utan moms</span> <span data-noi18n>${fmt(d.spot_average, 3, " " + moneyUnit() + "/kWh")}</span></div>
+    <div class="note"><span>Spotmedel hittills utan moms</span> <span data-noi18n>${fmt(d.spot_average, 3, " " + unit + "/kWh")}</span></div>
     <div class="note"><span>Uppmätt nätimport</span> <span data-noi18n>${fmt(d.imported_kwh, 1, " kWh")}</span></div>
     ${partial}${d.estimate_kr == null ? '<div class="note">Elstödet kan inte beräknas just nu.</div>' : ""}`;
 }
@@ -2400,7 +2401,8 @@ function labelSwitches(root) {
     if (text && text.textContent.trim()) input.setAttribute("aria-label", text.textContent.trim());
   });
 }
-new MutationObserver(() => labelSwitches()).observe(document.documentElement, { childList: true, subtree: true });
+if (typeof document !== "undefined" && typeof MutationObserver !== "undefined")
+  new MutationObserver(() => labelSwitches()).observe(document.documentElement, { childList: true, subtree: true });
 function toast(msg) {
   const t = document.getElementById("toast");
   t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
@@ -2843,8 +2845,15 @@ function shadowScopeText(data) {
   const scopes = data && data.scoped_controls;
   if (!Array.isArray(scopes)) return "EnergyWizard visar vad den hade gjort. Om någon separat intygad enhet ändå styrs skarpt kunde inte läsas just nu.";
   if (!scopes.length) return "EnergyWizard visar vad den hade gjort men styr ingenting.";
-  const names = scopes.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : String(s));
-  return `Skuggläge gäller övriga enheter, men ${names.join(" och ")} styrs SKARPT även nu (separat intygat av dig).`;
+  // Fasta strängar per kombination så texten går att översätta (i18n-nyckel).
+  const has = (x) => scopes.includes(x);
+  if (has("battery") && has("hot_water"))
+    return "Skuggläge gäller övriga enheter, men batteriet (Ferroamp) och varmvattnet (Nibe) styrs SKARPT även nu (separat intygat av dig).";
+  if (has("battery"))
+    return "Skuggläge gäller övriga enheter, men batteriet (Ferroamp) styrs SKARPT även nu (separat intygat av dig).";
+  if (has("hot_water"))
+    return "Skuggläge gäller övriga enheter, men varmvattnet (Nibe) styrs SKARPT även nu (separat intygat av dig).";
+  return "Skuggläge gäller övriga enheter, men separat intygade enheter styrs SKARPT även nu (separat intygat av dig).";
 }
 
 async function mountShadow() {

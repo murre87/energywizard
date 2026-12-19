@@ -245,7 +245,7 @@ def fast_trip_limits(model, fuse_a, sent_limits, margin_a=0.0, min_charge_a=6, t
     NU (en avläsning över 1,2 × säkringen), annars {}. Varje laddande bil sänks med hela
     överskottet - försiktigt om flera bilar delar fas, men det är en nödbroms, inte fördelning;
     minutloopen fördelar om när 20 s-spärren släppt."""
-    state, excess = model.check(fuse_a, margin_a)
+    state, excess = model.check(fuse_a, margin_a, ts=ts)
     if state != "trip":
         return {}
     need = int(math.ceil(excess))

@@ -624,6 +624,17 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
                     power_to_give = car_min_kw
 
                 kwh_to_give_final = power_to_give / 4.0
+                # Lämna inte en oanvändbar rest av timbudgeten: blir resten
+                # >0 men under minsta laddenergi per kvart hoppas nästa kvart
+                # över (available < min) och bilen underskjuter målet trots
+                # att budgeten räckte. Sänk den här kvarten så resten blir
+                # exakt en minsta-kvart i stället.
+                _hour_rest = max_kwh_for_slot - kwh_to_give_final
+                if 0 < _hour_rest < min_kwh_per_slot \
+                        and max_kwh_for_slot - min_kwh_per_slot >= min_kwh_per_slot \
+                        and max_kwh_for_slot - min_kwh_per_slot <= kwh_rem:
+                    kwh_to_give_final = max_kwh_for_slot - min_kwh_per_slot
+                    power_to_give = kwh_to_give_final * 4.0
 
                 df_plan.at[idx, f"{car['id']}_kw"] = power_to_give
                 df_plan.at[idx, 'allocated_kw'] += power_to_give

@@ -41,9 +41,9 @@ def test_termostat_med_hysteres_och_tidsparr():
         assert ha.calls == [True]                                    # kallt -> på
         assert d.read_state()["heater_state"] == "heating"
         ha.temp = 37.6; clock[0] += 60
-        d.read_state(); assert ha.calls == [True]                    # målet nått, men för tätt att byta
+        d.read_state(); assert ha.calls == [True, False]             # avstängning blockeras aldrig av tidsspärren (batch6)
         clock[0] += 300
-        d.read_state(); assert ha.calls == [True, False]             # av efter spärren
+        d.read_state(); assert ha.calls == [True, False]             # fortfarande av
         ha.temp = 37.2; clock[0] += 600
         d.read_state(); assert ha.calls == [True, False]             # inom hysteresen: förblir av
         ha.temp = 36.9

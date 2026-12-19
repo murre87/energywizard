@@ -36,7 +36,7 @@ def test_perioder_idag_vecka_manad():
 
 def test_tom_historik_ger_noll_och_ingen_procent():
     p = summarize_periods([], "2026-11-02")
-    assert p["today"] == {"saved_kr": 0, "kwh": 0, "paid_kr": 0, "pct": None, "days": 0, "ev_kwh": 0}
+    assert p["today"] == {"saved_kr": 0, "kwh": 0, "paid_kr": 0, "pct": None, "days": 0, "ev_kwh": 0, "effective_days": 0}
 
 
 def test_procent_doljs_nar_jamforelsekostnaden_ar_nara_noll():

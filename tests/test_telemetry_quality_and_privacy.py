@@ -120,13 +120,13 @@ def test_collector_excludes_shadow_and_suspect_from_fleet_avg(tmp_path, monkeypa
         assert res["ok"] is True
 
     # 1. Skarpt normalt hus
-    send("1111111111111111", ["heatpump:ha_entities@NIBE#S1256", "meter:ha@Tibber#Pulse"], 1000, 400)
+    send("1111111111111111", ["mode:sharp", "heatpump:ha_entities@NIBE#S1256", "meter:ha@Tibber#Pulse"], 1000, 400)
     # 2. Skuggläge-hus (ska INTE räknas in i skarpa snittet)
     send("2222222222222222", ["mode:shadow", "battery:generic@Solis#S6", "meter:ha@Tibber#Pulse"], 6000, 1600)
     # 3. Skarpt hus med trasig elmätare (Forecast.Solar) -> savings_suspect=True
-    send("3333333333333333", ["meter:ha@Forecast.Solar#public"], 25630, 10)
+    send("3333333333333333", ["mode:sharp", "meter:ha@Forecast.Solar#public"], 25630, 10)
     # 4. Hus med personnamn & gatuadress -> ska saneras redan vid ingest
-    send("4444444444444444", ["heatpump:ha_entities@F730#CU 3x400V Gategårdsvägen 44"], 800, 300)
+    send("4444444444444444", ["mode:sharp", "heatpump:ha_entities@F730#CU 3x400V Gategårdsvägen 44"], 800, 300)
 
     # Backdate first_seen så inget hus ser ut som en kort testkörning
     old_iso = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=5)).isoformat()

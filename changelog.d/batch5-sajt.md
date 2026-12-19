@@ -1,4 +1,4 @@
-### Sajt och löften ärliga (buggjakt 2026-12-18 punkt 33, 34, 37, 38 + medel/låg sajt)
+- **Sajt och löften ärliga (buggjakt 2026-12-18 punkt 33, 34, 37, 38 + medel/låg sajt)**
 - Sajten (sv+en) säger nu rakt ut att telemetrin alltid är på utan avstängning och exakt vad som skickas: ort, elområde, köpta kWh, entitetshälsa, supportutdrag som standard (kan stängas av) och 14-dygnslogg som standard vid begäran (godkännande kan krävas). Engelska `docs/en/telemetry.md` rättad mot koden (samma innehåll som svenska telemetri.md efter batch 2).
 - Självläkningslöftet borttaget: sajten visar det som finns (Sök i mitt hem, förkontroll, diskvakt, Skicka loggen) och märker automatisk omsökning/entitetsföljning som inte byggd än (#1021). Ingen påstådd rollback.
 - Watchtower dokumenterad ärligt (senaste versionen var sjätte timme, ingen automatisk återställning, så pinnar/stänger du av) på sajten, i compose-generatorn, enkel-compose, install.sh och installationsdocs. Defaulten i enkel-compose/install.sh är oförändrad — opt-in som default är ett Emil-beslut (påverkar befintliga användares autouppdatering).

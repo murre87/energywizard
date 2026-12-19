@@ -500,7 +500,15 @@ def maybe_notify(benefit=None, now_ts: float | None = None,
     if benefit is None:
         benefit = _benefit_now(ts)
     daily = _daily_now(per["shadow_since_ts"]) if per.get("shadow_since_ts") else None
-    shadow_counted = len(daily) if daily is not None else 0
+    # daily None = dagdatan kunde inte läsas (okänt, inte noll): då får
+    # benefitets räknade dygn avgöra beslut-vs-rapport som före punkt 29,
+    # annars skickas en "för lite data"-beslutsnotis i stället för
+    # 30/60-rapporten bara för att databasläsningen föll.
+    if daily is not None:
+        shadow_counted = len(daily)
+    else:
+        shadow_counted = (int(_num(benefit.get("days")) or 0)
+                          if isinstance(benefit, dict) else 0)
     since_day = None
     if per.get("shadow_since_ts"):
         import datetime

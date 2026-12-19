@@ -38,7 +38,7 @@ def is_https(request: Request) -> bool:
     så secure-flaggan måste följa detta (punkt 31)."""
     if request.headers.get("x-forwarded-proto", "").lower() == "https":
         return True
-    return getattr(request.url, "scheme", "") == "https"
+    return getattr(getattr(request, "url", None), "scheme", "") == "https"
 
 
 # Gästrollen får titta, men inte läsa allt: inställningar, loggar,

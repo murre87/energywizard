@@ -1,4 +1,4 @@
-## Pengar: ingen krona räknas två gånger
+- **Pengar: ingen krona räknas två gånger**
 
 - EV-skuggsimuleringen i månadsrapporten räknar tidstariffen en gång
   (råa spotpriser, inte redan tidstariff-pålagda rader).

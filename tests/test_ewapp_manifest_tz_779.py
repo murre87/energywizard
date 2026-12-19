@@ -49,26 +49,29 @@ def test_manifest_utan_bilar_far_generisk_genvag(monkeypatch):
         {"name": "Ladda nu", "short_name": "Ladda nu", "url": "./?pwa=1"}]
 
 
-def test_manifest_en_bil(monkeypatch):
+# Batch6 (buggjakt): manifestet hämtas UTAN inloggning, så det får inte
+# läcka bilnamn, bil-id eller hushållsscener. Genvägen är alltid generisk;
+# bilen väljs i appen efter inloggning. (#779:s bilgenvägar utgick.)
+GENERIC = [{"name": "Ladda nu", "short_name": "Ladda nu", "url": "./?pwa=1"}]
+
+
+def test_manifest_en_bil_lacker_inget_bilnamn(monkeypatch):
     ew = _ewapp()
-    sc = _shortcuts(ew, monkeypatch, {"volvo": {"name": "Volvon"}})
-    assert sc == [{"name": "Ladda Volvon nu", "short_name": "Ladda Volvon", "url": "./?do=volvo_start"}]
+    assert _shortcuts(ew, monkeypatch, {"volvo": {"name": "Volvon"}}) == GENERIC
 
 
-def test_manifest_tva_bilar_och_lampor(monkeypatch):
+def test_manifest_tva_bilar_och_lampor_lacker_ingenting(monkeypatch):
     ew = _ewapp()
     sc = _shortcuts(ew, monkeypatch,
                     {"tesla": {"name": "Tesla"}, "nissan": {"name": "Nissan"}},
                     windows="light.fonster", up=["light.uppe"])
-    assert [s["url"] for s in sc] == ["./?do=tesla_start", "./?do=nissan_start",
-                                      "./?do=goodnight", "./?do=windows_on"]
-    assert sc[0]["name"] == "Ladda Tesla nu" and sc[2]["name"] == "Godnatt – släck uppe"
+    assert sc == GENERIC
 
 
-def test_manifest_ljusgenvagar_bara_nar_lampor_valda(monkeypatch):
+def test_manifest_ljusgenvagar_lacker_ingenting(monkeypatch):
     ew = _ewapp()
     sc = _shortcuts(ew, monkeypatch, {"bil": {"name": "Bilen"}}, windows="light.fonster")
-    assert [s["url"] for s in sc] == ["./?do=bil_start", "./?do=windows_on"]
+    assert sc == GENERIC
 
 
 def test_statiska_manifestet_har_inga_hardkodade_genvagar():

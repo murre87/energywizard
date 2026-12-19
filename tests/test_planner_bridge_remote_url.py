@@ -15,7 +15,7 @@ class _FakeEngine:
         return {"k": 1}
 
     def evaluate(self, state):
-        return {"pump_mode": "NORMAL", "target_room_temp": 21.0, "log": []}
+        return {"pump_mode": "CHEAP", "target_room_temp": 21.0, "log": []}
 
 
 def test_remote_url_sends_bearer_token_and_never_spawns():
@@ -30,7 +30,7 @@ def test_remote_url_sends_bearer_token_and_never_spawns():
             seen["auth"] = self.headers.get("Authorization")
             n = int(self.headers.get("Content-Length") or 0)
             seen["body"] = json.loads(self.rfile.read(n).decode("utf-8"))
-            resp = json.dumps({"pump_mode": "NORMAL", "target_room_temp": 21.0, "log": []}).encode("utf-8")
+            resp = json.dumps({"pump_mode": "CHEAP", "target_room_temp": 21.0, "log": []}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(resp)))
@@ -50,7 +50,7 @@ def test_remote_url_sends_bearer_token_and_never_spawns():
         )
         assert br.spawn is False
         res = br.evaluate(_FakeEngine(), {"now": datetime(2026, 12, 10, 10, 0, tzinfo=timezone.utc)})
-        assert res["pump_mode"] == "NORMAL"
+        assert res["pump_mode"] == "CHEAP"
         assert spawned == []
         assert seen["path"] == "/decide"
         assert seen["auth"] == "Bearer hemlig-saas-nyckel"
@@ -81,7 +81,7 @@ def test_remote_url_unauthorized_falls_back_to_local():
             echo=lambda *a: None,
         )
         res = br.evaluate(_FakeEngine(), {"now": datetime(2026, 12, 10, 10, 0, tzinfo=timezone.utc)})
-        assert res["pump_mode"] == "NORMAL"
+        assert res["pump_mode"] == "CHEAP"
         assert br.stats["fallback"] == 1
         assert br.stats["remote"] == 0
     finally:

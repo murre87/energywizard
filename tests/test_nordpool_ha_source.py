@@ -182,6 +182,7 @@ def test_missing_today_prices_warns_not_program_error(monkeypatch, capsys):
     conn = MagicMock()
     cur = conn.cursor.return_value.__enter__.return_value
     cur.fetchone.return_value = (0,)
+    cur.fetchall.return_value = []   # inga prisrader alls -> KRITISKT-vägen
     fixed = datetime(2026, 11, 12, 10, 0, tzinfo=ZoneInfo("Europe/Stockholm"))
     with patch("nordpool.get_db") as db, \
          patch("nordpool._fetch_and_save", return_value=False), \

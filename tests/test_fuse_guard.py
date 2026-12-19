@@ -25,7 +25,7 @@ def test_filtret_konvergerar_mot_konstant_strom():
     m = FuseThermalModel()
     t = _feed(m, [10, 10, 10], 600)
     assert all(abs(x - 10) < 0.01 for x in m.filtered_a())
-    assert m.check(FUSE) == ("ok", 0.0)
+    assert m.check(FUSE, ts=t) == ("ok", 0.0)
 
 
 def test_kort_topp_stryper_inte_laddande_bil():
@@ -50,7 +50,7 @@ def test_ihallande_overlast_stryper_nar_varmen_gar_over():
     m = FuseThermalModel()
     t = _feed(m, [22, 22, 22], 300)
     t = _feed(m, [28, 28, 28], 300, t0=t + 10)              # 5 min över märkvärdet
-    assert m.check(FUSE)[0] == "overload"
+    assert m.check(FUSE, ts=t)[0] == "overload"
     cap = m.ev_cap_a(FUSE, [16, 16, 16], ts=t)
     assert cap <= 16 - (28 - FUSE) + 1                      # sänkt med överskottet
     assert m.in_recovery(ts=t)                              # 20 s-spärren startad
@@ -60,7 +60,7 @@ def test_omedelbar_strypning_over_1_2_ganger_sakringen():
     m = FuseThermalModel()
     t = _feed(m, [20, 20, 20], 300)
     m.update([31, 20, 20], ts=t + 10)                       # 31 A > 30 A på L1
-    state, excess = m.check(FUSE)
+    state, excess = m.check(FUSE, ts=t + 10)
     assert state == "trip" and excess == 6
     cap = m.ev_cap_a(FUSE, [16, 16, 16], ts=t + 10)
     assert cap == 10
@@ -103,7 +103,7 @@ def test_exporterande_fas_stryps_aldrig():
     bil-last skulle bara öka exporten - ingen strypning."""
     m = FuseThermalModel()
     t = _feed(m, [-35, 5, 5], 300)
-    assert m.check(FUSE) == ("ok", 0.0)
+    assert m.check(FUSE, ts=t) == ("ok", 0.0)
     assert m.ev_cap_a(FUSE, [6, 6, 6], ts=t) == 6 + (FUSE - 5)
 
 

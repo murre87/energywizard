@@ -151,6 +151,12 @@ def test_fleet_account_cannot_reach_house_endpoints(monkeypatch, method, path):
 def test_fleet_data_requires_authorized_signed_session(monkeypatch, role, user, allowed):
     request, get = _http_client(monkeypatch, role, user)
     status, body = request("GET", "/api/installs")
+    if role == "guest":
+        # Punkt 32: gästrollen får inte ens läsa installationer (403 före
+        # handlern), inte längre 200 med ok:false.
+        assert status == 403
+        get.assert_not_called()
+        return
     assert status == 200
     payload = json.loads(body)
     assert payload["ok"] is allowed

@@ -7,21 +7,36 @@ import sys
 import types
 from datetime import date, datetime
 
-# Stödmoduler som smartbox-filerna importerar vid importtid.
-for _name in ("ew_settings", "portal_signup", "logger", "local_sql",
-              "distribution_tariff", "solar_validation", "shadow", "notifier", "database_engine",
-              "homeassistant", "requests"):
-    if _name not in sys.modules:
-        sys.modules[_name] = types.ModuleType(_name)
-sys.modules["ew_settings"].get = lambda k, d=None: d
-sys.modules["ew_settings"].update = lambda **kw: None
-sys.modules["logger"].get_db = lambda: None
-sys.modules["local_sql"].local_sql = lambda q: q
-sys.modules["local_sql"].installation_timezone = lambda: None
-sys.modules["distribution_tariff"].distribution_at = lambda t, c: 0.0
-sys.modules["distribution_tariff"].sql_distribution_expr = lambda t, c: ""
-sys.modules["distribution_tariff"].purchase_at = lambda t, c: 0.0
-sys.modules["distribution_tariff"].sql_purchase_expr = lambda t, c: "0"
+# Stödmoduler som smartbox-filerna importerar vid importtid: stubba bara
+# om den riktiga modulen saknas (delmängdskörning). En tom stubb i
+# sys.modules förgiftar annars resten av sviten – t.ex. database_engine
+# utan engine kraschade insamlingen av test_startup_heat_stop_schema
+# (ha_publisher gör "from database_engine import engine").
+_STUB_ATTRS = {
+    "ew_settings": {"get": lambda k, d=None: d, "update": lambda **kw: None},
+    "portal_signup": {},
+    "logger": {"get_db": lambda: None},
+    "local_sql": {"local_sql": lambda q: q,
+                  "installation_timezone": lambda: None},
+    "distribution_tariff": {"distribution_at": lambda t, c: 0.0,
+                            "sql_distribution_expr": lambda t, c: "",
+                            "purchase_at": lambda t, c: 0.0,
+                            "sql_purchase_expr": lambda t, c: "0"},
+    "solar_validation": {},
+    "shadow": {},
+    "notifier": {},
+    "database_engine": {},
+    "homeassistant": {},
+    "requests": {},
+}
+for _name, _attrs in _STUB_ATTRS.items():
+    try:
+        __import__(_name)
+    except ImportError:
+        _m = types.ModuleType(_name)
+        for _k, _v in _attrs.items():
+            setattr(_m, _k, _v)
+        sys.modules[_name] = _m
 
 import grid_rewards as gr
 import monthly_report as mr

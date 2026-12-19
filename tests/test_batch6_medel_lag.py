@@ -24,11 +24,13 @@ for _name, _attrs in {
         sys.modules[_name] = _m
 
 
-def _mod(name, **attrs):
+def _mod(monkeypatch, name, **attrs):
+    # monkeypatch.setitem återställer sys.modules efter testet: en permanent
+    # stubb (shadow/ew_settings/drivers) förgiftar annars resten av sviten.
     m = types.ModuleType(name)
     for k, v in attrs.items():
         setattr(m, k, v)
-    sys.modules[name] = m
+    monkeypatch.setitem(sys.modules, name, m)
     return m
 
 
@@ -45,8 +47,8 @@ def test_entity_follow_datetime_now():
 
 
 # --- Notifier: skriptmål körs inte i skuggläge ---
-def test_notifier_script_blocked_in_shadow():
-    _mod("shadow", active=lambda: True)
+def test_notifier_script_blocked_in_shadow(monkeypatch):
+    _mod(monkeypatch, "shadow", active=lambda: True)
     import notifier
     assert notifier.script_blocked_in_shadow("script.styr_nagot") is True
     assert notifier.script_blocked_in_shadow("mobile_app_telefon") is False
@@ -63,21 +65,21 @@ def test_decisions_panic_stage_rule():
 
 
 # --- Lampor: last_run bara vid verklig körning ---
-def test_lamp_last_run_only_on_real_send(monkeypatch=None):
+def test_lamp_last_run_only_on_real_send(monkeypatch):
     import lamp_menu
     # due() ger ett schema; send returnerar shadow_blocked -> inte kört
     cfg = {"groups": [{"id": "g", "entities": ["light.a"], "schedules": [
         {"id": "s", "trigger": "time", "time": "07:00", "action": "on",
          "enabled": True, "days": list(range(7))}]}],
         "skip": [], "night_skip": {}}
-    lamp_menu.load = lambda: cfg
-    lamp_menu.registered = lambda: True
+    monkeypatch.setattr(lamp_menu, "load", lambda: cfg)
+    monkeypatch.setattr(lamp_menu, "registered", lambda: True)
     saved = {}
     fake_settings = types.SimpleNamespace(
         get=lambda k, d=None: saved.get(k, d),
         update=lambda **kw: saved.update(kw))
-    sys.modules["ew_settings"] = fake_settings
-    lamp_menu.ew_settings = fake_settings
+    monkeypatch.setitem(sys.modules, "ew_settings", fake_settings)
+    monkeypatch.setattr(lamp_menu, "ew_settings", fake_settings)
     now = datetime(2026, 12, 19, 7, 1)   # lördag
     blocked = types.SimpleNamespace(shadow_blocked=True)
     assert lamp_menu.run_due(now, {}, lambda e, a: blocked, 59.0, 18.0) == []
@@ -87,9 +89,11 @@ def test_lamp_last_run_only_on_real_send(monkeypatch=None):
 
 
 # --- Grid Rewards garanti vid okänd SOC ---
-def test_gr_guarantee_unknown_soc():
-    _mod("ew_settings", get=lambda k, d=None: d, update=lambda **kw: None)
+def test_gr_guarantee_unknown_soc(monkeypatch):
+    fake = _mod(monkeypatch, "ew_settings",
+                get=lambda k, d=None: d, update=lambda **kw: None)
     import grid_rewards as gr
+    monkeypatch.setattr(gr, "ew_settings", fake)
     # 2 timmar kvar, okänd SOC: ärligt okänt, aldrig "ok"
     g = gr.guarantee(0, 7200, None, 80, 60, 11000)
     assert g["action"] == "unknown" and g["notify"] is True and g["need_kwh"] is None
@@ -139,7 +143,7 @@ def test_gr_auto_observe_guards():
 
 
 # --- SMTP STARTTLS: aldrig klartext-login ---
-def test_smtp_starttls_failure_no_login():
+def test_smtp_starttls_failure_no_login(monkeypatch):
     import monthly_report as mr
     calls = []
 
@@ -156,14 +160,13 @@ def test_smtp_starttls_failure_no_login():
         def quit(self):
             pass
 
-    mr.mail_settings = lambda: {"host": "smtp.example", "port": 587,
-                                "user": "u", "password": "p",
-                                "from": "a@b.se", "starttls": True,
-                                "source": "env"}
-    mr.mail_configured = lambda: True
+    monkeypatch.setattr(mr, "mail_settings", lambda: {
+        "host": "smtp.example", "port": 587, "user": "u", "password": "p",
+        "from": "a@b.se", "starttls": True, "source": "env"})
+    monkeypatch.setattr(mr, "mail_configured", lambda: True)
     rep = {"month": "2026-11", "label": "november 2026"}
-    mr.report_text = lambda r: "text"
-    mr.report_pdf = lambda r: b"%PDF"
+    monkeypatch.setattr(mr, "report_text", lambda r: "text")
+    monkeypatch.setattr(mr, "report_pdf", lambda r: b"%PDF")
     try:
         mr.send_email(rep, "emil@example.se", smtp_factory=lambda h, p: FakeSMTP())
         raise AssertionError("skulle ha kastat")
@@ -172,21 +175,21 @@ def test_smtp_starttls_failure_no_login():
     assert calls == []
 
 
-def test_due_months_catch_up():
+def test_due_months_catch_up(monkeypatch):
     import monthly_report as mr
-    mr.archive = lambda: {"2026-09": {}, "2026-11": {}}
-    mr._sent_state = lambda: {}
+    monkeypatch.setattr(mr, "archive", lambda: {"2026-09": {}, "2026-11": {}})
+    monkeypatch.setattr(mr, "_sent_state", lambda: {})
     from datetime import date
     assert mr.due_months(date(2026, 12, 19)) == ["2026-09", "2026-10", "2026-11"]
-    mr.archive = lambda: {}
+    monkeypatch.setattr(mr, "archive", lambda: {})
     assert mr.due_months(date(2026, 12, 19)) == ["2026-11"]
 
 
 # --- Manuell SOC tidsstämpel/invalidering ---
-def test_manual_soc_stale():
-    _mod("drivers", )
-    _mod("drivers.car", CarDriver=object)
-    _mod("drivers.host", homeassistant=types.SimpleNamespace(
+def test_manual_soc_stale(monkeypatch):
+    _mod(monkeypatch, "drivers")
+    _mod(monkeypatch, "drivers.car", CarDriver=object)
+    _mod(monkeypatch, "drivers.host", homeassistant=types.SimpleNamespace(
         _get_numeric_state=lambda e: None))
     sys.modules["drivers"].car = sys.modules["drivers.car"]
     sys.modules["drivers"].host = sys.modules["drivers.host"]

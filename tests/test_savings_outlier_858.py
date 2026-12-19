@@ -66,7 +66,7 @@ def test_telemetry_collector_filtrerar_extrem_manadsoutlier(tmp_path, monkeypatc
             c.execute("INSERT OR IGNORE INTO known_houses (house, first_seen) VALUES (?, ?)", (h, old_iso))
             c.execute(
                 "INSERT INTO driver_snapshots (received_at, house, version, drivers, ts, savings) VALUES (?, ?, ?, ?, ?, ?)",
-                (now_iso, h, "1.705", "price:elprisetjustnu", now_iso, sav),
+                (now_iso, h, "1.705", "price:elprisetjustnu,mode:sharp", now_iso, sav),
             )
 
     class _Req:
@@ -123,7 +123,7 @@ def test_collector_uppskattningsnivaer_29_30_59_60(tmp_path, monkeypatch):
             c.execute("INSERT OR IGNORE INTO known_houses (house, first_seen) VALUES (?, ?)", (h, old_iso))
             c.execute(
                 "INSERT INTO driver_snapshots (received_at, house, version, drivers, ts, savings) VALUES (?, ?, ?, ?, ?, ?)",
-                (now_iso, h, "1.705", "price:elprisetjustnu", now_iso, sav),
+                (now_iso, h, "1.705", "price:elprisetjustnu,mode:sharp", now_iso, sav),
             )
 
     class _Req:

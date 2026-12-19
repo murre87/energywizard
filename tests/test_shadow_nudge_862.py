@@ -81,12 +81,12 @@ def test_telemetry_collector_notis_och_live_shadow_raknare(tmp_path):
     assert notified == []
 
     # Hus 1 slår på skarp styrning (mode:shadow försvinner)!
-    asyncio.run(mod.ingest_drivers(_PostReq({"house": h1, "version": "1.719", "drivers": ["price:elprisetjustnu", "charger:easee"], "ts": now_iso})))
+    asyncio.run(mod.ingest_drivers(_PostReq({"house": h1, "version": "1.719", "drivers": ["price:elprisetjustnu", "charger:easee", "mode:sharp"], "ts": now_iso})))
     assert len(notified) == 1
     assert notified[0][0] == h1
 
     # Nästa snapshot i skarpt läge ska INTE trigga ny notis
-    asyncio.run(mod.ingest_drivers(_PostReq({"house": h1, "version": "1.719", "drivers": ["price:elprisetjustnu", "charger:easee"], "ts": now_iso})))
+    asyncio.run(mod.ingest_drivers(_PostReq({"house": h1, "version": "1.719", "drivers": ["price:elprisetjustnu", "charger:easee", "mode:sharp"], "ts": now_iso})))
     assert len(notified) == 1
 
     # Justera first_seen så husen inte räknas som trial_runs
