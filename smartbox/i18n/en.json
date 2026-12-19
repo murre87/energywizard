@@ -4807,5 +4807,12 @@
   "Åtkomsten är på": "Access is on",
   "Åtkomsten är på i huset, men samlaren nåddes inte. Supporten kan inte begära ännu — prova Skicka ögonblicksbild nu.": "Access is on in the house, but the collector could not be reached. Support cannot request yet — try Send snapshot now.",
   "Home Assistant är inte kopplat än": "Home Assistant is not connected yet",
-  "Inget kan styras eller ändras.": "Nothing can be controlled or changed."
+  "Inget kan styras eller ändras.": "Nothing can be controlled or changed.",
+  "Servern svarade inte som väntat just nu. Försök igen om en stund.": "The server did not respond as expected just now. Try again in a moment.",
+  "Sök i loggen": "Search the log",
+  "Tryck på lampor för att välja flera.": "Tap lamps to select several.",
+  "Ingen flödesdata just nu.": "No flow data right now.",
+  "Systemuppdateringar kunde inte läsas just nu.": "System updates could not be read right now.",
+  "Du är inne via localhost, så telefonen kan inte använda den adressen. Skriv husets LAN-adress (t.ex. http://192.168.1.10:8503/mobile) som lokal adress innan du skapar QR-koden.": "You are connected via localhost, so the phone cannot use that address. Enter the house LAN address (e.g. http://192.168.1.10:8503/mobile) as the local address before creating the QR code.",
+  "du är inne via localhost - telefonen behöver husets LAN-adress i stället": "you are connected via localhost - the phone needs the house LAN address instead"
 }

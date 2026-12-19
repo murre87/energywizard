@@ -418,7 +418,7 @@
     else if (sol) resting.push("Sol (" + (sol.w == null ? "okänd" : fw(sol.w)) + ")");
     if (nat && nat.w != null && nat.w > 50) ins.push({ n: nat, label: "Elnät", kw: kwOf(nat), cls: "grid", sub: "köper " + fw(nat.w), subG: "köper" });
     else if (nat && nat.w != null && nat.w < -50) outs.push({ n: nat, label: "Elnät", kw: kwOf(nat), cls: "sell", sub: "säljer " + fw(nat.w), subG: "säljer" });
-    else if (nat) resting.push("Elnät (vilar)");
+    else if (nat) resting.push(nat.w == null ? "Elnät (okänt)" : "Elnät (vilar)");
     if (bat && bat.w != null && bat.w < -30) ins.push({ n: bat, label: "Batteri", kw: kwOf(bat), cls: "bat", sub: "ger " + fw(bat.w) + (socOf(bat) ? " · " + socOf(bat) : ""), subG: socOf(bat) ? socOf(bat) + " kvar" : "ger" });
     else if (bat && bat.w != null && bat.w > 30) outs.push({ n: bat, label: "Batteri", kw: kwOf(bat), cls: "bat", sub: "laddar " + fw(bat.w) + (socOf(bat) ? " · " + socOf(bat) : ""), subG: "laddar" + (socOf(bat) ? " · " + socOf(bat) : "") });
     else if (bat) resting.push("Batteri (vilar" + (socOf(bat) ? " · " + socOf(bat) : "") + ")");
@@ -471,8 +471,9 @@
           + `<span class="w2-gsub">${E(x.subG || "")}</span></div></div>`;
       };
       const byKw = (a, b) => b.kw - a.kw;
-      const g = `<div class="w2-g" data-house-variant="g" role="img" aria-label="Husets energiflöde, mobilvariant G: ${E(ins.map((x) => x.label + " " + N(x.kw, 1) + " kW in").join(", "))}; ${E(outs.map((x) => x.label + " " + N(x.kw, 1) + " kW ut").join(", "))}">`
-        + `<div class="w2-gtotal"><b>${hus && hus.w != null ? fw(hus.w) : N(totalOutKw, 1) + " kW"}</b><span>använder hemmet${d && d.indoor_temp != null ? " · inne " + N(d.indoor_temp, 1) + " °C" : ""}</span></div>`
+      const totalKnown = hus && hus.w != null ? hus.w / 1000 : (Math.max(totalInKw, totalOutKw) > 0 ? Math.max(totalInKw, totalOutKw) : null);
+      const g = !nodes.length ? `<div class="w2-g" data-house-variant="g"><div class="w2-gnote">Ingen flödesdata just nu.</div></div>` : `<div class="w2-g" data-house-variant="g" role="img" aria-label="Husets energiflöde, mobilvariant G: ${E(ins.map((x) => x.label + " " + N(x.kw, 1) + " kW in").join(", "))}; ${E(outs.map((x) => x.label + " " + N(x.kw, 1) + " kW ut").join(", "))}">`
+        + `<div class="w2-gtotal"><b>${totalKnown == null ? "–" : N(totalKnown, 1) + " kW"}</b><span>använder hemmet${d && d.indoor_temp != null ? " · inne " + N(d.indoor_temp, 1) + " °C" : ""}</span></div>`
         + (ins.length ? `<div class="w2-gsec">Kommer in</div>` + [...ins].sort(byKw).map((x) => grow(x, "in")).join("") : "")
         + (outs.length ? `<div class="w2-gsec">Går till</div>` + [...outs].sort(byKw).map((x) => grow(x, "out")).join("") : "")
         + (restingHtml ? `<div class="w2-grest">${restingHtml}</div>` : "")

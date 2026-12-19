@@ -4807,5 +4807,12 @@
   "Åtkomsten är på": "Přístup je zapnutý",
   "Åtkomsten är på i huset, men samlaren nåddes inte. Supporten kan inte begära ännu — prova Skicka ögonblicksbild nu.": "Přístup je v domě zapnutý, ale kolektor nebyl dosažitelný. Podpora zatím nemůže požádat — zkuste Odeslat snímek nyní.",
   "Home Assistant är inte kopplat än": "Home Assistant zatím není připojen",
-  "Inget kan styras eller ändras.": "Nic nelze ovládat ani měnit."
+  "Inget kan styras eller ändras.": "Nic nelze ovládat ani měnit.",
+  "Servern svarade inte som väntat just nu. Försök igen om en stund.": "Server právě neodpověděl podle očekávání. Zkuste to za chvíli znovu.",
+  "Sök i loggen": "Hledat v protokolu",
+  "Tryck på lampor för att välja flera.": "Klepnutím vyberte více lamp.",
+  "Ingen flödesdata just nu.": "Právě nejsou k dispozici žádná data o toku.",
+  "Systemuppdateringar kunde inte läsas just nu.": "Aktualizace systému právě nelze načíst.",
+  "Du är inne via localhost, så telefonen kan inte använda den adressen. Skriv husets LAN-adress (t.ex. http://192.168.1.10:8503/mobile) som lokal adress innan du skapar QR-koden.": "Jste připojeni přes localhost, takže telefon tuto adresu nemůže použít. Před vytvořením QR kódu zadejte jako místní adresu LAN adresu domu (např. http://192.168.1.10:8503/mobile).",
+  "du är inne via localhost - telefonen behöver husets LAN-adress i stället": "jste připojeni přes localhost - telefon místo toho potřebuje LAN adresu domu"
 }

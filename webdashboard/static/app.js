@@ -18,6 +18,9 @@ let currentPage = null;
 // när autoheal inte löst det. En knapp, en delegerad hanterare, samma
 // sanerade logg (2 dygn) som i Logg-fliken (#559).
 function sendLogBtn() { return `<div style="margin-top:8px"><button class="icobtn" type="button" data-sendlog>📨 Skicka loggen</button></div>`; }
+// Råa JS-fel (TypeError m.m.) ska aldrig visas för användaren - bara serverns
+// egna svenska feltexter. Okänt fel sägs ärligt utan teknisk text.
+function userErr(e) { const m = String((e && e.message) || ""); return (!m || /^(Cannot read|Cannot destructure|.*is not a function|.*is not iterable|Failed to fetch|NetworkError|Load failed|not authed)/.test(m)) ? "Servern svarade inte som väntat just nu. Försök igen om en stund." : m; }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-sendlog]"); if (!b || b.disabled) return;
   if (!confirm("Skickar loggen (2 dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter 7 dagar och kan bara läsas av dem. Du får en referens att skriva i ärendet. Fortsätta?")) return;
@@ -233,7 +236,7 @@ function savingsSinceStart(d) {
 }
 
 function savingsCardHtml(d) {
-  const p = d.periods[savingsPeriod] || d.periods.week;
+  const p = (d.periods && (d.periods[savingsPeriod] || d.periods.week)) || { days: 0 };
   const b = d.benefit;
   const useBenefitHero = savingsPeriod === "all" && b && b.items && b.items.length > 1;
   // #881: Sparat är bara tajmningen. Uppskattat elstöd är inte tack vare EnergyWizard och läggs inte på siffran.
@@ -277,8 +280,9 @@ async function mountSavings(slotId, tries = 0) {
     if (numEl) renderOdometer(numEl, numEl.dataset.val, slotId);
     const numEl2 = slot.querySelector("#savnum2");
     if (numEl2) renderOdometer(numEl2, numEl2.dataset.val, slotId + "_total");
-    const n = savingsPeriod === "today" ? 1 : savingsPeriod === "week" ? 7 : d.days.filter((r) => r.day.startsWith(d.today.slice(0, 7))).length;
-    savingsBars("savingsbars", d.days.slice(-Math.max(n, 7)));
+    const days = Array.isArray(d.days) ? d.days : [];
+    const n = savingsPeriod === "today" ? 1 : savingsPeriod === "week" ? 7 : days.filter((r) => d.today && r.day && r.day.startsWith(d.today.slice(0, 7))).length;
+    savingsBars("savingsbars", days.slice(-Math.max(n, 7)));
     slot.querySelectorAll("#savingsseg button").forEach((b) => b.onclick = () => {
       savingsPeriod = b.dataset.p;
       try { localStorage.setItem("ew_savings_period", savingsPeriod); } catch (e) { /* privat läge */ }
@@ -462,16 +466,17 @@ function planCardHtml(d) {
       <div style="flex:1 1 240px;min-width:0"><div>${esc(i.title)}</div><div class="note">${String(i.detail || "").split(" · ").map(part => `<span>${esc(part)}</span>`).join(" · ")}</div></div>
     </div>`;
   const SHOW = 4;
-  const rows = d.items.map((i, k) => row(i, k >= SHOW)).join("")
-    + (d.items.length > SHOW ? `<button class="icobtn" style="margin-top:8px" onclick="this.parentElement.querySelectorAll('.planrow[hidden]').forEach(r=>r.hidden=false);this.remove()">Visa alla (${d.items.length})</button>` : "");
+  const items = d.items || [];
+  const rows = items.map((i, k) => row(i, k >= SHOW)).join("")
+    + (items.length > SHOW ? `<button class="icobtn" style="margin-top:8px" onclick="this.parentElement.querySelectorAll('.planrow[hidden]').forEach(r=>r.hidden=false);this.remove()">Visa alla (${items.length})</button>` : "");
   return `
     <div class="card">
       <h2>🗓️ Planen framåt</h2>
-      <div style="font-size:1.02rem;margin:4px 0 10px">${(d.headline_parts || [d.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div>
+      <div style="font-size:1.02rem;margin:4px 0 10px">${(d.headline_parts || (d.headline ? [d.headline] : [])).map(part => `<span>${esc(part)}</span>`).join("")}</div>
       ${window.EWPlanView ? `<div class="ewpcslot" style="margin:6px 0 14px"></div>` : planClockHtml(d)}
       ${sunDaysHtml(d.solar_days)}
       ${rows || ""}
-      ${d.items.length ? `<div class="note" style="margin-top:8px">${esc(d.note)}</div>` : ""}
+      ${items.length && d.note ? `<div class="note" style="margin-top:8px">${esc(d.note)}</div>` : ""}
     </div>`;
 }
 
@@ -486,7 +491,7 @@ async function mountPlan(slotId) {
     slot.querySelectorAll("[data-clockprice]").forEach((b) => b.onclick = () => {
       clockPriceMode = b.dataset.clockprice; localStorage.setItem("ew_clock_price", clockPriceMode); mountPlan(slotId);
     });
-  } catch (e) { slot.innerHTML = `<div class="card"><h2>🗓️ Planen framåt</h2><div class="note">Kunde inte läsa planen just nu (${esc(e.message)}).</div>${sendLogBtn()}</div>`; }
+  } catch (e) { slot.innerHTML = `<div class="card"><h2>🗓️ Planen framåt</h2><div class="note">Kunde inte läsa planen just nu (${esc(userErr(e))}).</div>${sendLogBtn()}</div>`; }
 }
 
 // ---------- Just nu: levande energiflöde (bara det huset har) ----------
@@ -518,10 +523,11 @@ async function mountFlow(slotId) {
     if (document.getElementById(slotId) !== slot) return;
     if (!d.ok) return;
     const batteryUpcoming = batteryUpcomingHtml(d.battery_plan);
-    const whyRows = d.nodes.filter((n) => d.why[n.key] || (n.key === "batteri" && batteryUpcoming)).map((n) => {
+    const why = d.why || {};
+    const whyRows = (d.nodes || []).filter((n) => why[n.key] || (n.key === "batteri" && batteryUpcoming)).map((n) => {
       const named = window.EWLiveFlow && EWLiveFlow.name ? EWLiveFlow.name(n) : n.label;
       const own = window.EWLiveFlow && EWLiveFlow.fixed && EWLiveFlow.fixed(n);
-      return `<div style="display:flex;gap:10px;align-items:baseline;padding-top:8px;border-top:1px solid var(--line)"><span>${esc(n.icon)}</span><div><b${own ? "" : " data-noi18n"}>${esc(named)}</b> <span class="note" style="font-size:.9rem">${esc(d.why[n.key] || "")}</span>${n.key === "batteri" ? batteryUpcoming : ""}</div></div>`;
+      return `<div style="display:flex;gap:10px;align-items:baseline;padding-top:8px;border-top:1px solid var(--line)"><span>${esc(n.icon)}</span><div><b${own ? "" : " data-noi18n"}>${esc(named)}</b> <span class="note" style="font-size:.9rem">${esc(why[n.key] || "")}</span>${n.key === "batteri" ? batteryUpcoming : ""}</div></div>`;
     }).join("");
     // #166: batterisensorn verkar ha omvänt tecken (huset räknas negativt) - föreslå att vända det
     const bs = d.battery_sign, kw = (w) => (w / 1000).toFixed(1).replace(".", ",");
@@ -543,7 +549,7 @@ async function mountFlow(slotId) {
     const notesHtml = `${signBox}${whyRows ? `<div style="display:grid;gap:8px;margin-top:6px">${whyRows}</div>` : ""}`;
     if (notes._flowHtml !== notesHtml) { notes.innerHTML = notesHtml; notes._flowHtml = notesHtml; }
     const bi = slot.querySelector("#batinv");
-    if (bi) bi.onclick = async () => { try { await postJSON("api/battery-invert", {}); toast("Tecknet är vänt - syns i bilden inom en minut"); } catch (e) { toast(e.message); } };
+    if (bi) bi.onclick = async () => { try { await postJSON("api/battery-invert", {}); toast("Tecknet är vänt - syns i bilden inom en minut"); } catch (e) { toast(userErr(e)); } };
     slot.querySelectorAll(".fnode[data-page]").forEach((g) => { g.onclick = () => { const pg = g.dataset.page; if (pg && pg !== "oversikt" && PAGES.some((p) => p.id === pg)) openPage(pg); }; });
   };
   clearInterval(flowTimer);
@@ -554,12 +560,12 @@ async function mountFlow(slotId) {
 // ---------- Dygnet timme för timme: uppmätt bakåt, planerat framåt ----------
 function timelineChart(elId, d) {
   const el = document.getElementById(elId);
-  if (!el || !d || !d.hours.length) return;
+  if (!el || !d || !(d.hours || []).length) return;
   const chart = echarts.init(el, null, { renderer: "svg" });
   const css = getComputedStyle(document.documentElement), mut = "#93a0b8";
   const labels = d.hours.map((h) => h.slice(11, 13));
   const nowIdx = d.hours.indexOf(d.now);
-  const lanes = d.lanes, n = labels.length;
+  const lanes = d.lanes || [], n = labels.length;
   const laneData = [];
   // En cell med tillsatsmarkering (#587) ritas även om kompressorn stod still den timmen.
   lanes.forEach((ln, li) => ln.values.forEach((v, i) => {
@@ -601,8 +607,8 @@ function timelineChart(elId, d) {
         const p0 = ps.find((x) => x.seriesType !== "custom") || ps[0];
         const i = p0.seriesType === "custom" && Array.isArray(p0.value) ? p0.value[0] : p0.dataIndex, h = d.hours[i];
         const head = `<b>${h.slice(11, 16)}${d.future[i] ? " · planerat" : ""}</b>`;
-        const pr = d.price[i] != null ? `Elpris ${d.price[i].toFixed(2)} ${moneyUnit()}/kWh` : "";
-        const sol = d.solar_kw[i] != null ? `Sol ${d.solar_kw[i].toFixed(1)} kW${d.future[i] ? " (prognos)" : ""}` : "";
+        const pr = (d.price || [])[i] != null ? `Elpris ${fmt(d.price[i], 2, "")} ${moneyUnit()}/kWh` : "";
+        const sol = (d.solar_kw || [])[i] != null ? `Sol ${fmt(d.solar_kw[i], 1, "")} kW${(d.future || [])[i] ? " (prognos)" : ""}` : "";
         const socM = soc ? (soc.measured || [])[i] : null, socP = soc ? (soc.plan || [])[i] : null;
         const socTxt = !d.future[i] && socM != null ? `Batteri ${Math.round(socM)} %`
                      : socP != null ? `Batteri ${Math.round(socP)} % (plan)` : "";
@@ -648,7 +654,7 @@ async function mountTimeline(slotId) {
   if (!slot) return;
   let d; try { d = await api("api/timeline"); } catch (e) { slot.innerHTML = ""; return; }
   if (!d.ok) { slot.innerHTML = ""; return; }
-  slot.innerHTML = `<div class="card"><h2>🕒 Dygnet timme för timme</h2><div class="note">Till vänster om strecket: det som hände (uppmätt). Till höger: det som är planerat. Starkare färg = mer.</div><div id="timelinechart" style="height:${260 + d.lanes.length * 34}px;margin-top:10px"></div></div>`;
+  slot.innerHTML = `<div class="card"><h2>🕒 Dygnet timme för timme</h2><div class="note">Till vänster om strecket: det som hände (uppmätt). Till höger: det som är planerat. Starkare färg = mer.</div><div id="timelinechart" style="height:${260 + (d.lanes || []).length * 34}px;margin-top:10px"></div></div>`;
   timelineChart("timelinechart", d);
 }
 
@@ -722,7 +728,7 @@ function mountAutoFound() {
         } catch (e) {
           btn.disabled = false;
           card.querySelector(".autofound-error").innerHTML =
-            `<div class="note" style="margin-top:8px">⚠️ ${esc(e.message)}</div>${sendLogBtn()}`;
+            `<div class="note" style="margin-top:8px">⚠️ ${esc(userErr(e))}</div>${sendLogBtn()}`;
         }
       };
     });
@@ -815,7 +821,7 @@ async function renderOversikt() {
     if (fillBanner("alertslot", `<div id="ctrlalerts">${r.alerts.map((a) => `<div class="card" style="margin-bottom:16px;border:1.5px solid ${a.level === "info" ? "#1D6FB8" : "#ef4444"}">
       <b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : sendLogBtn()}</div>`).join("")}${hasFault ? haSupportCardHtml(r.alerts) : ""}</div>`) && hasFault) mountHaSupportCard();
   }).catch((e) => {
-    fillBanner("alertslot", `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>⚠️ Kontrollvarningar kunde inte läsas</b><div class="note" style="margin-top:4px">${esc(e.message)} - det betyder inte att allt är bra, bara att läget är okänt just nu.</div></div>`);
+    fillBanner("alertslot", `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>⚠️ Kontrollvarningar kunde inte läsas</b><div class="note" style="margin-top:4px">${esc(userErr(e))} - det betyder inte att allt är bra, bara att läget är okänt just nu.</div></div>`);
   });
   api("api/update-status").then((u) => {                // en nyare version finns: säg det i sin plats (update_check.py)
     const st = u && u.status;
@@ -843,7 +849,7 @@ async function renderOversikt() {
     if (btn) btn.onclick = () => { if (window.openVerification) window.openVerification(); };
   }).catch((e) => {
     // Punkt 17: skuggvarningen får inte försvinna tyst vid API-fel.
-    fillBanner("shadowslot", `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>⚠️ Skuggläget kunde inte läsas</b><div class="note" style="margin-top:4px">${esc(e.message)} - utgå inte från att skarp styrning är på eller av förrän servern svarar.</div></div>`);
+    fillBanner("shadowslot", `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>⚠️ Skuggläget kunde inte läsas</b><div class="note" style="margin-top:4px">${esc(userErr(e))} - utgå inte från att skarp styrning är på eller av förrän servern svarar.</div></div>`);
   });
   if (localStorage.getItem("ew_android_promo_dismissed") !== "1" && !/EnergyWizardAndroid\//.test(navigator.userAgent)) {
     if (fillBanner("androidpromoslot", `<div class="card" id="androidpromobanner" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
@@ -945,7 +951,7 @@ async function renderOversikt() {
           const slot = document.getElementById("plannerslot");
           if (slot) slot.innerHTML = "";
         } catch (e) {
-          msg.textContent = e.message || "Kunde inte aktivera just nu.";
+          msg.textContent = userErr(e);
           btn.disabled = false;
         }
       };
@@ -997,7 +1003,7 @@ async function loadPage(path, build) {
   const main = document.getElementById("main");
   main.innerHTML = `<div class="placeholder">Laddar…</div>`;
   let d;
-  try { d = await api(path); } catch (e) { main.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; return; }
+  try { d = await api(path); } catch (e) { main.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>`; return; }
   if (!d.ok) { main.innerHTML = `<div class="placeholder">${esc(d.error || "Kunde inte läsa data")}</div>`; return; }
   main.innerHTML = build(d);
   return d;
@@ -1090,7 +1096,7 @@ async function renderEaseeHistory(preset, complement) {
   if (complement == null) complement = box.dataset.complement === "1";
   box.dataset.complement = complement ? "1" : "";
   let d = preset;
-  if (!d) { try { d = await api("api/easee-history"); } catch (e) { if (box.isConnected) box.innerHTML = `<div class="card"><h2>Easee</h2><div class="note">${esc(e.message)}</div></div>`; return; } }
+  if (!d) { try { d = await api("api/easee-history"); } catch (e) { if (box.isConnected) box.innerHTML = `<div class="card"><h2>Easee</h2><div class="note">${esc(userErr(e))}</div></div>`; return; } }
   if (!box.isConnected) return;
   const form = !d.owner ? "" : `<div style="margin-top:10px">
       <label for="eeuser"><span>E-post till Easee-kontot</span></label>
@@ -1121,12 +1127,12 @@ async function renderEaseeHistory(preset, complement) {
   const save = box.querySelector("#eesave");
   if (save) save.onclick = async () => {
     try { const r = await postJSON("api/easee-history", { username: box.querySelector("#eeuser").value, password: box.querySelector("#eepass").value });
-      toast(r.error || "Sparat"); renderEaseeHistory(r); } catch (e) { toast(e.message); }
+      toast(r.error || "Sparat"); renderEaseeHistory(r); } catch (e) { toast(userErr(e)); }
   };
   const refresh = box.querySelector("#eerefresh");
-  if (refresh) refresh.onclick = async () => { try { renderEaseeHistory(await api("api/easee-history?refresh=1")); } catch (e) { toast(e.message); } };
+  if (refresh) refresh.onclick = async () => { try { renderEaseeHistory(await api("api/easee-history?refresh=1")); } catch (e) { toast(userErr(e)); } };
   const clear = box.querySelector("#eeclear");
-  if (clear) clear.onclick = async () => { if (!confirm("Ta bort Easee-kontot? Inloggningen och den hämtade historiken raderas.")) return; try { renderEaseeHistory(await postJSON("api/easee-history", { clear: true })); } catch (e) { toast(e.message); } };
+  if (clear) clear.onclick = async () => { if (!confirm("Ta bort Easee-kontot? Inloggningen och den hämtade historiken raderas.")) return; try { renderEaseeHistory(await postJSON("api/easee-history", { clear: true })); } catch (e) { toast(userErr(e)); } };
 }
 
 async function renderElbil() {
@@ -1164,7 +1170,7 @@ async function renderElbil() {
         <div class="note">${c.stale ? badge("warn", "⚠️ gammalt värde") : badge("on", "live")} ${c.status ? "· " + esc(c.status) : ""}</div>
         ${c.charger_age_h != null && c.charger_age_h > 0.5 ? `<div class="note">${badge("warn", "⚠️ laddboxdata " + (c.charger_age_h < 1 ? Math.round(c.charger_age_h * 60) + " min" : Math.round(c.charger_age_h) + " h") + " gammal")}</div>` : ""}
         ${c.stop_note && c.stop_note.text ? `<div class="note" style="margin-top:6px">${c.stop_note.kind === "stop" ? "Senaste laddstopp" : "Laddar inte"}${c.stop_note.at ? " " + new Date(c.stop_note.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}: ${esc(c.stop_note.text)}${c.stop_note.diag ? `<div class="note">Laddboxen rapporterar: ${esc(c.stop_note.diag)}</div>` : ""}</div>` : ""}
-        <div class="note" style="margin-top:6px">⚡ ${fmt(c.power_kw, 1, " kW")} just nu${c.planned_kwh_today != null ? ` · 📅 ${c.planned_kwh_today.toFixed(1)} kWh planerat idag` : ""}</div>
+        <div class="note" style="margin-top:6px">⚡ ${fmt(c.power_kw, 1, " kW")} just nu${c.planned_kwh_today != null ? ` · 📅 ${fmt(c.planned_kwh_today, 1, "")} kWh planerat idag` : ""}</div>
         ${c.limits ? `<div class="note">🔌 ${c.limits.phases === "auto" ? "Faser: auto" : c.limits.phases + "-fas"}${c.limits.phases_src === "inlärt" ? " (inlärt)" : ""} · max ${c.limits.max_a} A${c.limits.max_a_src === "inlärt" ? " (inlärt av laddningarna)" : c.limits.max_a_src === "standard" ? " (standard)" : ""}</div>` : ""}
         ${c.climate_temp != null ? `<div class="note">🌡️ Kupé ${c.climate_temp.toFixed(0)} °C${c.climate_state && c.climate_state !== "off" ? " · " + esc(c.climate_state) : ""}</div>` : (c.climate_state && c.climate_state !== "off" ? `<div class="note">🌡️ Värmen är på</div>` : "")}
         ${(() => { const ma = (c.limits || {}).max_a || 16;           // #182: förklaring på varje knapp
@@ -1248,12 +1254,12 @@ async function renderElbil() {
     const v = (cls) => document.querySelector(`.${cls}[data-car="${car}"]`).value;
     try { await postJSON("api/ev-rules", { car, grid: !on || on.dataset.g === "1", max_price: v("evmax"), open_soc: v("evopen"), max_wait_h: v("evwait"), floor_soc: v("evfloor"),
                                           solar_soc: v("evsolsoc"), solar_start_kw: v("evsolkw"), solar_balance_w: v("evsolbal") });
-          toast("Sparat - gäller från nästa laddplan (inom 15 min)"); } catch (e) { toast(e.message); }
+          toast("Sparat - gäller från nästa laddplan (inom 15 min)"); } catch (e) { toast(userErr(e)); }
   });
   document.querySelectorAll(".sch-save").forEach(b => b.onclick = async () => {        // alla sju dagarna (#142)
     const car = b.dataset.car;
     try { for (let day = 0; day < 7; day++) await postJSON("api/schedule", { car, day, ...rowOf(car, day) }); toast("Schemat sparat för hela veckan"); }
-    catch (e) { toast(e.message); }
+    catch (e) { toast(userErr(e)); }
     renderElbil();
   });
   document.querySelectorAll(".sch-all").forEach(b => b.onclick = () => {
@@ -1277,7 +1283,7 @@ async function renderElbil() {
       temp: parseFloat(document.querySelector(`.cl-c[data-car="${car}"]`).value),
       hold_min: parseInt(document.querySelector(`.cl-h[data-car="${car}"]`).value || "0", 10) };
     try { await postJSON("api/schedule/climate", body); toast("Värmeschemat sparat"); }
-    catch (e) { toast(e.message); }
+    catch (e) { toast(userErr(e)); }
     renderElbil();
   });
   if (d) api("api/ev-cost").then((ec) => {                // laddat idag/veckan/månaden och vad det kostade
@@ -1313,7 +1319,7 @@ async function teslaAccess(what) {
     toast(d.msg || "Klart");
     loadTeslaAccess();
   } catch (e) {
-    if (e.message !== "secure") { toast("⚠️ " + e.message); return; }
+    if (e.message !== "secure") { toast("⚠️ " + userErr(e)); return; }
     const pw = prompt("För din säkerhet krävs lösenordet igen för att låsa upp bilen eller öppna luckor:");
     if (!pw) return;
     try {
@@ -1433,9 +1439,9 @@ const SPB_KR = (v) => v == null ? "–" : Math.round(v).toLocaleString("sv-SE") 
 const SPB_N = (v, d) => v == null ? "–" : v.toLocaleString("sv-SE", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
 async function renderSolarPayback() {
   const box = document.getElementById("solarpayback"); if (!box) return;
-  let d; try { d = await api("api/solar-payback"); } catch (e) { if (box.isConnected) box.innerHTML = `<h2>💰 Återbetalning</h2><div class="note">${esc(e.message)}</div>`; return; }
+  let d; try { d = await api("api/solar-payback"); } catch (e) { if (box.isConnected) box.innerHTML = `<h2>💰 Återbetalning</h2><div class="note">${esc(userErr(e))}</div>`; return; }
   if (!box.isConnected) return;
-  const sm = d.summary, hasData = d.months.length > 0 && d.investment_kr;
+  const sm = d.summary || {}, hasData = (d.months || []).length > 0 && d.investment_kr;
   const inp = (id, label, val, attrs) => `<label for="${id}" style="display:block;margin-top:8px">${label}</label><input id="${id}" value="${esc(val == null ? "" : val)}" ${attrs || ""} style="max-width:260px">`;
   const form = !d.owner ? "" : `<details style="margin-top:14px" ${hasData ? "" : "open"}><summary>Uppgifter om anläggningen</summary>
       <div class="note" style="margin-top:8px">Kostnaden är det du betalade, efter eventuellt stöd. Startdatum är dagen anläggningen togs i drift. Nätnyttan hittar du på nätbolagets faktura som ersättning för såld el. Skattereduktionen för såld överskottsel gällde till och med 2025-12-31, och EnergyWizard räknar den inte efter slutdatumet.</div>
@@ -1509,7 +1515,7 @@ async function renderSolarPayback() {
   const save = box.querySelector("#spbsave");
   if (save) save.onclick = async () => {
     try { await postJSON("api/solar-payback/settings", { investment_kr: val("spbinv"), start_date: val("spbstart"), natnytta_ore: val("spbnn"), natnytta_schedule: natnyttaScheduleCollect(box, "spbnn"), tax_credit_ore: val("spbtax"), tax_credit_last_date: val("spblast") });
-      toast("Sparat"); renderSolarPayback(); } catch (e) { toast(e.message); }
+      toast("Sparat"); renderSolarPayback(); } catch (e) { toast(userErr(e)); }
   };
   const msg = box.querySelector("#spbmsg");
   const send = async (preview) => {
@@ -1520,7 +1526,7 @@ async function renderSolarPayback() {
       const errs = (r.errors || []).slice(0, 5).join(" · ");
       msg.textContent = (preview ? `${r.rows} månader kan läsas in (${r.first} till ${r.last}).` : `Läste in ${r.rows} månader.`) + (errs ? " " + errs : "");
       if (!preview) renderSolarPayback();
-    } catch (e) { msg.textContent = e.message; }
+    } catch (e) { msg.textContent = userErr(e); }
   };
   box.querySelector("#spbcheck").onclick = () => send(true);
   box.querySelector("#spbload").onclick = () => send(false);
@@ -1533,20 +1539,20 @@ async function renderSolarPayback() {
 
 async function renderSolarOrder() {                      // #430: i vilken ordning överskottet går till lasterna
   const box = document.getElementById("solarorder"); if (!box) return;
-  let d; try { d = await api("api/solar-order"); } catch (e) { box.querySelector(".note").textContent = e.message; return; }
+  let d; try { d = await api("api/solar-order"); } catch (e) { box.querySelector(".note").textContent = userErr(e); return; }
   const ICO = { battery: "🔋", ev: "🚗", spa: "🛁", hotwater: "🚿", house: "🏠" };
-  let order = d.order.slice();
+  let order = (d.order || []).slice();
   const draw = () => {
     box.innerHTML = `<h2>☀️ Ordning för solöverskott</h2>
       <div class="note">Överst får överskottet först. En last längre ned startar bara när ingen last ovanför vill ha överskottet eller redan tar sin del. Standard är EnergyWizards inbyggda ordning.</div>
       <div style="display:grid;gap:6px;margin-top:10px">${order.map((k, i) => { const absent = d.present && d.present[k] === false; return `<div class="${absent ? "row-disabled" : ""}" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px">
-        <span style="width:22px;text-align:right;color:var(--mut)">${i + 1}.</span><span style="flex:1;min-width:0">${ICO[k] || ""} <span>${esc(d.names[k] || k)}</span>${absent ? ` <span class="note">– finns inte i huset, ordningen gäller om den läggs till</span>` : ""}</span>
+        <span style="width:22px;text-align:right;color:var(--mut)">${i + 1}.</span><span style="flex:1;min-width:0">${ICO[k] || ""} <span>${esc((d.names || {})[k] || k)}</span>${absent ? ` <span class="note">– finns inte i huset, ordningen gäller om den läggs till</span>` : ""}</span>
         <button class="icobtn so-up" data-i="${i}" ${i === 0 || absent ? "disabled" : ""} aria-label="Upp">▲</button><button class="icobtn so-dn" data-i="${i}" ${i === order.length - 1 || absent ? "disabled" : ""} aria-label="Ned">▼</button></div>`; }).join("")}</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="icobtn" id="so-save">Spara</button><button class="icobtn" id="so-reset">Standardordning</button></div>`;
     box.querySelectorAll(".so-up").forEach((b) => b.onclick = () => { const i = +b.dataset.i; [order[i - 1], order[i]] = [order[i], order[i - 1]]; draw(); });
     box.querySelectorAll(".so-dn").forEach((b) => b.onclick = () => { const i = +b.dataset.i; [order[i + 1], order[i]] = [order[i], order[i + 1]]; draw(); });
-    box.querySelector("#so-reset").onclick = () => { order = d.default.slice(); draw(); };
-    box.querySelector("#so-save").onclick = async () => { try { const r = await postJSON("api/solar-order", { order }); toast(r.message || "Sparat"); } catch (e) { toast(e.message); } };
+    box.querySelector("#so-reset").onclick = () => { order = (d.default || []).slice(); draw(); };
+    box.querySelector("#so-save").onclick = async () => { try { const r = await postJSON("api/solar-order", { order }); toast(r.message || "Sparat"); } catch (e) { toast(userErr(e)); } };
   };
   draw();
 }
@@ -1561,15 +1567,16 @@ async function renderSolarForecastSettings() {
       partial: "Delvis Solcast-data; husets prognos används där data saknas",
       unavailable: "Solcast-data saknas eller är för gamla; husets prognos används",
       conflict: "Överlappande prognoser stämmer inte överens; husets prognos används"};
-    const candidates = new Map(d.candidates.map(c => [c.entity, c.name]));
-    d.entities.forEach(e => { if (!candidates.has(e)) candidates.set(e, e); });
+    const entities = d.entities || [];
+    const candidates = new Map((d.candidates || []).map(c => [c.entity, c.name]));
+    entities.forEach(e => { if (!candidates.has(e)) candidates.set(e, e); });
     root.innerHTML = `<h2>📈 Källa för solprognosen</h2>
       <label for="solarforecastsource">Prognoskälla</label>
       <select id="solarforecastsource"><option value="internal">Husets egen prognos</option><option value="solcast_ha">Solcast via Home Assistant</option></select>
       <div class="note" style="margin-top:8px">${statuses[d.status] || statuses.unavailable}</div>
       <div class="note" style="margin-top:8px">Välj de sammanlagda dygnssensorerna för idag, imorgon och kommande dagar. Välj inte både totalsensorer och enskilda takytor.</div>
       <div id="solarforecastentities" style="margin-top:8px;display:grid;gap:8px">
-        ${[...candidates].map(([entity, name]) => `<label><input type="checkbox" value="${esc(entity)}" ${d.entities.includes(entity) ? "checked" : ""}> <span data-noi18n>${esc(name)} <small>${esc(entity)}</small></span></label>`).join("") || `<div class="note">Inga detaljerade Solcast-sensorer hittades i Home Assistant.</div>`}
+        ${[...candidates].map(([entity, name]) => `<label><input type="checkbox" value="${esc(entity)}" ${entities.includes(entity) ? "checked" : ""}> <span data-noi18n>${esc(name)} <small>${esc(entity)}</small></span></label>`).join("") || `<div class="note">Inga detaljerade Solcast-sensorer hittades i Home Assistant.</div>`}
       </div>
       <button class="icobtn" id="savesolarforecast" style="margin-top:12px">Spara prognoskälla</button>
       <details style="margin-top:14px" ${!candidates.size ? "open" : ""}><summary>Så ställer du in Solcast</summary>
@@ -1598,10 +1605,10 @@ async function renderSolarForecastSettings() {
           entities: [...root.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value)});
         toast("Prognoskällan är sparad");
         await renderSolarForecastSettings();
-      } catch (e) { toast(e.message); button.disabled = false; }
+      } catch (e) { toast(userErr(e)); button.disabled = false; }
     };
   } catch (e) {
-    if (root.isConnected) root.innerHTML = `<h2>📈 Källa för solprognosen</h2><div class="note">${esc(e.message)}</div>`;
+    if (root.isConnected) root.innerHTML = `<h2>📈 Källa för solprognosen</h2><div class="note">${esc(userErr(e))}</div>${sendLogBtn()}`;
   }
 }
 
@@ -1853,7 +1860,7 @@ async function renderLogg() {
         ${sel("lgh", [[1, "Senaste timmen"], [6, "6 timmar"], [24, "Dygnet"], [72, "3 dygn"], [336, "14 dygn"]], loggF.hours)}
         ${sel("lgl", [["", "Alla nivåer"], ["fel", "Fel"], ["varning", "Varningar"], ["notis", "Notiser"], ["info", "Info"]], loggF.lvl)}
         ${sel("lgs", [["", "Alla delar"], ["motor", "Motorn"], ["app", "Appen"], ["webb", "Webben"]], loggF.src)}
-        <input id="lgq" type="search" placeholder="Sök (t.ex. batteri, Easee, ❌)" value="${esc(loggF.q)}" style="flex:1 1 180px;min-width:0">
+        <input id="lgq" type="search" placeholder="Sök i loggen" value="${esc(loggF.q)}" style="flex:1 1 180px;min-width:0">
         <label style="display:flex;gap:6px;align-items:center;font-size:.85rem;white-space:nowrap"><input type="checkbox" id="lglive"${loggLive() ? " checked" : ""}> Live (10 s)</label>
         <button class="icobtn" id="lgdl">⬇️ Ladda ner (2 dygn)</button>
         <button class="icobtn" id="lgsend">📨 Skicka felsökningsinfo</button><div class="note" id="lgref" style="width:100%"></div>
@@ -1863,7 +1870,7 @@ async function renderLogg() {
   const load = async () => {
     loggF = { hours: +document.getElementById("lgh").value, lvl: document.getElementById("lgl").value, src: document.getElementById("lgs").value, q: document.getElementById("lgq").value };
     const qs = new URLSearchParams({ hours: loggF.hours, lvl: loggF.lvl, src: loggF.src, q: loggF.q, limit: 800 });
-    let d; try { d = await api("api/journal?" + qs); } catch (e) { document.getElementById("lgrows").textContent = e.message; return; }
+    let d; try { d = await api("api/journal?" + qs); } catch (e) { document.getElementById("lgrows").textContent = userErr(e); return; }
     const box = document.getElementById("lgrows");
     if (!box) return;                                  // fliken lämnad medan hämtningen pågick
     const ts = document.getElementById("lgts"); if (ts) ts.textContent = "Uppdaterad " + new Date().toLocaleTimeString("sv-SE");
@@ -1942,14 +1949,14 @@ async function mountCapacityTariff(slotId) {
         distinct_days: document.getElementById("ctDist").checked, steps: document.getElementById("ctSteps").value.split(/[;\s]+/).filter(Boolean).map((x) => x.replace(",", ".")),
         target_kw: document.getElementById("ctTarget").value, night_weight_pct: document.getElementById("ctNight").value });
       toast("Sparat"); mountCapacityTariff(slotId);
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(userErr(e)); }
   };
 }
 
 const _MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const _YEAR_SOURCE = { measured: "Uppmätt", entered: "Inskriven", mixed: "Båda" };
 function yearUseHtml(d) {
-  const years = d.years && d.years.length ? d.years : [d.year];
+  const years = ((d.years && d.years.length ? d.years : [d.year]).filter(Boolean).length ? (d.years && d.years.length ? d.years : [d.year]).filter(Boolean) : [new Date().getFullYear()]);
   const buttons = years.map((y) => `<button type="button" data-y="${y}" class="${y === d.year ? "on" : ""}">${y}</button>`).join("");
   const forecast = d.forecast
     ? (d.forecast.low === d.forecast.high
@@ -2022,7 +2029,7 @@ async function mountYearUse(year) {
   const slot = document.getElementById("yearuse");
   if (!slot) return;
   let d;
-  try { d = await api("api/consumption-year" + (year ? "?year=" + year : "")); } catch (e) { slot.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  try { d = await api("api/consumption-year" + (year ? "?year=" + year : "")); } catch (e) { slot.innerHTML = `<div class="note">${esc(userErr(e))}</div>`; return; }
   if (!d || !d.ok) { slot.innerHTML = `<div class="note">Kunde inte läsa årets förbrukning.</div>`; return; }
   slot.innerHTML = yearUseHtml(d);
   slot.querySelectorAll("#yearpick button").forEach((b) => { b.onclick = () => mountYearUse(b.dataset.y); });
@@ -2038,7 +2045,7 @@ async function mountYearUse(year) {
       const text = (preview ? `${r.rows} månader kan läsas in${r.first ? ` (${r.first} till ${r.last})` : ""}.` : `Läste in ${r.rows} månader.`) + (errs ? " " + errs : "");
       msg.textContent = text;
       if (!preview) { toast(text); mountYearUse(d.year); }
-    } catch (e) { msg.textContent = e.message; }
+    } catch (e) { msg.textContent = userErr(e); }
   };
   slot.querySelector("#yuhcheck").onclick = () => send(true);
   slot.querySelector("#yuhload").onclick = () => {
@@ -2111,7 +2118,7 @@ async function renderSpabad() {
     <div class="grid" style="margin-bottom:16px">
       ${statTile("🛁 Temperatur", fmt(d.temp, 1, "°C"))}
       ${statTile("🎯 Mål", fmt(d.target, 1, "°C"))}
-      ${statTile("🔥 Värmare", d.heater_running ? badge("on", "värmer") : badge("off", "av"))}
+      ${statTile("🔥 Värmare", d.heater_running == null ? badge("off", "okänt") : d.heater_running ? badge("on", "värmer") : badge("off", "av"))}
       ${statTile("⚡ Effekt", fmt(d.power_w, 0, " W"))}
     </div>
     <div class="card" style="margin-bottom:16px">
@@ -2125,9 +2132,9 @@ async function renderSpabad() {
         <h2>🌡️ Temperaturer</h2>
         <div class="note">Som värmepumpens: vad motorn håller badet på i de olika lägena.</div>
         <div class="numfield" style="margin-top:10px;flex-wrap:wrap;gap:10px">
-          <label>Normal <input type="number" id="spanormal" step="0.5" min="10" max="40" value="${esc(d.normal_temp ?? "")}"> °C</label>
-          <label>Max (minuspris/sol) <input type="number" id="spamax" step="0.5" min="30" max="40" value="${esc(d.max_temp ?? "")}"> °C</label>
-          <label>Eco-golv <input type="number" id="spalow" step="0.5" min="10" max="30" value="${esc(d.low_temp ?? "")}"> °C</label>
+          <label>Normal <input type="number" id="spanormal" step="0.5" min="10" max="40" value="${esc(d.normal_temp ?? 34)}"> °C</label>
+          <label>Max (minuspris/sol) <input type="number" id="spamax" step="0.5" min="30" max="40" value="${esc(d.max_temp ?? 40)}"> °C</label>
+          <label>Eco-golv <input type="number" id="spalow" step="0.5" min="10" max="30" value="${esc(d.low_temp ?? 15)}"> °C</label>
         </div>
         <div class="note" style="margin-top:6px">Max är aldrig över 40 °C - motorns säkerhetsgräns.</div>
         <button class="icobtn" id="spatempsave" style="margin-top:10px">Spara temperaturer</button>
@@ -2164,7 +2171,7 @@ async function renderSpabad() {
       const q = (cls, i) => document.querySelector(`.${cls}[data-i="${i}"]`);
       const windows = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ on: q("bathon", i).checked, from: q("bathfrom", i).value, to: q("bathto", i).value }));
       const mode = (document.querySelector("#bathmode button.on") || {}).dataset?.m || "bath";
-      try { const j = await postJSON("api/spa-bath", { windows, mode }); toast(j.message || "Sparat"); } catch (e) { toast(e.message); }
+      try { const j = await postJSON("api/spa-bath", { windows, mode }); toast(j.message || "Sparat"); } catch (e) { toast(userErr(e)); }
     };
     document.getElementById("spatempsave").onclick = async () => {
       for (const [id, key] of [["spanormal", "spa_normal_temp"], ["spamax", "spa_max_temp"], ["spalow", "spa_low_temp"]]) {
@@ -2203,7 +2210,7 @@ async function renderSpabad() {
 
 function temperaturesHtml(d) {
   const rooms = d.rooms && d.rooms.length
-    ? d.rooms.map(r => barRow(esc(r.name), (r.temp + 10) * 3, r.temp.toFixed(1) + "°C")).join("")
+    ? d.rooms.map(r => barRow(esc(r.name), (r.temp + 10) * 3, fmt(r.temp, 1, "°C"))).join("")
     : `<div class="note">Inga rumsgivare hittade.</div>`;
   return `<div id="temps" style="margin-top:16px">
     <div class="grid" style="margin-bottom:16px">
@@ -2253,19 +2260,19 @@ try { histPeriod = localStorage.getItem("ew_hist_period") || "today"; histRange 
 const HIST_COL = { grid: "#0F4C81", solar: "#D97706", battery: "#1D6FB8", house: "#52697D" };
 
 function kwhTile(label, v, sub, color) {
-  return `<div class="stat" style="border-left-color:${color}"><div class="l" style="text-transform:none;font-size:.85rem">${label}</div><div class="v">${v != null ? (v >= 100 ? v.toFixed(0) : v.toFixed(1)) : "–"} <span style="font-size:.9rem;font-weight:600;color:var(--mut)">kWh</span></div><div class="l" style="text-transform:none">${sub}</div></div>`;
+  return `<div class="stat" style="border-left-color:${color}"><div class="l" style="text-transform:none;font-size:.85rem">${label}</div><div class="v">${fmt(v, v != null && v >= 100 ? 0 : 1, "")} <span style="font-size:.9rem;font-weight:600;color:var(--mut)">kWh</span></div><div class="l" style="text-transform:none">${sub}</div></div>`;
 }
 function fmtW(w) { return effekt(w); }
 
 function historyHtml(d) {
-  const t = d.totals[histPeriod];
+  const t = (d.totals || {})[histPeriod];
   const seg = (id, cur, opts) => `<div class="seg" id="${id}">${opts.map(([k, l]) => `<button data-v="${k}" class="${k === cur ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const tiles = t ? [
     kwhTile("Förbrukat hemma", t.used_kwh, "allt huset drog", HIST_COL.house),
     t.solar_kwh != null ? kwhTile("Solel", t.solar_kwh, "vad panelerna gav", HIST_COL.solar) : "",
     kwhTile("Köpt", t.bought_kwh, "från elnätet", HIST_COL.grid),
     kwhTile("Sålt", t.sold_kwh, "ut på elnätet", HIST_COL.grid),
-    t.battery_in_kwh != null ? kwhTile("Batteri", t.battery_in_kwh, `in · ${t.battery_out_kwh.toFixed(1)} kWh ut`, HIST_COL.battery) : "",
+    t.battery_in_kwh != null ? kwhTile("Batteri", t.battery_in_kwh, `in · ${fmt(t.battery_out_kwh, 1, "")} kWh ut`, HIST_COL.battery) : "",
   ].join("") : `<div class="note">Ingen mätdata för perioden än.</div>`;
   const L = d.latest || {};
   const latest = [["Nät", HIST_COL.grid, L.grid_w == null ? "–" : fmtW(Math.abs(L.grid_w)), L.grid_w == null ? "" : L.grid_w < -50 ? "säljer" : "köper"],
@@ -2289,18 +2296,18 @@ function historyHtml(d) {
 
 function historyChart(sr) {
   const el = document.getElementById("histchart");
-  if (!el || !sr || !sr.t.length) return;
+  if (!el || !sr || !(sr.t || []).length) return;
   const chart = echarts.init(el, null, { renderer: "svg" });
   const fmtT = sr.range === "24h" ? (x) => x.slice(11, 16) : sr.range === "1y" ? (x) => x.slice(5, 10) : (x) => `${x.slice(8, 10)}/${x.slice(5, 7)} ${x.slice(11, 13)}`;
   const line = (name, data, color) => ({ name, type: "line", data, symbol: "none", connectNulls: false, lineStyle: { width: 2, color }, itemStyle: { color } });
   const series = [line("Nät", sr.grid_kw, HIST_COL.grid),
-    line("Sol", sr.solar_kw.map((v) => (v == null ? null : -v)), HIST_COL.solar),
+    line("Sol", (sr.solar_kw || []).map((v) => (v == null ? null : -v)), HIST_COL.solar),
     line("Hus", sr.house_kw, HIST_COL.house)];
-  if (sr.battery_kw.some((v) => v != null)) series.push(line("Batteri", sr.battery_kw, HIST_COL.battery));
+  if ((sr.battery_kw || []).some((v) => v != null)) series.push(line("Batteri", sr.battery_kw, HIST_COL.battery));
   chart.setOption({
     grid: { left: 52, right: 16, top: 30, bottom: 36 },
     legend: { top: 0, textStyle: { color: "#93a0b8" } },
-    tooltip: { trigger: "axis", valueFormatter: (v) => (v == null ? "–" : `${v.toFixed(2)} kW`) },
+    tooltip: { trigger: "axis", valueFormatter: (v) => (v == null ? "–" : fmt(v, 2, " kW")) },
     xAxis: { type: "category", data: sr.t.map(fmtT), axisLabel: { color: "#93a0b8" }, axisLine: { lineStyle: { color: "#93a0b8" } } },
     yAxis: { type: "value", name: "kW", nameTextStyle: { color: "#93a0b8" }, axisLabel: { color: "#93a0b8" }, splitLine: { lineStyle: { color: "rgba(255,255,255,.08)" } } },
     series,
@@ -2415,9 +2422,9 @@ async function mrWire() {
           const r = await postJSON(`api/monthly-reports/${month}/email`,
             { email: document.getElementById("mremail").value });
           msg.textContent = r.ok ? "Skickat! Rapporten är på väg till din e-post." : (r.message || "Mailet är köat.");
-        } catch (e) { msg.textContent = e.message; }
+        } catch (e) { msg.textContent = userErr(e); }
       };
-    } catch (e) { body.innerHTML = `<div class="note" style="margin-top:10px">${esc(e.message)}</div>`; }
+    } catch (e) { body.innerHTML = `<div class="note" style="margin-top:10px">${esc(userErr(e))}</div>`; }
   };
   const smtpBtn = document.getElementById("mrsmtpsave");
   if (smtpBtn) smtpBtn.onclick = async () => {
@@ -2432,7 +2439,7 @@ async function mrWire() {
       msg.textContent = r.mail.configured
         ? `Mailtjänst kopplad.${r.drained && r.drained.sent ? ` ${r.drained.sent} köade mail skickade.` : ""}`
         : "Mailtjänsten är bortkopplad. Rapportmail köas tills en ny kopplas.";
-    } catch (e) { msg.textContent = e.message; }
+    } catch (e) { msg.textContent = userErr(e); }
   };
   card.querySelectorAll("[data-mrmonth]").forEach((b) => b.onclick = () => open(b.dataset.mrmonth));
   if (mrOpenMonth) open(mrOpenMonth);
@@ -2443,7 +2450,7 @@ async function renderHistorik() {
   main.innerHTML = `<div class="placeholder">Laddar…</div>`;
   let d;
   try { d = await api("api/energyhistory?range=" + histRange); }
-  catch (e) { main.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; return; }
+  catch (e) { main.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>`; return; }
   let jBack = 1, jData = await api("api/control-journal?back=1").catch(() => null);
   const jHtml = () => window.EWJournal && jData && jData.ok ? `<div class="card" id="journalcard">${EWJournal.html(jData, { back: jBack })}
     <details id="sqdet" style="margin-top:10px"><summary>Per kvart (felsökning)</summary><div id="sqbody" class="note">Laddar…</div></details></div>` : "";
@@ -2459,7 +2466,7 @@ async function renderHistorik() {
       try { const r = await api("api/support-quarters?back=" + jBack); const rows = (r.rows || []);
         const dev = rows.filter((x) => x.deviation);
         body.innerHTML = rows.length ? `<div>${dev.length} av ${rows.length} kvartar med avvikelse.</div>${rows.map(sqRow).join("")}` : "Inga loggade kvartar det här dygnet."; }
-      catch (e) { body.textContent = e.message; } }; };
+      catch (e) { body.textContent = userErr(e); } }; };
   const jWire = () => main.querySelectorAll("#journalcard [data-jback]").forEach((b) => b.onclick = async () => {
     jBack = +b.dataset.jback; jData = await api("api/control-journal?back=" + jBack).catch(() => jData);
     const el = document.getElementById("journalcard"); if (el) { el.outerHTML = jHtml(); jWire(); sqWire(); }
@@ -2563,7 +2570,7 @@ async function postAction(path, body, okMsg) {
     toast(okMsg || d.msg || "Klart");
     return d;
   } catch (e) {
-    toast("⚠️ " + e.message);
+    toast("⚠️ " + userErr(e));
     throw e;
   }
 }
@@ -2669,7 +2676,8 @@ function scrollPending() {
 
 function setPageTitle(name) {
   const el = document.getElementById("pagetitle");
-  if (el) el.textContent = name || "EnergyWizard";
+  const short = document.documentElement.classList.contains("w2m") && name === "Om EnergyWizard" ? "Om" : name;
+  if (el) el.textContent = short || "EnergyWizard";
   const full = pageTitleText(name);
   document.title = window.I18N && I18N.tr ? I18N.tr(full) : full;
 }
@@ -2731,7 +2739,7 @@ async function mountSnapshotStatus() {
   if (!body) return;
   let status;
   try { const data = await api("api/snapshot-status"); status = data.status; }
-  catch (e) { if (body.isConnected) body.innerHTML = `<span role="alert">Status kunde inte läsas (${esc(e.message)}). Det betyder inte att allt är bra.</span>`; return; }
+  catch (e) { if (body.isConnected) body.innerHTML = `<span role="alert">Status kunde inte läsas (${esc(userErr(e))}). Det betyder inte att allt är bra.</span>`; return; }
   if (body.isConnected) body.innerHTML = snapshotStatusHtml(status);
 }
 
@@ -2964,13 +2972,13 @@ async function mountMqtt() {
     }
     try { await postJSON("api/mqtt-settings", { from_ha: true });
       toast("Sparat - EnergyWizard ansluter inom en minut"); setTimeout(mountMqtt, 70000); mountMqtt(); }
-    catch (e) { toast(e.message); }
+    catch (e) { toast(userErr(e)); }
   };
   document.getElementById("mqsave").onclick = async () => {
     const v = (id) => document.getElementById(id).value;
     try { await postJSON("api/mqtt-settings", { host: v("mqhost"), port: v("mqport"), user: v("mquser"), password: v("mqpass") });
       toast(v("mqhost") ? "Sparat - EnergyWizard ansluter inom en minut" : "MQTT avstängt"); setTimeout(mountMqtt, 70000); mountMqtt(); }
-    catch (e) { toast(e.message); }
+    catch (e) { toast(userErr(e)); }
   };
 }
 
@@ -2998,7 +3006,7 @@ async function mountShadow() {
   const t0 = document.getElementById("shadowtoggle"), list0 = document.getElementById("shadowlist");
   try { d = await api("api/shadow"); } catch (e) {
     if (t0) t0.disabled = true;
-    if (list0) list0.innerHTML = `<div class="note" role="alert">Skuggläget kunde inte läsas (${esc(e.message)}). Brytaren är avstängd tills servern svarar - läget är okänt, inte av.</div>`;
+    if (list0) list0.innerHTML = `<div class="note" role="alert">Skuggläget kunde inte läsas (${esc(userErr(e))}). Brytaren är avstängd tills servern svarar - läget är okänt, inte av.</div>`;
     return;
   }
   const t = t0, list = list0;
@@ -3013,11 +3021,11 @@ async function mountShadow() {
       return;
     }
     try { await postJSON("api/shadow", { active: t.checked }); toast("Skuggläget har uppdaterats"); mountShadow(); if (window.refreshSharpButton) window.refreshSharpButton(); }
-    catch (e) { t.checked = !t.checked; toast(e.message); }
+    catch (e) { t.checked = !t.checked; toast(userErr(e)); }
   };
   list.innerHTML = (d.forced_by_env ? `<div class="note">Påslaget med SHADOW_MODE i miljön.</div>` : "")
     + (d.active ? `<div class="note">${esc(I18N.tr(shadowScopeText(d)))}</div>` : "")
-    + (d.actions.length ? `<div class="note" style="margin-bottom:6px">Hade gjort (senaste först):</div>` + d.actions.slice(0, 30).map((a) =>
+    + ((d.actions || []).length ? `<div class="note" style="margin-bottom:6px">Hade gjort (senaste först):</div>` + (d.actions || []).slice(0, 30).map((a) =>
       `<div style="display:flex;flex-wrap:wrap;column-gap:12px;padding:6px 0;border-top:1px solid var(--line)"><span class="note" style="min-width:120px">${esc(a.ts)}</span>
         <span style="flex:1 1 220px;min-width:0;overflow-wrap:anywhere"><b>${esc(a.what)}</b> <span class="note">${esc(a.detail || "")}</span></span></div>`).join("")
       : d.active ? `<div class="note">Inget ännu - åtgärder dyker upp här när EnergyWizard hade velat ändra något.</div>` : "");
@@ -3053,7 +3061,7 @@ async function mountSignSettings() {
     `</details>`;
   body.querySelectorAll("[data-sign]").forEach((cb) => cb.onchange = async () => {
     try { await postJSON("api/sign-settings", { [cb.dataset.sign]: cb.checked }); toast("Sparat - syns i Översikt inom en minut"); }
-    catch (e) { cb.checked = !cb.checked; toast(e.message); }
+    catch (e) { cb.checked = !cb.checked; toast(userErr(e)); }
   });
 }
 
@@ -3066,14 +3074,15 @@ async function mountPhoneSetting() {
   if (!d.ok) { body.innerHTML = `<div class="note">${esc(d.error || "")}</div>`; return; }
   if (d.env) { body.innerHTML = `<div class="note">Styrs av NOTIFY_TARGET i miljön: ${esc(d.env)}${d.stale ? " — tjänsten finns inte i Home Assistant, aviseringarna kommer inte fram" : ""}</div>`; return; }
   const opt = (v, label) => `<option value="${esc(v)}"${v === d.selected ? " selected" : ""}>${esc(label)}</option>`;
+  const phones = d.phones || [];
   const grp = (label, items) => items.length ? `<optgroup label="${label}">${items.join("")}</optgroup>` : "";
   // Sparat val vars tjänst försvunnit: visa det som valt och saknat, inte som tomt val.
   const staleOpt = d.selected && !d.selected_exists
     ? `<option value="${esc(d.selected)}" selected>${esc(d.selected)} (saknas i Home Assistant)</option>` : "";
   const effNote = d.effective
     ? `<div class="note" style="margin-top:6px">Aviseringarna går till: ${esc(d.effective)}${d.stale ? " — tjänsten saknas i Home Assistant, välj en annan" : d.source === "auto" ? " (automatiskt vald, första telefonen)" : ""}</div>` : "";
-  body.innerHTML = `<select id="phonesel" style="width:100%"><option value="">Första telefonen i Home Assistant${d.phones[0] ? " (" + esc(d.phones[0]) + ")" : ""}</option>${staleOpt}
-      ${grp("Telefoner", d.phones.map((p) => opt(p, p.replace(/^mobile_app_/, ""))))}
+  body.innerHTML = `<select id="phonesel" style="width:100%"><option value="">Första telefonen i Home Assistant${phones[0] ? " (" + esc(phones[0]) + ")" : ""}</option>${staleOpt}
+      ${grp("Telefoner", phones.map((p) => opt(p, p.replace(/^mobile_app_/, ""))))}
       ${grp("Andra notify-tjänster", (d.others || []).map((p) => opt(p, "notify." + p)))}
       ${grp("Egna skript", (d.scripts || []).map((x) => opt(x.id, x.name)))}</select>${effNote}
     <div class="note" style="margin-top:6px">Ett skript anropas med variablerna <code>title</code> (rubrik) och <code>message</code> (texten), t.ex. för att skicka vidare till högtalare, Telegram eller flera telefoner.</div>
@@ -3082,7 +3091,7 @@ async function mountPhoneSetting() {
     <button class="icobtn" id="phonesave" style="margin-top:10px">Spara</button>`;
   document.getElementById("phonesave").onclick = async () => {
     try { const j = await postJSON("api/notify-target", { target: document.getElementById("phonesel").value, home_only: document.getElementById("phonehome").checked }); toast(j.message || "Sparat"); }
-    catch (e) { toast(e.message); }
+    catch (e) { toast(userErr(e)); }
   };
 }
 
@@ -3100,7 +3109,7 @@ async function answerLogRequest(decision) {
     const r = await postJSON("api/support/request", { decision });
     toast(r.ref ? "Skickat: " + r.ref : "Begäran är avvisad");
     document.querySelectorAll("#lgreq, #supportreq").forEach((el) => { el.innerHTML = ""; });
-  } catch (e) { toast(e.message || "Kunde inte svara på begäran"); }
+  } catch (e) { toast(userErr(e)); }
 }
 
 async function mountHaSupport() {
@@ -3155,12 +3164,12 @@ async function mountSupportDiag() {
   try {
     const d = await api("api/support-diag");
     cb.checked = !!(d && d.enabled);
-  } catch (e) { cb.disabled = true; cb.title = "Kunde inte läsas: " + e.message; }
+  } catch (e) { cb.disabled = true; cb.title = "Kunde inte läsas: " + userErr(e); }
   cb.onchange = async () => {
     try {
       await postJSON("api/support-diag", { enabled: cb.checked });
       toast(cb.checked ? "Felsökningsutdrag är på" : "Felsökningsutdrag är av");
-    } catch (e) { cb.checked = !cb.checked; toast(e.message); }
+    } catch (e) { cb.checked = !cb.checked; toast(userErr(e)); }
   };
   const ask = document.getElementById("supportapproval");
   if (!ask) return;
@@ -3168,13 +3177,13 @@ async function mountSupportDiag() {
     const d = await api("api/support-approval");
     ask.checked = !!(d && d.approval_required);
     paintLogRequest(document.getElementById("supportreq"), d);
-  } catch (e) { ask.disabled = true; ask.title = "Kunde inte läsas: " + e.message; }
+  } catch (e) { ask.disabled = true; ask.title = "Kunde inte läsas: " + userErr(e); }
   ask.onchange = async () => {
     try {
       const d = await postJSON("api/support-approval", { approval_required: ask.checked });
       toast(ask.checked ? "Kräv mitt godkännande är på" : "Kräv mitt godkännande är av");
       paintLogRequest(document.getElementById("supportreq"), d);
-    } catch (e) { ask.checked = !ask.checked; toast(e.message); }
+    } catch (e) { ask.checked = !ask.checked; toast(userErr(e)); }
   };
 }
 
@@ -3185,12 +3194,12 @@ async function mountNotifyPrefs() {
   const card = document.getElementById("notifycard"), body = document.getElementById("notifybody");
   if (card && body && d && d.ok && currentPage === "installningar") {
     card.hidden = false;
-    body.innerHTML = d.categories.map((c) => `<div class="togglerow${c.present === false ? " row-disabled" : ""}" style="align-items:flex-start;gap:12px;padding:6px 0">
+    body.innerHTML = (d.categories || []).map((c) => `<div class="togglerow${c.present === false ? " row-disabled" : ""}" style="align-items:flex-start;gap:12px;padding:6px 0">
       <span style="flex:1 1 auto;min-width:0"><b>${esc(c.label)}</b><div class="note">${c.present === false ? "Finns inte i huset – notiserna är inte tillgängliga." : esc(c.desc)}</div></span>
       <label class="switch" style="flex:none"><input type="checkbox" data-notify="${esc(c.key)}" ${c.present === false ? "disabled" : ""} ${c.on && c.present !== false ? "checked" : ""}><span class="slider"></span></label></div>`).join("");
     body.querySelectorAll("[data-notify]").forEach((cb) => cb.onchange = async () => {
       try { await postJSON("api/notify-prefs", { on: { [cb.dataset.notify]: cb.checked } }); toast(cb.checked ? "Notisen är på" : "Notisen är avstängd"); }
-      catch (e) { cb.checked = !cb.checked; toast(e.message); }
+      catch (e) { cb.checked = !cb.checked; toast(userErr(e)); }
     });
   }
   await mountLegacyNotify();
@@ -3251,7 +3260,7 @@ async function mountHeatFeedbackBox(el, alwaysStatus, onDone) {
       await postJSON("api/heat-feedback", { recommended: b.dataset.hfRec });
       toast("Sparat - gäller från nästa beslut (inom 15 min)");
       if (onDone) onDone(); else mountHeatFeedbackBox(el, alwaysStatus, onDone);
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(userErr(e)); }
   });
   return r;
 }
@@ -3263,13 +3272,13 @@ async function mountSensorSettings() {
   const card = document.getElementById("sensorcard"), body = document.getElementById("sensorbody");
   if (!card || !d || !d.ok) { if (card && d && d.error) { card.hidden = false; body.innerHTML = `<div class="note">${esc(d.error)}</div>`; } return; }
   card.hidden = false;
-  const sel = {}; (d.selected.indoor || []).forEach((x) => sel[x.entity] = x);
+  const sel = {}; ((d.selected || {}).indoor || []).forEach((x) => sel[x.entity] = x);
   const num = (v) => v == null ? "–" : `${String(v).replace(".", ",")} °C`;
   // Fuktgivaren på samma enhet hittas på namnet (…_temperature -> …_humidity)
   const humFor = (e) => { const base = e.replace(/_(temperature|temperatur|temp)(_\d+)?$/, "");
-    const h = d.humidities.find((x) => x.entity.startsWith(base) && /humid|fukt/.test(x.entity)); return h ? h.entity : ""; };
+    const h = (d.humidities || []).find((x) => x.entity.startsWith(base) && /humid|fukt/.test(x.entity)); return h ? h.entity : ""; };
   const anySel = Object.keys(sel).length > 0;
-  const rows = [...d.temperatures].sort((a, b) =>
+  const rows = [...(d.temperatures || [])].sort((a, b) =>
     ((sel[b.entity] || b.suggest_indoor && !anySel) ? 1 : 0) - ((sel[a.entity] || a.suggest_indoor && !anySel) ? 1 : 0)
     || a.name.localeCompare(b.name, "sv")).map((t) => {
     const cur = sel[t.entity] || {};
@@ -3284,21 +3293,22 @@ async function mountSensorSettings() {
       <label class="note" style="display:flex;gap:6px;align-items:center">Korrigering <input class="sensoff" inputmode="decimal" style="width:88px" value="${esc(cur.offset ? String(cur.offset).replace(".", ",") : "")}" placeholder="0"> °C</label>
       <input type="hidden" class="senshum" value="${esc(cur.humidity || humFor(t.entity))}"></div>`;
   }).join("");
-  const outdoor = d.selected.outdoor || (d.temperatures.find((t) => t.suggest_outdoor) || {}).entity || "";
+  const temps = d.temperatures || [], selected = d.selected || {};
+  const outdoor = selected.outdoor || (temps.find((t) => t.suggest_outdoor) || {}).entity || "";
   body.innerHTML = `
-    <div class="note" style="margin-bottom:6px">${d.temperatures.length} temperaturgivare i Home Assistant${anySel ? "" : " - förslagen är förkryssade, kontrollera och spara"}.</div>
+    <div class="note" style="margin-bottom:6px">${temps.length} temperaturgivare i Home Assistant${anySel ? "" : " - förslagen är förkryssade, kontrollera och spara"}.</div>
     <input id="sensfilter" placeholder="Sök givare…" style="width:100%;margin-bottom:6px">
     <div id="senslist" style="max-height:420px;overflow-y:auto">${rows || `<div class="note">Inga temperaturgivare hittades.</div>`}</div>
     <label style="display:flex;flex-direction:column;gap:4px;margin-top:12px"><span class="note">Utegivare (annars används värmepumpens)</span>
-      <select id="sensout"><option value="">– ingen –</option>${d.temperatures.map((t) => `<option value="${esc(t.entity)}"${t.entity === outdoor ? " selected" : ""}>${t.suggest_outdoor ? "⭐ " : ""}${esc(t.name)} (${num(t.value)})</option>`).join("")}</select></label>
+      <select id="sensout"><option value="">– ingen –</option>${temps.map((t) => `<option value="${esc(t.entity)}"${t.entity === outdoor ? " selected" : ""}>${t.suggest_outdoor ? "⭐ " : ""}${esc(t.name)} (${num(t.value)})</option>`).join("")}</select></label>
     <button class="icobtn" id="senssave" style="margin-top:10px">Spara givare</button>
     <div id="senshf"></div>`;
   // Färdigt val = en rad med valda givare och deras värden.
-  const inNames = (d.selected.indoor || []).map((x) => {
-    const t = d.temperatures.find((y) => y.entity === x.entity);
+  const inNames = (selected.indoor || []).map((x) => {
+    const t = temps.find((y) => y.entity === x.entity);
     return `${(t && t.name) || x.label || x.entity} ${num(t && t.value)}`;
   });
-  const outT = d.temperatures.find((t) => t.entity === d.selected.outdoor);
+  const outT = temps.find((t) => t.entity === selected.outdoor);
   if (typeof foldSection === "function") foldSection(body, inNames.length
     ? `Inne: ${inNames.join(", ")} · Ute: ${outT ? outT.name + " " + num(outT.value) : "–"}`
     : "Inga givare valda ännu", !inNames.length);
@@ -3322,7 +3332,7 @@ async function mountSensorSettings() {
     try {
       const j = await postJSON("api/sensors", { indoor, outdoor: document.getElementById("sensout").value });
       toast(j.message || "Sparat"); mountSensorSettings();
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(userErr(e)); }
   };
 }
 
@@ -3339,7 +3349,8 @@ async function mountPriceSettings() {
   const ore = () => d.currency === "SEK";
   const oreVal = (v) => v == null || v === "" ? "" : String(Math.round(Number(v) * 100000) / 1000).replace(".", ",");
   const draw = () => {
-    const c = d.countries[d.country] || d.countries.SE, sym = d.symbol;
+    const countries = d.countries || {};
+    const c = countries[d.country] || countries.SE || { areas: [] }, sym = d.symbol;
     // #1022: det ingen skrivit in är en uppskattning (landets standard) - säg det, med vad som ska rättas.
     const est = d.estimated || [];
     const estNames = { area: "elområde", buy_extra: "avgifter vid köp", vat_pct: "moms" };
@@ -3358,9 +3369,9 @@ async function mountPriceSettings() {
       <div id="pimplausible"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 170px"><span class="note">Land</span>
-          <select id="pcountry">${Object.entries(d.countries).map(([k, v]) => `<option value="${esc(k)}"${k === d.country ? " selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
+          <select id="pcountry">${Object.entries(countries).map(([k, v]) => `<option value="${esc(k)}"${k === d.country ? " selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
         <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 170px"><span class="note">Elområde</span>
-          <select id="parea">${c.areas.map((a) => `<option${a === d.area ? " selected" : ""}>${esc(a)}</option>`).join("")}</select></label>
+          <select id="parea">${(c.areas || []).map((a) => `<option${a === d.area ? " selected" : ""}>${esc(a)}</option>`).join("")}</select></label>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
         ${field("ptimezone", "Price timezone", d.timezone, "E.g. Australia/Sydney, Australia/Perth, Australia/Brisbane or Australia/Adelaide", "text")}
@@ -3447,9 +3458,9 @@ async function mountPriceSettings() {
       </details>
       <div id="pricesrc" style="margin-top:12px"></div>
       <div id="priceexample" style="margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);line-height:1.5">
-        Exempel: spotpris <span data-noi18n>1,00 ${esc(sym)}</span> exkl. moms blir <b>${kr(d.example.buy)} ${esc(sym)}/kWh</b> att köpa och <b>${kr(d.example.sell)} ${esc(sym)}/kWh</b> att sälja.</div>
+        Exempel: spotpris <span data-noi18n>1,00 ${esc(sym)}</span> exkl. moms blir <b>${kr((d.example || {}).buy)} ${esc(sym)}/kWh</b> att köpa och <b>${kr((d.example || {}).sell)} ${esc(sym)}/kWh</b> att sälja.</div>
       <button class="icobtn" id="psave" style="margin-top:10px">Spara</button>`;
-    if (typeof foldSection === "function") foldSection(body, `${(d.countries[d.country] || {}).name || d.country} ${d.area} · ${
+    if (typeof foldSection === "function") foldSection(body, `${(countries[d.country] || {}).name || d.country || ""} ${d.area || ""} · ${
       d.buy_mode === "fixed" ? "Fast pris" : d.buy_mode === "hdo" ? "NT/VT enligt HDO" : "Spotpris"}`, false);
     const loadSchedules = async () => {
       if (d.country !== "CZ" || !document.getElementById("phdodetails").open) return;
@@ -3556,7 +3567,7 @@ async function mountPriceSettings() {
           slot.scrollIntoView({ block: "center" });
           return;
         }
-        toast(e.message);
+        toast(userErr(e));
       }
     };
   };
@@ -3571,21 +3582,21 @@ async function mountPriceSource(slotId, country) {
   if (!slot) return;
   slot.innerHTML = `<div class="note">Letar efter prissensorer i Home Assistant…</div>`;
   let d;
-  try { d = await api("api/price-entities"); } catch (e) { slot.innerHTML = `<div class="note">Priskällan kunde inte läsas just nu (${esc(e.message)}). Inget har ändrats - försök igen om en stund.</div>`; return; }
+  try { d = await api("api/price-entities"); } catch (e) { slot.innerHTML = `<div class="note">Priskällan kunde inte läsas just nu (${esc(userErr(e))}). Inget har ändrats - försök igen om en stund.</div>`; return; }
   if (!slot.isConnected) return;                           // fliken byttes medan hämtningen pågick
   // #392: Nord Pools öppna portal täcker de här länderna - där behövs ingen prissensor i HA
   const npAuto = ["NO", "DK", "FI", "EE", "LV", "LT", "DE", "NL", "BE", "AT", "FR", "PL", "GB"].includes(country);
   const opts = [`<option value="">${!country ? "Standard: hämtas från landet i Home Assistant (Sverige antas inte)" : country !== "SE" ? (npAuto ? "Standard: Nord Pool (automatiskt)" : "Ingen vald") : "Standard: elprisetjustnu.se (Sverige)"}</option>`]
-    .concat(d.entities.map((e) => `<option value="${esc(e.entity_id)}"${e.entity_id === d.selected ? " selected" : ""}>${esc(e.name)} · ${esc(e.integration)}${e.unit ? " · " + esc(e.unit) : ""}</option>`))
+    .concat((d.entities || []).map((e) => `<option value="${esc(e.entity_id)}"${e.entity_id === d.selected ? " selected" : ""}>${esc(e.name)} · ${esc(e.integration)}${e.unit ? " · " + esc(e.unit) : ""}</option>`))
     // Vald sensor som inte (längre) finns i HA: visa den som vald i stället för att väljaren tyst visar standard
-    .concat(d.selected && !d.entities.some((e) => e.entity_id === d.selected)
+    .concat(d.selected && !(d.entities || []).some((e) => e.entity_id === d.selected)
       ? [`<option value="${esc(d.selected)}" selected>${esc(d.selected)} · hittas inte i Home Assistant</option>`] : []);
   slot.innerHTML = `
     <label style="display:flex;flex-direction:column;gap:4px"><span class="note">Priskälla (spotpriset per kvart/timme)</span>
       <select id="psrc" style="max-width:100%">${opts.join("")}</select></label>
     ${d.auto ? `<div class="note" style="margin-top:4px">Prissensorn är vald automatiskt. Välj en annan om du vill och tryck Använd priskällan.</div>` : ""}
     ${npAuto ? `<div class="note" style="margin-top:4px">Spotpriset hämtas automatiskt från Nord Pool. Välj en prissensor bara om du hellre vill använda din elleverantörs pris. Slutar sensorn fungera tar Nord Pool över.</div>` : ""}
-    <div class="note" style="margin-top:4px">${d.entities.length ? `${d.entities.length} prissensor${d.entities.length > 1 ? "er" : ""} hittades i Home Assistant.`
+    <div class="note" style="margin-top:4px">${(d.entities || []).length ? `${d.entities.length} prissensor${d.entities.length > 1 ? "er" : ""} hittades i Home Assistant.`
       : npAuto ? `Ingen prissensor hittades i Home Assistant. Det behövs inte.` : `Ingen prissensor hittades. Installera t.ex. <a href="https://github.com/custom-components/nordpool" target="_blank" rel="noopener">Nord Pool</a>,
         <a href="https://github.com/JaccoR/hass-entso-e" target="_blank" rel="noopener">ENTSO-e</a> (hela Europa),
         Energi Data Service (Danmark) eller Octopus Energy (Storbritannien) i Home Assistant och skanna igen.`}</div>
@@ -3611,7 +3622,7 @@ async function mountPriceSource(slotId, country) {
     try { await postJSON("api/price-source", { ha_entity: slot.querySelector("#psrc").value, includes_vat: slot.querySelector("#psrcvat").checked,
       final: slot.querySelector("#psrcfinal").value, current_entity: slot.querySelector("#psrccurrent").value });
       toast("Priskällan sparad - priserna hämtas om inom en minut"); }
-    catch (e) { toast(e.message); }
+    catch (e) { toast(userErr(e)); }
   };
 }
 
@@ -3638,11 +3649,11 @@ async function mountBatteryPowerTest() {
   const nightly = document.getElementById("batpowernight"), tm = document.getElementById("batpowertime");
   nightly.checked = d.enabled; tm.value = d.time;
   draw();
-  nightly.onchange = async () => { try { await postJSON("api/battery-power-test/settings", { enabled: nightly.checked }); toast("Sparat"); } catch (e) { nightly.checked = !nightly.checked; toast(e.message); } };
-  tm.onchange = async () => { try { await postJSON("api/battery-power-test/settings", { time: tm.value }); toast("Sparat"); } catch (e) { tm.value = d.time; toast(e.message); } };
+  nightly.onchange = async () => { try { await postJSON("api/battery-power-test/settings", { enabled: nightly.checked }); toast("Sparat"); } catch (e) { nightly.checked = !nightly.checked; toast(userErr(e)); } };
+  tm.onchange = async () => { try { await postJSON("api/battery-power-test/settings", { time: tm.value }); toast("Sparat"); } catch (e) { tm.value = d.time; toast(userErr(e)); } };
   document.getElementById("batpowerrun").onclick = async () => {
     if (!confirm("Provet laddar och laddar ur batteriet med full effekt i ca 10 minuter och pausar billaddningen. Urladdningen säljer till nätet. Starta?")) return;
-    try { await postJSON("api/battery-power-test/start", { confirm: true }); d.requested = true; draw(); toast("Provet startar inom några sekunder"); } catch (e) { toast(e.message); }
+    try { await postJSON("api/battery-power-test/start", { confirm: true }); d.requested = true; draw(); toast("Provet startar inom några sekunder"); } catch (e) { toast(userErr(e)); }
   };
   const poll = async () => {
     if (!document.getElementById("batpowercard")) return;
@@ -3663,7 +3674,7 @@ async function mountBatteryPlanSettings() {
     document.getElementById("batstyledesc").textContent = BAT_STYLES[d.style][1];
     document.querySelectorAll("#batstyle [data-style]").forEach((b) => b.onclick = async () => {
       try { await postJSON("api/battery-plan-settings", { style: b.dataset.style }); d.style = b.dataset.style; draw(); toast("Sparat - gäller från nästa plan (inom 15 min)"); }
-      catch (e) { toast(e.message); }
+      catch (e) { toast(userErr(e)); }
     });
   };
   draw();
@@ -3687,7 +3698,7 @@ async function mountBatteryPlanSettings() {
       toast("Sparat - gäller från nästa plan (inom 15 min)");
     } catch (e) {
       support.checked = !support.checked;
-      toast(e.message);
+      toast(userErr(e));
     } finally {
       support.disabled = !cb.checked;
     }
@@ -3715,7 +3726,7 @@ async function mountBatteryPlanSettings() {
       const value = String(wear.value).trim();
       const result = await postJSON("api/battery-plan-settings", { wear_ore_per_kwh: value === "" ? null : Number(value) });
       d.wear_ore_per_kwh = result.battery_wear_ore_per_kwh !== undefined ? result.battery_wear_ore_per_kwh : (value === "" ? null : Number(value)); wear.value = d.wear_ore_per_kwh ?? ""; toast("Sparat - gäller från nästa plan (inom 15 min)");
-    } catch (e) { wear.value = d.wear_ore_per_kwh ?? ""; toast(e.message); }
+    } catch (e) { wear.value = d.wear_ore_per_kwh ?? ""; toast(userErr(e)); }
   };
   for (const [id, key] of [["batnormalmax", "normal_max_soc"], ["batreservebuffer", "discharge_buffer_soc"]]) {
     const input = document.getElementById(id);
@@ -3726,7 +3737,7 @@ async function mountBatteryPlanSettings() {
         if (!value || !Number.isFinite(Number(value))) throw new Error("Ogiltiga batterigränser");
         const result = await postJSON("api/battery-plan-settings", { [key]: Number(value) });
         d[key] = result[key]; input.value = d[key]; toast("Sparat");
-      } catch (e) { input.value = d[key]; toast(e.message); }
+      } catch (e) { input.value = d[key]; toast(userErr(e)); }
     };
   }
 }
@@ -3890,7 +3901,7 @@ async function renderVarmepump() {
   api("api/hw-ml").then((r) => document.querySelectorAll("#hwmlseg button").forEach((b) => b.classList.toggle("on", b.dataset.hw === r.mode))).catch(() => {});
   document.querySelectorAll("#hwmlseg button").forEach((b) => b.onclick = async () => {
     try { await postJSON("api/hw-ml", { mode: b.dataset.hw }); document.querySelectorAll("#hwmlseg button").forEach((x) => x.classList.toggle("on", x === b)); toast("Sparat - gäller från nästa beslut (inom 15 min)"); }
-    catch (e) { toast(e.message); } });
+    catch (e) { toast(userErr(e)); } });
   document.getElementById("legsave").onclick = async () => {
     await postAction("api/settings-action", { key: "legionella_days", value: parseInt(document.getElementById("legdays").value, 10) });
     await postAction("api/settings-action", { key: "legionella_temp", value: parseFloat(document.getElementById("legtemp").value) });
@@ -3903,13 +3914,13 @@ async function renderVarmepump() {
   loadPumpModes();
   document.getElementById("hfsave").onclick = async () => {
     try { await postJSON("api/heat-feedback", { min_sp: document.getElementById("hfmin").value, max_sp: document.getElementById("hfmax").value }); toast("Sparat - gäller från nästa beslut (inom 15 min)"); }
-    catch (e) { toast(e.message); } };
+    catch (e) { toast(userErr(e)); } };
   document.getElementById("hfleadsave").onclick = async () => {
     try { await postJSON("api/heat-feedback", { lead_min: document.getElementById("hfleaddn").value, lead_up_min: document.getElementById("hfleadup").value }); toast("Sparat - gäller från nästa beslut (inom 15 min)"); }
-    catch (e) { toast(e.message); } };
+    catch (e) { toast(userErr(e)); } };
   document.querySelectorAll("#hfseg button").forEach((b) => b.onclick = async () => {
     try { await postJSON("api/heat-feedback", { mode: b.dataset.hf }); document.querySelectorAll("#hfseg button").forEach((x) => x.classList.toggle("on", x === b)); toast("Sparat - gäller från nästa beslut (inom 15 min)"); }
-    catch (e) { toast(e.message); } });
+    catch (e) { toast(userErr(e)); } });
   document.getElementById("savetempbtn").onclick = async () => {
     const cheap = parseFloat(document.getElementById("tempcheap").value);
     const expensive = parseFloat(document.getElementById("tempexpensive").value);
@@ -3942,7 +3953,7 @@ async function renderSystem() {
   try { await loadUpdates(false); }
   catch (e) {
     if (currentPage === "system" && main.isConnected) {
-      main.innerHTML = `<div class="placeholder">${esc(e.message || "")}</div>`;
+      main.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>${sendLogBtn()}`;
     }
   }
   // #774: planer, varmvatten och smarta kontakter är status, inte inställningar.
@@ -4203,7 +4214,7 @@ async function loadUpdates(force) {
         + tile("🚿", "Varmvatten", hw && hw.status && hw.status.fresh ? "Aktiv styrning" : "Okänd status")
         + tile("⬆️", "Version", (ver && ver.running) || "okänd");
     });
-  await Promise.all([newsCard(document.getElementById("newscard")), systemTestCard(document.getElementById("systest")), loadImageUpdates(false), loadWatchtowerUpdates(force)]);
+  await Promise.allSettled([newsCard(document.getElementById("newscard")), systemTestCard(document.getElementById("systest")), loadImageUpdates(false), loadWatchtowerUpdates(force)]);
 }
 
 async function loadImageUpdates(force) {
@@ -4240,7 +4251,9 @@ async function loadImageUpdates(force) {
 async function loadWatchtowerUpdates(force) {
   const main = document.getElementById("watchtowerupdates");
   if (!main) return;
-  const d = await api(`api/updates${force ? "?force=1" : ""}`);
+  let d;
+  try { d = await api(`api/updates${force ? "?force=1" : ""}`); }
+  catch (e) { main.innerHTML = `<div class="card">Systemuppdateringar kunde inte läsas just nu. ${esc(userErr(e))}</div>`; return; }
   if (!d.ok) { main.innerHTML = `<div class="placeholder">${esc(d.error)}</div>`; return; }
   if (d.configured === false) {
     main.innerHTML = `<div class="card">${d.addon
@@ -4249,13 +4262,14 @@ async function loadWatchtowerUpdates(force) {
     return;
   }
   const when = d.checked_at ? new Date(d.checked_at * 1000).toLocaleString("sv-SE") : "–";
-  const rows = d.pending.length
-    ? d.pending.map(n => `<div class="card" style="margin-bottom:8px">🆕 <b>${esc(n)}</b> <span class="note">har en nyare version - Watchtower uppdaterar den vid nästa schemalagda körning</span></div>`).join("")
-    : `<div class="card">✅ Allt uppdaterat - inga nya versioner hittade bland ${d.total} containrar.</div>`;
+  const pending = d.pending || [];
+  const rows = pending.length
+    ? pending.map(n => `<div class="card" style="margin-bottom:8px">🆕 <b>${esc(n)}</b> <span class="note">har en nyare version - Watchtower uppdaterar den vid nästa schemalagda körning</span></div>`).join("")
+    : `<div class="card">✅ Allt uppdaterat - inga nya versioner hittade bland ${d.total ?? 0} containrar.</div>`;
   main.innerHTML = `
     <div class="card" style="margin-bottom:16px">
       <div style="font-size:1.1rem;font-weight:700">🛠️ Systemuppdateringar</div>
-      <div class="note" style="margin-top:4px">Watchtower håller koll på alla ${d.total} containrar på servern och uppdaterar dem automatiskt. Senast kollad: ${when}.</div>
+      <div class="note" style="margin-top:4px">Watchtower håller koll på alla ${d.total ?? 0} containrar på servern och uppdaterar dem automatiskt. Senast kollad: ${when}.</div>
       <button class="icobtn" id="checknowbtn" style="margin-top:10px">Kolla nu</button>
     </div>
     ${rows}`;
@@ -4310,7 +4324,7 @@ async function haTokenCard(fillBanner) {
       msg.textContent = j.message || "";
       document.getElementById("tokennew").value = "";
       setTimeout(() => { const slot = document.getElementById("tokenslot"); if (slot) slot.innerHTML = ""; }, 1500);
-    } catch (e) { msg.textContent = e.message; }
+    } catch (e) { msg.textContent = userErr(e); }
   };
 }
 
@@ -4453,7 +4467,7 @@ async function mountConfiguredCars() {
         try {
           const saved = await postJSON("api/house-config/manual-car-soc", { id: car.id, manual_soc: input.value });
           if (msg) msg.textContent = say(saved.message || "");
-        } catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+        } catch (e) { if (msg) msg.textContent = say(userErr(e)); }
       };
     });
     panel.querySelectorAll(".cfg-manual-remove").forEach((btn) => {
@@ -4466,7 +4480,7 @@ async function mountConfiguredCars() {
           const saved = await postJSON("api/house-config/manual-car-remove", { id: car.id });
           if (msg) msg.textContent = say(saved.message || "");
           mountConfiguredCars();
-        } catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+        } catch (e) { if (msg) msg.textContent = say(userErr(e)); }
       };
     });
     const addBtn = panel.querySelector ? panel.querySelector("#manual-car-add") : null;
@@ -4480,7 +4494,7 @@ async function mountConfiguredCars() {
         });
         if (msg) msg.textContent = say(saved.message || "");
         mountConfiguredCars();
-      } catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+      } catch (e) { if (msg) msg.textContent = say(userErr(e)); }
     };
     panel.querySelectorAll(".cfg-car-phases-save").forEach((btn) => {
       btn.onclick = async () => {
@@ -4489,7 +4503,7 @@ async function mountConfiguredCars() {
         const msg = panel.querySelector(`.cfg-car-phases-msg[data-i="${btn.dataset.i}"]`);
         try { const saved = await postJSON("api/house-config/car-phases", { id: car.id, phases: sel.value });
           if (msg) msg.textContent = say(saved.message || ""); }
-        catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+        catch (e) { if (msg) msg.textContent = say(userErr(e)); }
       };
     });
     panel.querySelectorAll(".cfg-car-soc-save").forEach((btn) => {
@@ -4503,7 +4517,7 @@ async function mountConfiguredCars() {
           const saved = await postJSON("api/house-config/car-soc", { id: car.id, soc: sel.value });
           if (msg) msg.textContent = say(saved.message || "");
         } catch (e) {
-          if (msg) msg.textContent = say(e.message || "");
+          if (msg) msg.textContent = say(userErr(e));
         }
       };
     });
@@ -4529,7 +4543,15 @@ async function mountPairAndroid() {
   }
   card.hidden = false;
   const mobileUrl = new URL("mobile", window.location.href).href.replace(/\/$/, "");
-  if (window.location.protocol === "https:") {
+  const loopback = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+  if (loopback) {
+    const local = document.getElementById("pairlocal");
+    if (local) { local.value = ""; local.placeholder = "http://192.168.x.x:8503/mobile"; }
+    const note = document.createElement("div");
+    note.className = "note"; note.style.marginTop = "8px";
+    note.textContent = "Du är inne via localhost, så telefonen kan inte använda den adressen. Skriv husets LAN-adress (t.ex. http://192.168.1.10:8503/mobile) som lokal adress innan du skapar QR-koden.";
+    if (local && local.parentElement) local.parentElement.appendChild(note);
+  } else if (window.location.protocol === "https:") {
     document.getElementById("pairremote").value = mobileUrl;
   } else {
     document.getElementById("pairlocal").value = mobileUrl;
@@ -4549,7 +4571,7 @@ async function mountPairAndroid() {
         await api(`api/tokens/${encodeURIComponent(b.dataset.revoke)}`, { method: "DELETE" });
         toast("Enhetstoken återkallad");
         renderList((await api("api/tokens")).tokens || []);
-      } catch (e) { toast("⚠️ " + e.message); }
+      } catch (e) { toast("⚠️ " + userErr(e)); }
     });
   };
   renderList(tokens);
@@ -4596,7 +4618,7 @@ async function mountPairAndroid() {
         catch (e) { toast("⚠️ Kunde inte kopiera"); }
       };
       renderList((await api("api/tokens")).tokens || []);
-    } catch (e) { toast("⚠️ " + e.message); }
+    } catch (e) { toast("⚠️ " + userErr(e)); }
     finally { ev.target.disabled = false; }
   };
 }
@@ -4604,6 +4626,7 @@ async function mountPairAndroid() {
 async function renderApp() {
   const main = document.getElementById("main");
   const mobileUrl = new URL("mobile", window.location.href).href.replace(/\/$/, "");
+  const loopback = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
   const activePort = window.location.port || (window.location.protocol === "https:" ? "443" : "8503");
   main.innerHTML = `
     <div class="card" style="margin-bottom:16px">
@@ -4625,7 +4648,7 @@ async function renderApp() {
         För att appen ska fungera även när du är borta (4G/5G) behöver du <b>öppna samma port som för webbdashboarden</b> i din router:
         <ul style="margin:8px 0 6px 18px;padding:0">
           <li><b>Port 8503</b> (EnergyWizards webbdashboard), eller <b>port 443 (HTTPS)</b> om du kör en reverse proxy med eget certifikat framför port 8503.</li>
-          <li><b>Ingen separat app-port (8502) behövs</b> – Android-appen använder samma port och samma adress som webbdashboarden under <code>/mobile</code> (just nu: <code style="overflow-wrap:anywhere;word-break:break-word">${esc(mobileUrl)}</code>, port <code>${esc(activePort)}</code>).</li>
+          <li><b>Ingen separat app-port (8502) behövs</b> – Android-appen använder samma port och samma adress som webbdashboarden under <code>/mobile</code> ${loopback ? "(du är inne via localhost - telefonen behöver husets LAN-adress i stället)" : `(just nu: <code style="overflow-wrap:anywhere;word-break:break-word">${esc(mobileUrl)}</code>, port <code>${esc(activePort)}</code>)`}.</li>
           <li>Extern adress i appen kräver <b>HTTPS</b>.</li>
         </ul>
       </div>
@@ -4774,7 +4797,7 @@ async function mountLampMenu() {
   const body = document.getElementById("lampbody");
   if (!body) return;
   let d;
-  try { d = await api("api/lamp-menu"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  try { d = await api("api/lamp-menu"); } catch (e) { body.innerHTML = `<div class="note">${esc(userErr(e))}</div>`; return; }
   _lamp = { config: d.config, entities: [] };
   if (!d.entitled && !d.registered) {
     const groups = (d.config.groups || []).map((g) =>
@@ -4791,14 +4814,14 @@ async function mountLampMenu() {
         await postJSON("api/portal/register", { email: document.getElementById("lampmail").value || "" });
         mountLampMenu();
       } catch (e) {
-        document.getElementById("lampmsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+        document.getElementById("lampmsg").textContent = window.I18N ? I18N.tr(userErr(e)) : userErr(e);
         ev.target.disabled = false;
       }
     };
     return;
   }
   try { const le = await api("api/lamp-menu/entities"); _lamp.entities = le.entities || []; _lamp.haGroups = le.ha_groups || []; _lamp.entitiesError = ""; }
-  catch (e) { _lamp.entities = []; _lamp.haGroups = []; _lamp.entitiesError = e.message || String(e); }
+  catch (e) { _lamp.entities = []; _lamp.haGroups = []; _lamp.entitiesError = userErr(e); }
   renderLampMenu();
 }
 
@@ -4807,7 +4830,7 @@ function lampEntityOptions(selected) {
   const known = new Set(_lamp.entities.map((e) => e.entity));
   const extra = [...sel].filter((e) => !known.has(e)).map((e) => ({ entity: e, name: e, area: null, state: null }));
   return [..._lamp.entities, ...extra].map((e) =>
-    `<option value="${esc(e.entity)}"${sel.has(e.entity) ? " selected" : ""}>${esc(e.name)}${e.area ? " · " + esc(e.area) : ""} (${esc(e.entity)})</option>`).join("");
+    `<option value="${esc(e.entity)}"${sel.has(e.entity) ? " selected" : ""}>${e.name && e.name !== e.entity ? esc(e.name) + (e.area ? " · " + esc(e.area) : "") + " (" + esc(e.entity) + ")" : esc(e.entity)}</option>`).join("");
 }
 
 function lampScheduleHtml(s) {
@@ -4841,7 +4864,7 @@ function renderLampMenu() {
       </div>
       <label style="display:block;margin-top:10px"><span>Lampor i gruppen</span>
         <select class="lg-entities" multiple size="6" style="width:100%">${lampEntityOptions(g.entities)}</select></label>
-      <div class="note"><span>Håll inne Ctrl eller Cmd för att välja flera lampor.</span></div>
+      <div class="note"><span>${typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? "Tryck på lampor för att välja flera." : "Håll inne Ctrl eller Cmd för att välja flera lampor."}</span></div>
       <div class="lg-schedules">${(g.schedules || []).map(lampScheduleHtml).join("")}</div>
       <button type="button" class="icobtn lg-addsched" style="margin-top:8px">Lägg till schema</button>
     </div>`).join("");
@@ -4907,7 +4930,7 @@ function renderLampMenu() {
       renderLampMenu();
       document.getElementById("lampmsg").textContent = window.I18N ? I18N.tr("Sparat") : "Sparat";
     } catch (e) {
-      document.getElementById("lampmsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      document.getElementById("lampmsg").textContent = window.I18N ? I18N.tr(userErr(e)) : userErr(e);
       ev.target.disabled = false;
     }
   };
@@ -4947,7 +4970,7 @@ async function lampAction(group, action) {
     const n = (r.entities || []).length;
     toast((action === "on" ? "Tänt" : "Släckt") + (n ? ` (${n} lampor)` : "")
       + (unsaved ? " - osparade ändringar i formuläret är inte sparade" : ""));
-  } catch (e) { toast("⚠️ " + e.message); }
+  } catch (e) { toast("⚠️ " + userErr(e)); }
 }
 
 
@@ -4987,7 +5010,8 @@ async function mountControlOwners() {
   const body = document.getElementById("controlownersbody");
   if (!body) return;
   let d;
-  try { d = await api("api/control-owners"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  try { d = await api("api/control-owners"); } catch (e) { body.innerHTML = `<div class="note">${esc(userErr(e))}</div>`; return; }
+  for (const k of ["battery", "pump", "hotwater", "spa", "lamps"]) d[k] = d[k] || {};
   const rows = [];
   for (const car of d.cars || []) rows.push(coRow("car:" + car.id, "🚗", car.label, "car", car.owner, ["ew", "tibber", "none"]));
   if (d.battery.present) rows.push(coRow("battery", "🔋", d.battery.label, "battery", d.battery.owner, ["ew", "tibber", "none"]));
@@ -5015,7 +5039,7 @@ async function mountControlOwners() {
         toast("Sparat");
         mountControlOwners();
         if (b.dataset.co.startsWith("car:") || b.dataset.co === "battery") mountGridRewards();
-      } catch (e) { toast(e.message); b.disabled = false; }
+      } catch (e) { toast(userErr(e)); b.disabled = false; }
     };
   });
 }
@@ -5029,7 +5053,7 @@ async function mountGridRewards() {
   const card = document.getElementById("gridrewardscard");
   if (!body) return;
   let d;
-  try { d = await api("api/grid-rewards"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  try { d = await api("api/grid-rewards"); } catch (e) { body.innerHTML = `<div class="note">${esc(userErr(e))}</div>`; return; }
   _gridRewards = d;
   // Plug-and-play: kortet syns bara när Tibber faktiskt gäller huset
   // (opt-in eller en enhet som Tibber styr). Valet görs under Vem styr
@@ -5152,7 +5176,7 @@ function renderGridRewards() {
       await postJSON("api/grid-rewards", { config: collectGridRewards() });
       mountGridRewards();
     } catch (e) {
-      document.getElementById("grmsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      document.getElementById("grmsg").textContent = window.I18N ? I18N.tr(userErr(e)) : userErr(e);
       ev.target.disabled = false;
     }
   };
@@ -5164,7 +5188,7 @@ function renderGridRewards() {
         period: document.getElementById("grcompperiod").value,
         source: document.getElementById("grcompsource").value, device: "battery" });
       mountGridRewards();
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(userErr(e)); }
   };
 }
 
@@ -5173,7 +5197,7 @@ async function gridTakeover(id, action) {
     await postJSON("api/grid-rewards", { config: collectGridRewards() });
     await postJSON("api/grid-rewards/takeover", { device: id, action, minutes: 120 });
     mountGridRewards();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(userErr(e)); }
 }
 
 // #975/#974 variant A "Bekräfta förslaget": frågetecken (?) vid varje val i
@@ -5283,14 +5307,14 @@ function helpBtn(key) {
 function mountExplainBar() {
   let bar = document.getElementById("explainbar");
   const keys = [...new Set([...document.querySelectorAll("[data-help-key]")].map((e) => e.dataset.helpKey))];
-  if (!keys.length) { if (bar) bar.remove(); document.body.style.paddingBottom = ""; return; }
+  if (!keys.length) { if (bar) bar.remove(); document.body.style.paddingBottom = ""; const m0 = document.getElementById("main"); if (m0) m0.style.paddingBottom = ""; return; }
   // Oförändrade nycklar: bygg inte om balken (det tappade fokus och
   // skymde innehåll vid varje DOM-ändring). Bara platsreserven uppdateras.
   const bnav = document.getElementById("bnav");
   const bnavH = bnav && getComputedStyle(bnav).display !== "none" ? bnav.offsetHeight : 0;
   if (bar && bar.dataset.keys === keys.join(",")) {
     bar.style.bottom = bnavH + "px";
-    requestAnimationFrame(() => { document.body.style.paddingBottom = (bar.offsetHeight + bnavH + 8) + "px"; });
+    requestAnimationFrame(() => { document.body.style.paddingBottom = (bar.offsetHeight + bnavH + 8) + "px"; const m = document.getElementById("main"); if (m) m.style.paddingBottom = (16 + bar.offsetHeight + 8) + "px"; });
     return;
   }
   if (!bar) { bar = document.createElement("div"); bar.id = "explainbar"; document.body.appendChild(bar); }
@@ -5301,7 +5325,7 @@ function mountExplainBar() {
   // Balken ligger OVANFÖR mobilens bottenmeny (#bnav), aldrig över den
   // (Emils foto 2026-12-19: menyn syntes halvt bakom balken).
   bar.style.cssText = `position:fixed;left:0;right:0;bottom:${bnavH}px;z-index:900;box-shadow:0 -2px 12px rgba(0,0,0,.25)`;
-  requestAnimationFrame(() => { document.body.style.paddingBottom = (bar.offsetHeight + bnavH + 8) + "px"; });
+  requestAnimationFrame(() => { document.body.style.paddingBottom = (bar.offsetHeight + bnavH + 8) + "px"; const m = document.getElementById("main"); if (m) m.style.paddingBottom = (16 + bar.offsetHeight + 8) + "px"; });
   document.getElementById("explainbartoggle").onclick = () => { bar.dataset.open = open ? "" : "1"; bar.dataset.keys = ""; mountExplainBar(); const t = document.getElementById("explainbartoggle"); if (t) t.focus(); };
 }
 if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
@@ -5361,28 +5385,28 @@ function meterOptions(selected, blocked) {
     const mark = why ? "⛔ " : e.verdict === "recommended" ? "★ Rekommenderad · "
       : e.verdict === "warn" ? "⚠ Varning som huvudmätare · "
       : e.verdict === "wrong" ? "⚠ Fel val som huvudmätare · " : "";
-    return `<option value="${esc(e.entity)}"${sel.has(e.entity) && !why ? " selected" : ""}${why ? " disabled" : ""}>${mark}${esc(e.name)} · ${esc(e.entity)}${e.state != null ? " · " + esc(e.state) + (e.unit ? " " + esc(e.unit) : "") : ""}${why ? " · " + esc(why) : ""}</option>`;
+    return `<option value="${esc(e.entity)}"${sel.has(e.entity) && !why ? " selected" : ""}${why ? " disabled" : ""}>${mark}${e.name && e.name !== e.entity ? esc(e.name) + " · " : ""}${esc(e.entity)}${e.state != null ? " · " + esc(e.state) + (e.unit ? " " + esc(e.unit) : "") : ""}${why ? " · " + esc(why) : ""}</option>`;
   }).join("");
 }
 async function mountMeterEditor() {
   const body = document.getElementById("meterbody");
   if (!body) return;
   let d;
-  try { d = await api("api/meter-editor"); } catch (e) { body.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
-  _meter = { config: d.config, entities: [], recommended: null, recommendedReason: "",
-             entitiesError: "", originalMain: ((d.config.main || {}).entities || [])[0] || "" };
+  try { d = await api("api/meter-editor"); } catch (e) { body.innerHTML = `<div class="note">${esc(userErr(e))}</div>`; return; }
+  _meter = { config: d.config || {}, entities: [], recommended: null, recommendedReason: "",
+             entitiesError: "", originalMain: (((d.config || {}).main || {}).entities || [])[0] || "" };
   try {
     const r = await api("api/meter-editor/entities");
     _meter.entities = r.entities || [];
     _meter.recommended = r.recommended_main || null;
     _meter.recommendedReason = r.recommended_reason || "";
-  } catch (e) { _meter.entities = []; _meter.entitiesError = e.message || String(e); }
+  } catch (e) { _meter.entities = []; _meter.entitiesError = userErr(e); }
   renderMeterEditor();
 }
 // #974 variant A: fel val stoppas med varning, sparas aldrig tyst.
 function meterChoiceProblem(cfg) {
-  const main = (cfg.main.entities || [])[0] || "";
-  const pump = cfg.pump.entities || [];
+  const main = (((cfg || {}).main || {}).entities || [])[0] || "";
+  const pump = ((cfg || {}).pump || {}).entities || [];
   // Punkt 16 fail-closed: kunde givarna inte läsas går felskyddet inte
   // att köra. Då stoppas byte av huvudmätare (oförändrad sparning och
   // borttagning av pumpmätare går fortfarande) i stället för att en
@@ -5420,10 +5444,10 @@ function paintMeterWarning() {
 function renderMeterEditor() {
   const body = document.getElementById("meterbody");
   if (!body || !_meter) return;
-  const cfg = _meter.config;
+  const cfg = _meter.config || {}; cfg.main = cfg.main || {}; cfg.pump = cfg.pump || {};
   const rec = (_meter.entities || []).find(e => e.entity === _meter.recommended);
-  const mainChosen = (cfg.main.entities || [])[0] || "";
-  const pumpChosen = (cfg.pump.entities || []).filter(e => e !== mainChosen && e !== _meter.recommended);
+  const mainChosen = (((cfg || {}).main || {}).entities || [])[0] || "";
+  const pumpChosen = (((cfg || {}).pump || {}).entities || []).filter(e => e !== mainChosen && e !== _meter.recommended);
   const pumpOwn = pumpChosen.length ? cfg.pump.mode : "no";
   const blockedPump = {};
   if (mainChosen) blockedPump[mainChosen] = "husets huvudmätare – kan inte väljas här";
@@ -5452,7 +5476,7 @@ function renderMeterEditor() {
     ${proposal}
     <div style="margin-top:12px;font-weight:700"><span>Husets huvudmätare</span>${helpBtn("main_meter")}</div>
     <div class="note"><span>Mätaren på inkommande el till hela huset, effekten just nu. Förslaget är märkt Rekommenderad.</span></div>
-    <select id="metermain" class="meterpick" style="margin-top:8px"><option value="">– som i konfigfilen –</option>${meterOptions(cfg.main.entities)}</select>
+    <select id="metermain" class="meterpick" style="margin-top:8px"><option value="">– som i konfigfilen –</option>${meterOptions(cfg.main.entities || [])}</select>
     <div style="margin-top:12px;font-weight:700"><span>Har värmepumpen en egen elmätare?</span>${helpBtn("pump_meter")}</div>
     <div class="note"><span>Systemet föreslår <b>Nej</b> om du är osäker. Då märks pumpens effekt som uppskattad. Husets huvudmätare kan aldrig väljas här – den mäter hela huset, inte bara pumpen.</span></div>
     ${(cfg.pump.entities || []).some(e => blockedPump[e]) ? `<div class="note" style="margin-top:6px"><span>Just nu är husets huvudmätare vald även för pumpen. Det är fel. Bekräfta förslaget Nej och tryck Spara mätare, så rättas det.</span></div>` : ""}
@@ -5515,7 +5539,7 @@ function renderMeterEditor() {
       renderMeterEditor();
       document.getElementById("metermsg").textContent = window.I18N ? I18N.tr("Sparat") : "Sparat";
     } catch (e) {
-      document.getElementById("metermsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      document.getElementById("metermsg").textContent = window.I18N ? I18N.tr(userErr(e)) : userErr(e);
       ev.target.disabled = false;
     }
   };
@@ -5597,7 +5621,7 @@ async function mountFerroamp(force) {
       toast(r.message || "Sparat");
       mountFerroamp();
     } catch (e) {
-      msg.textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      msg.textContent = window.I18N ? I18N.tr(userErr(e)) : userErr(e);
       ev.target.disabled = false;
     }
   };
@@ -5664,7 +5688,7 @@ async function mountPumpControl() {
       await postJSON("api/pump-control", { confirm: true, exclusive: document.getElementById("pumpexclusive").checked });
       mountPumpControl();
     } catch (e) {
-      document.getElementById("pumpmsg").textContent = window.I18N ? I18N.tr(e.message) : e.message;
+      document.getElementById("pumpmsg").textContent = window.I18N ? I18N.tr(userErr(e)) : userErr(e);
       ev.target.disabled = false;
     }
   };
@@ -5721,7 +5745,7 @@ async function mountOcpp() {
         if (msg) msg.textContent = say(saved.message || "");
         mountOcpp();
         mountConfiguredCars();
-      } catch (e) { if (msg) msg.textContent = say(e.message || ""); }
+      } catch (e) { if (msg) msg.textContent = say(userErr(e)); }
     };
   });
 }
@@ -6021,7 +6045,7 @@ async function runModbusScan() {
   const results = document.getElementById("modbusScanResults");
   results.innerHTML = `<div class="placeholder">Söker på nätverket... (kan ta upp till en minut)</div>`;
   let d;
-  try { d = await api("api/discover-modbus", { method: "POST" }); } catch (e) { results.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; return; }
+  try { d = await api("api/discover-modbus", { method: "POST" }); } catch (e) { results.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>`; return; }
   if (!d.ok) { results.innerHTML = `<div class="placeholder">${esc(d.error)}</div>`; return; }
   if (!d.found.length) { results.innerHTML = `<div class="note">Ingen Husdata-värmepump hittades på nätverket.</div>`; return; }
   results.innerHTML = `<div class="card" style="margin-bottom:16px"><h2>📡 Hittat på nätverket</h2>` +
@@ -6032,7 +6056,7 @@ async function runModbusScan() {
   results.querySelectorAll(".husdata-use").forEach(b => {
     b.onclick = async () => {
       try { const r = await postJSON("api/house-config/husdata", { ip: b.dataset.ip }); toast(r.message || "Sparat"); }
-      catch (e) { toast(e.message); }
+      catch (e) { toast(userErr(e)); }
     };
   });
 }
@@ -6059,13 +6083,13 @@ function wireHomeSearch() {
     try {
       _homeSearch = await postJSON("api/home-search", { consent: true });
       renderHomeSearch(_homeSearch);
-    } catch (e) { box.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; }
+    } catch (e) { box.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>`; }
     finally { btn.disabled = false; if (btn.isConnected) btn.focus(); }
   };
   document.getElementById("homesearchdemo").onclick = async () => {
     const box = document.getElementById("homesearchresults");
     try { _homeSearch = await api("api/home-search/demo"); renderHomeSearch(_homeSearch); }
-    catch (e) { box.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; }
+    catch (e) { box.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>`; }
   };
   document.getElementById("homesearchsupport").onclick = async () => {
     const box = document.getElementById("homesearchresults");
@@ -6077,11 +6101,11 @@ function wireHomeSearch() {
         { search: _homeSearch || {}, checks, errors: [] });
       box.innerHTML = `<div class="note">Granska paketet innan du delar det. Det innehåller inga tokens, lösenord, koordinater eller IP-adresser.</div>
         <textarea readonly rows="10" style="width:100%;margin-top:8px">${esc(JSON.stringify(r.package, null, 2))}</textarea>`;
-    } catch (e) { box.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; }
+    } catch (e) { box.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>`; }
   };
   document.getElementById("homesearchrestore").onclick = async () => {
     try { const r = await postJSON("api/home-search/restore", {}); toast(r.why || "Återställt"); }
-    catch (e) { toast(e.message); }
+    catch (e) { toast(userErr(e)); }
   };
 }
 function homeSearchPathRow(device, path) {
@@ -6195,7 +6219,7 @@ function renderHomeSearch(d) {
           kind: btn.dataset.kind, name: btn.dataset.name });
         toast(r.why || "Sparat");
         renderHomeSearch(_homeSearch);
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(userErr(e)); }
     };
   });
   box.querySelectorAll(".hs-ftw-use").forEach(btn => {
@@ -6658,7 +6682,7 @@ async function runDiscovery(ev, cached) {
   let d = cached ? cached.d : null;
   if (!d) {
     results.innerHTML = `<div class="placeholder">Skannar... (kan ta en liten stund)</div>`;
-    try { d = await api("api/discover", { method: "POST" }); } catch (e) { results.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; return; }
+    try { d = await api("api/discover", { method: "POST" }); } catch (e) { results.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>`; return; }
     if (!d.ok) { results.innerHTML = `<div class="placeholder">${esc(d.error)}</div>`; return; }
   }
   _discovered = d;
@@ -6908,7 +6932,7 @@ async function runMeterProof(d) {
   if (!entities.length) { out.innerHTML = `<div class="note">${esc(I18N.tr("Välj en mätare först."))}</div>`; return; }
   out.innerHTML = `<div class="note">${esc(I18N.tr("Hämtar gårdagens kurvor från Home Assistant..."))}</div>`;
   let r;
-  try { r = await postJSON("api/home-search/compare-meters", { entities }); } catch (e) { out.innerHTML = `<div class="note">${esc(e.message)}</div>`; return; }
+  try { r = await postJSON("api/home-search/compare-meters", { entities }); } catch (e) { out.innerHTML = `<div class="note">${esc(userErr(e))}</div>`; return; }
   const rows = r.rows || [];
   if (!rows.length) { out.innerHTML = `<div class="note">${esc(I18N.tr("Home Assistant har ingen historik för de här givarna ännu. Skuggläget visar mer i morgon."))}</div>`; return; }
   out.innerHTML = rows.map((row) => `<div style="padding:6px 0;border-top:1px solid var(--line)">
@@ -7030,7 +7054,7 @@ async function generateConfig(save) {
       j = await rs.json().catch(() => ({}));
     } catch (e) {
       // Aldrig "Sparar…" för evigt: nätfel är ett ärligt fel (punkt 14).
-      msg.textContent = "Kunde inte spara: servern svarade inte (" + (e.message || e) + "). Inget är sparat - försök igen.";
+      msg.textContent = "Kunde inte spara: " + userErr(e) + " Inget är sparat - försök igen.";
       return;
     }
     msg.textContent = rs.ok ? (j.message || "Sparat") : ("Kunde inte spara: " + (j.error || j.detail || rs.status) + ". Inget är sparat.");
@@ -7053,7 +7077,7 @@ async function generateConfig(save) {
     r = await fetch("api/generate-house-config", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sel) });
   } catch (e) {
     const msg = document.getElementById("savemsg");
-    if (msg) msg.textContent = "Kunde inte skapa filen: servern svarade inte (" + (e.message || e) + ").";
+    if (msg) msg.textContent = "Kunde inte skapa filen: " + userErr(e);
     return;
   }
   if (r.ok) postJSON("api/discover/form", wizardForm()).catch(() => {});
@@ -7175,7 +7199,7 @@ async function renderOm() {
         toast("Molnoptimeraren är nu aktiv!");
         renderOm();
       } catch (e) {
-        msg.textContent = e.message || "Kunde inte aktivera just nu.";
+        msg.textContent = userErr(e);
         btn.disabled = false;
       }
     };
@@ -7345,7 +7369,7 @@ document.getElementById("loginform").onsubmit = async (e) => {
   try {
     await api("api/login", { method: "POST", body: JSON.stringify({ user: document.getElementById("user").value, password: document.getElementById("pw").value }) });
     boot();
-  } catch (e) { err.textContent = e.message || "Fel användarnamn eller lösenord"; }
+  } catch (e) { err.textContent = userErr(e) === "Servern svarade inte som väntat just nu. Försök igen om en stund." ? "Fel användarnamn eller lösenord" : userErr(e); }
 };
 
 document.getElementById("logoutbtn").onclick = async () => { await api("api/logout", { method: "POST" }); showLogin(); };

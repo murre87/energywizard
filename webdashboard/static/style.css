@@ -163,6 +163,7 @@ select {
   background-repeat:no-repeat; background-position:right 12px center; background-size:16px;
 }
 select option, select optgroup { background:var(--bg); color:var(--txt); }
+select[multiple] { background-image:none; }
 select optgroup { font-weight:700; }
 textarea { min-height:90px; resize:vertical; }
 input::placeholder, textarea::placeholder { color:var(--mut); opacity:.8; }

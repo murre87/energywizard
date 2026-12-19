@@ -3742,7 +3742,7 @@ async def api_spa():
     import timed_override as _to
     _eco_manual = _to.spa_eco_manual(ov, time.time())
     return {"ok": True, "temp": _n(row.get("spa_temp")), "target": _n(row.get("spa_target")),
-            "heater_running": bool(row.get("spa_heater_running")), "power_w": _n(row.get("spa_power_w")),
+            "heater_running": (None if row.get("spa_heater_running") is None and row.get("spa_temp") is None and row.get("spa_power_w") is None else bool(row.get("spa_heater_running"))), "power_w": _n(row.get("spa_power_w")),
             "signal_pct": _n(row.get("spa_signal_pct")), "rf_channel": _n(row.get("spa_rf_channel")),
             "force_heat": bool(cfg.get("spa_force_heat")),
             # Eco-flaggan ärligt: manuell Eco som fortfarande gäller (utgången
@@ -3751,7 +3751,9 @@ async def api_spa():
             "eco": _eco_manual, "eco_manual": _eco_manual, "eco_actual": None,
             "eco_until": (int(float(ov["spa_force_eco_until"]))
                           if _eco_manual and ov.get("spa_force_eco_until") else None),
-            "normal_temp": _n(cfg.get("spa_normal_temp")), "max_temp": _n(cfg.get("spa_max_temp")), "low_temp": _n(cfg.get("spa_low_temp")),
+            "normal_temp": _n(cfg.get("spa_normal_temp")) if cfg.get("spa_normal_temp") is not None else 34,
+            "max_temp": _n(cfg.get("spa_max_temp")) if cfg.get("spa_max_temp") is not None else 40,
+            "low_temp": _n(cfg.get("spa_low_temp")) if cfg.get("spa_low_temp") is not None else 15,
             "ready_enabled": _ready_on,
             "ready_at": _ready_dt.astimezone(__import__("read_services").local_tz()).strftime("%Y-%m-%dT%H:%M") if _ready_on else None,
             "ready_temp": _n(cfg.get("spa_target_temp")) if _ready_on else None,
