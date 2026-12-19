@@ -156,6 +156,9 @@ _SENSOR_LOG_COLUMNS = (
     ("watchdog_trips", "INTEGER"), ("predicted_cooling_rate", "NUMERIC"), ("expected_energy_wh", "NUMERIC"), ("current_target_limit", "NUMERIC"),
     ("predicted_base_load_kw", "NUMERIC"), ("allowed_kwh_now", "NUMERIC"), ("mower_status", "VARCHAR(50)"), ("mower_power_w", "NUMERIC"),
     ("temp_garage", "NUMERIC"), ("power_oven_w", "NUMERIC"), ("power_computer_w", "NUMERIC"),
+    # Prisets verkliga källa/datum (punkt 19): actual/partial/fallback:yesterday:ÅÅÅÅ-MM-DD.
+    # Äldre rader har NULL = källa okänd (de skrevs före märkningen).
+    ("price_source", "VARCHAR(40)"),
 )
 
 
@@ -321,6 +324,28 @@ def _coerce_bools(data: dict) -> dict:
     return {k: (int(v) if isinstance(v, bool) and k not in _bool_columns else v) for k, v in data.items()}
 
 
+def history_price(price, price_source=None, price_date=None):
+    """(pris att lagra, källmärkning) för historiken (punkt 19).
+
+    Gårdagens prisprofil är en approximation för styrningen när dagens
+    priser saknas - den får aldrig skrivas som dagens verkliga pris.
+    Fallback lagras därför som price=NULL (pengafrågorna hoppar över
+    minuten ärligt i stället för att räkna på fel dag) med märkningen
+    fallback:yesterday:<verkligt datum>. Partiell prisdag: det aktuella
+    priset kommer ur ett verkligt intervall och lagras, märkt partial.
+    Utan källa (äldre anrop) lagras priset som förut, omärkt.
+    """
+    src = str(price_source or "").strip().lower()
+    if src.startswith("fallback"):
+        label = "fallback:yesterday" + (f":{price_date}" if price_date else "")
+        return None, label[:40]
+    if src == "partial":
+        return price, ("partial" + (f":{price_date}" if price_date else ""))[:40]
+    if src == "actual":
+        return price, "actual"
+    return price, (src[:40] or None)
+
+
 def log_status(
     price, indoor, water, target_room, water_mode,
     forward, retur, calc_forward, outdoor,
@@ -360,7 +385,9 @@ def log_status(
     current_target_limit: float = None,
     predicted_base_load_kw: float = None,
     allowed_kwh_now: float = None,
-    energy_evidence: dict = None
+    energy_evidence: dict = None,
+    price_source: str = None,
+    price_date: str = None
 ):
     try:
         now = datetime.now(_local_tz())
@@ -390,9 +417,11 @@ def log_status(
 
         # Skapa en ordlista (dictionary) där nyckeln är kolumnens namn i databasen
         # Python kommer dynamiskt bygga SQL-frågan utifrån detta, så det alltid matchar perfekt.
+        stored_price, stored_price_source = history_price(price, price_source, price_date)
         data = {
             "timestamp": now,
-            "price": price,
+            "price": stored_price,
+            "price_source": stored_price_source,
             "indoor_temp": indoor,
             "water_temp": water,
             "target_room_temp": target_room,
@@ -595,7 +624,12 @@ def log_status(
 
 
 def downsample_old_data(months_old=6):
-    """Rensar upp gammal data (behåller bara 15-minutersintervall) för att spara utrymme."""
+    """Rensar upp gammal data (behåller bara 15-minutersintervall) för att spara utrymme.
+
+    Pengasummeringarna tidsviktar varje rad (row_weight.py), så en behållen
+    kvartstidsrad står för sin kvart och äldre kWh/kr inte faller till 1/15.
+    Gallringen i sig förstör fortfarande minutdetaljen - den körs bara på
+    rader äldre än months_old, som förut."""
     try:
         with get_db() as conn:
             with conn.cursor() as cur:

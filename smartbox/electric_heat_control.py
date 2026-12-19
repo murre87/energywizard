@@ -146,6 +146,7 @@ class Controller:
         self.zones = zones(config)
         self.control = isinstance(config, dict) and config.get("control") is True and bool(self.zones)
         self.mode = None
+        self._sent = {}          # entity -> (mål, tid) spam-skydd vid okänt börvärde
 
     def _mode(self, price, limit, hysteresis):
         if not _finite(price) or not _finite(limit):
@@ -200,6 +201,16 @@ class Controller:
             need_heat_mode = isinstance(hvac, str) and hvac not in ("heat", "unavailable", "unknown")
             if _finite(current) and abs(float(current) - target) < DEADBAND_C and not need_heat_mode:
                 continue
+            if not _finite(current) and not need_heat_mode:
+                # Okänt börvärde: samma mål skickas högst var 15:e minut,
+                # annars skrivs det varje varv för evigt mot en död givare.
+                prev = self._sent.get(zone["entity"])
+                if prev and abs(prev[0] - target) < DEADBAND_C:
+                    try:
+                        if (now - prev[1]).total_seconds() < 900:
+                            continue
+                    except (TypeError, AttributeError):
+                        pass
             detail = f"{zone['entity']} {target:.1f} °C ({reason})"
             if self.control and not shadow:
                 try:
@@ -216,6 +227,7 @@ class Controller:
                 if need_heat_mode:
                     detail += f", skulle sätta läge {hvac}→heat"
                 record("Elvärme", detail)
+            self._sent[zone["entity"]] = (target, now)
             done.append(detail)
         return done
 

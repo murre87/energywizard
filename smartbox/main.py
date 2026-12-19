@@ -148,6 +148,10 @@ def calc_distance(lat1, lon1, lat2, lon2):
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
 
 def ha_toggle_switch(entity_id, turn_on=True):
+    import shadow as _shadow
+    if _shadow.active():
+        _shadow.record("switch.turn_on" if turn_on else "switch.turn_off", entity_id)
+        return
     service = "turn_on" if turn_on else "turn_off"
     url = f"{homeassistant._BASE}/services/switch/{service}"
     try:
@@ -402,19 +406,32 @@ def _system_test_ctx():
         drv = physical_charger_drivers.get(ch.get("id")) or physical_charger_drivers.get(str(ch.get("id")))
         if drv is not None and ch.get("id") is not None:
             chargers[str(ch["id"])] = {"driver": drv, "label": f"Laddbox ({ev.get('name') or ev.get('id')})",
-                                       "connected": lambda st: charger_connected(st)}
+                                       "connected": lambda st: charger_connected(st),
+                                       "blocked": ("Laddboxen styrs av Tibber (Grid Rewards) - EnergyWizard "
+                                                   "skriver inte på den, inte ens i systemtestet.")
+                                       if _gr_charger_blocked(ch["id"]) else None}
     for ch in house_cfg.get("chargers") or []:
         if not isinstance(ch, dict) or ch.get("id") is None or str(ch["id"]) in chargers:
             continue
         drv = physical_charger_drivers.get(ch.get("id")) or physical_charger_drivers.get(str(ch.get("id")))
         if drv is not None:
             chargers[str(ch["id"])] = {"driver": drv, "label": f"Laddbox ({ch['id']})",
-                                       "connected": lambda st: charger_connected(st)}
+                                       "connected": lambda st: charger_connected(st),
+                                       "blocked": ("Laddboxen styrs av Tibber (Grid Rewards) - EnergyWizard "
+                                                   "skriver inte på den, inte ens i systemtestet.")
+                                       if _gr_charger_blocked(ch["id"]) else None}
     return {"house_cfg": house_cfg, "states": lambda: homeassistant._states_cache,
             "battery": None if isinstance(battery_driver, house_config.NullBatteryDriver) else
                        {"driver": battery_driver, "cfg": battery_cfg, "apply": _system_test_apply},
             "heatpump": None if isinstance(heat_pump_driver, house_config.NullHeatPumpDriver) else heat_pump_driver,
-            "spa": spa_driver if HAS_SPA else None, "chargers": chargers,
+            "heatpump_blocked": ("Värmepumpen styrs av sig själv (Vem styr vad?) - EnergyWizard "
+                                 "skriver inte på den, inte ens i systemtestet.")
+            if control_owners.pump_self() else None,
+            "spa": spa_driver if HAS_SPA else None,
+            "spa_blocked": ("Spabadets styrning är avstängd (Vem styr vad?) - EnergyWizard "
+                            "skriver inte på det, inte ens i systemtestet.")
+            if HAS_SPA and control_owners.spa_off() else None,
+            "chargers": chargers,
             "rejected_commands": homeassistant.rejected_commands}
 
 
@@ -647,6 +664,7 @@ _smart_plug_status = smart_plug_status.Publisher()
 _battery_shadow_monitor = battery_shadow.Monitor()
 last_sent_spa_target     = None
 last_sent_spa_eco        = None
+last_spa_send_at         = None   # stryper omskick av samma spa-mål (spam-skydd)
 last_sent_operating_mode = None
 last_pump_operating_mode = None
 
@@ -1149,6 +1167,22 @@ def _battery_fuse_cap_w(battery_w):
 last_sent_ev_limit = {}  # {car_id: int|None} - ersätter de tidigare hårdkodade _nissan/_tesla-varianterna
 _ev_limit_pending = {}   # {car_id: ts} - +1 A-ökning som hålls mot flappande gräns (fuse_guard.damp_limit_increase)
 _switch_only_blocked = {}  # {car_id: förklaring} - #876: switch-only-laddare som väntar på säkringsutrymme
+_shadow_was_active = None   # None tills första varvet: övergången skugga->skarp rensar fake-success-cacherna
+
+
+def _clear_shadow_fake_success_caches():
+    """Skugga->skarp: allt som "skickades" i skuggläge skickades aldrig. Utan rensning
+    trodde motorn att t.ex. laddgränsen 6 A redan satt och boxen stod kvar på 16 A."""
+    global last_sent_temp, last_sent_water, last_sent_spa_target, last_sent_spa_eco
+    global last_sent_operating_mode, last_sent_solar_limit, last_spa_send_at
+    last_sent_ev_limit.clear()
+    _ev_limit_pending.clear()
+    last_sent_temp = last_sent_water = None
+    last_sent_spa_target = last_sent_spa_eco = None
+    last_sent_operating_mode = None
+    last_sent_solar_limit = None
+    last_spa_send_at = None
+    _battery["last"] = None
 
 _ev_heating_model_cache = {"at": None, "model": None}
 
@@ -1524,6 +1558,7 @@ _gr_prev_owners = {}            # #930: förra varvets ägare, för auto-utgång
 _gr_status_stored = {"v": None} # #930: senast publicerade grid_rewards_status
 _gr_alarm = {"on": False}       # #930: säkringslarm pågår (notis en gång per episod)
 _gr_auto_prev = {}              # automatisk bokföring: förra utfall per enhet (logga bara ändringar)
+_gr_overlap_cache = {"month": None, "at": 0.0, "kr": 0.0}  # bilens tajmningsnytta i månaden (GR-överlapp, punkt 23)
 _fuse_cfg = {"fuse_a": decisions.MAX_FUSE_A, "margin_a": 0.0}
 _fuse_charger_ids = {}
 _hour_import = {"h": None, "wh": 0.0, "t": None}
@@ -1852,6 +1887,11 @@ def _run_weekly_mpc_backtest():
 while True:
     try:
         heartbeat.beat()                # en motor som hänger sig syns som ohälsosam (docker ps)
+        _shadow_now = shadow.active()
+        if _shadow_was_active and not _shadow_now:
+            _clear_shadow_fake_success_caches()
+            print("🕶️ Skuggläget av: skickar alla gränser och börvärden på riktigt igen.")
+        _shadow_was_active = _shadow_now
         now = datetime.now(_local_tz())
         current_minute = now.minute
         current_quarter = now.minute // 15
@@ -2124,8 +2164,12 @@ while True:
                 # Lampmenyns scheman (#889, premium vid registrering) körs lokalt mot HA -
                 # plannern/molnet behöver inte svara, och körhistoriken överlever omstart.
                 def _lamp_send(ents, action):
-                    homeassistant.post_service(f"homeassistant/turn_{action}", {"entity_id": ents}, timeout=15)
-                    print(f"💡 Lampschema: {'tände' if action == 'on' else 'släckte'} {', '.join(ents)}")
+                    resp = homeassistant.post_service(f"homeassistant/turn_{action}", {"entity_id": ents}, timeout=15)
+                    if getattr(resp, "shadow_blocked", False):
+                        print(f"🕶️ Skuggläge: lampschemat hade {'tänt' if action == 'on' else 'släckt'} {', '.join(ents)}")
+                    else:
+                        print(f"💡 Lampschema: {'tände' if action == 'on' else 'släckte'} {', '.join(ents)}")
+                    return resp
                 if not control_owners.lamps_off():
                     lamp_menu.run_due(now, homeassistant._states_cache, _lamp_send,
                                       weather.LATITUDE, weather.LONGITUDE)
@@ -2374,7 +2418,7 @@ while True:
                     print(f"{_ct}: {_cm}")
                     notifier.send_emil(_ct, _cm, key=_ck)
             except Exception as _cwe:
-                print(f"⚠️ Kontaktvakten: {type(_cwe).__name__}")
+                print(f"⚠️ Kontaktvakten: {type(_cwe).__name__}: {_cwe}")
             # #1021: namnbyte i HA följs via entitetsregistret (en gång i timmen), notis en gång per byte.
             try:
                 import entity_follow as _ef
@@ -2382,7 +2426,7 @@ while True:
                     print(f"ℹ️ {_ef.message(_old, _new)}")
                     notifier.send_emil("Entitet bytte namn", _ef.message(_old, _new), key="system")
             except Exception as _efe:
-                print(f"⚠️ Entitetsföljaren: {type(_efe).__name__}")
+                print(f"⚠️ Entitetsföljaren: {type(_efe).__name__}: {_efe}")
 
             # Handshake och Bilallokering (Steg 4:4 - generisk, se smartbox/ev_handshake.py)
             physical_charger_connected = {p: charger_connected(d) for p, d in physical_charger_data.items()}
@@ -3208,6 +3252,7 @@ while True:
                         _gr_hold[_dev["id"]] = True   # ingen styr bilen: GPM planerar den inte
                         last_sent_ev_limit[_dev["id"]] = None
                 _gr_ha = {}
+                _gr_ents = {}
                 _gr_tibber_w = 0.0
                 _gr_tibber_active = False
                 for _dev in grid_rewards.tibber_owned(_gr_cfg_now, _gr_now_ts):
@@ -3261,6 +3306,7 @@ while True:
                                 _gr_events.append({"ts": _gr_now_ts, "device": _did, "kind": "deviation_ended",
                                                    "text": f"{_dev['label']}: laddningen är tillbaka till det förväntade"})
                             _ents = _dev.get("entities") or grid_rewards.discover_entities(homeassistant._states_cache)
+                            _gr_ents[_did] = _ents
                             _gr_ha[_did] = grid_rewards.read_ha(homeassistant._states_cache, _ents)
                             _gr_tibber_active = _gr_tibber_active or bool(_det.active or _gr_ha[_did].get("active"))
                             # Avfärdsgaranti: förbi senaste starttid / sista timmen tar EW tillbaka.
@@ -3280,8 +3326,10 @@ while True:
                                                        "text": f"{_dev['label']}: avfärdsgarantin tar tillbaka laddningen ({_g['reason']})"})
                                     notifier.send_emil(
                                         f"⏰ {_dev['label']}: EnergyWizard tar tillbaka laddningen",
-                                        f"Bilen behöver {_g['need_kwh']:.0f} kWh till avfärden och Tibbers paus "
-                                        f"skulle göra att den inte hinner målet ({_g['reason']}). "
+                                        (f"Bilen behöver {_g['need_kwh']:.0f} kWh till avfärden och Tibbers paus "
+                                         f"skulle göra att den inte hinner målet ({_g['reason']}). "
+                                         if _g.get("need_kwh") is not None else
+                                         f"Avfärdsgarantin tar tillbaka laddningen ({_g['reason']}). ") +
                                         f"EnergyWizard laddar nu och lämnar tillbaka till Tibber efteråt.",
                                         {"tag": f"grid_rewards_guarantee_{_did}"}, key="elbil")
                                     print(f"⏰ {_dev['label']}: avfärdsgarantin tar tillbaka laddningen ({_g['reason']}).")
@@ -3304,6 +3352,7 @@ while True:
                                 _gr_events.append({"ts": _gr_now_ts, "device": _did, "kind": "deviation_started",
                                                    "text": f"{_dev['label']}: sannolikt extern styrning (Grid Rewards)"})
                             _ents = _dev.get("entities") or grid_rewards.discover_entities(homeassistant._states_cache)
+                            _gr_ents[_did] = _ents
                             _gr_ha[_did] = grid_rewards.read_ha(homeassistant._states_cache, _ents)
                             _gr_tibber_active = _gr_tibber_active or bool(_det.active or _gr_ha[_did].get("active"))
                             _view = grid_rewards.external_battery_view(
@@ -3315,13 +3364,47 @@ while True:
                 # Shadow är standard: räknar "skulle bokföras" utan att röra
                 # total nytta. Utan premium läses sensorn inte ens (reading=None
                 # och grinden i auto_observe stoppar med loggad anledning).
+                # Punkt 24: samma sensor (vald eller upptäckt) för bil och
+                # batteri bokförs för EN enhet; övriga stoppas med varning.
+                _gr_conflicts = grid_rewards.booking_sensor_conflicts(
+                    _gr_cfg_now, _gr_ents, _gr_now_ts)
+                # Punkt 23: bilens tajmningsnytta den här månaden är redan
+                # räknad i styrningen och dras av GR-ersättningen. Räknas
+                # högst en gång i timmen (dagssummor ur savings), bara när
+                # en Tibber-bil finns och premium gäller.
+                _gr_overlap_kr = 0.0
+                if _gr_entitled and any(d["kind"] == "car" for d in
+                                        grid_rewards.tibber_owned(_gr_cfg_now, _gr_now_ts)):
+                    _month = now.strftime("%Y-%m")
+                    if (_gr_overlap_cache["month"] != _month
+                            or _gr_now_ts - _gr_overlap_cache["at"] > 3600):
+                        try:
+                            import savings as _sav
+                            from database_engine import engine as _gr_eng
+                            with _gr_eng.connect() as _gr_conn:
+                                _rows = _sav.daily_rows(_gr_conn, days=35)
+                            _gr_overlap_cache.update(
+                                month=_month, at=_gr_now_ts,
+                                kr=sum(float(r.get("ev_saved_kr") or 0)
+                                       for r in _rows
+                                       if str(r.get("day", ""))[:7] == _month))
+                        except Exception as _ove:
+                            print(f"🔌 Grid Rewards: tajmningsöverlappet kunde inte räknas ({_ove}); bokföringen väntar hellre än dubbelräknar.")
+                            _gr_overlap_cache.update(month=_month, at=_gr_now_ts, kr=None)
+                    _gr_overlap_kr = _gr_overlap_cache["kr"]
                 for _dev in grid_rewards.tibber_owned(_gr_cfg_now, _gr_now_ts):
                     _did = _dev["id"]
+                    if _dev["kind"] == "car" and _gr_overlap_kr is None and _gr_entitled:
+                        # Överlappet okänt: bokför inte skarpt med gissad 0.
+                        continue
                     _auto = grid_rewards.auto_observe(
                         _gr_cfg_now, _did,
                         _gr_ha.get(_did) if _gr_entitled else None,
                         _gr_now_ts, is_entitled=_gr_entitled,
-                        today=now.date().isoformat())
+                        today=now.date().isoformat(),
+                        timing_overlap_kr=(_gr_overlap_kr or 0.0)
+                        if _dev["kind"] == "car" else None,
+                        duplicate_of=_gr_conflicts.get(_did))
                     _key = (_auto["action"], _auto.get("reason"),
                             _auto.get("booked_kr") if _auto["action"] == "booked" else None)
                     if _gr_auto_prev.get(_did) != _key:
@@ -3364,13 +3447,17 @@ while True:
                 # för en bil — vid hand_back (inkl. övertagning/garanti som
                 # löper ut) och vid takeover/garanti. Säkerhet, aldrig premium.
                 # Under Tibber-fönstret skrivs inget annat mot enheten.
-                _gr_house_a = 0.0
+                # Taket är statiskt under Tibber-fönstret, så huslasten räknas
+                # försiktigt: hela uppmätta fasströmmen (Tibber-bilens del
+                # dras INTE av - den kan ligga på en fas). Okänd/frusen
+                # mätare ger full säkring som huslast, dvs. tak 0, hellre än
+                # ett tak räknat på gissad last 0.
+                _gr_house_a = float(_fuse_cfg["fuse_a"])
                 try:
                     if fuse_model.is_fresh():
-                        _gr_house_a = max(0.0, max(fuse_model.filtered_a() or [0.0])
-                                          - _gr_tibber_w / 230.0 / 3.0)
+                        _gr_house_a = max(0.0, max(fuse_model.filtered_a() or [0.0]))
                 except Exception:
-                    _gr_house_a = 0.0
+                    pass
                 _gr_max_a = {c: int((CAR_SPECS.get(c) or {}).get("max_a") or 16)
                              for c in car_ids}
                 _gr_actions, _gr_hstate = grid_rewards.handover_actions(
@@ -3431,7 +3518,16 @@ while True:
                     logger.set_override("grid_rewards_status", _gr_s)
                     _gr_status_stored["v"] = _gr_s
             except Exception as _gre:
-                print(f"⚠️ Grid Rewards hoppade över: {_gre}")
+                # Fail-closed: vet vi inte vem som äger bilarna planerar
+                # EnergyWizard ingen av dem det här varvet. Att fortsätta som
+                # om Tibber-ägda bilar vore egna är dubbelstyrning.
+                print(f"⚠️ Grid Rewards-fel ({type(_gre).__name__}: {_gre}) - "
+                      "bilarna hålls det här varvet, ingen dubbelstyrning.")
+                try:
+                    for _cid in car_ids:
+                        _gr_hold[_cid] = True
+                except Exception:
+                    pass
 
             # ============================================================
             # 🧠 GPM UTVÄRDERING
@@ -3627,7 +3723,7 @@ while True:
                     # (#174: ett laddtvång på en frånkopplad Tesla höll batteriet borta från planens urladdning i timmar)
                     _ev_on = ev_kw_now > 1.0
                     _ev_sol = bool(getattr(gpm_engine, "ev_solar_charge_active", False))
-                    _q = now.hour * 4 + now.minute // 15
+                    _q = nordpool.quarter_index(now)
                     # Dygnsplanen räknas om varje kvart (bara i läget styr, kräver kapacitet)
                     if battery_cfg["control"] == "styr" and battery_cfg.get("plan") and battery_cfg.get("capacity_kwh"):
                         # Lär om var 6:e timme ur historiken (battery_learning.py) - planen använder bara det som
@@ -3676,7 +3772,7 @@ while True:
                         "currency_symbol": nordpool.cost_settings()["symbol"],
                         "battery_w": battery_state.get("power_w"),
                         "meter_fresh": _meter_ok_at["t"] is not None and time.time() - _meter_ok_at["t"] < 120,
-                        "fuse_state": fuse_model.check(_fuse_cfg["fuse_a"], _fuse_cfg["margin_a"])[0] if fuse_model.is_fresh() else "ok",
+                        "fuse_state": fuse_model.check(_fuse_cfg["fuse_a"], _fuse_cfg["margin_a"])[0],
                         "fuse_excess_a": fuse_model.check(_fuse_cfg["fuse_a"], _fuse_cfg["margin_a"])[1] if fuse_model.is_fresh() else 0,
                         "fuse_inst_over": fuse_model.instant_over(_fuse_cfg["fuse_a"], _fuse_cfg["margin_a"]),
                         "peak_reached": bool(cfg.get("peak_shaving_enabled", True)) and float(consumed_kwh_this_hour) >= float(allowed_kwh_now),
@@ -3722,8 +3818,11 @@ while True:
                     if _zendure:
                         gpm_actions["log"].append(f"🔋 (BATTERI): {_zendure}")
                         print(f"🔋 {_zendure}")
-                    battery_driver.set_balancing(_bdec.get("rule") == "balance")
-                    if battery_control.keepalive_allowed(_bdec.get("rule"), _battery.get("last")) and not system_test.active():
+                    if battery_cfg["control"] == "styr":
+                        battery_driver.set_balancing(_bdec.get("rule") == "balance")
+                    if (battery_cfg["control"] == "styr"
+                            and battery_control.keepalive_allowed(_bdec.get("rule"), _battery.get("last"))
+                            and not system_test.active()):
                         battery_driver.refresh()       # håller pågående tvångsladdning och reservnivåns håll vid liv (Solis RC m.fl.)
                     if not _battery_released and not system_test.active() and battery_control.should_apply(    # pausas medan systemtestet pågår
                             _bdec, _battery["last"], _battery["at"], now, battery_cfg["min_change_minutes"]):
@@ -3735,6 +3834,7 @@ while True:
                             _battery.update(last=_bdec, at=now)
                             print(f"🔋 Batteri: {_bdec['intent']} - {_bdec['reason']}")
                     if (not _battery_released and not system_test.active()
+                            and battery_cfg["control"] == "styr"
                             and _bdec.get('rule') not in battery_control.SAFETY_RULES
                             and hasattr(battery_driver, 'supervise_power')):
                         battery_driver.supervise_power(_bdec['intent'], _bdec.get('power_w'), battery_state)
@@ -3848,6 +3948,16 @@ while True:
             # reservformel som gpm.py (säkring - marginal - husets last).
             _so_cap = ev_fuse_cap_a if ev_fuse_cap_a is not None else max(
                 0.0, float(_fuse_cfg["fuse_a"]) - float(_fuse_cfg["margin_a"]) - float(house_load_excluding_ev_a or 0))
+            # Sista klampen: summan av bilarnas gränser får aldrig överstiga
+            # säkringstaket, oavsett väg hit (plan, manuell force, GR-garanti,
+            # minuspris). Switch-only-grinden nedan räknar sedan per bil.
+            _clamped = fuse_guard.clamp_ev_limits(
+                {c: ev_amps.get(c, 0) for c in car_ids}, _so_cap)
+            for _c in car_ids:
+                if _clamped.get(_c, 0) < ev_amps.get(_c, 0):
+                    print(f"⚡ {_c}: laddgränsen klampas {ev_amps[_c]} -> {_clamped[_c]} A "
+                          f"mot säkringstaket ({_so_cap:g} A sammanlagt).")
+                    ev_amps[_c] = _clamped[_c]
             for car_id in car_ids:
                 _drv = physical_charger_drivers.get(car_charger_id.get(car_id))
                 if ev_amps[car_id] <= 0 or not getattr(_drv, "switch_only", False):
@@ -4185,15 +4295,27 @@ while True:
             if HAS_SPA and cfg.get('spa_force_heat', False):
                 print(f"🔥 [TVÅNGSVÄRME AKTIV] GPM Mål: {new_spa_target}°C, Eco: {new_spa_eco} | Faktiskt i HA: {actual_spa_target}°C")
 
-            if HAS_SPA and not control_owners.spa_off() and not system_test.active() and (last_sent_spa_target != new_spa_target or last_sent_spa_eco != new_spa_eco or 
-                (actual_spa_target is not None and abs(actual_spa_target - new_spa_target) > 0.1) or
-                (actual_spa_eco is not None and actual_spa_eco != new_spa_eco)):
+            _spa_changed = (last_sent_spa_target != new_spa_target
+                            or last_sent_spa_eco != new_spa_eco)
+            _spa_drift = ((actual_spa_target is not None
+                           and abs(actual_spa_target - new_spa_target) > 0.1)
+                          or (actual_spa_eco is not None
+                              and actual_spa_eco != new_spa_eco))
+            # Samma mål skickas högst var 15:e minut: ett bad som avrundar
+            # eller inte svarar ska inte få kommandon varje minut för evigt.
+            _spa_throttled = (not _spa_changed and last_spa_send_at is not None
+                              and (now - last_spa_send_at) < timedelta(minutes=15))
+            if (HAS_SPA and not control_owners.spa_off()
+                    and not system_test.active() and not _spa_throttled
+                    and (_spa_changed or _spa_drift)):
                 print(f"🛁 => SKICKAR NYA VÄRDEN TILL SPABADET! (Eco: {new_spa_eco}, Target: {new_spa_target}°C)")
                 spa_driver.set_economy(new_spa_eco)
                 time.sleep(0.5)
                 spa_driver.set_target_temp(float(new_spa_target))
-                last_sent_spa_target = new_spa_target
-                last_sent_spa_eco = new_spa_eco
+                last_spa_send_at = now
+                if not shadow.active():
+                    last_sent_spa_target = new_spa_target
+                    last_sent_spa_eco = new_spa_eco
 
             # Notifieringsblock
             if current_target_limit > 0 and consumed_kwh_this_hour > allowed_kwh_now * 0.95 and allowed_kwh_now > 0:
@@ -4509,7 +4631,11 @@ while True:
                 expected_energy_wh=expected_energy_wh, current_target_limit=current_target_limit,
                 predicted_base_load_kw=dynamic_predicted_base_load_kw, allowed_kwh_now=allowed_kwh_now,
                 energy_evidence=energy_source_evidence.capture(house_cfg, homeassistant._states_cache,
-                                                              pump_data or {}, now=time.time())
+                                                              pump_data or {}, now=time.time()),
+                # Historiken märker prisets verkliga källa/datum: gårdagens
+                # fallback-profil lagras aldrig som dagens verkliga pris.
+                price_source=(strategy or {}).get("price_source"),
+                price_date=(strategy or {}).get("price_date")
             )
 
             last_minute = current_minute

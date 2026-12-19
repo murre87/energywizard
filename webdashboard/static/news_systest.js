@@ -163,11 +163,11 @@ async function shadowDecisionCard(slot, st) {
       <span style="font-size:2rem;font-weight:800;color:var(--acc)">ca ${Math.round(d.steering_14d_kr)} ${u}</span>
       <span class="note"><span>hade styrningen sparat på 14 dygn</span> (${Math.round(d.steering_14d_low_kr)}–${Math.round(d.steering_14d_high_kr)} ${u} <span>med osäkerhet</span>)</span>
     </div>
-    <div class="note" style="margin-bottom:8px"><span>Det motsvarar ca ${Math.round(d.steering_monthly_low_kr)}–${Math.round(d.steering_monthly_high_kr)} ${u}/mån.</span> <span>Räknat på ${d.counted_days} räknade dygn mot ett vanligt hushåll utan styrning.</span> <span>EnergyWizard har ännu inte styrt något i skuggläget.</span></div>
+    <div class="note" style="margin-bottom:8px">${d.steering_monthly_kr != null ? `<span>Det motsvarar ca ${Math.round(d.steering_monthly_low_kr)}–${Math.round(d.steering_monthly_high_kr)} ${u}/mån.</span>` : `<span>samlar data, ${d.counted_days} av 30 dygn</span>`} <span>Räknat på ${d.counted_days} räknade dygn i skuggläge mot ett vanligt hushåll utan styrning.</span> <span>EnergyWizard har ännu inte styrt något i skuggläget.</span></div>
     ${row(`<span>Styrning (simulering)</span>`, `ca ${Math.round(d.steering_14d_kr)} ${u}`)}
-    ${row(`<span>Solel, räknas separat</span>`, `ca ${Math.round(d.solar_14d_kr)} ${u}`)}
-    ${row(`<span>Elstöd, räknas separat</span>`, `ca ${Math.round(d.support_14d_kr)} ${u}`)}
-    ${row(`<span>Total nytta (styrning + solel, utan elstöd)</span>`, `ca ${Math.round(d.total_benefit_14d_kr)} ${u}`)}
+    ${d.solar_14d_kr != null ? row(`<span>Solel, räknas separat</span>`, `ca ${Math.round(d.solar_14d_kr)} ${u}`) : ""}
+    ${d.support_14d_kr != null ? row(`<span>Elstöd, räknas separat</span>`, `ca ${Math.round(d.support_14d_kr)} ${u}`) : ""}
+    ${d.total_benefit_14d_kr != null ? row(`<span>Total nytta (styrning + solel, utan elstöd)</span>`, `ca ${Math.round(d.total_benefit_14d_kr)} ${u}`) : ""}
     <div class="note" style="margin:8px 0"><span>Komforten hålls:</span> ${comfort} <span>I skuggläge har EnergyWizard inte styrt, så komforten hittills är husets egen.</span></div>
     <div id="shadowdecisiontimeline" class="note" style="margin-bottom:8px"></div>`;
   }
@@ -241,7 +241,7 @@ async function shadowReportCard(tries = 0) {
   const first = r.estimated
     ? `Vi har räknat på ${r.days} dygn i ditt hus. Styrningsbesparingen uppskattas till ca ${steering} ${u}/mån, räknat mot ett vanligt hushåll utan styrning.`
     : `Vi har räknat på ${r.days} dygn i ditt hus. Styrningsbesparingen är ca ${steering} ${u}/mån, räknat mot ett vanligt hushåll utan styrning.`;
-  const sharpBtn = st.forced_by_env ? "" : `<button class="icobtn" id="shadowreportsharp" style="font-weight:700">⚡ Slå på skarp styrning</button>`;
+  const sharpBtn = st.forced_by_env ? "" : `<button class="icobtn" id="shadowreportsharp" style="font-weight:700">⚡ Granska verifieringen och slå på skarpt</button>`;
   slot.innerHTML = `<div class="card" id="shadowreportcard" style="margin-bottom:16px;border-color:var(--acc)">
     <h2 style="margin:0 0 8px">📊 Din rapport efter ${r.milestone} dygn i skuggläge</h2>
     <div class="note" style="margin-bottom:8px"><span>${first}</span> <span>Total nytta inkl. solel är ca ${total} ${u}/mån, där solel och elstöd räknas separat.</span></div>
@@ -254,18 +254,7 @@ async function shadowReportCard(tries = 0) {
     slot.innerHTML = "";
   };
   const sharp = document.getElementById("shadowreportsharp");
-  if (sharp) sharp.onclick = async () => {
-    if (!confirm(I18N.tr("Vill du stänga av skuggläget och slå på skarp styrning? EnergyWizard börjar då styra dina inkopplade enheter automatiskt."))) return;
-    sharp.disabled = true;
-    try {
-      await postJSON("api/shadow", { active: false });
-      slot.innerHTML = "";
-      const banner = document.getElementById("shadowslot");
-      if (banner) banner.innerHTML = "";
-      toast("Skarp styrning är nu på!");
-    } catch (e) {
-      sharp.disabled = false;
-      toast(e.message || "Kunde inte ändra skuggläget");
-    }
-  };
+  // Samma väg som Skarp-knappen/brytaren: verifieringen först. Direkt api/shadow
+  // gav bara serverns 409 som felmeddelande.
+  if (sharp) sharp.onclick = () => { if (window.openVerification) window.openVerification(); };
 }

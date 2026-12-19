@@ -84,18 +84,36 @@ def spot_average(area, start, end):
 
 
 def grid_import(conn, start, end):
-    """Measured import only, using the same minute-based power integration as Ekonomi."""
-    kwh, count = conn.execute(text("""
-        SELECT sum(watts) / 60000.0, count(*) FROM (
-            SELECT avg(GREATEST(net_power, 0)) AS watts
-            FROM sensor_log
-            WHERE timestamp >= :start AND timestamp < :end
-              AND net_power > CAST('-Infinity' AS numeric) AND net_power < CAST('Infinity' AS numeric)
-            GROUP BY date_trunc('minute', timestamp)
+    """Measured import only, using the same minute-based power integration as Ekonomi.
+
+    Time-weighted (row_weight): rows older than the downsampling horizon
+    survive only every 15th minute, and each such row stands for its
+    quarter - otherwise an old month's import (and its support estimate)
+    shrinks to ~1/15. Coverage is covered minutes, not row count.
+    Duplicate rows inside one minute still count once (minute average).
+    """
+    import row_weight
+    kwh, covered = conn.execute(text(f"""
+        SELECT sum(watts * ew_w_min) / 60000.0, sum(ew_w_min) FROM (
+            SELECT timestamp, net_power AS watts, {row_weight.weight_sql()}
+            FROM (
+                SELECT date_trunc('minute', timestamp) AS timestamp,
+                       avg(GREATEST(net_power, 0)) AS net_power
+                FROM sensor_log
+                -- +15 min: sista radens vikt mäts mot raden efter fönstret
+                WHERE timestamp >= :start AND timestamp < :end + interval '15 minutes'
+                  AND net_power > CAST('-Infinity' AS numeric)
+                  AND net_power < CAST('Infinity' AS numeric)
+                  AND abs(net_power) <= 60000
+                GROUP BY date_trunc('minute', timestamp)
+            ) AS minute_rows
         ) AS minute_import
+        WHERE timestamp < :end
     """), {"start": start, "end": end}).one()
     expected = (end - start).total_seconds() / 60
-    return (float(kwh) if count else None), (count / expected if expected else 0)
+    if not covered:
+        return None, 0
+    return float(kwh or 0), min(1.0, float(covered) / expected) if expected else 0
 
 
 def rate_kr_per_kwh(avg):

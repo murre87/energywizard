@@ -32,6 +32,30 @@ for _pair in os.environ.get("EW_USERS", "").split(","):
         EXTRA_ROLES[_parts[0].strip().lower()] = _parts[2].strip() if len(_parts) > 2 and _parts[2].strip() in ("owner", "family") else "family"
 
 
+def is_https(request: Request) -> bool:
+    """Faktisk https: proxyns X-Forwarded-Proto eller direkt scheme.
+    Secure-kakor över vanlig http på LAN sparas aldrig av webbläsaren,
+    så secure-flaggan måste följa detta (punkt 31)."""
+    if request.headers.get("x-forwarded-proto", "").lower() == "https":
+        return True
+    return getattr(request.url, "scheme", "") == "https"
+
+
+# Gästrollen får titta, men inte läsa allt: inställningar, loggar,
+# verifiering, tokens och installationer är ägarens (punkt 32 låg).
+GUEST_DENIED_GET_PREFIXES = (
+    "/api/settings", "/api/log", "/api/verification", "/api/tokens",
+    "/api/installs", "/api/support", "/api/meter-editor",
+    "/api/lamp-menu", "/api/control-owners", "/api/grid-rewards",
+    "/api/house-config", "/api/discover", "/api/home-search",
+    "/api/setup/ha", "/api/easee", "/api/export",
+)
+
+
+def guest_may_read(path: str) -> bool:
+    return not any(path.startswith(p) for p in GUEST_DENIED_GET_PREFIXES)
+
+
 def _ct_eq(a, b) -> bool:
     """Konstanttidsjämförelse som tål icke-ASCII-text. hmac.compare_digest kastar TypeError på en str med å, ä eller ö, så en felaktig gissning med
     svenska tecken blev 500 i stället för 401."""
@@ -145,7 +169,11 @@ class Auth:
         annars kan klienten förfalska den och kringgå inloggningsspärren."""
         peer = request.client.host if request.client else "?"
         try:
-            trusted = ipaddress.ip_address(peer).is_private
+            # Bara loopback eller uttryckligt angiven proxy litas på för
+            # X-Forwarded-For. Hela LAN:et är privat - en angripare där kunde
+            # annars förfalska headern och kringgå inloggningsspärren.
+            trusted = ipaddress.ip_address(peer).is_loopback or peer in {
+                x.strip() for x in os.environ.get("EW_TRUSTED_PROXIES", "").split(",") if x.strip()}
         except ValueError:
             trusted = False
         xff = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
@@ -178,8 +206,7 @@ class Auth:
         # X-Forwarded-Proto: https - bekräftat i proxy.conf) men webbläsare vägrar tyst
         # SPARA en Secure-kaka över vanlig HTTP (lokal IP:port utan nginx/TLS emellan) -
         # login såg ut att lyckas (200 OK) men nästa anrop blev 401, kakan fanns aldrig.
-        is_https = request.headers.get("x-forwarded-proto", "").lower() == "https"
-        r.set_cookie(self.cookie, self.sign(int(time.time()) + days * 86400, role, who), max_age=days * 86400, httponly=True, secure=is_https, samesite="lax", path="/")
+        r.set_cookie(self.cookie, self.sign(int(time.time()) + days * 86400, role, who), max_age=days * 86400, httponly=True, secure=is_https(request), samesite="lax", path="/")
         return r
 
     def logout(self) -> JSONResponse:
@@ -198,6 +225,8 @@ class Auth:
             return JSONResponse({"detail": "Inte inloggad"}, status_code=401)
         if role == "guest" and request.method != "GET" and p not in ("/api/clienterr", "/api/mobile/session"):
             return JSONResponse({"detail": "Gästläge: du kan bara titta, inte ändra något"}, status_code=403)
+        if role == "guest" and request.method == "GET" and not guest_may_read(p):
+            return JSONResponse({"detail": "Gästläge: den här sidan är bara för ägaren"}, status_code=403)
         if role == "family" and request.method != "GET" and p != "/api/mobile/session" and not p.startswith(self.family_write_prefixes):
             return JSONResponse({"detail": "Det här kan bara administratören ändra"}, status_code=403)
         return None

@@ -9,11 +9,13 @@ EnergyWizard plans the day quarter-hour by quarter-hour: the house buys electric
 [![Tests](https://github.com/murre87/energywizard/actions/workflows/tester.yml/badge.svg)](https://github.com/murre87/energywizard/actions/workflows/tester.yml)
 [![Site](https://img.shields.io/badge/site-murre87.github.io%2Fenergywizard-22d3a0)](https://murre87.github.io/energywizard/en/)
 
-![EnergyWizard overview](docs/skarmdumpar/en/oversikt-desktop.png)
+![EnergyWizard overview (example house, example data)](docs/skarmdumpar/en/oversikt-desktop.png)
+
+*Screenshot: example house with example data — your numbers come from your own house.*
 
 ## Install
 
-**Home Assistant OS?** Add EnergyWizard as an add-on — everything is included, just set a password.
+**Home Assistant OS?** Add EnergyWizard as an add-on — everything is included, just set a password. Honestly labelled: the add-on supports amd64/aarch64 (not 32-bit armv7) and has not yet been run against a real Supervisor installation.
 
 [![Open in Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmurre87%2Fenergywizard)
 
@@ -49,7 +51,7 @@ Activate premium in the dashboard with your email — one click, no keys. The An
 
 ## Supported brands
 
-Thermia, NIBE, Panasonic, Daikin, Mitsubishi, CTC, Bosch, IVT · Huawei, Growatt, Sungrow, SAJ, Solis, Fronius, Ferroamp, FoxESS, Sigenergy, Deye and more · Easee and OCPP chargers · Tesla, Nissan and every car in Home Assistant · Tibber Pulse and P1/HAN meters · Gecko and Balboa hot tubs.
+Thermia, NIBE, Panasonic, Daikin, Mitsubishi, CTC, Bosch, IVT · Huawei, Growatt, Sungrow, SAJ, Solis, Fronius, Ferroamp, FoxESS, Sigenergy, Deye and more · Easee, Zaptec, go-e and OCPP chargers (incl. EnergyWizard's built-in OCPP server) · Tesla, Nissan, Polestar, Zeekr and every car in Home Assistant · Tibber Pulse and P1/HAN meters · Gecko and Balboa hot tubs.
 
 What is controlled, what is only read and what awaits hardware verification is in the [hardware list](docs/en/supported-hardware.md). Missing your brand? Generic drivers cover most things that already work in Home Assistant.
 
@@ -67,6 +69,6 @@ EnergyWizard is built in evenings and weekends. [Sponsorship](https://github.com
 Latest messages from those who bought a coffee (updated nightly by `.github/workflows/buy-me-a-coffee.yml`):
 
 <!--START_SECTION:buy-me-a-coffee-->
-<!--END_SECTION:buy-me-a-coffe-->
+<!--END_SECTION:buy-me-a-coffee-->
 
 **License:** [AGPL-3.0](LICENSE)

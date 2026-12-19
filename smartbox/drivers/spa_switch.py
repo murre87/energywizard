@@ -97,7 +97,9 @@ class SwitchSpaDriver(SpaDriver):
         want = self.want_on(temp)
         if want == self._on:
             return
-        safety_off = not want and (temp is not None and temp >= MAX_TEMP_C)
+        # Avstängning blockeras aldrig av tidsspärren: död givare, eco eller
+        # maxtemperatur ska stänga värmaren nu, inte om fem minuter.
+        safety_off = not want
         if self._on is not None and not safety_off and time.time() - self._switched_at < MIN_SWITCH_INTERVAL_S:
             return                   # för tätt - försök igen nästa minut
         if homeassistant.set_switch(e, want) is not False:

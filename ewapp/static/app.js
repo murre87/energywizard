@@ -59,12 +59,12 @@ function reportOpenedHtml() {
   const kr = (v) => (v == null ? "okänt" : `${Math.round(v)} ${u}`);
   const gr = MR.grid_rewards_unknown ? "Grid Rewards okänd" : `Grid Rewards ${kr(MR.grid_rewards_kr)}`;
   return `<section class="card" id="mrcard"><h3>Månadsrapport ${esc(MR.label || mrMonth)}</h3>
-    <div class="v" style="font-size:1.6rem;font-weight:800">${kr(MR.total_kr)} <small>total besparing</small></div>
+    <div class="v" style="font-size:1.6rem;font-weight:800">${kr(MR.total_kr)} <small>total nytta</small></div>
     <div class="note">Styrning ${kr(MR.steering_kr)} · solel ${kr(MR.solar_kr)} · ${gr}</div></section>`;
 }
 function pushTestRow() {                                        // #957: riktig knapp, borta när notisen gått igenom
   if (LS.get("ew_push_tested", "") === "1") return "";
-  return `<div class="setrow"><span>Testnotis<div class="note">Skickar en notis till telefonerna som är anmälda. Knappen försvinner när notisen gått igenom.</div></span><button class="mini" data-s="pushtest">Skicka testnotis</button></div>`;
+  return `<div class="setrow"><span>Testnotis<div class="note">Skickar en notis till Android-telefoner som anmält push (UnifiedPush-distributör, t.ex. ntfy, krävs på telefonen). Knappen försvinner när notisen gått igenom.</div></span><button class="mini" data-s="pushtest">Skicka testnotis</button></div>`;
 }
 applyReportLink(typeof location !== "undefined" ? location.hash : "");
 const esc = (x) => (typeof window !== "undefined" && window.EWCommon && window.EWCommon.esc ? window.EWCommon.esc(x) : String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])));
@@ -76,7 +76,7 @@ const f1 = (x, d = 1) => (x == null ? "–" : Number(x).toFixed(d).replace(".", 
 // #774: under 1 kW i watt. 80 W blir "80 W", aldrig "0,0 kW". Komma på svenska, punkt på engelska.
 function effekt(w) { if (w == null || Number.isNaN(+w)) return "–"; const lang = (window.I18N && I18N.lang) || "sv", sign = +w < 0 ? "-" : "", a = Math.abs(+w); if (a < 1000) { let n = Math.round(a); if (n === 0 && a > 0) n = 1; return `${sign}${n} W`; } const s = (a / 1000).toFixed(1); return `${sign}${lang === "en" ? s : s.replace(".", ",")} kW`; }
 function effektHtml(w) { return effekt(w).replace(/ (W|kW)$/, "<small> $1</small>"); }
-function toast(t, ms = 2600) { const e = $("#toast"); e.textContent = window.I18N ? I18N.tr(t) : t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), ms); }
+function toast(t, ms = 2600) { const e = $("#toast"); e.setAttribute("role", "status"); e.setAttribute("aria-live", "polite"); e.textContent = window.I18N ? I18N.tr(t) : t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), ms); }
 ["gesturestart", "gesturechange", "gestureend"].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));   // iOS: ingen pinch-zoom
 if (String((typeof navigator !== "undefined" && navigator.userAgent) || "").includes("EnergyWizardAndroid/")) {   // bara i Android-appen: ingen nyp-zoom (Emil 2026-12-13). I webbläsaren får man zooma (#774).
   const vp = document.querySelector && document.querySelector('meta[name="viewport"]');
@@ -483,11 +483,11 @@ function shadowDecisionCard(st) {                        // variant A "Beslutet 
         <span style="font-size:1.8rem;font-weight:800;color:var(--acc)">ca ${Math.round(d.steering_14d_kr)} ${u}</span>
         <span class="note"><span>hade styrningen sparat på 14 dygn</span> (${Math.round(d.steering_14d_low_kr)}–${Math.round(d.steering_14d_high_kr)} ${u} <span>med osäkerhet</span>)</span>
       </div>
-      <div class="note"><span>Det motsvarar ca ${Math.round(d.steering_monthly_low_kr)}–${Math.round(d.steering_monthly_high_kr)} ${u}/mån.</span> <span>Räknat på ${d.counted_days} räknade dygn mot ett vanligt hushåll utan styrning.</span> <span>EnergyWizard har ännu inte styrt något i skuggläget.</span></div>
+      <div class="note">${d.steering_monthly_kr != null ? `<span>Det motsvarar ca ${Math.round(d.steering_monthly_low_kr)}–${Math.round(d.steering_monthly_high_kr)} ${u}/mån.</span>` : `<span>samlar data, ${d.counted_days} av 30 dygn</span>`} <span>Räknat på ${d.counted_days} räknade dygn i skuggläge mot ett vanligt hushåll utan styrning.</span> <span>EnergyWizard har ännu inte styrt något i skuggläget.</span></div>
       ${row(`<span>Styrning (simulering)</span>`, `ca ${Math.round(d.steering_14d_kr)} ${u}`)}
-      ${row(`<span>Solel, räknas separat</span>`, `ca ${Math.round(d.solar_14d_kr)} ${u}`)}
-      ${row(`<span>Elstöd, räknas separat</span>`, `ca ${Math.round(d.support_14d_kr)} ${u}`)}
-      ${row(`<span>Total nytta (styrning + solel, utan elstöd)</span>`, `ca ${Math.round(d.total_benefit_14d_kr)} ${u}`)}
+      ${d.solar_14d_kr != null ? row(`<span>Solel, räknas separat</span>`, `ca ${Math.round(d.solar_14d_kr)} ${u}`) : ""}
+      ${d.support_14d_kr != null ? row(`<span>Elstöd, räknas separat</span>`, `ca ${Math.round(d.support_14d_kr)} ${u}`) : ""}
+      ${d.total_benefit_14d_kr != null ? row(`<span>Total nytta (styrning + solel, utan elstöd)</span>`, `ca ${Math.round(d.total_benefit_14d_kr)} ${u}`) : ""}
       <div class="note" style="margin-top:6px"><span>Komforten hålls:</span> ${comfort} <span>I skuggläge har EnergyWizard inte styrt, så komforten hittills är husets egen.</span></div>`;
   }
   return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -585,7 +585,7 @@ function quickGrid(s, g, net, flowShown) {             // flowShown: nät och so
     const ks = SVP.map(([k]) => k), i = Math.max(0, ks.indexOf(svPeriod)), p = SV.periods[svPeriod] || SV.periods.week, nxt = ks[(i + 1) % ks.length];
     const lbl = (SVP.find(([k]) => k === svPeriod) || [, ""])[1], shown = svShown(p);
     tiles.push(qt(`data-a="svp" data-v="${nxt}"`, `Sparat · ${lbl}`, `<span style="color:${shown.kr >= 0 ? "var(--acc)" : "var(--bad)"}">${shown.kr > 0 ? "+" : shown.kr < 0 ? "−" : ""}${f1(Math.abs(shown.kr), 0)}</span><small> ${moneyUnit()}</small>`,
-      svBattery() || (p.pct != null ? `${p.pct > 0 ? "+" : ""}${f1(p.pct, 0)} % billigare` : "")));
+      svBattery() || (p.pct != null ? (p.pct > 0 ? `+${f1(p.pct, 0)} % billigare` : p.pct < 0 ? `${f1(-p.pct, 0)} % dyrare` : "samma pris") : "")));
   }
   if (EN && EN.today_kwh != null) tiles.push(qt('data-a="tab" data-v="historik"', "Idag", `${f1(EN.today_kwh, 0)}<small> kWh</small>`, "förbrukat hittills"));
   return `<div class="qgrid">${tiles.join("")}</div>`;
@@ -1280,7 +1280,7 @@ async function settingsSheet() {
         ${(GRD.devices || []).map(dev).join("") || `<div class="note">Ingen bil eller batteri registrerad.</div>`}
         ${GRD.shift && GRD.shift.active ? `<div class="note" style="margin-top:8px">${esc(GRD.shift.reason)} Värme och spabad flyttas undan inom dina komfortgränser; Tibbers enhet rörs aldrig.</div>` : ""}
         <div class="note" style="margin-top:8px">${esc(GRD.info.premium)} ${esc(GRD.info.likely_label)} ${esc(GRD.info.no_password)}</div>
-        <div class="setrow" style="margin-top:10px"><span>Skuggläge<div class="note">${SHD && SHD.active ? "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden." : "Skarp styrning är på."}</div></span><button class="sw${SHD && SHD.active ? " on" : ""}" data-s="gr:shadow" aria-label="Skuggläge"></button></div>`;
+        <div class="setrow" style="margin-top:10px"><span>Skuggläge<div class="note">${SHD && SHD.active ? (Array.isArray(SHD.scoped_controls) && SHD.scoped_controls.length ? `Övriga enheter planeras bara, men ${SHD.scoped_controls.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : s).join(" och ")} styrs SKARPT även i skuggläge (separat intygat).` : "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden.") : "Skarp styrning är på."}</div></span><button class="sw${SHD && SHD.active ? " on" : ""}" data-s="gr:shadow" aria-label="Skuggläge"></button></div>`;
     },
     notiser: () => pushTestRow() + (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
       + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${row("notify_spa_open", "Avisera: spalocket öppet")}`
@@ -1522,7 +1522,7 @@ function drawInstallPrompt() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const android = /android/i.test(navigator.userAgent);
   // Android = riktig APK, iPhone = webbapp på hemskärmen (Emil 2026-12-17).
-  o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-label="Installera appen"><button class="instx" aria-label="Stäng">×</button><img src="icons/icon-192.png" alt="" class="insti"><h3>Installera appen</h3><p>${android ? "Ladda ner Android-appen: snabbare start och notiser." : "Få EnergyWizard på hemskärmen: snabbare start, notiser och alltid senaste versionen."}</p>${_instHelp ? `<div class="note" style="line-height:1.5">${ios ? "Tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen." : "Öppna Chrome-menyn (tre prickar) och välj Installera app eller Lägg till på startskärmen."}</div>` : ""}<button class="btn instgo">${android ? "Ladda ner appen (APK)" : "Installera appen"}</button></div>`;
+  o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-label="Installera appen"><button class="instx" aria-label="Stäng">×</button><img src="icons/icon-192.png" alt="" class="insti"><h3>Installera appen</h3><p>${android ? "Ladda ner Android-appen: snabbare start och pushnotiser (kräver distributörs-app som ntfy)." : "Få EnergyWizard på hemskärmen: snabbare start och alltid senaste versionen. Pushnotiser kräver Android-appen."}</p>${_instHelp ? `<div class="note" style="line-height:1.5">${ios ? "Tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen." : "Öppna Chrome-menyn (tre prickar) och välj Installera app eller Lägg till på startskärmen."}</div>` : ""}<button class="btn instgo">${android ? "Ladda ner appen (APK)" : "Installera appen"}</button></div>`;
   o.querySelector(".instx").onclick = () => { LS.set("ew_install_dismissed", String(Date.now())); o.remove(); };
   o.querySelector(".instgo").onclick = async () => {
     if (android) { LS.set("ew_install_dismissed", String(Date.now())); location.href = "https://murre87.github.io/energywizard/downloads/energywizard-android.apk"; o.remove(); return; }

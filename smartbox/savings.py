@@ -22,6 +22,13 @@ hushåll ändras inte, och inte heller elräkningens köpt minus sålt.
 from local_sql import local_sql
 from sqlalchemy import text
 
+import row_weight
+
+# Rimlighetsgräns för nätmätaren (buggjakt medel): en glitch på t.ex. 9 MW
+# ska aldrig bli enorma kronor. 60 kW är samma tak som solgivaren redan
+# har; en huvudsäkring på 63 A trefas ger ~43 kW.
+NET_POWER_CAP_W = 60000
+
 # Andel av dygnets förbrukning per timme (00-23) i ett typiskt svenskt småhus utan styrning (vinterhalvår, normerad
 # till 1): lågt på natten, topp 07-09 och 17-21.
 PROFILE = [2.6, 2.3, 2.2, 2.2, 2.3, 2.8, 3.8, 4.8, 4.9, 4.4, 4.1, 4.0, 3.9, 3.8, 3.9, 4.3, 5.1, 6.0, 6.3, 6.0, 5.4, 4.6, 3.8, 3.0]
@@ -31,16 +38,20 @@ PROFILE = [p / _PS for p in PROFILE]
 # Timmar då en ostyrd elbil normalt pluggas in och laddar direkt vid hemkomst (17:00-21:00).
 EV_ARRIVAL_HOURS = (17, 18, 19, 20)
 
-_HOURLY_SQL = """
+# Tidsviktat (row_weight): gallrad äldre historik (var 15:e minut) ska
+# summera som ogallrad, inte till 1/15. avg(price) viktas också, så en
+# gallrad rads pris gäller för sin kvart.
+_HOURLY_SQL = f"""
     SELECT (timestamp AT TIME ZONE __EW_TIMEZONE__)::date AS d,
            extract(hour FROM timestamp AT TIME ZONE __EW_TIMEZONE__)::int AS h,
-           avg(price) AS p,
-           sum(GREATEST(net_power, 0)) / 60000.0 AS kwh,
-           sum(GREATEST(net_power, 0) * price) / 60000.0 AS cost,
+           sum(price * ew_w_min) / NULLIF(sum(ew_w_min), 0) AS p,
+           sum(GREATEST(net_power, 0) * ew_w_min) / 60000.0 AS kwh,
+           sum(GREATEST(net_power, 0) * price * ew_w_min) / 60000.0 AS cost,
            sum(LEAST(COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0),
-                     GREATEST(net_power, 0) / 1000.0)) / 60.0 AS ev_kwh
-    FROM sensor_log
+                     GREATEST(net_power, 0) / 1000.0) * ew_w_min) / 60.0 AS ev_kwh
+    FROM {row_weight.weighted_sensor_log("timestamp >= now() - make_interval(days => :days)")}
     WHERE price IS NOT NULL AND net_power IS NOT NULL
+      AND abs(net_power) <= {NET_POWER_CAP_W}
       AND timestamp >= now() - make_interval(days => :days)
     GROUP BY 1, 2
     ORDER BY 1, 2
@@ -53,7 +64,9 @@ def vat_factor() -> float:
         import nordpool
         return 1.0 if nordpool.prices_include_vat() else nordpool._vat_factor()
     except Exception:
-        return 1.25
+        # Ingen påhittad svensk moms (1.25) för alla länder: utan känd
+        # momssats räknas prisbasen som den är, hellre för lågt än fel land.
+        return 1.0
 
 
 def with_tou(day, hours):
@@ -115,6 +128,31 @@ def profile_day(hours, min_hours=12):
     return kwh, would_price, paid
 
 
+def ev_timing_day(hours, vat=1.0):
+    """Bilens tajmningsnytta för ett dygn (kr): ev_kWh x (kvällsinkoppling
+    17-21-pris minus faktiskt betalt EV-pris), samma bas som profile_day.
+    Det är den del av tajmningen som hör till bilen - vid Tibber-styrd bil
+    (Grid Rewards) är det överlappet som dras av ersättningen så samma
+    nytta inte räknas både som styrning och ersättning (punkt 23).
+    hours som profile_day (tidstariff redan pålagd via with_tou)."""
+    clean = []
+    for row in hours or []:
+        h, price = row[0], row[1]
+        if price is None:
+            continue
+        ev_k = max(0.0, float(row[4] or 0)) if len(row) > 4 else 0.0
+        clean.append((int(h), float(price), ev_k))
+    ev_kwh = sum(x[2] for x in clean)
+    if ev_kwh <= 0.05 or not clean:
+        return 0.0
+    w = sum(PROFILE[x[0]] for x in clean)
+    prof_price = sum(PROFILE[x[0]] * x[1] for x in clean) / w if w else 0.0
+    eve = [x[1] for x in clean if x[0] in EV_ARRIVAL_HOURS]
+    ev_base = max((sum(eve) / len(eve)) if eve else prof_price, prof_price)
+    paid_ev = sum(x[2] * x[1] for x in clean) / ev_kwh
+    return round(max(0.0, (ev_base - paid_ev)) * ev_kwh * float(vat), 2)
+
+
 def daily_rows(conn, days=40, min_hours=12):
     """[{day, kwh, day_avg (jämförelsepris), paid_avg, saved_kr, would_cost_kr}] för de senaste dagarna. min_hours:
     så många timmar med data krävs för att ett dygn ska räknas (12 för hela dygn; 1 för "idag hittills")."""
@@ -125,11 +163,17 @@ def daily_rows(conn, days=40, min_hours=12):
     vf = vat_factor()
     out = []
     for d in sorted(by_day):
-        r = profile_day(with_tou(d, by_day[d]), min_hours)
+        tou_rows = with_tou(d, by_day[d])
+        r = profile_day(tou_rows, min_hours)
         if r:
             ev = min(r[0], sum(max(0.0, float(x[4] or 0)) for x in by_day[d] if len(x) > 4))
             row = build_day(d.isoformat(), r[0], r[1], r[2], vat=vf, ev_kwh=ev)
             if row:
+                # Partiellt dygn (medel pengar): ett 12-timmarsdygn är ett
+                # halvt dygn i månadstaktens nämnare, inte ett helt.
+                hours_present = len({int(x[0]) for x in by_day[d] if x[1] is not None})
+                row["coverage"] = round(min(1.0, hours_present / 24.0), 3)
+                row["ev_saved_kr"] = ev_timing_day(tou_rows, vat=vf)
                 out.append(row)
     return out
 
@@ -162,6 +206,9 @@ def _summary(rows):
         # kostnaden är positiv (en minuspris-dag kan göra den negativ).
         "pct": round(100.0 * saved / would, 1) if would > 0.5 else None,
         "days": len(rows),
+        # Effektiva dygn: partiella dygn väger sin täckning (12 h = 0,5).
+        "effective_days": round(sum(min(1.0, max(0.0, float(r.get("coverage", 1.0) or 0)))
+                                    for r in rows), 2),
         "ev_kwh": round(sum(r.get("ev_kwh") or 0 for r in rows), 1),
     }
 
@@ -262,12 +309,13 @@ def total_benefit(conn, today):
         rows = conn.execute(text(local_sql(f"""
             SELECT date_trunc('hour', timestamp AT TIME ZONE __EW_TIMEZONE__) AS h,
                    sum(CASE WHEN pv_power_w > 0 AND pv_power_w <= 60000
-                            THEN pv_power_w + LEAST(net_power, 0) ELSE 0 END) / 60000.0 AS kwh,
-                   avg(price) AS p, avg(pv_power_w) AS pv_avg_w,
-                   sum(GREATEST(pv_power_w, 0)) / 60000.0 AS pv_kwh,
-                   count(*) FILTER (WHERE pv_power_w > 60000) AS over_cap_min,
-                   count(pv_power_w) AS samples
-            FROM sensor_log WHERE pv_power_w IS NOT NULL AND net_power IS NOT NULL AND price IS NOT NULL{day_clause}
+                            THEN (pv_power_w + LEAST(net_power, 0)) * ew_w_min ELSE 0 END) / 60000.0 AS kwh,
+                   sum(price * ew_w_min) / NULLIF(sum(ew_w_min), 0) AS p,
+                   sum(pv_power_w * ew_w_min) / NULLIF(sum(ew_w_min), 0) AS pv_avg_w,
+                   sum(GREATEST(pv_power_w, 0) * ew_w_min) / 60000.0 AS pv_kwh,
+                   sum(ew_w_min) FILTER (WHERE pv_power_w > 60000) AS over_cap_min,
+                   sum(ew_w_min) AS samples
+            FROM {row_weight.weighted_sensor_log()} WHERE pv_power_w IS NOT NULL AND net_power IS NOT NULL AND price IS NOT NULL{day_clause}
             GROUP BY 1""")), day_params).fetchall()
         from datetime import date as _date2
         today_d = today if isinstance(today, _date2) else _date2.fromisoformat(str(today)[:10])
@@ -281,7 +329,7 @@ def total_benefit(conn, today):
             if k is None or p is None or k <= 0 or float(k) > 60.0:
                 continue
             if len(_rest) >= 4 and (_rest[3] or 0) < 20:
-                continue  # gles timme (<20 minutersamples): räknas inte, valideras inte
+                continue  # gles timme (<20 täckta minuter, tidsviktat): räknas inte, valideras inte
             if h is not None and h.date() in bad_days:
                 continue
             kr += float(k) * nordpool.full_buy_cost(float(p), h)
@@ -298,25 +346,27 @@ def total_benefit(conn, today):
         if kwh > 1:
             items.append({"key": "solar_self", "kr": round(kr, 0), "kwh": round(kwh, 0)})
         sold = conn.execute(text(local_sql(f"""
-            SELECT sum(GREATEST(-net_power, 0) * {nordpool.sql_sell_income_expr('price', 'timestamp')}) / 60000.0,
-                   sum(GREATEST(-net_power, 0)) / 60000.0
-            FROM sensor_log WHERE net_power IS NOT NULL AND price IS NOT NULL AND net_power >= -60000{day_clause}""")), day_params).fetchone()
+            SELECT sum(GREATEST(-net_power, 0) * {nordpool.sql_sell_income_expr('price', 'timestamp')} * ew_w_min) / 60000.0,
+                   sum(GREATEST(-net_power, 0) * ew_w_min) / 60000.0
+            FROM {row_weight.weighted_sensor_log()} WHERE net_power IS NOT NULL AND price IS NOT NULL AND net_power >= -60000{day_clause}""")), day_params).fetchone()
         if sold and sold[1] and float(sold[1]) > 1:
             items.append({"key": "solar_sold", "kr": round(float(sold[0] or 0), 0), "kwh": round(float(sold[1]), 0)})
         if kwh > 1:
             f = conn.execute(text(local_sql(f"""
-                SELECT sum(COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)) / 60.0,
-                       sum(CASE WHEN spa_heater_running = 1 THEN spa_power_w ELSE 0 END) / 60000.0,
-                       sum((COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)) * 1000 * price) / 60000.0
-                         + sum(CASE WHEN spa_heater_running = 1 THEN spa_power_w * price ELSE 0 END) / 60000.0
-                FROM sensor_log WHERE net_power IS NOT NULL AND net_power <= 0 AND price IS NOT NULL{good_clause}""")), good_params).fetchone()
+                SELECT sum((COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)) * ew_w_min) / 60.0,
+                       sum(CASE WHEN spa_heater_running = 1 THEN spa_power_w * ew_w_min ELSE 0 END) / 60000.0,
+                       sum((COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)) * 1000 * price * ew_w_min) / 60000.0
+                         + sum(CASE WHEN spa_heater_running = 1 THEN spa_power_w * price * ew_w_min ELSE 0 END) / 60000.0
+                FROM {row_weight.weighted_sensor_log()} WHERE net_power IS NOT NULL AND net_power <= 0 AND net_power >= -60000 AND price IS NOT NULL{good_clause}""")), good_params).fetchone()
             if f and f[2] is not None and float(f[2]) > 0:
                 flexible = {"kr": round(float(f[2]), 0), "ev_kwh": round(float(f[0] or 0), 0), "spa_kwh": round(float(f[1] or 0), 0)}
-            # Undviken minusprisexport: timmar då spotpriset var negativt och EnergyWizard ströp solcellerna
+            # Undviken minusprisexport: förlusten som undveks är -(säljintäkt inkl.
+            # nätnytta), inte ABS(spot) - nätnyttan kan göra export lönsam trots minusspot.
             neg = conn.execute(text(local_sql(f"""
-                SELECT sum(LEAST(pv_power_w * (100.0 - solar_limit_pct) / GREATEST(solar_limit_pct, 10.0), 10000.0)) / 60000.0,
-                       sum(LEAST(pv_power_w * (100.0 - solar_limit_pct) / GREATEST(solar_limit_pct, 10.0), 10000.0) * ABS(price)) / 60000.0
-                FROM sensor_log
+                SELECT sum(LEAST(pv_power_w * (100.0 - solar_limit_pct) / GREATEST(solar_limit_pct, 10.0), 10000.0) * ew_w_min) / 60000.0,
+                       sum(LEAST(pv_power_w * (100.0 - solar_limit_pct) / GREATEST(solar_limit_pct, 10.0), 10000.0)
+                           * GREATEST(-({nordpool.sql_sell_income_expr('price', 'timestamp')}), 0) * ew_w_min) / 60000.0
+                FROM {row_weight.weighted_sensor_log()}
                 WHERE price IS NOT NULL AND price < 0 AND solar_limit_pct IS NOT NULL AND solar_limit_pct < 99
                   AND pv_power_w IS NOT NULL AND pv_power_w > 0{good_clause}""")), good_params).fetchone()
             if neg and len(neg) == 2 and neg[1] and float(neg[1]) >= 1.0:
@@ -330,18 +380,22 @@ def total_benefit(conn, today):
     # värderad till fullt köppris (spot + nätavgift + skatt + moms) eftersom varje sparad kWh aldrig köps.
     try:
         import nordpool
+        buy_expr = nordpool.sql_buy_cost_expr("price", "timestamp")
         sp = conn.execute(text(local_sql(f"""
-            SELECT sum(CASE WHEN spa_heater_running = 1 THEN COALESCE(spa_power_w, 3000) ELSE 0 END) / 60000.0,
-                   count(*) FILTER (WHERE spa_target IS NOT NULL AND spa_target <= 36.5) / 60.0,
-                   count(*) FILTER (WHERE spa_target IS NOT NULL) / 60.0,
-                   avg(price) FILTER (WHERE price IS NOT NULL)
-            FROM sensor_log WHERE spa_target IS NOT NULL{day_clause}""")), day_params).fetchone()
+            SELECT sum(CASE WHEN spa_heater_running = 1 THEN COALESCE(spa_power_w, 3000) * ew_w_min ELSE 0 END) / 60000.0,
+                   sum(ew_w_min) FILTER (WHERE spa_target IS NOT NULL AND spa_target <= 36.5) / 60.0,
+                   sum(ew_w_min) FILTER (WHERE spa_target IS NOT NULL) / 60.0,
+                   sum(({buy_expr}) * ew_w_min) FILTER (WHERE price IS NOT NULL)
+                     / NULLIF(sum(ew_w_min) FILTER (WHERE price IS NOT NULL), 0)
+            FROM {row_weight.weighted_sensor_log()} WHERE spa_target IS NOT NULL{day_clause}""")), day_params).fetchone()
         if sp and len(sp) == 4 and sp[0] and sp[1] and sp[2] and sp[3] is not None:
-            spa_kwh, eco_h, tot_h, avg_p = float(sp[0]), float(sp[1]), float(sp[2]), float(sp[3])
+            spa_kwh, eco_h, tot_h, avg_buy = float(sp[0]), float(sp[1]), float(sp[2]), float(sp[3])
             if eco_h >= 24.0 and spa_kwh > 10.0 and tot_h > 0:
                 eco_share = min(1.0, eco_h / tot_h)
                 saved_kwh = spa_kwh * 0.25 * eco_share
-                spa_kr = saved_kwh * nordpool.full_buy_cost(avg_p)
+                # avg_buy är redan full köpkostnad per rad inkl. tidstariff
+                # för timmen den sparades - ingen andra påläggning.
+                spa_kr = saved_kwh * avg_buy
                 if spa_kr >= 10.0:
                     items.append({"key": "spa_eco", "kr": round(spa_kr, 0), "kwh": round(saved_kwh, 0)})
     except Exception:
@@ -352,7 +406,16 @@ def total_benefit(conn, today):
     steering_keys = {"timing", "spa_eco", "neg_export", "peak_shaving"}
     steering_kr = round(sum(i["kr"] for i in items if i["key"] in steering_keys), 0)
     benefit_ex_support_kr = round(sum(i["kr"] for i in items), 0)
+    try:
+        _cs = nordpool.cost_settings()
+        _basis = {"currency": _cs.get("currency"), "country": _cs.get("country"),
+                  "note": "Historiken räknas om med dagens avgifter och valuta; "
+                          "månadsrapportens frysta månader ändras inte."}
+    except Exception:
+        _basis = {"currency": None, "country": None,
+                  "note": "Historiken räknas om med dagens avgifter och valuta."}
     val = {"since": timing.get("since"), "days": timing["days"], "items": items, "flexible": flexible,
+           "settings_basis": _basis,
            "steering_kr": steering_kr, "benefit_ex_support_kr": benefit_ex_support_kr,
            "total_kr": benefit_ex_support_kr}
     if solar_check["suspect"]:
@@ -377,24 +440,29 @@ def total_benefit(conn, today):
     # Månads- och årstakt räknas EXKL. tillfälligt statligt elstöd (support), annars skalas
     # vinterdagar med elstöd upp som om elstöd betalades ut varje månad året runt.
     days = val["days"] or 0
+    # Månads-/årstakt och 30/60-nivåerna räknas på effektiva dygn:
+    # partiella dygn som hela drar takten nedåt och låser upp nivåer för
+    # tidigt. days (kalenderdygn med data) visas fortfarande som förut.
+    eff_days = timing.get("effective_days") or days
+    val["effective_days"] = eff_days
     # Perioden takten bygger på, så den kan märkas ärligt: en månadstakt ur
     # nov–dec-dygn är en vintertakt, inte ett årsgenomsnitt. Årstakt visas
     # först vid 365 räknade dygn - vinter × 12 är den mest missvisande siffran.
     if counted:
         months = sorted({(d.year, d.month) for d in counted})
         val["period"] = f"{months[0][0]}-{months[0][1]:02d}..{months[-1][0]}-{months[-1][1]:02d}"
-        val["winter_rate"] = days < 365 and all(m in (10, 11, 12, 1, 2, 3) for _y, m in months)
-    if days >= 60:
+        val["winter_rate"] = eff_days < 365 and all(m in (10, 11, 12, 1, 2, 3) for _y, m in months)
+    if eff_days >= 60:
         val["level"] = "fixed"
-        val["monthly_kr"] = round(benefit_ex_support_kr * 30.4375 / days, 0)
-        val["steering_monthly_kr"] = round(val["steering_kr"] * 30.4375 / days, 0)
-        if days >= 365:
-            val["yearly_kr"] = round(benefit_ex_support_kr * 365.0 / days, 0)
-            val["steering_yearly_kr"] = round(val["steering_kr"] * 365.0 / days, 0)
-    elif days >= 30:
+        val["monthly_kr"] = round(benefit_ex_support_kr * 30.4375 / eff_days, 0)
+        val["steering_monthly_kr"] = round(val["steering_kr"] * 30.4375 / eff_days, 0)
+        if eff_days >= 365:
+            val["yearly_kr"] = round(benefit_ex_support_kr * 365.0 / eff_days, 0)
+            val["steering_yearly_kr"] = round(val["steering_kr"] * 365.0 / eff_days, 0)
+    elif eff_days >= 30:
         val["level"] = "estimated"
-        val["total_monthly_estimated_kr"] = round(benefit_ex_support_kr * 30.4375 / days, 0)
-        val["steering_monthly_estimated_kr"] = round(val["steering_kr"] * 30.4375 / days, 0)
+        val["total_monthly_estimated_kr"] = round(benefit_ex_support_kr * 30.4375 / eff_days, 0)
+        val["steering_monthly_estimated_kr"] = round(val["steering_kr"] * 30.4375 / eff_days, 0)
     else:
         val["level"] = "collecting"
     _benefit_cache.update(t=now, day=today, val=val)
@@ -427,19 +495,20 @@ def summarize_periods(rows, today, all_rows=None):
 
 
 # ---- Pengar per dag och period (Ekonomi-sidan) ---------------------------------------------------------------------
-# Köpt och såld el minut för minut (sensor_log: en rad per minut, net_power + = köp), värderad med samma formel som
+# Köpt och såld el ur minutloggen (net_power + = köp; tidsviktat så gallrad äldre historik summerar rätt), värderad med samma formel som
 # motorn (nordpool.sql_buy_cost_expr/sql_sell_income_expr: moms, nätavgift, skatt och påslag enligt inställningarna).
 def _money_sql():
     import nordpool
     buy, sell = nordpool.sql_buy_cost_expr("price", "timestamp"), nordpool.sql_sell_income_expr("price", "timestamp")
     return text(local_sql(f"""
         SELECT (timestamp AT TIME ZONE __EW_TIMEZONE__)::date AS d,
-               sum(GREATEST(net_power, 0)) / 60000.0 AS bought_kwh,
-               sum(GREATEST(net_power, 0) * {buy}) / 60000.0 AS cost,
-               sum(GREATEST(-net_power, 0)) / 60000.0 AS sold_kwh,
-               sum(GREATEST(-net_power, 0) * {sell}) / 60000.0 AS income
-        FROM sensor_log
-        WHERE net_power IS NOT NULL AND price IS NOT NULL AND timestamp >= now() - make_interval(days => :days)
+               sum(GREATEST(net_power, 0) * ew_w_min) / 60000.0 AS bought_kwh,
+               sum(GREATEST(net_power, 0) * {buy} * ew_w_min) / 60000.0 AS cost,
+               sum(GREATEST(-net_power, 0) * ew_w_min) / 60000.0 AS sold_kwh,
+               sum(GREATEST(-net_power, 0) * {sell} * ew_w_min) / 60000.0 AS income
+        FROM {row_weight.weighted_sensor_log("timestamp >= now() - make_interval(days => :days)")}
+        WHERE net_power IS NOT NULL AND price IS NOT NULL AND abs(net_power) <= {NET_POWER_CAP_W}
+          AND timestamp >= now() - make_interval(days => :days)
         GROUP BY 1 ORDER BY 1"""))
 
 
@@ -722,6 +791,11 @@ def support_estimate(conn, settings, now, since=None, average=None, only_current
         imported = None
         try:
             raw, _cov = es.grid_import(conn, start, end)
+            # Coverage (medel pengar): under halva perioden uppmätt är
+            # importen för ofullständig för en månadssiffra - väntande,
+            # aldrig en underskattad siffra som fakta.
+            if raw is not None and _cov is not None and float(_cov) < 0.5:
+                raw = None
             imported = None if raw is None else float(raw)
             if imported is None or not math.isfinite(imported):
                 imported = None

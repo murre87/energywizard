@@ -1,0 +1,3 @@
+- **Skuggläget håller vad det lovar.** FTW-drivrutiner (t.ex. Sungrow) kan inte längre skriva till hårdvara i skuggläge, en trasig inställningsfil slår inte längre av skuggläget tyst, och när skarp styrning slås på skickas laddgränser och börvärden på riktigt i stället för att tros redan satta.
+- **Ägarbyten respekteras överallt.** Batteriets håll-vid-liv och systemtestet skriver inte längre på enheter som Tibber eller enheten själv styr, gästbilen laddar inte fullt när säkringsutrymmet är 0 eller okänt, och en frusen elmätare räknas som okänd i stället för färsk.
+- **Skuggrapportens knapp öppnar verifieringen** i stället för att försöka slå på skarpt direkt och bara visa ett fel.

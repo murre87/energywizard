@@ -62,9 +62,11 @@ def active() -> bool:
         return True
     try:
         import ew_settings
+        if ew_settings.load_failed():
+            return True          # trasig inställningsfil: fail-closed, aldrig skarp av misstag
         return bool(ew_settings.get("shadow_mode", False))
     except Exception:
-        return False
+        return True              # kan skuggläget inte bevisas av, är det på
 
 
 def record(what: str, detail: str = "") -> None:
@@ -73,6 +75,9 @@ def record(what: str, detail: str = "") -> None:
     key = f"{what}|{detail}"
     if now - _last.get(key, 0) < REPEAT_S:
         return
+    if len(_last) > 500:      # obegränsad tillväxt: rensa utgångna nycklar
+        for old in [k for k, t in _last.items() if now - t >= REPEAT_S]:
+            del _last[old]
     _last[key] = now
     print(f"🕶️ Skuggläge: skulle ha gjort {what} {detail}".rstrip())
     try:

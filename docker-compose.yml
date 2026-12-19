@@ -1,6 +1,8 @@
-# docker-compose.yml för EnergyWizard (LXC på NUC)
-# Skapad: 2026-04-09
-# Syfte: Central kontroll av värmepump, elbilar och spabad med Peak Shaving.
+# docker-compose.yml för EnergyWizard (full stack: motor, webb, app, databas).
+# En vanlig `docker compose up -d` ska ge en nåbar webb på port 8503 med
+# generisk hus-config - inga värden från utvecklarens hus (punkt 36).
+# Egen husfil: sätt HOUSE_CONFIG_HOST_PATH i .env. Enklaste vägen för nya
+# användare är annars install.sh / docker-compose.enkel.yml.
 
 services:
   ####################################################################
@@ -15,11 +17,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER:-energywizard}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-energywizard-local-only}
+      - POSTGRES_DB=${POSTGRES_DB:-energywizard}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-energywizard} -d ${POSTGRES_DB:-energywizard}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -55,23 +57,23 @@ services:
       postgres-smartbox:
         condition: service_healthy
     volumes:
-      # EnergyWizard Open: husets drivrutins-config. Emil kör sin egna (emil_house.yaml,
+      # EnergyWizard Open: husets drivrutins-config. utvecklaren kör sin egna via HOUSE_CONFIG_HOST_PATH i .env (
       # redan verifierad mot riktiga drivrutiner i tests/test_config_loader.py) - en annan
       # installation pekar HOUSE_CONFIG_PATH mot sin egen kopia av house_config.example.yaml.
-      - ${HOUSE_CONFIG_HOST_PATH:-./config/examples/emil_house.yaml}:/house_config.yaml:ro
+      - ${HOUSE_CONFIG_HOST_PATH:-./config/house_config.example.yaml}:/house_config.yaml:ro
       # Webbens inställningar (/data/energywizard.json: elpris och avgifter, batteriets stil, språk ...) delas av
       # motorn, webben och appen. Förut låg filen bara i webbcontainern och försvann vid varje uppdatering.
       - ew_data:/data
     environment:
       - PYTHONUNBUFFERED=1
       - POSTGRES_HOST=postgres-smartbox
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
-      - HA_IP=${HA_IP}
+      - POSTGRES_USER=${POSTGRES_USER:-energywizard}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-energywizard-local-only}
+      - POSTGRES_DB=${POSTGRES_DB:-energywizard}
+      - HA_IP=${HA_IP:-}
       - HA_URL=${HA_URL:-}
-      - HA_TOKEN=${HA_TOKEN}
-      - PUMP_IP=${PUMP_IP}
+      - HA_TOKEN=${HA_TOKEN:-}
+      - PUMP_IP=${PUMP_IP:-}
       - PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK:-}
       - HOMEY_URL=${HOMEY_URL:-}
       - HOMEY_API_KEY=${HOMEY_API_KEY:-}
@@ -106,9 +108,10 @@ services:
     container_name: ewapp
     restart: unless-stopped
     env_file:
-      - ${DASHBOARD_ENV_PATH:-./secrets/dashboard.env}
+      - path: ${DASHBOARD_ENV_PATH:-./secrets/dashboard.env}
+        required: false   # saknas filen startar ändå; lösenord väljs i startguiden
     volumes:
-      - ${HOUSE_CONFIG_HOST_PATH:-./config/examples/emil_house.yaml}:/house_config.yaml:ro   # bilarna och laddboxarna ur installationen
+      - ${HOUSE_CONFIG_HOST_PATH:-./config/house_config.example.yaml}:/house_config.yaml:ro   # bilarna och laddboxarna ur installationen
       - ew_data:/data
     depends_on:
       postgres-smartbox:
@@ -120,12 +123,12 @@ services:
       - PRICE_SOURCE=${PRICE_SOURCE:-elprisetjustnu}
       - NORDPOOL_HA_ENTITY=${NORDPOOL_HA_ENTITY:-sensor.nordpool}
       - POSTGRES_HOST=postgres-smartbox
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
-      - HA_IP=${HA_IP}
+      - POSTGRES_USER=${POSTGRES_USER:-energywizard}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-energywizard-local-only}
+      - POSTGRES_DB=${POSTGRES_DB:-energywizard}
+      - HA_IP=${HA_IP:-}
       - HA_URL=${HA_URL:-}
-      - HA_TOKEN=${HA_TOKEN}
+      - HA_TOKEN=${HA_TOKEN:-}
       # Molnstatus: samma läge/URL som motorn (ingen token här).
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
@@ -136,10 +139,8 @@ services:
       - PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK:-}
 
   ####################################################################
-  # Webdashboard: ny dator-/surfplatte-dashboard (EnergyWizard Open Fas A-F),
-  # ersatte Streamlit-dashboarden (borttagen 2026-11-07). profiles gör den valfri att starta - en
-  # vanlig "docker compose up -d" (utan --profile) rör den inte alls, så den
-  # kan utvecklas/testas utan att påverka den körande produktionen.
+  # Webdashboard: dator-/surfplatte-dashboarden på port 8503. Startar med
+  # vanlig "docker compose up -d" (punkt 36: webben ska vara nåbar).
   ####################################################################
   webdashboard:
     image: ghcr.io/murre87/energywizard-webdashboard:latest   # byggs av GitHub vid push och hämtas av Watchtower
@@ -152,28 +153,28 @@ services:
       - com.centurylinklabs.watchtower.enable=true
     container_name: webdashboard
     restart: unless-stopped
-    profiles: ["webdashboard"]
     env_file:
-      - ${DASHBOARD_ENV_PATH:-./secrets/dashboard.env}
+      - path: ${DASHBOARD_ENV_PATH:-./secrets/dashboard.env}
+        required: false   # saknas filen startar ändå; lösenord väljs i startguiden
     ports:
       - "8503:8503"
     volumes:
       - ew_data:/data
       # Entitetsväljarens "Spara och starta": skrivbar bara när install.sh satt HOUSE_CONFIG_MODE=rw
       # och HOUSE_CONFIG_WRITABLE=1. Annars läsbar, och väljaren erbjuder bara nedladdning.
-      - ${HOUSE_CONFIG_HOST_PATH:-./config/examples/emil_house.yaml}:/house_config.yaml:${HOUSE_CONFIG_MODE:-ro}
+      - ${HOUSE_CONFIG_HOST_PATH:-./config/house_config.example.yaml}:/house_config.yaml:${HOUSE_CONFIG_MODE:-ro}
     depends_on:
       postgres-smartbox:
         condition: service_healthy
     environment:
       - PYTHONUNBUFFERED=1
       - POSTGRES_HOST=postgres-smartbox
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
-      - HA_IP=${HA_IP}
+      - POSTGRES_USER=${POSTGRES_USER:-energywizard}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-energywizard-local-only}
+      - POSTGRES_DB=${POSTGRES_DB:-energywizard}
+      - HA_IP=${HA_IP:-}
       - HA_URL=${HA_URL:-}
-      - HA_TOKEN=${HA_TOKEN}
+      - HA_TOKEN=${HA_TOKEN:-}
       # Molnstatus: samma läge/URL som motorn, annars visar knappen "Moln av"
       # fast molnet styr (Emil 2026-12-18). Ingen token här.
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
@@ -187,7 +188,7 @@ services:
       - HOMEY_API_KEY=${HOMEY_API_KEY:-}
       # System-sidan frågar Watchtowers HTTP-API om nya versioner finns för ALLA
       # containrar på NUC:en - watchtower delar docker-nät med den här stacken.
-      - WATCHTOWER_API_TOKEN=${WATCHTOWER_API_TOKEN}
+      - WATCHTOWER_API_TOKEN=${WATCHTOWER_API_TOKEN:-}
       - WATCHTOWER_URL=http://watchtower:8080
       # Bara på utvecklarens server: telemetrisamlarens sammanställning visas på System-sidan (antal aktiva +
       # utrustning). Tom = inget kort. T.ex. http://telemetry-collector:8504/api/stats

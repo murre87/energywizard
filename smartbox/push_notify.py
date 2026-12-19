@@ -397,12 +397,12 @@ def send_one(sub: dict, payload: dict, *, post=None, now_ts=None) -> str:
 def _db_engine():
     global _engine
     if _engine is None:
-        from sqlalchemy import create_engine
+        from sqlalchemy import URL, create_engine
         _engine = create_engine(
-            "postgresql+psycopg://{u}:{p}@{h}/{d}".format(
-                u=os.environ["POSTGRES_USER"], p=os.environ["POSTGRES_PASSWORD"],
-                h=os.environ.get("POSTGRES_HOST", "postgres-smartbox"),
-                d=os.environ["POSTGRES_DB"]),
+            URL.create("postgresql+psycopg", username=os.environ["POSTGRES_USER"],
+                       password=os.environ["POSTGRES_PASSWORD"],
+                       host=os.environ.get("POSTGRES_HOST", "postgres-smartbox"),
+                       database=os.environ["POSTGRES_DB"]),
             pool_pre_ping=True, pool_size=2)
     return _engine
 

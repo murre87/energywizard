@@ -60,7 +60,8 @@ def _sync_password():
     pw = ew_settings.get("dashboard_password", "") or ""
     if pw != PASSWORD:
         PASSWORD, SECRET = pw, session_key(pw, "ewapp")
-ENGINE = create_engine(f"postgresql+psycopg://{os.environ['POSTGRES_USER']}:{os.environ['POSTGRES_PASSWORD']}@{os.environ.get('POSTGRES_HOST', 'postgres-smartbox')}/{os.environ['POSTGRES_DB']}", pool_pre_ping=True, pool_size=3)
+from sqlalchemy import URL as _SA_URL
+ENGINE = create_engine(_SA_URL.create("postgresql+psycopg", username=os.environ['POSTGRES_USER'], password=os.environ['POSTGRES_PASSWORD'], host=os.environ.get('POSTGRES_HOST', 'postgres-smartbox'), database=os.environ['POSTGRES_DB']), pool_pre_ping=True, pool_size=3)
 
 # Bilarna och deras laddboxar kommer från installationen (house_config.yaml, evs[]) - inga bilar eller entiteter är
 # inbyggda (2026-11-04). Valfria entiteter (lås, luckor, knappar, räckvidd ...) visas bara om de är valda.
@@ -147,6 +148,36 @@ def _load_house_parts():
 
 
 SOLAR, SPA_E, WEATHER_CFG, CFG_ENTITIES = _load_house_parts()
+
+_CFG_MTIME = None
+_CFG_CHECK_AT = 0.0
+
+
+def _maybe_reload_config():
+    """house_config.yaml ändrad (ny bil/enhet vald i wd) slår igenom utan
+    omstart: ladda om bilar/husdelar när filens mtime ändrats. Högst en
+    kontroll var 5:e sekund; fel behåller gamla värden."""
+    global CARS, CHARGER_DRV, SOLAR, SPA_E, WEATHER_CFG, CFG_ENTITIES, _CFG_MTIME, _CFG_CHECK_AT
+    now = time.time()
+    if now - _CFG_CHECK_AT < 5:
+        return
+    _CFG_CHECK_AT = now
+    try:
+        mtime = os.path.getmtime(HOUSE_CONFIG_PATH)
+    except OSError:
+        return
+    if _CFG_MTIME is None:
+        _CFG_MTIME = mtime
+        return
+    if mtime == _CFG_MTIME:
+        return
+    _CFG_MTIME = mtime
+    try:
+        CARS, CHARGER_DRV = _load_cars()
+        SOLAR, SPA_E, WEATHER_CFG, CFG_ENTITIES = _load_house_parts()
+        print("♻️ house_config.yaml omladdad", flush=True)
+    except Exception as e:
+        print(f"⚠️ Kunde inte ladda om house_config: {e}", flush=True)
 
 
 def first_num(st: dict, ents):
@@ -285,11 +316,20 @@ def _user_password(user: str):
     return EXTRA_USERS.get(user.lower())
 
 
+def _is_https(request: Request) -> bool:
+    return (request.headers.get("x-forwarded-proto", "").lower() == "https"
+            or request.url.scheme == "https")
+
+
 def client_ip(request: Request) -> str:
     """Klientens IP. X-Forwarded-For litas bara när anropet kommer från vår egen proxy (privat nät): annars kan klienten förfalska den och kringgå inloggningsspärren."""
     peer = request.client.host if request.client else "?"
     try:
-        trusted = ipaddress.ip_address(peer).is_private
+        # Bara loopback eller uttryckligt angiven proxy litas på för
+        # X-Forwarded-For. Hela LAN:et är privat - en angripare där kunde
+        # annars förfalska headern och kringgå inloggningsspärren.
+        trusted = ipaddress.ip_address(peer).is_loopback or peer in {
+            x.strip() for x in os.environ.get("EW_TRUSTED_PROXIES", "").split(",") if x.strip()}
     except ValueError:
         trusted = False
     xff = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
@@ -322,7 +362,9 @@ async def login(request: Request):
     print(f"🔑 ewapp inloggning: {who} ({role})", flush=True)
     r = JSONResponse({"ok": True, "role": role, "user": who})
     days = 90 if role in ("owner", "family") else 30
-    r.set_cookie("ew", _sign(int(time.time()) + days * 86400, role, who), max_age=days * 86400, httponly=True, secure=True, samesite="lax", path="/")
+    # Punkt 31: secure följer faktisk https - över http på LAN sparas
+    # en Secure-kaka aldrig och inloggningen loopade.
+    r.set_cookie("ew", _sign(int(time.time()) + days * 86400, role, who), max_age=days * 86400, httponly=True, secure=_is_https(request), samesite="lax", path="/")
     return r
 
 
@@ -337,6 +379,7 @@ async def logout():
 @app.middleware("http")
 async def guard(request: Request, call_next):
     _sync_password()
+    _maybe_reload_config()
     p = request.url.path
     if p.startswith("/api/") and p not in ("/api/login", "/api/logout"):
         role = _role(request)
@@ -344,6 +387,10 @@ async def guard(request: Request, call_next):
             return JSONResponse({"detail": "Inte inloggad"}, status_code=401)
         if role == "guest" and request.method != "GET" and p not in ("/api/clienterr", "/api/mobile/session"):
             return JSONResponse({"detail": "Gästläge: du kan bara titta, inte ändra något"}, status_code=403)
+        if role == "guest" and request.method == "GET" and p.startswith(
+                ("/api/settings", "/api/log", "/api/tokens", "/api/installs",
+                 "/api/support", "/api/export", "/api/easee")):
+            return JSONResponse({"detail": "Gästläge: den här sidan är bara för ägaren"}, status_code=403)
         if role == "family" and request.method != "GET" and p != "/api/mobile/session" and not (p.startswith(("/api/car/", "/api/tesla/", "/api/lights", "/api/trip", "/api/schedule", "/api/secure", "/api/clienterr", "/api/mobile/push"))):
             return JSONResponse({"detail": "Det här kan bara administratören ändra"}, status_code=403)
     resp = await call_next(request)
@@ -378,9 +425,8 @@ async def mobile_session(request: Request):
     if not info:
         raise HTTPException(401, "Inte inloggad")
     r = JSONResponse({"ok": True, "role": info["role"], "user": info["user"], "expires_in": 86400})
-    is_https = request.headers.get("x-forwarded-proto", "").lower() == "https" or request.url.scheme == "https"
     r.set_cookie("ew", _sign(int(time.time()) + 86400, info["role"], info["user"]),
-                 max_age=86400, httponly=True, secure=is_https, samesite="lax", path="/")
+                 max_age=86400, httponly=True, secure=_is_https(request), samesite="lax", path="/")
     return r
 
 
@@ -1238,7 +1284,7 @@ async def secure(request: Request):
     _unlock_fails.pop(ip, None)
     exp = int(time.time()) + 600
     r = JSONResponse({"ok": True, "until": exp})
-    r.set_cookie("ew2", f"{exp}." + hmac.new(SECRET, ("sec" + str(exp)).encode(), hashlib.sha256).hexdigest(), max_age=600, httponly=True, secure=True, samesite="lax", path="/")
+    r.set_cookie("ew2", f"{exp}." + hmac.new(SECRET, ("sec" + str(exp)).encode(), hashlib.sha256).hexdigest(), max_age=600, httponly=True, secure=_is_https(request), samesite="lax", path="/")
     return r
 
 
@@ -1577,7 +1623,14 @@ def shadow_get(request: Request):
     import shadow
     import verification
     _items, _saved, valid = verification.current_state(HOUSE_CONFIG_PATH)
+    try:
+        import house_config
+        scopes = shadow.scoped_controls(
+            house_config.load_house_config(HOUSE_CONFIG_PATH))
+    except Exception:
+        scopes = None          # okänt påstås aldrig vara "inget styrs"
     return {"ok": True, "active": shadow.active(), "verified": valid,
+            "scoped_controls": scopes,
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower()
             in ("1", "true", "ja", "yes")}
 
@@ -3165,21 +3218,18 @@ def _manifest() -> dict:
             m = json.load(f)
     except Exception:
         m = {"name": "EnergyWizard", "short_name": "EnergyWizard", "start_url": "./?pwa=1", "scope": "./", "display": "standalone"}
-    shortcuts = [{"name": f"Ladda {c.get('name') or cid} nu", "short_name": f"Ladda {c.get('name') or cid}",
-                  "url": f"./?do={cid}_start"} for cid, c in CARS.items()]
-    if not shortcuts:
-        shortcuts.append({"name": "Ladda nu", "short_name": "Ladda nu", "url": "./?pwa=1"})
-    if _up_lights():
-        shortcuts.append({"name": "Godnatt – släck uppe", "short_name": "Godnatt", "url": "./?do=goodnight"})
-    if _windows_group():
-        shortcuts.append({"name": "Tänd fönsterlampor", "short_name": "Tänd lampor", "url": "./?do=windows_on"})
+    # Manifestet hämtas utan inloggning: inga bilnamn, bil-id eller
+    # hushållsscener här. Genvägarna är generiska; bilen väljs i appen
+    # efter inloggning.
+    shortcuts = [{"name": "Ladda nu", "short_name": "Ladda nu", "url": "./?pwa=1"}]
     m["shortcuts"] = shortcuts
     return m
 
 
 @app.get("/manifest.webmanifest")
 def manifest():
-    # Utan inloggning som förut: webbläsaren hämtar manifestet utan cookies. Bara bilnamn syns.
+    # Utan inloggning: webbläsaren hämtar manifestet utan cookies, så det
+    # innehåller ingenting om hushållet (inga bilnamn/scener).
     return JSONResponse(_manifest(), media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
 
 

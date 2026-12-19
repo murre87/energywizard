@@ -293,7 +293,8 @@ def build_car_drivers(cfg: dict) -> list:
         if driver_cls is ManualCarDriver:
             out.append(ManualCarDriver(id=ev.get("id", ""), battery_kwh=ev.get("battery_kwh", 0.0),
                                        manual_soc=ev.get("manual_soc"),
-                                       entities=(ev.get("entities") or {})))
+                                       entities=(ev.get("entities") or {}),
+                                       manual_soc_at=ev.get("manual_soc_at")))
             continue
         out.append(driver_cls(id=ev.get("id", ""), battery_kwh=ev.get("battery_kwh", 0.0), entities=(ev.get("entities") or {})))
     return out
@@ -661,6 +662,14 @@ def power_meter_entities(cfg: dict) -> dict:
     return ents
 
 
+def _cycle_cost_default() -> float:
+    try:
+        import nordpool
+        return 0.30 * nordpool.price_scale()
+    except Exception:
+        return 0.30
+
+
 def battery_settings(cfg: dict) -> dict:
     """Hur EnergyWizard förhåller sig till batteriet (battery: i house_config.yaml):
       control: samarbete (standard - läs bara, ett annat system styr), styr, eller av
@@ -704,15 +713,20 @@ def battery_settings(cfg: dict) -> dict:
             "device_min_soc": f("device_min_soc", None),
             "discharge_buffer_soc": bat.get("discharge_buffer_soc", 0.0),
             "max_power_w": f("max_power_w", 5000.0, True),
-            # Växelriktarens faser (1 eller 3): hur nätladdningen fördelas mot säkringen (#399)
-            "phases": 1 if str(bat.get("phases", 3)).strip() == "1" else 3,
+            # Växelriktarens faser (1 eller 3): hur nätladdningen fördelas mot
+            # säkringen (#399). Okänt antas ALDRIG vara trefas - det skulle
+            # tredubbla det beräknade utrymmet för ett enfasbatteri. Utan
+            # uttryckligt val räknas försiktigt på en fas.
+            "phases": 3 if str(bat.get("phases", "")).strip() == "3" else 1,
+            "phases_known": str(bat.get("phases", "")).strip() in ("1", "3"),
             # Valfria tak för vad dygnsplanen får anta (#251). Tomt = max_power_w, sedan inlärd hållen effekt.
             "max_charge_w": f("max_charge_w", None, True), "max_discharge_w": f("max_discharge_w", None, True),
             "capacity_kwh": f("capacity_kwh", None, True),
             "efficiency": f("efficiency", 0.9, True),
-            # Batteriets slitage, kr per urladdad kWh: cellernas pris / (kapacitet x antal cykler).
-            # T.ex. 40 000 kr / (10 kWh x 6000 cykler) ≈ 0,67 kr; 0,30 kr är ett försiktigt standardvärde.
-            "cycle_cost": f("cycle_cost", 0.30),
+            # Batteriets slitage per urladdad kWh i husets valuta: cellernas pris /
+            # (kapacitet x antal cykler). Standardvärdet 0,30 kr skalas per valuta
+            # (0,30 CZK vore nästan gratis slitage, 0,30 EUR orimligt dyrt).
+            "cycle_cost": f("cycle_cost", _cycle_cost_default()),
             # Alternativt slitage (#801): öre per lagrad kWh genomströmning (laddning + urladdning).
             # Satt värde ersätter cycle_cost i dygnsplanen; kan också sättas i webben. Tomt = cycle_cost.
             "wear_ore_per_kwh": f("wear_ore_per_kwh", None),

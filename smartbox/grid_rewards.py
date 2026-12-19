@@ -518,6 +518,20 @@ def guarantee(now_ts, deadline_ts, soc, target_soc, battery_kwh, max_power_w,
            "deadline_ts": float(deadline_ts) if deadline_ts else None,
            "last_hour": bool(deadline_ts and float(deadline_ts) - float(now_ts) <= LAST_HOUR_S),
            "action": "ok", "panic": False, "notify": False}
+    if soc is None or target_soc is None or not battery_kwh or not max_power_w:
+        # Okänd laddnivå: garantin kan varken lova "klart" eller räkna en
+        # senaste starttid. Ärligt besked + notis; sista timmen tas bilen
+        # tillbaka och laddas (laddboxen stannar själv om bilen är full),
+        # annars väntar vi men säger att läget är okänt - aldrig "ok".
+        out["need_kwh"] = None
+        out["unknown_soc"] = soc is None
+        if out["last_hour"] and deadline_ts and float(deadline_ts) > float(now_ts):
+            out.update(action="reclaim", panic=True, notify=True,
+                       reason="laddnivån är okänd och det är sista timmen före avfärd")
+        else:
+            out.update(action="unknown", notify=True,
+                       reason="laddnivån är okänd - avfärdsgarantin kan inte räknas")
+        return out
     if need <= 0 or latest is None:
         return out
     if float(now_ts) >= latest:
@@ -741,15 +755,42 @@ def record_compensation(amount_kr, source, period, device_id="battery",
 
 
 def ledger_total_kr(rows=None) -> float:
-    """Total bokförd ersättning. En manuell rad (ha_sensor/tibber_statement)
-    vinner över en automatisk för samma period+enhet: den automatiska räknas
-    då inte, så en manuell korrigering alltid slår igenom utan dubbelräkning."""
+    """Total bokförd ersättning: EN rad per period+enhet räknas.
+
+    Manuell bokföring vinner över automatisk för samma period+enhet, och
+    två manuella källor (ha_sensor + tibber_statement) för samma månad är
+    samma ersättning två gånger - den senast bokförda manuella raden
+    gäller (korrigering), den andra räknas inte (medel pengar)."""
     rows = ledger() if rows is None else rows
-    manual = {(r.get("period"), r.get("device")) for r in rows
-              if r.get("source") != AUTO_SOURCE}
-    return round(sum(float(r.get("credited_kr") or 0) for r in rows
-                     if not (r.get("source") == AUTO_SOURCE
-                             and (r.get("period"), r.get("device")) in manual)), 2)
+    best = {}
+    for r in rows:
+        key = (r.get("period"), r.get("device"))
+        rank = (0 if r.get("source") == AUTO_SOURCE else 1,
+                float(r.get("ts") or 0))
+        if key not in best or rank >= best[key][0]:
+            best[key] = (rank, float(r.get("credited_kr") or 0))
+    return round(sum(v for _rank, v in best.values()), 2)
+
+
+def booking_sensor_conflicts(config, resolved_entities=None, now_ts=None) -> dict:
+    """{enhet: första enheten} för Tibber-enheter som delar bokföringssensor
+    (earned_today/earned_month) med en tidigare Tibber-enhet (punkt 24).
+
+    Samma HA-sensor kan inte bokföras för både bil och batteri: sensorns
+    månadssiffra är EN ersättning. resolved_entities = {enhet: entities}
+    efter discover_entities (main); utan den används konfigens entiteter.
+    Första enheten i konfigordningen äger sensorn, övriga stoppas ärligt."""
+    ts = float(now_ts if now_ts is not None else time.time())
+    seen, conflicts = {}, {}
+    for dev in tibber_owned(config, ts):
+        ents = (resolved_entities or {}).get(dev["id"]) or dev.get("entities") or {}
+        sensors = {ents.get(k) for k in ("earned_month", "earned_today")} - {None, ""}
+        owner = next((seen[x] for x in sensors if x in seen), None)
+        if owner and owner != dev["id"]:
+            conflicts[dev["id"]] = owner
+        for x in sensors:
+            seen.setdefault(x, dev["id"])
+    return conflicts
 
 
 # ---------- automatisk bokföring från HA-sensorn (shadow som standard) ----------
@@ -773,6 +814,10 @@ AUTO_REASONS = {
     "implausible_jump": "sensorn hoppade mer än dygnstaket mellan observationer — bokför inte",
     "month_not_reset": "månadssensorn nollställdes inte vid månadsskiftet — bokför inte",
     "manual_wins": "manuell bokföring finns för perioden och vinner över automatiken",
+    "duplicate_sensor": "samma Tibber-sensor är vald för en annan enhet också - en sensor bokförs för en enhet, välj rätt sensor per enhet",
+    "device_unknown": "enheten saknas i Grid Rewards-inställningen — bokför inte",
+    "sensor_invalid": "sensorn gav ett värde som inte är ett tal — bokför inte",
+    "overlap_unknown": "tajmningsöverlappet för enheten kan inte separeras ännu — bokför inte skarpt hellre än dubbelräknar",
 }
 
 
@@ -797,7 +842,8 @@ def _auto_skip(state, device_id, mode, reason, now_ts, period=None, would=None):
 
 
 def auto_observe(config, device_id, reading, now_ts, is_entitled=False,
-                 today=None, state=None, rows=None) -> dict:
+                 today=None, state=None, rows=None, timing_overlap_kr=0.0,
+                 duplicate_of=None) -> dict:
     """En observation av HA-sensorn för en enhet. Bokför (eller skuggberäknar)
     månadens ackumulerade ersättning om alla grindar passerar; annars ingen
     bokföring och en loggad anledning. Aldrig gissat: saknad/okänd/negativ/
@@ -807,6 +853,12 @@ def auto_observe(config, device_id, reading, now_ts, is_entitled=False,
     import datetime as _dt
     persist_state = state is None
     state = auto_state() if persist_state else state
+    if not device_id or device(config, device_id) is None:
+        return {"action": "skipped", "reason": "device_unknown",
+                "reason_text": AUTO_REASONS["device_unknown"],
+                "mode": (config or {}).get("auto_booking") or AUTO_DEFAULT,
+                "device": device_id, "period": str(today)[:7] if today else None,
+                "would_book_kr": None, "changed": False, "state": state}
     mode = (config or {}).get("auto_booking")
     mode = mode if mode in AUTO_MODES else AUTO_DEFAULT
     if today is None:
@@ -829,6 +881,14 @@ def auto_observe(config, device_id, reading, now_ts, is_entitled=False,
         return finish(_auto_skip(state, device_id, mode, "not_opt_in", now_ts, period))
     if effective_owner(config, device_id, now_ts) != "tibber":
         return finish(_auto_skip(state, device_id, mode, "not_tibber_owned", now_ts, period))
+    # Punkt 24: samma sensor för bil+batteri bokförs aldrig två gånger.
+    # duplicate_of sätts av main ur booking_sensor_conflicts (upptäckta
+    # entiteter); konfigens egna entiteter kontrolleras här också.
+    if duplicate_of is None:
+        duplicate_of = booking_sensor_conflicts(config, now_ts=now_ts).get(device_id)
+    if duplicate_of:
+        return finish(_auto_skip(state, device_id, mode, "duplicate_sensor",
+                                 now_ts, period))
 
     reading = reading or {}
     today_kr = reading.get("earned_today_kr")
@@ -838,7 +898,12 @@ def auto_observe(config, device_id, reading, now_ts, is_entitled=False,
     unit = reading.get("unit")
     if unit and str(unit).strip().lower() not in ("sek", "kr"):
         return finish(_auto_skip(state, device_id, mode, "unknown_unit", now_ts, period))
-    today_kr, month_kr = float(today_kr), float(month_kr)
+    try:
+        today_kr, month_kr = float(today_kr), float(month_kr)
+    except (TypeError, ValueError):
+        return finish(_auto_skip(state, device_id, mode, "sensor_invalid", now_ts, period))
+    if today_kr != today_kr or month_kr != month_kr:      # NaN
+        return finish(_auto_skip(state, device_id, mode, "sensor_invalid", now_ts, period))
     if today_kr < 0 or month_kr < 0:
         return finish(_auto_skip(state, device_id, mode, "negative", now_ts, period))
     if today_kr > month_kr + 0.01:
@@ -865,10 +930,17 @@ def auto_observe(config, device_id, reading, now_ts, is_entitled=False,
             days_gap = 1
         if delta > AUTO_JUMP_CAP_KR * days_gap:
             return finish(_auto_skip(state, device_id, mode, "implausible_jump", now_ts, period))
-    elif prev_month and prev_month != period and str(today)[8:10] == "01":
-        # Månadsskifte, första dygnet: månadssensorn ska ha nollställts, dvs.
-        # ligga i nivå med dagssensorn. Annars är det förra månadens siffra.
-        if month_kr > today_kr + 1.0:
+    elif prev_month and prev_month != period:
+        # Månadsskifte: månadssensorn ska ha nollställts. Första dygnet ska
+        # den ligga i nivå med dagssensorn. Var motorn nere över skiftet och
+        # första observationen kommer senare gäller samma sak baklänges:
+        # innehåller månadssiffran fortfarande förra månadens total
+        # (månad - idag >= förra månadens sista värde) är den inte nollställd
+        # och förra månadens kronor bokförs aldrig som den nya månadens.
+        if str(today)[8:10] == "01" and month_kr > today_kr + 1.0:
+            return finish(_auto_skip(state, device_id, mode, "month_not_reset", now_ts, period))
+        if (prev_month_kr is not None and float(prev_month_kr) > 1.0
+                and month_kr - today_kr >= float(prev_month_kr) - 1.0):
             return finish(_auto_skip(state, device_id, mode, "month_not_reset", now_ts, period))
 
     # Manuell bokföring vinner: automatiken rör inte perioden alls.
@@ -884,31 +956,46 @@ def auto_observe(config, device_id, reading, now_ts, is_entitled=False,
         result["changed"] = True
         return finish(result)
 
+    # Punkt 23: tajmningsnyttan för samma paus/flytt är redan räknad i
+    # styrningen (savings). Den dras av ersättningen - aldrig över
+    # ersättningen själv - så samma krona inte räknas två gånger.
+    # timing_overlap_kr=None betyder OKÄNT överlapp (batteriet i dag):
+    # skuggberäkning visas märkt, men skarp bokföring vägras hellre än
+    # att gissa 0 och dubbelräkna.
+    if timing_overlap_kr is None and mode != "shadow":
+        return finish(_auto_skip(state, device_id, mode, "overlap_unknown",
+                                 now_ts, period, would=round(month_kr, 2)))
+    overlap = min(month_kr, max(0.0, _num(timing_overlap_kr, 0, 1000000, 0.0)))
+    credited = round(max(0.0, month_kr - overlap), 2)
     entry = {**prev, "mode": mode, "day": today, "period": period,
              "last_today_kr": round(today_kr, 2), "last_month_kr": round(month_kr, 2),
              "last_ts": float(now_ts), "reason": None, "reason_text": None,
-             "would_book_kr": round(month_kr, 2),
+             "would_book_kr": credited,
+             "timing_overlap_kr": round(overlap, 2),
              "status": reading.get("status"), "sensor_reason": reading.get("reason"),
              "live_kr": reading.get("live_kr")}
     if mode == "shadow":
         entry["action"] = "shadow"
-        entry["shadow"] = {**(prev.get("shadow") or {}), period: round(month_kr, 2)}
+        entry["shadow"] = {**(prev.get("shadow") or {}), period: credited}
         changed = {k: v for k, v in entry.items() if k != "last_ts"} != \
             {k: v for k, v in prev.items() if k != "last_ts"}
         state[device_id] = entry
         return finish({"action": "shadow", "reason": None, "mode": mode,
                        "device": device_id, "period": period,
-                       "would_book_kr": round(month_kr, 2), "changed": changed})
+                       "would_book_kr": credited, "changed": changed})
     # Skarpt läge: samma period+enhet+källa uppdateras (dedupe/idempotent).
     # Oförändrat belopp skrivs inte om — motorn observerar varje minut.
     existing = next((r for r in all_rows if r.get("period") == period
                      and r.get("device") == device_id
                      and r.get("source") == AUTO_SOURCE), None)
-    if existing is not None and abs(float(existing.get("amount_kr") or 0) - month_kr) < 0.005:
+    if (existing is not None
+            and abs(float(existing.get("amount_kr") or 0) - month_kr) < 0.005
+            and abs(float(existing.get("timing_overlap_kr") or 0) - overlap) < 0.005):
         new_rows, row = all_rows, existing
     else:
         new_rows, row = record_compensation(month_kr, AUTO_SOURCE, period,
                                             device_id=device_id, now_ts=now_ts,
+                                            timing_overlap_kr=overlap,
                                             rows=None if rows is None else all_rows)
     entry["action"] = "booked"
     entry["booked"] = {**(prev.get("booked") or {}), period: row["credited_kr"]}
@@ -917,7 +1004,7 @@ def auto_observe(config, device_id, reading, now_ts, is_entitled=False,
     state[device_id] = entry
     return finish({"action": "booked", "reason": None, "mode": mode,
                    "device": device_id, "period": period,
-                   "would_book_kr": round(month_kr, 2),
+                   "would_book_kr": credited,
                    "booked_kr": row["credited_kr"], "rows": new_rows,
                    "changed": changed})
 
@@ -971,12 +1058,19 @@ def status(config, now_ts, is_entitled=False, detectors=None, ha=None) -> dict:
     """Status per enhet för webben/appen: ägare, varningar, detektion (premium),
     bekräftad HA-status (premium). Utan premium läses ingenting om Grid Rewards."""
     out = []
+    conflicts = booking_sensor_conflicts(config, now_ts=now_ts)
     for d in (config or {}).get("devices") or []:
         owner = effective_owner(config, d["id"], now_ts)
+        warning = homevolt_warning(d)
+        if d["id"] in conflicts:
+            warning = (warning + " " if warning else "") + (
+                "Samma Tibber-sensor är vald för en annan enhet också: "
+                "ersättningen bokförs bara för en enhet. Välj rätt sensor "
+                "per enhet.")
         row = {"id": d["id"], "kind": d["kind"], "label": d["label"], "owner": owner,
                "until_ts": d.get("until_ts") if owner == d["owner"] else None,
                "may_write": owner in ("ew", "manual"),
-               "warning": homevolt_warning(d),
+               "warning": warning,
                # Överlämningstaket som skrevs vid senaste ägarskapsbyte (säkerhet,
                # visas även utan premium; None = inget tak skrivet än).
                "handover_cap_a": (handover_state().get(d["id"]) or {}).get("cap_a")}

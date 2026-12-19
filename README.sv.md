@@ -9,11 +9,13 @@ EnergyWizard planerar dygnet kvart för kvart: huset köper el när den är bill
 [![Tester](https://github.com/murre87/energywizard/actions/workflows/tester.yml/badge.svg)](https://github.com/murre87/energywizard/actions/workflows/tester.yml)
 [![Sajten](https://img.shields.io/badge/sajt-murre87.github.io%2Fenergywizard-22d3a0)](https://murre87.github.io/energywizard/)
 
-![EnergyWizard Översikt](docs/skarmdumpar/oversikt-desktop.png)
+![EnergyWizard Översikt (exempelhus, exempeldata)](docs/skarmdumpar/oversikt-desktop.png)
+
+*Skärmdump: exempelhus med exempeldata — dina siffror kommer från ditt eget hus.*
 
 ## Installera
 
-**Home Assistant OS?** Lägg till EnergyWizard som tillägg — allt ingår, sätt bara ett lösenord.
+**Home Assistant OS?** Lägg till EnergyWizard som tillägg — allt ingår, sätt bara ett lösenord. Ärligt märkt: tillägget stöder amd64/aarch64 (inte 32-bitars armv7) och har ännu inte körts mot en riktig Supervisor-installation.
 
 [![Öppna i Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmurre87%2Fenergywizard)
 
@@ -49,7 +51,7 @@ Aktivera premium i dashboarden med din e-post — ett klick, inga nycklar. Andro
 
 ## Stödda märken
 
-Thermia, NIBE, Panasonic, Daikin, Mitsubishi, CTC, Bosch, IVT · Huawei, Growatt, Sungrow, SAJ, Solis, Fronius, Ferroamp, FoxESS, Sigenergy, Deye m.fl. · Easee och OCPP-laddboxar · Tesla, Nissan och alla bilar i Home Assistant · Tibber Pulse och P1/HAN-mätare · Gecko- och Balboa-spabad.
+Thermia, NIBE, Panasonic, Daikin, Mitsubishi, CTC, Bosch, IVT · Huawei, Growatt, Sungrow, SAJ, Solis, Fronius, Ferroamp, FoxESS, Sigenergy, Deye m.fl. · Easee, Zaptec, go-e och OCPP-laddboxar (även EnergyWizards inbyggda OCPP-server) · Tesla, Nissan, Polestar, Zeekr och alla bilar i Home Assistant · Tibber Pulse och P1/HAN-mätare · Gecko- och Balboa-spabad.
 
 Vad som styrs, vad som bara läses och vad som väntar på hårdvaruverifiering står i [märkeslistan](docs/markeslista.md). Saknas ditt märke? Generiska drivrutiner täcker det mesta som redan fungerar i Home Assistant.
 
@@ -67,6 +69,6 @@ EnergyWizard byggs på kvällar och helger. [Sponsring](https://github.com/spons
 Senaste hälsningarna från dem som bjudit på en kaffe (uppdateras varje natt av `.github/workflows/buy-me-a-coffee.yml`):
 
 <!--START_SECTION:buy-me-a-coffee-->
-<!--END_SECTION:buy-me-a-coffe-->
+<!--END_SECTION:buy-me-a-coffee-->
 
 **Licens:** [AGPL-3.0](LICENSE)

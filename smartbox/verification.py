@@ -727,6 +727,45 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
         no="Ändra gränser", confirmed="Komfortgränser — bekräftade",
         fix="Ställ in gränserna först. Utan dem vet vi inte vad som är okej att flytta."))
 
+    # Finare fingeravtryck: varje kort får en stabil identitet ur configen
+    # (drivrutin, entiteter, säkringsstorlek, ägare) - inte bara rubriktexten.
+    # Byts en entitet eller säkringen under samma rubrik ska kortet
+    # bekräftas igen. Levande värden/hälsa ingår aldrig.
+    def _stable(section, keys):
+        sec = _d(section)
+        return {k: sec.get(k) for k in keys if sec.get(k) is not None}
+    _identities = {
+        "lastmatare": _stable(cfg.get("power_meter"), ("driver", "entities", "entity")),
+        "innetemp": {"indoor": cfg.get("indoor"),
+                     "hp_indoor": hp_entities.get("indoor_temp")},
+        "utetemp": {"area": settings.get("price_area"),
+                    "lat": settings.get("home_latitude"),
+                    "lon": settings.get("home_longitude")},
+        "solceller": _stable(cfg.get("solar"), ("driver", "entities", "kwp", "enabled")),
+        "bilar": [{"id": e.get("id"), "driver": e.get("driver"),
+                   "charger": _d(e.get("charger")).get("id")} for e in evs],
+        "laddbox": chargers,
+        "batteri": _stable(cfg.get("battery"),
+                           ("driver", "control", "capacity_kwh", "entities", "phases")),
+        "varmepump": {"hp": _stable(cfg.get("heat_pump"), ("driver", "entities")),
+                      "eh_zones": [z.get("entity") for z in
+                                   (_d(cfg.get("electric_heat")).get("zones") or [])
+                                   if isinstance(z, dict)]},
+        "varmvatten": _stable(_d(cfg.get("heat_pump")).get("hot_water_control"),
+                              ("driver", "enabled", "entities")),
+        "spabad": _stable(cfg.get("spa"), ("driver", "entities", "enabled")),
+        "sakring": {"fuse_a": fuse_txt, "chosen": fuse_chosen},
+        "elavtal": {"area": area, "tibber": [d.get("id") for d in tibber]},
+        "effektavgift": _stable(settings.get("capacity_tariff"),
+                                ("enabled", "kw_limit", "price_per_kw")),
+        "komfort": {"limits": comfort, "min_sp": lo},
+    }
+    for item in items:
+        if item["id"] in _identities:
+            item["identity"] = json.dumps(_identities[item["id"]],
+                                          ensure_ascii=False, sort_keys=True,
+                                          default=str)
+
     # Entitetshälsa A: hälsoraderna bor på sina befintliga kort (ingen
     # parallell verifiering). Varning färgar kortet gult med klartexten;
     # blockerande hälsa (död elmätare, ovald säkring) blockerar kortet och
@@ -760,7 +799,7 @@ def fingerprint(items) -> str:
     ska inte ogiltigförklara kvittot (Emil 2026-12-18: "Verifiera igen"
     dök upp ofta hos både Emil och Anton)."""
     payload = json.dumps(
-        [[i["id"], i["confirmed_as"]] for i in items],
+        [[i["id"], i["confirmed_as"], i.get("identity")] for i in items],
         ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
@@ -780,7 +819,7 @@ def validate_answers(items, answers) -> str | None:
 
 
 def _item_fingerprint(item) -> str:
-    payload = json.dumps([item["id"], item["confirmed_as"]],
+    payload = json.dumps([item["id"], item["confirmed_as"], item.get("identity")],
                          ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
@@ -813,6 +852,7 @@ def make_draft(items, answers, user, ts) -> dict:
     kept = [a for a in (answers or []) if a in valid]
     return {"fingerprint": fingerprint(items), "user": user or "owner", "ts": ts,
             "answers": kept,
+            "identities": {i["id"]: i.get("identity") for i in items if i["id"] in kept},
             "confirmed_as": {i["id"]: i["confirmed_as"] for i in items if i["id"] in kept},
             "item_fingerprints": {i["id"]: _item_fingerprint(i) for i in items if i["id"] in kept}}
 
@@ -821,6 +861,7 @@ def receipt(items, user, ts) -> dict:
     return {
         "ts": ts, "user": user or "owner",
         "fingerprint": fingerprint(items),
+        "identities": {i["id"]: i.get("identity") for i in items},
         "answers": {i["id"]: i["confirmed_as"] for i in items},
         "item_fingerprints": {i["id"]: _item_fingerprint(i) for i in items},
     }
@@ -906,9 +947,17 @@ def receipt_valid(saved, items) -> bool:
     answers = saved.get("answers")
     if isinstance(answers, dict) and answers:
         now = {i["id"]: i for i in items}
+        identities = saved.get("identities")
         for item_id, confirmed in answers.items():
             item = now.get(item_id)
             if item is not None and item["confirmed_as"] != confirmed:
+                return False
+            # Nya kvitton bär identitet: bytt entitet/säkring under samma
+            # rubrik ogiltigförklarar. Gamla kvitton utan identitet gäller
+            # som förut (ingen tvångsomverifiering vid uppdatering).
+            if (item is not None and isinstance(identities, dict)
+                    and identities.get(item_id) is not None
+                    and item.get("identity") != identities.get(item_id)):
                 return False
         return not any(i["blocking"] for i in items if i["id"] not in answers)
     return saved.get("fingerprint") == fingerprint(items)

@@ -4,6 +4,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/murre87/energywizard/main/docker-compose.enkel.yml -o docker-compose.yml
 #   docker compose up -d
 #
+# Telemetrin är alltid på i EnergyWizards byggen och har ingen avstängning — exakt
+# vad som skickas (bl.a. ort, elområde och köpta kWh) står i docs/telemetri.md.
 # Öppna sedan http://<datorns-adress>:8503. Startguiden frågar efter lösenord, adressen till
 # Home Assistant och en token, och sedan väljer du dina prylar. Allt sparas i ./data.
 services:
@@ -18,12 +20,19 @@ services:
     volumes:
       - ./data:/data
     environment:
-      - TZ=Europe/Stockholm
+      # Din tidszon. Standard Europe/Stockholm; sätt TZ i miljön/.env om du bor annanstans
+      # (t.ex. TZ=Australia/Perth), annars planerar EnergyWizard efter svensk tid.
+      - TZ=${TZ:-Europe/Stockholm}
     labels:
       - com.centurylinklabs.watchtower.enable=true
 
-  # Uppdaterar EnergyWizard av sig själv (var sjätte timme). Ta bort om du uppdaterar själv
-  # med "docker compose pull && docker compose up -d".
+  # Uppdaterar EnergyWizard av sig själv var sjätte timme till SENASTE versionen,
+  # utan att fråga och utan automatisk återställning om en version krånglar.
+  # Vill du bestämma själv: ta bort watchtower-tjänsten och etiketten ovan och
+  # uppdatera med "docker compose pull && docker compose up -d", eller pinna en
+  # version i image-raden (t.ex. ghcr.io/murre87/energywizard:1.2.355) så att du
+  # kan gå tillbaka. Avinstallera: slå på skuggläge/stäng av styrningen först och
+  # låt systemet släppa prylarna innan du tar bort containern.
   watchtower:
     image: nickfedor/watchtower:latest
     container_name: energywizard-watchtower

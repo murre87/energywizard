@@ -72,8 +72,35 @@
       esc(tr("Bilen klar senast kl")) +
       ' <input type="text" inputmode="numeric" maxlength="5" placeholder="TT:MM" id="vcomfortcar" value="' +
       esc(c.car_ready_time || "07:00") + '" style="width:5.6em;text-align:center"></label>' +
+      comfortCarsHtml() +
       '<button type="button" class="vbtn yes" data-v="comfort-save">' + esc(tr("Spara gränser")) + "</button>" +
       '<button type="button" class="vbtn no" data-v="comfort-cancel">' + esc(tr("Avbryt")) + "</button></div>";
+  }
+
+  // Punkt 11: bekräftelsekortet visar bilarnas faktiska scheman.
+  // Bara klockslaget ändras för bilar som redan har ett påslaget
+  // schema; dagar, SOC och på/av rörs aldrig, och ingen bil utan
+  // schema får ett nytt på köpet.
+  function comfortCarsHtml() {
+    var cars = ((state.data && state.data.comfort) || {}).cars || [];
+    if (!cars.length) return "";
+    var days = ["mån", "tis", "ons", "tor", "fre", "lör", "sön"];
+    var rows = cars.map(function (car) {
+      var sched = car.schedule || [];
+      if (!sched.length) {
+        return "<div>" + esc(car.name || car.id) + ": " +
+          esc(tr("inget laddschema - inget skapas här")) + "</div>";
+      }
+      return sched.map(function (s) {
+        var ds = (s.days || []).map(function (d) { return days[d] || d; }).join(", ");
+        return "<div>" + esc(car.name || car.id) + ": " + esc(ds) + " " +
+          esc(s.time || "") + " · " + esc(s.soc == null ? "–" : s.soc) + " % · " +
+          esc(tr(s.enabled ? "på" : "av")) + "</div>";
+      }).join("");
+    }).join("");
+    return '<div class="vdesc" style="flex-basis:100%">' + rows +
+      "<div>" + esc(tr("Bara klockslaget ovan ändras, och bara för påslagna scheman. Dagar och laddnivå (SOC) behålls som de är.")) +
+      "</div></div>";
   }
 
   // Entitetshälsa A: en rad per vald entitet på sitt kort — konkret värde
@@ -204,7 +231,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ answers: Object.keys(state.answers).filter(function (k) {
           return state.answers[k] === "yes"; }) })
-      }).catch(function () {});
+      }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+      }).catch(function () {
+        // Bekräftelsen syns på skärmen men sparades inte på servern:
+        // säg det, så kvittot aldrig bygger på en tyst miss.
+        if (window.toast) window.toast(tr("Bekräftelsen kunde inte sparas på servern just nu - den gäller bara på den här skärmen tills du försöker igen."));
+      });
     }
     else if (action === "no" && id === "komfort") {
       // Komfortgränser ska gå att välja direkt här, oavsett värmepump (Emil 2026-12-16).
@@ -248,27 +281,53 @@
             return r;
           });
       };
-      // Server-side först (överlever omladdning/omstart, även utan pump/bil),
-      // sedan motorns innetemperaturband och bilarnas laddschema.
-      post("api/verification/comfort", { indoor_min: lo, indoor_max: hi,
-        hot_water_min: water, car_ready_time: carTime })
-        .then(function () { return post("api/settings-action", { key: "indoor_max", value: hi }); })
-        .then(function () { return post("api/settings-action", { key: "indoor_min", value: lo }); })
+      // Punkt 11+18: spara bara det användaren bekräftat. Bilarnas
+      // befintliga scheman behåller dagar/SOC/på-av - bara klockslaget
+      // på påslagna scheman följer det valda. Misslyckas något steg
+      // markeras ingenting som bekräftat och felet säger vad som hann
+      // sparas, aldrig tyst delvis med "Bekräftat".
+      var doneSteps = [];
+      var step = function (label, fn) {
+        return fn().then(function () { doneSteps.push(label); });
+      };
+      step(tr("komfortgränser"), function () {
+        return post("api/verification/comfort", { indoor_min: lo, indoor_max: hi,
+          hot_water_min: water, car_ready_time: carTime });
+      })
+        .then(function () { return step(tr("högsta innetemperatur"), function () {
+          return post("api/settings-action", { key: "indoor_max", value: hi }); }); })
+        .then(function () { return step(tr("lägsta innetemperatur"), function () {
+          return post("api/settings-action", { key: "indoor_min", value: lo }); }); })
         .then(function () {
           var cars = ((state.data && state.data.comfort) || {}).cars || [];
-          return cars.reduce(function (p, car) {
-            return p.then(function () {
-              return post("api/schedule", { car: car.id, days: [0, 1, 2, 3, 4, 5, 6],
-                time: carTime, soc: car.soc || 100, enabled: true });
-            });
-          }, Promise.resolve());
+          var jobs = [];
+          cars.forEach(function (car) {
+            (car.schedule || []).filter(function (s) { return s.enabled; })
+              .forEach(function (s) {
+                jobs.push(function () {
+                  return step((car.name || car.id), function () {
+                    return post("api/schedule", { car: car.id, days: s.days,
+                      time: carTime, soc: s.soc, enabled: true });
+                  });
+                });
+              });
+          });
+          return jobs.reduce(function (p, job) { return p.then(job); }, Promise.resolve());
         })
         .then(function () {
           if (state.data) state.data.comfort = Object.assign({}, state.data.comfort,
             { indoor_min: lo, indoor_max: hi, hot_water_min: water, car_ready_time: carTime });
           state.comfort = false; act("yes", "komfort", btn);
         })
-        .catch(function (e) { if (window.toast) window.toast(e.message); });
+        .catch(function (e) {
+          state.comfort = true; render();
+          var msg = tr("Kunde inte spara allt") + ": " + e.message + ". " +
+            (doneSteps.length
+              ? tr("Hann sparas") + ": " + doneSteps.join(", ") + ". " +
+                tr("Resten är inte sparat och komforten är inte bekräftad - försök igen.")
+              : tr("Inget sparades och komforten är inte bekräftad."));
+          if (window.toast) window.toast(msg);
+        });
     }
     else if (action === "no") {
       var item = state.items.filter(function (i) { return i.id === id; })[0];
@@ -330,7 +389,8 @@
     fetch("api/verification", { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (!d) return;
+        if (!d) { unknownButton(btn, "⚡ " + tr("Skarp ?"),
+          tr("Skarp styrning kunde inte läsas - läget är okänt. Tryck för att försöka igen.")); return; }
         btn.hidden = false;
         btn.classList.toggle("shadow", !!d.active);
         // Mobil toppbar A (Emil 2026-12-18): kort etikett ("Skarp på") på smal
@@ -350,7 +410,20 @@
             ? tr("Utrustningen har ändrats sedan verifieringen — tryck för att bekräfta igen")
             : tr("Skarp styrning är på — tryck för att se verifieringen");
         btn.setAttribute("aria-label", btn.title);
-      }).catch(function () {});
+      }).catch(function () {
+        unknownButton(btn, "⚡ " + tr("Skarp ?"),
+          tr("Skarp styrning kunde inte läsas - läget är okänt. Tryck för att försöka igen."));
+      });
+  }
+
+  function unknownButton(btn, label, title) {
+    var shell = document.getElementById("shell");
+    if (!shell || !shell.classList.contains("on")) return;
+    btn.hidden = false;
+    btn.classList.add("shadow");
+    btn.textContent = label;
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
   }
 
   function refreshCloud() {
@@ -359,7 +432,8 @@
     fetch("api/planner/status", { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (!d) return;
+        if (!d) { unknownButton(btn, "☁️ " + tr("Moln ?"),
+          tr("Molnoptimeraren kunde inte läsas - läget är okänt.")); return; }
         btn.hidden = false;
         btn.classList.toggle("shadow", !d.active);
         btn.textContent = d.active ? "☁️ " + tr("Moln på") : "☁️ " + tr("Moln av");
@@ -367,7 +441,10 @@
           ? tr("Molnoptimeraren är på — tryck för att se vad den gör")
           : tr("Molnoptimeraren är av — tryck för att se fördelarna och koppla in den");
         btn.setAttribute("aria-label", btn.title);
-      }).catch(function () {});
+      }).catch(function () {
+        unknownButton(btn, "☁️ " + tr("Moln ?"),
+          tr("Molnoptimeraren kunde inte läsas - läget är okänt."));
+      });
   }
 
   function init() {

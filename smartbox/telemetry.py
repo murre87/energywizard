@@ -17,10 +17,16 @@ Vad som skickas (och bara det):
     med sekunder sedan mätstart, och antal kommandon per typ som bekräftats,
     avvisats eller fått timeout. Bara namn ur fasta listor, inga entiteter.
   - i dygnsrapporten: vad prisstyrningen sparat innevarande månad och sedan start (samma siffra som besparingskortet,
-    savings.py), avrundat till hela tiotal i installationens valuta (Emils beslut 2026-12-01)
-  - en sanerad logg för de senaste 14 dygnen, bara när en administratör bett om den (#559). Saknas inställningen
-    skickas den då. "Kräv mitt godkännande" gör att inget skickas förrän ägaren godkänt.
-Inget annat skickas - inga elpriser, ingen sensorhistorik i dygnsrapporten, ingen plats.
+    savings.py), total nytta separat, räknade dygn/period/uppskattningsnivå och köpta kWh + elbilens kWh över samma
+    dygn, avrundat till hela tiotal i installationens valuta (Emils beslut 2026-12-01)
+  - inställningar/plats på ortsnivå i dygnsrapporten: priskälla, land, elområde, ort (bara ortnamnet, aldrig
+    koordinater/adress), batteriläge/förinställning, skuggläge/skarp, tidstariff, storleksintervall
+    (batteri/bil/säkring), inne-/utetemperatur avrundad till hela grader, anonym entitetshälsa (typ+felkod)
+  - en sanerad logg för de senaste 14 dygnen, bara när en administratör bett om den (#559) eller ägaren själv
+    tryckt skicka. Saknas inställningen skickas den då. "Kräv mitt godkännande" gör att inget skickas förrän
+    ägaren godkänt. Husets känsliga ord skrubbas bort före sändning (send_support_bundle).
+Inget annat skickas - inga elpriser, ingen sensorhistorik i dygnsrapporten, inga koordinater/adresser/entitets-ID:n.
+Dokumentationen (docs/telemetri.md) ska säga exakt detta; ändras innehållet ändras båda samtidigt (punkt 27).
 
 Fail-safe med flit: ett nätverksfel eller en trasig collector får ALDRIG
 störa huvudloopen i main.py - varje publik funktion fångar allt och loggar
@@ -368,13 +374,68 @@ def maybe_send_daily(cfg: dict, now: datetime | None = None) -> None:
     threading.Thread(target=send_driver_snapshot, args=(cfg, True), daemon=True, name="telemetry-daily").start()
 
 
+def _cfg_sensitive_words(cfg: dict | None) -> list:
+    """Husets egna känsliga ord ur configen (namn/plats/bilnamn) för
+    supportlogg-skrubbningen. Påhittade etiketter, aldrig värdena själva
+    i någon rapport. Komplement till log_scrub.sensitive_words() (HA +
+    inställningar), som inte ser configen anroparen redan har."""
+    out = []
+    seen = set()
+
+    def add(value, label="<namn>"):
+        v = str(value or "").strip()
+        if len(v) >= 3 and v.lower() not in seen and v.lower() not in (
+                "home", "hemma", "unknown", "none", "true", "false"):
+            seen.add(v.lower())
+            out.append((v, label))
+
+    def walk(node, depth=0):
+        if depth > 6:
+            return
+        if isinstance(node, dict):
+            for k, v in node.items():
+                key = str(k).lower()
+                if isinstance(v, str) and key in (
+                        "name", "house_name", "city", "place", "place_name",
+                        "location", "location_name", "address", "friendly_name"):
+                    add(v, "<plats>" if key in ("city", "place", "place_name",
+                                                "location", "location_name") else "<namn>")
+                else:
+                    walk(v, depth + 1)
+        elif isinstance(node, (list, tuple)):
+            for v in node:
+                walk(v, depth + 1)
+
+    cfg = cfg or {}
+    add(cfg.get("house_id"), "<hus>")
+    for n, ev in enumerate(cfg.get("evs") or [], 1):
+        if isinstance(ev, dict):
+            add(ev.get("name"), f"<bil {n}>")
+    walk(cfg)
+    try:
+        import ew_settings
+        cache = ew_settings.get("place_name_cache") or {}
+        for v in cache.values() if isinstance(cache, dict) else []:
+            if isinstance(v, dict):
+                add(v.get("name"), "<plats>")
+    except Exception:
+        pass
+    return sorted(out, key=lambda x: -len(x[0]))
+
+
 def send_support_bundle(text: str, cfg: dict | None = None, request_id: int | None = None) -> str:
     """Skickar felsökningsloggen som användaren själv valt att skicka (knappen Skicka felsökningsinfo, #559) och ger tillbaka
     en referens, t.ex. EW-7K3F2, att skriva i ärendet. request_id fyller en begäran från en administratör, och bara då.
     Saneras här (log_scrub) och igen i samlaren, sparas 7 dagar och kan bara läsas av administratörerna. Till skillnad från
     telemetrin kastar den fel: användaren tryckte på en knapp och ska få veta."""
     import log_scrub
-    body = log_scrub.scrub(str(text or ""))[-300000:]
+    # Husets känsliga ord (namn/plats/bilnamn ur HA, inställningar och
+    # config) ska skrubbas ur den FULLA loggen också, inte bara ur
+    # felutdragen (punkt 26). Utan orden följde de med i klartext.
+    words = list(log_scrub.sensitive_words()) + _cfg_sensitive_words(cfg)
+    words = sorted({w.lower(): (w, lab) for w, lab in words}.values(),
+                   key=lambda x: -len(x[0]))
+    body = log_scrub.scrub(str(text or ""), words)[-300000:]
     if not body.strip():
         raise ValueError("Loggen är tom")
     payload = {"house": house_hash(cfg), "version": _software_version(), "text": body}
@@ -598,7 +659,6 @@ def send_driver_snapshot(cfg: dict, with_savings: bool = False) -> None:
     global _last_snapshot
     if not (OPT_IN and ENDPOINT):
         return
-    _last_snapshot = datetime.now(timezone.utc)
     try:
         payload = {
             "house": house_hash(cfg),
@@ -620,9 +680,15 @@ def send_driver_snapshot(cfg: dict, with_savings: bool = False) -> None:
             sv = _savings_summary()
             if sv:
                 payload["savings"] = sv
-        requests.post(f"{ENDPOINT}/ingest/drivers", json=payload, timeout=5)
+        r = requests.post(f"{ENDPOINT}/ingest/drivers", json=payload, timeout=5)
+        r.raise_for_status()
+        _last_snapshot = datetime.now(timezone.utc)   # först när den nådde fram
     except Exception as e:
-        print(f"ℹ️ Telemetri (drivrutinsöversikt) kunde inte skickas, fortsätter ändå: {e}")
+        # Tillfälligt fel: försök igen om en timme, inte nästa dygn (och
+        # inte varje minut mot en nere samlare).
+        from datetime import timedelta as _td
+        _last_snapshot = datetime.now(timezone.utc) - SNAPSHOT_EVERY + _td(hours=1)
+        print(f"ℹ️ Telemetri (drivrutinsöversikt) kunde inte skickas, försöker igen om en timme: {e}")
 
 
 ERROR_REPEAT = timedelta(hours=1)
@@ -663,7 +729,6 @@ def report_error(cfg: dict, module: str, error_type: str) -> None:
         recent = [t for t in _ERROR_SEEN.values() if (now - t) < ERROR_REPEAT]
         if len(recent) >= 30:
             return
-        _ERROR_SEEN[key] = now
         payload = {
             "house": house_hash(cfg),
             "version": _software_version(),
@@ -678,9 +743,11 @@ def report_error(cfg: dict, module: str, error_type: str) -> None:
                 payload["support"] = excerpt
         except Exception:
             pass
-        requests.post(f"{ENDPOINT}/ingest/error", json=payload, timeout=8)
+        r = requests.post(f"{ENDPOINT}/ingest/error", json=payload, timeout=8)
+        r.raise_for_status()
+        _ERROR_SEEN[key] = now      # avdubblingen gäller först levererad rapport
     except Exception as e:
-        print(f"ℹ️ Telemetri (felrapport) kunde inte skickas, fortsätter ändå: {e}")
+        print(f"ℹ️ Telemetri (felrapport) kunde inte skickas, försöker igen vid nästa fel: {e}")
 
 
 # ---- Felkrok (2026-11-04) -----------------------------------------------------------------------------------------

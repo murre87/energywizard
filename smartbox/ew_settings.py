@@ -11,6 +11,29 @@ import tempfile
 PATH = os.environ.get("EW_SETTINGS_PATH", "/data/energywizard.json")
 
 _cache = {"mtime": None, "data": {}}
+_failed_cache = {"mtime": None, "failed": False}
+
+
+def load_failed() -> bool:
+    """True när inställningsfilen finns men inte går att läsa som ett JSON-objekt.
+
+    Saknad fil är inte ett fel (första installationen). En trasig fil däremot
+    får aldrig tyst släcka skuggläget: shadow.active() frågar hit och stannar
+    i skuggläge tills filen är lagad (fail-closed)."""
+    try:
+        mtime = os.stat(PATH).st_mtime_ns
+    except OSError:
+        _failed_cache.update(mtime=None, failed=False)
+        return False
+    if mtime != _failed_cache["mtime"]:
+        try:
+            with open(PATH, encoding="utf-8") as f:
+                data = json.load(f)
+            failed = not isinstance(data, dict)
+        except (OSError, ValueError):
+            failed = True
+        _failed_cache.update(mtime=mtime, failed=failed)
+    return _failed_cache["failed"]
 
 
 def load() -> dict:

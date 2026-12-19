@@ -457,6 +457,11 @@ def _connect(cfg):
         print(f"📡 MQTT: ansluten till {cfg['host']}:{cfg['port']} - EnergyWizard syns som enhet i Home Assistant")
 
     def on_message(client, userdata, msg):
+        if getattr(msg, "retain", False):
+            # Ett kvarblivet (retained) kommando är gammalt: det spelas
+            # aldrig upp igen vid återanslutning/prenumeration.
+            print(f"📡 MQTT: ignorerar kvarblivet kommando på {msg.topic}")
+            return
         try:
             parts = msg.topic.split("/")
             if len(parts) == 4 and parts[1] == "select" and parts[2] == "away":

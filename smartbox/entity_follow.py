@@ -50,8 +50,8 @@ def registry_map(entries) -> dict[str, str]:
 
 def detect(cfg_entities, registry: dict, known: dict, aliases: dict):
     """(ny known, nya alias, [(gammal, ny)] som just upptäckts)."""
-    known = dict(known or {})
-    aliases = dict(aliases or {})
+    known = dict(known) if isinstance(known, dict) else {}
+    aliases = dict(aliases) if isinstance(aliases, dict) else {}
     by_id = {rid: eid for eid, rid in registry.items()}
     found = []
     for eid in sorted(cfg_entities):
@@ -89,7 +89,11 @@ def _fetch_registry():
 
 def tick(cfg, now=None, fetch=_fetch_registry) -> list[tuple[str, str]]:
     """Högst en gång i timmen: upptäck namnbyten, spara alias, ge nya byten för notis."""
-    now = time.time() if now is None else now
+    # main.py skickar en datetime; tick räknar i epoch-sekunder. Utan den
+    # här omvandlingen kastade varje varv TypeError (Anton 2026-12-18).
+    if hasattr(now, "timestamp"):
+        now = now.timestamp()
+    now = time.time() if now is None else float(now)
     if now - _state["at"] < CHECK_S:
         return []
     _state["at"] = now
@@ -101,8 +105,8 @@ def tick(cfg, now=None, fetch=_fetch_registry) -> list[tuple[str, str]]:
         return []
     import ew_settings
     known, aliases, found = detect(config_entities(cfg), registry_map(entries),
-                                   ew_settings.get("entity_registry_ids") or {},
-                                   ew_settings.get("entity_aliases") or {})
+                                   ew_settings.get("entity_registry_ids"),
+                                   ew_settings.get("entity_aliases"))
     ew_settings.update(entity_registry_ids=known, entity_aliases=aliases)
     return found
 

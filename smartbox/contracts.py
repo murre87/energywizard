@@ -22,20 +22,33 @@ def schema(name: str) -> dict:
         return json.load(f)
 
 
-def plain(v):
-    """JSON-säkert värde: numpy-tal blir vanliga tal, NaN och oändligheter blir None, datum blir ISO-text, samlingar rensas rekursivt."""
+_nan_warned: set = set()
+
+
+def plain(v, _path=""):
+    """JSON-säkert värde: numpy-tal blir vanliga tal, datum blir ISO-text,
+    samlingar rensas rekursivt. NaN/oändlighet blir None (JSON kan inte bära
+    dem) men ALDRIG tyst: varje fältväg loggas en gång, så ett trasigt
+    värde syns i loggen i stället för att försvinna på tråden."""
     if v is None or isinstance(v, (bool, str)):
         return v
     if isinstance(v, dict):
-        return {(",".join(str(i) for i in k) if isinstance(k, tuple) else str(k)): plain(x) for k, x in v.items()}
+        return {(",".join(str(i) for i in k) if isinstance(k, tuple) else str(k)):
+                plain(x, f"{_path}.{k}" if _path else str(k)) for k, x in v.items()}
     if isinstance(v, (list, tuple, set)):
-        return [plain(x) for x in v]
+        return [plain(x, f"{_path}[{i}]") for i, x in enumerate(v)]
     if isinstance(v, (datetime, date)) or hasattr(v, "isoformat"):
         return v.isoformat()
     if hasattr(v, "item") and not isinstance(v, (int, float)):         # numpy-skalärer
         return plain(v.item())
     if isinstance(v, float):
-        return v if math.isfinite(v) else None
+        if math.isfinite(v):
+            return v
+        if _path not in _nan_warned:
+            _nan_warned.add(_path)
+            print(f"⚠️ Kontrakt: {_path or 'värde'} var {v} och skickas som okänt (None) - "
+                  "källan räknade fram ett ogiltigt tal.")
+        return None
     if isinstance(v, int):
         return v
     raise TypeError(f"Värde som inte går att skicka som JSON: {type(v).__name__}")

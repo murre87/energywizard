@@ -70,16 +70,26 @@ def test_p1_phase_power_mapping_survives_generated_yaml(env):
 
 
 def test_ny_installation_visar_vad_som_saknas(env):
-    wd, *_ = env
+    wd, ew_settings, *_ = env
     st = _run(wd.api_setup_status(_Req()))
-    assert st == {"needs_password": True, "supervisor": False, "ha_ok": False, "devices_chosen": False}
+    assert st == {"needs_password": True, "supervisor": False, "needs_setup_code": True,
+                  "ha_ok": False, "devices_chosen": False}
+    # Engångskoden (punkt 32) genereras och står i loggen/inställningarna,
+    # men avslöjas aldrig i status-svaret.
+    assert ew_settings.get("setup_code")
+    assert ew_settings.get("setup_code") not in str(st)
 
 
 def test_forsta_losenordet_loggar_in_och_kan_inte_sattas_igen(env):
     wd, ew_settings, _, webauth = env
-    r = _run(wd.api_setup_password(_Req({"password": "kort"})))
-    assert r.status_code == 400
+    _run(wd.api_setup_status(_Req()))  # genererar engångskoden
+    code = ew_settings.get("setup_code")
+    # Utan/utan rätt kod kan ingen på LAN välja lösenord före ägaren.
     r = _run(wd.api_setup_password(_Req({"password": "hemligt123"})))
+    assert r.status_code == 403 and not webauth.owner_password()
+    r = _run(wd.api_setup_password(_Req({"password": "kort", "setup_code": code})))
+    assert r.status_code == 400
+    r = _run(wd.api_setup_password(_Req({"password": "hemligt123", "setup_code": code})))
     assert r.status_code == 200 and f"{wd.AUTH.cookie}=" in r.headers.get("set-cookie", "")
     assert webauth.owner_password() == "hemligt123"
     assert oct(os.stat(ew_settings.PATH).st_mode & 0o777) == "0o600"

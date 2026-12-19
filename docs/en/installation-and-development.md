@@ -21,7 +21,8 @@ No data is shared between installations.
 
 Includes everything: the engine, the web dashboard (port 8503, with the entity picker) and the mobile app
 (port 8502), plus its own database. Just set a `dashboard_password` in the add-on options. See
-[ha-addon/smartbox/DOCS.md](../../ha-addon/smartbox/DOCS.md) for what is verified and what is not.
+[ha-addon/smartbox/DOCS.md](../../ha-addon/smartbox/DOCS.md) for what is verified and what is not
+(never run against a real Supervisor installation; amd64/aarch64 only, not 32-bit armv7).
 
 
 ## Getting started (Docker, one line)
@@ -40,7 +41,15 @@ Then open `http://your-computer:8503`. The setup wizard does the rest (pick **En
 2. **Connect Home Assistant.** Enter the address and paste a token. The wizard tests the connection before saving.
 3. **Pick your devices.** The entity picker finds them in Home Assistant. Tick what you have and press **Save and start**.
 
-No file needs editing. Everything is stored in `~/energywizard/data`, and EnergyWizard updates itself.
+No file needs editing. Everything is stored in `~/energywizard/data`. The bundled
+Watchtower updates EnergyWizard every six hours to the latest version, without
+asking and without automatic rollback if a version misbehaves. To decide
+yourself: remove the `watchtower` service and the
+`com.centurylinklabs.watchtower.enable=true` label from `docker-compose.yml` and
+update with `docker compose pull && docker compose up -d`, or pin a version in
+the image line (e.g. `ghcr.io/murre87/energywizard:1.2.355`) so you can go
+back. The website generates a compose file where automatic updates are an
+explicit choice (default: no).
 
 🕶️ **Want to try it safely first?** Turn on **Shadow mode** under Settings. EnergyWizard then calculates and plans as usual
 next to your current system, but sends nothing to your devices, and shows a list of what it *would* have done.
@@ -112,3 +121,29 @@ for others, must share their source code under the same license.
 - `docs/` – the public site (GitHub Pages), in Swedish and English.
 - Images are built by GitHub (`.github/workflows/docker.yml`) to `ghcr.io/murre87/energywizard-*`.
 
+## Uninstalling — release control first
+
+Do not just remove the container/add-on while EnergyWizard controls sharply: a
+charger, pump or battery can be left in the state the system last set (e.g.
+lowered charge current or eco mode). First turn on **shadow mode** (or switch
+control off per device under Who controls what), wait a minute so devices are
+released back to their own schedules, then remove the container/add-on. Your
+data stays in the data folder until you delete it yourself.
+
+## Monthly report by email needs your own SMTP
+
+Archive, reading, PDF and manual sending of the monthly report are open to
+everyone. The automatic notification and automatic email on the 2nd require
+registration/premium, and the email is sent through **your own SMTP server**
+(configured in the web UI or with `EW_SMTP_*` environment variables) — there is
+no external mail service. Without SMTP the email is queued honestly instead of
+pretending to be sent.
+
+## The Android app lives in its own repository
+
+The real Android app (QR pairing, widgets, push notifications via UnifiedPush
+with a distributor app such as ntfy) is developed in
+[murre87/energywizard-android](https://github.com/murre87/energywizard-android)
+and downloaded as a signed APK from the website. The `android/` folder in this
+repository is an old duplicate (0.1.0, without push) kept only as history — do
+not build from it.

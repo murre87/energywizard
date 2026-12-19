@@ -1795,11 +1795,15 @@ class GlobalPriorityManager:
             if _avail >= EV_MIN_CHARGE_AMPS and _ok:
                 if len(_ok) == 1:
                     actions[f"{_ok[0]}_limit_a"] = min(specs[_ok[0]]["max_a"], _avail)
-                else:                                   # lika delar, resten till den sista (två bilar: som förut)
+                else:                                   # lika delar inom säkringsutrymmet
+                    # Minsta laddström lyfts ALDRIG över utrymmet: ryms inte
+                    # alla bilar på minst 6 A laddar så många som ryms.
+                    _fit = max(1, _avail // EV_MIN_CHARGE_AMPS)
+                    _ok = _ok[:_fit]
                     _each = _avail // len(_ok)
                     for i_, c in enumerate(_ok):
                         _share = _avail - _each * (len(_ok) - 1) if i_ == len(_ok) - 1 else _each
-                        actions[f"{c}_limit_a"] = max(EV_MIN_CHARGE_AMPS, min(specs[c]["max_a"], _share))
+                        actions[f"{c}_limit_a"] = min(specs[c]["max_a"], _share)
             actions["log"].append(f"💰 EKONOMISKT OPTIMUM: Betalt för att förbruka (spot {price:+.2f} {symbol}/kWh) → maxar nätuttag (bilar från nätet) + stryper solen till 0%.")
 
         # --- LUFTFUKTIGHET: fuktig luft känns kallare -> höj pumpens mål lite (upp till +1°C) ----------

@@ -160,10 +160,20 @@ class LuaDriver:
                 pass
             return None, f"{type(e).__name__}: {e}"
 
+    def _shadow_blocked(self, what):
+        """Skuggläge: ingen skrivprimitiv når hårdvaran, inte ens från driver_init
+        (Sungrow.lua satte effektgränser där). Loggas ärligt, klient skapas inte ens."""
+        if shadow.active():
+            shadow.record(f"FTW {what}", os.path.basename(self.path))
+            return True
+        return False
+
     def _modbus_write(self, addr, values):
         if not self.allow_write:
             self._log(f"🔒 [{os.path.basename(self.path)}] skrivning till register {addr} stoppad (läsläge)")
             return "skrivning avstängd (läsläge)"
+        if self._shadow_blocked("modbus_write"):
+            return "skuggläge: skrivningen skickades inte"
         try:
             c = self._client()
             unit = self._mb_args[2]
@@ -198,6 +208,10 @@ class LuaDriver:
         if method not in ("GET", "HEAD") and not self.allow_write and not any(k in u.lower() for k in self._AUTH_URL):
             self._log(f"🔒 [{os.path.basename(self.path)}] {method} {u.split('?')[0]} stoppad (läsläge)")
             return None, "skrivning avstängd (läsläge)"
+        # Skuggläge stoppar skrivande metoder lika; inloggning undantas så läsning fungerar.
+        if method not in ("GET", "HEAD") and not any(k in u.lower() for k in self._AUTH_URL) \
+                and self._shadow_blocked(f"HTTP {method}"):
+            return None, "skuggläge: skrivningen skickades inte"
         headers = {}
         ex = self._to_py(extra) if extra is not None and not isinstance(extra, str) else extra
         if isinstance(ex, dict):
@@ -247,10 +261,9 @@ class LuaDriver:
         if not self.allow_write:
             self._log(f"🔒 [{os.path.basename(self.path)}] MQTT publish till {topic} stoppad (läsläge)")
             return False
-        if shadow.active():
+        if self._shadow_blocked("MQTT publish"):
             # Poll/cleanup can publish outside FtwDevice.command. Do not expose
             # payloads, topics or credentials in the shadow log.
-            shadow.record("FTW MQTT publish", os.path.basename(self.path))
             return True
         try:
             return self._mqtt_client().publish(str(topic), str(payload)).rc == 0
@@ -272,6 +285,11 @@ class LuaDriver:
             return None, str(e)
 
     def _ws_send(self, data):
+        if not self.allow_write:
+            self._log(f"🔒 [{os.path.basename(self.path)}] ws_send stoppad (läsläge)")
+            return None, "skrivning avstängd (läsläge)"
+        if self._shadow_blocked("ws_send"):
+            return None, "skuggläge: skrivningen skickades inte"
         try:
             self._ws.send(str(data))
             return True

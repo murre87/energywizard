@@ -33,7 +33,7 @@ och mobilappen (port 8502), plus en egen databas. Sätt bara ett
 `dashboard_password` i tilläggets inställningar. Se
 [ha-addon/smartbox/DOCS.md](../ha-addon/smartbox/DOCS.md) för vad som är
 verifierat och vad som inte är det (aldrig testat mot en riktig Supervisor-
-installation).
+installation; bara amd64 och aarch64 stöds, inte 32-bitars armv7).
 
 
 ## Komma igång (Docker, en rad)
@@ -52,7 +52,15 @@ curl -fsSL https://raw.githubusercontent.com/murre87/energywizard/main/install.s
 2. **Koppla Home Assistant.** Skriv in adressen och klistra in en token. Guiden testar anslutningen innan den sparar.
 3. **Välj dina prylar.** Entitetsväljaren hittar dem i Home Assistant. Kryssa i det du har och tryck **Spara och starta**.
 
-Ingen fil behöver redigeras. Allt sparas i `~/energywizard/data`, och EnergyWizard uppdaterar sig själv.
+Ingen fil behöver redigeras. Allt sparas i `~/energywizard/data`. Den medföljande
+Watchtower uppdaterar EnergyWizard var sjätte timme till senaste versionen, utan
+att fråga och utan automatisk återställning om en version krånglar. Vill du
+bestämma själv: ta bort `watchtower`-tjänsten och etiketten
+`com.centurylinklabs.watchtower.enable=true` ur `docker-compose.yml` och
+uppdatera med `docker compose pull && docker compose up -d`, eller pinna en
+version i image-raden (t.ex. `ghcr.io/murre87/energywizard:1.2.355`) så att du
+kan gå tillbaka. Sajten genererar en compose-fil där automatisk uppdatering är
+ett uttryckligt val (standard: nej).
 
 🕶️ **Vill du prova säkert först?** Slå på **Skuggläge** under Inställningar. Då räknar och planerar EnergyWizard som vanligt
 bredvid ditt nuvarande system, men skickar ingenting till prylarna, och du ser en lista över vad den *hade* gjort.
@@ -155,5 +163,28 @@ Du får använda, ändra och sprida koden fritt. Den som sprider en ändrad vers
 - Bilderna byggs av GitHub (`.github/workflows/docker.yml`) till
   `ghcr.io/murre87/energywizard-*` och hämtas automatiskt av Watchtower.
 
+## Avinstallera — släpp styrningen först
 
+Ta inte bara bort containern/tillägget medan EnergyWizard styr skarpt: en
+laddbox, pump eller batteri kan stå kvar i det läge systemet senast satte
+(t.ex. sänkt laddström eller eco-läge). Slå först på **skuggläge** (eller stäng
+av styrningen per enhet under Vem styr vad), vänta en minut så att prylarna
+släpps tillbaka till sina egna scheman, och ta sedan bort containern/tillägget.
+Dina data ligger kvar i datamappen tills du själv raderar den.
 
+## Månadsrapport på mejl kräver egen SMTP
+
+Arkiv, läsning, PDF och manuell sändning av månadsrapporten är öppna för alla.
+Automatisk notis och automatiskt mejl den 2:a kräver registrering/premium, och
+mejlet skickas via **din egen SMTP-server** (inställd i webben eller med
+`EW_SMTP_*`-miljövariabler) — det finns ingen extern mejltjänst. Utan SMTP köas
+mejlet ärligt i stället för att låtsas skickat.
+
+## Android-appen bor i ett eget repo
+
+Den riktiga Android-appen (QR-parning, widgets, pushnotiser via UnifiedPush med
+distributörs-app som ntfy) utvecklas i
+[murre87/energywizard-android](https://github.com/murre87/energywizard-android)
+och laddas ner som signerad APK från sajten. Mappen `android/` i det här repot
+är en gammal dubblett (0.1.0, utan push) som bara ligger kvar som historik —
+bygg inte från den.

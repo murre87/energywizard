@@ -10,24 +10,26 @@ code and waits for a beta tester with real hardware.
 
 | Area | Supported |
 |---|---|
-| 🌡️ **Heat pump** | ✅ Thermia via Husdata · ✅ anything with a `climate` entity in HA · NIBE S series (local API) · NIBE/Bosch/Atlantic/Daikin via myUplink · Panasonic Aquarea via HeishaMon · Thermia via ThermIQ (HA integration) · CTC/Daikin/Mitsubishi as a named preset via HA climate (unverified, shadow mode first) |
-| 🔋 **Home battery** | controls: Solax Gen4-6 and Growatt (Solax Modbus), Solis (solis_modbus) and Fronius Gen24 (fronius_modbus), e.g. with BYD HVS, FoxESS (local and cloud), HomeWizard Plug-In Battery · reads: Felicity, SolarEdge, GivEnergy, Huawei Luna, Sonnen, Victron and others, plus directly on the network via `driver: ftw` (98 bundled Sourceful FTW drivers): ✅ **SAJ (H2/HS2/HS3**, reading verified on live HS3), **SAJ eManager, Deye/Sunsynk, Sigenergy, Solinteg, Pixii, Atmoce, Sofar, KSTAR, VARTA, AlphaESS, FoxESS H3-Smart** etc. Five planning styles and a choice whether the battery may sell to the grid. |
+| 🌡️ **Heat pump** | ✅ Thermia via Husdata · ✅ anything with a `climate` entity in HA · NIBE S series (local API) · NIBE/Bosch/Atlantic/Daikin via myUplink · Panasonic Aquarea via HeishaMon · Thermia via ThermIQ (HA integration) · CTC/Daikin/Mitsubishi as a named preset via HA climate (unverified, shadow mode first) · Thermia Sigrin/Calibra/Atlas (preset `thermia_sigrin`, unverified, shadow first) · Qvantum QE-6 (preset `qvantum_qe6`, unverified, shadow first) · NIBE F370/F730 (preset, unverified, shadow first) |
+| 🔋 **Home battery** | controls: Solax Gen4-6 and Growatt (Solax Modbus), Solis (solis_modbus) and Fronius Gen24 (fronius_modbus), e.g. with BYD HVS, FoxESS (local and cloud), HomeWizard Plug-In Battery · Ferroamp EnergyHub with its own Modbus driver (`ferroamp_modbus`): can control but is unverified on real hardware, so shadow first and control only after explicit on-site commissioning opt-in · reads: Felicity, SolarEdge, GivEnergy, Huawei Luna, Sonnen, Victron and others, plus directly on the network via `driver: ftw` (98 bundled Sourceful FTW drivers): ✅ **SAJ (H2/HS2/HS3**, reading verified on live HS3), **SAJ eManager, Deye/Sunsynk, Sigenergy, Solinteg, Pixii, Atmoce, Sofar, KSTAR, VARTA, AlphaESS, FoxESS H3-Smart** etc. Five planning styles and a choice whether the battery may sell to the grid. |
 | ☀️ **Solar** | ✅ SolarEdge · Huawei SUN2000 · Growatt · Sungrow · Fronius · generic export limit (Solis, Solplanet, Sigenergy and others) · directly via `driver: ftw` (SAJ, Deye, Sigenergy, Solinteg, Atmoce, Sofar, KSTAR, AlphaESS, OpenDTU/Hoymiles etc.) |
 | ⚡ **Power meter** | ✅ Tibber Pulse · HomeWizard P1 · P1/HAN meters with power in HA |
-| 🚗 **EV** | ✅ Tesla · ✅ Nissan · generic (any HA entity) |
-| 🔌 **Charger** | ✅ Easee · OCPP (e.g. Charge Amps, cFos, FoxESS) · generic (`switch`/`number`) |
+| 🚗 **EV** | ✅ Tesla · ✅ Nissan · Polestar (reads via HA, unverified) · Zeekr 7X (via HA, unverified) · manual car (name, kWh, manual charge level you update when plugging in) · generic (any HA entity) |
+| 🔌 **Charger** | ✅ Easee · built-in OCPP 1.6J server (the charger connects directly to EnergyWizard on port 9000, unverified on Fox/Zeekr hardware, shadow first) · OCPP via HA (e.g. Charge Amps, cFos, FoxESS) · Zaptec Go 2 (max current + charge power, unverified) · Fox ESS A series (OCPP 1.6J or Modbus, unverified) · go-e (via HA) · Sungrow via ha-modbus-manager (unverified) · generic (`switch`/`number`) |
 | 🛁 **Spa** | ✅ Gecko · Balboa (the HA integration and BWA Link over MQTT) · Shelly relay |
+| 💡 **Lights & plugs** | Lights in HA (own tab + app buttons, **not price-controlled**) · smart plugs in opt-in groups (critical loads excluded) · Broadlink RM4 Mini via SmartIR (state assumed, no feedback) |
+| 🏠 **Homey** | Beta: local API client with an allowlist (never locks/alarms), unverified, shadow first; discovery/UI/guide still missing, configuration is manual |
 
 ### All brands
 
 Manufacturers only, no model names. Details on what is controlled and what is only read are in the table above and on the [website](https://murre87.github.io/energywizard/en/#utrustning).
 
-- **🌡️ Heat pump:** Atlantic · Bosch · CTC · Daikin · IVT · Mitsubishi · NIBE · Panasonic · Thermia · anything with a climate entity in Home Assistant
+- **🌡️ Heat pump:** Atlantic · Bosch · CTC · Daikin · IVT · Mitsubishi · NIBE (incl. F370/F730, unverified preset) · Panasonic · Qvantum (unverified) · Thermia (incl. Sigrin, unverified) · anything with a climate entity in Home Assistant
 - **🔋 Home battery:** AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron
 - **☀️ Solar:** AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron
 - **⚡ Power meter:** HomeWizard · Tibber · any P1/HAN meter in Home Assistant
-- **🚗 EV:** Nissan · Tesla · any car in Home Assistant (e.g. Kia, Škoda, Volkswagen, Volvo)
-- **🔌 Charger:** Charge Amps · cFos · Easee · Fox ESS · Sungrow · any OCPP charger
+- **🚗 EV:** Nissan · Polestar · Tesla · Zeekr · any car in Home Assistant (e.g. Kia, Škoda, Volkswagen, Volvo) · manual car without an integration
+- **🔌 Charger:** Charge Amps · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · any OCPP charger (including directly to EnergyWizard's built-in OCPP server)
 - **🛁 Spa:** Balboa · BWA Link (MQTT) · Gecko · Shelly (relay)
 
 How the battery behaves depending on your choices, with pictures:

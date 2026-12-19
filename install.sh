@@ -18,8 +18,21 @@ docker info >/dev/null 2>&1 || die "Docker svarar inte. Kör som en användare i
 
 mkdir -p "$DIR/data"
 cd "$DIR"
+# Punkt 35: skriv aldrig tyst över en befintlig docker-compose.yml.
+# Ladda ner till tempfil först; skiljer den sig från den befintliga
+# sparas en tidsstämplad backup innan den ersätts, och det sägs rakt ut.
 say "Hämtar docker-compose.yml till $DIR"
-curl -fsSL "$URL" -o docker-compose.yml
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+curl -fsSL "$URL" -o "$tmp"
+if [ -f docker-compose.yml ] && ! cmp -s "$tmp" docker-compose.yml; then
+  backup="docker-compose.yml.backup-$(date +%Y%m%d-%H%M%S)"
+  cp -p docker-compose.yml "$backup"
+  say "Din befintliga docker-compose.yml sparades som $backup innan den ersattes."
+  say "Har du egna ändringar i den, för över dem till den nya filen."
+fi
+mv "$tmp" docker-compose.yml
+trap - EXIT
 say "Startar EnergyWizard (första gången tar det någon minut)"
 docker compose pull -q
 docker compose up -d
@@ -27,5 +40,10 @@ docker compose up -d
 ip=$(hostname -I 2>/dev/null | awk '{print $1}'); ip="${ip:-den-här-datorn}"
 echo
 say "Klart! Öppna http://$ip:8503 och följ startguiden."
-echo "    Den frågar efter ett lösenord, Home Assistants adress och en token,"
+echo "    Den frågar efter en engångskod (står i loggen: docker compose logs),"
+echo "    ett lösenord, Home Assistants adress och en token,"
 echo "    och sedan väljer du dina prylar. Ingen fil behöver ändras."
+echo "    Obs: den medföljande Watchtower uppdaterar EnergyWizard var sjätte timme"
+echo "    till senaste versionen, utan automatisk återställning. Vill du uppdatera"
+echo "    själv, ta bort watchtower-tjänsten ur docker-compose.yml (se kommentarerna"
+echo "    i filen). Telemetrin är alltid på — se docs/telemetri.md i repot."

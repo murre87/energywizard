@@ -237,8 +237,11 @@ def run_due(now: datetime, states: dict, send, latitude, longitude, is_registere
             h, f, t = now.hour, ns["from"], ns["to"]
             if (h >= f or h < t) if f > t else (f <= h < t):
                 ents = [e for e in ents if e != ns["entity"]]
-        if ents:
-            send(ents, sched["action"])
+        if not ents:
+            continue          # inget att tända/släcka: markera inte som kört
+        result = send(ents, sched["action"])
+        if result is False or getattr(result, "shadow_blocked", False):
+            continue          # skuggläge/fel är inte kört - försök igen i fönstret
         last_run[key] = now.date().isoformat()
         done.append(key)
     if done:

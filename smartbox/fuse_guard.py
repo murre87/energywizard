@@ -93,12 +93,13 @@ class FuseThermalModel:
     def _limit(self, fuse_a, margin_a):
         return float(fuse_a) - max(0.0, float(margin_a or 0.0))
 
-    def check(self, fuse_a, margin_a=0.0):
-        """('ok'|'overload'|'trip', överskott i A). Bara IMPORTERANDE faser räknas.
-        trip = enskild avläsning över 1,2 × märkvärdet (agera direkt i 10-sekundersloopen).
-        overload = filtrerad ström över arbetsgränsen."""
-        if not self._last:
-            return ("ok", 0.0)
+    def check(self, fuse_a, margin_a=0.0, ts=None):
+        """('ok'|'overload'|'trip'|'unknown', överskott i A). Bara IMPORTERANDE
+        faser räknas. trip = enskild avläsning över 1,2 × märkvärdet (agera
+        direkt i 10-sekundersloopen). overload = filtrerad ström över
+        arbetsgränsen. Ingen färsk mätdata är "unknown", aldrig "ok"."""
+        if not self._last or not self.is_fresh(ts):
+            return ("unknown", 0.0)
         limit = self._limit(fuse_a, margin_a)
         trip_level = self.trip_factor * float(fuse_a)
         trip_excess = 0.0
@@ -259,6 +260,27 @@ def fast_trip_limits(model, fuse_a, sent_limits, margin_a=0.0, min_charge_a=6, t
 
 
 # ---------- flera mätpunkter (valfri lastsida, se house_config.example.yaml: load_meter) ----------
+
+def clamp_ev_limits(limits, cap_a, min_charge_a=6):
+    """Sista klampen mot säkringstaket för bilarnas SAMMANLAGDA gräns (A per
+    fas). Gäller alla vägar - plan, manuell tvångsladdning och Grid Rewards-
+    garantin - så ingen av dem kan beordra mer än taket tillsammans.
+    Överskott skalas ned proportionellt; en bil som hamnar under minsta
+    laddström får 0 hellre än en gräns laddboxen ändå inte kan hålla.
+    cap_a None (okänt tak) ändrar ingenting - okänt påstås inte vara 0."""
+    out = {k: max(0, int(v or 0)) for k, v in (limits or {}).items()}
+    if cap_a is None:
+        return out
+    cap = max(0, int(cap_a))
+    total = sum(out.values())
+    if total <= cap:
+        return out
+    scaled = {}
+    for k, v in out.items():
+        share = int(v * cap / total) if total else 0
+        scaled[k] = share if share >= min_charge_a else 0
+    return scaled
+
 
 def combine_caps(*caps):
     """Lägsta av flera tak för bilarnas ström. None (ingen färsk data) hoppas över; None om alla är None."""

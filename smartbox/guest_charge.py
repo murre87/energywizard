@@ -61,7 +61,10 @@ def amps(now, guest, delivered_kwh, max_a, phases, available_a, price_at):
     until = datetime.fromisoformat(guest["until"]) if guest.get("until") else None
     if kwh_left <= 0:
         return 0, "Gästbilen har fått sina kWh"
-    cap = int(max(0, min(max_a, (available_a or max_a) - MARGIN_A)))
+    if available_a is None or available_a <= 0:
+        # 0/negativt/okänt utrymme är inget utrymme - förut blev det full laddning.
+        return 0, "Gästbilen väntar - säkringen har inte utrymme just nu"
+    cap = int(max(0, min(max_a, available_a - MARGIN_A)))
     if cap < 6:
         return 0, "Gästbilen väntar - säkringen har inte utrymme just nu"
     if should_charge(now, kwh_left, until, charge_kw(cap, phases), price_at):

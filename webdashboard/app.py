@@ -104,8 +104,12 @@ def _can_view_installs(role: str | None, user: str | None) -> bool:
 _wt_cache = {"ts": 0, "data": None}
 WT_CACHE_TTL = 600
 
+from sqlalchemy import URL as _SA_URL
 ENGINE = create_engine(
-    f"postgresql+psycopg://{os.environ['POSTGRES_USER']}:{os.environ['POSTGRES_PASSWORD']}@{os.environ.get('POSTGRES_HOST', 'postgres-smartbox')}/{os.environ['POSTGRES_DB']}",
+    _SA_URL.create("postgresql+psycopg", username=os.environ['POSTGRES_USER'],
+                   password=os.environ['POSTGRES_PASSWORD'],
+                   host=os.environ.get('POSTGRES_HOST', 'postgres-smartbox'),
+                   database=os.environ['POSTGRES_DB']),
     pool_pre_ping=True, pool_size=3,
 )
 
@@ -507,12 +511,36 @@ def _devices_chosen() -> bool:
     return isinstance(cfg, dict) and any(k != "house_id" and v for k, v in cfg.items())
 
 
+def _setup_code_needed(request: Request) -> bool:
+    """Engångskod krävs för första lösenordet, utom via HA Ingress där
+    HA redan loggat in ägaren (punkt 32)."""
+    return webauth.Auth.ingress_user(request) is None
+
+
+def _ensure_setup_code() -> str:
+    import setup_code
+    if setup_code.env_code():
+        return setup_code.env_code()
+    stored = ew_settings.get("setup_code", "") or ""
+    if not stored:
+        stored = setup_code.generate()
+        ew_settings.update(setup_code=stored)
+    print("=" * 66, flush=True)
+    print(f"🔐 EnergyWizard startguide: engångskod {stored}", flush=True)
+    print("   Skriv in den i webben när du väljer första lösenordet.", flush=True)
+    print("=" * 66, flush=True)
+    return stored
+
+
 @app.get("/api/setup/status")
 async def api_setup_status(request: Request):
     """Vad som saknas. Öppen före inloggning, men avslöjar inget utöver ja/nej."""
     role, _ = AUTH.session(request)
     has_pw = bool(webauth.owner_password())
+    if not has_pw and _setup_code_needed(request):
+        _ensure_setup_code()   # koden ska finnas i loggen innan guiden öppnas
     out = {"needs_password": not has_pw, "supervisor": bool(homeassistant.SUPERVISOR_TOKEN),
+           "needs_setup_code": not has_pw and _setup_code_needed(request),
            "ha_ok": homeassistant.configured(), "devices_chosen": _devices_chosen()}
     if role == "owner":
         out.update(ha_url=homeassistant.HA_URL or "", ha_from_env=bool(homeassistant._ENV_URL or homeassistant.HA_IP),
@@ -526,10 +554,19 @@ async def api_setup_password(request: Request):
     if webauth.owner_password():
         return JSONResponse({"detail": "Lösenordet är redan valt. Logga in."}, status_code=409)
     body = await request.json()
+    if _setup_code_needed(request):
+        import setup_code
+        if not setup_code.verify(body.get("setup_code", ""),
+                                 ew_settings.get("setup_code", "")):
+            _ensure_setup_code()
+            return JSONResponse(
+                {"detail": "Fel engångskod. Den står i EnergyWizards serverlogg "
+                           "(docker compose logs / tilläggets logg)."},
+                status_code=403)
     pw = str(body.get("password", ""))
     if len(pw) < 8:
         return JSONResponse({"detail": "Välj minst 8 tecken."}, status_code=400)
-    ew_settings.update(dashboard_password=pw)
+    ew_settings.update(dashboard_password=pw, setup_code=None)  # engångskoden förbrukad
     return await AUTH.login(request)
 
 
@@ -1134,18 +1171,28 @@ def _comfort_payload(cfg):
     try:
         with ENGINE.connect() as c:
             for s in c.execute(text(
-                    "SELECT car_id, target_time, target_soc, enabled FROM ev_charging_schedule")).mappings():
-                if s["enabled"] and s["car_id"] not in sched:
-                    sched[s["car_id"]] = {
-                        "time": s["target_time"].strftime("%H:%M") if s["target_time"] else None,
-                        "soc": int(s["target_soc"] or 100)}
+                    "SELECT car_id, day_of_week, target_time, target_soc, enabled "
+                    "FROM ev_charging_schedule ORDER BY car_id, day_of_week")).mappings():
+                # Punkt 11: hela befintliga schemat följer med (dagar/SOC/
+                # på-av per rad), så verifieringen kan visa faktiska
+                # värden och bara ändra klockslaget - aldrig skriva över
+                # alla veckodagar eller SOC.
+                rows = sched.setdefault(s["car_id"], {})
+                key = (s["target_time"].strftime("%H:%M") if s["target_time"] else None,
+                       int(s["target_soc"]) if s["target_soc"] is not None else None,
+                       bool(s["enabled"]))
+                rows.setdefault(key, []).append(int(s["day_of_week"]))
     except Exception:
         sched = {}
     for ev in (cfg.get("evs") or []):
         if isinstance(ev, dict) and ev.get("id"):
-            row = sched.get(ev["id"]) or {}
+            schedule = [{"days": sorted(days), "time": t, "soc": soc, "enabled": en}
+                        for (t, soc, en), days in (sched.get(ev["id"]) or {}).items()]
+            first_on = next((s for s in schedule if s["enabled"]), None)
             cars.append({"id": ev["id"], "name": ev.get("name") or ev["id"],
-                         "ready_time": row.get("time"), "soc": row.get("soc", 100)})
+                         "ready_time": first_on["time"] if first_on else None,
+                         "soc": first_on["soc"] if first_on else None,
+                         "schedule": schedule})
     present = house_config.equipment_present(cfg)
     return {"indoor_min": lo, "indoor_max": hi,
             "hot_water_min": saved.get("hot_water_min", 40.0),
@@ -2312,7 +2359,8 @@ async def me(request: Request):
     if _is_fleet_admin(role, user):
         return {"role": role, "user": user, "pages": [INSTALLS_PAGE], "mode": "fleet",
                 "default_page": "installationer",
-                "currency": c["currency"], "currency_symbol": c["symbol"]}
+                "currency": c["currency"], "currency_symbol": c["symbol"],
+            "timezone": str(installation_timezone())}
     try:
         hidden = _hidden_pages(house_config.load_house_config(HOUSE_CONFIG_FILE))
     except Exception:
@@ -2324,7 +2372,8 @@ async def me(request: Request):
             "default_page": "oversikt",
             "version": _running_version(),
             "house_id": __import__("telemetry").house_hash({}, create=False),
-            "currency": c["currency"], "currency_symbol": c["symbol"]}
+            "currency": c["currency"], "currency_symbol": c["symbol"],
+            "timezone": str(installation_timezone())}
 
 
 # Husbildens variant (bara E/F på dator; G är mobilens automatiska lista) + paus sparas per användare
@@ -3417,12 +3466,12 @@ async def api_consumption():
             return {"ok": False, "error": "Ingen data i sensor_log än"}
         try:
             lb = c.execute(text(
-                "SELECT total_w, ev_w, pump_w, spa_w, unexplained_w, extra_w FROM load_breakdown ORDER BY timestamp DESC LIMIT 1"
+                "SELECT timestamp, total_w, ev_w, pump_w, spa_w, unexplained_w, extra_w FROM load_breakdown ORDER BY timestamp DESC LIMIT 1"
             )).mappings().first()
         except Exception:                               # äldre databas utan extra_w (skapas av motorn vid nästa loggning)
             c.rollback()
             lb = c.execute(text(
-                "SELECT total_w, ev_w, pump_w, spa_w, unexplained_w FROM load_breakdown ORDER BY timestamp DESC LIMIT 1"
+                "SELECT timestamp, total_w, ev_w, pump_w, spa_w, unexplained_w FROM load_breakdown ORDER BY timestamp DESC LIMIT 1"
             )).mappings().first()
         cfg = _settings_row(c, ("peak_shaving_enabled", "power_limit_kw", "fuse_size_a"))
     # avg_w_l1..3 är (trots namnet) fasströmmar i ampere ur elmätaren - visas i A mot huvudsäkringen (#130)
@@ -3445,6 +3494,7 @@ async def api_consumption():
             "predicted_base_load_kw": _n(row.get("predicted_base_load_kw")),
             "peak_shaving_enabled": bool(cfg.get("peak_shaving_enabled")), "power_limit_kw": _n(cfg.get("power_limit_kw")),
             "breakdown": ({**{k: _n(lb[k]) for k in ("total_w", "ev_w", "pump_w", "spa_w", "unexplained_w")},
+                           "ts": str(lb.get("timestamp") or "") or None,
                            "extra": [x for x in _json_list(lb.get("extra_w")) if isinstance(x, dict) and x.get("name")]} if lb else None)}
 
 
@@ -3915,7 +3965,15 @@ async def api_lamp_menu_action(request: Request):
     try:
         ents = await asyncio.to_thread(_send)
     except Exception:
-        return JSONResponse({"detail": "Home Assistant svarade inte"}, status_code=502)
+        return JSONResponse({"detail": "Home Assistant svarade inte - inget skickades"}, status_code=502)
+    if not ents:
+        # Punkt 15: tom grupp/nattregel som hoppar över allt är inte
+        # "Tänt". Ärligt fel i stället för fake-success.
+        return JSONResponse(
+            {"detail": "Inga lampor att " + ("tända" if action == "on" else "släcka")
+             + " i den sparade gruppen (tom grupp eller nattregeln hoppar över alla). "
+             + "Spara gruppen först om du ändrat den."},
+            status_code=400)
     return {"ok": True, "entities": ents}
 
 
@@ -4399,7 +4457,7 @@ async def secure(request: Request):
     _secure_fails.pop(ip, None)
     exp = int(time.time()) + 600
     r = JSONResponse({"ok": True, "until": exp})
-    r.set_cookie("ew2", f"{exp}." + hmac.new(_EWAPP_SECRET, ("sec" + str(exp)).encode(), hashlib.sha256).hexdigest(), max_age=600, httponly=True, secure=True, samesite="lax", path="/")
+    r.set_cookie("ew2", f"{exp}." + hmac.new(_EWAPP_SECRET, ("sec" + str(exp)).encode(), hashlib.sha256).hexdigest(), max_age=600, httponly=True, secure=webauth.is_https(request), samesite="lax", path="/")
     return r
 
 

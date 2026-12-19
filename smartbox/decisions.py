@@ -631,9 +631,11 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
                 hourly_energy_allocated[hour_key] = already_allocated_this_hour + kwh_to_give_final
             
             # PASS 2: PANIC MODE (Ignorera Peak Shaving för att tvinga bilen full)
-            # Golvet (delmål 0, 50% kl 06) är ALLTID panic - oavsett schemats egen panic_mode-flagga.
-            # Garantin "golvet ska alltid nås" får annars inte hållas om användaren glömt kryssa i panic.
-            stage_is_panic = (stage_idx == 0) or car['panic_mode']
+            # Morgongolvet (delmål 0 NÄR ett golv finns) är panic - oavsett
+            # schemats egen panic_mode-flagga. Utan golv är enda delmålet hela
+            # målet och får INTE bli panic av sig självt: då ignorerades
+            # effektvakten för varje bil utan golv.
+            stage_is_panic = bool(car.get('floor') and stage_idx == 0) or car['panic_mode']
             if kwh_rem > 0 and stage_is_panic:
                 # #782: måste budgeten sprängas för att nå målet, gör det i kvartar utan
                 # reserverad spa-/varmvattenlast först. Utan flexlast: samma ordning som förut.

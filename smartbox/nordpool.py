@@ -515,6 +515,13 @@ def _sql_sell_extra(c, tcol):
     return f"(CASE {cases} ELSE {c.get('sell_extra_base', c['sell_extra'])!r} END)"
 
 
+def sql_sell_extra_expr(tcol: str | None = None) -> str:
+    """Nätnyttan (sell_extra) som SQL-uttryck, datumstyrd med tidskolumn
+    (#965). För ställen som måste veta hur mycket nätnytta som redan
+    ingår i säljpriset så den aldrig räknas två gånger (solar_payback)."""
+    return _sql_sell_extra(cost_settings(), tcol)
+
+
 def sql_sell_income_expr(col: str, tcol: str | None = None) -> str:
     c = cost_settings()
     extra = _sql_sell_extra(c, tcol)
@@ -964,6 +971,34 @@ def _ha_state(entity):
         return None
 
 
+_UNIT_CURRENCIES = {"sek": "SEK", "nok": "NOK", "dkk": "DKK", "eur": "EUR",
+                    "pln": "PLN", "gbp": "GBP", "czk": "CZK", "aud": "AUD",
+                    "€": "EUR", "zł": "PLN", "£": "GBP", "kč": "CZK"}
+
+
+def unit_currency(unit):
+    """Valutan i en HA-prissensors enhet ('EUR/kWh' -> 'EUR'), eller None
+    när enheten inte säger valuta entydigt ('kr/kWh', 'öre/kWh', '/MWh').
+    kr/öre är samma ord i SEK/NOK/DKK och gissas aldrig isär."""
+    u = str(unit or "").strip().lower()
+    for token, cur in _UNIT_CURRENCIES.items():
+        if token in u:
+            return cur
+    return None
+
+
+def price_unit_currency_mismatch(unit, settings=None):
+    """(sensorvaluta, inställd valuta) när HA-sensorns enhet uttryckligen
+    säger en annan valuta än inställningarna, annars None. Priser i fel
+    valuta får aldrig sparas som om de vore inställningens (medel pengar):
+    en EUR-sensor i ett SEK-hus är ~11x fel i varje krona."""
+    cur = unit_currency(unit)
+    if not cur:
+        return None
+    want = str((settings or cost_settings()).get("currency") or "").upper()
+    return (cur, want) if want and cur != want else None
+
+
 def _is_czech_price_unit(unit):
     """Accept only supported CZK energy units; never guess a conversion."""
     return str(unit or "").strip().casefold() in ("czk/kwh", "czk/mwh", "kč/kwh", "kč/mwh")
@@ -992,6 +1027,12 @@ def fetch_ha_nordpool_and_save(date_obj, refresh_all=False):
             if cost_settings()["country"] == "CZ" and not _is_czech_price_unit(unit):
                 # Fel konfiguration i HA — varning, inte ❌ (telemetri skulle annars räkna det som programfel).
                 print(f"⚠️ Czech price sensor ({entity}) must use CZK/kWh or CZK/MWh; currency conversion is not automatic.")
+                continue
+            mismatch = price_unit_currency_mismatch(unit)
+            if mismatch:
+                print(f"⚠️ HA-prissensorn ({entity}) anger {mismatch[0]} men inställningen är "
+                      f"{mismatch[1]} - priserna sparas inte (ingen automatisk valutaväxling). "
+                      f"Ändra sensorns valuta eller prisinställningen.")
                 continue
             amber = "forecasts" in attrs
             refreshing = price_final_mode() == "false" or (price_final_mode() == "auto" and amber)
@@ -1096,6 +1137,66 @@ def _fetch_and_save(date_obj):
     return fetch_api_and_save(date_obj)
 
 
+def day_price_coverage(rows, start, end) -> float:
+    """Andel av [start, end) som täcks av prisintervall [(start, end, pris)].
+    Överlapp räknas en gång. 1.0 = hela dygnet har verkliga priser."""
+    if end <= start:
+        return 0.0
+    spans = []
+    for r in rows or []:
+        a, b = r[0], r[1]
+        if a is None or b is None:
+            continue
+        a, b = max(a, start), min(b, end)
+        if b > a:
+            spans.append((a, b))
+    covered, cur_a, cur_b = 0.0, None, None
+    for a, b in sorted(spans):
+        if cur_a is None:
+            cur_a, cur_b = a, b
+        elif a <= cur_b:
+            cur_b = max(cur_b, b)
+        else:
+            covered += (cur_b - cur_a).total_seconds()
+            cur_a, cur_b = a, b
+    if cur_a is not None:
+        covered += (cur_b - cur_a).total_seconds()
+    return min(1.0, covered / (end - start).total_seconds())
+
+
+_partial_refill_at = {}
+_partial_warned = {}
+PARTIAL_REFILL_EVERY_S = 900
+
+
+def _refill_partial_day(cur, day_start, day_end, label) -> None:
+    """Partiell prisdag fylls på (buggjakt medel): förut hämtades bara när
+    dygnet var helt tomt, så en halv dag blev halv för alltid och luckorna
+    fylldes tyst med stale pris i profilen. Omhämtning stryps till var
+    15:e minut per dygn; insert-missing gör den ofarlig för befintliga rader."""
+    cur.execute("SELECT time_start, time_end FROM elpriser "
+                "WHERE time_end > %s AND time_start < %s AND time_end IS NOT NULL",
+                (day_start, day_end))
+    rows = cur.fetchall()
+    coverage = day_price_coverage(rows, day_start, day_end)
+    if coverage >= 0.999:
+        return
+    if not rows:
+        print(f"⚠️ Saknar priser för {label}. Hämtar från API...")
+        if not _fetch_and_save(day_start):
+            print(f"⚠️ KRITISKT: Kunde inte hämta priser för {label} – pris-optimering "
+                  "(peak shaving/EV/värme/spa) faller tillbaka till default tills priser finns.")
+        return
+    key = day_start.date().isoformat()
+    if time.monotonic() - _partial_refill_at.get(key, -1e9) < PARTIAL_REFILL_EVERY_S:
+        return
+    _partial_refill_at[key] = time.monotonic()
+    print(f"⚠️ Priser för {label} täcker bara {coverage:.0%} av dygnet – hämtar påfyllning.")
+    if not _fetch_and_save(day_start):
+        print(f"⚠️ Kunde inte fylla på priser för {label} ännu – luckorna märks som partiell prisdag, "
+              "de låtsas inte vara verkliga priser i historiken.")
+
+
 def ensure_prices_exist():
     now = datetime.now(price_timezone())
     today    = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -1135,25 +1236,9 @@ def ensure_prices_exist():
                             return
                     elif cached[1]:
                         return
-                cur.execute("SELECT COUNT(*) FROM elpriser WHERE time_start >= %s AND time_start < %s AND time_end IS NOT NULL", (today, tomorrow))
-                if cur.fetchone()[0] == 0:
-                    print("⚠️ Saknar priser för idag. Hämtar från API...")
-                    # FIX: Agera på fetch-status så tyst degradering (tom prislista -> dyra
-                    # default-lägen) syns i loggen istället för att ignoreras.
-                    if not _fetch_and_save(today):
-                        # Varning (inte ❌): saknade priser är driftläge tills källan svarar.
-                        # ❌ utan aktiv exception blev Admin-gruppen ensure_prices_exist: Error (#210).
-                        print("⚠️ KRITISKT: Kunde inte hämta dagens priser – pris-optimering "
-                              "(peak shaving/EV/värme/spa) faller tillbaka till default tills priser finns.")
-
+                _refill_partial_day(cur, today, tomorrow, "idag")
                 if (now.hour == 13 and now.minute >= 30) or now.hour >= 14:
-                    cur.execute("SELECT COUNT(*) FROM elpriser WHERE time_start >= %s AND time_start < %s AND time_end IS NOT NULL", (tomorrow, day_after))
-                    if cur.fetchone()[0] == 0:
-                        print("📅 Hämtar morgondagens priser...")
-                        # FIX: Logga om morgondagens priser inte kunde hämtas (kan ännu inte
-                        # vara publicerade) så det inte tystas helt.
-                        if not _fetch_and_save(tomorrow):
-                            print("⚠️ Morgondagens priser kunde inte hämtas ännu – försöker igen nästa cykel.")
+                    _refill_partial_day(cur, tomorrow, day_after, "imorgon")
     except Exception as e:
         print(f"❌ Databasfel vid kontroll av priser: {e}")
 
@@ -1284,6 +1369,18 @@ def calculate_day_strategy(all_prices, cheap_hours_count, symbol="kr", scale=Non
         "description": f"Optimerar (snitt {avg_p:.2f} {symbol}, spread {spread:.2f} {symbol} → hysteres {hysteresis:.2f} {symbol})"
     }
 
+def quarter_index(now, day_start=None) -> int:
+    """Kvartens index i dygnets prislista (92/96/100 kvartar).
+
+    Räknas på FÖRFLUTEN tid sedan lokal midnatt, inte klocktid: på
+    sommartidsdygnen är hour*4 fel med en timme efter omställningen."""
+    if day_start is None:
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    elapsed = (now.astimezone(timezone.utc)
+               - day_start.astimezone(timezone.utc)).total_seconds()
+    return max(0, int(elapsed // 900))
+
+
 def quarter_price_profile(rows, start, end):
     """Time-weighted prices per elapsed quarter; fill missing coverage in memory only."""
     if not rows:
@@ -1396,6 +1493,18 @@ def get_price_info(cheap_hours_count=8):
                         price_fallback = True
                         print("⚠️ Dagens priser saknas – använder GÅRDAGENS prisprofil som fallback.")
 
+                # Partiell prisdag: profilen fyller luckor i minnet för
+                # planeringen, men det ska synas (price_partial) och det
+                # verkliga aktuella priset finns bara om ett intervall
+                # täcker nu - luckans stale pris loggas aldrig som verkligt.
+                price_coverage = day_price_coverage(day_rows, today_start, tomorrow_start)
+                price_partial = bool(day_rows) and price_coverage < 0.999
+                if price_partial:
+                    _key = (today_start.date().isoformat(), round(price_coverage, 2))
+                    if _partial_warned.get("key") != _key:
+                        _partial_warned["key"] = _key
+                        print(f"⚠️ Dagens priser täcker bara {price_coverage:.0%} av dygnet "
+                              "(partiell prisdag) – luckor fylls bara för planeringen, inte i historiken.")
                 # Planner consumers index by quarter; 5-minute forecasts must not be
                 # mistaken for 288 quarters. Retain interval-weighted values and DST day length.
                 all_prices = quarter_price_profile(day_rows, today_start, tomorrow_start) if day_rows else []
@@ -1404,7 +1513,7 @@ def get_price_info(cheap_hours_count=8):
 
                 # Härled aktuellt pris ur fallback-profilen om realtidspriset saknas
                 if current_price is None and price_fallback and all_prices:
-                    idx = now.hour * 4 + now.minute // 15
+                    idx = quarter_index(now, today_start)
                     current_price = all_prices[idx] if idx < len(all_prices) else all_prices[-1]
 
         # Tidstariffen (#179): värmepumpens billiga kvartar rangordnas på spot + tariff, inte bara spot. Kvart i
@@ -1417,6 +1526,14 @@ def get_price_info(cheap_hours_count=8):
         strategy = calculate_day_strategy(prices_tou, cheap_hours_count, symbol=c.get("symbol", "kr"), scale=price_scale(c))
         strategy["prices_tou"] = prices_tou
         strategy["price_fallback"] = price_fallback  # main.py notiserar (deduppat) vid fallback
+        # Prisets verkliga datum/källa för historiken (punkt 19): gårdagens
+        # profil är approximation för styrningen, aldrig dagens verkliga pris.
+        strategy["price_source"] = ("fallback:yesterday" if price_fallback
+                                    else "partial" if price_partial else "actual")
+        strategy["price_date"] = ((today_start - timedelta(days=1)).date().isoformat()
+                                  if price_fallback else today_start.date().isoformat())
+        strategy["price_partial"] = price_partial
+        strategy["price_coverage"] = round(price_coverage, 3)
         dynamic_limit = strategy.get("dynamic_limit")
         return current_price, dynamic_limit, strategy, all_prices
 

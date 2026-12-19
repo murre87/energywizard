@@ -14,6 +14,7 @@ och skriva filen gör webdashboard/app.py.
 from __future__ import annotations
 
 import re
+import time
 import unicodedata
 from copy import deepcopy
 
@@ -36,19 +37,48 @@ def manual_soc_value(value):
     return _num(value, 0, 100)
 
 
+MANUAL_SOC_MAX_AGE_S = 7 * 86400
+
+
+def manual_soc_age_s(at, now_ts=None):
+    """Åldern på den manuellt inmatade laddnivån, eller None utan tidsstämpel
+    (äldre config: åldern är okänd och påstås aldrig vara färsk)."""
+    try:
+        at = float(at)
+    except (TypeError, ValueError):
+        return None
+    if at <= 0:
+        return None
+    return max(0.0, (time.time() if now_ts is None else float(now_ts)) - at)
+
+
+def manual_soc_fresh(at, now_ts=None) -> bool:
+    age = manual_soc_age_s(at, now_ts)
+    return age is not None and age <= MANUAL_SOC_MAX_AGE_S
+
+
 class ManualCarDriver(CarDriver):
     """Bil utan HA-entiteter: SOC är manuellt inmatad, ingen kupévärme."""
 
-    def __init__(self, id: str, battery_kwh: float, manual_soc=None, entities: dict | None = None):
+    def __init__(self, id: str, battery_kwh: float, manual_soc=None, entities: dict | None = None,
+                 manual_soc_at=None):
         self.id = id
         self.battery_kwh = battery_kwh
         self.manual_soc = manual_soc_value(manual_soc)
+        self.manual_soc_at = manual_soc_at
         self._e = entities or {}
 
     def read_state(self) -> dict:
         plugged_e = self._e.get("plugged_in")
+        stale = self.manual_soc is not None and not manual_soc_fresh(self.manual_soc_at)
         return {
-            "soc": self.manual_soc,
+            # En veckogammal handinmatad nivå är inte bilens nivå längre:
+            # okänd hellre än fel i planeringen. Saknad tidsstämpel (gammal
+            # config) räknas också som okänd ålder, inte som färsk.
+            "soc": None if stale else self.manual_soc,
+            "soc_stale": stale,
+            "manual_soc": self.manual_soc,
+            "manual_soc_at": self.manual_soc_at,
             "plugged_in": homeassistant._get_numeric_state(plugged_e) if plugged_e else None,
             "climate_temp": None,
             "climate_state": None,
@@ -129,6 +159,7 @@ def add_manual_car(cfg: dict, *, name, battery_kwh, manual_soc=None, charger_id=
         "driver": DRIVER,
         "battery_kwh": kwh,
         "manual_soc": soc,
+        "manual_soc_at": int(time.time()) if soc is not None else None,
         "entities": {},
     }
     if charger_id:
@@ -162,11 +193,13 @@ def set_manual_soc(cfg: dict, car_id, manual_soc) -> dict:
     car = _manual_car(cfg, car_id)
     if manual_soc is None or str(manual_soc).strip() == "":
         car["manual_soc"] = None
+        car["manual_soc_at"] = None
         return car
     soc = manual_soc_value(manual_soc)
     if soc is None:
         raise ValueError("Laddnivån ska vara 0–100 %.")
     car["manual_soc"] = soc
+    car["manual_soc_at"] = int(time.time())
     return car
 
 

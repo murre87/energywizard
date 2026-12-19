@@ -464,7 +464,11 @@ def start(ctx, selected, set_override, ew_settings, shadow_mod, sleep=time.sleep
                         if restored or "auto" not in intents:
                             ew_settings.update(**{SETTING_RESTORE: False})
                 hp = ctx.get("heatpump")
-                if hp is not None and chosen("heatpump"):
+                if hp is not None and chosen("heatpump") and ctx.get("heatpump_blocked"):
+                    r = _row("heatpump", "Värmepump: rumsbörvärde")
+                    r["note"] = "Hoppades över: " + ctx["heatpump_blocked"]
+                    body["steps"].append(r); publish()
+                elif hp is not None and chosen("heatpump"):
                     if hasattr(hp, "read_room_target") and hp.read_room_target() is not None:
                         publish(step="heatpump")
                         r = run_setpoint_test("heatpump", "Värmepump: rumsbörvärde", read_fresh(hp.read_room_target),
@@ -476,7 +480,11 @@ def start(ctx, selected, set_override, ew_settings, shadow_mod, sleep=time.sleep
                                      "efter ett test. Då provas inte styrningen.")
                     body["steps"].append(r); publish()
                 sp = ctx.get("spa")
-                if sp is not None and chosen("spa"):
+                if sp is not None and chosen("spa") and ctx.get("spa_blocked"):
+                    r = _row("spa", "Spabad: målvärde")
+                    r["note"] = "Hoppades över: " + ctx["spa_blocked"]
+                    body["steps"].append(r); publish()
+                elif sp is not None and chosen("spa"):
                     publish(step="spa")
                     r = run_setpoint_test("spa", "Spabad: målvärde", read_fresh(lambda: (sp.read_state() or {}).get("target_temp")),
                                           lambda v: sp.set_target_temp(round(v, 1)), SPA_STEP_C, 15.0, 40.0, WAIT_SPA_S,
@@ -485,6 +493,11 @@ def start(ctx, selected, set_override, ew_settings, shadow_mod, sleep=time.sleep
                 for pid, c in (ctx.get("chargers") or {}).items():
                     tid = f"charger:{pid}"
                     if not chosen(tid):
+                        continue
+                    if c.get("blocked"):
+                        r = _row(tid, c["label"] + f": {CHARGE_TEST_A} A")
+                        r["note"] = "Hoppades över: " + c["blocked"]
+                        body["steps"].append(r); publish()
                         continue
                     publish(step=tid)
                     r = run_charger_test(tid, c["label"] + f": {CHARGE_TEST_A} A", read_fresh(c["driver"].read_state),
@@ -519,13 +532,13 @@ def recover(ctx, ew_settings, shadow_mod) -> bool:
             for op in _ops(ew_settings):
                 oid, val, ok = op.get("id"), op.get("value"), False
                 try:
-                    if oid == "heatpump" and ctx.get("heatpump") is not None:
+                    if oid == "heatpump" and ctx.get("heatpump") is not None and not ctx.get("heatpump_blocked"):
                         ok = ctx["heatpump"].set_room_temp(room_setpoint.clamp(ctx["heatpump"], float(val))) is not False
-                    elif oid == "spa" and ctx.get("spa") is not None:
+                    elif oid == "spa" and ctx.get("spa") is not None and not ctx.get("spa_blocked"):
                         ctx["spa"].set_target_temp(float(val)); ok = True
                     elif str(oid).startswith("charger:"):
                         c = (ctx.get("chargers") or {}).get(str(oid).split(":", 1)[1])
-                        if c is not None:
+                        if c is not None and not c.get("blocked"):
                             ok = c["driver"].set_limit_a(int(val), reason="systemtest") is not False
                 except Exception:
                     ok = False

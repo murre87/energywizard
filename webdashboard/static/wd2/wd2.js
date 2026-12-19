@@ -110,7 +110,7 @@
     const has = (id) => pages.some((p) => p.id === id);
     const items = BNAV.filter((b) => b.id === "mer" || b.ids.some(has));
     $("bnav").style.gridTemplateColumns = `repeat(${items.length},1fr)`;
-    $("bnav").innerHTML = items.map((b) => `<button data-b="${b.id}" class="${b.ids.includes(currentPage) ? "on" : ""}">${ico(b.icon)}<span>${b.name}</span></button>`).join("");
+    $("bnav").innerHTML = items.map((b) => `<button data-b="${E(b.id)}" class="${b.ids.includes(currentPage) ? "on" : ""}">${ico(b.icon)}<span>${E(b.name)}</span></button>`).join("");
     $("bnav").querySelectorAll("button").forEach((btn) => (btn.onclick = () => {
       const b = BNAV.find((x) => x.id === btn.dataset.b);
       closeSheet();
@@ -188,9 +188,17 @@
     hdrTemps.innerHTML = parts.join('<span class="sep">·</span>');
     hdrTemps.hidden = false;
   }
-  if (typeof api === "function") {
+  // Batch 3 punkt 3: polla aldrig före inloggning. api() kastar till login
+  // vid 401, och det gömde setupformuläret mitt i första installationen.
+  // Bara när skalet är aktivt (inloggad) får temperaturerna hämtas.
+  const pollHeaderTemps = () => {
+    const shell = $("shell");
+    if (!shell || !shell.classList.contains("on")) return;
     api("api/overview").then(updateHeaderTemps).catch(() => {});
-    setInterval(() => { api("api/overview").then(updateHeaderTemps).catch(() => {}); }, 60000);
+  };
+  if (typeof api === "function") {
+    pollHeaderTemps();
+    setInterval(pollHeaderTemps, 60000);
   }
 
   // ---------- Översikt: kort rubrik + KPI + hus, klassiska korten under ----------

@@ -107,9 +107,28 @@ def _localized_payload(title, message, data):
         return original
 
 
+def script_blocked_in_shadow(target) -> bool:
+    """Ett användarskript kan styra vad som helst i HA — det är en skrivväg,
+    inte en notis. I skuggläge körs det därför aldrig; vanliga notiser
+    (notify/push) går som vanligt."""
+    if not str(target or "").startswith("script."):
+        return False
+    try:
+        import shadow
+        return bool(shadow.active())
+    except Exception:
+        return True          # kan skuggläget inte bevisas av körs inget skript
+
+
 def _send(target: str, title: str, message: str, data: dict = None, key: str | None = None):
     """Skickar en notis (eventuellt med action-knappar) till en specifik HA-mottagare: en notify-tjänst (t.ex.
     mobile_app_pixel_8) eller ett skript ("script.mitt_skript", #170) som får variablerna title, message (och data)."""
+    if script_blocked_in_shadow(target):
+        print(f"🕶️ Skuggläge: notisskriptet {target} kördes inte (ett skript kan styra prylar). "
+              "Notisen går via vanliga kanaler i stället.")
+        _hist(title, message, "shadow_blocked", target, key,
+              "skriptmål körs inte i skuggläge")
+        return False
     _init()
     payload = _localized_payload(title, message, data)
     domain, svc = ("script", target.split(".", 1)[1]) if target.startswith("script.") else ("notify", target)

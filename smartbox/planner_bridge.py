@@ -14,6 +14,7 @@ beslut den gamla vägen gav. Tjänsten startas som en underprocess och startas o
 varje start jämförs de första svaren separat (uppvärmning), eftersom den nya motorn börjar utan historik medan den gamla har sin."""
 import atexit
 import json
+import math
 import os
 import subprocess
 import sys
@@ -26,6 +27,7 @@ import contracts
 import parity
 
 MODES = ("local", "shadow", "remote")
+MAX_RESPONSE_BYTES = 2_000_000
 SERVICE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "planner_service.py")
 
 
@@ -37,7 +39,10 @@ def _http_post(base_url, path, wire, timeout, token=None):
     req = urllib.request.Request(url, data=json.dumps(wire, allow_nan=False).encode("utf-8"),
                                  headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+        raw = r.read(MAX_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise ValueError(f"planerarsvaret är större än {MAX_RESPONSE_BYTES} byte - avvisas")
+        return json.loads(raw.decode("utf-8"))
 
 
 DEFAULT_CLOUD_PLANNER_URL = "https://energywizzard.profitalgos.com/planner"
@@ -120,6 +125,123 @@ def honest_remote(actions, state):
     return actions
 
 
+# Rimlighetsgränser per fält för remote-beslut (buggjakt 2026-12-18 punkt 28).
+# Förut validerades bara nyckelmängden: null/NaN/inf/9999 accepterades och
+# användes i styrningen. Gränserna är generösa mot verkliga hus (schema i
+# contracts/planner-decision.schema.json) men stoppar orimliga värden.
+_NUMERIC_BOUNDS = {
+    "pump_target_temp": (5.0, 35.0),        # börvärde inne, °C
+    "heat_feedback_sp": (5.0, 35.0),
+    "water_target_temp": (20.0, 80.0),      # varmvatten, °C
+    "hw_ml_start": (20.0, 80.0),
+    "spa_target": (5.0, 42.0),              # spabad, °C
+    "solar_limit_pct": (0.0, 100.0),
+    "heat_ml_rate": (-100.0, 100.0),
+}
+_BOOL_FIELDS = {"pump_run_water", "spa_eco", "spa_solar_boost_active",
+                "house_solar_active", "space_heat_price_high"}
+_NULLABLE_FIELDS = {"solar_order"}          # + <bil>_set_phases (schema)
+_SOLAR_ORDER_VALUES = {"battery", "ev", "spa", "hotwater", "house"}
+
+
+def _check_number(path, value, lo, hi, problems):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        problems.append(f"{path} är inte ett tal")
+    elif not math.isfinite(value):
+        problems.append(f"{path} är inte ändligt")
+    elif not lo <= value <= hi:
+        problems.append(f"{path}={value} utanför {lo}-{hi}")
+
+
+def validate_remote_decision(remote, local) -> list:
+    """Problemlista för ett remote-beslut mot det lokala beslutets form.
+
+    Tom lista = ok. Null där lokalt har ett värde, NaN/inf var som helst,
+    fel typ och orimliga börvärden/gränser avvisas; anroparen använder då
+    det lokala beslutet och loggar felet ärligt (aldrig fake-success).
+    """
+    problems = []
+    if not isinstance(remote, dict):
+        return ["svaret är inte ett objekt"]
+    if set(remote) != set(local or {}):
+        problems.append("andra nycklar än den gamla vägens")
+        return problems
+    for key, value in remote.items():
+        ref = (local or {}).get(key)
+        if value is None:
+            if ref is not None and key not in _NULLABLE_FIELDS \
+                    and not key.endswith("_set_phases"):
+                problems.append(f"{key} är null")
+            continue
+        if key in _NUMERIC_BOUNDS:
+            _check_number(key, value, *_NUMERIC_BOUNDS[key], problems)
+        elif key.endswith("_limit_a"):
+            _check_number(key, value, 0.0, 32.0, problems)
+        elif key in _BOOL_FIELDS or key.endswith("_panic"):
+            if not isinstance(value, bool):
+                problems.append(f"{key} är inte sant/falskt")
+        elif key.endswith("_set_phases"):
+            if value not in (1, 3):
+                problems.append(f"{key}={value!r} är inte 1/3/null")
+        elif key in ("pump_mode", "heat_feedback_for_mode"):
+            if value not in ("CHEAP", "EXPENSIVE"):
+                problems.append(f"{key}={value!r} är okänt läge")
+        elif key == "solar_order":
+            if not isinstance(value, list) or len(value) > 5 or \
+                    any(v not in _SOLAR_ORDER_VALUES for v in value) or \
+                    len(set(value)) != len(value):
+                problems.append("solar_order är ogiltig")
+        elif key == "electric_heat_targets":
+            if not isinstance(value, dict) or len(value) > 64:
+                problems.append("electric_heat_targets är ogiltig")
+            else:
+                for zone, target in value.items():
+                    _check_number(f"electric_heat_targets.{zone}", target,
+                                  5.0, 35.0, problems)
+        elif key == "ev":
+            if not isinstance(value, dict):
+                problems.append("ev är inte ett objekt")
+            else:
+                for car, spec in value.items():
+                    if not isinstance(spec, dict):
+                        problems.append(f"ev.{car} är inte ett objekt")
+                        continue
+                    if "limit_a" in spec:
+                        _check_number(f"ev.{car}.limit_a", spec["limit_a"],
+                                      0.0, 32.0, problems)
+                    if "panic" in spec and not isinstance(spec["panic"], bool):
+                        problems.append(f"ev.{car}.panic är inte sant/falskt")
+                    if spec.get("set_phases") not in (1, 3, None):
+                        problems.append(f"ev.{car}.set_phases är ogiltig")
+        elif key == "solar_info":
+            if not isinstance(value, dict):
+                problems.append("solar_info är inte ett objekt")
+            else:
+                for load, spec in value.items():
+                    if not isinstance(spec, dict):
+                        problems.append(f"solar_info.{load} är inte ett objekt")
+                        continue
+                    if "min_w" in spec:
+                        _check_number(f"solar_info.{load}.min_w", spec["min_w"],
+                                      0.0, 200000.0, problems)
+                    for flag in ("active", "wants"):
+                        if flag in spec and not isinstance(spec[flag], bool):
+                            problems.append(f"solar_info.{load}.{flag} är inte sant/falskt")
+        elif key == "log":
+            if not isinstance(value, list) or len(value) > 200 or \
+                    any(not isinstance(v, str) or len(v) > 2000 for v in value):
+                problems.append("log är ogiltig")
+        elif isinstance(ref, bool):
+            if not isinstance(value, bool):
+                problems.append(f"{key} är inte sant/falskt")
+        elif isinstance(ref, (int, float)):
+            # Okänt numeriskt fält: ändligt och inte absurt (9999-stopp).
+            _check_number(key, value, -100000.0, 100000.0, problems)
+        elif isinstance(ref, str) and not isinstance(value, str):
+            problems.append(f"{key} är inte text")
+    return problems
+
+
 class Bridge:
     def __init__(self, mode=None, port=None, spawn=True, timeout=3.0, warmup=8, report_every_s=900.0, clock=time.monotonic, popen=subprocess.Popen, post=None,
                  echo=print, url=None, token=None):
@@ -162,6 +284,12 @@ class Bridge:
         self._last_settings_check = now
         saved = _saved_remote_config()
         if not saved:
+            if self.mode != "local" or self.token:
+                # Token borttagen/utloggad: den gamla nyckeln får inte leva
+                # kvar i minnet och fortsätta användas.
+                self.mode, self.token = "local", ""
+                self.stats["mode"] = "local"
+                self._echo("🧭 Planerare: molnnyckeln är borttagen - lokal planering styr.")
             return
         mode, url, tok = saved
         if mode != self.mode or url != self.url or tok != self.token:
@@ -248,10 +376,11 @@ class Bridge:
             return local_actions
         if isinstance(remote, dict) and set(local) - set(remote) == {"electric_heat_targets"} and not set(remote) - set(local):
             remote["electric_heat_targets"] = {}   # äldre planner (#926): enkel prisstyrning gäller
-        if not isinstance(remote, dict) or set(remote) != set(local):
+        problems = validate_remote_decision(remote, local)
+        if problems:
             with self._lock:
                 self.stats["invalid"] += 1
-            self._rate_limited("invalid", f"⚠️ Planerare: svaret har andra nycklar än den gamla vägens ({sorted(set(remote) ^ set(local))[:4] if isinstance(remote, dict) else 'inte ett objekt'}), den gamla vägen styr det här varvet.")
+            self._rate_limited("invalid", f"⚠️ Planerare: svaret avvisades ({'; '.join(problems[:4])}), den gamla vägen styr det här varvet.")
             self._fallback("ogiltigt svar")
             return local_actions
         self._set_planner_status("active")
@@ -288,6 +417,8 @@ class Bridge:
                 return
             local = contracts.decision_to_wire(actions)  # ögonblicksbild nu: huvudloopen ändrar beslutet efteråt
             self.stats["submitted"] += 1
+            if self._pool is None:      # läget kan ha blivit shadow efter start
+                self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ew-planner")
             self._pending = self._pool.submit(self._work, body, local)
 
     # ---- bakgrund ----

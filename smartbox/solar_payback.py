@@ -204,7 +204,10 @@ def summarize(months, investment_kr):
             y[k] += r[k]
         series.append({"month": r["month"], "benefit_kr": round(r["benefit_kr"], 2), "cumulative_kr": round(acc, 2)})
     for y in years.values():
-        y["own_pct"] = round(100 * y["own_kwh"] / y["produced_kwh"], 1) if y["produced_kwh"] else None
+        # Solandelen kan aldrig överstiga 100 % (kalibrering/frysta rader
+        # kan annars ge own > produced i summeringen).
+        y["own_pct"] = (round(min(100.0, 100 * y["own_kwh"] / y["produced_kwh"]), 1)
+                        if y["produced_kwh"] else None)
         for k in list(y):
             if isinstance(y[k], float):
                 y[k] = round(y[k], 2)
@@ -217,7 +220,14 @@ def summarize(months, investment_kr):
         known = [v for v in tracked.get(y["year"], []) if v is not None]
         if y["year"] in tracked:
             y["support_kr"] = round(sum(known), 2) if known else None
-    last12 = sum(r["benefit_kr"] for r in months[-12:]) if len(months) >= 12 else None
+    # 12 rader är inte 12 månader: senaste året kräver 12 sammanhängande
+    # kalendermånader, annars skalas ett glapp upp som ett helt år.
+    def _midx(m):
+        return int(m[:4]) * 12 + int(m[5:7])
+    last12 = (sum(r["benefit_kr"] for r in months[-12:])
+              if len(months) >= 12
+              and _midx(months[-1]["month"]) - _midx(months[-12]["month"]) == 11
+              else None)
     inv = float(investment_kr or 0)
     left = max(0.0, inv - acc) if inv else None
     return {"total_kr": round(acc, 2), "investment_kr": inv or None, "paid_back_pct": round(100 * acc / inv, 1) if inv else None,
@@ -285,6 +295,7 @@ SELECT to_char(timestamp AT TIME ZONE __EW_TIMEZONE__, 'YYYY-MM') AS month,
        sum(GREATEST(GREATEST(pv, 0) - GREATEST(-n, 0), 0) * dt) / 3.6e6 AS own_pos_kwh,
        sum(GREATEST(GREATEST(pv, 0) - GREATEST(-n, 0), 0) * dt * {buy}) / 3.6e6 AS own_pos_value,
        sum(GREATEST(-n, 0) * dt * {sell}) / 3.6e6 AS sold_value,
+       sum(GREATEST(-n, 0) * dt * {sell_extra}) / 3.6e6 AS sold_extra_value,
        sum(dt) AS seconds
 FROM r WHERE dt IS NOT NULL
 GROUP BY 1 ORDER BY 1"""
@@ -301,7 +312,12 @@ def _ew_query():
     from sqlalchemy import text
     buy = nordpool.sql_buy_cost_expr("price", "timestamp")
     sell = nordpool.sql_sell_income_expr("price", "timestamp")
-    return text(local_sql(_EW_SQL.format(buy=buy, sell=sell)))
+    # Nätnyttan som redan ingår i säljpriset (prisinställningarnas
+    # sell_extra, datumstyrd #965) mäts separat så estimate() aldrig
+    # lägger på den en andra gång (punkt 25).
+    sell_extra = nordpool.sql_sell_extra_expr("timestamp")
+    return text(local_sql(_EW_SQL.format(buy=buy, sell=sell,
+                                         sell_extra=sell_extra)))
 
 
 def month_seconds(month: str) -> float:
@@ -311,11 +327,16 @@ def month_seconds(month: str) -> float:
 def ew_raw(conn, since, today_month):
     """Råvärden per månad ur sensor_log från ``since`` (datum). Priser i kr/kWh (databasens valuta)."""
     out = []
-    for month, prod, sold, bought, own_pos, own_val, sold_val, seconds in conn.execute(_ew_query(), {"since": since}).fetchall():
-        prod, sold, bought, own_pos, own_val, sold_val, seconds = (float(x or 0) for x in (prod, sold, bought, own_pos, own_val, sold_val, seconds))
+    for row in conn.execute(_ew_query(), {"since": since}).fetchall():
+        month = row[0]
+        prod, sold, bought, own_pos, own_val, sold_val = (float(x or 0) for x in row[1:7])
+        # Äldre frågeform utan extra-kolumnen tolereras (0 = okänt ingår).
+        sold_extra_val = float(row[7] or 0) if len(row) > 8 else 0.0
+        seconds = float(row[8] or 0) if len(row) > 8 else float(row[7] or 0)
         cov = min(1.0, seconds / month_seconds(month))
         out.append({"month": month, "produced_kwh": prod, "sold_kwh": sold, "bought_kwh": bought, "coverage": cov,
                     "buy_kr_kwh": own_val / own_pos if own_pos > 0 else 0.0, "sell_kr_kwh": sold_val / sold if sold > 0 else 0.0,
+                    "sell_extra_kr_kwh": sold_extra_val / sold if sold > 0 else 0.0,
                     "open": month >= today_month})
     return out
 
@@ -374,7 +395,13 @@ def estimate(raw, kp, ks, nn_ore, tax_ore, tax_last_date):
     own = max(0.0, p - s_)
     saving = own * raw["buy_kr_kwh"]
     nn = nn_ore(raw["month"]) if callable(nn_ore) else nn_ore
-    income = s_ * (raw["sell_kr_kwh"] + nn / 100)
+    # Punkt 25: nätnyttan räknas EN gång. Säljpriset ur loggen innehåller
+    # redan prisinställningarnas nätnytta (sell_extra_kr_kwh, datumstyrd);
+    # solåterbetalningens egen nätnytta läggs bara på till den del den
+    # överstiger den redan inräknade. Satt på ett ställe eller samma på
+    # båda = samma summa, aldrig dubbelt.
+    included_nn = max(0.0, float(raw.get("sell_extra_kr_kwh") or 0.0))
+    income = s_ * (raw["sell_kr_kwh"] + max(0.0, nn / 100 - included_nn))
     credit = s_ * tax_ore / 100 if tax_credit_applies(raw["month"], tax_last_date) else 0.0
     return {"month": raw["month"], "produced_kwh": p, "sold_kwh": s_, "bought_kwh": b, "own_kwh": own,
             "saving_kr": saving, "income_kr": income, "tax_credit_kr": credit, "benefit_kr": saving + income + credit,

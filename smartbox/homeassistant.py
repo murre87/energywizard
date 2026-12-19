@@ -584,11 +584,46 @@ def _setting(key):
         return False
 
 
+_METER_MAX_AGE_S = 120          # samma gräns som meter_frame: äldre än så är mätaren okänd, inte färsk
+_meter_stale_warned_at = 0.0
+_METER_ENTITY_KEYS = ("import_w", "export_w", "power_w",
+                      "current_l1", "current_l2", "current_l3",
+                      "voltage_l1", "voltage_l2", "voltage_l3",
+                      "import_l1_w", "import_l2_w", "import_l3_w",
+                      "export_l1_w", "export_l2_w", "export_l3_w")
+
+
+def _meter_stale_entity(e):
+    """Första använda mätarentiteten vars senaste rapport är äldre än _METER_MAX_AGE_S, annars None.
+
+    En frusen elmätare (HA svarar, värdet står still) såg förut färsk ut för
+    säkringsskyddet. Saknas tidsstämpel (syntetiska tester, äldre HA) blockeras
+    ingenting - bara en bevisat gammal rapport gör mätaren okänd."""
+    now = time.time()
+    for k in _METER_ENTITY_KEYS:
+        eid = e.get(k)
+        if not eid:
+            continue
+        s = _states_cache.get(eid) or {}
+        stamp = s.get("last_reported") or s.get("last_updated")
+        if not stamp:
+            continue
+        try:
+            from datetime import datetime
+            ts = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+        except (ValueError, OverflowError, OSError):
+            continue
+        if now - ts > _METER_MAX_AGE_S:
+            return eid, now - ts
+    return None
+
+
 def read_power_meter():
     """{'net_power_w': W (+ köper, - säljer), 'l1_a'/'l2_a'/'l3_a': A eller None} - None om mätaren
     inte är konfigurerad eller inte svarar. Utan power_meter: i configen letas en Tibber Pulse
     upp automatiskt (en gång), så befintliga installationer fortsätter fungera.
     Configured active phase pairs also return signed l1_w/l2_w/l3_w (None if unavailable)."""
+    global _meter_stale_warned_at
     e = POWER_METER
     if e.get('frame_timestamp'):
         import meter_frame
@@ -615,6 +650,13 @@ def read_power_meter():
             e["import_w"], e["export_w"] = auto["import_w"], auto["export_w"]
             print(f"🔌 Elmätare: använder verklig köp-/säljeffekt ({auto['import_w']} / {auto['export_w']}) "
                   "i stället för spänning × ström.")
+    stale = _meter_stale_entity(e)
+    if stale is not None:
+        if time.time() - _meter_stale_warned_at > 600:
+            _meter_stale_warned_at = time.time()
+            print(f"⚠️ Elmätaren är frusen: {stale[0]} har inte rapporterat på {stale[1]:.0f} s - "
+                  "mätaren räknas som okänd tills den svarar igen.")
+        return None
     try:
         cur = [reading.current_a(_get_numeric_state(e[k]), f"elmätarens fasström {k}") if e.get(k) else None
                for k in ("current_l1", "current_l2", "current_l3")]

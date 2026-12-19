@@ -33,6 +33,53 @@ from fastapi.responses import JSONResponse
 
 DB_PATH = os.environ.get("TELEMETRY_DB_PATH", "/data/telemetry.sqlite3")
 
+# Ingest har ingen klientautentisering (klienterna har ingen nyckel att
+# visa - att införa en är ett beslut som kräver klientändring). Det som
+# går att göra utan att stänga ute befintliga hus: tak per hus+ändpunkt
+# och retention, så samlaren inte kan fyllas eller växa för evigt.
+_INGEST_HITS: dict = {}
+INGEST_LIMITS = {"/ingest/drivers": (120, 3600), "/ingest/error": (300, 3600),
+                 "/ingest/support-bundle": (30, 3600)}
+
+
+def ingest_allowed(path: str, house: str, now_ts: float) -> bool:
+    limit, window = INGEST_LIMITS.get(path, (300, 3600))
+    key = (path, house or "?")
+    hits = [t for t in _INGEST_HITS.get(key, []) if now_ts - t < window]
+    if len(hits) >= limit:
+        _INGEST_HITS[key] = hits
+        return False
+    hits.append(now_ts)
+    _INGEST_HITS[key] = hits
+    if len(_INGEST_HITS) > 10000:      # minnet ska inte växa obegränsat
+        for old in [k for k, v in _INGEST_HITS.items()
+                    if not v or now_ts - v[-1] >= window]:
+            del _INGEST_HITS[old]
+    return True
+
+
+def prune_old(c, now_dt=None) -> dict:
+    """Retention: fel/supportutdrag 90 dygn, snapshots 180 dygn (senaste per
+    hus behålls alltid så Installationer inte tappar huset)."""
+    now_dt = now_dt or datetime.now(timezone.utc)
+    out = {}
+    for table, days in (("errors", 90), ("error_support", 90)):
+        try:
+            cur = c.execute(f"DELETE FROM {table} WHERE received_at < ?",
+                            ((now_dt - timedelta(days=days)).isoformat(),))
+            out[table] = cur.rowcount
+        except Exception:
+            out[table] = 0
+    try:
+        cur = c.execute(
+            "DELETE FROM driver_snapshots WHERE received_at < ? AND id NOT IN "
+            "(SELECT MAX(id) FROM driver_snapshots GROUP BY house)",
+            ((now_dt - timedelta(days=180)).isoformat(),))
+        out["driver_snapshots"] = cur.rowcount
+    except Exception:
+        out["driver_snapshots"] = 0
+    return out
+
 # Ny-installation-mejl: valfritt, av om SMTP_HOST/ALERT_EMAIL_TO saknas. Skickas EN
 # gång per unik husidentifierare (hash), aldrig på efterföljande snapshots från samma
 # hus - annars blir det ett mejl varje gång smartbox startar om.
@@ -283,7 +330,8 @@ def _clean_savings(v) -> str | None:
            "since": since if len(since) == 7 and since[:4].isdigit() and since[4] == "-" and since[5:].isdigit() else None,
            "currency": cur or None}
     for k in ("total_benefit", "total_benefit_ex_support", "steering_total", "total_monthly", "steering_monthly",
-              "steering_monthly_estimated", "total_monthly_estimated", "days"):
+              "steering_monthly_estimated", "total_monthly_estimated", "days",
+              "bought_kwh", "ev_kwh"):
         val = num(v.get(k))
         if val is not None:
             out[k] = val
@@ -424,6 +472,8 @@ def _store_funnel(c, house: str, version: str, raw) -> None:
 async def ingest_drivers(request: Request):
     body = await request.json()
     house = _str_field(body, "house", 64)
+    if not ingest_allowed("/ingest/drivers", house, datetime.now(timezone.utc).timestamp()):
+        return JSONResponse({"error": "rate_limited"}, status_code=429)
     version = _str_field(body, "version", 64)
     is_ping = body.get("ping") is True
     raw_drivers = [t for t in (_clean_entity_health_tag(_scrub_driver_tag(str(x)))
@@ -432,6 +482,7 @@ async def ingest_drivers(request: Request):
     is_new_house = False
     switched_to_live = False
     with _db() as c:
+        prune_old(c)
         if house and not is_ping:
             prev = c.execute(
                 "SELECT drivers FROM driver_snapshots WHERE house = ? AND drivers != ? ORDER BY id DESC LIMIT 1",
@@ -473,6 +524,8 @@ async def ingest_drivers(request: Request):
 async def ingest_error(request: Request):
     body = await request.json()
     house = _str_field(body, "house", 64)
+    if not ingest_allowed("/ingest/error", house, datetime.now(timezone.utc).timestamp()):
+        return JSONResponse({"error": "rate_limited"}, status_code=429)
     version = _str_field(body, "version", 64)
     module = _str_field(body, "module", 100)
     error_type = _str_field(body, "error_type", 100)
@@ -1054,7 +1107,10 @@ async def stats(request: Request, me: str = ""):
                        "place": {"country": (devs.get("country") or [None])[0],
                                  "city": (devs.get("city") or [None])[0],
                                  "area": (devs.get("area") or [None])[0]},
-                       "shadow": "mode:shadow" in latest[h][1],
+                       # Okänt läge är okänt, inte skarpt: bara en uttrycklig
+                       # mode-tagg bevisar läget.
+                       "shadow": True if "mode:shadow" in latest[h][1]
+                                 else False if "mode:sharp" in latest[h][1] else None,
                        "ping_only": latest[h][2],     # bara anonymt livstecken (telemetrin av): ID + version
                        # Bara fel från husets nuvarande version: ett fel som rättats i en senare version försvinner
                        # när huset uppdaterats, i stället för att ligga kvar ett dygn
@@ -1085,7 +1141,7 @@ async def stats(request: Request, me: str = ""):
             # 60 räknade dygn (kort historik extrapoleras för svängigt för ett fast snitt).
             # Uppskattade hus (30–59 dygn) får ett separat märkt snitt och blandas aldrig
             # in i det fasta; under 30 dygn finns ingen månadssiffra alls (samlar data).
-            if not hh["shadow"] and not hh["savings_suspect"]:
+            if hh["shadow"] is False and not hh["savings_suspect"]:
                 days = sv.get("days") or 0
                 # Solgivarfel (#913): totalen (utan solpost) hålls utanför totalsnittet,
                 # styrningssnittet behåller huset - styrningen mäts av nätmätaren.
@@ -1119,12 +1175,14 @@ async def stats(request: Request, me: str = ""):
     week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     label_of = {h: f"Hus {i}" for i, h in enumerate(sorted(latest, key=lambda x: since[x]), start=1)}
     dups = [{"a": label_of[a], "b": label_of[b], "parts": n} for a, b, n in _suspected_duplicates(latest, first)]
-    shadow_houses = sum(1 for hh in houses if not hh["ping_only"] and hh["shadow"])
-    live_houses = sum(1 for hh in houses if not hh["ping_only"] and not hh["shadow"])
+    shadow_houses = sum(1 for hh in houses if not hh["ping_only"] and hh["shadow"] is True)
+    live_houses = sum(1 for hh in houses if not hh["ping_only"] and hh["shadow"] is False)
+    unknown_mode_houses = sum(1 for hh in houses if not hh["ping_only"] and hh["shadow"] is None)
     return {
         "active": len(latest),
         "live_houses": live_houses,
         "shadow_houses": shadow_houses,
+        "unknown_mode_houses": unknown_mode_houses,
         "trial_runs": len(trials),
         "suspected_duplicates": dups,
         "active_days": ACTIVE_DAYS,
@@ -1296,6 +1354,9 @@ async def ingest_support_bundle(request: Request):
     if not text.strip():
         return JSONResponse({"error": "tom logg"}, status_code=400)
     house = _str_field(body, "house", 64).lower()
+    if not ingest_allowed("/ingest/support-bundle", house or "unknown",
+                          datetime.now(timezone.utc).timestamp()):
+        return JSONResponse({"error": "för många loggar, försök igen senare"}, status_code=429)
     rid = None
     if body.get("request_id") is not None:
         try:

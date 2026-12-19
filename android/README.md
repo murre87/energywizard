@@ -1,3 +1,17 @@
+# ⚠️ Gammal dubblett — bygg inte från den här mappen
+
+Den här `android/`-mappen i energywizard-repot är en **gammal dubblett**
+(version 0.1.0, utan pushnotiser) från innan appen fick ett eget repo. Den
+riktiga Android-appen utvecklas i
+[murre87/energywizard-android](https://github.com/murre87/energywizard-android)
+(QR-parning, widgets, pushnotiser via UnifiedPush med distributörs-app som
+ntfy) och laddas ner som signerad APK från
+[sajten](https://murre87.github.io/energywizard/#android). Texten nedan är
+kvar som historik och beskriver den gamla kopian — följ den inte för att
+bygga eller ladda upp appen.
+
+---
+
 # EnergyWizard Android (`#786`)
 
 Tunn, fristående Android-klient (Kotlin + Jetpack Compose + Glance) som återanvänder `ewapp` i en värdlåst WebView för alla fem huvudflikar och lägger till:

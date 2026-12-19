@@ -4650,6 +4650,7 @@
   "Med nuvarande tillväxt räcker det ungefär": "At the current growth it lasts about",
   "dygn till.": "more days.",
   "När disken är full stannar databasen och styrningen. Frigör plats på servern eller utöka disken.": "When the disk is full the database and the control stop. Free up space on the server or enlarge the disk.",
+  "Simulering, inte fakta: styrningen hade sparat ca # kr på # dygn (# av # räknade dygn i skuggläge; månadstakt visas från # dygn), räknat mot ett vanligt hushåll utan styrning.": "Simulation, not fact: the steering would have saved about # kr in # days (# of # counted days in shadow mode; the monthly rate is shown from # days), counted against a typical household without steering.",
   "Skapa en ny token i Home Assistant": "Create a new token in Home Assistant",
   "Klistra in den nya token": "Paste the new token",
   "Spara och prova": "Save and test",

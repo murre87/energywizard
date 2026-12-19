@@ -58,15 +58,19 @@ def _num(v):
         return None
 
 
-def build_report(benefit) -> dict | None:
+def build_report(benefit, shadow_counted_days=None) -> dict | None:
     """Rapporten ur savings.total_benefit-dictet, eller None under 30 räknade dygn.
 
     Månadsvärdena tas ur benefitets egna fält (samma formel som Sparat-kortet:
     periodmatchat mot de räknade dygnen, exkl. tillfälligt elstöd). Saknas fälten
-    räknas de med samma formel ur totalerna, aldrig ur en annan period."""
+    räknas de med samma formel ur totalerna, aldrig ur en annan period.
+    shadow_counted_days (punkt 29): räknade dygn I SKUGGPERIODEN - ett hus
+    med lång skarp historik får ingen 30-dygnsrapport dag ett i skuggläge."""
     if not isinstance(benefit, dict):
         return None
     days = int(_num(benefit.get("days")) or 0)
+    if shadow_counted_days is not None and int(shadow_counted_days) < 30:
+        return None
     if days < 30:
         return None
     level = benefit.get("level") or ("fixed" if days >= 60 else "estimated")
@@ -199,57 +203,93 @@ def comfort_limits() -> dict | None:
     return {"indoor_min": lo, "indoor_max": hi}
 
 
-def build_decision(benefit, shadow_days, daily_kr=None, comfort=None) -> dict | None:
+def build_decision(benefit, shadow_days, daily_kr=None, comfort=None,
+                   shadow_since_day=None) -> dict | None:
     """Beslutskortets siffror efter 14 dygn i skuggläge, eller None före det.
 
-    Simulering, aldrig fakta: samma savings.total_benefit-formel som
-    30/60-rapporten (total * 30.4375 / räknade dygn), här också per 14 dygn.
-    Styrning separat; solel och statligt elstöd egna poster; total nytta
-    (styrning + solel, exkl. elstöd) alltid labelad så. Intervallet är
-    ±1,96 standardfel ur dygnsvariationen i tajmningen när minst 7 dygn
-    finns, annars grovt ±50 % och märkt "grovt". Under MIN_COUNTED_DAYS
-    räknade dygn visas ingen krona alls."""
+    Punkt 29: siffrorna räknas på SKUGGPERIODEN, aldrig all-time. Källan är
+    daily_kr (tajmning per räknat dygn sedan skuggstart, savings.daily_rows)
+    - summan är periodens styrningsnytta och längden är räknade skuggdygn.
+    Saknas dagssummorna används benefit bara om hela dess period ligger i
+    skuggperioden (since >= shadow_since_day); annars ärligt
+    insufficient_data i stället för all-time-siffror med skuggetikett.
+    Månadstakt visas först vid 30 räknade skuggdygn (30-dygnsregeln, samma
+    som Sparat-kortet): dessförinnan bara periodsumman märkt SIMULERING
+    plus "samlar data" med dygnsantal. Solel/elstöd kan inte separeras per
+    skuggdygn ur dagssummorna och visas då som okända (None), aldrig
+    all-time-värden. Intervallet är ±1,96 standardfel ur dygnsvariationen
+    när minst 7 dygn finns, annars grovt ±50 % och märkt "grovt"."""
     if int(shadow_days or 0) < DECISION_DAYS:
         return None
-    counted = int(_num((benefit or {}).get("days")) or 0) if isinstance(benefit, dict) else 0
+    daily = [float(v) for v in (daily_kr or []) if _num(v) is not None]
+    solar = support = None
+    benefit_days = (int(_num(benefit.get("days")) or 0)
+                    if isinstance(benefit, dict) else 0)
+    # Benefit (all-time) får bara användas när hela dess räknade period
+    # ryms i skuggperioden: antingen börjar den efter skuggstart, eller
+    # så är de räknade dygnen inte fler än skuggdygn (+1 för deldygn).
+    # Annars är den förorenad av skarp historik och dagssummorna gäller.
+    benefit_fits = bool(benefit_days) and (
+        (shadow_since_day
+         and str(benefit.get("since") or "") >= str(shadow_since_day))
+        or benefit_days <= int(shadow_days) + 1)
+    if benefit_fits:
+        counted = benefit_days
+        steering = _num(benefit.get("steering_kr")) or 0.0
+        items = {i.get("key"): _num(i.get("kr")) or 0.0
+                 for i in (benefit.get("items") or []) if isinstance(i, dict)}
+        solar = items.get("solar_self", 0.0) + items.get("solar_sold", 0.0)
+        support = items.get("support", 0.0)
+        since = benefit.get("since")
+    elif daily:
+        counted = len(daily)
+        steering = sum(daily)
+        since = shadow_since_day
+    else:
+        counted, steering, since = 0, 0.0, shadow_since_day
     base = {"kind": "decision", "simulation": True, "shadow_days": int(shadow_days),
-            "counted_days": counted, "comfort": comfort}
+            "counted_days": counted, "comfort": comfort, "since": since,
+            "collecting": counted < 30,
+            "collecting_text": (f"Samlar data: {counted} av 30 räknade dygn "
+                                f"i skuggläge - månadstakt visas från 30 dygn."
+                                if counted < 30 else None)}
     if counted < MIN_COUNTED_DAYS:
         return {**base, "insufficient_data": True}
-    items = {i.get("key"): _num(i.get("kr")) or 0.0
-             for i in (benefit.get("items") or []) if isinstance(i, dict)}
-    steering = _num(benefit.get("steering_kr")) or 0.0
-    ex_support = _num(benefit.get("benefit_ex_support_kr"))
-    if ex_support is None:
-        ex_support = steering + items.get("solar_self", 0.0) + items.get("solar_sold", 0.0)
     per14 = lambda v: round(v * DECISION_DAYS / counted, 0)       # noqa: E731
-    monthly = steering * 30.4375 / counted
-    daily = [float(v) for v in (daily_kr or []) if _num(v) is not None]
     if len(daily) >= MIN_COUNTED_DAYS:
         mean = sum(daily) / len(daily)
         sd = (sum((v - mean) ** 2 for v in daily) / (len(daily) - 1)) ** 0.5
-        half_monthly = 1.96 * sd / (len(daily) ** 0.5) * 30.4375
+        half14 = 1.96 * sd / (len(daily) ** 0.5) * DECISION_DAYS
         basis = "dygnsvariation"
     else:
-        half_monthly = abs(monthly) * 0.5
+        half14 = abs(per14(steering)) * 0.5
         basis = "grovt"
-    half14 = half_monthly * DECISION_DAYS / 30.4375
-    return {
+    out = {
         **base,
         "insufficient_data": False,
-        "since": benefit.get("since"),
+        "steering_period_kr": round(steering, 0),
         "steering_14d_kr": per14(steering),
         "steering_14d_low_kr": round(per14(steering) - half14, 0),
         "steering_14d_high_kr": round(per14(steering) + half14, 0),
-        "steering_monthly_kr": round(monthly, 0),
-        "steering_monthly_low_kr": round(monthly - half_monthly, 0),
-        "steering_monthly_high_kr": round(monthly + half_monthly, 0),
         "interval_basis": basis,
-        "solar_14d_kr": per14(items.get("solar_self", 0.0) + items.get("solar_sold", 0.0)),
-        "support_14d_kr": per14(items.get("support", 0.0)),
-        "total_benefit_14d_kr": per14(ex_support),
+        "solar_14d_kr": per14(solar) if solar is not None else None,
+        "support_14d_kr": per14(support) if support is not None else None,
+        "total_benefit_14d_kr": (per14(steering + solar)
+                                 if solar is not None else None),
+        # Månadstakt bara från 30 räknade skuggdygn, annars None.
+        "steering_monthly_kr": None,
+        "steering_monthly_low_kr": None,
+        "steering_monthly_high_kr": None,
     }
-
+    if counted >= 30:
+        monthly = steering * 30.4375 / counted
+        half_monthly = half14 * 30.4375 / DECISION_DAYS
+        out.update({
+            "steering_monthly_kr": round(monthly, 0),
+            "steering_monthly_low_kr": round(monthly - half_monthly, 0),
+            "steering_monthly_high_kr": round(monthly + half_monthly, 0),
+        })
+    return out
 
 def decision_notification_text(decision: dict, unit: str | None = None) -> tuple[str, str]:
     """(rubrik, text) för 14-dygnsnotisen. Simulering + intervall i klartext;
@@ -261,12 +301,18 @@ def decision_notification_text(decision: dict, unit: str | None = None) -> tuple
                "en ärlig siffra än. Öppna EnergyWizard: granska verifieringen "
                "och slå på skarp styrning, eller stanna i skuggläge 14 dygn till.")
         return title, msg
-    lo = int(round(decision["steering_monthly_low_kr"]))
-    hi = int(round(decision["steering_monthly_high_kr"]))
+    if decision.get("steering_monthly_kr") is not None:
+        lo = int(round(decision["steering_monthly_low_kr"]))
+        hi = int(round(decision["steering_monthly_high_kr"]))
+        rate = f" (motsvarar ca {lo}–{hi} {unit}/mån med osäkerhet)"
+    else:
+        # Ingen månadstakt före 30 räknade skuggdygn - säg det rakt ut.
+        rate = (f" ({decision.get('counted_days', 0)} av 30 räknade dygn i "
+                f"skuggläge; månadstakt visas från 30 dygn)")
     msg = (
         f"Simulering, inte fakta: styrningen hade sparat ca "
-        f"{int(round(decision['steering_14d_kr']))} {unit} på 14 dygn "
-        f"(motsvarar ca {lo}–{hi} {unit}/mån med osäkerhet), räknat mot ett "
+        f"{int(round(decision['steering_14d_kr']))} {unit} på 14 dygn"
+        f"{rate}, räknat mot ett "
         f"vanligt hushåll utan styrning. Solel och elstöd räknas separat och "
         f"ingår inte i styrningssiffran. EnergyWizard har ännu inte styrt "
         f"något i skuggläget. Öppna EnergyWizard, granska verifieringen och "
@@ -313,11 +359,19 @@ def state(benefit, daily_kr=None, comfort=None, now_ts: float | None = None) -> 
     per = ensure_period(now_ts)
     dis = dismissed()
     decision = None
+    since_day = None
+    if per.get("shadow_since_ts"):
+        import datetime
+        since_day = datetime.datetime.fromtimestamp(
+            per["shadow_since_ts"]).date().isoformat()
     if not dis and per["due_reached"]:
         decision = build_decision(benefit, per["shadow_days"], daily_kr,
-                                  comfort if comfort is not None else comfort_limits())
+                                  comfort if comfort is not None else comfort_limits(),
+                                  shadow_since_day=since_day)
+    shadow_counted = len(daily_kr) if daily_kr is not None else None
     return {"dismissed": dis,
-            "report": None if dis else build_report(benefit),
+            "report": None if dis else build_report(
+                benefit, shadow_counted_days=shadow_counted),
             "decision": decision, **per}
 
 
@@ -445,14 +499,20 @@ def maybe_notify(benefit=None, now_ts: float | None = None,
     per = ensure_period(ts)
     if benefit is None:
         benefit = _benefit_now(ts)
-    counted = int(_num((benefit or {}).get("days")) or 0) if isinstance(benefit, dict) else 0
+    daily = _daily_now(per["shadow_since_ts"]) if per.get("shadow_since_ts") else None
+    shadow_counted = len(daily) if daily is not None else 0
+    since_day = None
+    if per.get("shadow_since_ts"):
+        import datetime
+        since_day = datetime.datetime.fromtimestamp(
+            per["shadow_since_ts"]).date().isoformat()
     # Beslutet efter 14 dygn först: en notis per utgångsdatum. Är huset redan
-    # förbi 30 räknade dygn är 30/60-rapporten notisen i stället (ingen dubbel).
-    if (per["due_reached"] and counted < 30
+    # förbi 30 räknade SKUGGdygn är 30/60-rapporten notisen i stället.
+    if (per["due_reached"] and shadow_counted < 30
             and int(ew_settings.get("shadow_decision_notified_for", 0) or 0)
             != per["decision_due_ts"]):
-        decision = build_decision(benefit, per["shadow_days"],
-                                  _daily_now(per["shadow_since_ts"]))
+        decision = build_decision(benefit, per["shadow_days"], daily,
+                                  shadow_since_day=since_day)
         if decision is not None:
             ew_settings.update(shadow_report_last_try=int(ts))
             sender = send_fn or _default_sender()
@@ -464,7 +524,8 @@ def maybe_notify(benefit=None, now_ts: float | None = None,
                     shadow_decision_notified_for=per["decision_due_ts"])
                 return True
             return False
-    report = build_report(benefit)
+    report = build_report(benefit, shadow_counted_days=shadow_counted
+                          if daily is not None else None)
     if report is None:
         return False
     milestone = report["milestone"]

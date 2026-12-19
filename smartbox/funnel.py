@@ -131,7 +131,22 @@ def _save(state: dict) -> None:
     path = _path()
     folder = os.path.dirname(path) or "."
     os.makedirs(folder, exist_ok=True)
-    merged = _merge(_load(path), state)   # läs färskt: webben/motorn kan ha skrivit samtidigt
+    # Fillås över processer (motor + webb skriver samma fil): utan det kan
+    # två samtidiga skrivningar tappa den enas steg trots merge-läsningen.
+    lock = open(os.path.join(folder, ".funnel.lock"), "a")
+    try:
+        try:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            pass
+        _save_locked(state, path, folder)
+    finally:
+        lock.close()
+
+
+def _save_locked(state: dict, path: str, folder: str) -> None:
+    merged = _merge(_load(path), state)   # läs färskt under låset
     fd, tmp = tempfile.mkstemp(dir=folder, prefix=".funnel.", suffix=".json")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -247,7 +262,10 @@ def derive_steps(cfg: dict | None, settings: dict | None, now: float | None = No
             record_step("sharp", now)
         st = _load()
         start = st.get("installed_at")
-        if isinstance(start, (int, float)) and now - start >= 7 * 86400:
+        # Aktiv efter 7 dygn betyder aktiv DÅ, inte "sågs igen någon gång
+        # senare": ett hus som återkommer dag 30 var inte bevisat aktivt
+        # dag 7. Fönstret 7-14 dygn är det ärliga beviset.
+        if isinstance(start, (int, float)) and 7 * 86400 <= now - start < 14 * 86400:
             record_step("active_7d", now)
     except Exception:
         pass
