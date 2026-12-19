@@ -83,7 +83,8 @@ def test_schema_is_valid_versioned_and_states_its_evidence():
 # gpm.py saknar MPC-anropet, så de syns inte i _gpm_reads() här. Att de
 # verkligen läses på planner-sidan vaktas av planner-repots
 # tests/test_contract_input.py; här vaktas att main faktiskt skickar dem.
-PLANNER_ONLY_READS = {"heat_mpc_enabled", "indoor_target", "outdoor_forecast", "battery_soc"}
+# outdoor_forecast läses numera även av öppna gpm (värmebevis, Pavan 2026-12-19).
+PLANNER_ONLY_READS = {"heat_mpc_enabled", "indoor_target", "battery_soc"}
 
 
 def test_the_schema_matches_what_gpm_reads_and_main_sends_in_both_directions():

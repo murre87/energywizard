@@ -10,9 +10,9 @@
   "properties": {
     "pump_mode": {"enum": ["CHEAP", "EXPENSIVE"], "description": "Värmepumpens läge: CHEAP lagrar värme, EXPENSIVE sparar."},
     "space_heat_price_high": {"type": "boolean", "description": "Priset uppfyller labbstyrningens villkor för att pausa rumsuppvärmning."},
-    "pump_target_temp": {"type": "number", "description": "Börvärde inne, °C."},
+    "pump_target_temp": {"type": ["number", "null"], "description": "Börvärde inne, °C. Null = ingen värmebeställning (ingen värmepump eller över 24,5 °C ute)."},
     "pump_run_water": {"type": "boolean", "description": "Värmepumpen får göra varmvatten nu."},
-    "water_target_temp": {"type": "number", "description": "Varmvattnets måltemperatur, °C."},
+    "water_target_temp": {"type": ["number", "null"], "description": "Varmvattnets måltemperatur, °C. Null = ingen värmepump."},
     "spa_target": {"type": "number", "description": "Spabadets måltemperatur, °C."},
     "spa_eco": {"type": "boolean"},
     "spa_solar_boost_active": {"type": "boolean"},

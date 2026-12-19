@@ -231,6 +231,15 @@
    "description": "Valfri: gpm kontrollerar att den finns innan den används, och en tom indata fungerar. Femdygnsmedel ute, °C (null = okänt).",
    "x-covered-by-scenarios": true
   },
+  "has_heat_pump": {
+   "type": [
+    "boolean",
+    "null"
+   ],
+   "x-evidence": "main-code",
+   "x-covered-by-scenarios": true,
+   "description": "Valfri: false = huset har ingen värmepump, ingen värmebeställning planeras (Pavan/Perth 2026-12-19). Saknas = som förut."
+  },
   "last_heartbeat": {
    "type": "string",
    "format": "date-time",
@@ -775,7 +784,7 @@
    },
    "maxItems": 24,
    "x-evidence": "main-code",
-   "x-covered-by-scenarios": false,
+   "x-covered-by-scenarios": true,
    "description": "Timvisa utetemperaturer (°C) från väderprognosen, index 0 = innevarande timme, upp till 24 timmar framåt. Null på en position = prognos saknas för den timmen (positionen behålls, MPC:n faller tillbaka på outdoor_temp för den timmen). Hela listan null = ingen prognos."
   },
   "battery_soc": {

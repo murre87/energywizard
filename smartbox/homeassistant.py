@@ -618,6 +618,20 @@ def _meter_stale_entity(e):
     return None
 
 
+def entity_age_s(entity_id):
+    """Sekunder sedan entiteten senast rapporterade, eller None utan tidsstämpel."""
+    s = _states_cache.get(entity_id) or {}
+    stamp = s.get("last_reported") or s.get("last_updated")
+    if not stamp:
+        return None
+    try:
+        from datetime import datetime
+        ts = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+    except (ValueError, OverflowError, OSError):
+        return None
+    return max(0.0, time.time() - ts)
+
+
 def read_power_meter():
     """{'net_power_w': W (+ köper, - säljer), 'l1_a'/'l2_a'/'l3_a': A eller None} - None om mätaren
     inte är konfigurerad eller inte svarar. Utan power_meter: i configen letas en Tibber Pulse

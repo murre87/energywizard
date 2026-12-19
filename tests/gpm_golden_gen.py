@@ -33,7 +33,7 @@ def scenarios(seed=42, n=260, steps=10):
                 "current_target_limit": rnd.choice([5.0, 8.0, 10.0]), "peak_shaving_enabled": rnd.random() < 0.7,
                 "consumed_kwh_this_hour": rnd.uniform(0, 4), "predicted_base_load_kw": rnd.uniform(0.5, 3),
                 "indoor_temp": rnd.uniform(19.0, 23.5), "indoor_min": 19.0, "indoor_max": 22.0, "indoor_humidity": rnd.choice([None, 40, 70]),
-                "outdoor_temp": rnd.uniform(-15, 20), "outdoor_avg_5d": rnd.uniform(-10, 15), "water_temp": rnd.uniform(40, 62),
+                "outdoor_temp": rnd.uniform(-15, 20), "outdoor_avg_5d": rnd.uniform(-10, 15), "has_heat_pump": True, "outdoor_forecast": [rnd.uniform(-10, 20)], "water_temp": rnd.uniform(40, 62),
                 "water_target_normal": 50.0, "temp_cheap": 22.0, "temp_expensive": 20.0, "heat_stop_outdoor": 17.0,
                 "spa_temp": rnd.uniform(30, 39), "spa_low_temp": 15.0, "spa_normal_temp": 37.0, "spa_max_temp": 39.0,
                 "solar_is_shaky": rnd.random() < 0.3, "current_solar_limit_pct": 100, "solar_auto_export": rnd.random() < 0.3,

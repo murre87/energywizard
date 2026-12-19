@@ -83,11 +83,12 @@ def test_sökningen_cachas(monkeypatch):
     assert get.call_count == 1
 
 
-def test_ingen_prissensor_faller_tillbaka_som_förut(monkeypatch):
+def test_ingen_prissensor_i_au_provar_inte_sensor_nordpool(monkeypatch):
+    # #1085: fallbacken till sensor.nordpool gav 404 varje minut i Perth.
     setup(monkeypatch, "AU", "AU", "AUD")
     with patch("nordpool.requests.get", return_value=states(TEMP)):
         assert nordpool.auto_price_entity() == (None, None)
-        assert nordpool._price_entities() == [nordpool.NORDPOOL_HA_ENTITY]
+        assert nordpool._price_entities() == []
 
 
 def test_ha_nere_ger_varning_inte_programfel(monkeypatch, capsys):

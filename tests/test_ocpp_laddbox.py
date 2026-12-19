@@ -233,3 +233,108 @@ def test_grans_hojs_till_6a_och_offline_ar_arlig(tmp_path):
     assert profile["connectorId"] == 0
     assert profile["csChargingProfiles"]["chargingProfilePurpose"] == "ChargePointMaxProfile"
     assert profile["csChargingProfiles"]["chargingSchedule"]["chargingSchedulePeriod"][0]["numberPhases"] == 3
+
+
+def test_statusfil_laddas_vid_omstart_boxen_syns_offline(tmp_path):
+    # Pavan 2026-12-19: efter omstart var boxen "aldrig sedd" (tom lista
+    # skrevs över statusfilen). Känd box ska synas offline med last_seen.
+    path = tmp_path / "ocpp_status.json"
+    path.write_text(json.dumps({"port": 9000, "updated_at": 1, "stations": [
+        {"id": "fox-addbox", "connected": True, "vendor": "FoxESS",
+         "model": "A Series", "last_seen": 12345.0, "energy_wh": 5000}]}))
+    registry = ocpp_server.Registry(status_path=str(path))
+    st = registry.get("fox-addbox")
+    assert st is not None and st.connected is False
+    assert st.vendor == "FoxESS" and st.last_seen == 12345.0
+    drv = ocpp_charger.OcppChargerDriver(id="fox-addbox", registry=registry)
+    assert drv.read_state()["status"] == "offline"
+
+
+def test_bind_fel_forsoker_igen_nar_porten_slapps(tmp_path):
+    # Porten hålls av förra processen under uppdatering: servern ska inte
+    # ge upp för alltid.
+    blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    blocker.bind(("127.0.0.1", 0))
+    blocker.listen(1)
+    port = blocker.getsockname()[1]
+    registry = ocpp_server.Registry(status_path=str(tmp_path / "s.json"))
+    server = ocpp_server.OcppServer(port, registry=registry, bind_retry_s=0.1)
+    # bind mot 0.0.0.0:port krockar med blockerarens 127.0.0.1:port
+    assert server.start() is False
+    blocker.close()
+    deadline = time.time() + 5
+    while time.time() < deadline and not server.listening:
+        time.sleep(0.05)
+    assert server.listening is True
+    server._sock.close()
+
+
+def test_ateranslutning_nollstaller_session_och_grans_skrivs_om(tmp_path):
+    server, registry = _server(tmp_path)
+    drv = ocpp_charger.OcppChargerDriver(id="fox-laddbox", registry=registry)
+    box = FakeCharger(server.port)
+    try:
+        box.call("BootNotification", {"chargePointVendor": "FoxESS",
+                                      "chargePointModel": "A"})
+        # Tillagd box får TriggerMessage (läsning) efter boot
+        cmd = box.expect_command()
+        assert cmd[2] == "TriggerMessage"
+        box.call("StatusNotification", {"connectorId": 1, "status": "Preparing",
+                                        "errorCode": "NoError"})
+        box.call("StartTransaction", {"connectorId": 1, "idTag": "x",
+                                      "meterStart": 0})
+        result = {}
+        t = threading.Thread(target=lambda: result.update(ok=drv.set_limit_a(0)))
+        t.start()
+        # TriggerMessage MeterValues kan komma före gränskommandot
+        seen = []
+        for _ in range(3):
+            c = box.expect_command()
+            seen.append(c[2])
+            if c[2] == "SetChargingProfile":
+                break
+        t.join(5)
+        assert result["ok"] is True and "SetChargingProfile" in seen
+        st = registry.get("fox-laddbox")
+        assert st.transaction_id is not None and st.limit_a == 0.0
+        gen1 = st.generation
+    finally:
+        box.close()
+    time.sleep(0.3)
+    st = registry.get("fox-laddbox")
+    assert st.connected is False and st.transaction_id is None and st.limit_a is None
+    box2 = FakeCharger(server.port)
+    try:
+        box2.call("BootNotification", {"chargePointVendor": "FoxESS",
+                                       "chargePointModel": "A"})
+        cmd = box2.expect_command()
+        assert cmd[2] == "TriggerMessage"
+        st = registry.get("fox-laddbox")
+        assert st.generation > gen1 and st.status is None
+        # Samma gräns (0 A) som före frånkopplingen ska skrivas om, inte
+        # fake-True: boxen kan ha tappat profilen.
+        drv._last_write["t"] = 0.0
+        result = {}
+        t = threading.Thread(target=lambda: result.update(ok=drv.set_limit_a(0)))
+        t.start()
+        seen = []
+        for _ in range(3):
+            c = box2.expect_command()
+            seen.append(c[2])
+            if c[2] == "SetChargingProfile":
+                break
+        t.join(5)
+        assert result["ok"] is True and "SetChargingProfile" in seen
+    finally:
+        box2.close()
+
+
+def test_avvisad_handskakning_loggas(tmp_path, capsys):
+    server, registry = _server(tmp_path)
+    sock = socket.create_connection(("127.0.0.1", server.port), timeout=5)
+    sock.sendall(b"GET /med%20mellanslag HTTP/1.1\r\nHost: x\r\n\r\n")
+    resp = sock.recv(4096)
+    sock.close()
+    assert b"400" in resp
+    time.sleep(0.2)
+    assert "avvisade anslutning" in capsys.readouterr().out

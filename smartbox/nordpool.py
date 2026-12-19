@@ -311,14 +311,15 @@ NORDPOOL_API_COUNTRIES = ("SE", "NO", "DK", "FI", "EE", "LV", "LT", "DE", "NL", 
 
 def nordpool_api_supported(c=None) -> bool:
     c = c or cost_settings()
-    return (c["country"] in NORDPOOL_API_COUNTRIES and c["area"] in COUNTRIES.get(c["country"], {}).get("areas", [])
-            and c["currency"] in NORDPOOL_API_CURRENCIES)
+    return (c.get("country") in NORDPOOL_API_COUNTRIES and c.get("area") in COUNTRIES.get(c.get("country"), {}).get("areas", [])
+            and c.get("currency") in NORDPOOL_API_CURRENCIES)
 
 
 def fixed_only(c=None) -> bool:
     """#1085: fast köppris och fast försäljningspris - spotpriset används inte alls."""
     c = c or cost_settings()
-    return c.get("buy_mode") == "fixed" and c.get("sell_mode") == "fixed" and c.get("buy_fixed") is not None
+    return (c.get("buy_mode") == "fixed" and c.get("sell_mode") == "fixed"
+            and c.get("buy_fixed") is not None and c.get("sell_fixed") is not None)
 
 
 # #1085: plausibelt högsta fasta pris per kWh i valutan. 33 A$ när 0,33 menas ska fångas.
@@ -485,7 +486,8 @@ def full_sell_income(spot: float, t=None) -> float:
     c = cost_settings()
     extra = sell_extra_at(t, c)
     if c["sell_mode"] == "fixed":
-        return c["sell_fixed"] + extra
+        # Fast försäljning utan värde: ärligt 0 + nätnytta, aldrig TypeError i drift.
+        return (c["sell_fixed"] if c["sell_fixed"] is not None else 0.0) + extra
     f = _vat_factor()
     base = spot / f if prices_include_vat() else spot
     factor = c["sell_factor"] if base >= 0 else c["sell_negative_factor"]
@@ -911,7 +913,14 @@ def auto_price_entity(c=None):
 
 
 def _price_entities():
-    e = explicit_price_entity() or auto_price_entity()[0] or NORDPOOL_HA_ENTITY
+    e = explicit_price_entity() or auto_price_entity()[0]
+    if not e:
+        # Utanför Nord Pool-området finns ingen sensor.nordpool att prova:
+        # fallbacken gav 404 varje minut i Perth (#1085). Ingen sensor vald
+        # eller hittad = ingen probe, fast pris föreslås i stället.
+        if not nordpool_api_supported() and cost_settings().get("country") not in (None, "SE"):
+            return []
+        e = NORDPOOL_HA_ENTITY
     out = [e]
     if e.endswith("_current_day_rates"):              # Octopus: morgondagen ligger i en egen entitet
         out.append(e[: -len("_current_day_rates")] + "_next_day_rates")
@@ -1226,7 +1235,54 @@ def _refill_partial_day(cur, day_start, day_end, label) -> None:
               "de låtsas inte vara verkliga priser i historiken.")
 
 
+_ha_country_checked_at = 0.0
+_ha_probe_failed_at = 0.0
+
+
+def adopt_ha_country(now=None):
+    """#1085: nytt hus utan valt land ärver land/tidszon/valuta från Home
+    Assistant i stället för att tyst bli Sverige/SE3 (Perth blev SE3 och
+    Sydney-tidszon). Skriver aldrig över användarens val; försök högst 1/h."""
+    global _ha_country_checked_at
+    now = time.monotonic() if now is None else now
+    if _setting("price_country", "PRICE_COUNTRY") is not None:
+        return False
+    if now - _ha_country_checked_at < 3600:
+        return False
+    _ha_country_checked_at = now
+    try:
+        import ew_settings
+        import homeassistant
+        r = requests.get(f"{homeassistant._BASE}/config",
+                         headers=homeassistant._HEADERS, timeout=5,
+                         verify=homeassistant._VERIFY)
+        if r.status_code != 200:
+            return False
+        cfg = r.json() or {}
+        country = str(cfg.get("country") or "").upper()
+        if country not in COUNTRIES:
+            return False
+        upd = {"price_country": country}
+        tz = str(cfg.get("time_zone") or "")
+        try:
+            zoneinfo.ZoneInfo(tz)
+            upd["price_timezone"] = tz
+        except Exception:
+            pass
+        currency = str(cfg.get("currency") or "").upper()
+        if currency:
+            upd["price_currency"] = currency
+        ew_settings.update(**upd)
+        print(f"🌍 Land/tidszon hämtat från Home Assistant: {country}"
+              f"{'/' + tz if tz else ''} (går att ändra under Inställningar → Elpris).")
+        return True
+    except Exception:
+        return False
+
+
 def ensure_prices_exist():
+    global _ha_probe_failed_at
+    adopt_ha_country()
     now = datetime.now(price_timezone())
     today    = now.replace(hour=0, minute=0, second=0, microsecond=0)
     tomorrow = today + timedelta(days=1)
@@ -1257,12 +1313,19 @@ def ensure_prices_exist():
                 except Exception as e:
                     print(f"⚠️ Kunde inte kontrollera elområdet: {e}")
                 if price_source() == "ha_nordpool":
+                    if not _price_entities():
+                        return  # ingen prissensor finns att prova (#1085)
                     cached = _ha_refresh_state.get(_ha_source_key())
                     if cached is None or (cached[1] and time.monotonic() - cached[0] >= HA_REFRESH_SECONDS):
-                        # Probe once after startup, even if rows exist, to detect dynamic feeds.
-                        # Dynamic feeds refresh all available future days without a 13:30 gate.
-                        if fetch_ha_nordpool_and_save(today, refresh_all=True):
+                        # Misslyckad probe provas igen efter 15 min, inte varje
+                        # minut (404-loopen i Perth var 1 440 anrop/dygn).
+                        if cached is None and _ha_probe_failed_at and time.monotonic() - _ha_probe_failed_at < 900:
+                            pass
+                        elif fetch_ha_nordpool_and_save(today, refresh_all=True):
+                            _ha_probe_failed_at = 0.0
                             return
+                        else:
+                            _ha_probe_failed_at = time.monotonic()
                     elif cached[1]:
                         return
                 _refill_partial_day(cur, today, tomorrow, "idag")
@@ -1517,10 +1580,23 @@ def get_price_info(cheap_hours_count=8):
                         ORDER BY time_start ASC
                     """, (today_start - timedelta(days=1), today_start))
                     y_prices = [float(r[0]) for r in cur.fetchall()]
+                    # Orimlig gårdagsprofil (98,97 A$/kWh i Perth) styr aldrig:
+                    # pris okänt är ärligt, nonsens-trösklar är det inte.
+                    _cur = cost_settings()["currency"]
+                    if y_prices and any(implausible_price(v, _cur) is not None for v in y_prices):
+                        _k = ("implausible", today_start.date().isoformat())
+                        if _partial_warned.get("key") != _k:
+                            _partial_warned["key"] = _k
+                            print("⚠️ Lagrade priser är orimliga för valutan – används inte för styrning. "
+                                  "Kontrollera prisinställningen (fast pris?).")
+                        y_prices = []
                     if y_prices:
                         raw_prices = y_prices
                         price_fallback = True
-                        print("⚠️ Dagens priser saknas – använder GÅRDAGENS prisprofil som fallback.")
+                        _k = ("fallback", today_start.date().isoformat())
+                        if _partial_warned.get("key") != _k:
+                            _partial_warned["key"] = _k
+                            print("⚠️ Dagens priser saknas – använder GÅRDAGENS prisprofil som fallback.")
 
                 # Partiell prisdag: profilen fyller luckor i minnet för
                 # planeringen, men det ska synas (price_partial) och det

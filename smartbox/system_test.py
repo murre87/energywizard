@@ -266,7 +266,18 @@ def run_charger_test(tid, name, read_state, set_limit, connected, record_restore
     st = read_state() or {}
     cur_a = st.get("current_a")
     if not connected(st):
-        row["note"] = "Hoppades över: ingen bil är inkopplad."
+        # Skilj på orsakerna: en offline laddbox är inte samma sak som en
+        # urkopplad bil, och okänd status ska inte gissas (Pavan 2026-12-19:
+        # Fox-boxen var offline efter omstart men testet sa "ingen bil").
+        status = str(st.get("status") or "").strip().lower()
+        if status in ("offline", "unavailable", "error") or st.get("connected") is False:
+            row["note"] = ("Hoppades över: laddboxen är inte ansluten till EnergyWizard (offline). "
+                           "Starta om laddboxen eller kontrollera dess adress/integration, kör sedan testet igen.")
+        elif status in ("", "unknown", "none"):
+            row["note"] = ("Hoppades över: laddboxens status är okänd, så det går inte att avgöra "
+                           "om bilen är inkopplad. Vänta en stund och kör testet igen.")
+        else:
+            row["note"] = "Hoppades över: ingen bil är inkopplad."
         return row
     if cur_a is not None and cur_a >= 1.5:
         row["note"] = "Hoppades över: bilen laddar redan, och det vill vi inte störa."

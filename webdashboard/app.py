@@ -6088,12 +6088,26 @@ async def api_ocpp_status(request: Request):
         pass
     port = status.get("port") or ocpp_server.port_from_env()
     host = request.url.hostname or ""
+    # Gammal statusfil = motorn rapporterar inte längre: visa aldrig
+    # "Ansluten" ur en död fil (Pavan 2026-12-19).
+    import time as _time
+    updated_at = status.get("updated_at")
+    stale = not isinstance(updated_at, (int, float)) or (_time.time() - updated_at) > 180
+    if stale:
+        stations = [{**st, "connected": False} if isinstance(st, dict) else st
+                    for st in stations]
+    seen = {str(st.get("id")): st for st in stations if isinstance(st, dict)}
+    configured_offline = [
+        {"id": cid, "last_seen": (seen.get(cid) or {}).get("last_seen")}
+        for cid in configured
+        if not (seen.get(cid) or {}).get("connected")]
     return {"port": port, "host": host,
             "address": f"ws://{host}:{port}/" if host else "",
             "stations": stations, "configured": configured,
+            "configured_offline": configured_offline,
             "show": bool(stations or configured or not has_charger),
             "writable": _config_writable(),
-            "engine_seen": bool(status)}
+            "engine_seen": bool(status) and not stale}
 
 
 @app.post("/api/house-config/ocpp-charger")

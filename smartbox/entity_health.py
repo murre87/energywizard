@@ -253,7 +253,7 @@ def fuse_floor(peak_a):
 
 
 def collect(cfg, states, indoor_sensors=None, husdata=None, fuse_chosen=None,
-            now=None, fuse_peak_a=None) -> list:
+            now=None, fuse_peak_a=None, ocpp_stations=None) -> list:
     """En hälsorad per vald entitet för de sex A-postera: elmätare/Pulse,
     innegivare, solmätare, värmepump (Thermia), laddbox (Easee) och
     huvudsäkring. Bara det huset faktiskt har valt — frånvaro bekräftas av
@@ -261,6 +261,22 @@ def collect(cfg, states, indoor_sensors=None, husdata=None, fuse_chosen=None,
     cfg, states = _d(cfg), _d(states)
     now = now or datetime.now(timezone.utc)
     out = []
+    if ocpp_stations is None:
+        # Läs motorns OCPP-statusfil (samma som webben). Gammal fil = ingen
+        # ansluten box; saknad fil = ingen OCPP-server rapporterad ännu.
+        ocpp_stations = []
+        try:
+            import json as _json
+            import os as _os
+            import time as _time
+            with open(_os.environ.get("EW_OCPP_STATUS_PATH",
+                                      "/data/ocpp_status.json"),
+                      encoding="utf-8") as _f:
+                _status = _json.load(_f)
+            if _time.time() - float(_status.get("updated_at") or 0) <= 180:
+                ocpp_stations = _status.get("stations") or []
+        except Exception:
+            ocpp_stations = []
 
     pm = _d(cfg.get("power_meter"))
     if str(pm.get("driver") or "").strip():
@@ -345,6 +361,22 @@ def collect(cfg, states, indoor_sensors=None, husdata=None, fuse_chosen=None,
     chargers += [c for c in (cfg.get("chargers") or []) if isinstance(c, dict) and c]
     for ch in chargers:
         label = "Easee" if "easee" in str(ch.get("driver") or "") else "Laddbox"
+        if str(ch.get("driver") or "") == "ocpp":
+            # OCPP-box har inga HA-entiteter: hälsan är anslutningen till
+            # EnergyWizard. Offline ska varna med åtgärd och försvinna av
+            # sig själv när boxen kopplar upp igen (auto-heal).
+            station = next((st for st in (ocpp_stations or [])
+                            if isinstance(st, dict)
+                            and str(st.get("id")) == str(ch.get("id"))), None)
+            if station and station.get("connected"):
+                out.append(_entry("laddbox", label, None, "ansluten", "ok", [],
+                                  ["Laddboxen är ansluten via OCPP."]))
+            else:
+                out.append(_entry(
+                    "laddbox", label, None, "offline", "warn", ["unavailable"],
+                    ["Laddboxen är inte ansluten till EnergyWizard (offline). "
+                     "Starta om laddboxen eller kontrollera dess OCPP-adress."]))
+            continue
         key, entity = _first_entity(_d(ch.get("entities")),
                                     ("status", "current_a", "power_w", "power",
                                      "switch", "enable_switch"))

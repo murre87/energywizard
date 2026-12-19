@@ -68,7 +68,8 @@ class OcppChargerDriver(ChargerDriver):
         except (TypeError, ValueError):
             self._phases = None
         self._registry = registry or ocpp_server.REGISTRY
-        self._last_write = {"amps": None, "t": 0.0}
+        self._registry.mark_configured(self.id)
+        self._last_write = {"amps": None, "t": 0.0, "generation": None}
 
     @property
     def has_current_limit(self) -> bool:
@@ -104,15 +105,21 @@ class OcppChargerDriver(ChargerDriver):
         if 0 < amps < MIN_CHARGE_A:
             amps = MIN_CHARGE_A
         now = time.monotonic()
-        if self._last_write["amps"] == amps:
+        st = self._station()
+        generation = st.generation if st is not None else None
+        # Samma gräns skrivs inte om — men bara på samma anslutning. Efter
+        # återanslutning kan boxen ha tappat profilen; att svara True utan
+        # att skicka vore fake-success (Pavan 2026-12-19).
+        if (self._last_write["amps"] == amps
+                and self._last_write.get("generation") == generation
+                and st is not None and st.connected):
             return True
         if now - self._last_write["t"] < MIN_WRITE_INTERVAL_S and self._last_write["amps"] is not None:
             return False
-        st = self._station()
         reply = self._call("SetChargingProfile", _profile_payload(st, amps, self._phases))
         ok = bool(reply) and str(reply.get("status") or "").lower() == "accepted"
         if ok:
-            self._last_write = {"amps": amps, "t": now}
+            self._last_write = {"amps": amps, "t": now, "generation": generation}
             if st is not None:
                 st.limit_a = float(amps)
                 self._registry.publish_status(ocpp_server.port_from_env())
@@ -133,7 +140,7 @@ class OcppChargerDriver(ChargerDriver):
         if st is not None and st.transaction_id is not None:
             # Session pågår: höj gränsen från paus i stället för ny start.
             if self._last_write["amps"] == 0:
-                self._last_write = {"amps": None, "t": 0.0}
+                self._last_write = {"amps": None, "t": 0.0, "generation": None}
                 self.set_limit_a(MIN_CHARGE_A, reason="starta igen")
             return
         reply = self._call("RemoteStartTransaction",
@@ -142,7 +149,7 @@ class OcppChargerDriver(ChargerDriver):
             print(f"⚠️ OCPP-laddbox {self.id}: RemoteStart avvisades ({reply})")
 
     def turn_off(self) -> None:
-        self._last_write = {"amps": None, "t": 0.0}
+        self._last_write = {"amps": None, "t": 0.0, "generation": None}
         self.set_limit_a(0, reason="stäng av")
 
 

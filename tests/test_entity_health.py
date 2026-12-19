@@ -162,3 +162,19 @@ def test_telemetri_bara_typ_och_felkod_ur_fast_lista():
         assert type_ in eh.TYPES and code in eh.ERROR_CODES
     assert eh.telemetry_tags([{"type": "sensor.hemlig", "codes": ["frozen"]}]) == []
     assert eh.telemetry_tags([{"type": "sol", "codes": ["sensor.hemlig"]}]) == []
+
+
+def test_ocpp_laddbox_offline_varnar_och_ansluten_ar_ok():
+    cfg = {"chargers": [{"id": "fox-addbox", "driver": "ocpp"}],
+           "fuse": {"main_fuse_a": 25}, "_fuse_in_file": True}
+    health = eh.collect(cfg, {}, ocpp_stations=[])
+    rows = [h for h in health if h["type"] == "laddbox"]
+    assert rows and rows[0]["status"] == "warn" and "offline" in rows[0]["messages"][0]
+    health = eh.collect(
+        cfg, {}, ocpp_stations=[{"id": "fox-addbox", "connected": True}])
+    rows = [h for h in health if h["type"] == "laddbox"]
+    assert rows and rows[0]["status"] == "ok"
+    # Hus utan OCPP får ingen laddboxrad av detta
+    health = eh.collect({"fuse": {"main_fuse_a": 25},
+                                    "_fuse_in_file": True}, {}, ocpp_stations=[])
+    assert not [h for h in health if h["type"] == "laddbox"]
