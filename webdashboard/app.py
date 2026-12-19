@@ -1794,6 +1794,116 @@ async def api_support_request(request: Request):
         return JSONResponse({"error": "Kunde inte svara på begäran"}, status_code=502)
 
 
+@app.get("/api/ha-support")
+async def ha_support_get(request: Request):
+    """Supportåtkomst till Home Assistant i läsläge: status för ägaren."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan se det här"}, status_code=403)
+    import ha_support
+    return {"ok": True, "ha_configured": homeassistant.configured(), **ha_support.status()}
+
+
+@app.post("/api/ha-support/grant")
+async def ha_support_grant(request: Request):
+    """Ägaren ger tidsbegränsad supportåtkomst (24 timmar eller 7 dygn). HA-token
+    lämnar aldrig huset; samlaren får bara veta att åtkomsten gäller och till när."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ge supportåtkomst"}, status_code=403)
+    if not homeassistant.configured():
+        return JSONResponse({"error": "Home Assistant är inte kopplat än"}, status_code=409)
+    from starlette.concurrency import run_in_threadpool
+    import ha_support
+    import telemetry
+    body = await request.json()
+    try:
+        hours = float(body.get("hours") or 24)
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "Ogiltig tid"}, status_code=400)
+    if hours not in (24.0, 168.0):
+        return JSONResponse({"error": "Välj 24 timmar eller 7 dygn"}, status_code=400)
+    st = ha_support.grant(hours)
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    try:
+        await run_in_threadpool(telemetry.register_ha_grant, cfg, st["until"])
+    except Exception:
+        return {"ok": True, **st, "message": "Åtkomsten är på i huset, men samlaren nåddes inte. "
+                                              "Supporten kan inte begära ännu — prova Skicka ögonblicksbild nu."}
+    return {"ok": True, **st, "message": "Supportåtkomsten är på"}
+
+
+@app.post("/api/ha-support/case")
+async def ha_support_case(request: Request):
+    """Variant A: supportkortet under felvarningen. Ett tryck (efter bekräftelse
+    med felbeskrivningen) ger 7 dygns läsåtkomst, skapar supportkoden hos
+    samlaren och mailar ärendet dit. Ingen HA-token skapas eller skickas —
+    en long-lived token är full admin i HA och lämnar aldrig huset."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan skicka supportärendet"}, status_code=403)
+    if not homeassistant.configured():
+        return JSONResponse({"error": "Home Assistant är inte kopplat än"}, status_code=409)
+    from starlette.concurrency import run_in_threadpool
+    import ha_support
+    import telemetry
+    body = await request.json()
+    description = str(body.get("description") or "")[:2000]
+    st = ha_support.grant(168)
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    try:
+        out = await run_in_threadpool(telemetry.open_ha_support_case, cfg, st["until"], description)
+    except Exception:
+        ha_support.revoke()
+        return JSONResponse({"error": "Kunde inte nå supporten. Ingen åtkomst gavs — försök igen om en stund."},
+                            status_code=502)
+    return {"ok": True, "ref": out["ref"], "mail_sent": bool(out.get("mail_sent")),
+            **ha_support.status()}
+
+
+@app.post("/api/ha-support/revoke")
+async def ha_support_revoke(request: Request):
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan återkalla supportåtkomst"}, status_code=403)
+    from starlette.concurrency import run_in_threadpool
+    import ha_support
+    import telemetry
+    st = ha_support.revoke()
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    try:
+        await run_in_threadpool(telemetry.register_ha_grant, cfg, None)
+    except Exception:
+        pass        # huset skickar ändå inget mer; samlarens rad går ut av sig själv
+    return {"ok": True, **st, "message": "Supportåtkomsten är av"}
+
+
+@app.post("/api/ha-support/send-now")
+async def ha_support_send_now(request: Request):
+    """Ägaren skickar en HA-ögonblicksbild direkt, utan att ge stående åtkomst."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan skicka ögonblicksbilden"}, status_code=403)
+    if not homeassistant.configured():
+        return JSONResponse({"error": "Home Assistant är inte kopplat än"}, status_code=409)
+    from starlette.concurrency import run_in_threadpool
+    import ha_support
+    import telemetry
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    try:
+        ref = await run_in_threadpool(telemetry.send_ha_snapshot, cfg)
+    except Exception:
+        return JSONResponse({"error": "Kunde inte läsa Home Assistant eller nå samlaren"}, status_code=502)
+    return {"ok": True, "ref": ref, **ha_support.status()}
+
+
 @app.get("/api/journal/download")
 async def api_journal_download(request: Request, days: float = 2):
     """Supportfil: hela loggen de senaste dygnen som text - att bifoga i en issue (granska den först)."""

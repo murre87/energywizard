@@ -2136,6 +2136,7 @@ while True:
             heat_pump_driver.tick()                         # släpper en tidsbegränsad paus (Matter-lagret) när tiden gått ut
             telemetry.maybe_send_daily(house_cfg)           # daglig "aktiv"-signal
             telemetry.maybe_poll_log_request(house_cfg)     # #559: fullständig logg bara om en administratör bett om den
+            telemetry.maybe_poll_ha_support(house_cfg)      # HA-ögonblicksbild bara medan ägarens supportåtkomst gäller
             try:
                 shadow.maybe_nudge(house_cfg)               # #862: påminn hushåll i skuggläge efter 3 dygn
             except Exception:
