@@ -818,7 +818,7 @@
    "description": "Inställd legionellatemperatur (°C).",
    "x-covered-by-scenarios": true
   },
-  "cost_settings": {"type": ["object", "null"], "additionalProperties": true,
+  "cost_settings": {"type": ["object", "null"], "additionalProperties": true, "x-evidence": "main-code",
    "description": "Husets kostnadsinställningar (land, moms, avgifter) så molnplaneraren räknar med samma priser som lokala vägen."}
  },
  "patternProperties": {

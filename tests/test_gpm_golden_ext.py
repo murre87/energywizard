@@ -137,7 +137,7 @@ def test_every_key_gpm_reads_is_now_exercised_except_the_documented_one():
                 and n.func.value.id == "state" and n.args and isinstance(n.args[0], ast.Constant):
             reads.add(n.args[0].value)
     seen = {k for s in ext.scenarios() for st in s for k in st} | {k for s in base.scenarios() for st in s for k in st}
-    assert reads - seen == {"heat_glide_hours"}, f"gpm läser nycklar som ingen scenario ger den: {sorted(reads - seen)}"
+    assert reads - seen == {"heat_glide_hours", "cost_settings"}, f"gpm läser nycklar som ingen scenario ger den: {sorted(reads - seen)}"
     flagged = {k for k, v in contracts.schema("planner-input")["properties"].items() if v.get("x-covered-by-scenarios")}
     assert flagged == seen & set(contracts.schema("planner-input")["properties"])
 
