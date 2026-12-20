@@ -4916,5 +4916,9 @@
  "Enheternas gemensamma gränser överlappar inte.": "Limitele comune ale dispozitivelor nu se suprapun.",
  "Justera gränserna så att alla enheter kan följa samma besked.": "Ajustați limitele astfel încât toate dispozitivele să poată urma aceeași instrucțiune.",
  "Kommandot stöds inte av den här drivrutinen.": "Comanda nu este acceptată de acest driver.",
- "Ingenting skickades till enheten.": "Nu s-a trimis nimic către dispozitiv."
+ "Ingenting skickades till enheten.": "Nu s-a trimis nimic către dispozitiv.",
+ "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. Nicio descărcare forțată prin integrare. Firmware-ul nou poate fi eliminat controlul local - verificați cu o scriere de test și recitire înainte de controlul real.",
+ "Så kopplar du styrningen": "Cum conectezi controlul",
+ "Öppna integrationen": "Deschide integrarea",
+ "Slå på i Home Assistant": "Activează în Home Assistant"
 }
