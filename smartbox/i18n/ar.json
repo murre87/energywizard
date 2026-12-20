@@ -4916,5 +4916,9 @@
  "Enheternas gemensamma gränser överlappar inte.": "الحدود المشتركة للأجهزة لا تتداخل.",
  "Justera gränserna så att alla enheter kan följa samma besked.": "اضبط الحدود بحيث يمكن لجميع الأجهزة اتباع نفس التعليمات.",
  "Kommandot stöds inte av den här drivrutinen.": "الأمر غير مدعوم من برنامج التشغيل هذا.",
- "Ingenting skickades till enheten.": "لم يتم إرسال أي شيء إلى الجهاز."
+ "Ingenting skickades till enheten.": "لم يتم إرسال أي شيء إلى الجهاز.",
+ "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. لا تفريغ قسري عبر التكامل. قد تكون البرامج الثابتة الجديدة أزالت التحكم المحلي - تحقق بكتابة اختبار وقراءة راجعة قبل التحكم الفعلي.",
+ "Så kopplar du styrningen": "كيفية توصيل التحكم",
+ "Öppna integrationen": "افتح التكامل",
+ "Slå på i Home Assistant": "فعّل في Home Assistant"
 }
