@@ -4916,5 +4916,9 @@
  "Enheternas gemensamma gränser överlappar inte.": "Giới hạn chung của các thiết bị không chồng lấp.",
  "Justera gränserna så att alla enheter kan följa samma besked.": "Điều chỉnh giới hạn để mọi thiết bị có thể theo cùng một lệnh.",
  "Kommandot stöds inte av den här drivrutinen.": "Lệnh không được trình điều khiển này hỗ trợ.",
- "Ingenting skickades till enheten.": "Không có gì được gửi tới thiết bị."
+ "Ingenting skickades till enheten.": "Không có gì được gửi tới thiết bị.",
+ "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. Không xả cưỡng bức qua tích hợp. Firmware mới có thể đã bỏ điều khiển cục bộ - xác minh bằng ghi thử và đọc lại trước điều khiển thật.",
+ "Så kopplar du styrningen": "Cách kết nối điều khiển",
+ "Öppna integrationen": "Mở tích hợp",
+ "Slå på i Home Assistant": "Bật trong Home Assistant"
 }
