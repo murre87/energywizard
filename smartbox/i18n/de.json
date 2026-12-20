@@ -4916,5 +4916,9 @@
  "Enheternas gemensamma gränser överlappar inte.": "Die gemeinsamen Grenzen der Geräte überlappen nicht.",
  "Justera gränserna så att alla enheter kan följa samma besked.": "Passen Sie die Grenzen an, damit alle Geräte derselben Anweisung folgen können.",
  "Kommandot stöds inte av den här drivrutinen.": "Der Befehl wird von diesem Treiber nicht unterstützt.",
- "Ingenting skickades till enheten.": "Es wurde nichts an das Gerät gesendet."
+ "Ingenting skickades till enheten.": "Es wurde nichts an das Gerät gesendet.",
+ "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. Kein erzwungenes Entladen über die Integration. Neue Firmware kann die lokale Steuerung entfernt haben - vor scharfer Steuerung mit Testschreiben und Rücklesen verifizieren.",
+ "Så kopplar du styrningen": "So verbinden Sie die Steuerung",
+ "Öppna integrationen": "Integration öffnen",
+ "Slå på i Home Assistant": "In Home Assistant aktivieren"
 }
