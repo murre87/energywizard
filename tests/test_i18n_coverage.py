@@ -1,4 +1,5 @@
-"""Alla synliga svenska texter i appen, webben och de delade skripten ska finnas på engelska och tjeckiska.
+"""Alla synliga svenska texter i appen, webben och de delade skripten ska finnas på alla publicerade språk
+(sv, en, cs, fr, it, he, ja, ro, zh, is, de, ar, id, vi, pt — Emil 2026-12-20).
 Söker igenom källkoden (text mellan taggar, strängar och mallar) efter svensk text och kör den genom översättningen.
 Fallerar när en ny text saknar översättning - så att ingen ändring kan mergas utan den (Emil 2026-11-14)."""
 import os
@@ -44,7 +45,7 @@ def test_alla_synliga_texter_är_översatta():
     for f in FILES:
         src = open(f, encoding="utf-8").read()
         for t, raw in visible_texts(src):
-            for lang in ("en", "cs"):
+            for lang in ("en", "cs", "fr", "it", "he", "ja", "ro", "zh", "is", "de", "ar", "id", "vi", "pt"):
                 if not _translated(t, lang, raw):
                     missing.setdefault(f"{lang}: {t}", os.path.relpath(f, ROOT))
     assert not missing, "Saknar översättning:\n" + "\n".join(f"  {k}   ({v})" for k, v in sorted(missing.items()))
@@ -76,7 +77,7 @@ def test_api_display_fields_are_translated():
                 source = value.value
                 if len(source) < 3 or not SV_HINT.search(source):
                     continue
-                for lang in ('en', 'cs'):
+                for lang in ('en', 'cs', 'fr', 'it', 'he', 'ja', 'ro', 'zh', 'is', 'de', 'ar', 'id', 'vi', 'pt'):
                     if not _translated(source, lang):
                         missing.append(f'{lang}: {source} ({os.path.relpath(file, ROOT)}:{value.lineno})')
     assert not missing, '\n'.join(missing)

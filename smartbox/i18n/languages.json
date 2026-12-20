@@ -1,5 +1,17 @@
 {
  "sv": "Svenska",
  "en": "English",
- "cs": "Čeština"
+ "cs": "Čeština",
+ "fr": "Français",
+ "it": "Italiano",
+ "he": "עברית",
+ "ja": "日本語",
+ "ro": "Română",
+ "zh": "繁體中文",
+ "is": "Íslenska",
+ "de": "Deutsch",
+ "ar": "العربية",
+ "id": "Bahasa Indonesia",
+ "vi": "Tiếng Việt",
+ "pt": "Português"
 }

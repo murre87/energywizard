@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard</title>
+<meta name="description" content="EnergyWizard finnur búnaðinn þinn sjálft og stýrir varmadælu, hleðslu rafbíls, heimarafhlöðu, heitum potti og sólarorku eftir raforkuverði — opinn staðbundinn grunnur, premium skýjaáætlun ókeypis í beta, raunverulegar tölur úr raunverulegum rekstri.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../site.css">
+</head>
+<body class="site">
+<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1D6FB8"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#FFFFFF"/></svg> EnergyWizard</a><nav class="links"><a href="#plugandplay">Plug and play</a><a href="#funktioner">Eiginleikar</a><a href="#savings">Tölur</a><a href="#utrustning">Búnaður</a><a href="#premium">Premium</a><a href="#installera">Uppsetning</a><a href="#android">Forrit</a><a href="../nyheter.html">Breytingaskrá</a><a href="../en/kunskapsbank/">Leiðbeiningar</a></nav><a class="lang" href="../">Svenska</a> <a class="lang" href="../en/">English</a> <a class="lang" href="../fr/">Français</a> <a class="lang" href="../it/">Italiano</a> <a class="lang" href="../he/">עברית</a> <a class="lang" href="../ja/">日本語</a> <a class="lang" href="../ro/">Română</a> <a class="lang" href="../zh/">繁體中文</a> <a class="lang" href="../is/">Íslenska</a> <a class="lang" href="../de/">Deutsch</a> <a class="lang" href="../ar/">العربية</a> <a class="lang" href="../id/">Bahasa Indonesia</a> <a class="lang" href="../vi/">Tiếng Việt</a> <a class="lang" href="../pt/">Português</a><a class="btn2 small" href="#beta">Taktu þátt í beta</a></div></header>
+<section class="hero2" id="top">
+  <div class="hero-in">
+    <div class="hero-copy">
+      <p class="notad pill">Opinn staðbundinn grunnur + premium skýjaáætlun (ókeypis í beta) · Engar auglýsingar · Engin sala á gögnum</p>
+      <h1>Stýrðu varmadælunni, rafbílnum og sólarorkunni eftir raforkuverði</h1>
+      <p class="lead">EnergyWizard finnur búnaðinn þinn sjálft í Home Assistant og á netinu þínu — þú samþykkir með einum smelli. Síðan stýrir það varmadælunni, heita vatninu, hleðslu rafbílsins, heimarafhlöðunni og heita pottinum eftir raforkuverði. Grunnurinn (reklar, stjórnborð, forrit, saga og öryggisvaktir) er opinn og keyrir staðbundið á heimilinu þínu. Premium skipuleggur allan daginn snjallar í skýinu og er ókeypis á meðan beta stendur yfir.</p>
+      <div class="ctas"><a class="btn2" href="#savings">Sjáðu raunverulegu tölurnar</a><a class="btn2 ghost" href="#android">📱 Android-forrit (APK)</a></div>
+      <div class="ctas-sub"><a href="../nyheter.html">📋 Breytingaskrá og fréttir →</a><a href="https://github.com/murre87/energywizard">Staðbundinn biðlari á GitHub →</a></div>
+      <p class="meta2">Kerfið leitar sjálft að búnaðinum þínum · Skuggahamur fyrst, staðfesting áður en skörp stjórnun hefst · Krefst Home Assistant</p>
+    </div>
+    <div class="hero-pic">
+      <figure class="phone back l"><img src="../skarmdumpar/en/ekonomi-mobil.png" width="860" height="1864" alt="Fjármál í síma: mánaðarlegur kostnaður og kostnaður á dag (dæmi um hús)"></figure>
+      <figure class="phone front"><img src="../skarmdumpar/en/oversikt-mobil.png" width="860" height="1864" alt="Yfirlit í síma: dýr raforka núna, meðalverð, þægindi og sparnaður (dæmi um hús)"></figure>
+      <figure class="phone back r"><img src="../skarmdumpar/en/planklocka-ny.png" width="860" height="1924" alt="Áætlunarklukkan: næstu 24 klukkustundir með verði á hverjum stundarfjórðungi og áætluninni (dæmi um hús)"></figure>
+    </div>
+  </div>
+</section>
+<div class="works"><div class="works-in"><b>Virkar með</b><a class="p" href="#utrustning" data-q="Thermia">Thermia</a><a class="p" href="#utrustning" data-q="NIBE">NIBE</a><a class="p" href="#utrustning" data-q="Panasonic">Panasonic Aquarea</a><a class="p" href="#utrustning" data-q="Tesla">Tesla</a><a class="p" href="#utrustning" data-q="Nissan">Nissan</a><a class="p" href="#utrustning" data-q="Easee">Easee</a><a class="p" href="#utrustning" data-q="Zaptec">Zaptec</a><a class="p" href="#utrustning" data-q="Huawei">Huawei</a><a class="p" href="#utrustning" data-q="Solax">Solax</a><a class="p" href="#utrustning" data-q="Solis">Solis</a><a class="p" href="#utrustning" data-q="SolarEdge">SolarEdge</a><a class="p" href="#utrustning" data-q="">Öll vörumerki →</a></div></div>
+<main class="wrap2">
+<section id="plugandplay">
+    <div class="kicker">Plug and play</div>
+    <h2>Kerfið finnur búnaðinn þinn sjálft — þú samþykkir með einum smelli.</h2>
+    <p class="note">Þú ættir ekki að þurfa að vita hvaða einingar eru réttar. EnergyWizard leitar, leggur til og útskýrir hvers vegna — og segir hreint út þegar eitthvað er óstaðfest.</p>
+    <div class="grid cols-2">
+      <div class="card"><h3>🔎 Leita á heimilinu mínu</h3><div class="note">Einn hnappur leitar í Home Assistant, MQTT, Modbus og á staðarnetinu þínu. Sama tæki sem finnst á fleiri en einn hátt verður <b>eitt kort</b> með tillögu og einni setningu um hvers vegna sú leið er valin. Aldrei tvöföld stjórnun: ein leið stýrir, hinar lesa eða eru í varasjóði. Viltu frekar velja skynjara sjálf(ur)? Það gerir þú <b>í sama korti</b> — það er engin sérstök falin leið.</div></div>
+      <div class="card"><h3>🧪 98 reklar prófaðir í lesham</h3><div class="note">Innbyggðu reklarnir eru prófaðir á tækjum á netinu þínu <b>án þess að skrifa neitt</b>. Þegar eitthvað finnst sjást mæld gildi, svo þú sérð að það er rétta tækið áður en þú samþykkir. Óstaðfestur rekill er merktur óstaðfestur og byrjar alltaf í skuggaham.</div></div>
+      <div class="card"><h3>✅ Staðfesting áður en skörp stjórnun hefst</h3><div class="note">Áður en kerfið má stýra í alvöru ferðu í gegnum gátlista með raunverulegu gildunum: mæling, stjórnun, vernd og samningar. Ef álagsmælir vantar er skörp stjórnun lokuð; ef inniskynjara vantar er varað við en hægt er að samþykkja. Hnappurinn fyrir skarpa stjórnun er alltaf efst til hægri, jafnvel í skuggaham.</div></div>
+      <div class="card"><h3>🌗 Skuggaskýrsla eftir 14 daga</h3><div class="note">Byrjaðu í skuggaham: kerfið skipuleggur en snertir ekkert. Eftir 14 daga færðu ákvörðunina fyrst — hvað stjórnunin hefði sparað, merkt sem hermun með óvissubili, þar sem stjórnun og sólarorka eru haldin aðskilin. Síðan velur þú: fara í skarpa stjórnun eða vera 14 daga til viðbótar.</div></div>
+      <div class="card"><h3>🩹 Bilanir fundnar og útskýrðar</h3><div class="note">Það sem er til í dag: <b>Leita á heimilinu mínu</b> keyrir þegar þú smellir á það, <b>forskoðun</b> (auðkenni, klukka, útgáfa, tenglar) sýnir hvað lokar fyrir uppsetningu, <b>diskvakt</b> varar við löngu áður en diskurinn er fullur, og <b>Senda skrána</b> er þar sem bilun er sýnd. Sjálfvirk endurleit eftir uppfærslu og að fylgja einingu sem hefur verið endurnefnd eru <b>ekki byggð enn</b> (opið mál #1021) — við lofum þeim ekki fyrr en þau eru til.</div></div>
+      <div class="card"><h3>📩 Senda skrána við bilanir</h3><div class="note">Hvar sem bilun er sýnd er hnappur til að senda hreinsaða skrá (engin lykilorð eða auðkenni), svo hægt er að finna bilunina án þess að þú grafir. Uppsetningarleiðbeiningarnar eru gátlisti með einni spurningu á hverjum skjá og valið þitt er prófað gegn síðustu 24 klukkustundum áður en þú vistar.</div></div>
+    </div>
+    <div style="margin-top:18px"><div class="browser"><img src="../skarmdumpar/en/sok-i-mitt-hem.png" width="2880" height="1900" alt="Leita á heimilinu mínu: eitt kort á hvert tæki með tillögu og eiganda (sýningarhús, dæmigögn)" loading="lazy"></div></div>
+    <p class="note">Myndirnar sýna dæmi um hús með dæmigögnum — tölurnar þínar koma frá þínu eigin húsi.</p>
+  </section>
+<section id="funktioner" style="padding:0"><div class="row2"><div class="row-txt"><div class="kicker">Yfirlit</div><h2>Ákvörðunin fyrst, tölurnar fyrir neðan.</h2><p>Efst: hvað kerfið er að gera núna og hvers vegna — til dæmis að raforkan sé dýr og húsið sé að lifa á geymdum hita. Fyrir neðan: meðalverðið þitt miðað við markaðinn, þægindi innandyra, afl núna og hvað stjórnunin hefur sparað, þar sem stjórnun og sólarorka eru haldin aðskilin. Húsið er sýnt hreyft með sólarorku, rafkerfi, dælu, rafbíl og heitum potti í einu.</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/oversikt-mobil.png" width="860" height="1864" alt="Yfirlit í síma: ákvörðun, meðalverð, þægindi og sparnaður (dæmi um hús)" loading="lazy"></figure></div></div><div class="row2 rev"><div class="row-txt"><div class="kicker">Áætlunin</div><h2>Næstu 24 klukkustundir, stundarfjórðungur fyrir stundarfjórðung.</h2><p>Næstu 24 klukkustundir sem klukkuandlit: eitt strik á hvern stundarfjórðung í lit verðsins, vísirinn á núna og hringir fyrir hvenær varmadælan hleður húsið, rafbíllinn hleðst og rafhlaðan hleðst eða afhleðst. Fyrir neðan: öll áætlunin sem súlur sem þú getur dregið og hvenær bílarnir verða tilbúnir. Skiptu á milli staðverðs og heildarverðs.</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/planklocka-ny.png" width="860" height="1924" alt="Áætlunarklukkan: næstu 24 klukkustundir með verði á hverjum stundarfjórðungi og áætluninni (dæmi um hús)" loading="lazy"></figure></div></div><div class="row2"><div class="row-txt"><div class="kicker">Mánaðarskýrsla</div><h2>Kvittunin fyrir mánuðinn, án ágiskana.</h2><p>Í hverjum mánuði færðu kvittun: hvað raforkan kostaði, meðalverðið þitt, hvað stjórnunin sparaði og hvað sólarorkan gaf — haldið aðskildu, aldrei blandað saman. Samanburðurinn við það að stýra alls ekki er merktur sem hermun. Lestu hana eftir á, vistaðu sem PDF og sendu handvirkt með tölvupósti — skjalasafn, lestur, PDF og handvirk sending eru opin öllum. Sjálfvirka tilkynningin og sjálfvirki tölvupósturinn þann 2. krefjast skráningar/premium og tölvupóstur krefst þess að þinn eigin SMTP-þjónn sé stilltur í EnergyWizard (án SMTP er hann settur heiðarlega í biðröð í stað þess að þykjast hafa verið sendur).</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/manadsrapport.png" width="860" height="1864" alt="Mánaðarskýrsla: kostnaður, meðalverð og sparnaður stjórnunar haldin aðskilin (dæmi um hús)" loading="lazy"></figure></div></div><div class="row2 wide" style="border-bottom:0"><div class="row-txt"><div class="kicker">Tölva og spjaldtölva</div><h2>Sama stjórnun á stærri skjá.</h2><p>Sama stjórnun og í forritinu - rafbíll, varmadæla, sólarorka, heitur pottur, afltoppaskerðing - á stærri skjá.</p></div><div class="pair"><div class="browser"><img src="../skarmdumpar/en/oversikt-desktop.png" width="2880" height="1800" alt="Yfirlit í tölvu (dæmi um hús)" loading="lazy"></div><div class="browser"><img src="../skarmdumpar/en/elbil-desktop.png" width="2880" height="1800" alt="Rafbíll í tölvu: bílar og hleðsluáætlun (dæmi um hús)" loading="lazy"></div></div></div></section>
+<section id="savings">
+    <h2>Raunverulegar tölur frá mínu eigin húsi</h2>
+    <p class="note">Engin almenn reiknivél - hér er eigin sparnaður stjórnunarinnar (tímasetning og heitur pottur) aðskilinn frá
+      verðmæti sólarorkunnar, mældur miðað við hvað sama raforka hefði kostað með notkunarsniði venjulegs
+      heimilis, að meðtöldum virðisaukaskatti. Heildarávinningur að meðtalinni sólarorku er merktur sem slíkur og sólarorka er metin á
+      því sem hefði kostað að kaupa hana (virðisaukaskattur, dreifigjald og skattur). Sama aðferð og í forritinu: mánaðargildið er
+      sýnt sem mat eftir 30 talda daga og sem fast gildi eftir 60.
+      <a href="../en/kunskapsbank/why-we-show-real-numbers.html">Lestu hvers vegna ég geri þetta svona.</a></p>
+    <div class="grid" id="stats"><div class="card"><div class="note">Hleð…</div></div></div>
+    <div class="grid" id="zones"></div>
+  </section>
+  <section id="nytt">
+    <h2>Nýtt í desember 2026</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>🧠 Upphitun skipulögð áður en kuldinn kemur – í rekstri og sönnuð</h3>
+        <div class="note">Model Predictive Control (MPC) skipuleggur upphitun fram í tímann í stað þess að bregðast við eftir á: líkan af því hvernig húsið fær og missir hita, veðurspáin og raforkuverð á klukkustund gefa upphitunaráætlun sem forhitar á ódýrum stundum áður en kuldinn kemur og heldur aftur af sér þegar sólin mun sjá um upphitunina ókeypis. MPC hefur verið í rekstri á mínu eigin húsi síðan í desember 2026 – með <b>núll klukkustundum af aukahita þrátt fyrir marga daga undir frostmarki</b>.</div>
+        <img src="../planering-dygnet-en.svg" alt="Dagskipulag: hitastig, raforkuverð og veðurspá gefa áætlun fyrir hita, heitt vatn, rafbíl, rafhlöðu og heitan pott" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3>📐 Snjallari skipulagning fyrir næsta dag</h3>
+        <div class="note">Skipuleggjandinn tekur nú tillit til <b>aflgjaldskrár</b> og <b>slits á rafhlöðu í öre/kWh</b>, svo áætlunin forðast dýra afltoppa og slítur ekki heimarafhlöðunni fyrir smápeninga. Sameiginlegur <b>aflrammi</b> skipuleggur álagið saman – heitt vatn og heitur pottur eru frátekin á undan rafbílnum og varmadælan forhitar innan sama ramma. Rafbílskortið útskýrir einnig <b>hvers vegna hleðslan stöðvaðist</b>, í stað þess að sýna bara að hún gerði það.</div>
+      </div>
+      <div class="card">
+        <h3>🖥️ Nýtt vefstjórnborð og Curve Lab</h3>
+        <div class="note">Hreinna yfirlit með lifandi flæðiriti hússins, ljósu/dökku þema, neðri farsímaflakk og nýja <b>Curve Lab</b> til að skoða verð, innihita, stilligildi og lotur varmadælunnar klukkustund fyrir klukkustund.</div>
+      </div>
+      <div class="card">
+        <h3>🏠 Sérstakt geymslusafn fyrir Home Assistant-kort</h3>
+        <div class="note">Öll sex EnergyWizard-kortin (Heimili, Upphitun, Rafbíll, Fjármál, Sólarorka og rafhlaða, Heitt vatn og heitur pottur) hafa nú sérstakt geymslusafn á <a href="https://github.com/murre87/energywizard-cards">murre87/energywizard-cards</a> fyrir Marketplace og HACS.</div>
+      </div>
+      <div class="card">
+        <h3>🌡️ Húsið fylgir herbergisskynjurum</h3>
+        <div class="note">Valfrjáls hamur (Slökkt / Skuggi / Kveikt): líkan þjálfað á eigin skrá hússins velur lægsta stilligildið sem heldur köldustu herbergjunum þægilegum, með snjöllum sjálfgefnum gildum fyrir hækkun og vakt aukahita.</div>
+      </div>
+      <div class="card">
+        <h3>💧 ML heitt vatn og baðtímar</h3>
+        <div class="note">Bíður í gegnum dýrar stundir og hitar tankinn á ódýrustu stundarfjórðungunum fyrir vænta notkun. Utan baðtímanna þinna siglir heiti potturinn niður að vistvæna gólfinu (<a href="../en/kunskapsbank/hot-tub-by-price.html">hvernig það virkar</a>).</div>
+      </div>
+      <div class="card">
+        <h3>🔋 Dagáætlun heimarafhlöðu</h3>
+        <div class="note">Áætlun stundarfjórðung fyrir stundarfjórðung fyrir hleðslu, bið og afhleðslu. Fimm skipulagsstílar, valkostur um útflutning til rafkerfisins, mæld aflnám og takmörkuð endurheimt. <a href="../en/kunskapsbank/home-battery.html">Hvernig það virkar, með myndum</a>.</div>
+        <img src="../kunskapsbank/bilder/batteri-lagen-en.svg" alt="Fimm hamir rafhlöðunnar" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3>🌡️ Fleiri varmadælur og hleðslutæki</h3>
+        <div class="note">Auk Thermia (Husdata og ThermIQ) og hvaða <code>climate</code>-einingar sem er: NIBE S-röðin, Rego 6xx (Bosch/IVT), myUplink, Panasonic Aquarea í gegnum HeishaMon og Sungrow-rafbílshleðslutæki. <a href="../en/kunskapsbank/controlling-a-heat-pump-by-price.html">Hvað er stutt</a>.</div>
+      </div>
+    </div>
+  </section>
+<section id="utrustning">
+    <h2>Er búnaðurinn minn studdur?</h2>
+    <p class="note">Allt keyrir í gegnum eigin Home Assistant-samþættingu tækisins, staðbundið API eða opna Modbus-rekla — aldrei ágiskaða skráa. <b>Leita á heimilinu mínu</b> finnur búnaðinn fyrir þig; listinn hér fyrir neðan er það sem liggur að baki tillögunni. Merkingarnar eru heiðarlegar: óstaðfest þýðir byggt út frá frumkóða en ekki enn sannað á raunverulegum vélbúnaði og þá kemur skuggahamur fyrst.</p>
+    <div class="eq-toolbar">
+      <input class="eq-search" id="eqsearch" type="search" placeholder="Leita að vörumerki eða gerð (t.d. Solis, NIBE, Easee…)" aria-label="Leita að vörumerki eða búnaði">
+      <div class="eq-tabs" role="tablist" aria-label="Sía flokk">
+        <button class="eq-tab on" type="button" data-cat="all">Allt</button>
+        <button class="eq-tab" type="button" data-cat="heatpump">🌡️ Varmadæla</button>
+        <button class="eq-tab" type="button" data-cat="battery">🔋 Heimarafhlaða</button>
+        <button class="eq-tab" type="button" data-cat="solar">☀️ Sólarorka</button>
+        <button class="eq-tab" type="button" data-cat="meter">⚡ Mælir</button>
+        <button class="eq-tab" type="button" data-cat="car">🚗 Rafbíll</button>
+        <button class="eq-tab" type="button" data-cat="charger">🔌 Hleðslutæki</button>
+        <button class="eq-tab" type="button" data-cat="spa">🛁 Heitur pottur</button>
+        <button class="eq-tab" type="button" data-cat="other">💡 Annað</button>
+      </div>
+    </div>
+    <div class="eq-legend">
+      <span class="eq-legend-item"><i class="eq-dot live"></i> <b>Í rekstri á raunverulegum heimilum</b> — staðfest í framleiðslu</span>
+      <span class="eq-legend-item"><i class="eq-dot ctrl"></i> <b>Stýrir</b> — byggt út frá frumkóða, tilbúið fyrir prófara</span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Óstaðfest</b> — skuggahamur fyrst þar til sannað á vélbúnaði</span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Les</b> — sýnir og skipuleggur (aðeins leshamur)</span>
+    </div>
+    <div class="eq-grid" id="eqgrid">
+      <div class="card eq-card wide" data-cat="battery">
+        <div class="eq-card-head"><h3>🔋 Heimarafhlaða</h3><span class="eq-count">Stýrir og les</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>SAJ <small>H2/HS2/HS3 (lestur staðfestur á vélbúnaði)</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solax <small>Gen2 og Gen4–6</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Growatt</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>FoxESS</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solis <small>solis_modbus</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fronius Gen24</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>HomeWizard <small>Plug-In Battery</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GoodWe</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SolarEdge</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Huawei Luna <small>eigin rekill með bið, óstaðfestur</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sonnen</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Victron ESS</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow SH <small>einnig tvöfaldir inverterar, óstaðfest</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sigenergy</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solinteg</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Emaldo</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Kostal Plenticore <small>aðeins bið</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tesla Powerwall <small>hleður fullt</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Enphase IQ <small>hleður fullt</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Felicity</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>GivEnergy</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Ferroamp <small>getur stýrt, óstaðfest — skuggi fyrst, valfrjálst</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Pixii</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Deye / Sunsynk <small>Modbus/FTW</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Atmoce · Sofar · KSTAR · VARTA · AlphaESS <small>Modbus/FTW</small></span>
+        </div>
+        <div class="eq-callout">
+          <span><b>Rafhlaðan á bak við inverterinn</b> (Pylontech, BYD, Dyness …) er stýrt í gegnum inverterinn, ekki vörumerki rafhlöðunnar.</span>
+          <a href="../en/kunskapsbank/home-battery.html">Full tafla yfir rafhlöður →</a>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="heatpump">
+        <div class="eq-card-head"><h3>🌡️ Varmadæla</h3><span class="eq-count">Stýrir</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Thermia <small>Husdata H66</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Hvaða <code>climate</code>-eining sem er <small>Home Assistant</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE S-röðin <small>staðbundið API</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE <small>nibegw / myUplink</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bosch · Atlantic · Daikin <small>myUplink</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx <small>Husdata</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Panasonic Aquarea <small>HeishaMon</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Thermia <small>ThermIQ</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Thermia Sigrin / Calibra / Atlas <small>óstaðfest — skuggi fyrst</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 <small>óstaðfest — skuggi fyrst</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 <small>forstilling, óstaðfest — skuggi fyrst</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bein rafmagnshitun / loft-til-lofts <small>í gegnum HA, þægindabil</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="solar">
+        <div class="eq-card-head"><h3>☀️ Sólarorka</h3><span class="eq-count">Les og útflutningstakmörk</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>SolarEdge <small>HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Huawei SUN2000</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Growatt</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Sungrow</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Fronius</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Solis · Solplanet · Sigenergy <small>útflutningstakmörk</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SMA · Enphase · GoodWe · APsystems · Kostal</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Deye · Victron · Ferroamp · Solax</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ · Solinteg · Atmoce · Sofar · KSTAR · AlphaESS <small>FTW</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>OpenDTU / Hoymiles <small>FTW</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="car">
+        <div class="eq-card-head"><h3>🚗 Rafbíll</h3><span class="eq-count">Stýrir</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Tesla</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Nissan</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Polestar <small>les í gegnum HA, óstaðfest</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zeekr 7X <small>í gegnum HA, óstaðfest</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Hvaða bíll sem er í HA <small>Volvo, VW, Škoda, Kia …</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="charger">
+        <div class="eq-card-head"><h3>🔌 Rafbílshleðslutæki</h3><span class="eq-count">Stýrir</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Easee</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>OCPP <small>Charge Amps, cFos, FoxESS …</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow <small>ha-modbus-manager</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Almennt <small>rofi / tala</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zaptec <small>hámarksstraumur + hleðsluafl, óstaðfest</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fox ESS A-röðin <small>OCPP 1.6J eða Modbus, óstaðfest</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>go-e <small>í gegnum HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Alfen · KEBA · Mennekes · Zappi <small>FTW-rekill, les</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="meter">
+        <div class="eq-card-head"><h3>⚡ Orkumælir</h3><span class="eq-count">Les</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Tibber Pulse</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>HomeWizard P1</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>P1 / HAN-mælar <small>afl í HA</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="spa">
+        <div class="eq-card-head"><h3>🛁 Heitur pottur</h3><span class="eq-count">Stýrir</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Gecko</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Balboa</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Shelly-liði</span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3>💡 Ljós og snjalltenglar</h3><span class="eq-count">Stýrir</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Ljós í HA <small>eiginn flipi + forritshnappar, ekki verðstýrt</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Snjalltenglar <small>valfrjálsir hópar, mikilvægt álag undanskilið</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Broadlink RM4 Mini <small>í gegnum SmartIR, staða áætluð</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3>🏠 Homey og samhæfing</h3><span class="eq-count">Beta</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip read"><i class="eq-dot read"></i>Homey <small>beta, óstaðfest, skuggi fyrst — aldrei lásar/viðvörunarkerfi</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tibber Grid Rewards <small>samhæfing með premium + valfrjálsri þátttöku, sjá Premium</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Mánaðarskýrsla <small>kvittun á mánuði, PDF; tölvupóstur þarf þinn eigin SMTP</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-empty" id="eqempty" hidden>Engin vörumerki pössuðu við leitina þína.</div>
+    </div>
+    <h3 style="margin-top:28px" id="fabrikat">Öll vörumerki</h3>
+    <p class="note">Aðeins framleiðendur, engin gerðarnöfn. Hvað er stýrt og hvað er aðeins lesið er í kortunum hér fyrir ofan.</p>
+    <div class="card"><div class="tier"><b>🌡️ Varmadæla</b><span>Atlantic · Bosch · Daikin · IVT · NIBE (þ.m.t. F370/F730) · Panasonic · Qvantum · Thermia (þ.m.t. Sigrin) · bein rafmagnshitun/loft-til-lofts · allt með climate-einingu í Home Assistant</span><b>🔋 Heimarafhlaða</b><span>AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron</span><b>☀️ Sólarorka</b><span>AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron</span><b>⚡ Aflmælir</b><span>HomeWizard · Tibber · hvaða P1/HAN-mælir sem er í Home Assistant</span><b>🚗 Rafbíll</b><span>Nissan · Polestar · Tesla · Zeekr · hvaða bíll sem er í Home Assistant (t.d. Kia, Škoda, Volkswagen, Volvo)</span><b>🔌 Hleðslutæki</b><span>Charge Amps · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · hvaða OCPP-hleðslutæki sem er</span><b>💡 Annað</b><span>ljós og snjalltenglar í Home Assistant · Broadlink (SmartIR) · Homey (beta)</span><b>🛁 Heitur pottur</b><span>Balboa · Gecko · Shelly (liði)</span></div></div>
+    <h3 style="margin-top:28px">Hvað er í raun í rekstri</h3>
+    <p class="note" id="equipnote">Vörumerki í uppsetningunum, úr nafnlausri fjarmælingu (aðeins framleiðandi og fjöldi, aldrei gerð eða hver).
+      Vörumerkið kemur úr tækjaskrá Home Assistant: það sýnir hvað er á heimilunum, ekki að öllu sé stýrt.</p>
+    <div id="equip"></div>
+  </section>
+<section id="premium">
+    <div class="kicker">Premium</div>
+    <h2>Grunnurinn nægir til að stýra. Premium skipuleggur snjallar.</h2>
+    <p class="note">Enginn skertur grunnur: allt sem þarf til að stýra húsinu er opið, staðbundið og ókeypis að eilífu. Premium er háþróuð skipulagning fyrir næsta dag í skýinu — ókeypis á meðan beta stendur yfir, síðar lágt mánaðargjald sem er alltaf lítill hluti sparnaðarins. Öryggisvaktir eru alltaf staðbundnar, jafnvel með premium. Engar auglýsingar, engin sala á gögnum.</p>
+    <div class="card premium-table-wrap"><table class="premium-table">
+      <thead><tr><th scope="col"></th><th scope="col">Grunnurinn<br><small>alltaf opinn, staðbundinn, ókeypis</small></th><th scope="col">Premium<br><small>skýjaáætlun, ókeypis í beta</small></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Reklar, Home Assistant-samþætting, Leita á heimilinu mínu</th><td>Já</td><td>Já</td></tr>
+        <tr><th scope="row">Stjórnborð, forrit, saga, öryggisvaktir</th><td>Já, 100% staðbundið</td><td>Já</td></tr>
+        <tr><th scope="row">Stjórnun eftir raforkuverði með staðbundnum reglum</th><td>Já</td><td>Já</td></tr>
+        <tr><th scope="row">Staðfesting áður en skörp stjórnun hefst, skuggaskýrsla, mánaðarskýrsla til að lesa og vista sem PDF</th><td>Já</td><td>Já</td></tr>
+        <tr><th scope="row">Háþróuð skipulagning fyrir næsta dag sem lærir húsið — hiti, heitt vatn, rafbíll, rafhlaða og heitur pottur skipulögð saman miðað við verð, veður og aflgjaldskrá</th><td>—</td><td>Já</td></tr>
+        <tr><th scope="row">Samhæfing við Tibber Grid Rewards (rafbíll/rafhlaða sem Tibber stýrir)</th><td>Látið í friði, nema öryggisvörn</td><td>Já, með valfrjálsri þátttöku</td></tr>
+        <tr><th scope="row">Mánaðarskýrsla sjálfkrafa með tölvupósti og tilkynningu (tölvupóstur þarf þinn eigin SMTP)</th><td>Senda handvirkt</td><td>Sjálfvirkt, með skráningu/premium</td></tr>
+        <tr><th scope="row">Verð</th><td>Ókeypis að eilífu (AGPL)</td><td>Ókeypis í beta, lágt mánaðargjald síðar</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Án premium er rafbíll eða rafhlaða sem Tibber stýrir alveg látin í friði, nema að öryggisvörnin telur mælt afl hennar með. Með premium og þinni skýru valfrjálsu þátttöku er skipulagning samhæfð við Grid Rewards, brottfarartíminn er samt tryggður og bæturnar telja með í heildarávinningi — aldrei sem sparnaður stjórnunar.</p>
+  </section>
+<section>
+    <h2>Hvernig það virkar</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>🧠 Skipulagning fyrir næsta dag sem lærir húsið</h3>
+        <div class="note">Premium-skipulagning reiknar allan daginn fram í tímann: hvernig húsið fær og missir hita, veðurspána, verð á stundarfjórðungi og aflgjaldskrár — og tímasetur hita, heitt vatn, rafbíl, rafhlöðu og heitan pott fyrir lægsta meðalverð án þess að missa þægindi. Það hefur verið í rekstri síðan í desember 2026 og haldið aukahita í núll klukkustundum í gegnum marga daga undir frostmarki. EnergyWizard stýrir öllu sjálft; gervigreind framleiðanda er slökkt.</div>
+      </div>
+      <div class="card">
+        <h3>🔋 Húsið sem hitageymsla</h3>
+        <div class="note">Heitavatnstankurinn og eigin varmamassi hússins eru notaðir til að „hleða“ þegar
+          raforka er ódýr og „sigla“ á geymdum hita þegar hún er dýr — í nokkrar klukkustundir í senn.</div>
+      </div>
+      <div class="card">
+        <h3>✅ Staðfest gegn raunverulegri sögu</h3>
+        <div class="note">Nýjar stjórnunarreglur eru fyrst spilaðar aftur gegn mánuðum af raunverulegum skrárgögnum áður en þær fara
+          í rekstur — ekki bara prófaðar í kenningu.</div>
+      </div>
+      <div class="card">
+        <h3>🔌 Opið og tengjanlegt</h3>
+        <div class="note">Reklar fyrir mismunandi vörumerki varmadælna, rafbíla og invertera — byggðir svo aðrir geti
+          tengt sinn eigin vélbúnað, ekki læstir við eitt vörumerki.</div>
+      </div>
+    </div>
+  </section>
+<section id="installera">
+    <div class="kicker">Uppsetning</div>
+    <h2>Settu upp á 2 mínútum, án þess að skrifa YAML sjálf(ur).</h2>
+    <p class="note">Svaraðu spurningunum og docker-compose.yml er skrifað fyrir þig, með réttu neti frá upphafi. Allt keyrir í vafranum þínum, engin svör eru send neitt.</p>
+    <form id="composeForm" class="compose-form"><fieldset class="compose-q"><legend>Keyrir þú Home Assistant?</legend><label><input type="radio" name="ha" value="haos" checked> <span>Já, Home Assistant OS eða Supervised</span></label><label><input type="radio" name="ha" value="docker"> <span>Já, í Docker á sömu tölvu</span></label><label><input type="radio" name="ha" value="other"> <span>Já, á annarri tölvu</span></label><label><input type="radio" name="ha" value="none"> <span>Nei</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>MQTT, svo EnergyWizard birtist sem tæki í Home Assistant?</legend><label><input type="radio" name="mqtt" value="ha" checked> <span>Nota miðlarann sem ég er þegar með</span></label><label><input type="radio" name="mqtt" value="new"> <span>Ræsa eigin miðlara hér</span></label><label><input type="radio" name="mqtt" value="none"> <span>Ekkert MQTT</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Á EnergyWizard að finna búnað á netinu þínu sjálft?</legend><label><input type="radio" name="lan" value="yes" checked> <span>Já (mælt með, hýsingarnet)</span></label><label><input type="radio" name="lan" value="no"> <span>Nei, aðeins portin sem ég opna</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Uppfæra sjálfkrafa?</legend><label><input type="radio" name="update" value="no" checked> <span>Nei, ég uppfæri sjálf(ur)</span></label><label><input type="radio" name="update" value="yes"> <span>Já, á sex klukkustunda fresti í nýjustu útgáfu (engin sjálfvirk afturköllun ef útgáfa hegðar sér illa)</span></label></fieldset></form>
+    <div id="composeHaos" class="card" hidden><h3>Home Assistant-viðbótin</h3><div class="note" data-haos-text></div><div class="btnrow" style="margin-top:12px"><a class="btn2" id="composeAddon" href="#" rel="noopener">Bæta við Home Assistant</a></div></div>
+    <p class="note">Að uppfæra sjálf(ur) þýðir að þú velur útgáfu og tímasetningu. Sjálfvirkar uppfærslur (Watchtower) sækja nýjustu útgáfu á sex klukkustunda fresti án þess að spyrja og án sjálfvirkrar afturköllunar — til að geta farið til baka skaltu festa útgáfu í compose-skránni (t.d. <code>ghcr.io/murre87/energywizard:1.2.355</code>) í stað <code>latest</code>. Home Assistant-viðbótin styður amd64 og aarch64 (64-bita Raspberry Pi), ekki 32-bita armv7, og hefur ekki enn verið keyrð gegn raunverulegri Supervisor-uppsetningu — hún er merkt óstaðfest þar til HAOS-prófari sannar flæðið. <b>Að fjarlægja:</b> kveiktu fyrst á skuggaham (eða slökktu á stjórnun) og láttu kerfið sleppa tækjunum áður en þú fjarlægir gám/viðbót — annars getur hleðslutæki eða dæla orðið eftir í stöðunni sem EnergyWizard stillti síðast.</p>
+    <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Myndað docker-compose.yml"></pre>
+      <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Afrita</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Sækja docker-compose.yml</a></div></div>
+  </section>
+<section id="android">
+    <div class="beta">
+      <h2>📱 Android-forrit (nýjasta APK)</h2>
+      <p>Sjálfstætt Android-forrit (Android 8.0+) sem parast við þinn eigin EnergyWizard-þjón í gegnum QR-kóða eða handvirkt URL.</p>
+      <ul>
+        <li>Sjálfvirk skipti á milli heimanetsins þíns (LAN) og fjaraðgangs.</li>
+        <li>Tvær græjur á heimaskjá: raforkuverð og aflflæði, og rafbíll og hraðhleðsla.</li>
+        <li>Innfæddur flakkstika, samstillt ljóst/dökkt þema og líffræðileg staðfesting.</li>
+        <li>Ýtitilkynningar í gegnum UnifiedPush: krefst dreifingarforrits í símanum (t.d. ntfy) og að kveikt sé á ýtingu í forritinu undir Stillingar → Tilkynningar. Ekkert Firebase. Símapróf á nýjustu útgáfu er enn eftir, svo líttu á ýtingu sem beta þar til hún er sönnuð í raunverulegum síma.</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="../downloads/energywizard-android.apk" download>⬇️ Sækja nýjasta APK (v0.3.2)</a>
+      </div>
+      <p class="note" style="margin-top:12px">Tengillinn vísar alltaf á nýjustu undirrituðu útgáfu. Við fyrstu uppsetningu mun Android biðja þig um að leyfa uppsetningu óþekktra forrita úr vafranum þínum.</p>
+    </div>
+  </section>
+<section id="about">
+    <div class="beta">
+      <h2>💡 Um EnergyWizard og hvernig það er fjármagnað</h2>
+      <p><b>Byggt fyrir raunveruleg hús.</b> EnergyWizard byrjaði út frá gremju: ég var með varmadælu, sólarsellur, rafbíl og heitan pott, en ekkert eitt kerfi sem talaði við allt með eitt markmið — lægsta mögulega meðalraforkuverð (kr/kWh) án þess að missa þægindi. Í dag keyrir EnergyWizard á yfir 100 heimilum í mörgum löndum, alveg án auglýsinga.</p>
+      <p>Að byggja, prófa og þróa EnergyWizard á þessum hraða hefur tekið hundruð klukkustunda og raunverulega peninga úr eigin vasa — þar á meðal <b>milljónir á milljónir ofan af gervigreindartáknum</b>, áframhaldandi prófanir á raunverulegum vélbúnaði og hýsingu þjóna. Til að halda þróun sjálfbærri án auglýsinga eða sölu á notendagögnum notum við skýra opna skiptingu:</p>
+      <ul>
+        <li><b>Alltaf opið og staðbundið heima (AGPL-3.0):</b> Tækjareklar, Home Assistant-samþætting, sagan/gögnin þín og allar öryggisvaktir (aðalöryggisvörn, þjöppuvernd, hitagólf) keyra 100% staðbundið.</li>
+        <li><b>Skýjahámarkari (energywizard-planner):</b> Þar sem öll háþróuð hámörkun býr (MPC fyrir varmadælu, veðurmeðvituð skipulagning, snjallt heitt vatn, hámörkun rafbíls og rafhlöðu). Hann er <b>ókeypis á meðan opin beta stendur yfir (snemmbúinn aðgangur)</b> og verður síðar fjármagnaður með litlu mánaðargjaldi — alltaf brot af því sem EnergyWizard sparar þér.</li>
+      </ul>
+    </div>
+  </section>
+<div class="cta-pair"><section id="beta">
+    <div class="beta">
+      <h2>🙋 Taktu þátt í opnu beta</h2>
+      <p>Ertu með snjalla varmadælu, sólarsellur, heimarafhlöðu eða rafbíl — eða einhverja samsetningu af þeim?
+        EnergyWizard er byggt ásamt raunverulegum húsum, ekki bara í kenningu.</p>
+      <ul>
+        <li>Þú þarft ekki allt — varmadæla ein nægir til að byrja.</li>
+        <li>Opinn staðbundinn biðlari og reklar, ókeypis á meðan opin beta stendur yfir, engin læsing við eitt vörumerki.</li>
+        <li>Þú hjálpar til við að ákveða hvaða hús og vörumerki kerfið styður næst.</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/murre87/energywizard/issues/new?template=4-betatestare.yml">Skráðu þig sem beta-prófara</a>
+      </div>
+    </div>
+  </section><section id="sponsra">
+    <div class="beta">
+      <h2>❤️ Styddu verkefnið</h2>
+      <p>Á meðan opin beta stendur yfir er EnergyWizard ókeypis í rekstri. Þróun, milljónir gervigreindartákna, hýsing þjóna og prófanir á raunverulegum vélbúnaði kosta samt raunverulega peninga — styrkur hjálpar verkefninu að vaxa hraðar og styðja fleiri vörumerki.</p>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/sponsors/murre87">❤️ Styrkja á GitHub</a>
+        <a class="btn ghost" href="https://github.com/murre87/energywizard">⭐ Stjörnumerkja geymslusafnið</a>
+      </div>
+    </div>
+  </section></div>
+<section id="telemetry">
+    <div class="kicker">Fjarmæling</div>
+    <h2>Fjarmæling er alltaf kveikt — hér er nákvæmlega hvað er sent.</h2>
+    <p class="note"><b>Fjarmæling er alltaf kveikt í eigin útgáfum EnergyWizard og hefur engan slökkvirofa.</b> Við felum það ekki: ef þú vilt ekki deila því sem er talið upp hér fyrir neðan skaltu ekki nota þær útgáfur. Kóðinn er frjáls undir AGPL-3.0, svo þú mátt breyta honum — þar á meðal fjarlægja fjarmælinguna — í þinni eigin útgáfu. Einu sinni á dag og við ræsingu sendir hún: slembið uppsetningarauðkenni (tætt), rekla/vörumerki/gerð búnaðar úr tækjaskrá Home Assistant, <b>bæ (aðeins nafn, aldrei hnit eða heimilisfang) og verðsvæði</b>, stillingar (verðgjafi, land, skuggi/skarpt, notkunartímagjaldskrá), stærðarbil (rafhlaða, bíll, aðalöryggi), inni-/útihita námundaðan að heilum gráðum, sparnað stjórnunar og heildarávinning aðskilin auk <b>keyptra kWh og rafbíls-kWh</b> námundaðra að heilum tugum, nafnlausa <b>heilsu eininga</b> (aðeins gerð + villukóði úr föstum listum), villur sem eining + gerð (aldrei villuboðin), uppsetningarskref og skipanakvittanir sem fjölda, útgáfu og tímastimpil. Með villu er hreinsað <b>stuðningsútdráttur</b> (nýjustu villulínur + ákvarðanir, eigin nöfn hússins þíns/staðar/bíla þurrkuð út) festur við sjálfgefið; hægt er að slökkva á honum í Stillingum. Hreinsuð skrá síðustu 14 daga er aðeins send þegar stjórnandi hefur beðið um hana eða þú ýtir sjálf(ur) á sendihnappinn — sjálfgefið fer umbeðin skrá út án þess að forritið spyrji, en í Stillingum getur þú krafist þess að forritið spyrji þig fyrst. Aldrei í dagsskýrslunni: nöfn, heimilisföng, hnit, einingakenni, raforkuverð eða mínútu-/klukkustundarsaga. Fulli listinn: <a href="https://github.com/murre87/energywizard/blob/main/docs/en/telemetry.md">docs/en/telemetry.md</a>.</p>
+  </section>
+<section>
+    <h2>Þekkingargrunnur</h2>
+    <p class="note">Greinar byggðar á raunverulegum kóða - enginn markaðstexti án innihalds.</p>
+    <div class="articlelist">
+      <a href="../en/kunskapsbank/the-house-as-a-heat-battery.html"><div class="cat">Grunnatriði</div>Húsið sem hitageymsla</a>
+      <a href="../en/kunskapsbank/controlling-a-heat-pump-by-price.html"><div class="cat">Varmadæla</div>Að stýra varmadælu eftir raforkuverði (Thermia, NIBE, Panasonic o.fl.)</a>
+      <a href="../en/kunskapsbank/ev-charging-by-electricity-price.html"><div class="cat">Rafbíll</div>Hleðsla rafbíls eftir raforkuverði</a>
+      <a href="../en/kunskapsbank/why-we-show-real-numbers.html"><div class="cat">Aðferðafræði</div>Hvers vegna ég sýni raunverulegar tölur, ekki fullyrðingu</a>
+      <a href="../en/kunskapsbank/faq.html"><div class="cat">Algengar spurningar</div>Algengar spurningar</a>
+      <a href="../en/kunskapsbank/home-battery.html"><div class="cat">Heimarafhlaða</div>Ertu með heimarafhlöðu? Fimm hamir, skipulagsstíll og hvaða er hægt að stýra</a>
+    </div>
+  </section>
+</main>
+<footer>
+    EnergyWizard er byggt fyrir lægsta mögulega meðalraforkuverð án þess að missa þægindi — opinn staðbundinn biðlari og reklar á
+    <a href="https://github.com/murre87/energywizard">GitHub</a>.
+  </footer>
+
+<script src="../app.js"></script>
+<script src="../compose.js"></script>
+</body>
+</html>

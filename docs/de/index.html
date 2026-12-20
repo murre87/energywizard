@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard</title>
+<meta name="description" content="EnergyWizard finds your equipment itself and controls heat pump, EV charging, home battery, spa and solar by electricity price — open local base, premium cloud planning free in beta, real numbers from real operation.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../site.css">
+</head>
+<body class="site">
+<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1D6FB8"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#FFFFFF"/></svg> EnergyWizard</a><nav class="links"><a href="#plugandplay">Plug and Play</a><a href="#funktioner">Merkmale</a><a href="#savings">Anzahl</a><a href="#utrustning">Ausrüstung</a><a href="#premium">Premium</a><a href="#installera">Installieren</a><a href="#android">App.</a><a href="../nyheter.html">Changelog</a><a href="../en/kunskapsbank/">Leitfäden</a></nav><a class="lang" href="../">Svenska</a> <a class="lang" href="../en/">English</a> <a class="lang" href="../fr/">Français</a> <a class="lang" href="../it/">Italiano</a> <a class="lang" href="../he/">עברית</a> <a class="lang" href="../ja/">日本語</a> <a class="lang" href="../ro/">Română</a> <a class="lang" href="../zh/">繁體中文</a> <a class="lang" href="../is/">Íslenska</a> <a class="lang" href="../de/">Deutsch</a> <a class="lang" href="../ar/">العربية</a> <a class="lang" href="../id/">Bahasa Indonesia</a> <a class="lang" href="../vi/">Tiếng Việt</a> <a class="lang" href="../pt/">Português</a><a class="btn2 small" href="#beta">Join beta</a></div></header>
+<section class="hero2" id="top">
+  <div class="hero-in">
+    <div class="hero-copy">
+      <p class="notad pill">Offene lokale Basis + Premium-Cloud-Planung (kostenlos in der Beta) · Keine Werbung · Kein Datenverkauf</p>
+      <h1>Steuern Sie Ihre Wärmepumpe, EV und Solar nach Strompreis</h1>
+      <p class="lead">EnergyWizard findet Ihre Geräte selbst im Home Assistant und in Ihrem Netzwerk — Sie genehmigen dies mit einem Wasserhahn. Dann steuert er Ihre Wärmepumpe, Warmwasser, EV-Ladegerät, Hausbatterie und Spa nach Strompreis. Die Basis (Treiber, Armaturenbrett, App, Historie und Sicherheitspersonal) ist geöffnet und läuft lokal in Ihrem Haus. Premium plant den ganzen Tag intelligenter in der Cloud und ist während der Beta kostenlos.</p>
+      <div class="ctas"><a class="btn2" href="#savings">Sehen Sie die realen Zahlen</a><a class="btn2 ghost" href="#android">Android App (APK)</a></div>
+      <div class="ctas-sub"><a href="../nyheter.html">📋 Changelog &amp; News</a><a href="https://github.com/murre87/energywizard">Lokaler Client auf GitHub</a></div>
+      <p class="meta2">Das System sucht selbst nach Ihrem Gerät · Zuerst Schattenmodus, Verifizierung vor scharfer Kontrolle · Erfordert Heimassistent</p>
+    </div>
+    <div class="hero-pic">
+      <figure class="phone back l"><img src="../skarmdumpar/en/ekonomi-mobil.png" width="860" height="1864" alt="Economy on Mobile: monatliche Kosten und Kosten pro Tag (Beispielhaus)"></figure>
+      <figure class="phone front"><img src="../skarmdumpar/en/oversikt-mobil.png" width="860" height="1864" alt="Übersicht auf dem Handy: teurer Strom jetzt, Durchschnittspreis, Komfort und Einsparungen (Beispielhaus)"></figure>
+      <figure class="phone back r"><img src="../skarmdumpar/en/planklocka-ny.png" width="860" height="1924" alt="Die Planuhr: die nächsten 24 Stunden mit dem Preis pro Quartal und dem Plan (Beispielhaus)"></figure>
+    </div>
+  </div>
+</section>
+<div class="works"><div class="works-in"><b>Arbeiten mit</b><a class="p" href="#utrustning" data-q="Thermia">Thermia</a><a class="p" href="#utrustning" data-q="NIBE">NIBE</a><a class="p" href="#utrustning" data-q="Panasonic">Panasonic Aquarea</a><a class="p" href="#utrustning" data-q="Tesla">Tesla</a><a class="p" href="#utrustning" data-q="Nissan">Nissan</a><a class="p" href="#utrustning" data-q="Easee">Ease</a><a class="p" href="#utrustning" data-q="Zaptec">Zaptec</a><a class="p" href="#utrustning" data-q="Huawei">Huawei</a><a class="p" href="#utrustning" data-q="Solax">Solax</a><a class="p" href="#utrustning" data-q="Solis">Solis</a><a class="p" href="#utrustning" data-q="SolarEdge">SolarEdge</a><a class="p" href="#utrustning" data-q="">Alle Marken</a></div></div>
+<main class="wrap2">
+<section id="plugandplay">
+    <div class="kicker">Plug and Play</div>
+    <h2>Das System findet Ihre Ausrüstung selbst - Sie genehmigen mit einem Tippen.</h2>
+    <p class="note">EnergyWizard sucht, schlägt vor und erklärt warum - und sagt deutlich, wenn etwas nicht verifiziert ist.</p>
+    <div class="grid cols-2">
+      <div class="card"><h3>🔎 Durchsuchen Sie mein Zuhause</h3><div class="note">Eine Schaltfläche sucht Home Assistant, MQTT, Modbus und Ihr lokales Netzwerk. Das gleiche Gerät hat mehrere Möglichkeiten gefunden, um <b>eine Karte</b> Mit einer Empfehlung und einem Satz, warum dieser Pfad gewählt wird, niemals doppelte Kontrolle: der eine Pfad kontrolliert, der andere liest oder bleibt in Reserve. <b>in derselben Karte</b> Es gibt keine separate versteckte Route.</div></div>
+      <div class="card"><h3>98 Fahrer untersuchten Read-only</h3><div class="note">Die eingebauten Treiber werden gegen Geräte in Ihrem Netzwerk ausprobiert <b>ohne etwas zu schreiben</b>Ein Treffer zeigt Messwerte an, so dass Sie sehen können, dass es das richtige Gerät ist, bevor Sie es genehmigen. Ein nicht verifizierter Fahrer wird als nicht verifiziert gekennzeichnet und startet immer im Schattenmodus.</div></div>
+      <div class="card"><h3>✅ Verifizierung vor scharfer Kontrolle</h3><div class="note">Bevor das System tatsächlich steuern kann, gehen Sie eine Checkliste mit den tatsächlichen Werten: Messen, Steuern, Schutz und Vereinbarungen. Ein fehlender Lastmesser blockiert scharfe Kontrolle; ein fehlender Innensensor warnt, kann aber genehmigt werden. Die scharfe Taste ist immer oben rechts, auch im Schattenmodus.</div></div>
+      <div class="card"><h3>Schattenbericht nach 14 Tagen</h3><div class="note">Starten Sie im Schattenmodus: Das System plant, berührt aber nichts. Nach 14 Tagen erhalten Sie zuerst die Entscheidung — was die Steuerung gespeichert hätte, als Simulation mit einem Unsicherheitsintervall bezeichnet, Lenkung und Solar getrennt. Dann entscheiden Sie sich: scharf gehen oder 14 weitere Tage bleiben.</div></div>
+      <div class="card"><h3>Fehler werden gefunden und erklärt</h3><div class="note">Was heute existiert: <b>Durchsuche mein Zuhause</b> läuft, wenn Sie es tippen, a <b>Vorprüfung</b> (Token, Uhr, Version, Links) zeigt an, welche Blöcke die Installation, eine <b>Scheibenschutz</b> Warnt lange bevor die Diskette voll ist, und <b>Senden Sie das Protokoll</b> Automatisches Re-Scannen nach einem Update und nach einer Entität, die umbenannt wurde, <b>noch nicht gebaut</b> (offene Ausgabe # 1021) - wir versprechen sie nicht, bis sie existieren.</div></div>
+      <div class="card"><h3>📩 Senden Sie das Protokoll über Fehler</h3><div class="note">Wo immer ein Fehler angezeigt wird, gibt es eine Schaltfläche, um ein entsorgtes Protokoll zu senden (keine Passwörter oder Token), so dass der Fehler gefunden werden kann, ohne dass Sie graben. Die Installationsanleitung ist eine Checkliste mit einer Frage pro Bildschirm, und Ihre Wahl wird gegen die letzten 24 Stunden getestet, bevor Sie speichern.</div></div>
+    </div>
+    <div style="margin-top:18px"><div class="browser"><img src="../skarmdumpar/en/sok-i-mitt-hem.png" width="2880" height="1900" alt="Suche mein Zuhause: eine Karte pro Gerät mit einer Empfehlung und Besitzer (Demohaus, Beispieldaten)" loading="lazy"></div></div>
+    <p class="note">Die Bilder zeigen ein Beispielhaus mit Beispieldaten - Ihre Zahlen kommen aus Ihrem eigenen Haus.</p>
+  </section>
+<section id="funktioner" style="padding:0"><div class="row2"><div class="row-txt"><div class="kicker">Übersicht</div><h2>Die Entscheidung zuerst, die Zahlen unten.</h2><p>Oben: Was macht das System jetzt und warum — zum Beispiel, dass Strom teuer ist und das Haus mit gespeicherter Wärme segelt. Unten: Ihr Durchschnittspreis gegenüber dem Markt, Innenkomfort, Strom gerade jetzt und was die Steuerung gespart hat, mit Lenkung und Solar getrennt. Das Haus wird animiert mit Solar, Stromnetz, Pumpe, EV und Spa auf einmal.</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/oversikt-mobil.png" width="860" height="1864" alt="Übersicht auf dem Handy: Entscheidung, Durchschnittspreis, Komfort und Einsparungen (Beispielhaus)" loading="lazy"></figure></div></div><div class="row2 rev"><div class="row-txt"><div class="kicker">Der Plan</div><h2>Die nächsten 24 Stunden, Quartal für Quartal.</h2><p>Die nächsten 24 Stunden als Zifferblatt: ein Takt pro Quartal in der Farbe des Preises, der Zeiger jetzt und klingelt, wenn die Wärmepumpe das Haus auflädt, das EV und die Batterie auf- oder entlädt. Darunter: der ganze Plan als Balken, den man ziehen kann, und wenn die Autos fertig sind. Wechseln Sie zwischen Spot und Gesamtpreis.</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/planklocka-ny.png" width="860" height="1924" alt="Die Planuhr: die nächsten 24 Stunden mit dem Preis pro Quartal und dem Plan (Beispielhaus)" loading="lazy"></figure></div></div><div class="row2"><div class="row-txt"><div class="kicker">Monatlicher Bericht</div><h2>Der Monat der Quittung, ohne Rätselraten.</h2><p>Jeden Monat erhalten Sie eine Quittung: Was der Strom kostet, Ihr Durchschnittspreis, was die Steuerung gespeichert hat und was die Solaranlage geliefert hat – getrennt gehalten, nie gemischt. Der Vergleich mit überhaupt nicht kontrolliert wird als Simulation gekennzeichnet. Lesen Sie es danach, speichern Sie es als PDF und senden Sie es manuell per E-Mail. Archiv, Lesen, PDF und manuelles Versenden sind für alle offen. Die automatische Benachrichtigung und automatische E-Mail am 2. erfordern Registrierung / Prämie, und E-Mail erfordert Ihren eigenen SMTP-Server, der in EnergyWizard konfiguriert ist (ohne SMTP wird ehrlich angestellt, anstatt vorzugeben, gesendet zu werden).</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/manadsrapport.png" width="860" height="1864" alt="Monatsbericht: Kosten, Durchschnittspreis und Steuerersparnisse getrennt gehalten (Beispielhaus)" loading="lazy"></figure></div></div><div class="row2 wide" style="border-bottom:0"><div class="row-txt"><div class="kicker">Computer und Tablet</div><h2>Die gleiche Steuerung auf einem größeren Bildschirm.</h2><p>Die gleiche Steuerung wie die App - EV, Wärmepumpe, Solar, Whirlpool, Peak-Rasieren - auf einem größeren Bildschirm.</p></div><div class="pair"><div class="browser"><img src="../skarmdumpar/en/oversikt-desktop.png" width="2880" height="1800" alt="Übersicht am Computer (Beispielhaus)" loading="lazy"></div><div class="browser"><img src="../skarmdumpar/en/elbil-desktop.png" width="2880" height="1800" alt="EV auf dem Computer: Autos und Ladeplan (Beispiel Haus)" loading="lazy"></div></div></div></section>
+<section id="savings">
+    <h2>Echte Zahlen aus meinem eigenen Haus</h2>
+    <p class="note">Kein generisches Rechenwerk - hier ist die eigene Ersparnis (Timing und Spa) getrennt vom Wert der Solarenergie, gemessen an dem, was der gleiche Strom mit dem Nutzungsprofil eines gewöhnlichen Haushalts, einschließlich Mehrwertsteuer, gekostet hätte. Der Gesamtnutzen inkl. Solar wird als solcher gekennzeichnet und Solar wird zu dem bewertet, was es kosten würde zu kaufen (MwSt., Netzgebühr und Steuer). Die gleiche Methode wie in der App: Der monatliche Tarif wird als Schätzung nach 30 gezählten Tagen und als fester Wert nach 60 angezeigt.
+      <a href="../en/kunskapsbank/why-we-show-real-numbers.html">Lesen Sie, warum ich es so mache.</a></p>
+    <div class="grid" id="stats"><div class="card"><div class="note">Beladung...</div></div></div>
+    <div class="grid" id="zones"></div>
+  </section>
+  <section id="nytt">
+    <h2>Neu im Dezember 2026</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>🧠 Heizung geplant, bevor die Kälte kommt – live und bewährt</h3>
+        <div class="note">Model Predictive Control (MPC) plant Heizung voraus, anstatt danach zu reagieren: ein Modell, wie das Haus Wärme gewinnt und verliert, die Wettervorhersage und stündliche Strompreise einen Heizplan erzeugen, der sich günstig vor der Kälte vorheizt und zurückhält, wenn die Sonne die Heizung kostenlos macht. MPC läuft seit Dezember 2026 live in meinem eigenen Haus - mit <b>Null Stunden Hilfswärme trotz vieler Sub-Null-Tage</b>.</div>
+        <img src="../planering-dygnet-en.svg" alt="Tagesplanung: Temperatur, Strompreis und Wettervorhersage geben einen Plan für Wärme, Warmwasser, EV, Batterie und Spa" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3>📐 Intelligentere Tagesplanung</h3>
+        <div class="note">Der Planer erklärt nun <b>Kapazitätstarife</b> und <b>Batterieverschleiß in öre/kWh</b>, so dass der Plan teure Stromspitzen vermeidet und die Hausbatterie für Pennies nicht verschleißt. <b>Leistungsbilanz</b> Die Lasten mit plant – Warmwasser und Spa sind vor dem EV reserviert, die Wärmepumpe erwärmt sich im gleichen Budget. <b>Warum das Laden aufhörte</b>Anstatt nur zu zeigen, dass es so war.</div>
+      </div>
+      <div class="card">
+        <h3>🖥️ Neues Web-Dashboard &amp; Curve Lab</h3>
+        <div class="note">Reiniger Überblick mit Live-House-Flow-Diagramm, Hell/Dunkel-Thema, mobiler Bodennavigation und dem neuen <b>Curve Lab</b> Prüfung des Preises, der Raumtemperatur, des Sollwerts und des Wärmepumpenzyklus stündlich.</div>
+      </div>
+      <div class="card">
+        <h3>🏠 Dedizierte Home Assistant Karten Repo</h3>
+        <div class="note">Alle sechs EnergyWizard-Karten (Home, Heating, EV, Economy, Solar &amp; Batterie, Hot Water &amp; Spa) haben jetzt ein dediziertes Repository bei <a href="https://github.com/murre87/energywizard-cards">murre87/energywizard-cards</a> für Marketplace und HACS.</div>
+      </div>
+      <div class="card">
+        <h3>🌡️ Das Haus folgt Raumsensoren</h3>
+        <div class="note">Optionaler Modus (Aus / Schatten / Ein): Ein Modell, das auf dem eigenen Protokoll des Hauses trainiert wird, wählt den niedrigsten Sollwert, der die kältesten Räume komfortabel hält, mit intelligenten Standardeinstellungen für Rampen- und Zusatzwärmeschutz.</div>
+      </div>
+      <div class="card">
+        <h3>💧 ML Warmwasser &amp; Badezeiten</h3>
+        <div class="note">Wartet durch teure Stunden und heizt den Tank in den billigsten Vierteln vor der erwarteten Nutzung. Außerhalb Ihrer Badezeiten klettert der Whirlpool auf den Ökoboden ()<a href="../en/kunskapsbank/hot-tub-by-price.html">Wie es funktioniert</a>).</div>
+      </div>
+      <div class="card">
+        <h3>🔋 Home Batterie täglichen Plan</h3>
+        <div class="note">Vierteljährlicher Plan für Aufladung, Halten und Entladen: Fünf Planungsstile, Netzexportoption, gemessenes Power Learning und begrenzte Rückgewinnung. <a href="../en/kunskapsbank/home-battery.html">Wie es funktioniert, mit Bildern</a>.</div>
+        <img src="../kunskapsbank/bilder/batteri-lagen-en.svg" alt="Die fünf Modi der Batterie" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3>🌡️ Mehr Wärmepumpen &amp; Ladegeräte</h3>
+        <div class="note">Neben Thermia (Husdata und ThermIQ) und jedem anderen <code>Klima</code> Entität: NIBE S Serie, Rego 6xx (Bosch/IVT), myUplink, Panasonic Aquarea über HeishaMon und Sungrow EV Ladegeräte. <a href="../en/kunskapsbank/controlling-a-heat-pump-by-price.html">welche unterstützt werden</a>.</div>
+      </div>
+    </div>
+  </section>
+<section id="utrustning">
+    <h2>Wird mein Equipment unterstützt?</h2>
+    <p class="note">Alles läuft über die geräteeigene Home Assistant-Integration, lokale API oder offene Modbus-Treiber - nie erratene Register. <b>Durchsuche mein Zuhause</b> Die folgenden Beispiele sind ehrlich: nicht verifizierte Mittel, die auf Quellcode basieren, aber noch nicht auf echter Hardware bewiesen sind, und dann kommt der Schattenmodus zuerst.</p>
+    <div class="eq-toolbar">
+      <input class="eq-search" id="eqsearch" type="search" placeholder="Suchmarke oder -typ (z. B. Solis, NIBE, Easee ...)" aria-label="Suchen Sie Marke oder Ausrüstung">
+      <div class="eq-tabs" role="tablist" aria-label="Filterkategorie">
+        <button class="eq-tab on" type="button" data-cat="all">alle</button>
+        <button class="eq-tab" type="button" data-cat="heatpump">🌡️ Wärmepumpe</button>
+        <button class="eq-tab" type="button" data-cat="battery">🔋 Home Batterie</button>
+        <button class="eq-tab" type="button" data-cat="solar">☀️ Solar</button>
+        <button class="eq-tab" type="button" data-cat="meter">⚡ Meter</button>
+        <button class="eq-tab" type="button" data-cat="car">🚗 EV</button>
+        <button class="eq-tab" type="button" data-cat="charger">🔌 Ladegerät</button>
+        <button class="eq-tab" type="button" data-cat="spa">🛁 Hot Tub</button>
+        <button class="eq-tab" type="button" data-cat="other">💡 Sonstige</button>
+      </div>
+    </div>
+    <div class="eq-legend">
+      <span class="eq-legend-item"><i class="eq-dot live"></i> <b>Laufen in echten Häusern</b> — geprüft in der Produktion</span>
+      <span class="eq-legend-item"><i class="eq-dot ctrl"></i> <b>Kontrollen</b> - gegen Quelle gebaut, bereit für Tester</span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Nicht verifiziert</b> Schattenmodus zuerst, bis er auf Hardware bewiesen ist</span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Lesen Sie</b> - Shows &amp; Pläne (nur lesen)</span>
+    </div>
+    <div class="eq-grid" id="eqgrid">
+      <div class="card eq-card wide" data-cat="battery">
+        <div class="eq-card-head"><h3>🔋 Home Batterie</h3><span class="eq-count">Kontrollen &amp; Lesen</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>SJJJ <small>H2/HS2/HS3 (Hardware-verifiziertes Lesen)</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solax <small>Gen2 &amp; Gen4–6</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Grobwatt</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>FÜSSEL</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solis <small>solis_modbus</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fronius Gen24</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>HomeWizard <small>Plug-In-Batterie</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GoodWe</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SolarEdge</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Huawei Luna <small>eigener Fahrer mit Halteplatz, nicht verifiziert</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sonnenbohnen</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Victron ESS</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sägebaum <small>Auch Dual-Wechselrichter, nicht verifiziert</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sigenergie</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solinteg</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Emaldo</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Kostal Plenticore <small>nur halten</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tesla Powerwall <small>Gebühren auf volle</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Enphase IQ <small>Gebühren auf volle</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Felicity</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>GivEnergie</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Ferroampere <small>kann steuern, nicht verifiziert - Shadow first, Opt-in</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Pixie</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Deye/Sunsynk <small>Modbus/FTW</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Atmoce · Sofar · KSTAR · VARTA · AlphaESS <small>Modbus/FTW</small></span>
+        </div>
+        <div class="eq-callout">
+          <span><b>Die Batterie hinter dem Wechselrichter</b> (Pylontech, BYD, Dyness ...) wird durch den Wechselrichter gesteuert, nicht durch die Batteriemarke.</span>
+          <a href="../en/kunskapsbank/home-battery.html">Voller Batterietisch</a>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="heatpump">
+        <div class="eq-card-head"><h3>🌡️ Wärmepumpe</h3><span class="eq-count">Kontrollen</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Thermia <small>Hussen H66</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Jede <code>Klima</code> Unternehmen <small>Home Assistant</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE S-Serie <small>Lokale API</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE <small>nibegw / myUplink</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bosch · Atlantik · Daikin <small>myUplink</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx <small>Hussen</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Panasonic Aquarea <small>Heishamon</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Thermia <small>ThermIQ</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Thermia Sigrin/Callibra/Atlas <small>nicht überprüft — Shadow first</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 <small>nicht überprüft — Shadow first</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 <small>Voreingestellt, nicht verifiziert — Shadow first</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Direkt elektrisch / Luft-zu-Luft <small>via HA, Komfortband</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="solar">
+        <div class="eq-card-head"><h3>☀️ Solar</h3><span class="eq-count">Lese- und Exportlimit</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>SolarEdge <small>HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Huawei SUN2000</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Grobwatt</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Sonnenblüten</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Fronius</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Solis · Solplanet · Sigenergie <small>Ausfuhrbegrenzung</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SMA · Enphase · GoodWe · APsystems · Kostal</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Deye · Victron · Ferroamp · Solax</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ · Solinteg · Atmoce · Sofar · KSTAR · AlphaESS <small>FTW</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>OpenDTU / Hoymiles <small>FTW</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="car">
+        <div class="eq-card-head"><h3>🚗 EV</h3><span class="eq-count">Kontrollen</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Tesla</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Nissan</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Polestar <small>Lesen via HA, nicht verifiziert</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zeekr 7X <small>über HA, nicht verifiziert</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Jedes Auto in HA <small>Volvo, VW, Škoda, Kia ...</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="charger">
+        <div class="eq-card-head"><h3>🔌 EV Ladegerät</h3><span class="eq-count">Kontrollen</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Ease</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>OCPP <small>Ladungsverstärker, cFos, FoxESS ...</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sonnenblüten <small>Ha-Modbus-Manager</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Gattungsbezeichnung <small>Schalter/Nummer</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zaptec <small>max. Strom + Ladeleistung, nicht verifiziert</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fox ESS A-Serie <small>OCPP 1.6J oder Modbus, nicht verifiziert</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>go-e <small>über HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Alfen · KEBA · Mennekes · Zappi <small>FTW-Fahrer,</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="meter">
+        <div class="eq-card-head"><h3>⚡ Energiezähler</h3><span class="eq-count">Lesen Sie</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Tibber Pulse</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>HomeWizard P1</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>P1/HAN-Messgeräte <small>Strom in HA</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="spa">
+        <div class="eq-card-head"><h3>🛁 Hot Tub</h3><span class="eq-count">Kontrollen</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Gecko</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Balboa</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Shelly-Relais</span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3>💡 Lichter &amp; Smart Plugs</h3><span class="eq-count">Kontrollen</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Lichter in HA <small>eigene Tab + App Buttons, nicht preisgesteuert</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Intelligente Stecker <small>Opt-in-Gruppen, kritische Lasten ausgeschlossen</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Breitband RM4 Mini <small>via SmartIR, Zustand angenommen</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3>🏠 Homey &amp; Koordination</h3><span class="eq-count">Beta</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip read"><i class="eq-dot read"></i>Homey <small>Beta, nicht verifiziert, Shadow First - niemals sperrt / Alarme</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tibber Grid Belohnungen <small>Koordination mit Premium + Opt-in, siehe Premium</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Monatlicher Bericht <small>Quittung pro Monat, PDF; E-Mail benötigt Ihr eigenes SMTP</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-empty" id="eqempty" hidden>Keine Marken passen zu Ihrer Suche.</div>
+    </div>
+    <h3 style="margin-top:28px" id="fabrikat">Alle Marken</h3>
+    <p class="note">Nur Hersteller, keine Modellnamen. Was kontrolliert wird und was nur gelesen wird, ist in den Karten oben.</p>
+    <div class="card"><div class="tier"><b>🌡️ Wärmepumpe</b><span>Atlantik · Bosch · Daikin · IVT · NIBE (incl. F370/F730) · Panasonic · Qvantum · Thermia (incl. Sigrin) · Direktelektrik / Luft-zu-Luft · alles mit einer Klimaeinheit in Home Assistant</span><b>🔋 Home Batterie</b><span>AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron</span><b>☀️ Solar</b><span>AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron</span><b>⚡ Leistungsmesser</b><span>HomeWizard · Tibber · beliebige P1/HAN-Messgeräte im Home Assistant</span><b>🚗 EV</b><span>Nissan · Polestar · Tesla · Zeekr · jedes Auto im Home Assistant (z. B. Kia, Škoda, Volkswagen, Volvo)</span><b>🔌 Ladegerät</b><span>Ladeverstärker · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · beliebiges OCPP-Ladegerät</span><b>💡 Sonstige</b><span>Lichter und intelligente Stecker im Home Assistant · Broadlink (SmartIR) · Homey (Beta)</span><b>🛁 Spa</b><span>Balboa · Gecko · Shelly (Staffel)</span></div></div>
+    <h3 style="margin-top:28px">Was tatsächlich läuft</h3>
+    <p class="note" id="equipnote">Marken in den Installationen, von der anonymen Telemetrie (Hersteller und nur zählen, nie Modell oder wer). Die Marke kommt von Home Assistant Geräteregistrierung: es zeigt, was in den Häusern ist, nicht, dass alles kontrolliert wird.</p>
+    <div id="equip"></div>
+  </section>
+<section id="premium">
+    <div class="kicker">Premium</div>
+    <h2>Die Basis reicht aus, um zu kontrollieren. Premium-Pläne intelligenter.</h2>
+    <p class="note">Keine verkrüppelte Basis: alles, was man braucht, um das Haus zu kontrollieren, ist offen, lokal und für immer kostenlos. Premium ist die erweiterte Day-Ahead-Planung in der Cloud - kostenlos während der Beta, später eine niedrige monatliche Gebühr, die immer ein kleiner Teil der Einsparungen ist. Sicherheitsleute sind immer lokal, auch mit Premium. Keine Werbung, kein Datenverkauf.</p>
+    <div class="card premium-table-wrap"><table class="premium-table">
+      <thead><tr><th scope="col"></th><th scope="col">Die Basis<br><small>Immer offen, lokal, frei</small></th><th scope="col">Premium<br><small>Cloud-Planung, kostenlos in der Beta</small></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Fahrer, Home Assistant Integration, Suche nach meinem Zuhause</th><td>Ja</td><td>Ja</td></tr>
+        <tr><th scope="row">Dashboard, App, Geschichte, Sicherheitsleute</th><td>Ja, 100% lokal</td><td>Ja</td></tr>
+        <tr><th scope="row">Kontrolle durch Strompreis mit lokalen Regeln</th><td>Ja</td><td>Ja</td></tr>
+        <tr><th scope="row">Verifizierung vor scharfer Kontrolle, Schattenbericht, monatlicher Bericht zum Lesen und Speichern als PDF</th><td>Ja</td><td>Ja</td></tr>
+        <tr><th scope="row">Fortgeschrittene Day-Ahead-Planung, die das Haus lernt - Wärme, Warmwasser, EV, Batterie und Spa, die gegen Preis, Wetter und Kapazitätstarif kogeplant wurden</th><td>—</td><td>Ja</td></tr>
+        <tr><th scope="row">Koordination mit Tibber Grid Rewards (EV/Batterie-Tibbersteuerungen)</th><td>Allein gelassen, außer Sicherungsschutz</td><td>Ja, mit Opt-in</td></tr>
+        <tr><th scope="row">Monatlicher Bericht automatisch per E-Mail und Benachrichtigung (E-Mail benötigt Ihr eigenes SMTP)</th><td>Handbuch versenden</td><td>Automatisch, mit Registrierung/Premium</td></tr>
+        <tr><th scope="row">Preis</th><td>Free Forever (AGPL)</td><td>Kostenlos in der Beta, niedrige monatliche Gebühr später</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Ohne Premium wird ein EV oder eine Batterie, die Tibber steuert, völlig in Ruhe gelassen, außer dass der Sicherungsschutz seine gemessene Leistung zählt. Mit Premium und Ihrem expliziten Opt-in wird die Planung mit Grid Rewards koordiniert, die Abfahrtszeit ist immer noch garantiert und die Entschädigung zählt als Gesamtnutzen - niemals als Steuerersparnis.</p>
+  </section>
+<section>
+    <h2>Wie es funktioniert</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>🧠 Tagesplanung, die das Haus lernt</h3>
+        <div class="note">Die Premium-Planung berechnet den ganzen Tag, wie das Haus Wärme gewinnt und verliert, die Wettervorhersage, Viertelstundenpreise und Kapazitätstarife – Heizung, Warmwasser, EV, Batterie und Spa zum niedrigsten Durchschnittspreis ohne Komfort zu verlieren. Es läuft seit Dezember 2026 live und hält die Hilfswärme an vielen Tagen unter Null. EnergyWizard kontrolliert alles selbst; Anbieter-KI ist ausgeschaltet.</div>
+      </div>
+      <div class="card">
+        <h3>🔋 Das Haus als Wärmebatterie</h3>
+        <div class="note">Der Warmwassertank und die eigene thermische Masse des Hauses werden verwendet, um zu "laden", wenn Strom billig ist, und "kochen" auf gespeicherte Wärme, wenn es teuer ist - für mehrere Stunden auf einmal.</div>
+      </div>
+      <div class="card">
+        <h3>✅ Validiert gegen die reale Geschichte</h3>
+        <div class="note">Neue Kontrollregeln werden zunächst mit monatelangen echten Protokolldaten abgespielt, bevor sie live gehen - nicht nur theoretisch getestet.</div>
+      </div>
+      <div class="card">
+        <h3>🔌 Offen und steckbar</h3>
+        <div class="note">Treiber für verschiedene Wärmepumpenmarken, EVs und Wechselrichter - so gebaut, dass andere ihre eigene Hardware anschließen können, nicht an eine Marke gebunden.</div>
+      </div>
+    </div>
+  </section>
+<section id="installera">
+    <div class="kicker">Installieren</div>
+    <h2>Installieren Sie in 2 Minuten, ohne YAML selbst zu schreiben.</h2>
+    <p class="note">Beantworten Sie die Fragen und ein docker-compose.yml ist für Sie geschrieben, mit dem richtigen Netzwerk von Anfang an. Alles läuft in Ihrem Browser, keine Antworten werden überall verschickt.</p>
+    <form id="composeForm" class="compose-form"><fieldset class="compose-q"><legend>Führen Sie Home Assistant?</legend><label><input type="radio" name="ha" value="haos" checked> <span>Ja, Home Assistant OS oder Supervised</span></label><label><input type="radio" name="ha" value="docker"> <span>Ja, in Docker auf demselben Computer</span></label><label><input type="radio" name="ha" value="other"> <span>Ja, auf einem anderen Computer</span></label><label><input type="radio" name="ha" value="none"> <span>Nein</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>MQTT, also EnergyWizard erscheint als Geräte in Home Assistant?</legend><label><input type="radio" name="mqtt" value="ha" checked> <span>Verwenden Sie den Broker, den ich bereits habe</span></label><label><input type="radio" name="mqtt" value="new"> <span>Starten Sie hier einen eigenen Broker</span></label><label><input type="radio" name="mqtt" value="none"> <span>Nr. MQTT</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Sollte EnergyWizard selbst Geräte in Ihrem Netzwerk finden?</legend><label><input type="radio" name="lan" value="yes" checked> <span>Ja (empfohlen, Host-Netzwerk)</span></label><label><input type="radio" name="lan" value="no"> <span>Nein, nur die Ports, die ich öffne</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Automatisches Update?</legend><label><input type="radio" name="update" value="no" checked> <span>Nein, ich aktualisiere mich</span></label><label><input type="radio" name="update" value="yes"> <span>Ja, alle sechs Stunden bis zur neuesten Version (kein automatisches Rollback, wenn sich eine Version schlecht benimmt)</span></label></fieldset></form>
+    <div id="composeHaos" class="card" hidden><h3>Das Home Assistant Add-on</h3><div class="note" data-haos-text></div><div class="btnrow" style="margin-top:12px"><a class="btn2" id="composeAddon" href="#" rel="noopener">Hinzufügen zu Home Assistant</a></div></div>
+    <p class="note">Aktualisieren bedeutet, dass Sie Version und Timing wählen. Automatische Updates (Watchtower) holen alle sechs Stunden die neueste Version ab, ohne zu fragen und ohne automatisches Rollback - um zurückgehen zu können, pinnen Sie eine Version in die Compose-Datei (z.B.) <code>ghcr.io/murre87/energywizard:1.2.355</code>) anstelle von <code>letzte</code>Das Add-on Home Assistant unterstützt amd64 und aarch64 (64-Bit Raspberry Pi), nicht 32-Bit Armv7, und wurde noch nicht gegen eine echte Supervisor-Installation ausgeführt - es wird als nicht verifiziert gekennzeichnet, bis ein HAOS-Tester den Fluss beweist. <b>Deinstallation:</b> Schalten Sie zuerst den Schattenmodus ein (oder schalten Sie die Steuerung aus) und lassen Sie das System die Geräte los, bevor Sie den Container/Zusatz entfernen - ansonsten kann ein Ladegerät oder eine Pumpe im Zustand EnergyWizard als letztes eingestellt bleiben.</p>
+    <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Generiert docker-compose.yml"></pre>
+      <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Kopie</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Download docker-compose.yml</a></div></div>
+  </section>
+<section id="android">
+    <div class="beta">
+      <h2>Android App (letzte APK)</h2>
+      <p>Standalone Android App (Android 8.0+), die mit Ihrem eigenen EnergyWizard-Server über QR-Code oder manuelle URL gekoppelt ist.</p>
+      <ul>
+        <li>Automatisches Umschalten zwischen Ihrem Heimnetzwerk (LAN) und Fernzugriff.</li>
+        <li>Zwei Home-Screen-Widgets: Strompreis &amp; Stromfluss und EV &amp; Schnelllade.</li>
+        <li>Native Navigationsleiste, synchronisiertes Licht/Dunkel-Thema und biometrische Bestätigung.</li>
+        <li>Push-Benachrichtigungen über UnifiedPush: erfordert eine Verteiler-App am Telefon (z. B. ntfy) und das Einschalten des Push-Modus in der App unter Einstellungen → Benachrichtigungen. Keine Firebase. Ein Telefontest des neuesten Builds ist noch ausstehend, also behandeln Sie Push als Beta, bis er auf einem echten Telefon nachgewiesen ist.</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="../downloads/energywizard-android.apk" download>⬇️ Laden Sie die neueste APK herunter (v0.3.2)</a>
+      </div>
+      <p class="note" style="margin-top:12px">Bei der ersten Installation wird Android Sie bitten, die Installation unbekannter Apps aus Ihrem Browser zuzulassen.</p>
+    </div>
+  </section>
+<section id="about">
+    <div class="beta">
+      <h2>💡 Über EnergyWizard &amp; wie es finanziert wird</h2>
+      <p><b>Gebaut für echte Häuser.</b> EnergyWizard begann aus Frustration: Ich hatte eine Wärmepumpe, Solarmodule, ein EV und einen Whirlpool, aber kein einziges System, das mit allem spricht, was ein Ziel hat — den niedrigsten durchschnittlichen Strompreis (kr/kWh) ohne Komfort zu verlieren. Heute läuft EnergyWizard in über 100 Haushalten in mehreren Ländern, völlig werbefrei.</p>
+      <p>Der Aufbau, das Testen und die Entwicklung des EnergyWizard in diesem Tempo haben Hunderte von Stunden und echtes Geld aus der Tasche gekostet - einschließlich <b>Millionen und Abermillionen von KI-Token</b>Um die Entwicklung ohne Werbung oder den Verkauf von Benutzerdaten nachhaltig zu halten, verwenden wir eine klare Open-Core-Split:</p>
+      <ul>
+        <li><b>Immer offen &amp; lokal zu Hause (AGPL-3.0):</b> Gerätetreiber, Integration von Home Assistant, Ihre Historie/Daten und alle Sicherheitseinrichtungen (Hauptsicherung, Kompressorschutz, Temperaturfußböden) laufen zu 100% lokal.</li>
+        <li><b>Cloud Optimierer (energywizard-planner):</b> Wo alle fortschrittlichen Optimierungen leben (Wärmepumpe MPC, wetterbewusste Planung, intelligente Warmwasser-, EV- und Batterieoptimierung). <b>Kostenlos während der Open Beta (Early Access)</b> und wird später durch eine kleine monatliche Gebühr finanziert - immer ein Bruchteil dessen, was EnergyWizard Ihnen spart.</li>
+      </ul>
+    </div>
+  </section>
+<div class="cta-pair"><section id="beta">
+    <div class="beta">
+      <h2>🙋 Treten Sie der Open Beta bei</h2>
+      <p>Haben Sie eine intelligente Wärmepumpe, Solarmodule, eine Hausbatterie oder ein Elektrofahrzeug – oder eine Kombination davon? EnergyWizard wird zusammen mit echten Häusern gebaut, nicht nur theoretisch.</p>
+      <ul>
+        <li>Sie brauchen nicht alles - eine Wärmepumpe allein reicht aus, um anzufangen.</li>
+        <li>Offene lokale Kunden und Fahrer, kostenlos während der Open Beta, kein Lock-in für eine Marke.</li>
+        <li>Sie helfen zu entscheiden, welche Häuser und Marken das System als nächstes unterstützt.</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/murre87/energywizard/issues/new?template=4-betatestare.yml">Melden Sie sich als Beta-Tester an</a>
+      </div>
+    </div>
+  </section><section id="sponsra">
+    <div class="beta">
+      <h2>❤️ Unterstützen Sie das Projekt</h2>
+      <p>Während der Open Beta ist EnergyWizard kostenlos. Entwicklung, Millionen von KI-Token, Server-Hosting und Testen mit echter Hardware kosten immer noch echtes Geld – ein Sponsoring hilft dem Projekt, schneller zu wachsen und mehr Marken zu unterstützen.</p>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/sponsors/murre87">Sponsor auf GitHub</a>
+        <a class="btn ghost" href="https://github.com/murre87/energywizard">Star des Repo</a>
+      </div>
+    </div>
+  </section></div>
+<section id="telemetry">
+    <div class="kicker">Telemetrie</div>
+    <h2>Telemetrie ist immer eingeschaltet - hier ist genau das, was gesendet wird.</h2>
+    <p class="note"><b>Telemetrie ist immer in EnergyWizards eigenen Builds eingeschaltet und hat keinen Ausschalter.</b> Wir verheimlichen nicht, dass: Wenn Sie nicht teilen möchten, was unten aufgeführt ist, verwenden Sie diese Builds nicht. Der Code ist unter AGPL-3.0 kostenlos, so dass Sie ihn ändern können - einschließlich des Entfernens der Telemetrie - in Ihrer eigenen Version. Einmal täglich und beim Start sendet er: eine zufällige Installations-ID (gehasht), Gerätetreiber / Marke / Modell aus der Geräteregistrierung von Home Assistant, <b>Stadt (nur Name, niemals Koordinaten oder Adresse) und Preisgebiet</b>, Einstellungen (Preisquelle, Land, Schatten/scharf, Nutzungszeittarif), Größenbereiche (Batterie, Auto, Hauptsicherung), Innen-/Außentemperatur, auf ganze Grade gerundet, Lenkereinsparungen und Gesamtnutzen separat plus <b>gekaufte kWh und EV kWh</b> auf ganze Zehner gerundet, anonym <b>Entitätsgesundheit</b> (Typ + Fehlercode nur aus festen Listen), Fehler als Modul + Typ (niemals Fehlermeldung), Installationsschritte und Befehlsbelege als Zähler, Version und Zeitstempel. <b>Stützenauszug</b> (letzte Fehlerzeilen + Entscheidungen, Hausnamen/Ortsnamen/Autonamen ausgewaschen) ist standardmäßig angehängt; es kann in Einstellungen ausgeschaltet werden. Ein entsorgtes Protokoll der letzten 14 Tage wird nur gesendet, wenn ein Administrator es angefordert hat oder Sie selbst die Sendetaste drücken — standardmäßig wird ein angefordertes Protokoll ohne die App abgefragt, aber in Einstellungen können Sie verlangen, dass die App Sie zuerst fragt. Niemals im täglichen Bericht: Namen, Adressen, Koordinaten, Entity-IDs, Strompreise oder Minuten-/Stunden-Historie. Die vollständige Liste: <a href="https://github.com/murre87/energywizard/blob/main/docs/en/telemetry.md">docs/en/telemetry.md</a>.</p>
+  </section>
+<section>
+    <h2>Wissensbasis</h2>
+    <p class="note">Artikel, die auf dem echten Code basieren - keine Marketingkopie ohne Substanz.</p>
+    <div class="articlelist">
+      <a href="../en/kunskapsbank/the-house-as-a-heat-battery.html"><div class="cat">Grundlagen</div>Das Haus als Wärmebatterie</a>
+      <a href="../en/kunskapsbank/controlling-a-heat-pump-by-price.html"><div class="cat">Wärmepumpe</div>Steuerung einer Wärmepumpe nach Strompreis (Thermia, NIBE, Panasonic, etc.)</a>
+      <a href="../en/kunskapsbank/ev-charging-by-electricity-price.html"><div class="cat">EV</div>EV-Aufladung nach Strompreis</a>
+      <a href="../en/kunskapsbank/why-we-show-real-numbers.html"><div class="cat">Methodik</div>Warum ich echte Zahlen zeige, keine Behauptung</a>
+      <a href="../en/kunskapsbank/faq.html"><div class="cat">FAQ</div>Häufig gestellte Fragen</a>
+      <a href="../en/kunskapsbank/home-battery.html"><div class="cat">Batterie für zu Hause</div>Haben Sie eine Batterie zu Hause? Fünf Modi, Planungsstil und welche können gesteuert werden</a>
+    </div>
+  </section>
+</main>
+<footer>
+    EnergyWizard ist für den niedrigsten durchschnittlichen Strompreis gebaut, ohne den Komfort zu verlieren - offener lokaler Kunde und Fahrer
+    <a href="https://github.com/murre87/energywizard">GitHub</a>.
+  </footer>
+
+<script src="../app.js"></script>
+<script src="../compose.js"></script>
+</body>
+</html>

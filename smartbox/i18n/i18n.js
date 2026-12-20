@@ -215,6 +215,8 @@
         lang = nav.startsWith("sv") ? "sv" : (languages[nav.slice(0, 2)] ? nav.slice(0, 2) : "en");
       }
       if (!languages[lang]) lang = "sv";
+      document.documentElement.lang = lang;
+      document.documentElement.dir = (lang === "he" || lang === "ar") ? "rtl" : "ltr";
       if (lang === "sv") return;
       return fetch(BASE + lang + ".json").then((r) => (r.ok ? r.json() : {})).then((d) => { dict = d || {}; }).catch(() => {});
     })

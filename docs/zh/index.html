@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard</title>
+<meta name="description" content="EnergyWizard finds your equipment itself and controls heat pump, EV charging, home battery, spa and solar by electricity price — open local base, premium cloud planning free in beta, real numbers from real operation.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../site.css">
+</head>
+<body class="site">
+<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1D6FB8"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#FFFFFF"/></svg> 能源Wizard( 能源Wizard)</a><nav class="links"><a href="#plugandplay">插上並播放</a><a href="#funktioner">特徵</a><a href="#savings">數字</a><a href="#utrustning">裝置</a><a href="#premium">⁇</a><a href="#installera">安裝</a><a href="#android">應用</a><a href="../nyheter.html">更改日誌</a><a href="../en/kunskapsbank/">指南</a></nav><a class="lang" href="../">Svenska</a> <a class="lang" href="../en/">English</a> <a class="lang" href="../fr/">Français</a> <a class="lang" href="../it/">Italiano</a> <a class="lang" href="../he/">עברית</a> <a class="lang" href="../ja/">日本語</a> <a class="lang" href="../ro/">Română</a> <a class="lang" href="../zh/">繁體中文</a> <a class="lang" href="../is/">Íslenska</a> <a class="lang" href="../de/">Deutsch</a> <a class="lang" href="../ar/">العربية</a> <a class="lang" href="../id/">Bahasa Indonesia</a> <a class="lang" href="../vi/">Tiếng Việt</a> <a class="lang" href="../pt/">Português</a><a class="btn2 small" href="#beta">加入β 組合</a></div></header>
+<section class="hero2" id="top">
+  <div class="hero-in">
+    <div class="hero-copy">
+      <p class="notad pill">開放本地基礎+溢價雲規劃(免費,以β計) ^ 無廣告 → 沒有資料銷售</p>
+      <h1>電價控制你的熱泵、電壓和太陽能</h1>
+      <p class="lead">EnergyWizard在家庭助理和網路上發現了你的裝置,你用一個水龍頭來批准。然後它透過電價來控制你的熱泵、熱水、電壓、家用電池和水療。電源(司機、儀表盤、應用軟體、歷史和安全警衛)是開放的,並且是在當地執行的。在雲中,普雷米姆每天計劃更聰明,在β期間是免費的。</p>
+      <div class="ctas"><a class="btn2" href="#savings">看見真實的數字</a><a class="btn2 ghost" href="#android">QQ Android app (APK) 軟體</a></div>
+      <div class="ctas-sub"><a href="../nyheter.html">– 更改日誌和新聞 –</a><a href="https://github.com/murre87/energywizard">GitHub 上的本地客戶端 ~</a></div>
+      <p class="meta2">系統搜尋裝置本身 · 陰影模式, 嚴格控制前的核查 · 需要家用助理</p>
+    </div>
+    <div class="hero-pic">
+      <figure class="phone back l"><img src="../skarmdumpar/en/ekonomi-mobil.png" width="860" height="1864" alt="流動經濟:每月費用和每日費用(例如住房)"></figure>
+      <figure class="phone front"><img src="../skarmdumpar/en/oversikt-mobil.png" width="860" height="1864" alt="移動性概況:現在電價昂貴,平均價格、舒適度和節省(例如房屋)"></figure>
+      <figure class="phone back r"><img src="../skarmdumpar/en/planklocka-ny.png" width="860" height="1924" alt="計劃鍾:接下來24小時,每季價格和計劃(例如房屋)"></figure>
+    </div>
+  </div>
+</section>
+<div class="works"><div class="works-in"><b>與</b><a class="p" href="#utrustning" data-q="Thermia">熱量</a><a class="p" href="#utrustning" data-q="NIBE">國家</a><a class="p" href="#utrustning" data-q="Panasonic">泛亞星等</a><a class="p" href="#utrustning" data-q="Tesla">特斯拉語Name</a><a class="p" href="#utrustning" data-q="Nissan">尼桑,你來幹什麼?</a><a class="p" href="#utrustning" data-q="Easee">以斯為例</a><a class="p" href="#utrustning" data-q="Zaptec">扎普特克語Name</a><a class="p" href="#utrustning" data-q="Huawei">華偉</a><a class="p" href="#utrustning" data-q="Solax">放鬆點</a><a class="p" href="#utrustning" data-q="Solis">索利斯語Name</a><a class="p" href="#utrustning" data-q="SolarEdge">太陽Edge</a><a class="p" href="#utrustning" data-q="">所有品牌 –</a></div></div>
+<main class="wrap2">
+<section id="plugandplay">
+    <div class="kicker">插上並播放</div>
+    <h2>系統會發現你的裝置 只需要一個水龍頭就可以批准</h2>
+    <p class="note">不需要知道哪些實體是正確的。能源維扎爾德搜尋、建議和解釋原因 — — 並且當某事未經證實時,可以直截了當地說。</p>
+    <div class="grid cols-2">
+      <div class="card"><h3>尋找我的家</h3><div class="note">一個按鈕搜尋家用助理, MQTT, Modbus 和您的本地網路。 同樣的裝置找到了幾種方法 <b>一張牌</b> 選擇路徑時, 最好先選擇感測器。 絕不要雙控: 一條路徑控制, 其它的讀取或保留在保留狀態。 您自己選擇感測器 。 <b>在同一張牌上</b> ——沒有單獨的隱藏路線.</div></div>
+      <div class="card"><h3>98名司機被探測到只讀</h3><div class="note">內建驅動程式被測試在您的網路上的裝置 <b>什麼都不寫</b>。點選顯示的數值,所以在批准前可以看到它是正確的裝置。未驗證的驅動程式沒有驗證標籤,總是以陰影模式開始。</div></div>
+      <div class="card"><h3>⁇  嚴格控制前的核查</h3><div class="note">在系統可能控制真實之前,您會用實際值來走一個檢查表:測量、控制、保護和協議。缺失的負載測量擋住銳控;缺失的室內感測器警告但可以被批准。銳控按鈕總是右上方,即使是在陰影模式下。</div></div>
+      <div class="card"><h3>14天后影子報告</h3><div class="note">從陰影模式開始:系統計劃但無動於衷。14天后,你先得到決定,控制會儲存什麼,被貼上不確定間隔的模擬標籤,方向盤和太陽分開。然後你選擇:走鋒利或者再停留14天。</div></div>
+      <div class="card"><h3>發現並解釋了過失</h3><div class="note">今天存在的東西: <b>搜我的家,搜我的家,搜我的家,搜我的家,搜我的家,搜我的家,搜我的家,搜我的家</b> 拍到它就跑,一個 <b>預選</b> (鍵,時鐘,版本,連結)顯示設定的塊, a <b>磁碟護衛</b> 警告在磁碟滿前很久, <b>傳送日誌</b> 顯示錯誤的位置。在更新後自動重新掃描,並跟蹤一個被重新命名的實體,是 <b>尚未建立</b> (第1021號公開議題)——我們不會答應他們,直到他們存在。</div></div>
+      <div class="card"><h3>QQ 傳送錯誤日誌</h3><div class="note">顯示有錯的地方, 都會有一個按鈕來傳送一個已消毒的日誌( 沒有密碼或令牌), 因此在不挖掘的情況下可以找到錯。 安裝指南是一份每屏都有一個問題的檢查單, 您的選擇會比照儲存前的24小時進行測試 。</div></div>
+    </div>
+    <div style="margin-top:18px"><div class="browser"><img src="../skarmdumpar/en/sok-i-mitt-hem.png" width="2880" height="1900" alt="搜尋我的家:每臺裝置一張卡,並附有推薦和所有者(demo house,例項資料)" loading="lazy"></div></div>
+    <p class="note">這些圖片展示了一個有例項資料的範例之家——你們的數字來自你們自己的房子.</p>
+  </section>
+<section id="funktioner" style="padding:0"><div class="row2"><div class="row-txt"><div class="kicker">概覽</div><h2>決定先下數.</h2><p>頂部:系統現在在做什麼,為什麼——比如電力昂貴,房子在儲存的熱量上靠岸。下面:你的平均價格與市場、室內舒適、電力和節能,以及方向和太陽能分開。房子立刻被顯示為太陽能、電網、泵、EV和溫泉等動畫。</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/oversikt-mobil.png" width="860" height="1864" alt="流動概況:決定、平均價格、舒適和節省(例如住房)" loading="lazy"></figure></div></div><div class="row2 rev"><div class="row-txt"><div class="kicker">計劃</div><h2>接下來24小時,每季一個季度。</h2><p>接下來的24小時是鐘面:每季價格的顏色中風一次,現在,然後響起熱泵充電房屋時的鐘面,EV充電和電池充電或放電。下面是整個計劃,可以拖動,汽車何時準備好。在點價和總價之間切換。</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/planklocka-ny.png" width="860" height="1924" alt="計劃鍾:接下來24小時,每季價格和計劃(例如房屋)" loading="lazy"></figure></div></div><div class="row2"><div class="row-txt"><div class="kicker">月度報告</div><h2>月收,無猜之功.</h2><p>每個月都收到收據:電費、平均價格、節省的控制和太陽所給的——保持分開,永遠不混合。與完全不控制相比,被貼上模擬標籤。然後讀取,儲存為PDF,並透過電子郵件手動傳送。歸檔、閱讀、PDF和手動傳送是向每個人開放的。2號自動通知和自動電子郵件需要註冊/預留,電子郵件需要您自己配置的SMTP伺服器(沒有SMTP,它不是假裝傳送)。</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/manadsrapport.png" width="860" height="1864" alt="月度報告:成本、平均價格和引導節餘分開(例如房屋)" loading="lazy"></figure></div></div><div class="row2 wide" style="border-bottom:0"><div class="row-txt"><div class="kicker">電腦和平板電腦</div><h2>同一個控制器在更大的螢幕上。</h2><p>與應用相同的控制——EV,熱泵,太陽能,熱浴缸,峰值剃鬚——在更大的螢幕上.</p></div><div class="pair"><div class="browser"><img src="../skarmdumpar/en/oversikt-desktop.png" width="2880" height="1800" alt="計算機概覽(例如房屋)" loading="lazy"></div><div class="browser"><img src="../skarmdumpar/en/elbil-desktop.png" width="2880" height="1800" alt="計算機上的電磁脈衝:汽車和充電時間表(例如房屋)" loading="lazy"></div></div></div></section>
+<section id="savings">
+    <h2>我家的真數</h2>
+    <p class="note">沒有任何通用計算器——這裡是控制器自身的節省(時間和溫泉)與太陽能的價值分開,根據普通家庭使用量的相同電費(包括增值稅)來衡量,包括太陽能在內的全部福利被標為太陽能,太陽能按購買成本(增值稅、電網費和稅)來估價。 與應用程式中的方法相同:30天后每月電費作為估計數,60天后作為固定值。
+      <a href="../en/kunskapsbank/why-we-show-real-numbers.html">讀我為什麼這麼做</a></p>
+    <div class="grid" id="stats"><div class="card"><div class="note">正在裝入...</div></div></div>
+    <div class="grid" id="zones"></div>
+  </section>
+  <section id="nytt">
+    <h2>2026年12月新開</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>熱量在寒冷來臨前就已經規劃好 — — 現場直播並證明</h3>
+        <div class="note">模型預測控制計劃提前加熱而不是事後反應:一個模型顯示房屋如何增熱和失熱,天氣預報和小時電價產生一個加熱時間表,在冷氣到達前的低廉時間進行預熱,並在太陽將免費加熱時阻滯。 模型預測控制中心從2026年12月起就一直住在我自己的房子裡 — — 使用。 <b>儘管許多次零天,但輔助熱量為零小時</b>.</div>
+        <img src="../planering-dygnet-en.svg" alt="日規劃:溫度、電價和天氣預報給出熱、熱水、電瓦、電池和水療計劃" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3>更聰明的日前規劃</h3>
+        <div class="note">計劃員現在負責 <b>產能關稅</b> 財務報告和已審計財務報表 <b>電池在ere/kWh的磨損</b>計劃避免了昂貴的電峰,也不耗盡家用電池換錢。 <b>電力預算</b> 熱泵預熱在同一個預算範圍內。 EV卡還解釋道,熱泵預熱是熱水和溫泉。 <b>為何停止充電</b>而不是僅僅證明它做到了。</div>
+      </div>
+      <div class="card">
+        <h3>+++ 新建網路儀表板和曲線實驗室</h3>
+        <div class="note">更清潔的概覽,並附有實時房屋流量圖、光/暗主題、移動底導航和新的 <b>曲線實驗室</b> 檢查價格、室內溫度、定點和熱泵週期每小時。</div>
+      </div>
+      <div class="card">
+        <h3>專門家庭助理卡回購</h3>
+        <div class="note">所有六張能源Wizard卡(家、暖、EV、經濟、太陽能和電池、熱水和溫泉)現在都有一個專用存放處。 <a href="https://github.com/murre87/energywizard-cards">穆雷87/能量微卡</a> 市場和住房綜合安全系統。</div>
+      </div>
+      <div class="card">
+        <h3>房子跟隨房間感測器</h3>
+        <div class="note">可選模式(Off / Shadow / On):一個在房屋自身日誌上訓練過的模型選擇了最冷的房間最舒適的最低設定點,同時設定了坡道和輔助熱衛的智慧預設.</div>
+      </div>
+      <div class="card">
+        <h3>熱水和洗澡時間</h3>
+        <div class="note">等待時間很昂貴,在預期使用之前,最便宜的區位給油箱加熱。在洗澡時間以外,熱浴池海岸到生態地板(熱水池)<a href="../en/kunskapsbank/hot-tub-by-price.html">如何運作</a>).</div>
+      </div>
+      <div class="card">
+        <h3>家電日計劃</h3>
+        <div class="note">每季度計劃充電,持電和放電,五種規劃風格,電網出口選擇,計量電學和限量回收. <a href="../en/kunskapsbank/home-battery.html">如何工作,與圖片</a>.</div>
+        <img src="../kunskapsbank/bilder/batteri-lagen-en.svg" alt="電池有五個模式" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3>+++ 更多熱泵充電器( C)</h3>
+        <div class="note">除了Thermia(Husdata和ThermIQ)和任何一種(Husdata和TermIQ)外,還有一種(Husdata和TermIQ),還有一種(Husdata和TermIQ),還有一種(Husdata和TermIQ),還有一種(Husdata和TermIQ),還有一種(Husdata和TermIQ),還有一種(Husdata和TermIQ),還有一種(Husdata和TermIQ),還有一種(Husdata和TermIQ),還有一種(HermIQ),還有一種(Husdata),一種(HermIQ),還有一種(HelmIQ),一種(Hy),一種(HelmIQ),一種,一種(HelmIQ),一種(Helm),一種(Helm),一種(Helm. <code>氣候</code> 實體:NIBE S系列,Rego 6xx(Bosch/IVT), MyUplink, Panasonic Aquarea透過海沙蒙和Sungrow EV充電器. <a href="../en/kunskapsbank/controlling-a-heat-pump-by-price.html">支援的單位</a>.</div>
+      </div>
+    </div>
+  </section>
+<section id="utrustning">
+    <h2>我的裝備有支撐嗎?</h2>
+    <p class="note">所有東西都透過裝置自己的家庭助理整合,本地API或開放的Modbus驅動器執行——從未猜測過註冊. <b>搜我的家,搜我的家,搜我的家,搜我的家,搜我的家,搜我的家,搜我的家,搜我的家</b> 找到裝置是給你的;下面的列表是建議背後的。標籤是誠實的:未驗證的根據原始碼構建但尚未在真實硬體上被證明的手段,然後先出現陰影模式。</p>
+    <div class="eq-toolbar">
+      <input class="eq-search" id="eqsearch" type="search" placeholder="搜尋品牌或型別(如索利斯,NIBE,Easee.)." aria-label="搜尋品牌或裝置">
+      <div class="eq-tabs" role="tablist" aria-label="過濾類別">
+        <button class="eq-tab on" type="button" data-cat="all">全部( A)</button>
+        <button class="eq-tab" type="button" data-cat="heatpump">熱泵</button>
+        <button class="eq-tab" type="button" data-cat="battery">家用電池</button>
+        <button class="eq-tab" type="button" data-cat="solar">太陽能</button>
+        <button class="eq-tab" type="button" data-cat="meter">測量器</button>
+        <button class="eq-tab" type="button" data-cat="car">___________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________</button>
+        <button class="eq-tab" type="button" data-cat="charger">充電器</button>
+        <button class="eq-tab" type="button" data-cat="spa">熱浴缸</button>
+        <button class="eq-tab" type="button" data-cat="other">其它( C)</button>
+      </div>
+    </div>
+    <div class="eq-legend">
+      <span class="eq-legend-item"><i class="eq-dot live"></i> <b>在家跑步 回家跑步 回家跑步 回家跑步 回家跑步</b> 生產中核實</span>
+      <span class="eq-legend-item"><i class="eq-dot ctrl"></i> <b>控制器</b> ——根據源頭建造,可供測試者使用.</span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>未核實</b> ——先用陰影模式,直到硬體上驗證</span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>讀取</b> —— 顯示計劃( 只讀) (P)</span>
+    </div>
+    <div class="eq-grid" id="eqgrid">
+      <div class="card eq-card wide" data-cat="battery">
+        <div class="eq-card-head"><h3>家用電池</h3><span class="eq-count">控制元件讀取( D)</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>SAJ 薩傑 <small>H2/HS2/HS3(硬體校驗讀)</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>放鬆點 <small>Gen2 &amp; Gen4–6 資料</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>格羅瓦特</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>狐狸隊</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>索利斯語Name <small>索利斯語_modbus</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>弗羅尼烏斯·傑尼茨24</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>家庭衛士 <small>插座電池</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>古德韋</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>太陽Edge</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>華偉月 <small>自己駕駛,沒有經過驗證</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>索寧語Name</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>維特龍ESS</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>成羅SH <small>雙反轉器也一樣,未經驗證</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>西格能</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>索林特格語Name</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>埃馬爾多</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>科斯塔爾·普倫蒂科雷 <small>僅持有</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>特斯拉電牆 <small>全額收費</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>階段智商 <small>全額收費</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>費利西蒂</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>能源</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>費羅安普 <small>能夠控制,未經核實——先陰影,選擇進入</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>皮克斯二</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>雙眼 / 太陽 <small>機動車/快鐵</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Atmoce 遠 STAR 甚高頻 <small>機動車/快鐵</small></span>
+        </div>
+        <div class="eq-callout">
+          <span><b>反轉器後面的電池</b> (Pylontech,BYD,Dyness...)透過反轉器控制,而不是電池品牌.</span>
+          <a href="../en/kunskapsbank/home-battery.html">電池充電臺 −</a>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="heatpump">
+        <div class="eq-card-head"><h3>熱泵</h3><span class="eq-count">控制器</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>熱量 <small>胡斯達 H66</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>任意 <code>氣候</code> 實體 <small>家庭助理</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE S系列 <small>本地 API</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>國家 <small>尼貝格/ 我的上行鏈</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>· 大西洋 <small>上行鏈路</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx 資料輸入系統 <small>胡斯達</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>泛亞星等 <small>海沙蒙語Name</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>熱量 <small>熱量</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>塞格林/卡利布拉/阿特拉斯 <small>未證實的——先有影子</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 資料 <small>未證實的——先有影子</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 導彈 <small>預設,未驗證——先陰影</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>直流電/空對空 <small>由HA,舒適帶</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="solar">
+        <div class="eq-card-head"><h3>太陽能</h3><span class="eq-count">讀取匯出限制( E)</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>太陽Edge <small>漢字</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>華偉SUN2000</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>格羅瓦特</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>成羅</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>弗羅尼烏斯</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>索利斯- Solplane − 矽能源 <small>出口限制</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SMA 階段 良好我們 AP系統 科斯塔爾</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>戴耶 維特龍 費羅安普 蘇拉</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ 索林特格 ATMOSE 遠 STAR 阿爾法塞斯 <small>資助恐怖主義</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>開啟DTU / 霍伊米利 <small>資助恐怖主義</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="car">
+        <div class="eq-card-head"><h3>___________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________</h3><span class="eq-count">控制器</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>特斯拉語Name</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>尼桑,你來幹什麼?</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>寶麗星 <small>未經核實透過醫科院讀取</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>澤克爾 7X <small>未經核實的</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>任何汽車在HA <small>沃爾沃,VW,什科達,基亞...</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="charger">
+        <div class="eq-card-head"><h3>電子電子充電器</h3><span class="eq-count">控制器</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>以斯為例</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>歐CPP <small>充電安普斯,cFos,FoxESS...</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>成羅 <small>高階管理員</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>常規 <small>切換/ 號碼</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>扎普特克語Name <small>最大電流+充電功率,未驗證</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>福克斯ESS A系列 <small>OPP 1.6J或Modbus,未經核實</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>開始 <small>透過 HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>阿爾芬·基巴·門內克斯·扎皮 <small>FTW 驅動程式, 讀</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="meter">
+        <div class="eq-card-head"><h3>能源計量儀</h3><span class="eq-count">讀取</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>提伯脈搏</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>家庭衛士P1</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>P1/ 韓式水錶 <small>高壓電源</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="spa">
+        <div class="eq-card-head"><h3>熱浴缸</h3><span class="eq-count">控制器</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>蓋科</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>巴爾博亞語Name</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>雪莉繼電器</span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3>QQ 燈光和智慧外掛</h3><span class="eq-count">控制器</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>高校的燈光 <small>擁有標籤 + 應用程式按鈕, 而不是價格控制</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>智慧插頭 <small>選擇入組, 關鍵負載除外</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>寬連結 RM4 迷你 <small>透過 SmartIR, 狀態假設</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3>家庭與協調</h3><span class="eq-count">貝塔</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip read"><i class="eq-dot read"></i>家樂 <small>β,未驗證,先陰影——永遠鎖不鎖/警報</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>提伯網格獎勵 <small>與溢價+選擇入選的協調,參見Premium</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>月度報告 <small>每月收到, PDF; 電子郵件需要您自己的 SMTP</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-empty" id="eqempty" hidden>沒有任何品牌符合你的搜尋。</div>
+    </div>
+    <h3 style="margin-top:28px" id="fabrikat">所有品牌</h3>
+    <p class="note">僅製造商, 沒有模型名稱。 上面的卡片中包含有控制內容和只讀內容 。</p>
+    <div class="card"><div class="tier"><b>熱泵</b><span>· Qvantum(包括西格林) · 直接電動/空對空 · 家庭助理氣候實體的任何物品</span><b>家用電池</b><span>阿爾法斯 德耶斯 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德耶 德 德耶 德耶 德耶 德 德耶 德耶 德 德耶 德耶 德耶 德 德耶 德耶 德 德 德耶 德 德 德耶 德耶 德 德耶 德耶 德 德</span><b>太陽能</b><span>阿爾法-阿塞克斯-阿塞克斯-阿塞克斯-阿塞克斯-達耶-阿塞克斯-福羅倫斯-福羅紐斯-福羅紐斯-古德魯斯-格洛瓦特-霍瓦斯-瓦韋-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-科斯塔爾-斯格能源-斯邁-索倫特格-索林特格-索林特格-索林特格-索林特爾-索林特羅-維特龍-維特龍-</span><b>功率計</b><span>家庭助理中的任何P1/HAN計數器</span><b>___________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________</b><span>尼桑 普萊斯塔 特斯拉 澤克爾 家庭助理(如基亞、什科達、伏爾沃)的任何汽車</span><b>充電器</b><span>充電 AMP / cFos / Easee / Fox ESS / go-e / Sungrow / Zaptec / 任何 OPP充電器</span><b>其它( C)</b><span>家用燈光和智慧插座 家用燈光和智慧插座 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈光 家用燈 家用燈光 家用燈 家用燈 家用燈 家用燈 家用燈 家用燈 家用燈 家用燈 家用燈 家用</span><b>⁇   ⁇</b><span>巴爾博阿·蓋科·謝利(接線)</span></div></div>
+    <h3 style="margin-top:28px">實際執行的是什麼</h3>
+    <p class="note" id="equipnote">品牌在設施中,從匿名遙測(製造者和只計算,從不計算模型,也不計算誰). 品牌來自家庭助理裝置註冊:它顯示的是家中的東西,而不是一切被控制.</p>
+    <div id="equip"></div>
+  </section>
+<section id="premium">
+    <div class="kicker">⁇</div>
+    <h2>基地足以控制,Premium計劃更聰明.</h2>
+    <p class="note">沒有殘廢的基地:控制房屋所需的一切都是開放的,地方性的,永遠免費的. Premium是雲中高階的日頭計劃——在β期間免費,後來的低月費總是少部分的儲蓄,安全警衛總是當地人,即使有溢價,也沒有廣告,資料銷售.</p>
+    <div class="card premium-table-wrap"><table class="premium-table">
+      <thead><tr><th scope="col"></th><th scope="col">基礎<br><small>總是開放,本地,免費</small></th><th scope="col">⁇<br><small>雲規劃, 免費的β</small></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">司機 家庭助理 幫我家搜身</th><td>對</td><td>對</td></tr>
+        <tr><th scope="row">機盤 應用 歷史 安全保衛</th><td>是,100%為當地</td><td>對</td></tr>
+        <tr><th scope="row">以當地規則控制電價</th><td>對</td><td>對</td></tr>
+        <tr><th scope="row">在嚴格控制前進行核查, 陰影報告, 每月報告要讀取並儲存為 PDF</th><td>對</td><td>對</td></tr>
+        <tr><th scope="row">學習住房的高階日前規劃——熱、熱水、電、電池和溫泉水共同計劃,以價格、天氣和容量收費為條件</th><td>—</td><td>對</td></tr>
+        <tr><th scope="row">與Tibber Grid Rewards(電子電視/電池Tibber控制)的協調</th><td>單獨一人,但引信保護除外</td><td>是的,有選擇進入</td></tr>
+        <tr><th scope="row">透過電子郵件和通知自動提交月度報告(電子郵件需要您自己的 SMTP)</th><td>手動傳送</td><td>自動, 並有註冊/ 附加</td></tr>
+        <tr><th scope="row">價格</th><td>永遠免費( AGPL)</td><td>免費的β,月費低</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">保險金的發放取決於保險金的多少。 沒有保險金,Tibber控制的EV或電池就完全被拋在一邊,只是保險絲保護量是其測量的功率。 保險金和您明確的選擇加入,計劃與Grid Rewards協調,離開時間仍然得到保障,補償總收益也算不上指導性節約。</p>
+  </section>
+<section>
+    <h2>如何運作</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>學習房子的日前規劃</h3>
+        <div class="note">精密計劃計算了前天的全天:房屋如何增減熱量,天氣預報,每季價格和容量關稅——計時熱量,熱水,EV,電池和溫泉平均價格最低,而不失去舒適度. EnergyWizard自2026年12月起開始執行,將輔助熱量維持在零小時,經過許多次零天. EnergyWizard控制了一切;供應商AI關閉.</div>
+      </div>
+      <div class="card">
+        <h3>房子是熱電池</h3>
+        <div class="note">熱水箱和房屋本身的熱量在電價低廉時用於"充電",在熱量昂貴時用於儲存熱量的"加固"——一次數小時.</div>
+      </div>
+      <div class="card">
+        <h3>校驗真實歷史</h3>
+        <div class="note">新的控制規則首先在開始執行之前,對照數月的真實日誌資料重播——而不僅僅是理論上的測試.</div>
+      </div>
+      <div class="card">
+        <h3>++ 開啟並可以外掛</h3>
+        <div class="note">不同熱泵品牌的驅動器,EV和反轉器——為其他人可以插上自己的硬體,而不是鎖定在一個品牌上.</div>
+      </div>
+    </div>
+  </section>
+<section id="installera">
+    <div class="kicker">安裝</div>
+    <h2>2分鐘後安裝,不用自己寫YAML.</h2>
+    <p class="note">回答問題, 併為您寫了一個 docker- compose. yml, 並且從一開始就是合適的網路。 瀏覽器中的所有內容都無法傳送答案 。</p>
+    <form id="composeForm" class="compose-form"><fieldset class="compose-q"><legend>你管理家庭助理嗎?</legend><label><input type="radio" name="ha" value="haos" checked> <span>是,家庭助理操作員或監督員</span></label><label><input type="radio" name="ha" value="docker"> <span>是的,在同一臺電腦上的Docker</span></label><label><input type="radio" name="ha" value="other"> <span>是的,在另一臺電腦上</span></label><label><input type="radio" name="ha" value="none"> <span>沒有</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>MQTT,所以能源Wizard 出現在家用助理裝置中?</legend><label><input type="radio" name="mqtt" value="ha" checked> <span>利用我已經找到的經紀人</span></label><label><input type="radio" name="mqtt" value="new"> <span>在這兒開個自己的經紀人</span></label><label><input type="radio" name="mqtt" value="none"> <span>沒有 MQTT</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>能源衛士應該在你網路上找到裝置嗎?</legend><label><input type="radio" name="lan" value="yes" checked> <span>是(建議,主機網路)</span></label><label><input type="radio" name="lan" value="no"> <span>不,只有我開啟的港口</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>自動更新嗎 ?</legend><label><input type="radio" name="update" value="no" checked> <span>不,我更新我自己</span></label><label><input type="radio" name="update" value="yes"> <span>是, 每6小時到最新版本( 如果版本行為不當, 不自動回滾)</span></label></fieldset></form>
+    <div id="composeHaos" class="card" hidden><h3>家庭助理加添人員</h3><div class="note" data-haos-text></div><div class="btnrow" style="margin-top:12px"><a class="btn2" id="composeAddon" href="#" rel="noopener">新增到家庭助理</a></div></div>
+    <p class="note">更新你自己意味著您選擇版本和時間。自動更新(Watchtower)每隔六小時獲取一次,無需詢問,也不自動回滾——以便能夠返回,在編曲檔案中刻上一個版本(例如. <code>ghcr.io/murre87/energywizard:1.2.355 資料格式</code>而不是將 <code>最新訊息</code>. 家庭助理加裝支援amd64和arch64(64位Raspberry Pi),而不是32位的armv7,還沒有被執行在真正的主管安裝上——它被標註為未經驗證,直到HAOS測試器證明流量. <b>取消總計 :</b> 首先開啟陰影模式(或關閉控制),讓系統在移除容器/加裝之前釋放裝置——否則可以在狀態EnergyWizard上一套中留下充電器或泵.</p>
+    <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="生成的嵌入器構成( yml)"></pre>
+      <div class="btnrow"><button type="button" class="btn2" id="composeCopy">複製</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">下載嵌入式編譯( yml)</a></div></div>
+  </section>
+<section id="android">
+    <div class="beta">
+      <h2>QQ Android app (最新APK) 網際網路檔案館的存檔,存檔日期2013-09-02.</h2>
+      <p>獨立Android應用(Android 8.0+),透過QR程式碼或人工URL與自己的EnergyWizard伺服器對齊.</p>
+      <ul>
+        <li>自動切換您的家用網路( LAN) 和遠端訪問 。</li>
+        <li>兩個家用螢幕部件:電價和電流,以及EV和快速充電。</li>
+        <li>原生導航欄,同步光/暗主題和生物鑑別確認.</li>
+        <li>透過 UnitedPush 推動通知: 需要手機上的發行商應用( 如 ntfy) , 並在 Sets → Notes 下在應用程式中啟動推力。 沒有 Firebase 。 最新的構建的手機測試尚未完成, 因此在真實的手機上驗證前, 將推力當作β 。</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="../downloads/energywizard-android.apk" download>QQ 下載最新APK( v0. 3. 2) Name</a>
+      </div>
+      <p class="note" style="margin-top:12px">連結總是指向最近簽名的釋出。 在安裝時, Android 會要求您允許從瀏覽器中安裝未知的應用程式 。</p>
+    </div>
+  </section>
+<section id="about">
+    <div class="beta">
+      <h2>有關能源Wizard和如何籌資</h2>
+      <p><b>為真房所建.</b> 能源世界組織最初是出於挫折:我有一個熱泵、太陽能電池板、一臺EV和一個熱浴缸,但沒有單一的系統能以一個目標與一切交談,即儘可能低的平均電價(kr/kWh)而不失去舒適。 今天,能源世界組織在多個國家的100多戶家庭裡執行,完全沒有廣告。</p>
+      <p>以這種速度建造、測試和演變的能源Wizard已經花費數百小時,而且實際資金從口袋中抽出,包括: <b>百萬億阿聯酋的印記</b>,進行中的真硬體測試和伺服器託管。為了保持發展的可持續性,不釋出廣告或出售使用者資料,我們使用明確的開芯分拆:</p>
+      <ul>
+        <li><b>在家裡總是開啟本地( AGPL-3. 0) (U) :</b> 裝置驅動器,家庭助理整合,你的歷史/資料以及所有安全衛士(主引信保護,壓縮機保護,溫度底板)100%在當地執行.</li>
+        <li><b>雲最佳化器( energywizard- planner):</b> 所有高階最佳化都存在的地方(熱泵MPC、天氣感知規劃、智慧熱水、EV和電池最佳化)。 <b>開放的β( 早期訪問) 期間免費</b> 並且以後會得到一個小的月費——總是能源Wizard所拯救你的一小部分。</li>
+      </ul>
+    </div>
+  </section>
+<div class="cta-pair"><section id="beta">
+    <div class="beta">
+      <h2>加入開啟的β</h2>
+      <p>你有智慧熱泵、太陽能電池板、家用電池或EV嗎?或者說它們的一些組合?能源維扎爾德是和真正的房屋一起建造的,不僅僅是理論上的。</p>
+      <ul>
+        <li>不需要全部的——單靠熱泵就足夠啟動.</li>
+        <li>開放本地客戶端和司機,開放時在beta免費,不鎖定一個品牌.</li>
+        <li>你幫助決定 哪個房子和品牌系統支援下一個。</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/murre87/energywizard/issues/new?template=4-betatestare.yml">註冊為β測試器</a>
+      </div>
+    </div>
+  </section><section id="sponsra">
+    <div class="beta">
+      <h2>++ 支援專案</h2>
+      <p>在開放的β期間,EnergyWizard可以自由執行. Development,數百萬AI符,伺服器託管和針對真實硬體的測試仍然需要花費真正的金錢——贊助幫助專案更快發展,支援更多的品牌.</p>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/sponsors/murre87">⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇</a>
+        <a class="btn ghost" href="https://github.com/murre87/energywizard">⁇   ⁇   ⁇   ⁇   ⁇   ⁇   ⁇</a>
+      </div>
+    </div>
+  </section></div>
+<section id="telemetry">
+    <div class="kicker">遙測</div>
+    <h2>遙測技術總是在——這裡正是傳送的內容。</h2>
+    <p class="note"><b>遙測儀總是在EnergyWizard的自建建築上執行,沒有開關.</b> 我們不隱藏: 如果您不想分享以下所列內容, 請不要使用這些建築。 AGPL-3. 0 下的程式碼是免費的, 因此您可以修改它, 包括去除遙測。 每天一開, 就會從家用助理的裝置登記冊中傳送: 隨機安裝 ID( hashed), 裝置驅動程式/ 品牌/ 模型, <b>城鎮(僅命名,從未協調或地址)和價格區域</b>,設定(價格來源、國家、影子/尖端、使用時間關稅)、尺寸範圍(電池、汽車、主引信)、室內/室外溫度四捨五入到全方位、引導節約和總收益分開加 <b>購買了千瓦小時和EV千瓦小時</b> 整數到十,匿名 <b>實體保健</b> (型別 + 錯誤程式碼僅來自固定列表),錯誤作為模組 + 型別( 絕不是錯誤訊息), 安裝步驟和命令收據作為計數, 版本和時間戳。 錯誤時, 已進行消毒 。 <b>支援節選</b> (最近錯誤行+決定, 您家的自己名稱/ 位置/ 車名被擦除) 預設會被附加; 它可以在設定中關閉。 只有當管理員要求關閉時, 才會傳送過去14天的靜態日誌 。 預設情況下, 您會自己按下傳送按鈕, 請求的日誌會不請求, 但在設定中您可以要求應用程式先詢問您。 從來沒有在日報中: 名稱、 地址、 座標、 實體 IDs、 電價或分鐘/ 小時歷史 。 完整列表 : <a href="https://github.com/murre87/energywizard/blob/main/docs/en/telemetry.md">文件/en/遙測.md</a>.</p>
+  </section>
+<section>
+    <h2>知識庫</h2>
+    <p class="note">以真實程式碼為根據的文章 - 沒有實質的銷售副本。</p>
+    <div class="articlelist">
+      <a href="../en/kunskapsbank/the-house-as-a-heat-battery.html"><div class="cat">基本情況</div>房子是熱電池</a>
+      <a href="../en/kunskapsbank/controlling-a-heat-pump-by-price.html"><div class="cat">熱泵</div>透過電價控制熱泵(Thermia、NIBE、Panasonic等)</a>
+      <a href="../en/kunskapsbank/ev-charging-by-electricity-price.html"><div class="cat">電子</div>電價電價電價</a>
+      <a href="../en/kunskapsbank/why-we-show-real-numbers.html"><div class="cat">方法</div>為什麼我顯示真實的數字,而不是一個聲稱</a>
+      <a href="../en/kunskapsbank/faq.html"><div class="cat">財務問題</div>經常問的問題</a>
+      <a href="../en/kunskapsbank/home-battery.html"><div class="cat">家電</div>你有家電嗎?</a>
+    </div>
+  </section>
+</main>
+<footer>
+    EnergyWizard是為儘可能低的平均電價而建造的,不失去舒適感——開放當地客戶和司機。
+    <a href="https://github.com/murre87/energywizard">基特胡布語Name</a>.
+  </footer>
+
+<script src="../app.js"></script>
+<script src="../compose.js"></script>
+</body>
+</html>

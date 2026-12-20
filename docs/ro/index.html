@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard</title>
+<meta name="description" content="EnergyWizard finds your equipment itself and controls heat pump, EV charging, home battery, spa and solar by electricity price — open local base, premium cloud planning free in beta, real numbers from real operation.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../site.css">
+</head>
+<body class="site">
+<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1D6FB8"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#FFFFFF"/></svg> EnergyWizard</a><nav class="links"><a href="#plugandplay">Plug și joacă</a><a href="#funktioner">Caracteristici</a><a href="#savings">Numere</a><a href="#utrustning">Echipament</a><a href="#premium">Premium</a><a href="#installera">Instalează</a><a href="#android">App</a><a href="../nyheter.html">&amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp; &amp;</a><a href="../en/kunskapsbank/">Ghiduri</a></nav><a class="lang" href="../">Svenska</a> <a class="lang" href="../en/">English</a> <a class="lang" href="../fr/">Français</a> <a class="lang" href="../it/">Italiano</a> <a class="lang" href="../he/">עברית</a> <a class="lang" href="../ja/">日本語</a> <a class="lang" href="../ro/">Română</a> <a class="lang" href="../zh/">繁體中文</a> <a class="lang" href="../is/">Íslenska</a> <a class="lang" href="../de/">Deutsch</a> <a class="lang" href="../ar/">العربية</a> <a class="lang" href="../id/">Bahasa Indonesia</a> <a class="lang" href="../vi/">Tiếng Việt</a> <a class="lang" href="../pt/">Português</a><a class="btn2 small" href="#beta">Alătură-te beta</a></div></header>
+<section class="hero2" id="top">
+  <div class="hero-in">
+    <div class="hero-copy">
+      <p class="notad pill">Baza locala deschisa + planificarea cloud premium (gratuita in beta) · Fara anunturi · Nicio vanzare de date</p>
+      <h1>Controlaţi pompa de căldură, EV şi energia solară prin preţul electricităţii.</h1>
+      <p class="lead">EnergyWizard îţi găseşte echipamentul în Home Assistant şi în reţeaua ta</p>
+      <div class="ctas"><a class="btn2" href="#savings">Vezi numerele reale</a><a class="btn2 ghost" href="#android"></a></div>
+      <div class="ctas-sub"><a href="../nyheter.html"></a><a href="https://github.com/murre87/energywizard">Client local pe GitHub →</a></div>
+      <p class="meta2">Sistemul caută echipamentul propriu-zis · Modul Shadow mai întâi, verificare înainte de control ascuțit · Necesită Asistent Acasă</p>
+    </div>
+    <div class="hero-pic">
+      <figure class="phone back l"><img src="../skarmdumpar/en/ekonomi-mobil.png" width="860" height="1864" alt="Economia pe mobil: costul lunar și costul pe zi (exemplu casa)"></figure>
+      <figure class="phone front"><img src="../skarmdumpar/en/oversikt-mobil.png" width="860" height="1864" alt="Prezentare generală pe mobil: energie scumpă acum, preţ mediu, confort şi economii (exemplu casă)"></figure>
+      <figure class="phone back r"><img src="../skarmdumpar/en/planklocka-ny.png" width="860" height="1924" alt="Ceasul planului: următoarele 24 de ore cu preţul pe trimestru şi planul (exemplu casă)"></figure>
+    </div>
+  </div>
+</section>
+<div class="works"><div class="works-in"><b>Funcționează cu</b><a class="p" href="#utrustning" data-q="Thermia">Termia</a><a class="p" href="#utrustning" data-q="NIBE">NIBE</a><a class="p" href="#utrustning" data-q="Panasonic">Aquarea panasonică</a><a class="p" href="#utrustning" data-q="Tesla">TeslaCity in New York USA</a><a class="p" href="#utrustning" data-q="Nissan">Nissan</a><a class="p" href="#utrustning" data-q="Easee">Easee</a><a class="p" href="#utrustning" data-q="Zaptec">ZaptecCity in Germany</a><a class="p" href="#utrustning" data-q="Huawei">HuaweiCity in New York USA</a><a class="p" href="#utrustning" data-q="Solax">Solax</a><a class="p" href="#utrustning" data-q="Solis">Solis</a><a class="p" href="#utrustning" data-q="SolarEdge">Panou solar</a><a class="p" href="#utrustning" data-q="">Toate mărcile →</a></div></div>
+<main class="wrap2">
+<section id="plugandplay">
+    <div class="kicker">Plug și joacă</div>
+    <h2>Sistemul găsește echipamentul în sine</h2>
+    <p class="note">Nu ar trebui să știți care entități sunt cele potrivite. Căutare EnergyWizard, sugerează și explică de ce</p>
+    <div class="grid cols-2">
+      <div class="card"><h3></h3><div class="note">Un buton de căutare Home Assistant, MQTT, Modbus și rețeaua locală. Acelaşi dispozitiv a găsit mai multe moduri devine <b>o carte</b> cu o recomandare și o propoziție despre motivul pentru care este aleasă calea. Niciodată un dublu control: un singur traseu de control, ceilalți citesc sau stau în rezervă. Preferați să alegeți senzorii voi înșivă? O faceți <b>în aceeași carte</b> </div></div>
+      <div class="card"><h3></h3><div class="note">Drivere încorporate sunt încercate împotriva dispozitivelor de pe rețeaua dumneavoastră <b>fără să scrieţi nimic.</b>. Un hit arată valori măsurate, astfel încât să puteți vedea că este dispozitivul potrivit înainte de a aproba. Un șofer neverificat este etichetat neverificat și întotdeauna începe în modul umbra.</div></div>
+      <div class="card"><h3></h3><div class="note">Înainte ca sistemul să poată controla real, mergeţi pe o listă cu valorile reale: măsurarea, controlul, protecţia şi acordurile. Un contor de sarcină lipsă blochează controlul ascuţit; un senzor interior lipsă avertizează, dar poate fi aprobat. Butonul de control ascuţit este întotdeauna în dreapta sus, chiar şi în modul umbra.</div></div>
+      <div class="card"><h3></h3><div class="note">Începe în modul umbră: sistemul planuri, dar atinge nimic. După 14 zile veți obține decizia mai întâi . Ce ar fi salvat de control, etichetat ca o simulare cu un interval de incertitudine, direcție și solară păstrate separat. Apoi, alegeți: du-te ascuțite sau stați 14 zile.</div></div>
+      <div class="card"><h3></h3><div class="note">Ceea ce există astăzi: <b>Caută-mi casa</b> ruleaza atunci când atingeți-l, a <b>înainte de verificare</b> (token, ceas, versiune, link-uri) arată ce blocuri de instalare, a <b>apărător disc</b> avertizează cu mult înainte ca discul să fie plin, şi <b>Trimite jurnalul</b> se află în cazul în care o eroare este afișată. Rescanare automată după o actualizare, și în urma unei entități care a fost redenumită, sunt <b>neconstruite încă</b> (problema deschisă #1021)</div></div>
+      <div class="card"><h3></h3><div class="note">Oriunde se vede o eroare există un buton pentru a trimite un jurnal igienizat (fără parole sau jetoane), astfel încât defectul poate fi găsit fără să sapi. Ghidul de instalare este o listă de verificare cu o întrebare pe ecran, și alegerea ta este testată în ultimele 24 de ore înainte de a salva.</div></div>
+    </div>
+    <div style="margin-top:18px"><div class="browser"><img src="../skarmdumpar/en/sok-i-mitt-hem.png" width="2880" height="1900" alt="Caută acasă: o carte pe dispozitiv cu o recomandare și proprietar (casa demo, date de exemplu)" loading="lazy"></div></div>
+    <p class="note">Imaginile arată o casă de exemple cu date de exemplu</p>
+  </section>
+<section id="funktioner" style="padding:0"><div class="row2"><div class="row-txt"><div class="kicker">Prezentare generală</div><h2>Decizia mai întâi, numerele de mai jos.</h2><p>În partea de sus: ceea ce sistemul face acum și de ce</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/oversikt-mobil.png" width="860" height="1864" alt="Prezentare generală privind mobilul: decizie, preț mediu, confort și economii (exemplu casă)" loading="lazy"></figure></div></div><div class="row2 rev"><div class="row-txt"><div class="kicker">Planul</div><h2>Următoarele 24 de ore, sfert cu sfert.</h2><p>Următoarele 24 de ore ca un ceas se confruntă: un accident vascular cerebral pe sfert în culoarea prețului, mâna pe acum, și inele pentru atunci când pompa de căldură încarcă casa, VE încărcare și încărcarea bateriei sau descărcări. Mai jos: întregul plan ca bare puteți trage, și atunci când mașinile vor fi gata. Comutați între spot și prețul total.</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/planklocka-ny.png" width="860" height="1924" alt="Ceasul planului: următoarele 24 de ore cu preţul pe trimestru şi planul (exemplu casă)" loading="lazy"></figure></div></div><div class="row2"><div class="row-txt"><div class="kicker">Raport lunar</div><h2>Chitanţa pe lună, fără presupuneri.</h2><p>În fiecare lună obţineţi o chitanţă: ceea ce costul de energie electrică, preţul mediu, ceea ce a salvat de control şi ceea ce a dat solar . Nu amestecat. Comparaţia împotriva nu controla la toate este etichetat ca o simulare. Citiţi-l după aceea, salvaţi-l ca PDF şi trimite-l manual prin e-mail , lectură, PDF şi trimiterea manuală sunt deschise pentru toată lumea. Notificarea automată şi e-mail-ul automat pe 2 necesită înregistrare / premium, şi e-mail necesită propriul server SMTP configurat în EnergyWizard (fără SMTP este coadă la coadă sincer în loc de a pretinde a fi trimis).</p></div><div class="row-pic"><figure class="phone "><img src="../skarmdumpar/en/manadsrapport.png" width="860" height="1864" alt="Raport lunar: costurile, prețul mediu și economiile de direcție păstrate separat (exemplu casa)" loading="lazy"></figure></div></div><div class="row2 wide" style="border-bottom:0"><div class="row-txt"><div class="kicker">Computer şi tabletă</div><h2>Acelaşi control pe un ecran mai mare.</h2><p>Acelaşi control ca şi aplicaţia - EV, pompă de căldură, solară, cadă cu hidromasaj, bărbierit de vârf - pe un ecran mai mare.</p></div><div class="pair"><div class="browser"><img src="../skarmdumpar/en/oversikt-desktop.png" width="2880" height="1800" alt="Prezentare generală pe calculator (exemplu casă)" loading="lazy"></div><div class="browser"><img src="../skarmdumpar/en/elbil-desktop.png" width="2880" height="1800" alt="EV pe calculator: autoturisme și orarul de încărcare (exemplu casă)" loading="lazy"></div></div></div></section>
+<section id="savings">
+    <h2>Numere reale din propria mea casă</h2>
+    <p class="note">Nu există calculator generic - aici este propriile economii ale controlului (separarea și spa) de valoarea energiei solare, măsurată în raport cu costul aceleiași energie electrică cu profilul de utilizare al unei gospodării obișnuite, TVA inclus. Beneficiul total inclusiv solar este etichetat ca atare, iar energia solară este evaluată la costul pe care ar avea să-l cumpere (TVA, taxa de rețea și taxa).Aceeași metodă ca în aplicație: rata lunară este prezentată ca o estimare după 30 de zile luate în considerare și ca o valoare fixă după 60.
+      <a href="../en/kunskapsbank/why-we-show-real-numbers.html">Citeşte de ce o fac aşa.</a></p>
+    <div class="grid" id="stats"><div class="card"><div class="note">Se încarcă...</div></div></div>
+    <div class="grid" id="zones"></div>
+  </section>
+  <section id="nytt">
+    <h2>Nou în decembrie 2026</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3></h3>
+        <div class="note">Model de control predictiv (MPC) planuri de încălzire înainte de a reacţiona după aceea: un model de modul în care casa câştigă şi pierde căldură, prognoza meteo şi preţurile de energie electrică oră de oră produce un program de încălzire care preîncălzeşte pe ore ieftine înainte de frig ajunge şi ţine înapoi atunci când soarele va face încălzirea gratuit. MPC a fost difuzate live în casa mea din decembrie 2026 <b>Zero ore de căldură auxiliară în ciuda a mai multe zile sub zero</b>.</div>
+        <img src="../planering-dygnet-en.svg" alt="Planificarea zilei: temperatura, pretul electricitatii si prognoza meteo ofera un plan pentru caldura, apa calda, EV, baterie si spa" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">Planificatorul acum este responsabil pentru <b>tarife de capacitate</b> şi <b>uzura bateriei în öre/kWh</b>, astfel încât planul evită vârfuri de putere scumpe și nu uza bateria de acasă pentru bănuți. <b>bugetul pentru energie electrică</b> co-planifica incarcatura <b>de ce a încetat încărcarea</b>În loc să arate că a făcut-o.</div>
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">O imagine de ansamblu mai curată cu o diagramă live home flow, temă lumina/întuneric, navigare mobilă de jos și noul <b>Laboratorul Curve</b> să inspecteze preţurile, temperatura interioară, punctul de reglare şi ciclurile pompei de căldură oră cu oră.</div>
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">Toate cele șase carduri EnergyWizard (Home, Heating, EV, Economie, Solar &amp; baterie, Apă caldă &amp; spa) au acum un depozit dedicat la <a href="https://github.com/murre87/energywizard-cards">murre87/carduri de energie</a> pentru Marketplace și HACS.</div>
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">Mod opţional (Off / Shadow / On): un model instruit pe propriul jurnal al casei alege cel mai mic punct de setare care păstrează cele mai reci camere confortabile, cu implicituri inteligente pentru rampă şi garda termică auxiliară.</div>
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">Aşteaptă prin ore scumpe şi încălzeşte rezervorul în cele mai ieftine sferturi înainte de a se aştepta utilizarea. În afara timp de baie dvs. coastele cadă cu hidromasaj la podea eco (<a href="../en/kunskapsbank/hot-tub-by-price.html">cum funcţionează</a>).</div>
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">Plan trimestrial pentru încărcare, deţinere şi descărcare. Cinci stiluri de planificare, opţiunea de export a reţelei, învăţarea măsurată a energiei şi recuperarea limitată. <a href="../en/kunskapsbank/home-battery.html">Cum functioneaza, cu poze</a>.</div>
+        <img src="../kunskapsbank/bilder/batteri-lagen-en.svg" alt="Bateria e în cinci moduri." style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">În afară de Thermia (Husdata și ThermIQ) și orice <code>climat</code> entitate: seria NIBE S, Rego 6xx (Bosch/IVT), myUplink, Panasonic Aquarea via HeishaMon and Sungrow EV Chargers. <a href="../en/kunskapsbank/controlling-a-heat-pump-by-price.html">Care sunt sprijinite</a>.</div>
+      </div>
+    </div>
+  </section>
+<section id="utrustning">
+    <h2>Echipamentul meu e susţinut?</h2>
+    <p class="note">Totul se execută prin integrarea Home Assistant, API locale sau drivere Modbus deschise <b>Caută-mi casa</b> găsi echipamentul pentru tine; lista de mai jos este ceea ce stă în spatele sugestiei. Etichetele sunt oneste: mijloace neverificate construite împotriva codului sursă, dar încă nu dovedit pe hardware-ul real, și apoi modul umbra vine pe primul loc.</p>
+    <div class="eq-toolbar">
+      <input class="eq-search" id="eqsearch" type="search" placeholder="Marca sau tipul de căutare (de exemplu, Solis, NIBE, Easee...)" aria-label="Marca sau echipamentul de căutare">
+      <div class="eq-tabs" role="tablist" aria-label="Categoria filtrului">
+        <button class="eq-tab on" type="button" data-cat="all">Toate</button>
+        <button class="eq-tab" type="button" data-cat="heatpump"></button>
+        <button class="eq-tab" type="button" data-cat="battery"></button>
+        <button class="eq-tab" type="button" data-cat="solar"></button>
+        <button class="eq-tab" type="button" data-cat="meter"></button>
+        <button class="eq-tab" type="button" data-cat="car"></button>
+        <button class="eq-tab" type="button" data-cat="charger"></button>
+        <button class="eq-tab" type="button" data-cat="spa"></button>
+        <button class="eq-tab" type="button" data-cat="other"></button>
+      </div>
+    </div>
+    <div class="eq-legend">
+      <span class="eq-legend-item"><i class="eq-dot live"></i> <b>Alergând în case adevărate</b> </span>
+      <span class="eq-legend-item"><i class="eq-dot ctrl"></i> <b>Controale</b> </span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Neverificate</b> </span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Citiri</b> </span>
+    </div>
+    <div class="eq-grid" id="eqgrid">
+      <div class="card eq-card wide" data-cat="battery">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">&amp; Citire controale</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>SAJ <small>H2/HS2/HS3 (citire verificată prin hardware)</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solax <small>Gen2 &amp; Gen4</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GrowattCity in Italy</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>FoxessCity in New York USA</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solis <small>solis_modbus</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Gen Fronius24</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>HomeWizard <small>Baterie de conectare</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GoodWe</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Panou solar</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Huawei Luna <small>driver propriu cu așteptare, neverificat</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SonnenCity in New York USA</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Victron ESS</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow SH <small>Invertoare duble, neverificate</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sigenergia</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solinteg</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>EmaldoCity in Germany</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Kostal PlenticoreCity in Germany <small>numai ține</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tesla Powerwall <small>taxe la plin</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IQ în fază <small>taxe la plin</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Felicity</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Oferirea energiei</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Feroampir <small>poate controla, neverificat</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Pixii</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Deye / Sunsynk <small>Modbus/FTW</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Atmosferă · SOUR · KSTAR · VARTA · Alphaess <small>Modbus/FTW</small></span>
+        </div>
+        <div class="eq-callout">
+          <span><b>Bateria din spatele invertorului</b> (Pylontech, BYD, Dyness ...) este controlat prin invertor, nu prin marca bateriei.</span>
+          <a href="../en/kunskapsbank/home-battery.html">Tabel baterie complet →</a>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="heatpump">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">Controale</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Termia <small>Husdata H66</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Orice <code>climat</code> entitate <small>Asistent personal</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Seria NIBE S <small>API local</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE <small>nibegw / myUplink</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bosch · Atlantic · Daikin <small>myUplink</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx <small>HusdataCity in Germany</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Aquarea panasonică <small>HeishaMon</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Termia <small>ThermIQ</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Thermia Sigrin / Calibra / Atlas <small>neverificat</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 <small>neverificat</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 <small>preset, neverificat</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Electrice directe/aer-to-aer <small>prin HA, banda de confort</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="solar">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">Citeşte şi exportă limita</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Panou solar <small>HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Huawei SUN2000</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>GrowattCity in Italy</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SungrowCity in New York USA</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>FroniusCity in New York USA</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Solis · Solplanet · Sigenergy <small>limita de export</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SMA · Enfază · GoodWe · APsystems · Kostal</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Deye · Victron · Ferroamp · Solax</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ · Solinteg · Atmosferă · Întindere · KSTAR · Alfaess <small>FTW</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>OpenDTU / Hoymiles <small>FTW</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="car">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">Controale</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>TeslaCity in New York USA</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Nissan</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>PolestarCity in California USA <small>se citește prin HA, neverificat</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zeekr 7X <small>prin HA, neverificate</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Orice maşină din HA <small>Volvo, VW, Škoda, Kia...</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="charger">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">Controale</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Easee</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>OCPP <small>Încărcaţi Amps, cFos, Foxess...</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SungrowCity in New York USA <small>ha-modbus-manager</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Generic <small>comutator / număr</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>ZaptecCity in Germany <small>curent maxim + putere de încărcare, neverificată</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fox ESS A-series <small>OCPP 1.6J sau Modbus, neverificate</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Go-e <small>prin HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Alfen · KEBA · Mennekes · Zappi <small>FTW driver, citește</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="meter">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">Citiri</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Pulsul tibber</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>HomeWizard P1</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Contoare P1 / HAN <small>puterea în HA</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="spa">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">Controale</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Gecko</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>BalboaCity in New York USA</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Releu Shelly</span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">Controale</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Lumini în HA <small>tab-uri proprii + butoane de aplicație, necontrolate cu prețul</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Dopuri inteligente <small>grupuri opt-in, încărcături critice excluse</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Mini-link-ul Broadlink RM4 <small>prin SmartIR, statul presupus</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3></h3><span class="eq-count">Beta</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip read"><i class="eq-dot read"></i>Homey <small>beta, neverificat, umbra primul</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Recompense Tibber Grid <small>coordonare cu prima + opt-in, a se vedea Premium</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Raport lunar <small>chitanţă pe lună, PDF; e-mail are nevoie de propriul SMTP</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-empty" id="eqempty" hidden>Nici o marcă nu se potriveşte cu căutarea ta.</div>
+    </div>
+    <h3 style="margin-top:28px" id="fabrikat">Toate mărcile</h3>
+    <p class="note">Numai producătorii, fără nume de model. Ce este controlat și ce este doar citit este în cărțile de mai sus.</p>
+    <div class="card"><div class="tier"><b></b><span>Atlantic · Bosch · Daikin · IVT · NIBE (inclusiv F370/F730) · Panasonic · Qvantum · Thermie (inclusiv Sigrin) · electric/aer-aer direct · orice cu o entitate climatică în Home Assistant</span><b></b><span>Alphaess · Deye · Emaldo · Enfaze · Ferroamp · Fox ESS · Fronius · GivenEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SJ · Sigenergy · SMA · Sofar · SolarEdge · Solintec · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron</span><b></b><span>Alphaess · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · SOUR · SolarEdge · Solax · Solinteg · Solis · Soliplanet · Sungrow · Victron</span><b></b><span>HomeWizard · Tibber · orice contor P1/HAN din Home Assistant</span><b></b><span>Nissan · Polestar · Tesla · Zeekr · orice mașină din Home Assistant (de exemplu Kia, Škoda, Volkswagen, Volvo)</span><b></b><span>Încărcător Amps · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · orice încărcător OCPP</span><b></b><span>lumini și prize inteligente în Home Assistant · Broadlink (SmartIR) · Homey (beta)</span><b></b><span>Balboa · Gecko · Shelly (relaționare)</span></div></div>
+    <h3 style="margin-top:28px">Ce este de fapt rulează</h3>
+    <p class="note" id="equipnote">Branduri în instalații, de la telemetria anonimă (producător și numărați doar, niciodată model sau cine). Marca vine din registrul dispozitivului Home Assistant: arată ce este în case, nu că totul este controlat.</p>
+    <div id="equip"></div>
+  </section>
+<section id="premium">
+    <div class="kicker">Premium</div>
+    <h2>Baza este suficient de control. Planurile premium mai inteligente.</h2>
+    <p class="note">Nu baza infirm: tot ce este necesar pentru a controla casa este deschis, local și gratuit pentru totdeauna. Premium este planificarea avansată pentru ziua următoare în nor</p>
+    <div class="card premium-table-wrap"><table class="premium-table">
+      <thead><tr><th scope="col"></th><th scope="col">Baza<br><small>mereu deschis, local, gratuit</small></th><th scope="col">Premium<br><small>Planificare noroasă, fără a fi nevoie de beta</small></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Şoferi, Home Asistent Integrare, Caută-mi casa</th><td>Da.</td><td>Da.</td></tr>
+        <tr><th scope="row">Tablou de bord, aplicație, istorie, paznici de siguranță</th><td>Da, 100% local.</td><td>Da.</td></tr>
+        <tr><th scope="row">Controlul preţurilor energiei electrice cu reguli locale</th><td>Da.</td><td>Da.</td></tr>
+        <tr><th scope="row">Verificarea înainte de controlul ascuțit, raportul paralel, raport lunar pentru a citi și salva ca PDF</th><td>Da.</td><td>Da.</td></tr>
+        <tr><th scope="row">Planificare avansată pentru ziua următoare, care învaţă casa</th><td>—</td><td>Da.</td></tr>
+        <tr><th scope="row">Coordonarea cu Tibber Grid Recompense (EV/controlul bateriei Tibber)</th><td>Lăsate în pace, cu excepția protecției împotriva fitilului</td><td>Da, cu opt-in</td></tr>
+        <tr><th scope="row">Raport lunar automat prin e-mail și notificare (email are nevoie de propriul SMTP)</th><td>Trimite manual</td><td>Automat, cu înregistrare/premiu</td></tr>
+        <tr><th scope="row">Preț</th><td>Liber pentru totdeauna (AGPL)</td><td>Gratuit în beta, taxă lunară mică mai târziu</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Fără primă, un EV sau baterie pe care Tibber controlează este lăsat complet singur, cu excepția faptului că protecția fitilului contează puterea măsurată. Cu premium și opt-in explicit, planificarea este coordonată cu Recompense Grid, timpul de plecare este încă garantat, iar compensarea contează în beneficiul total</p>
+  </section>
+<section>
+    <h2>Cum funcţionează</h2>
+    <div class="grid">
+      <div class="card">
+        <h3></h3>
+        <div class="note">Planificarea premium calculează toată ziua următoare: cum casa câștigă și pierde căldură, prognoza meteo, prețurile de trimestru-oră și tarifele de capacitate</div>
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">Rezervorul de apă caldă și masa termică proprie a casei sunt utilizate pentru a "încărca" atunci când electricitatea este ieftină și "coast" pe căldură stocată atunci când este scumpă</div>
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">Noi reguli de control sunt reluate prima dată împotriva luni de date jurnal real înainte de a merge live</div>
+      </div>
+      <div class="card">
+        <h3></h3>
+        <div class="note">Drivere pentru diferite mărci de pompe de căldură, EVs și invertoare</div>
+      </div>
+    </div>
+  </section>
+<section id="installera">
+    <div class="kicker">Instalează</div>
+    <h2>Instalați în 2 minute, fără a scrie YAML tine.</h2>
+    <p class="note">Răspundeți la întrebări și un docker-compose.yml este scris pentru tine, cu rețeaua corectă de la început. Totul rulează în browser-ul tău, nu sunt trimise nicăieri răspunsuri.</p>
+    <form id="composeForm" class="compose-form"><fieldset class="compose-q"><legend>Conduci Home Assistant?</legend><label><input type="radio" name="ha" value="haos" checked> <span>Da, asistentul sau supervizatul OS</span></label><label><input type="radio" name="ha" value="docker"> <span>Da, în Docker pe acelaşi computer.</span></label><label><input type="radio" name="ha" value="other"> <span>Da, pe un alt computer.</span></label><label><input type="radio" name="ha" value="none"> <span>Nu.</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>MQTT, deci EnergyWizard apare ca dispozitive în Home Assistant?</legend><label><input type="radio" name="mqtt" value="ha" checked> <span>Foloseşte brokerul pe care îl am deja.</span></label><label><input type="radio" name="mqtt" value="new"> <span>Începe un broker propriu aici</span></label><label><input type="radio" name="mqtt" value="none"> <span>Nr. MQTT</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Ar trebui EnergyWizard să găsească echipament în reţeaua ta?</legend><label><input type="radio" name="lan" value="yes" checked> <span>Da (recomandat, rețea gazdă)</span></label><label><input type="radio" name="lan" value="no"> <span>Nu, doar porturile pe care le deschid.</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Actualizare automată?</legend><label><input type="radio" name="update" value="no" checked> <span>Nu, mă pun la curent.</span></label><label><input type="radio" name="update" value="yes"> <span>Da, la fiecare șase ore până la ultima versiune (fără rollback automat în cazul în care o versiune se comportă rău)</span></label></fieldset></form>
+    <div id="composeHaos" class="card" hidden><h3>Asistentul de acasă adăugat</h3><div class="note" data-haos-text></div><div class="btnrow" style="margin-top:12px"><a class="btn2" id="composeAddon" href="#" rel="noopener">Adaugă la asistentul de acasă</a></div></div>
+    <p class="note">Actualizarea ta înseamnă că alegi versiunea și sincronizarea. Actualizările automate (Wattower) aduc ultima versiune la fiecare șase ore fără a cere și fără a fi automat rollback <code>ghcr.io/murre87/energywizard:1.2.355</code>) în loc de <code>ultimele</code>. Add-on Home Asistent suportă amd64 și aarch64 (64-bit Raspberry Pi), nu braț 32-bit7, și nu a fost încă rula împotriva unei instalații reale Supervizor <b>Dezinstalare:</b> Porniți mai întâi modul de veghe (sau dezactivați comanda) și lăsați sistemul să elibereze dispozitivele înainte de a scoate containerul/add-on</p>
+    <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Generat docker-compose.yml"></pre>
+      <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Copiază</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Descărcaţi docker-compose.yml</a></div></div>
+  </section>
+<section id="android">
+    <div class="beta">
+      <h2></h2>
+      <p>Aplicație Android Standalone (Android 8.0+) care se perechiază cu propriul server EnergyWizard prin codul QR sau URL manual.</p>
+      <ul>
+        <li>Comutarea automată între rețeaua de origine (LAN) și accesul la distanță.</li>
+        <li>Două widget-uri home-screen: prețul electric și fluxul de energie electrică, și EV &amp; încărcare rapidă.</li>
+        <li>Bar de navigare nativ, tema de lumină sincronizată/întunecată și confirmarea biometrică.</li>
+        <li>Apăsaţi notificări prin UnifiedPush: necesită o aplicaţie distribuitor pe telefon (de exemplu ntfy) şi de pornire a împinge în aplicaţie în conformitate cu Setări → No Firebase. Un test telefonic al ultimei construcţii este încă remarcabil, astfel încât trataţi împinge ca beta până când este dovedit pe un telefon real.</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="../downloads/energywizard-android.apk" download></a>
+      </div>
+      <p class="note" style="margin-top:12px">Link-ul indică întotdeauna la ultima versiune semnată. La prima instalare, Android vă va cere să permiteți instalarea de aplicații necunoscute din browser-ul dvs..</p>
+    </div>
+  </section>
+<section id="about">
+    <div class="beta">
+      <h2></h2>
+      <p><b>Construit pentru case adevărate.</b> EnergyWizard a început din frustrare: am avut o pompă de căldură, panouri solare, un EV și o cadă cu hidromasaj, dar nici un sistem vorbind cu totul cu un singur scop</p>
+      <p>Construirea, testarea și evoluția EnergyWizard în acest ritm a luat sute de ore și bani reali din buzunar <b>milioane de jetoane AI</b>Pentru a menţine dezvoltarea durabilă fără reclame sau fără a vinde date de utilizator, folosim o împărţire clară a datelor:</p>
+      <ul>
+        <li><b>Deschideți întotdeauna &amp; local acasă (AGPL-3.0):</b> Conductoare de dispozitive, Home Asistent integrare, istoricul / datele dvs. și toate dispozitivele de protecție (protecție principală fitil, protecție compresor, podele de temperatură) rula 100% la nivel local.</li>
+        <li><b>Optimizor de nori (energizant:</b> În cazul în care toate optimizarea avansata traieste (Heat Pump MPC, planificarea meteo-conştient, inteligenta de apa calda, EV si optimizarea bateriei). Este <b>liber în timpul deschis beta (Early Access)</b> şi va fi finanţat ulterior de o mică taxă lunară</li>
+      </ul>
+    </div>
+  </section>
+<div class="cta-pair"><section id="beta">
+    <div class="beta">
+      <h2></h2>
+      <p>Aveţi o pompă de căldură inteligentă, panouri solare, o baterie de casă sau o combinaţie EV ? EnergyWizard este construit împreună cu case reale, nu doar în teorie.</p>
+      <ul>
+        <li>Nu ai nevoie de toate acestea  ? O pompă de căldură singur este suficient pentru a începe.</li>
+        <li>Deschideţi clienţii locali şi şoferii, liberi în timpul unei deschideri beta, fără blocare la un singur brand.</li>
+        <li>Tu ajuţi la alegerea caselor şi a mărcilor pe care sistemul le susţine.</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/murre87/energywizard/issues/new?template=4-betatestare.yml">Înscrieți-vă ca un tester beta</a>
+      </div>
+    </div>
+  </section><section id="sponsra">
+    <div class="beta">
+      <h2></h2>
+      <p>În timpul deschis beta, EnergyWizard este liber pentru a rula. Dezvoltare, milioane de jetoane AI, gazduire server și testare împotriva hardware-ului real încă costă bani reali</p>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/sponsors/murre87"></a>
+        <a class="btn ghost" href="https://github.com/murre87/energywizard"></a>
+      </div>
+    </div>
+  </section></div>
+<section id="telemetry">
+    <div class="kicker">Telemetrie</div>
+    <h2>Telemetria este întotdeauna pe</h2>
+    <p class="note"><b>Telemetria este întotdeauna în propria clădire EnergyWizard și nu are întrerupător.</b> Nu ascundem asta: daca nu doriti sa impartiti ceea ce este listat mai jos, nu folositi aceste constructii. Codul este gratuit sub AGPL-3.0, astfel incat sa puteti modifica <b>oraș (numai numele, niciodată coordonatele sau adresa) și zona de preț</b>, setări (sursa prețurilor, țara, umbra/ascuțirea, tariful de timp de utilizare), intervale de mărime (baterie, mașină, siguranță principală), temperatura interioară/exterior rotunjită la grade întregi, economii de direcție și beneficii totale separat plus <b>a cumpărat kWh și EV kWh</b> rotunjit la zeci întregi, anonim <b>sănătate a entității</b> (tip + cod de eroare numai din liste fixe), erori ca modul + tip (niciodată mesajul de eroare), trepte de instalare și chitanțe de comandă ca număr, versiune și o marcă temporală. Cu o eroare, un initizat <b>extras suport</b> (Ultimele linii de eroare + decizii, numele/locul/automobilele sunt șterse) este atașat implicit; poate fi oprit în Setări. Un jurnal igienizat al ultimelor 14 zile este trimis numai atunci când un administrator a cerut-o sau apăsați butonul de trimitere singur <a href="https://github.com/murre87/energywizard/blob/main/docs/en/telemetry.md">docs/en/temetrie.md</a>.</p>
+  </section>
+<section>
+    <h2>Baza de cunoștințe</h2>
+    <p class="note">Articole întemeiate pe codul real - nici o copie de marketing fără substanță.</p>
+    <div class="articlelist">
+      <a href="../en/kunskapsbank/the-house-as-a-heat-battery.html"><div class="cat">Elemente de bază</div>Casa ca o baterie de căldură</a>
+      <a href="../en/kunskapsbank/controlling-a-heat-pump-by-price.html"><div class="cat">Pompă de căldură</div>Controlul unei pompe de căldură prin prețul energiei electrice (termia, NIBE, Panasonic etc.)</a>
+      <a href="../en/kunskapsbank/ev-charging-by-electricity-price.html"><div class="cat">EV</div>EV tarifare prin prețul energiei electrice</a>
+      <a href="../en/kunskapsbank/why-we-show-real-numbers.html"><div class="cat">Metodologia</div>De ce arăt numere reale, nu o cerere</a>
+      <a href="../en/kunskapsbank/faq.html"><div class="cat">Întrebări frecvente</div>Întrebări frecvente</a>
+      <a href="../en/kunskapsbank/home-battery.html"><div class="cat">Bateria de acasă</div>Ai o baterie de acasă? Cinci moduri, stil de planificare și care pot fi controlate</a>
+    </div>
+  </section>
+</main>
+<footer>
+    EnergyWizard este construit pentru cel mai mic pret posibil medie de energie electrica fara a pierde confort
+    <a href="https://github.com/murre87/energywizard">GitHub</a>.
+  </footer>
+
+<script src="../app.js"></script>
+<script src="../compose.js"></script>
+</body>
+</html>
