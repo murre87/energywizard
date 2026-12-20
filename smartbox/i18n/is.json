@@ -4916,5 +4916,9 @@
   "Enheternas gemensamma gränser överlappar inte.": "Sameiginleg mörk tækjanna skarast ekki.",
   "Justera gränserna så att alla enheter kan följa samma besked.": "Stilltu mörkin svo öll tæki geti fylgt sömu fyrirmælum.",
   "Kommandot stöds inte av den här drivrutinen.": "Skipunin er ekki studd af þessum rekli.",
-  "Ingenting skickades till enheten.": "Ekkert var sent til tækisins."
+  "Ingenting skickades till enheten.": "Ekkert var sent til tækisins.",
+ "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. Engin þvinguð afhleðsla í gegnum samþættinguna. Nýr fastbúnaður gæti hafa fjarlægt staðbundna stjórnun - staðfestið með prófskrifun og endurlestri fyrir skarpa stjórnun.",
+ "Så kopplar du styrningen": "Hvernig á að tengja stjórnun",
+ "Öppna integrationen": "Opna samþættinguna",
+ "Slå på i Home Assistant": "Virkja í Home Assistant"
 }
