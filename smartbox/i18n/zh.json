@@ -4916,5 +4916,9 @@
  "Enheternas gemensamma gränser överlappar inte.": "裝置的共同限制沒有重疊。",
  "Justera gränserna så att alla enheter kan följa samma besked.": "請調整限制，讓所有裝置都能遵循相同指令。",
  "Kommandot stöds inte av den här drivrutinen.": "此驅動程式不支援此命令。",
- "Ingenting skickades till enheten.": "沒有向裝置傳送任何內容。"
+ "Ingenting skickades till enheten.": "沒有向裝置傳送任何內容。",
+ "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase：'charge' = Full backup。無法透過整合強制放電。新韌體可能已移除本地控制 - 在正式控制前請以測試寫入和回讀驗證。",
+ "Så kopplar du styrningen": "如何連接控制",
+ "Öppna integrationen": "開啟整合",
+ "Slå på i Home Assistant": "在 Home Assistant 中啟用"
 }
