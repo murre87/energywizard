@@ -4917,6 +4917,8 @@
  "Justera gränserna så att alla enheter kan följa samma besked.": "Ajuste os limites para que todos os dispositivos possam seguir a mesma instrução.",
  "Kommandot stöds inte av den här drivrutinen.": "O comando não é suportado por este driver.",
  "Ingenting skickades till enheten.": "Nada foi enviado ao dispositivo.",
+ "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX via solax_modbus: o controlo não está verificado num sistema real. Comece em modo sombra e reporte falhas numa issue.",
+ "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis via solis_modbus: o controlo não está verificado num sistema real. Comece em modo sombra e reporte falhas numa issue. O Storage Mode nunca é tocado.",
  "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. Sem descarga forçada pela integração. Firmware novo pode ter removido o controlo local - verifique com escrita de teste e releitura antes do controlo real.",
  "Så kopplar du styrningen": "Como ligar o controlo",
  "Öppna integrationen": "Abrir a integração",
