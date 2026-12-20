@@ -4917,6 +4917,8 @@
   "Justera gränserna så att alla enheter kan följa samma besked.": "Upravte limity tak, aby všechna zařízení mohla následovat stejný pokyn.",
   "Kommandot stöds inte av den här drivrutinen.": "Příkaz tento ovladač nepodporuje.",
   "Ingenting skickades till enheten.": "Do zařízení nebylo nic odesláno.",
+  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX přes solax_modbus: řízení není ověřeno na skutečném systému. Začněte v režimu stínu a chyby hlaste v issue.",
+  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis přes solis_modbus: řízení není ověřeno na skutečném systému. Začněte v režimu stínu a chyby hlaste v issue. Storage Mode se nikdy nemění.",
  "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. Žádné vynucené vybíjení přes integraci. Nový firmware mohl odebrat místní řízení - před ostrým řízením ověřte testovacím zápisem a zpětným čtením.",
  "Så kopplar du styrningen": "Jak připojit řízení",
  "Öppna integrationen": "Otevřít integraci",
