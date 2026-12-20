@@ -4917,6 +4917,8 @@
  "Justera gränserna så att alla enheter kan följa samma besked.": "התאימו את הגבולות כך שכל המכשירים יוכלו לעקוב אחר אותה הוראה.",
  "Kommandot stöds inte av den här drivrutinen.": "הפקודה אינה נתמכת על ידי מנהל זה.",
  "Ingenting skickades till enheten.": "שום דבר לא נשלח למכשיר.",
+ "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX דרך solax_modbus: הבקרה לא אומתה מול מערכת אמיתית. התחילו במצב צל ודווחו על תקלות ב-issue.",
+ "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis דרך solis_modbus: הבקרה לא אומתה מול מערכת אמיתית. התחילו במצב צל ודווחו על תקלות ב-issue. Storage Mode לא משתנה לעולם.",
  "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. אין פריקה כפויה דרך האינטגרציה. קושחה חדשה אולי הסירה שליטה מקומית - אמתו בכתיבת ניסיון וקריאה חוזרת לפני שליטה חדה.",
  "Så kopplar du styrningen": "איך מחברים את השליטה",
  "Öppna integrationen": "פתח את האינטגרציה",
