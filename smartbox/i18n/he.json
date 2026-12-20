@@ -4916,5 +4916,9 @@
  "Enheternas gemensamma gränser överlappar inte.": "הגבולות המשותפים של המכשירים אינם חופפים.",
  "Justera gränserna så att alla enheter kan följa samma besked.": "התאימו את הגבולות כך שכל המכשירים יוכלו לעקוב אחר אותה הוראה.",
  "Kommandot stöds inte av den här drivrutinen.": "הפקודה אינה נתמכת על ידי מנהל זה.",
- "Ingenting skickades till enheten.": "שום דבר לא נשלח למכשיר."
+ "Ingenting skickades till enheten.": "שום דבר לא נשלח למכשיר.",
+ "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. אין פריקה כפויה דרך האינטגרציה. קושחה חדשה אולי הסירה שליטה מקומית - אמתו בכתיבת ניסיון וקריאה חוזרת לפני שליטה חדה.",
+ "Så kopplar du styrningen": "איך מחברים את השליטה",
+ "Öppna integrationen": "פתח את האינטגרציה",
+ "Slå på i Home Assistant": "הפעל ב-Home Assistant"
 }
