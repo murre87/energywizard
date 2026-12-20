@@ -4916,5 +4916,9 @@
   "Enheternas gemensamma gränser överlappar inte.": "The devices' shared limits do not overlap.",
   "Justera gränserna så att alla enheter kan följa samma besked.": "Adjust the limits so all devices can follow the same instruction.",
   "Kommandot stöds inte av den här drivrutinen.": "The command is not supported by this driver.",
-  "Ingenting skickades till enheten.": "Nothing was sent to the device."
+  "Ingenting skickades till enheten.": "Nothing was sent to the device.",
+ "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup. No forced discharge via the integration. New firmware may have removed local control - verify with a test write and readback before sharp control.",
+ "Så kopplar du styrningen": "How to connect control",
+ "Öppna integrationen": "Open the integration",
+ "Slå på i Home Assistant": "Enable in Home Assistant"
 }
