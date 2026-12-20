@@ -6265,6 +6265,10 @@ function renderHomeSearch(d) {
       ? `<div class="note">${esc(device.guidance.why)} Peka ut: ${esc((device.guidance.wanted || []).join(", "))}.</div>`
       : device.profile && device.profile.pitfalls
         ? `<div class="note">${esc(device.profile.pitfalls)}</div>` : "";
+    const inst = device.profile && device.profile.install;
+    const install = inst ? `<div class="note"><b>${esc(I18N.tr("Så kopplar du styrningen"))}:</b> ${esc(inst.integration)}${inst.link ? ` <a href="${esc(inst.link)}" target="_blank" rel="noopener">${esc(I18N.tr("Öppna integrationen"))}</a>` : ""}
+      <br>${esc(I18N.tr("Slå på i Home Assistant"))}: ${esc((inst.enable_entities || []).join(", "))}
+      ${(inst.steps || []).map(s => `<br>• ${esc(s)}`).join("")}</div>` : "";
     const paths = device.paths || [];
     // Bekräfta-knapp bara vid verkligt val: flera vägar eller osäker
     // sammanslagning. En väg är redan ägare.
@@ -6278,6 +6282,7 @@ function renderHomeSearch(d) {
       ${rec.why && !commonWhy.includes(rec.why) ? `<div class="hs-why">${esc(rec.why)}</div>` : ""}
       ${paths.map(p => homeSearchPathRow(device, p)).join("")}
       ${guidance}
+      ${install}
       ${confirm}
     </div>`;
   };
