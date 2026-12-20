@@ -876,6 +876,8 @@ def _battery_control_preset(ents, all_ents=None):
     if rc:
         r = rc["e"]
         out = {"name": "solis_modbus", "entities": {}, "keepalive_s": 180,
+               "note": "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. "
+                       "Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.",
                "modes": {"auto": {r: "None"}, "charge": {r: "Solis RC Force Battery Charge"},
                          "discharge": {r: "Solis RC Force Battery Discharge"}}}
         cp = _find(ents, "number", re.compile(r"rc force battery charge power$", re.I))
@@ -918,7 +920,10 @@ def _battery_control_preset(ents, all_ents=None):
     manual = _find(ents, "select", re.compile(r"manual mode select$", re.I))
     if use and manual:
         u, m = use["e"], manual["e"]
-        return {"name": "solax_modbus_solax", "entities": {}, "modes": {
+        return {"name": "solax_modbus_solax", "entities": {},
+                "note": "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. "
+                        "Börja i skuggläge och rapportera fel i ett ärende.",
+                "modes": {
             "auto": {u: "Self Use Mode"}, "hold": {u: "Back Up Mode"},
             "idle": {u: "Manual Mode", m: "Stop Charge and Discharge"},
             "charge": {u: "Manual Mode", m: "Force Charge"}, "discharge": {u: "Manual Mode", m: "Force Discharge"}}}
@@ -2441,6 +2446,22 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                     battery["note"] = preset["note"]
                 if preset.get("keepalive_s"):
                     battery["generic_suggestion"]["keepalive_s"] = preset["keepalive_s"]
+        # Installerad kapacitet (kWh) är batteriets storlek. SolaX kallar
+        # laddnivån "Battery Capacity" i % - den får aldrig bli storlek.
+        # Kapacitetsentiteten är ofta avstängd som standard i
+        # solax_modbus; saknas den säger profilen i Sök i mitt hem till.
+        _cap = next((x for x in ents if x["e"].startswith("sensor.")
+                     and x.get("u") == "kWh"
+                     and _has(f"{x['e'].replace('_', ' ')} {x.get('n') or ''}",
+                              re.compile(r"(battery|batteri).*(install|installed|rated|nominal|total).*capacity|"
+                                         r"(install|installed).*capacity", re.I))), None)
+        if _cap:
+            try:
+                _cap_kwh = float(str(_cap.get("st")).replace(",", "."))
+            except (TypeError, ValueError):
+                _cap_kwh = None
+            if _cap_kwh and 0 < _cap_kwh <= 200:
+                battery["battery_kwh_suggestion"] = _cap_kwh
         # #395: Sofar HYD har inga lägen i Home Assistant. Skuggreceptet loggar bara.
         if not (battery.get("generic_suggestion") or {}).get("modes") and re.search(r"sofar", _candidate(head), re.I):
             battery["shadow_recipe"] = "sofar_g3"
