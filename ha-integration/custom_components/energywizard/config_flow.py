@@ -10,6 +10,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 
+from .brand_guide import guide_markdown
 from .checklist import build_checklist, summary
 from .const import CONF_WD_URL, DEFAULT_WD_URL, DOMAIN, NAME
 from .snapshot import take_snapshot
@@ -46,7 +47,7 @@ class EnergyWizardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=schema,
             description_placeholders={
-                "checklist": checklist_markdown(rows),
+                "checklist": checklist_markdown(rows) + "\n\n" + guide_markdown(),
                 "state": result["state"],
             },
         )

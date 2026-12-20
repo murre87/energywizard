@@ -18,6 +18,7 @@ import re
 
 import requests
 
+import brand_control
 import homeassistant
 import spa_entities
 from logger import get_db
@@ -51,11 +52,11 @@ FORECAST_SERVICES = re.compile(r"forecast\.?solar|solcast|open.?meteo|met\.no|we
 CAR_EVIDENCE = re.compile(r"range|räckvidd|odometer|mätarställning|plugged|plug\b|laddkabel|laddlucka|charge ?port|"
                           r"charge ?limit|charging ?(rate|power|current)|laddgräns|laddström|tire|däck|fuel|bränsle", re.I)
 SOLAR = re.compile(r"solar|solcell\w*|solpanel\w*|sol(el|ar)?\b|pv\b|photovolt|inverter|växelriktare|produktion|production|yield", re.I)
-INVERTER_MAKERS = re.compile(r"solaredge|huawei|fronius|sma\b|growatt|enphase|goodwe|solis|sungrow|deye|victron|ferroamp|solax|kostal|apsystems|fox ?ess", re.I)
-HEATPUMP = re.compile(r"husdata|h60|h66|nibe|thermia|sigrin|calibra|ivt|ctc|bosch|daikin|altherma|onecta|mitsubishi|melcloud|ecodan|ecozenith|ecoair|ecoheat|panasonic|vaillant|viessmann|heat ?pump|värmepump|bergvärme|luft.?vatten|ecoforest|qvantum|nordic", re.I)
-SPA = re.compile(r"balboa|gecko|spa\b|spabad|jacuzzi|hot ?tub|bubbelpool|lay-?z|intex|softub|arctic spa|bwa", re.I)
+INVERTER_MAKERS = re.compile(r"solaredge|huawei|fronius|sma\b|growatt|enphase|goodwe|solis|sungrow|deye|victron|ferroamp|solax|kostal|apsystems|fox ?ess|givenergy|zendure|solarflow|sofar|ecoflow|powerocean|anker|solix|e3/?dc|rct|fenecon|solplanet|kstar|pixii|sigenergy|solinteg|atmoce|tigo|hoymiles|opendtu", re.I)
+HEATPUMP = re.compile(r"husdata|h60|h66|nibe|thermia|sigrin|calibra|ivt|ctc|bosch|daikin|altherma|onecta|mitsubishi|melcloud|ecodan|ecozenith|ecoair|ecoheat|panasonic|vaillant|viessmann|heat ?pump|värmepump|bergvärme|luft.?vatten|ecoforest|qvantum|nordic|stiebel|toshiba|hitachi|fujitsu|samsung.*ehs|therma ?v|lg.*heat|aira|sg.?ready|smart.?grid.?ready", re.I)
+SPA = re.compile(r"balboa|gecko|spa\b|spabad|jacuzzi|sundance|smarttub|hot ?tub|bubbelpool|lay-?z|bestway|mspa|intex|softub|arctic spa|bwa", re.I)
 CFOS_POWERBRAIN = re.compile(r"c[ _-]?fos|power[ _-]?brain", re.I)
-CHARGER_MAKERS = re.compile(r"easee|zaptec|wallbox|charge ?amps|garo|ctek|go-?e|webasto|ensto|defa|nex ?blue", re.I)
+CHARGER_MAKERS = re.compile(r"easee|zaptec|wallbox|charge ?amps|garo|ctek|go-?e|webasto|ensto|defa|nex ?blue|alfen|keba|mennekes|abb|terra|zappi|myenergi|tesla wall|openevse|etrel|hardy ?barth|schrack|evbox|hypervolt|ohme|wattpilot|enector|fusioncharge|thor|sigen|evlink|pod ?point|ambibox", re.I)
 # #1029: bilmärket kan stå bara i entitets-id/namn (Zeekr-integrationen ger t.ex.
 # sensor.zeekr_<vin>_battery_level med tom tillverkare/modell i HA:s register).
 # Bara entydiga EV-märken som helt ord, aldrig "mini"/"smart"/"vw" (för lätta att träffa fel).
@@ -86,7 +87,7 @@ OCPP_STATION_MAX = re.compile(r"maximum_current$", re.I)
 # Stationärt husbatteri, inte en bil: BYD gör både och, och BYD:s batteriintegrationer (bbr111/byd_hvs,
 # redpomodoro/byd_battery_box) har tillverkaren "BYD" - förut hamnade BYD HVS bland bilarna (2026-11-03).
 STATIONARY_BATTERY = re.compile(r"powerwall|energy site|battery[- ]?box|\bhv[sm]\b|\blv[sl]\b|\bbmu?\b|\bbms\b|cell ?(volt|temp)|soc diagnosis", re.I)
-BATTERY_MAKERS = re.compile(r"givenergy|powerwall|huawei luna|luna2000|pytes|fox ?ess|alpha ?ess|sonnen|pylontech|lg (chem|ress)|byd battery|byd hv|battery[- ]?box|solax battery|victron battery|felicity", re.I)
+BATTERY_MAKERS = re.compile(r"givenergy|powerwall|huawei luna|luna2000|pytes|fox ?ess|alpha ?ess|sonnen|pylontech|lg (chem|ress|ess)|byd battery|byd hv|battery[- ]?box|solax battery|victron battery|felicity|zendure|solarflow|ecoflow|powerocean|anker|solix|e3/?dc|rct|fenecon|1komma5|heartbeat|sofar|sma|enphase|kostal", re.I)
 # Nätimport/elmätare: ett hus kan ha Tibber Pulse, en smartmätare (HAN/P1-port) eller
 # båda samtidigt - inte antingen-eller (Emils egen poäng, 2026-10-30). Förslaget blir en
 # power_meter:-sektion (homeassistant.configure_power_meter): en Tibber Pulse med spänning +
@@ -135,7 +136,7 @@ _HEATPUMP_PRESETS = (
                 "climate (flow temperature) is never picked as the room, and hot water is not controlled. "
                 "Unverified on a real Daikin pump – shadow mode first, active control needs your confirmation."},
     {"preset": "mitsubishi_ha", "brand": "Mitsubishi",
-     "match": re.compile(r"\bmitsubishi\b|melcloud|ecodan", re.I),
+     "match": re.compile(r"\bmitsubishi\b(?! heavy)|melcloud|ecodan", re.I),
      "name_sv": "Mitsubishi via Home Assistant", "name_en": "Mitsubishi via Home Assistant",
      "note_sv": "Mitsubishi-preset via Home Assistant (MELCloud/MELCloud Home/Ecodan): styr bara "
                 "rumsbörvärdet i zon 1 via climate-entiteten och läser givarna som finns; börvärdet gäller "
@@ -148,6 +149,38 @@ _HEATPUMP_PRESETS = (
                 "controlled and MELCloud's system-wide power is never touched. Unverified on a real "
                 "Mitsubishi pump – shadow mode first, active control needs your confirmation."},
 )
+# Fler namngivna värmepumpsmärken (Emil 2026-12-20: alla märken styrbara
+# i skuggläge). Samma ärliga form som CTC/Daikin/Mitsubishi ovan: bara
+# rumsbörvärdet via climate-entiteten, givarna som finns läses, varmvatten
+# och av/på rörs aldrig, overifierad = skuggläge först.
+def _hp_preset(preset, brand, match):
+    return {"preset": preset, "brand": brand, "match": re.compile(match, re.I),
+            "name_sv": f"{brand} via Home Assistant", "name_en": f"{brand} via Home Assistant",
+            "note_sv": f"{brand}-preset via Home Assistant: styr bara rumsbörvärdet via "
+                       "climate-entiteten och läser givarna som finns; varmvatten styrs inte. "
+                       f"Overifierad mot en riktig {brand}-pump – skuggläge först, aktiv "
+                       "styrning kräver din bekräftelse.",
+            "note_en": f"{brand} preset via Home Assistant: controls only the room setpoint "
+                       "through the climate entity and reads the sensors that exist; hot water "
+                       f"is not controlled. Unverified on a real {brand} pump – shadow mode "
+                       "first, active control needs your confirmation."}
+
+
+_HEATPUMP_PRESETS = _HEATPUMP_PRESETS + tuple(_hp_preset(*row) for row in (
+    ("ivt_ha", "IVT", r"\bivt\b|rego"),
+    ("bosch_ha", "Bosch", r"\bbosch\b|compress"),
+    ("vaillant_ha", "Vaillant", r"vaillant|myvaillant|arotherm"),
+    ("viessmann_ha", "Viessmann", r"viessmann|vicare|vitocal"),
+    ("ecoforest_ha", "Ecoforest", r"ecoforest"),
+    ("stiebel_ha", "Stiebel Eltron", r"stiebel|eltron"),
+    ("toshiba_ha", "Toshiba", r"toshiba|estia"),
+    ("hitachi_ha", "Hitachi", r"hitachi|hi-?kumo|yutaki"),
+    ("fujitsu_ha", "Fujitsu", r"fujitsu"),
+    ("samsung_ha", "Samsung", r"samsung.*(ehs|heat)|ehs.*samsung"),
+    ("lg_ha", "LG", r"therma ?v|\blg\b.*(heat|therma)"),
+    ("mitsubishi_heavy_ha", "Mitsubishi Heavy", r"mitsubishi heavy|mhi"),
+    ("aira_ha", "Aira", r"\baira\b"),
+))
 _SOLAR_BRAND_TO_DRIVER = {"solaredge": "solaredge"}
 _SOLAREDGE_LEGACY_LIMIT = "number.solaredge_modbus_active_power_limit"   # drivers/solar_solaredge.py:s hårdkodade entitet
 _SPA_BRAND_TO_DRIVER = {"gecko": "gecko", "balboa": "balboa", "bwa": "balboa"}
@@ -518,10 +551,7 @@ def _qvantum_entities(ents) -> dict:
 def _heatpump_preset_for(head) -> dict | None:
     """Namngiven preset (CTC/Daikin/Mitsubishi) ur enhetens tillverkare/modell/namn, annars None."""
     blob = _candidate(head)
-    # Mitsubishi Heavy Industries är ett annat bolag/integration än MELCloud -
-    # den får generisk climate utan MELCloud-presetens löften.
-    if re.search(r"mitsubishi heavy", blob, re.I):
-        return None
+    # Mitsubishi Heavy har egen preset (annat bolag/integration än MELCloud).
     return next((p for p in _HEATPUMP_PRESETS if p["match"].search(blob)), None)
 
 
@@ -1195,8 +1225,16 @@ def _battery_control_preset(ents, all_ents=None):
         if st:
             return {"name": "enphase", "entities": {"mode_select": st["e"]},
                     "modes": {"auto": "self_consumption", "charge": "backup"},
-                    "note": "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen."}
-    return None
+                    "note": "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. "
+                            "Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning "
+                            "och återläsning innan skarp styrning."}
+    # Generisk HA-väg (Emil 2026-12-20): märken med dokumenterad lägesväljare
+    # eller force-switchar i HA (GivEnergy/GivTCP, Zendure RestAPI, EcoFlow
+    # lokal Modbus, Anker Solix, Sofar Passive Mode, E3/DC RSCP m.fl.) får
+    # styrning i skuggläge ur entiteterna som faktiskt finns. Bara alternativ
+    # entiteten erbjuder mappas, och auto-läge (återvägen) krävs.
+    brand = next((str(x.get("m")) for x in ents if x.get("m")), "")
+    return brand_control.generic_battery_preset(ents, brand)
 
 
 def _sungrow_mkaiser(all_ents):
@@ -1648,7 +1686,11 @@ def _brand_charger_preset(head, ents):
                        "styrförslag, och EnergyWizard gissar inte vilken switch som är "
                        "start/stopp. Kontrollera integrationen i Home Assistant.",
                        complete=False)
-    return None
+    # Generisk HA-väg för övriga märken (Alfen, KEBA, Mennekes, ABB, CTEK,
+    # zappi, Tesla Wall Connector, EVBox, Hypervolt, Ohme, Wattpilot m.fl.):
+    # status + säker switch/lägesväljare + strömgräns, skuggläge först.
+    # Eco/limiter/RFID/schema-switchar väljs aldrig som start/stopp.
+    return brand_control.generic_charger_preset(ents, str(head.get("m") or ""))
 
 
 # HA kan läsa de här märkena men inte styra batteriet. Guiden namnger FTW-drivrutinen
@@ -1735,6 +1777,10 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                         or _has(x.get("n"), re.compile(r"plugged|ansluten", re.I))
                         or re.search(r"plugged|charge.?port", x["e"], re.I))), None)
         climate = next((x for x in ents if x["e"].startswith("climate.")), None)
+        charge_limit = next((x for x in ents if x["e"].startswith("number.")
+                             and x.get("u") == "%"
+                             and _has(f"{x['e'].replace('_', ' ')} {x.get('n') or ''}",
+                                      re.compile(r"charge limit|charging limit|laddgräns|target soc|charge target", re.I))), None)
         driver = "nissan" if _has(maker, re.compile("nissan", re.I)) else "tesla" if _has(maker, re.compile("tesla", re.I)) else "generic_ev"
         car_device_ids.add(device_id)
         # #983: föreslå bara laddnivåsensorer som lever (inte 0/unknown), och
@@ -1762,6 +1808,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             "soc_candidates": [_soc_option(x) for x in cands],
             "plugged_in_entity": plugged["e"] if plugged else None,
             "climate_entity": climate["e"] if climate else None,
+            "charge_limit_entity": charge_limit["e"] if charge_limit else None,
             "driver": driver, "driver_known": driver in CAR_DRIVER_REGISTRY,
         })
 
@@ -2042,6 +2089,12 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                                                "så ingen styrning föreslås – bara givarna ovan läses.")
                         heat_pump["note_en"] += (" No climate entity for the room setpoint was found on the "
                                                   "device, so no control is suggested – only the sensors above are read.")
+                elif brand_control.sg_ready_preset(ents):
+                    sg = brand_control.sg_ready_preset(ents)
+                    heat_pump.update({"driver": "sg_ready", "driver_known": True,
+                                      "entities": sg["entities"], "modes": sg["modes"],
+                                      "preset": "sg_ready", "unverified": True,
+                                      "note": sg["note"]})
                 else:
                     # Känt märke saknas, men finns en climate-entitet kan grundläggande
                     # prisstyrning ändå fungera via GenericClimateHeatPumpDriver - föreslå
@@ -2131,6 +2184,20 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             if spa_e["e"].startswith("water_heater."):
                 spa["note"] = ("Balboa via BWA (MQTT till Home Assistant). Temperaturen sätts på water_heater. "
                                "Inte provad mot ett riktigt bad — börja i skuggläge.")
+        if driver is None:
+            # Generisk spa-väg (Jacuzzi/Sundance, Arctic, Lay-Z-Spa/Bestway,
+            # MSpa, Intex m.fl.): climate/water_heater-entiteten styr
+            # måltemperaturen via spa_generic, skuggläge först.
+            start = {"climate": spa_e["e"]} if spa_e["e"].startswith("climate.") else {"water_heater": spa_e["e"]}
+            if power_e:
+                start["power"] = power_e["e"]
+            spa["driver"] = "generic"
+            spa["driver_known"] = True
+            spa["entities"] = start
+            spa["unverified"] = True
+            spa["note"] = (f"{spa_e.get('m') or 'Spabadet'} via Home Assistant: måltemperaturen "
+                           "styrs via climate/water_heater-entiteten. Inte provad på riktigt "
+                           "bad - börja i skuggläge.")
         if driver == "gecko":
             # Gecko-badet har flera entiteter med samma namnstam; drivrutinen behöver dem (#570)
             start = {"climate": spa_e["e"]} if spa_e["e"].startswith("climate.") else {"water_heater": spa_e["e"]}
