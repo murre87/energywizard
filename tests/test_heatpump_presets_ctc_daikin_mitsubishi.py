@@ -149,13 +149,19 @@ def test_produktnamn_racker_som_igenkanning(maker, dn, preset):
 
 
 def test_okant_marke_far_ingen_preset():
-    # Mitsubishi Heavy är inte MELCloud-preseten.
+    # Mitsubishi Heavy har egen preset, aldrig MELCloud-presetens löften.
     heavy = [_e("climate.pump", "Pump", "Mitsubishi Heavy Industries", "Mitsubishi Heavy SRK"),
              _temp("sensor.pump_outside_temperature", "Outside temperature",
                    "Mitsubishi Heavy Industries", "Mitsubishi Heavy SRK")]
-    assert "preset" not in discovery.discover_house(heavy)["heat_pump"]
+    assert discovery.discover_house(heavy)["heat_pump"]["preset"] == "mitsubishi_heavy_ha"
+    # Vaillant fick namngiven preset 2026-12-20 (alla märken styrbara i skuggläge).
     ents = [_e("climate.pump", "Pump", "Vaillant", "Vaillant aroTHERM"),
             _temp("sensor.pump_outside_temperature", "Outside temperature", "Vaillant", "Vaillant aroTHERM")]
+    hp = discovery.discover_house(ents)["heat_pump"]
+    assert hp["preset"] == "vaillant_ha" and hp["unverified"] is True
+    # Helt okänt märke: generisk climate utan presetlöften.
+    ents = [_e("climate.pump", "Heat Pump", "Okänd", "Okänd heat pump"),
+            _temp("sensor.pump_outside_temperature", "Outside temperature", "Okänd", "Okänd heat pump")]
     hp = discovery.discover_house(ents)["heat_pump"]
     assert "preset" not in hp and "unverified" not in hp
     assert hp["generic_suggestion"] == {"driver": "generic_climate",
