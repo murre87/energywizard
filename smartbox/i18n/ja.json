@@ -4917,6 +4917,8 @@
  "Justera gränserna så att alla enheter kan följa samma besked.": "すべてのデバイスが同じ指示に従えるよう制限を調整してください。",
  "Kommandot stöds inte av den här drivrutinen.": "このコマンドはこのドライバーでサポートされていません。",
  "Ingenting skickades till enheten.": "デバイスには何も送信されませんでした。",
+ "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "solax_modbus 経由の SolaX：制御は実機で未検証です。シャドウモードで開始し、問題は issue で報告してください。",
+ "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "solis_modbus 経由の Solis：制御は実機で未検証です。シャドウモードで開始し、問題は issue で報告してください。Storage Mode は決して変更しません。",
  "Enphase: 'charge' = Full backup. Ingen tvingad urladdning via integrationen. Ny firmware kan ha tagit bort lokal styrning - verifiera med provskrivning och återläsning innan skarp styrning.": "Enphase: 'charge' = Full backup。統合経由の強制放電はありません。新しいファームウェアでローカル制御が削除された可能性があります - 実制御の前にテスト書き込みと読み戻しで確認してください。",
  "Så kopplar du styrningen": "制御の接続方法",
  "Öppna integrationen": "統合を開く",
