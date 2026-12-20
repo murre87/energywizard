@@ -73,7 +73,10 @@ def _ha_language():
         import requests
         r = requests.get(f"{homeassistant._BASE}/config", headers=homeassistant._HEADERS, timeout=5,
                          verify=homeassistant._VERIFY)
-        return str((r.json() or {}).get("language") or "").split("-")[0].lower() or None
+        raw = str((r.json() or {}).get("language") or "").lower()
+        if raw.startswith(("zh-tw", "zh-hk", "zh-mo", "zh-hant")):
+            return "zh-TW"          # traditionell kinesiska (Taiwan), egen ordlista
+        return raw.split("-")[0] or None
     except Exception:
         return None
 

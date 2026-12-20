@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const E = (s) => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
   // Talformat följer valt språk (engelska: punkt som decimaltecken, inte svenskt komma).
-  const N = (v, d) => (v == null || isNaN(v) ? "–" : Number(v).toLocaleString(({ en: "en-GB", cs: "cs-CZ" })[(window.I18N && I18N.lang) || "sv"] || "sv-SE", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }));
+  const N = (v, d) => (v == null || isNaN(v) ? "–" : Number(v).toLocaleString(({ en: "en-GB", cs: "cs-CZ", fr: "fr-FR", it: "it-IT", he: "he-IL", ja: "ja-JP", ro: "ro-RO", "zh-TW": "zh-TW", is: "is-IS" })[(window.I18N && I18N.lang) || "sv"] || "sv-SE", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }));
 
   // ---------- Linjeikoner (ingen emoji i menyn) ----------
   const P = {

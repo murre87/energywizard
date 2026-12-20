@@ -1,0 +1,1 @@
+- **EnergyWizard på sju nya språk.** Gränssnittet finns nu även på franska, italienska, hebreiska, japanska, rumänska, traditionell kinesiska (Taiwan) och isländska, utöver svenska, engelska och tjeckiska. Välj språk i inställningarna, eller låt det följa webbläsarens/Home Assistants språk. Hebreiska visas höger-till-vänster, och datum/tal formateras per språk.

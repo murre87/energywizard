@@ -2,7 +2,7 @@
 
 *English below.*
 
-EnergyWizard skrivs på svenska och finns på engelska. Vill du rätta en text, eller lägga till
+EnergyWizard skrivs på svenska och finns på engelska, tjeckiska, franska, italienska, hebreiska, japanska, rumänska, traditionell kinesiska (Taiwan) och isländska. Vill du rätta en text, eller lägga till
 ett helt nytt språk? Det tar några minuter, och du behöver inte kunna programmera.
 
 ## Rätta eller fyll i en text

@@ -67,7 +67,7 @@
     return text.replace(/#/g, () => {
       const n = nums[i++];
       if (n == null) return "#";
-      return lang === "sv" ? n : n.replace(/(\d),(\d)/, "$1.$2");
+      return ["en", "ja", "zh-TW"].includes(lang) ? n.replace(/(\d),(\d)/, "$1.$2") : n;
     });
   }
 
@@ -192,6 +192,7 @@
   }
   function start() {
     document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
     if (lang === "sv") return;
     document.title = tr(document.title);
     node(document.body);
@@ -212,7 +213,9 @@
       // Inget språk valt i installationen eller på enheten: webbläsarens språk (svenska om den är svensk, annars engelska)
       if (!localPref() && c.chosen === false) {
         const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || "sv").toLowerCase();
-        lang = nav.startsWith("sv") ? "sv" : (languages[nav.slice(0, 2)] ? nav.slice(0, 2) : "en");
+        lang = nav.startsWith("sv") ? "sv"
+          : (nav.startsWith("zh-tw") || nav.startsWith("zh-hk") || nav.startsWith("zh-mo")) && languages["zh-TW"] ? "zh-TW"
+          : (languages[nav.slice(0, 2)] ? nav.slice(0, 2) : "en");
       }
       if (!languages[lang]) lang = "sv";
       if (lang === "sv") return;
@@ -233,7 +236,7 @@
       const opts = Object.entries(languages).map(([k, v]) => `<option value="${k}"${k === lang ? " selected" : ""}>${v}</option>`).join("");
       return `<select id="${id || "langsel"}" data-noi18n aria-label="Language / Språk">${opts}</select>`;
     },
-    num: (s) => (lang === "sv" ? s : String(s).replace(/(\d),(\d)/g, "$1.$2")),
+    num: (s) => (["en", "ja", "zh-TW"].includes(lang) ? String(s).replace(/(\d),(\d)/g, "$1.$2") : s),
     /** Texter som visats utan översättning (för den som vill hjälpa till). */
     missing() { return [...missingSet].sort(); },
     downloadMissing() {

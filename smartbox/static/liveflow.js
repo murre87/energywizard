@@ -21,9 +21,17 @@
     sv: { sol: "Sol", nat: "Elnät", hus: "Hemmet", batteri: "Batteri", varmepump: "Värmepump", varmvatten: "Varmvatten", spabad: "Spabad" },
     en: { sol: "Solar", nat: "Grid", hus: "Home", batteri: "Battery", varmepump: "Heat pump", varmvatten: "Hot water", spabad: "Spa" },
     cs: { sol: "Slunce", nat: "Síť", hus: "Dům", batteri: "Baterie", varmepump: "Tepelné čerpadlo", varmvatten: "Teplá voda", spabad: "Vířivka" },
+    fr: { sol: "Solaire", nat: "Réseau", hus: "Maison", batteri: "Batterie", varmepump: "Pompe à chaleur", varmvatten: "Eau chaude", spabad: "Spa" },
+    it: { sol: "Solare", nat: "Rete", hus: "Casa", batteri: "Batteria", varmepump: "Pompa di calore", varmvatten: "Acqua calda", spabad: "Spa" },
+    he: { sol: "סולארי", nat: "רשת", hus: "בית", batteri: "סוללה", varmepump: "משאבת חום", varmvatten: "מים חמים", spabad: "ג'קוזי" },
+    ja: { sol: "太陽光", nat: "系統", hus: "家", batteri: "バッテリー", varmepump: "ヒートポンプ", varmvatten: "給湯", spabad: "スパ" },
+    ro: { sol: "Solar", nat: "Rețea", hus: "Casă", batteri: "Baterie", varmepump: "Pompă de căldură", varmvatten: "Apă caldă", spabad: "Spa" },
+    "zh-TW": { sol: "太陽能", nat: "電網", hus: "住家", batteri: "電池", varmepump: "熱泵", varmvatten: "熱水", spabad: "水療池" },
+    is: { sol: "Sólarorka", nat: "Rafkerfi", hus: "Heimili", batteri: "Rafhlaða", varmepump: "Varmadæla", varmvatten: "Heitt vatn", spabad: "Heitur pottur" },
   };
   const flowLang = () => {
-    const code = String((window.I18N && window.I18N.lang) || "sv").toLowerCase().slice(0, 2);
+    const raw = String((window.I18N && window.I18N.lang) || "sv");
+    const code = FLOW_NAME[raw] ? raw : raw.toLowerCase().slice(0, 2);
     return FLOW_NAME[code] ? code : "sv";
   };
   const flowName = (n) => {

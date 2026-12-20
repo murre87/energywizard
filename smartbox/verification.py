@@ -978,6 +978,25 @@ LEAVE_SHADOW_ERROR = {
     "cs": "Nejprve ověřte: ostré řízení se spouští v EnergyWizard potvrzením, "
           "že vybavení souhlasí (Ostré řízení vpravo nahoře). Stínový režim "
           "zůstává zapnutý, dokud ověření není hotové.",
+    "fr": "Vérifiez d'abord : le pilotage réel démarre dans EnergyWizard en "
+          "confirmant que l'équipement est correct (Pilotage réel en haut à "
+          "droite). Le mode ombre reste actif jusqu'à la fin de la vérification.",
+    "it": "Verifica prima: il controllo live si avvia in EnergyWizard "
+          "confermando che l'impianto è corretto (Controllo live in alto a "
+          "destra). La modalità ombra resta attiva finché la verifica non è completa.",
+    "he": "קודם יש לאמת: השליטה החיה מתחילה ב-EnergyWizard באישור שהציוד נכון "
+          "(שליטה חיה למעלה מימין). מצב הצל נשאר פעיל עד לסיום האימות.",
+    "ja": "まず確認してください：正式制御は、機器が正しいことを確認することで "
+          "EnergyWizard で開始されます（右上の正式制御）。確認が終わるまで"
+          "シャドーモードはオンのままです。",
+    "ro": "Verifică mai întâi: controlul real pornește în EnergyWizard prin "
+          "confirmarea că echipamentul este corect (Control real în dreapta "
+          "sus). Modul umbră rămâne activ până la finalizarea verificării.",
+    "zh-TW": "請先驗證：在 EnergyWizard 中確認設備正確後，即可啟動正式控制"
+             "（右上角的正式控制）。驗證完成前，影子模式會保持開啟。",
+    "is": "Staðfestu fyrst: virk stjórnun hefst í EnergyWizard með því að "
+          "staðfesta að búnaðurinn sé réttur (Virk stjórnun efst til hægri). "
+          "Skuggastillingin helst á þar til staðfestingunni er lokið.",
 }
 
 
@@ -986,7 +1005,8 @@ def leave_shadow_error(items, saved, lang="sv") -> str | None:
     utrustning som visas nu), annars feltext på användarens språk."""
     if receipt_valid(saved, items):
         return None
-    return LEAVE_SHADOW_ERROR.get(str(lang or "sv")[:2], LEAVE_SHADOW_ERROR["sv"])
+    code = str(lang or "sv")
+    return LEAVE_SHADOW_ERROR.get(code, LEAVE_SHADOW_ERROR.get(code[:2], LEAVE_SHADOW_ERROR["sv"]))
 
 
 def current_state(house_config_path=None):

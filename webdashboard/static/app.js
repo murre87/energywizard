@@ -503,7 +503,7 @@ let flowTimer = null;
 
 function batteryUpcomingHtml(items) {
   return (items || []).map((item) => {
-    const dates = new Intl.DateTimeFormat(({sv:"sv-SE", en:"en-GB", cs:"cs-CZ"})[window.I18N?.lang] || "sv-SE", {
+    const dates = new Intl.DateTimeFormat(({sv:"sv-SE", en:"en-GB", cs:"cs-CZ", fr:"fr-FR", it:"it-IT", he:"he-IL", ja:"ja-JP", ro:"ro-RO", "zh-TW":"zh-TW", is:"is-IS"})[window.I18N?.lang] || "sv-SE", {
       timeZone: typeof houseTz === "function" ? houseTz() : "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     });
     const start = new Date(item.start), end = new Date(item.end);
@@ -1691,7 +1691,7 @@ function electricitySupportHtml(d) {
 
 function arbitragePairHtml(pair) {
   if (!pair) return '<div class="note">Inget prispar hittades för de kommande 24 timmarna.</div>';
-  const when = value => new Date(value).toLocaleString(({sv:"sv-SE", en:"en-GB", cs:"cs-CZ"})[window.I18N?.lang] || "sv-SE", {
+  const when = value => new Date(value).toLocaleString(({sv:"sv-SE", en:"en-GB", cs:"cs-CZ", fr:"fr-FR", it:"it-IT", he:"he-IL", ja:"ja-JP", ro:"ro-RO", "zh-TW":"zh-TW", is:"is-IS"})[window.I18N?.lang] || "sv-SE", {
     timeZone: houseTz(), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   });
   return `<div><span>Köp</span> <b data-noi18n>${esc(when(pair.buy_start))}</b> · <span data-noi18n>${fmt(pair.buy_spot, 2, " " + moneyUnit() + "/kWh")}</span>
