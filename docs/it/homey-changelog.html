@@ -45,6 +45,11 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard per Homey — registro delle modifiche</h1>
 <p class="lead">Tutte le modifiche importanti di EnergyWizard per Homey sono documentate qui, in linguaggio semplice, con le date. Lo stesso testo è mostrato sul sito EnergyWizard. Da 0.7.0 questo file è mantenuto da release-please dai conventional commit; viene creata una GitHub Release per versione quando la pull request di release viene unita. Il numero di versione nell'app corrisponde sempre alla versione rilasciata.</p>
 <p><a href="homey.html">Cosa è supportato, onestamente</a> · <a href="homey-guide.html">Installare passo dopo passo</a></p>
+<h2>0.7.2 <span class="date">(2026-12-21)</span></h2>
+<h3>Novità</h3><ul>
+<li>Tariffa di potenza in base alle ore più alte del mese, come nella dashboard web: attivala nelle impostazioni del piano e scegli il numero di ore, gli scaglioni in kW, quanto conta la notte e uno scaglione obiettivo facoltativo. L'app campiona il contatore principale e invia medie orarie al pianificatore cloud, che calcola il tetto dell'ora; i dispositivi in modalità attiva seguono il tetto.</li>
+<li>Modalità ombra come standard, e serrature, allarmi e garage non vengono mai toccati.</li>
+</ul>
 <h2>0.7.1 <span class="date">(2026-12-21)</span></h2>
 <h3>Novità</h3><ul>
 <li>Il pianificatore si collega con un tocco nella vista, zona di prezzo precompilata con una spiegazione — così prezzi e risparmio si vedono senza complicazioni.</li>

@@ -45,6 +45,11 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard for Homey — 更新日誌</h1>
 <p class="lead">EnergyWizard for Homey 的所有重要變更都記錄在此，以淺白語言附上日期。相同文字也顯示在 EnergyWizard 網站上。從 0.7.0 起，此檔案由 release-please 依 conventional commits 維護；合併發布 pull request 時會為每個版本建立 GitHub Release。應用程式中的版本號永遠與發布版本一致。</p>
 <p><a href="homey.html">支援內容，誠實說明</a> · <a href="homey-guide.html">逐步安裝</a></p>
+<h2>0.7.2 <span class="date">(2026-12-21)</span></h2>
+<h3>新功能</h3><ul>
+<li>按當月最高用電小時計算的容量費率，與網頁儀表板相同：在計劃設定中開啟，選擇小時數、kW 階梯、夜間權重和可選的目標階梯。應用程式取樣主電表並將每小時平均值傳送到雲端規劃器，由它計算該小時的上限；已啟用控制的裝置會遵循上限。</li>
+<li>預設為影子模式，門鎖、警報和車庫永遠不會被觸碰。</li>
+</ul>
 <h2>0.7.1 <span class="date">(2026-12-21)</span></h2>
 <h3>新功能</h3><ul>
 <li>規劃器可在畫面中一鍵連接，電價區域已預填並附說明——價格和節省一目了然，不麻煩。</li>
