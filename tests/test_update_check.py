@@ -7,8 +7,9 @@ import update_check as uc  # noqa: E402
 
 
 class R:
-    def __init__(self, data):
+    def __init__(self, data, status_code=200):
         self.data = data
+        self.status_code = status_code
 
     def raise_for_status(self):
         pass
@@ -129,3 +130,98 @@ def test_kanal_stable_utan_pekare_paststar_inget(monkeypatch):
     reset()
     _urlsvar(monkeypatch, OSError("nätet nere"))
     assert uc.status(block=True) is None                                                # behåller förra svaret (inget)
+
+
+def _addon_och_collector(monkeypatch, supervisor, collector):
+    """Supervisor svarar `supervisor`, collectorn `collector` (R eller Exception)."""
+    import requests
+
+    def get(url, *a, **k):
+        if "latest-version" in url:
+            if isinstance(collector, Exception):
+                raise collector
+            return collector
+        return R({"data": supervisor})
+    monkeypatch.setenv("SUPERVISOR_TOKEN", "x")
+    monkeypatch.setattr(requests, "get", get)
+
+
+def test_pavan_gammal_supervisor_cache_collectorn_vinner(monkeypatch):
+    # #1023: Supervisor tror senaste är den installerade (gammal cache),
+    # collectorn vet att 1.2.399 finns -> banner ska visas.
+    reset()
+    _addon_och_collector(
+        monkeypatch,
+        {"version": "1.2.391", "version_latest": "1.2.391", "update_available": False},
+        R({"platform": "addon", "latest": "1.2.399"}))
+    s = uc.status(block=True)
+    assert s["kind"] == "addon" and s["latest"] == "1.2.399" and s["outdated"]
+
+
+def test_tillagg_uppdaterad_ingen_banner(monkeypatch):
+    reset()
+    _addon_och_collector(
+        monkeypatch,
+        {"version": "1.2.399", "version_latest": "1.2.391", "update_available": False},
+        R({"platform": "addon", "latest": "1.2.399"}))
+    s = uc.status(block=True)
+    assert s["latest"] == "1.2.399" and s["outdated"] is False
+    # Numerisk jämförelse: 1.2.99 är äldre än 1.2.399, inte nyare.
+    reset()
+    _addon_och_collector(
+        monkeypatch,
+        {"version": "1.2.99", "version_latest": None, "update_available": None},
+        R({"platform": "addon", "latest": "1.2.399"}))
+    assert uc.status(block=True)["outdated"]
+
+
+def test_collector_nere_supervisor_galler_som_forut(monkeypatch):
+    import requests
+    reset()
+    _addon_och_collector(
+        monkeypatch,
+        {"version": "1.2.60", "version_latest": "1.2.69", "update_available": True},
+        requests.ConnectionError())
+    s = uc.status(block=True)
+    assert s["latest"] == "1.2.69" and s["outdated"]
+
+
+def test_collector_okand_och_supervisor_okand_paststar_inget(monkeypatch):
+    reset()
+    _addon_och_collector(
+        monkeypatch,
+        {"version": "1.2.60", "version_latest": None, "update_available": None},
+        R({"error": "no_latest_version"}, status_code=404))
+    s = uc.status(block=True)
+    assert s["latest"] is None and s["outdated"] is False
+
+
+def test_docker_via_collectorn(monkeypatch):
+    reset()
+    import requests
+    monkeypatch.delenv("SUPERVISOR_TOKEN", raising=False)
+    monkeypatch.delenv("EW_CHANNEL", raising=False)
+    monkeypatch.setenv("APP_VERSION", "1.281")
+
+    def get(url, *a, **k):
+        assert "latest-version" in url, url          # GitHub frågas inte när collectorn svarar
+        return R({"platform": "docker", "latest": "1.340"})
+    monkeypatch.setattr(requests, "get", get)
+    s = uc.status(block=True)
+    assert s["kind"] == "docker" and s["latest"] == "1.340" and s["outdated"]
+
+
+def test_docker_collector_nere_faller_tillbaka_till_github(monkeypatch):
+    reset()
+    import requests
+    monkeypatch.delenv("SUPERVISOR_TOKEN", raising=False)
+    monkeypatch.delenv("EW_CHANNEL", raising=False)
+    monkeypatch.setenv("APP_VERSION", "1.281")
+
+    def get(url, *a, **k):
+        if "latest-version" in url:
+            raise requests.ConnectionError()
+        return R({"workflow_runs": [{"run_number": 340}]})
+    monkeypatch.setattr(requests, "get", get)
+    s = uc.status(block=True)
+    assert s["latest"] == "1.340" and s["outdated"]

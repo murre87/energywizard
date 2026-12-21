@@ -969,7 +969,7 @@ async function renderOversikt() {
   api("api/update-status").then((u) => {                // en nyare version finns: säg det i sin plats (update_check.py)
     const st = u && u.status;
     if (!st || !st.outdated || !st.latest) return;
-    const how = st.kind === "addon" ? "Home Assistant → Inställningar → Tillägg → EnergyWizard → Uppdatera" : "docker compose pull (eller Watchtower)";
+    const how = st.kind === "addon" ? "Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera" : "docker compose pull (eller Watchtower)";
     // Körande version >14 dygn gammal här: nudgen säger hur länge och vad som hänt sedan dess (funnel.py)
     const lead = u.nudge && u.nudge.text ? esc(u.nudge.text)
       : `Ny version ${esc(st.latest)} (du kör ${esc(st.running || "en äldre")}). Uppdatera: ${how}.`;
@@ -4465,7 +4465,7 @@ async function loadWatchtowerUpdates(force) {
   if (!d.ok) { main.innerHTML = `<div class="placeholder">${esc(d.error)}</div>`; return; }
   if (d.configured === false) {
     main.innerHTML = `<div class="card">${d.addon
-      ? "EnergyWizard uppdateras som tillägg i Home Assistant: Inställningar → Tillägg → EnergyWizard → Uppdatera."
+      ? "EnergyWizard uppdateras som tillägg i Home Assistant: Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard och tryck Uppdatera."
       : "EnergyWizard uppdateras genom att hämta de nya bilderna (docker compose pull && docker compose up -d), eller automatiskt med Watchtower."}</div>`;
     return;
   }

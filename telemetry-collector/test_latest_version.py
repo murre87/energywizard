@@ -63,3 +63,61 @@ def test_routen_registreras_publikt():
     assert "max-age=3600" in response.headers.get("cache-control", "")
     response = asyncio.run(routes[0].endpoint(platform="okand"))
     assert response.status_code == 404
+
+
+def _rensa_cache():
+    latest_version._cache.clear()
+
+
+def test_addon_automatiskt_ur_config(monkeypatch):
+    # #1023/Pavan: add-onens senaste läses ur config.yaml på main,
+    # ingen manuell miljövariabel per släpp behövs.
+    _rensa_cache()
+    monkeypatch.delenv("EW_LATEST_VERSION_ADDON", raising=False)
+    monkeypatch.setitem(latest_version._FETCHERS, "addon", lambda: "1.2.399")
+    assert latest_version.latest_for("addon") == (
+        200, {"platform": "addon", "latest": "1.2.399"})
+
+
+def test_addon_miljovariabel_vinner_over_automatik(monkeypatch):
+    _rensa_cache()
+    monkeypatch.setenv("EW_LATEST_VERSION_ADDON", "1.2.400")
+    monkeypatch.setitem(latest_version._FETCHERS, "addon",
+                        lambda: (_ for _ in ()).throw(AssertionError("ska inte läsas")))
+    assert latest_version.latest_for("addon")[1]["latest"] == "1.2.400"
+    monkeypatch.setenv("EW_LATEST_VERSION_ADDON", "senaste")
+    assert latest_version.latest_for("addon")[0] == 503
+
+
+def test_addon_github_nere_reservvarde_aldrig_pahittat(monkeypatch):
+    _rensa_cache()
+    monkeypatch.delenv("EW_LATEST_VERSION_ADDON", raising=False)
+
+    def boom():
+        raise OSError("nätet nere")
+    monkeypatch.setitem(latest_version._FETCHERS, "addon", boom)
+    status, payload = latest_version.latest_for("addon")
+    assert status == 200
+    assert payload["latest"] == latest_version.DEFAULT_LATEST["addon"]
+
+
+def test_docker_automatiskt_och_cachat(monkeypatch):
+    _rensa_cache()
+    monkeypatch.delenv("EW_LATEST_VERSION_DOCKER", raising=False)
+    anrop = []
+    monkeypatch.setitem(latest_version._FETCHERS, "docker",
+                        lambda: anrop.append(1) or "1.340")
+    assert latest_version.latest_for("docker") == (
+        200, {"platform": "docker", "latest": "1.340"})
+    assert latest_version.latest_for("docker")[0] == 200
+    assert len(anrop) == 1                      # cachat en timme, GitHub hamras inte
+
+
+def test_docker_github_nere_arligt_404(monkeypatch):
+    _rensa_cache()
+    monkeypatch.delenv("EW_LATEST_VERSION_DOCKER", raising=False)
+
+    def boom():
+        raise OSError("nätet nere")
+    monkeypatch.setitem(latest_version._FETCHERS, "docker", boom)
+    assert latest_version.latest_for("docker")[0] == 404

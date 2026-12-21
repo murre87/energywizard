@@ -906,7 +906,7 @@ function versionFooter() {                             // versionen längst ner 
 }
 function updateSheet() {
   const u = (UPD && UPD.status) || {};
-  const how = u.kind === "addon" ? "Öppna Home Assistant → <b>Inställningar → Tillägg → EnergyWizard</b> och tryck <b>Uppdatera</b>." : "Hämta den nya bilden (<code>docker compose pull</code> och starta om) eller låt Watchtower göra det.";
+  const how = u.kind === "addon" ? "Öppna Home Assistant → <b>Inställningar → Tillägg → ⋮ → Sök efter uppdateringar</b>, öppna sedan <b>EnergyWizard</b> och tryck <b>Uppdatera</b>." : "Hämta den nya bilden (<code>docker compose pull</code> och starta om) eller låt Watchtower göra det.";
   sheet(`<h3>Ny version: ${esc(u.latest || "")}</h3><div class="note" style="margin-bottom:8px">Du kör ${esc(u.running || "en äldre version")}. Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</div><p>${how}</p><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a>`);
 }
 // unslop 2026-11: överst priset just nu och hur det ligger (i stället för en slumpad rad)

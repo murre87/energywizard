@@ -1,10 +1,12 @@
 """update_check.py - finns en nyare EnergyWizard? (Emil 2026-11-13: 84 av 95 hus körde en äldre version och fick inte
 rättningarna; tillägg uppdateras inte av sig själva i Home Assistant.)
 
-- HA-tillägget: Supervisor vet både installerad och senaste version (/addons/self/info: version, version_latest,
-  update_available). Kräver hassio_api: true i tilläggets config.yaml.
-- Docker: bilderna heter 1.<körningsnummer> (APP_VERSION); senaste lyckade bildbygget på main hämtas från GitHubs
-  öppna API.
+- HA-tillägget: Supervisor vet installerad version (/addons/self/info: version), men dess version_latest kan vara en
+  gammal cache (Pavan-fallet 2026-12-21: gammal add-on, ingen banner). Därför frågas också collectorn
+  (/api/latest-version?platform=addon, telemetry-collector/latest_version.py) och senaste är det högsta av de två.
+  Kräver hassio_api: true i tilläggets config.yaml.
+- Docker: bilderna heter 1.<körningsnummer> (APP_VERSION); senaste lyckade bildbygget på main frågas collectorn
+  (platform=docker), med GitHubs öppna API som reserv om collectorn inte svarar.
 - Annars (utveckling, okänt): ingen uppgift - vi påstår aldrig "senaste" utan att veta.
 
 Kanaler (steg 7a): EW_CHANNEL=dev (standard, som förut: senaste lyckade bygget på main) eller stable. stable följer pekaren i
@@ -16,17 +18,52 @@ och motorn skickar en avisering per ny version.
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import threading
 import time
 
+log = logging.getLogger(__name__)
+
 REFRESH_S = 6 * 3600
+# Collectorn (telemetry.py ENDPOINT): publik läsning, bara plattform +
+# versionsnummer skickas dit, ingenting om huset. Frågas högst var
+# sjätte timme (REFRESH_S) — ingen hamring, nätfel behåller förra svaret.
+COLLECTOR_LATEST_URL = "https://energywizzard.profitalgos.com/telemetry/api/latest-version"
 CHANGELOG_URL = "https://github.com/murre87/energywizard/blob/main/ha-addon/smartbox/CHANGELOG.md"
 CHANNELS_URL = "https://murre87.github.io/energywizard/data/channels.json"
 CHANNELS = ("dev", "stable")
 _state: dict = {"at": 0.0, "result": None, "busy": False}
 _lock = threading.Lock()
+
+
+def _ver_tuple(v):
+    """\"1.2.399\" -> (1, 2, 399), annars None. Jämförelse sker numeriskt,
+    aldrig som text (\"1.2.99\" är äldre än \"1.2.399\")."""
+    if not isinstance(v, str) or not re.fullmatch(r"\d+(\.\d+){1,2}", v.strip()):
+        return None
+    return tuple(int(p) for p in v.strip().split("."))
+
+
+def _collector_latest(platform: str):
+    """Senaste version enligt collectorn, eller None om den inte vet/svarar.
+    Okänd senaste = inget påstående, aldrig en gissning. Fel loggas en
+    gång per kontroll (var sjätte timme), ingen spam-loop."""
+    import requests
+    try:
+        r = requests.get(COLLECTOR_LATEST_URL, params={"platform": platform},
+                         timeout=8, headers={"Accept": "application/json"})
+        if r.status_code != 200:
+            log.warning("update_check: collectorn svarade %s för %s, senaste version okänd därifrån",
+                        r.status_code, platform)
+            return None
+        v = (r.json() or {}).get("latest")
+        return v if _ver_tuple(v) else None
+    except Exception as e:
+        log.warning("update_check: collectorn nåddes inte för %s (%s), senaste version okänd därifrån",
+                    platform, type(e).__name__)
+        return None
 
 
 def _addon_info():
@@ -35,10 +72,18 @@ def _addon_info():
     r = requests.get("http://supervisor/addons/self/info", headers={"Authorization": f"Bearer {tok}"}, timeout=8)
     r.raise_for_status()
     d = (r.json() or {}).get("data") or {}
-    cur, latest = d.get("version"), d.get("version_latest")
-    return {"kind": "addon", "running": cur, "latest": latest,
-            "outdated": bool(d.get("update_available")) if d.get("update_available") is not None else
-            bool(cur and latest and cur != latest)}
+    cur = d.get("version")
+    # Supervisors version_latest kan vara en gammal cache (Pavan-fallet):
+    # senaste är det högsta av Supervisor och collectorn. Collectorn
+    # nere/okänd: Supervisors uppgift gäller som förut.
+    candidates = [v for v in (d.get("version_latest"), _collector_latest("addon"))
+                  if _ver_tuple(v)]
+    latest = max(candidates, key=_ver_tuple) if candidates else None
+    outdated = bool(_ver_tuple(cur) and _ver_tuple(latest)
+                    and _ver_tuple(cur) < _ver_tuple(latest))
+    if d.get("update_available") and not outdated and latest == d.get("version_latest"):
+        outdated = True                # Supervisor säger uttryckligen att uppdatering finns
+    return {"kind": "addon", "running": cur, "latest": latest, "outdated": outdated}
 
 
 def channel() -> str:
@@ -83,14 +128,19 @@ def _docker_info(app_version: str):
         latest = _stable_app_version()
         return {"kind": "docker", "running": app_version, "latest": latest,
                 "outdated": bool(latest and int(m.group(1)) < int(latest.split(".")[1]))}
-    r = requests.get("https://api.github.com/repos/murre87/energywizard/actions/workflows/docker.yml/runs",
-                     params={"branch": "main", "status": "success", "per_page": 1}, timeout=8,
-                     headers={"Accept": "application/vnd.github+json"})
-    r.raise_for_status()
-    runs = (r.json() or {}).get("workflow_runs") or []
-    latest = runs[0].get("run_number") if runs else None
-    return {"kind": "docker", "running": app_version, "latest": f"1.{latest}" if latest else None,
-            "outdated": bool(latest and int(m.group(1)) < int(latest))}
+    # Collectorn först (#1023): ett svar för alla hus i stället för att
+    # varje hus frågar GitHub. Svarar den inte/okänt: GitHub direkt, som förut.
+    latest = _collector_latest("docker")
+    if not latest:
+        r = requests.get("https://api.github.com/repos/murre87/energywizard/actions/workflows/docker.yml/runs",
+                         params={"branch": "main", "status": "success", "per_page": 1}, timeout=8,
+                         headers={"Accept": "application/vnd.github+json"})
+        r.raise_for_status()
+        runs = (r.json() or {}).get("workflow_runs") or []
+        n = runs[0].get("run_number") if runs else None
+        latest = f"1.{n}" if n else None
+    return {"kind": "docker", "running": app_version, "latest": latest,
+            "outdated": bool(_ver_tuple(latest) and _ver_tuple(app_version) < _ver_tuple(latest))}
 
 
 def _refresh():
@@ -135,7 +185,7 @@ def notify_if_new() -> None:
         if ew_settings.get("update_notified") == s["latest"] or _notified["version"] == s["latest"]:
             return
         import notifier
-        how = ("Uppdatera i Home Assistant: Inställningar → Tillägg → EnergyWizard → Uppdatera." if s.get("kind") == "addon"
+        how = ("Uppdatera i Home Assistant: Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard och tryck Uppdatera." if s.get("kind") == "addon"
                else "Hämta den nya bilden (docker compose pull) eller låt Watchtower göra det.")
         notifier.send_emil(f"⬆️ Ny version av EnergyWizard: {s['latest']}",
                            f"Du kör {s.get('running') or 'en äldre version'}. {how} Nyheter och rättningar: {CHANGELOG_URL}",

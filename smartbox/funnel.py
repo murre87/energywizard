@@ -523,7 +523,7 @@ def update_nudge(status: dict | None, running_first_seen: float | None,
         return None
     running = status.get("running") or "en äldre version"
     latest = status["latest"]
-    how = ("Home Assistant → Inställningar → Tillägg → EnergyWizard → Uppdatera"
+    how = ("Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera"
            if status.get("kind") == "addon" else "docker compose pull (eller Watchtower)")
     return {
         "age_days": age_days,
