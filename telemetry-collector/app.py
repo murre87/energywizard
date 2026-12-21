@@ -14,6 +14,7 @@ _here = _os.path.dirname(_os.path.abspath(__file__))
 if _here not in _sys.path:
     _sys.path.append(_here)
 import log_scrub  # noqa: E402
+import latest_version  # noqa: E402  (senaste kända version per plattform, versionsavisering i apparna)
 import news  # noqa: E402  (veckobrevet: anmälan, bekräftelse, avregistrering)  (samma sanering som motorn, smartbox/log_scrub.py)
 # Fel i användarens miljö (full disk, databasen nere): inga felgrupper, inga ärenden, inte rött på Installationer.
 # Samma lista som smartbox/env_errors.py (Emil 2026-11-13).
@@ -2773,3 +2774,4 @@ def _news_smtp_send(msg) -> None:
 
 
 news.register(app, _db, _news_smtp_send)
+latest_version.register(app)
