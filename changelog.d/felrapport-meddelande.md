@@ -1,0 +1,1 @@
+- **Skicka felrapport med meddelande.** Där ett fel visas kan du nu skicka en felrapport med ett frivilligt meddelande och kontaktuppgift, loggen bara om du kryssar i den, och du får en EW-kod som kvitto. Samma flöde i webbgränssnittet, appen och Homey.

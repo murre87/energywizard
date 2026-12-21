@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX عبر solax_modbus: التحكم غير مُتحقق منه على نظام حقيقي. ابدأ بوضع الظل وأبلغ عن الأعطال في issue.",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis عبر solis_modbus: التحكم غير مُتحقق منه على نظام حقيقي. ابدأ بوضع الظل وأبلغ عن الأعطال في issue. لا يتم لمس Storage Mode أبدًا.",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": "عنوان Home Assistant في ملف .env غير صالح ويُحسب كأنه غير مُدخل",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "أدخل العنوان والرمز الصحيحين أدناه، أو صحّح ملف .env وأعد التشغيل."
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "أدخل العنوان والرمز الصحيحين أدناه، أو صحّح ملف .env وأعد التشغيل.",
+  "Skicka felrapport": "إرسال تقرير خطأ",
+  "Vad hände? (frivilligt)": "ماذا حدث؟ (اختياري)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "بيانات الاتصال إذا أردت أن يتم التواصل معك (اختياري)",
+  "Ta med loggen (2 dygn, sanerad)": "إرفاق السجل (يومان، منظّف)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "هذا ما يُرسل: الرسالة وبيانات الاتصال إذا ملأتها، والخطأ المعروض هنا، والسجل إذا حددته. لا تُرفق أي مفاتيح أو كلمات مرور أو أرقام هوية شخصية. يُحفظ التقرير 7 أيام، ولا يمكن قراءته إلا من المطوّرين، وتحصل على رمز EW كإيصال.",
+  "Fel som följer med automatiskt:": "الخطأ المرفق تلقائيًا:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "تعذّر إرسال تقرير الخطأ. لم يُحفظ أي شيء. حاول مرة أخرى أو انسخ السجل وأرسله بنفسك.",
+  "Kopiera logg": "نسخ السجل",
+  "Felrapporten är skickad. Din EW-kod:": "تم إرسال تقرير الخطأ. رمز EW الخاص بك:",
+  "Skicka": "إرسال",
+  "Kopierat": "تم النسخ",
+  "Kunde inte kopiera loggen": "تعذّر نسخ السجل",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "رسالة وبيانات اتصال اختيارية، والسجل (يومان، منظّف) فقط إذا حددته. تحصل على رمز EW كإيصال. يُحذف بعد 7 أيام.",
+  "Kunde inte skicka felrapporten": "تعذّر إرسال تقرير الخطأ"
 }

@@ -548,3 +548,44 @@ def test_homey_logg_lagras_30_dagar_och_rensas(monkeypatch):
     c.post("/ingest/homey-log", json={
         "house": "ef" * 8, "version": "homey-0.6.0", "text": "ny logg"})
     assert c.get("/api/bundle", params={"ref": ref}).status_code == 404
+
+
+def test_felrapport_meddelande_kontakt_kontext_och_utan_logg(monkeypatch):
+    """Felrapport (2026-12-21): samma fält från WD och Homey, loggen
+    bara med samtycke (tom logg + meddelande är giltigt), personnummer
+    och nycklar saneras bort även i meddelande/kontakt, kontaktuppgiften
+    behålls, EW-kod som kvitto."""
+    import re
+    monkeypatch.setenv("STATS_TOKENS", "emil:nyckel-e")
+    monkeypatch.delenv("STATS_TOKEN", raising=False)
+    c, _ = _client(monkeypatch)
+    r = c.post("/ingest/support-bundle", json={
+        "house": "a" * 16, "version": "1.2", "text": "", "source": "wd",
+        "message": "Pumpen stannade, mitt nummer är 19900101-1234 och token: abc123secret",
+        "contact": "anna@example.se 19900101-1234",
+        "context": "oversikt: Home Assistant svarade 400 Bad Request"})
+    assert r.status_code == 200
+    ref = r.json()["ref"]
+    assert re.fullmatch(r"EW-[A-HJ-KM-NP-Z2-9]{5}", ref)
+    g = c.get("/api/bundle", params={"ref": ref}, headers={"X-Stats-Token": "nyckel-e"})
+    assert g.status_code == 200
+    body = g.json()
+    assert body["source"] == "wd" and body["text"] == ""
+    assert "Pumpen stannade" in body["message"]
+    assert "400 Bad Request" in body["context"]
+    assert body["contact"].startswith("anna@example.se")
+    for secret in ("19900101", "1234", "abc123secret"):
+        assert secret not in body["message"] and secret not in body["contact"]
+    # Helt tom rapport nekas, både WD- och Homey-vägen.
+    assert c.post("/ingest/support-bundle", json={"house": "a" * 16, "text": ""}).status_code == 400
+    assert c.post("/ingest/homey-log", json={"text": ""}).status_code == 400
+    # Homey utan logg-samtycke: bara meddelande/kontext.
+    r2 = c.post("/ingest/homey-log", json={
+        "house": "ab" * 8, "version": "homey-0.7.0", "text": "",
+        "message": "Batteriet godkänns inte", "contact": "070-123 45 67",
+        "context": "discovery_failed"})
+    assert r2.status_code == 200
+    g2 = c.get("/api/bundle", params={"ref": r2.json()["ref"]},
+               headers={"X-Stats-Token": "nyckel-e"}).json()
+    assert g2["source"] == "homey" and g2["message"] == "Batteriet godkänns inte"
+    assert g2["contact"] == "070-123 45 67" and g2["context"] == "discovery_failed"

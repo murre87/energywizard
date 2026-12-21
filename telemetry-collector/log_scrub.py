@@ -44,6 +44,10 @@ _HOST = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:se|com|net|
                    r"dk|no|fi|nl|uk|info|app|dev|cloud|duckdns\.org|ui\.nabu\.casa|nabu\.casa)\b", re.I)
 _PATH = re.compile(r"(?:/home|/var|/opt|/data|/usr|/tmp|/config|/root|/media|/share|/mnt|[A-Z]:\\\\?)[/\\][^\s\"']+")
 _MOBILE = re.compile(r"\bmobile_app_[a-z0-9_]+\b", re.I)
+# Svenskt personnummer/samordningsnummer: ÅÅMMDD-XXXX, ÅÅÅÅMMDDXXXX
+# (dag 61-91 = samordningsnummer). Ska aldrig följa med i en felrapport,
+# inte ens om användaren själv råkar skriva det i meddelandet.
+_PNR = re.compile(r"\b(?:19|20)?\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]|6[1-9]|[78]\d|9[01])[-+ ]?\d{4}\b")
 
 # Slutkontrollen: syns något av detta efter saneringen tas hela raden bort
 _LEAK = [re.compile(p, re.I) for p in (r"://", r"@(?![\w-]+\.(?:py|js)\b)[\w-]+\.", r"\b\d{1,3}(?:\.\d{1,3}){3}\b", r"\beyJ", r"\bghp_",
@@ -134,6 +138,7 @@ def scrub_line(line: str, words: list | None = None) -> str:
         if w[-1].isalnum():
             pat = pat + r"(?!\w)"
         t = re.sub(pat, lab, t, flags=re.I)
+    t = _PNR.sub("<personnummer>", t)
     t = _URL.sub("<adress>", t)
     t = _EMAIL.sub("<e-post>", t)
     t = _JWT.sub("<hemlighet>", t)
@@ -173,6 +178,7 @@ _HOMEY_COORD_PAIR = re.compile(r"-?\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}")
 
 def scrub_homey_log(text: str) -> str:
     t = str(text or "")
+    t = _PNR.sub("<personnummer>", t)
     t = _EMAIL.sub("<e-post>", t)
     t = _JWT.sub("<hemlighet>", t)
     t = _BEARER.sub(lambda m: m.group(1) + " <hemlighet>", t)
@@ -193,3 +199,21 @@ def scrub_homey_log(text: str) -> str:
         r"[A-Za-z0-9+/_-]{40,}={0,2}(?![\w/+])",
         "<hemlighet>", t)
     return t
+
+
+def scrub_contact(text: str) -> str:
+    """Frivillig kontaktuppgift i en felrapport (Emil 2026-12-21).
+
+    Användaren skriver den själv för att bli nådd, så e-post/telefon
+    behålls medvetet — men personnummer, nycklar, token och adresser
+    tas bort även här. En rad, max 200 tecken."""
+    t = " ".join(str(text or "").split())[:200]
+    t = _PNR.sub("<personnummer>", t)
+    t = _JWT.sub("<hemlighet>", t)
+    t = _BEARER.sub(lambda m: m.group(1) + " <hemlighet>", t)
+    t = _PREFIXED.sub("<hemlighet>", t)
+    t = _KEYVAL.sub(lambda m: m.group(1) + m.group(2) + "<dolt>", t)
+    t = _URL.sub("<adress>", t)
+    t = _LONGHEX.sub("<hemlighet>", t)
+    t = _LONGB64.sub("<hemlighet>", t)
+    return t.strip()

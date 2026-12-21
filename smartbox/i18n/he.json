@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX דרך solax_modbus: הבקרה לא אומתה מול מערכת אמיתית. התחילו במצב צל ודווחו על תקלות ב-issue.",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis דרך solis_modbus: הבקרה לא אומתה מול מערכת אמיתית. התחילו במצב צל ודווחו על תקלות ב-issue. Storage Mode לא משתנה לעולם.",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": "כתובת Home Assistant בקובץ .env אינה תקפה ונחשבת כלא מולאה",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "מלאו את הכתובת והאסימון הנכונים למטה, או תקנו את .env והפעילו מחדש."
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "מלאו את הכתובת והאסימון הנכונים למטה, או תקנו את .env והפעילו מחדש.",
+  "Skicka felrapport": "שליחת דיווח שגיאה",
+  "Vad hände? (frivilligt)": "מה קרה? (אופציונלי)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "פרטי קשר אם ברצונכם שיחזרו אליכם (אופציונלי)",
+  "Ta med loggen (2 dygn, sanerad)": "צירוף היומן (יומיים, מנוקה)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "זה מה שנשלח: ההודעה ופרטי הקשר אם מילאתם אותם, השגיאה המוצגת כאן והיומן אם סימנתם אותו. לא נשלחים מפתחות, סיסמאות או מספרי זהות. הדיווח נשמר 7 ימים, רק המפתחים יכולים לקרוא אותו ותקבלו קוד EW כקבלה.",
+  "Fel som följer med automatiskt:": "שגיאה המצורפת אוטומטית:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "לא ניתן היה לשלוח את דיווח השגיאה. שום דבר לא נשמר. נסו שוב או העתיקו את היומן ושלחו בעצמכם.",
+  "Kopiera logg": "העתקת יומן",
+  "Felrapporten är skickad. Din EW-kod:": "דיווח השגיאה נשלח. קוד ה-EW שלכם:",
+  "Skicka": "שליחה",
+  "Kopierat": "הועתק",
+  "Kunde inte kopiera loggen": "לא ניתן היה להעתיק את היומן",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "הודעה ופרטי קשר אופציונליים, היומן (יומיים, מנוקה) רק אם סימנתם אותו. תקבלו קוד EW כקבלה. נמחק לאחר 7 ימים.",
+  "Kunde inte skicka felrapporten": "לא ניתן היה לשלוח את דיווח השגיאה"
 }

@@ -1743,21 +1743,54 @@ async def api_journal(request: Request, hours: float = 24, lvl: str = "", q: str
 
 @app.post("/api/support/send")
 async def api_support_send(request: Request):
-    """Knappen Skicka felsökningsinfo (#559): den sanerade loggen (2 dygn) till utvecklarna, och en referens att skriva i ärendet."""
+    """Skicka felrapport (Emil 2026-12-21, bygger på #559): frivilligt
+    meddelande + kontakt, felkontext automatiskt från felstället, och
+    den sanerade loggen (2 dygn) bara om ägaren kryssat i den. EW-kod
+    tillbaka som kvitto. Bara ägaren — gäster skickar ingenting."""
     if AUTH.session(request)[0] != "owner":
         return JSONResponse({"error": "Bara ägaren kan skicka loggen"}, status_code=403)
+    import ew_journal
+    import telemetry
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    try:
+        text = ""
+        if body.get("include_log", True):
+            with ENGINE.connect() as c:
+                text = ew_journal.export_text(c, 2)
+        ref = telemetry.send_support_bundle(
+            text, cfg, message=str(body.get("message") or "")[:2000],
+            contact=str(body.get("contact") or "")[:200],
+            context=str(body.get("context") or "")[:1000], source="wd")
+        return {"ok": True, "ref": ref}
+    except Exception:
+        return JSONResponse({"error": "Kunde inte skicka felrapporten"}, status_code=502)
+
+
+@app.get("/api/support/log-text")
+async def api_support_log_text(request: Request):
+    """Kopiera logg-fallbacken: exakt den sanerade text felrapporten
+    skulle ha skickat, så användaren kan klistra in den själv när
+    sändningen misslyckats. Bara ägaren."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan läsa loggen"}, status_code=403)
     import ew_journal
     import telemetry
     try:
         cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
     except Exception:
         cfg = {}
-    try:
-        with ENGINE.connect() as c:
-            text = ew_journal.export_text(c, 2)
-        return {"ok": True, "ref": telemetry.send_support_bundle(text, cfg)}
-    except Exception:
-        return JSONResponse({"error": "Kunde inte skicka felsökningsinfon"}, status_code=502)
+    with ENGINE.connect() as c:
+        text = ew_journal.export_text(c, 2)
+    return {"ok": True, "text": telemetry.scrub_support_text(text, cfg)}
 
 
 @app.get("/api/support-approval")

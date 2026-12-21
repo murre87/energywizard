@@ -439,7 +439,19 @@ def _cfg_sensitive_words(cfg: dict | None) -> list:
     return sorted(out, key=lambda x: -len(x[0]))
 
 
-def send_support_bundle(text: str, cfg: dict | None = None, request_id: int | None = None) -> str:
+def scrub_support_text(text: str, cfg: dict | None = None) -> str:
+    """Samma sanering som vid skick — används också för Kopiera logg,
+    så kopian aldrig innehåller mer än rapporten skulle ha gjort."""
+    import log_scrub
+    words = list(log_scrub.sensitive_words()) + _cfg_sensitive_words(cfg)
+    words = sorted({w.lower(): (w, lab) for w, lab in words}.values(),
+                   key=lambda x: -len(x[0]))
+    return log_scrub.scrub(str(text or ""), words)[-300000:]
+
+
+def send_support_bundle(text: str, cfg: dict | None = None, request_id: int | None = None,
+                        message: str = "", contact: str = "", context: str = "",
+                        source: str = "") -> str:
     """Skickar felsökningsloggen som användaren själv valt att skicka (knappen Skicka felsökningsinfo, #559) och ger tillbaka
     en referens, t.ex. EW-7K3F2, att skriva i ärendet. request_id fyller en begäran från en administratör, och bara då.
     Saneras här (log_scrub) och igen i samlaren, sparas 7 dagar och kan bara läsas av administratörerna. Till skillnad från
@@ -452,9 +464,19 @@ def send_support_bundle(text: str, cfg: dict | None = None, request_id: int | No
     words = sorted({w.lower(): (w, lab) for w, lab in words}.values(),
                    key=lambda x: -len(x[0]))
     body = log_scrub.scrub(str(text or ""), words)[-300000:]
-    if not body.strip():
+    # Felrapport (Emil 2026-12-21): frivilligt meddelande + kontakt +
+    # automatiskt felkontext. Meddelande/kontext saneras som loggen;
+    # kontaktuppgiften behålls (användaren vill bli nådd) men utan
+    # personnummer/nycklar. Loggen följer bara med om användaren
+    # kryssat i det — då är text tom och rapporten består av fälten.
+    msg = log_scrub.scrub(str(message or "")[:2000], words).strip()
+    ctx = log_scrub.scrub(str(context or "")[:1000], words).strip()
+    contact_clean = log_scrub.scrub_contact(contact)
+    if not body.strip() and not msg and not ctx:
         raise ValueError("Loggen är tom")
-    payload = {"house": house_hash(cfg), "version": _software_version(), "text": body}
+    payload = {"house": house_hash(cfg), "version": _software_version(), "text": body,
+               "message": msg, "contact": contact_clean, "context": ctx,
+               "source": str(source or "")[:16]}
     if request_id is not None:
         payload["request_id"] = int(request_id)
     r = requests.post(f"{ENDPOINT}/ingest/support-bundle", timeout=25, json=payload)

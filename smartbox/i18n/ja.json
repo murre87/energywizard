@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "solax_modbus 経由の SolaX：制御は実機で未検証です。シャドウモードで開始し、問題は issue で報告してください。",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "solis_modbus 経由の Solis：制御は実機で未検証です。シャドウモードで開始し、問題は issue で報告してください。Storage Mode は決して変更しません。",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": ".env の Home Assistant アドレスが無効で、未入力として扱われます",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "下に正しいアドレスとトークンを入力するか、.env を修正して再起動してください。"
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "下に正しいアドレスとトークンを入力するか、.env を修正して再起動してください。",
+  "Skicka felrapport": "エラーレポートを送信",
+  "Vad hände? (frivilligt)": "何が起きましたか？（任意）",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "連絡を受けたい場合の連絡先（任意）",
+  "Ta med loggen (2 dygn, sanerad)": "ログを含める（2日分、サニタイズ済み）",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "送信されるのは次の内容です：入力した場合のメッセージと連絡先、ここに表示されているエラー、チェックした場合のログ。キー、パスワード、個人番号は含まれません。レポートは7日間保存され、開発者だけが読むことができ、受領証としてEWコードが表示されます。",
+  "Fel som följer med automatiskt:": "自動的に含まれるエラー：",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "エラーレポートを送信できませんでした。何も保存されていません。再試行するか、ログをコピーして自分で送信してください。",
+  "Kopiera logg": "ログをコピー",
+  "Felrapporten är skickad. Din EW-kod:": "エラーレポートを送信しました。あなたのEWコード：",
+  "Skicka": "送信",
+  "Kopierat": "コピーしました",
+  "Kunde inte kopiera loggen": "ログをコピーできませんでした",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "任意のメッセージと連絡先、ログ（2日分、サニタイズ済み）はチェックした場合のみ。受領証としてEWコードが表示されます。7日後に削除されます。",
+  "Kunde inte skicka felrapporten": "エラーレポートを送信できませんでした"
 }

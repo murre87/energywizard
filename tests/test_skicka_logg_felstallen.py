@@ -20,7 +20,7 @@ def test_wd_sendlog_helper_och_felstallen():
 
 def test_verifiering_och_systemtest():
     assert "data-sendlog" in read("webdashboard/static/verification.js")
-    assert "Skicka loggen" in read("webdashboard/static/news_systest.js")
+    assert "Skicka felrapport" in read("webdashboard/static/news_systest.js")
 
 
 def test_ewapp_felstallen():
