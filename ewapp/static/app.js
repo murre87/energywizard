@@ -505,7 +505,7 @@ function svBattery() {                                   // #398: vad styrningen
 }
 function planNow() {                                   // vad görs nu och varför (per enhet, ur motorns beslut) + nästa steg i planen
   const now = (EN && EN.now) || [], nxt = PL ? (PL.items || []).find((i) => !i.active) : null;
-  if (!now.length && !nxt) return PL ? `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet"><div class="note">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div></section>` : "";
+  if (!now.length && !nxt) return PL ? `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${premiumStripHtml(PL.planner_cloud)}<div class="note">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div></section>` : "";
   // unslop 2026-11: etikett till vänster, hela meningen till höger (ingen emoji, inget "…")
   const rows = CL()
     ? now.slice(0, 3).map((i) => `<div class="pnrow"><span class="pnl">${esc(i.icon)}</span><span><b>${esc(i.label)}</b><span class="note"> ${esc(i.text)}</span></span></div>`).join("")
@@ -513,7 +513,7 @@ function planNow() {                                   // vad görs nu och varf�
   const later = !nxt ? "" : CL()
     ? `<div class="pnrow"><span class="pnl pnl-t">Sen</span><span><b>${esc(nxt.title.replace(/^[^\p{L}\p{N}]+/u, ""))}</b><span class="note"> ${esc(nxt.when)}</span></span></div>`
     : `<div class="pnrow2"><span class="pnk">Sen</span><span>${esc(nxt.title.replace(/^[^\p{L}\p{N}]+/u, ""))} <span class="note">${esc(nxt.when)}</span></span></div>`;
-  return `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${rows}${later}</section>`;
+  return `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${premiumStripHtml(PL && PL.planner_cloud)}${rows}${later}</section>`;
 }
 async function roomsSheet() {                            // "alla rum": de valda innegivarna, live (api/rooms)
   sheet(`<h3>Rum</h3><div class="note">Laddar…</div>`);
@@ -702,6 +702,37 @@ function insightsSheet() {
 }
 // ---- Plan ------------------------------------------------------------------------------------------------------------------------
 let planView = LS.get("ew_plan_view", "plan");
+
+// Premiumplaneringen syns (#1119): samma ärliga läge som webben
+// (planner_status.py). "Arbetar" bara när en färsk plan faktiskt räknats.
+function premiumStripHtml(planner) {
+  if (!planner || !planner.state) return "";
+  const st = planner.state;
+  const tid = planner.last_ok_at ? new Date(planner.last_ok_at) : null;
+  const kl = tid && Number.isFinite(+tid) ? tid.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
+  let badge, body;
+  if (st === "working") {
+    badge = "✨ Premiumplaneringen arbetar";
+    body = `<span>Senaste plan räknades kl ${kl}. Den planerar hela huset efter elpris, sol, väder och komfort. Säkerhetsspärrarna körs alltid lokalt hemma hos dig.</span>`;
+  } else if (st === "shadow_working") {
+    badge = "✨ Premiumplaneringen jämför i bakgrunden";
+    body = `<span>Senaste jämförelse kl ${kl}. Den styr inte huset än — den lokala grunden styr, och jämförelsen visar vad premium hade gjort.</span>`;
+  } else if (st === "waiting" || st === "shadow_waiting" || st === "starting" || st === "shadow_starting") {
+    badge = "✨ Premiumplaneringen är påslagen";
+    body = `<span>Ingen plan har räknats än. Den lokala grunden styr huset tills första planen är klar.</span>`;
+  } else if (st === "payment_required") {
+    badge = "⚠️ Premiumplaneringen är pausad";
+    body = `<span>Prenumerationen är inaktiv. Den lokala grunden styr huset som vanligt.</span>`;
+  } else if (st === "inactive") {
+    badge = "✨ Premiumplaneringen";
+    body = `<span>Det här är den fria lokala grunden — den är inte låst och fortsätter styra huset utan premium.</span> <span class="note">Premiumplaneringen planerar hela huset efter elpris, sol, väder och komfort och får alltid de senaste förbättringarna. Gratis under öppen beta, låg avgift på sikt.</span>`;
+  } else {
+    badge = "⚠️ Premiumplaneringen svarar inte just nu";
+    body = `<span>${st.endsWith("stale") && kl ? `Senaste plan räknades kl ${kl}. ` : ""}Den lokala grunden styr huset just nu, och säkerhetsspärrarna är alltid lokala.</span>`;
+  }
+  const shadowHouse = planner.shadow_house ? `<div class="note" style="margin-top:4px"><span>Huset är i skuggläge: planen visas bara som simulering och inget styrs än.</span></div>` : "";
+  return `<div style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"><b>${badge}</b><div style="margin-top:4px">${body}</div>${shadowHouse}</div>`;
+}
 function planList() {
   if (!PL) return `<div class="note" style="text-align:center">Laddar…</div>`;
   const items = PL.items || [];
@@ -709,7 +740,7 @@ function planList() {
   const sd = PL.solar_days, f = (v) => v >= 10 ? v.toFixed(0) : v.toFixed(1).replace(".", ",");
   const sun = sd && sd.today_kwh != null ? `<div class="note">☀️ Sol idag ${f(sd.today_kwh)} kWh${sd.today_left_kwh != null ? ` (${f(sd.today_left_kwh)} kvar)` : ""}${sd.tomorrow_kwh != null ? ` · imorgon ${f(sd.tomorrow_kwh)} kWh` : ""}</div>` : "";
   const clock = window.EWPlanView && PC && PC.slots && PC.slots.length ? `<section class="card pccard"><div id="pcslot"></div></section>` : "";
-  return `<section class="card planlist"><div class="planhead">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div>${kpis}${sun}${items.slice(0, 5).map((i) => `<div class="plrow ${i.active ? "on" : ""}"><div class="plw">${i.active ? '<span class="chip ok">Nu</span> ' : ""}${esc(i.when)}</div><div><b>${esc(i.title)}</b><div class="note">${esc(i.detail)}</div></div></div>`).join("")}${items.length > 5 ? `<button class="link" data-a="planall" style="padding:0;font-size:.82rem;text-align:left">+${items.length - 5} till</button>` : ""}<div class="note plnote">${esc(PL.note)}</div></section>${clock}`;
+  return `<section class="card planlist">${premiumStripHtml(PL.planner_cloud)}<div class="planhead">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div>${kpis}${sun}${items.slice(0, 5).map((i) => `<div class="plrow ${i.active ? "on" : ""}"><div class="plw">${i.active ? '<span class="chip ok">Nu</span> ' : ""}${esc(i.when)}</div><div><b>${esc(i.title)}</b><div class="note">${esc(i.detail)}</div></div></div>`).join("")}${items.length > 5 ? `<button class="link" data-a="planall" style="padding:0;font-size:.82rem;text-align:left">+${items.length - 5} till</button>` : ""}<div class="note plnote">${esc(PL.note)}</div></section>${clock}`;
 }
 function pagePlan() {
   const seg = `<div class="seg"><button data-a="planview" data-v="plan" class="${planView === "plan" ? "on" : ""}">Planen</button><button data-a="planview" data-v="schema" class="${planView === "schema" ? "on" : ""}">Laddschema</button></div>`;

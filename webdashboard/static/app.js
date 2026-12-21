@@ -505,7 +505,61 @@ function decisionHeadlineHtml(text) {
   return `<span>${esc(source.slice(0, at + 1))}</span> <span>${esc(source.slice(at + 2))}</span>`;
 }
 
-function planCardHtml(d) {
+
+// ---------- Premiumplaneringen syns (#1119) ----------
+// Remsa överst i plankortet: premiumanvändaren ser direkt att planeringen
+// arbetar, när den senast räknade och vad som planerats härnäst (raderna
+// nedanför). Läget kommer ur bryggans sparade bevis (planner_status.py) -
+// "arbetar" sägs bara när en färsk plan faktiskt räknats, annars ärligt
+// väntar/misslyckades/pausad och att den lokala grunden styr. Gratis:
+// lugnt vad premium tillför, utan att grunden känns låst.
+function premiumTimeHtml(iso, label) {
+  if (!iso) return "";
+  const t = new Date(iso);
+  if (!Number.isFinite(+t)) return "";
+  const hhmm = new Intl.DateTimeFormat("sv-SE", { timeZone: houseTz(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t);
+  const sameDay = new Intl.DateTimeFormat("en-CA", { timeZone: houseTz() }).format(t) === houseToday();
+  const day = sameDay ? "" : new Intl.DateTimeFormat("sv-SE", { timeZone: houseTz(), day: "numeric", month: "short" }).format(t) + " ";
+  return `<span>${label.replace("{tid}", esc(day + hhmm))}</span>`;
+}
+function premiumStripHtml(planner, items) {
+  if (!planner || !planner.state) return "";
+  const st = planner.state;
+  const next = (items || []).find((i) => !i.active) || (items || [])[0];
+  const nextHtml = next && (st === "working" || st === "shadow_working")
+    ? `<div style="margin-top:6px"><span>Härnäst i planen:</span> <b>${esc(next.title)}</b> <span class="note">${esc(next.when)}${next.detail ? " · " + String(next.detail).split(" · ").map((part) => `<span>${esc(part)}</span>`).join(" · ") : ""}</span></div>` : "";
+  const shadowHouse = planner.shadow_house
+    ? `<div class="note" style="margin-top:6px"><span>Huset är i skuggläge: planen visas bara som simulering och inget styrs än.</span></div>` : "";
+  let badge, body;
+  if (st === "working") {
+    badge = `<span class="badge on">✨ <span>Premiumplaneringen arbetar</span></span>`;
+    body = `<div style="margin-top:6px">${premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.")} <span>Den planerar hela huset efter elpris, sol, väder och komfort. Säkerhetsspärrarna körs alltid lokalt hemma hos dig.</span></div>${nextHtml}
+      <div class="note" style="margin-top:6px"><span>Nyttan av styrningen syns i kortet nedan, separat från sol och elstöd. Total nytta märks alltid som total nytta.</span></div>`;
+  } else if (st === "shadow_working") {
+    badge = `<span class="badge on">✨ <span>Premiumplaneringen jämför i bakgrunden</span></span>`;
+    body = `<div style="margin-top:6px">${premiumTimeHtml(planner.last_ok_at, "Senaste jämförelse kl {tid}.")} <span>Den styr inte huset än — den lokala grunden styr, och jämförelsen visar vad premium hade gjort.</span></div>${nextHtml}`;
+  } else if (st === "waiting" || st === "shadow_waiting") {
+    badge = `<span class="badge off">✨ <span>Premiumplaneringen är påslagen</span></span>`;
+    body = `<div style="margin-top:6px"><span>${st === "shadow_waiting" ? "Ingen jämförelse har gjorts än. Den lokala grunden styr huset som vanligt." : "Ingen plan har räknats än. Den lokala grunden styr huset tills första planen är klar."}</span></div>`;
+  } else if (st === "starting" || st === "shadow_starting") {
+    badge = `<span class="badge off">✨ <span>Premiumplaneringen startar</span></span>`;
+    body = `<div style="margin-top:6px"><span>Den lokala grunden styr huset tills första planen är klar.</span></div>`;
+  } else if (st === "failed" || st === "shadow_failed" || st === "stale" || st === "shadow_stale") {
+    badge = `<span class="badge warn">⚠️ <span>Premiumplaneringen svarar inte just nu</span></span>`;
+    body = `<div style="margin-top:6px">${st.endsWith("stale") ? premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.") + " " : ""}<span>Den lokala grunden styr huset just nu, och säkerhetsspärrarna är alltid lokala.</span></div>`;
+  } else if (st === "payment_required") {
+    badge = `<span class="badge warn">⚠️ <span>Premiumplaneringen är pausad</span></span>`;
+    body = `<div style="margin-top:6px"><span>Prenumerationen är inaktiv. Den lokala grunden styr huset som vanligt.</span></div>`;
+  } else {
+    badge = `<span class="badge off">✨ <span>Premiumplaneringen</span></span>`;
+    body = `<div style="margin-top:6px"><span>Det här är den fria lokala grunden — den är inte låst och fortsätter styra huset utan premium.</span></div>
+      <div class="note" style="margin-top:6px"><span>Premiumplaneringen planerar hela huset efter elpris, sol, väder och komfort och får alltid de senaste förbättringarna. Gratis under öppen beta, låg avgift på sikt.</span></div>`;
+  }
+  return `<div id="premiumstrip" style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft);border-radius:10px;padding:10px 12px;margin:4px 0 12px;overflow-wrap:anywhere">
+    <div>${badge}</div>${body}${shadowHouse}</div>`;
+}
+
+function planCardHtml(d, planner) {
   // Tid och text sida vid sida när det får plats, annars tiden ovanför (förut bröts texten i en smal kolumn).
   const row = (i, hidden) => `
     <div class="planrow"${hidden ? " hidden" : ""} style="display:flex;flex-wrap:wrap;column-gap:14px;row-gap:2px;padding:9px 0;border-top:1px solid var(--line)${i.active ? ";font-weight:600" : ""}">
@@ -519,6 +573,7 @@ function planCardHtml(d) {
   return `
     <div class="card">
       <h2>🗓️ Planen framåt</h2>
+      ${premiumStripHtml(planner, items)}
       <div style="font-size:1.02rem;margin:4px 0 10px">${(d.headline_parts || (d.headline ? [d.headline] : [])).map(part => `<span>${esc(part)}</span>`).join("")}</div>
       ${window.EWPlanView ? `<div class="ewpcslot" style="margin:6px 0 14px"></div>` : planClockHtml(d)}
       ${sunDaysHtml(d.solar_days)}
@@ -527,18 +582,18 @@ function planCardHtml(d) {
     </div>`;
 }
 
-async function mountPlan(slotId) {
+async function mountPlan(slotId, planner) {
   const slot = document.getElementById(slotId);
   if (!slot) return;
   try {
     const d = await api("api/plan");
-    slot.innerHTML = d.ok ? planCardHtml(d) : "";
+    slot.innerHTML = d.ok ? planCardHtml(d, planner) : `<div class="card"><h2>🗓️ Planen framåt</h2>${premiumStripHtml(planner, [])}</div>`;
     const pcs = slot.querySelector(".ewpcslot");
     if (pcs) api("api/planclock").then((pc) => { if (pc && pc.ok) EWPlanView.mount(pcs, pc, { lang: (window.I18N && I18N.lang) || "sv", unit: moneyUnit(), defaultMode: "clock" }); }).catch(() => {});
     slot.querySelectorAll("[data-clockprice]").forEach((b) => b.onclick = () => {
-      clockPriceMode = b.dataset.clockprice; localStorage.setItem("ew_clock_price", clockPriceMode); mountPlan(slotId);
+      clockPriceMode = b.dataset.clockprice; localStorage.setItem("ew_clock_price", clockPriceMode); mountPlan(slotId, planner);
     });
-  } catch (e) { slot.innerHTML = `<div class="card"><h2>🗓️ Planen framåt</h2><div class="note">Kunde inte läsa planen just nu (${esc(userErr(e))}).</div>${sendLogBtn()}</div>`; }
+  } catch (e) { slot.innerHTML = `<div class="card"><h2>🗓️ Planen framåt</h2>${premiumStripHtml(planner, [])}<div class="note">Kunde inte läsa planen just nu (${esc(userErr(e))}).</div>${sendLogBtn()}</div>`; }
 }
 
 // ---------- Just nu: levande energiflöde (bara det huset har) ----------
@@ -716,6 +771,11 @@ function rightNowCard() {
 // Auto-hitta (Pavan 2026-12-19): systemet har självt sökt i Home Assistant
 // och hittat en bil som inte är sparad. Kortet visar de verkliga värdena
 // och en verifieringsknapp - användaren ska aldrig behöva skanna igen.
+function autoFoundProfile(p) {
+  // #1018: igenkänt märke + ärlig nivå även på auto-hitta-kortet.
+  if (!p.profile) return "";
+  return `<div class="note" style="margin-top:6px"><b>${esc(p.profile.maker)}</b> · ${esc(I18N.tr(p.profile.level_sv || ""))}${p.profile.pitfalls ? `<br>${esc(p.profile.pitfalls)}` : ""}</div>`;
+}
 function autoFoundCard(p) {
   if (p.kind === "attach_battery_sensors") {
     return `<div class="card autofound-card" data-fingerprint="${esc(p.fingerprint)}"
@@ -728,6 +788,7 @@ function autoFoundCard(p) {
         <div><span>Sensor</span>: <code>${esc(p.soc_entity)}</code></div>
         ${p.power_entity ? `<div><span>Effektsensor</span>: <code>${esc(p.power_entity)}</code></div>` : ""}
       </div>
+      ${autoFoundProfile(p)}
       <div class="note" style="margin-top:6px">Ingenting ändras förrän du trycker på knappen. Skuggläge och styrning påverkas inte av det här valet.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>Koppla sensorerna</span></button>
@@ -759,6 +820,7 @@ function autoFoundCard(p) {
       <div><span>Sensor</span>: <code>${esc(p.soc_entity)}</code></div>
       ${kwhRow}${chargerRow}
     </div>
+    ${autoFoundProfile(p)}
     <div class="note" style="margin-top:6px">Ingenting ändras förrän du trycker på knappen. Skuggläge och styrning påverkas inte av det här valet.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>Använd den här bilen</span></button>
@@ -867,6 +929,7 @@ async function renderOversikt() {
       <div id="progressiveslot"></div>
       <div id="connectionslot"></div>
       <div id="historyslot"></div>
+      ${d.planner_cloud && d.planner_cloud.state ? `<div class="card" style="margin-bottom:16px">${premiumStripHtml(d.planner_cloud, [])}</div>` : ""}
       <div class="card" style="margin-bottom:16px">
         <div style="font-size:1.1rem;font-weight:700">👋 <span>Översikten är igång med det du har</span></div>
         <div class="note" style="margin-top:6px;line-height:1.5"><span>EnergyWizard har inte loggat något än, men det här räcker för att börja. Resten kan du lägga till senare under Inställningar, utan att köra guiden igen.</span></div>
@@ -950,7 +1013,7 @@ async function renderOversikt() {
   mountFlow("flowslot");
   mountAutoFound();
   mountSavings("savingsslot");
-  mountPlan("planslot");
+  mountPlan("planslot", d.planner_cloud);
   const fillBanner = (id, html) => {                     // platsen finns från början, så sidan inte hoppar och rubriken inte begravs
     const slot = document.getElementById(id);
     if (!slot || !slot.isConnected || slot.dataset.filled || !html) return false;
@@ -1038,7 +1101,7 @@ async function renderOversikt() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div style="flex:1 1 260px">
           <b>✨ Aktivera EnergyWizards molnoptimerare (gratis under öppen beta)</b>
-          <div class="note" style="margin-top:4px">Få alltid de senaste optimeringsalgoritmerna automatiskt. Skriv din e-post och klicka en gång – inga inställningar eller omstarter behövs. <a href="#om" id="planneromlink" style="color:var(--acc)">Läs mer under Om EnergyWizard</a>.</div>
+          <div class="note" style="margin-top:4px">Premiumplaneringen planerar hela huset efter elpris, sol, väder och komfort och får alltid de senaste förbättringarna. Den fria lokala grunden fortsätter styra huset även utan premium, och säkerhetsspärrarna är alltid lokala. Skriv din e-post och klicka en gång – inga inställningar eller omstarter behövs. <a href="#om" id="planneromlink" style="color:var(--acc)">Läs mer under Om EnergyWizard</a>.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input type="email" id="planneremail" placeholder="din@epost.se" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:190px">
@@ -6486,15 +6549,23 @@ function renderHomeSearch(d) {
   const commonWhy = Object.keys(whyCount).filter(w => whyCount[w] > 1);
   const cardHtml = (device) => {
     const rec = device.recommendation || {};
+    // #1018: igenkänt märke med ärlig nivå (provad/skuggläge/läses/
+    // saknas) direkt på kortet, inte bara i märkeslistan.
     const profile = device.profile
-      ? `<span class="hs-badge">${esc(device.profile.maker)}-profil${device.profile.verified_houses ? `, verifierad på ${device.profile.verified_houses} hus` : ", overifierad, skuggläge först"}</span>`
+      ? `<span class="hs-badge">${esc(device.profile.maker)}-profil${device.profile.level_sv ? ` · ${esc(I18N.tr(device.profile.level_sv))}` : device.profile.verified_houses ? `, ${esc(I18N.tr("verifierad på # hus").replace("#", device.profile.verified_houses))}` : ", overifierad, skuggläge först"}</span>`
       : `<span class="hs-badge hs-reserve">Okänd enhet, vi guidar dig</span>`;
+    const mappingRows = (device.proposed_mapping || []).filter(r => r.entity || r.description);
+    const mapping = mappingRows.length
+      ? `<div class="note hs-mapping"><b>${esc(I18N.tr("Föreslagen koppling"))}:</b>${mappingRows.map(r =>
+          `<br><span data-noi18n>${esc(r.key)}</span>: ${r.entity ? `<code>${esc(r.entity)}</code>` : esc(r.description)}`).join("")}</div>` : "";
+    const diagnostics = (device.diagnostics || []).map(x =>
+      `<div class="note">⚠️ ${esc(x.message)} ${esc(x.action || "")}</div>`).join("");
     const guidance = device.guidance
       ? `<div class="note">${esc(device.guidance.why)} Peka ut: ${esc((device.guidance.wanted || []).join(", "))}.</div>`
       : device.profile && device.profile.pitfalls
         ? `<div class="note">${esc(device.profile.pitfalls)}</div>` : "";
     const inst = device.profile && device.profile.install;
-    const install = inst ? `<div class="note"><b>${esc(I18N.tr("Så kopplar du styrningen"))}:</b> ${esc(inst.integration)}${inst.link ? ` <a href="${esc(inst.link)}" target="_blank" rel="noopener">${esc(I18N.tr("Öppna integrationen"))}</a>` : ""}
+    const install = inst ? `<div class="note"><b>${esc(I18N.tr(inst.level === "lases" || inst.level === "saknas" ? "Så kopplar du läsningen" : "Så kopplar du styrningen"))}:</b> ${esc(inst.integration)}${inst.link ? ` <a href="${esc(inst.link)}" target="_blank" rel="noopener">${esc(I18N.tr("Öppna integrationen"))}</a>` : ""}
       <br>${esc(I18N.tr("Slå på i Home Assistant"))}: ${esc((inst.enable_entities || []).join(", "))}
       ${(inst.steps || []).map(s => `<br>• ${esc(s)}`).join("")}</div>` : "";
     const paths = device.paths || [];
@@ -6509,6 +6580,8 @@ function renderHomeSearch(d) {
       <div class="note">${esc([device.maker, device.model, device.area].filter(Boolean).join(" · "))}</div>
       ${rec.why && !commonWhy.includes(rec.why) ? `<div class="hs-why">${esc(rec.why)}</div>` : ""}
       ${paths.map(p => homeSearchPathRow(device, p)).join("")}
+      ${mapping}
+      ${diagnostics}
       ${guidance}
       ${install}
       ${confirm}
@@ -7488,6 +7561,7 @@ async function renderOm() {
   const statusBox = st.active
     ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--acc,#10b981);background:rgba(16,185,129,.08)">
         <b>✅ Molnoptimeraren är aktiv (Gratis öppen beta)</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
+        <div class="note" style="margin-top:4px">${st.state === "working" ? premiumTimeHtml(st.last_ok_at, "Premiumplaneringen arbetar. Senaste plan räknades kl {tid}.") : st.state === "waiting" || st.state === "starting" ? "<span>Premiumplaneringen är påslagen, men ingen plan har räknats än. Den lokala grunden styr huset tills första planen är klar.</span>" : "<span>Premiumplaneringen svarar inte just nu. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span>"}</div>
       </div>`
     : st.status === "payment_required"
     ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--warn,#f59e0b)">
@@ -7498,6 +7572,7 @@ async function renderOm() {
     ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)">
         <b>Molnoptimeraren kör i skuggläge</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
         <div class="note" style="margin-top:4px">Den jämför bara sina beslut med den lokala styrningen och styr ingenting ännu.</div>
+        ${st.state === "shadow_working" ? `<div class="note" style="margin-top:4px">${premiumTimeHtml(st.last_ok_at, "Senaste jämförelse kl {tid}.")}</div>` : ""}
       </div>`
     : `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--acc,#10b981)">
         <b>✨ Aktivera molnoptimeraren gratis (öppen beta)</b>
