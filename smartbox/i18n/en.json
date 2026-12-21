@@ -4920,5 +4920,19 @@
   "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX via solax_modbus: control is not verified against a real system. Start in shadow mode and report faults in an issue.",
   "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis via solis_modbus: control is not verified against a real system. Start in shadow mode and report faults in an issue. Storage Mode is never touched.",
   "HA-adressen i .env är ogiltig och räknas som inte ifylld": "The Home Assistant address in .env is invalid and counts as not filled in",
-  "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Fill in the correct address and token below, or fix .env and restart."
+  "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Fill in the correct address and token below, or fix .env and restart.",
+  "Skicka felrapport": "Send error report",
+  "Vad hände? (frivilligt)": "What happened? (optional)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "Contact details if you want to be reached (optional)",
+  "Ta med loggen (2 dygn, sanerad)": "Include the log (2 days, sanitised)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "This is what is sent: the message and contact details if you filled them in, the error shown here and the log if you ticked it. No keys, passwords or personal identity numbers are included. The report is stored for 7 days, can only be read by the developers and you get an EW code as a receipt.",
+  "Fel som följer med automatiskt:": "Error included automatically:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "The error report could not be sent. Nothing has been stored. Try again or copy the log and send it yourself.",
+  "Kopiera logg": "Copy log",
+  "Felrapporten är skickad. Din EW-kod:": "The error report has been sent. Your EW code:",
+  "Skicka": "Send",
+  "Kopierat": "Copied",
+  "Kunde inte kopiera loggen": "Could not copy the log",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "Optional message and contact details, the log (2 days, sanitised) only if you tick it. You get an EW code as a receipt. Deleted after 7 days.",
+  "Kunde inte skicka felrapporten": "Could not send the error report"
 }

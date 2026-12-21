@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "透過 solax_modbus 的 SolaX：控制尚未在真實系統上驗證。請先以影子模式開始，並在 issue 中回報故障。",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "透過 solis_modbus 的 Solis：控制尚未在真實系統上驗證。請先以影子模式開始，並在 issue 中回報故障。永遠不會更動 Storage Mode。",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": ".env 中的 Home Assistant 地址無效，視為未填寫",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "在下方填入正確的地址和權杖，或修正 .env 後重新啟動。"
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "在下方填入正確的地址和權杖，或修正 .env 後重新啟動。",
+  "Skicka felrapport": "傳送錯誤報告",
+  "Vad hände? (frivilligt)": "發生了什麼事？（選填）",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "如希望被聯絡，請填聯絡方式（選填）",
+  "Ta med loggen (2 dygn, sanerad)": "附上日誌（2天，已清理）",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "將傳送以下內容：您填寫的訊息和聯絡方式、此處顯示的錯誤，以及您勾選時的日誌。不包含任何金鑰、密碼或身分證字號。報告保存7天，只有開發者可以閱讀，您會收到一個EW代碼作為收據。",
+  "Fel som följer med automatiskt:": "自動附上的錯誤：",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "錯誤報告無法傳送。未儲存任何內容。請重試，或複製日誌自行傳送。",
+  "Kopiera logg": "複製日誌",
+  "Felrapporten är skickad. Din EW-kod:": "錯誤報告已傳送。您的EW代碼：",
+  "Skicka": "傳送",
+  "Kopierat": "已複製",
+  "Kunde inte kopiera loggen": "無法複製日誌",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "選填訊息和聯絡方式，日誌（2天，已清理）僅在勾選時附上。您會收到EW代碼作為收據。7天後刪除。",
+  "Kunde inte skicka felrapporten": "無法傳送錯誤報告"
 }

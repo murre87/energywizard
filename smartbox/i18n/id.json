@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX melalui solax_modbus: kontrol belum terverifikasi pada sistem nyata. Mulai dalam mode bayangan dan laporkan gangguan dalam issue.",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis melalui solis_modbus: kontrol belum terverifikasi pada sistem nyata. Mulai dalam mode bayangan dan laporkan gangguan dalam issue. Storage Mode tidak pernah disentuh.",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": "Alamat Home Assistant di .env tidak valid dan dianggap belum diisi",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Isi alamat dan token yang benar di bawah, atau perbaiki .env lalu mulai ulang."
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Isi alamat dan token yang benar di bawah, atau perbaiki .env lalu mulai ulang.",
+  "Skicka felrapport": "Kirim laporan kesalahan",
+  "Vad hände? (frivilligt)": "Apa yang terjadi? (opsional)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "Data kontak jika Anda ingin dihubungi (opsional)",
+  "Ta med loggen (2 dygn, sanerad)": "Sertakan log (2 hari, dibersihkan)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "Ini yang dikirim: pesan dan data kontak jika Anda mengisinya, kesalahan yang ditampilkan di sini, dan log jika Anda mencentangnya. Tidak ada kunci, kata sandi, atau nomor identitas pribadi yang disertakan. Laporan disimpan 7 hari, hanya dapat dibaca pengembang, dan Anda mendapat kode EW sebagai tanda terima.",
+  "Fel som följer med automatiskt:": "Kesalahan yang disertakan otomatis:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "Laporan kesalahan tidak dapat dikirim. Tidak ada yang disimpan. Coba lagi atau salin log dan kirim sendiri.",
+  "Kopiera logg": "Salin log",
+  "Felrapporten är skickad. Din EW-kod:": "Laporan kesalahan telah dikirim. Kode EW Anda:",
+  "Skicka": "Kirim",
+  "Kopierat": "Disalin",
+  "Kunde inte kopiera loggen": "Tidak dapat menyalin log",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "Pesan dan kontak opsional, log (2 hari, dibersihkan) hanya jika Anda mencentangnya. Anda mendapat kode EW sebagai tanda terima. Dihapus setelah 7 hari.",
+  "Kunde inte skicka felrapporten": "Tidak dapat mengirim laporan kesalahan"
 }

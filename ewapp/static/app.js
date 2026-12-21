@@ -54,7 +54,7 @@ function applyReportLink(link) {
 function reportOpenedHtml() {
   if (!mrMonth) return "";
   if (!MR) return `<section class="card" id="mrcard"><h3>Månadsrapport</h3><div class="note">Laddar ${esc(mrMonth)}…</div></section>`;
-  if (MR.error) return `<section class="card" id="mrcard"><h3>Månadsrapport ${esc(mrMonth)}</h3><div class="note">${esc(MR.error)}</div><button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka loggen</button></section>`;
+  if (MR.error) return `<section class="card" id="mrcard"><h3>Månadsrapport ${esc(mrMonth)}</h3><div class="note">${esc(MR.error)}</div><button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button></section>`;
   const u = MR.unit || moneyUnit();
   const kr = (v) => (v == null ? "okänt" : `${Math.round(v)} ${u}`);
   const gr = MR.grid_rewards_unknown ? "Grid Rewards okänd" : `Grid Rewards ${kr(MR.grid_rewards_kr)}`;
@@ -295,7 +295,7 @@ function planChart(p, cars) {
 function pageBil() {
   if (!S) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
   if (!S.cars.length) {
-    if (S.ok === false) return `<div class="page"><section class="card"><div class="note">${esc(S.error || (S.health || []).join(" · ") || "Kunde inte hämta bilar.")}</div><button class="mini" data-a="retry" style="margin-top:10px">Försök igen</button><button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka loggen</button></section></div>`;
+    if (S.ok === false) return `<div class="page"><section class="card"><div class="note">${esc(S.error || (S.health || []).join(" · ") || "Kunde inte hämta bilar.")}</div><button class="mini" data-a="retry" style="margin-top:10px">Försök igen</button><button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button></section></div>`;
     return `<div class="page"><section class="card"><b>Inga bilar hittades</b><div class="note" style="margin-top:4px">Lägg till en bil i webbens inställningar (Utrustning → Entitetsväljare) om du vill styra elbilsladdning.</div><button class="mini" data-a="tab" data-v="hem" style="margin-top:10px">Gå till Hem</button></section></div>`;
   }
   const p = primary(), main = S.cars.find((c) => c.key === p) || S.cars[0], other = S.cars.find((c) => c !== main), simple = LS.get("ew_simple", "") === "1";
@@ -645,7 +645,7 @@ function pageHem() {
   if (!EN) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
   const s = EN.solar, g = EN.grid, net = g.net_w;
   const alerts = (EN.alerts || []).map((a) => CL()
-    ? `<section class="card" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka loggen</button>`}</section>`
+    ? `<section class="card" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`
     : `<section class="card"><b><span class="alertdot ${a.level === "info" ? "info" : ""}"></span><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div></section>`).join("");
   // Planklockan/Skyline ligger bara under Plan (Emil 2026-11-08: framsidan visar vad som händer just nu)
   return `<div class="page">${alerts}${typeof svLine === "function" ? svLine() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
@@ -1287,7 +1287,7 @@ async function settingsSheet() {
       + (NL && window.EWJournal ? `<div style="margin-top:14px">${EWJournal.notifyHtml(NL, { compact: true })}</div>` : `<div class="note" style="margin-top:14px">Hämtar skickade aviseringar…</div>`),
     logg: () => `<div class="seg">${[["", "Allt"], ["fel", "Fel"], ["varning", "Varningar"], ["notis", "Notiser"]].map(([v, t]) => `<button data-s="lg:${v}" class="${LGL === v ? "on" : ""}">${t}</button>`).join("")}</div>
       <div class="note">Allt EnergyWizard läst in, bestämt, skickat och fått för fel de senaste 6 timmarna. <a href="api/journal/download?days=2">Ladda ner 2 dygn</a> (att bifoga i en issue).</div>
-      <div class="setrow"><span>Skicka felsökningsinfo<div class="note">Skickar den sanerade loggen (2 dygn) till utvecklarna och ger en referens att skriva i ärendet. Raderas efter 7 dagar.</div></span><button class="mini" data-a="sendlog">Skicka</button></div><div class="note" id="lgref"></div>
+      <div class="setrow"><span>Skicka felrapport<div class="note">Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.</div></span><button class="mini" data-a="sendlog">Skicka felrapport</button></div><div class="note" id="lgref"></div>
       ${LOGREQ ? `<div class="setrow"><span>Kräv mitt godkännande<div class="note">När en administratör ber om den fullständiga loggen (14 dygn, sanerad) skickas den direkt. Kryssa i om appen ska fråga dig först. Loggen raderas efter 7 dagar.</div></span><button class="sw${LOGREQ.approval_required ? " on" : ""}" data-a="logapproval"></button></div>${LOGREQ.pending ? `<div class="note">En administratör har bett om den fullständiga loggen (14 dygn, sanerad). Den raderas efter 7 dagar.</div><div class="seg"><button class="mini" data-a="logsend">Skicka loggen</button><button class="mini" data-a="logdeny">Avvisa</button></div>` : ""}` : `<div class="note">Laddar…</div>`}
       ${LG ? (LG.length ? LG.map((r) => `<div class="plrow" style="display:block;font-size:.8rem"><span class="note">${esc(new Date(r.ts).toLocaleTimeString("sv-SE"))} · ${esc(r.lvl)} · ${esc(r.src)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.msg)}</div></div>`).join("") : `<div class="note">Inget i loggen.</div>`) : `<div class="note">Laddar…</div>`}`,
     appen: () => `<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${CL() ? "" : "on"}">Ny (standard)</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
@@ -1331,7 +1331,7 @@ async function settingsSheet() {
     if (s === "logout") { try { await api("logout", {}); } catch {} hardReload(); return; } closeSheet();
   };
 }
-function healthSheet() { sheet(`<h3>Varningar</h3>${S.health.map((h) => `<div class="setrow"><span>${esc(h)}</span></div>`).join("")}<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka loggen</button><div class="note" id="lgref"></div>`); }
+function healthSheet() { sheet(`<h3>Varningar</h3>${S.health.map((h) => `<div class="setrow"><span>${esc(h)}</span></div>`).join("")}<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button><div class="note" id="lgref"></div>`); }
 const pad2 = (n) => String(n).padStart(2, "0");
 function clockHTML(h, m) { return `<div class="clock"><div class="cg"><button data-v="h+">+</button><b>${pad2(h)}</b><button data-v="h-">−</button></div><b class="cc">:</b><div class="cg"><button data-v="m+">+</button><b>${pad2(m)}</b><button data-v="m-">−</button></div></div>`; }
 function clockStep(v, h, m) { if (v === "h+") h = (h + 1) % 24; else if (v === "h-") h = (h + 23) % 24; else if (v === "m+") m = (m + 15) % 60; else if (v === "m-") m = (m + 45) % 60; return [h, m]; }
@@ -1382,11 +1382,43 @@ document.addEventListener("click", async (e) => {
   if (a === "home" && b.dataset.k === "away" && v === "away" && !(H && H.away)) return awaySheet();
   if (a === "home") { buzz(); try { const r = await api("home/" + b.dataset.k, { value: v }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } return; }
   if (a === "spabath") { spaBathSheet(); return; }
-  if (a === "sendlog") {                    // #559: den sanerade loggen till utvecklarna, och en referens att skriva i ärendet
-    if (!confirm("Skickar loggen (2 dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter 7 dagar och kan bara läsas av dem. Du får en referens att skriva i ärendet. Fortsätta?")) return;
-    toast("Skickar…");
-    try { const r = await api("support/send", {}); const el = $("#lgref"); if (el) el.innerHTML = `Skickat. Din referens: <b>${esc(r.ref)}</b> (skriv den i ärendet).`; toast("Skickat: " + r.ref); }
-    catch (er) { toast("Kunde inte skicka felsökningsinfon"); }
+  if (a === "sendlog") {                    // Skicka felrapport (2026-12-21): samma flöde som WD/Homey
+    const host = b.closest("section, .card, .panel, div");
+    let context = host ? String(host.innerText || "") : "";
+    context = context.replace(/📨 Skicka felrapport/g, "").replace(/Skicka felrapport/g, "").replace(/\s+/g, " ").trim().slice(0, 1000);
+    sheet(`<h3>Skicka felrapport</h3>
+      <label class="note">Vad hände? (frivilligt)<textarea id="frmessage" rows="3" maxlength="2000" style="width:100%;box-sizing:border-box;margin-top:4px"></textarea></label>
+      <label class="note">Kontaktuppgift om du vill bli nådd (frivilligt)<input id="frcontact" type="text" maxlength="200" style="width:100%;box-sizing:border-box;margin-top:4px"></label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="frlog" type="checkbox" checked> Ta med loggen (2 dygn, sanerad)</label>
+      ${context ? `<div class="note" style="margin-top:8px"><span>Fel som följer med automatiskt:</span> <span data-noi18n>${esc(context)}</span></div>` : ""}
+      <div class="note" style="margin-top:8px;line-height:1.5">Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.</div>
+      <div class="seg" style="margin-top:10px"><button class="mini" id="frsend">Skicka</button><button class="mini" id="frcancel">Avbryt</button></div>
+      <div class="note" id="frstatus" style="margin-top:8px"></div>`);
+    document.getElementById("frcancel").onclick = () => closeSheet();
+    document.getElementById("frsend").onclick = async (ev) => {
+      const send = ev.target, status = document.getElementById("frstatus");
+      send.disabled = true; status.textContent = window.I18N ? I18N.tr("Skickar…") : "Skickar…";
+      const payload = { message: document.getElementById("frmessage").value,
+        contact: document.getElementById("frcontact").value,
+        include_log: document.getElementById("frlog").checked, context };
+      try {
+        const r = await api("support/send", payload);
+        if (!r || !/^EW-[A-HJ-KM-NP-Z2-9]{5}$/.test(r.ref || "")) throw new Error("invalid");
+        status.innerHTML = `<span>Felrapporten är skickad. Din EW-kod:</span> <b data-noi18n>${esc(r.ref)}</b> <span>(skriv den i ärendet).</span>`;
+        toast("Skickat: " + r.ref);
+      } catch (er) {
+        send.disabled = false;
+        status.innerHTML = `<span>Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.</span> <button class="mini" id="frcopy">Kopiera logg</button>`;
+        document.getElementById("frcopy").onclick = async () => {
+          try {
+            const d = await api("support/log-text");
+            const head = [payload.context, payload.message].filter(Boolean).join("\n");
+            await navigator.clipboard.writeText((head ? head + "\n\n" : "") + (d.text || ""));
+            toast("Kopierat");
+          } catch (_) { toast("Kunde inte kopiera loggen"); }
+        };
+      }
+    };
     return;
   }
   if (a === "logapproval") {
