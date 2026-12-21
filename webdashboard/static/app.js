@@ -15,18 +15,65 @@ let currentPage = null;
 
 // #774: pris är alltid två decimaler och valutatecknet, aldrig öre. Anroparen lägger till /kWh.
 // Emil 2026-12-18: Skicka logg på alla ställen ett fel visas för användaren
-// när autoheal inte löst det. En knapp, en delegerad hanterare, samma
-// sanerade logg (2 dygn) som i Logg-fliken (#559).
-function sendLogBtn() { return `<div style="margin-top:8px"><button class="icobtn" type="button" data-sendlog>📨 Skicka loggen</button></div>`; }
+// när autoheal inte löst det. Emil 2026-12-21: samma knapp är nu
+// "Skicka felrapport" — frivilligt meddelande + kontakt, loggen (2 dygn,
+// sanerad, #559) bara med kryss, felkontext automatiskt från felstället,
+// EW-kod som kvitto. Samma flöde och text i WD, appen och Homey.
+function sendLogBtn() { return `<div style="margin-top:8px"><button class="icobtn" type="button" data-sendlog>📨 Skicka felrapport</button></div>`; }
 // Råa JS-fel (TypeError m.m.) ska aldrig visas för användaren - bara serverns
 // egna svenska feltexter. Okänt fel sägs ärligt utan teknisk text.
 function userErr(e) { const m = String((e && e.message) || ""); return (!m || /^(Cannot read|Cannot destructure|.*is not a function|.*is not iterable|Failed to fetch|NetworkError|Load failed|not authed)/.test(m)) ? "Servern svarade inte som väntat just nu. Försök igen om en stund." : m; }
-document.addEventListener("click", async (e) => {
+function felrapportContext(b) {
+  const host = b.closest(".card, section, .vwarn, div");
+  let t = host ? String(host.innerText || "") : "";
+  t = t.replace(/📨 Skicka felrapport/g, "").replace(/Skicka felrapport/g, "").trim();
+  return ((currentPage ? currentPage + ": " : "") + t.replace(/\s+/g, " ")).slice(0, 1000);
+}
+document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-sendlog]"); if (!b || b.disabled) return;
-  if (!confirm("Skickar loggen (2 dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter 7 dagar och kan bara läsas av dem. Du får en referens att skriva i ärendet. Fortsätta?")) return;
-  b.disabled = true; toast("Skickar…");
-  try { const r = await postJSON("api/support/send", {}); toast("Skickat. Din referens: " + r.ref); b.textContent = "📨 Skickat: " + r.ref; }
-  catch (err) { toast("Kunde inte skicka felsökningsinfon"); b.disabled = false; }
+  const old = b.parentElement.querySelector("[data-felrapport]");
+  if (old) { old.remove(); return; }
+  const context = felrapportContext(b);
+  const panel = document.createElement("div");
+  panel.setAttribute("data-felrapport", "1");
+  panel.style.cssText = "margin-top:10px;display:grid;gap:8px;max-width:560px";
+  panel.innerHTML =
+    `<label class="note">Vad hände? (frivilligt)<textarea data-fr-message rows="3" maxlength="2000" style="width:100%;box-sizing:border-box;margin-top:4px"></textarea></label>` +
+    `<label class="note">Kontaktuppgift om du vill bli nådd (frivilligt)<input data-fr-contact type="text" maxlength="200" style="width:100%;box-sizing:border-box;margin-top:4px"></label>` +
+    `<label style="display:flex;gap:8px;align-items:center"><input data-fr-log type="checkbox" checked> Ta med loggen (2 dygn, sanerad)</label>` +
+    (context ? `<div class="note"><span>Fel som följer med automatiskt:</span> <span data-noi18n>${esc(context)}</span></div>` : "") +
+    `<div class="note" style="line-height:1.5">Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.</div>` +
+    `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="icobtn" type="button" data-fr-send style="font-weight:700">Skicka</button>` +
+    `<button class="icobtn" type="button" data-fr-cancel>Avbryt</button></div><div class="note" data-fr-status></div>`;
+  b.insertAdjacentElement("afterend", panel);
+  panel.querySelector("[data-fr-cancel]").onclick = () => panel.remove();
+  panel.querySelector("[data-fr-send]").onclick = async (ev) => {
+    const send = ev.target, status = panel.querySelector("[data-fr-status]");
+    send.disabled = true; status.textContent = window.I18N ? I18N.tr("Skickar…") : "Skickar…";
+    const payload = { message: panel.querySelector("[data-fr-message]").value,
+      contact: panel.querySelector("[data-fr-contact]").value,
+      include_log: panel.querySelector("[data-fr-log]").checked, context };
+    try {
+      const r = await postJSON("api/support/send", payload);
+      if (!r || !/^EW-[A-HJ-KM-NP-Z2-9]{5}$/.test(r.ref || "")) throw new Error("invalid");
+      panel.innerHTML = `<div><span>Felrapporten är skickad. Din EW-kod:</span> <b data-noi18n>${esc(r.ref)}</b> <span>(skriv den i ärendet).</span></div>`;
+      b.textContent = "📨 " + r.ref; b.disabled = true;
+    } catch (err) {
+      // Ärligt fel, aldrig fake-success: erbjud Kopiera logg (samma
+      // sanerade text som rapporten skulle ha skickat).
+      send.disabled = false;
+      status.innerHTML = `<span>Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.</span> ` +
+        `<button class="icobtn" type="button" data-fr-copy>Kopiera logg</button>`;
+      status.querySelector("[data-fr-copy]").onclick = async () => {
+        try {
+          const d = await api("api/support/log-text");
+          const head = [payload.context, payload.message].filter(Boolean).join("\n");
+          await navigator.clipboard.writeText((head ? head + "\n\n" : "") + (d.text || ""));
+          toast("Kopierat");
+        } catch (_) { toast("Kunde inte kopiera loggen"); }
+      };
+    }
+  };
 });
 
 // Variant A (Emil 2026-12-19): supportkort direkt under felvarningen. Ett tryck
@@ -1886,7 +1933,7 @@ async function renderLogg() {
         <input id="lgq" type="search" placeholder="Sök i loggen" value="${esc(loggF.q)}" style="flex:1 1 180px;min-width:0">
         <label style="display:flex;gap:6px;align-items:center;font-size:.85rem;white-space:nowrap"><input type="checkbox" id="lglive"${loggLive() ? " checked" : ""}> Live (10 s)</label>
         <button class="icobtn" id="lgdl">⬇️ Ladda ner (2 dygn)</button>
-        <button class="icobtn" id="lgsend">📨 Skicka felsökningsinfo</button><div class="note" id="lgref" style="width:100%"></div>
+        <button class="icobtn" data-sendlog>📨 Skicka felrapport</button><div class="note" id="lgref" style="width:100%"></div>
       </div>
       <div class="note" id="lgts" style="margin-top:6px;font-size:.8rem"></div></div>
     <div class="card"><div id="lgrows" class="note">Laddar…</div></div>`;
@@ -1911,12 +1958,7 @@ async function renderLogg() {
   document.getElementById("lgdl").onclick = () => { location.href = "api/journal/download?days=2"; };
   // #559: skickar den sanerade loggen till utvecklarna och visar en referens att skriva i ärendet (loggen läggs aldrig publikt)
   api("api/support-approval").then((d) => paintLogRequest(document.getElementById("lgreq"), d)).catch(() => {});
-  document.getElementById("lgsend").onclick = async () => {
-    if (!confirm("Skickar loggen (2 dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter 7 dagar och kan bara läsas av dem. Du får en referens att skriva i ärendet. Fortsätta?")) return;
-    toast("Skickar…");
-    try { const r = await postJSON("api/support/send", {}); document.getElementById("lgref").innerHTML = `<span>Skickat. Din referens:</span> <b data-noi18n>${esc(r.ref)}</b> <span>(skriv den i ärendet).</span>`; }
-    catch (e) { toast("Kunde inte skicka felsökningsinfon"); }
-  };
+  // Felrapportknappen (data-sendlog) hanteras av den delegerade hanteraren ovan.
   // Live: hämta om var 10:e sekund så länge Logg-fliken är öppen, webbläsarfliken syns och Live är ikryssat
   document.getElementById("lglive").onchange = (e) => { try { localStorage.setItem("ewLoggLive", e.target.checked ? "1" : "0"); } catch (_) {} if (e.target.checked) load(); };
   clearInterval(loggTimer);

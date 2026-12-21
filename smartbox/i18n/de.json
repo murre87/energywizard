@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX über solax_modbus: Die Steuerung ist an einer echten Anlage nicht verifiziert. Starten Sie im Schattenmodus und melden Sie Fehler in einem Issue.",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis über solis_modbus: Die Steuerung ist an einer echten Anlage nicht verifiziert. Starten Sie im Schattenmodus und melden Sie Fehler in einem Issue. Der Storage Mode wird nie angefasst.",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": "Die Home-Assistant-Adresse in der .env ist ungültig und gilt als nicht ausgefüllt",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Tragen Sie unten die richtige Adresse und das richtige Token ein oder korrigieren Sie die .env und starten Sie neu."
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Tragen Sie unten die richtige Adresse und das richtige Token ein oder korrigieren Sie die .env und starten Sie neu.",
+  "Skicka felrapport": "Fehlerbericht senden",
+  "Vad hände? (frivilligt)": "Was ist passiert? (optional)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "Kontaktdaten, wenn Sie erreichbar sein möchten (optional)",
+  "Ta med loggen (2 dygn, sanerad)": "Protokoll mitsenden (2 Tage, bereinigt)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "Das wird gesendet: die Nachricht und die Kontaktdaten, wenn Sie sie ausgefüllt haben, der hier gezeigte Fehler und das Protokoll, wenn Sie es angekreuzt haben. Keine Schlüssel, Passwörter oder Personennummern werden mitgesendet. Der Bericht wird 7 Tage gespeichert, kann nur von den Entwicklern gelesen werden und Sie erhalten einen EW-Code als Beleg.",
+  "Fel som följer med automatiskt:": "Automatisch mitgesendeter Fehler:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "Der Fehlerbericht konnte nicht gesendet werden. Es wurde nichts gespeichert. Versuchen Sie es erneut oder kopieren Sie das Protokoll und senden Sie es selbst.",
+  "Kopiera logg": "Protokoll kopieren",
+  "Felrapporten är skickad. Din EW-kod:": "Der Fehlerbericht wurde gesendet. Ihr EW-Code:",
+  "Skicka": "Senden",
+  "Kopierat": "Kopiert",
+  "Kunde inte kopiera loggen": "Protokoll konnte nicht kopiert werden",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "Optionale Nachricht und Kontaktdaten, das Protokoll (2 Tage, bereinigt) nur, wenn Sie es ankreuzen. Sie erhalten einen EW-Code als Beleg. Wird nach 7 Tagen gelöscht.",
+  "Kunde inte skicka felrapporten": "Fehlerbericht konnte nicht gesendet werden"
 }

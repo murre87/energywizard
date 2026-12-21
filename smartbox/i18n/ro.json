@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX prin solax_modbus: controlul nu este verificat pe un sistem real. Începeți în modul umbră și raportați defecțiunile într-un issue.",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis prin solis_modbus: controlul nu este verificat pe un sistem real. Începeți în modul umbră și raportați defecțiunile într-un issue. Storage Mode nu este atins niciodată.",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": "Adresa Home Assistant din .env este invalidă și contează ca necompletată",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Completați mai jos adresa și tokenul corecte sau corectați .env și reporniți."
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Completați mai jos adresa și tokenul corecte sau corectați .env și reporniți.",
+  "Skicka felrapport": "Trimite raport de eroare",
+  "Vad hände? (frivilligt)": "Ce s-a întâmplat? (opțional)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "Date de contact dacă vrei să fii contactat (opțional)",
+  "Ta med loggen (2 dygn, sanerad)": "Include jurnalul (2 zile, curățat)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "Se trimite următoarele: mesajul și datele de contact dacă le-ai completat, eroarea afișată aici și jurnalul dacă l-ai bifat. Nu se includ chei, parole sau coduri numerice personale. Raportul este păstrat 7 zile, poate fi citit doar de dezvoltatori și primești un cod EW ca chitanță.",
+  "Fel som följer med automatiskt:": "Eroare inclusă automat:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "Raportul de eroare nu a putut fi trimis. Nu s-a salvat nimic. Încearcă din nou sau copiază jurnalul și trimite-l singur.",
+  "Kopiera logg": "Copiază jurnalul",
+  "Felrapporten är skickad. Din EW-kod:": "Raportul de eroare a fost trimis. Codul tău EW:",
+  "Skicka": "Trimite",
+  "Kopierat": "Copiat",
+  "Kunde inte kopiera loggen": "Jurnalul nu a putut fi copiat",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "Mesaj și contact opționale, jurnalul (2 zile, curățat) doar dacă îl bifezi. Primești un cod EW ca chitanță. Se șterge după 7 zile.",
+  "Kunde inte skicka felrapporten": "Raportul de eroare nu a putut fi trimis"
 }

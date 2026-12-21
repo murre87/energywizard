@@ -1970,22 +1970,54 @@ def journal_api(request: Request, hours: float = 6, lvl: str = "", q: str = ""):
 
 
 @app.post("/api/support/send")
-def support_send(request: Request):
-    """Knappen Skicka felsökningsinfo (#559): den sanerade loggen (2 dygn) till utvecklarna, och en referens att skriva i ärendet."""
+async def support_send(request: Request):
+    """Skicka felrapport (Emil 2026-12-21, bygger på #559): samma flöde
+    som WD/Homey — frivilligt meddelande + kontakt, felkontext från
+    felstället, sanerad logg (2 dygn) bara med ägarens kryss, EW-kod
+    som kvitto. Bara ägaren."""
     if _role(request) != "owner":
         raise HTTPException(403, "Bara ägaren kan skicka loggen")
+    import ew_journal
+    import telemetry
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+    try:
+        hc = HC.load_house_config(HOUSE_CONFIG_PATH)
+    except Exception:
+        hc = {}
+    try:
+        text = ""
+        if body.get("include_log", True):
+            with ENGINE.connect() as c:
+                text = ew_journal.export_text(c, 2)
+        ref = telemetry.send_support_bundle(
+            text, hc, message=str(body.get("message") or "")[:2000],
+            contact=str(body.get("contact") or "")[:200],
+            context=str(body.get("context") or "")[:1000], source="app")
+        return {"ok": True, "ref": ref}
+    except Exception:
+        raise HTTPException(502, "Kunde inte skicka felrapporten") from None
+
+
+@app.get("/api/support/log-text")
+def support_log_text(request: Request):
+    """Kopiera logg-fallbacken: exakt den sanerade text felrapporten
+    skulle ha skickat. Bara ägaren."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan läsa loggen")
     import ew_journal
     import telemetry
     try:
         hc = HC.load_house_config(HOUSE_CONFIG_PATH)
     except Exception:
         hc = {}
-    try:
-        with ENGINE.connect() as c:
-            text = ew_journal.export_text(c, 2)
-        return {"ok": True, "ref": telemetry.send_support_bundle(text, hc)}
-    except Exception:
-        raise HTTPException(502, "Kunde inte skicka felsökningsinfon") from None
+    with ENGINE.connect() as c:
+        text = ew_journal.export_text(c, 2)
+    return {"ok": True, "text": telemetry.scrub_support_text(text, hc)}
 
 
 @app.get("/api/support-approval")

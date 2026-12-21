@@ -4920,5 +4920,19 @@
   "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX í gegnum solax_modbus: stjórnunin er ekki sannreynd á raunverulegu kerfi. Byrjaðu í skuggaham og tilkynntu bilanir í issue.",
   "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis í gegnum solis_modbus: stjórnunin er ekki sannreynd á raunverulegu kerfi. Byrjaðu í skuggaham og tilkynntu bilanir í issue. Storage Mode er aldrei snert.",
   "HA-adressen i .env är ogiltig och räknas som inte ifylld": "Home Assistant vistfangið í .env er ógilt og telst ekki útfyllt",
-  "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Fylltu út rétt vistfang og tóka hér að neðan, eða lagfærðu .env og endurræstu."
+  "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Fylltu út rétt vistfang og tóka hér að neðan, eða lagfærðu .env og endurræstu.",
+  "Skicka felrapport": "Senda villuskýrslu",
+  "Vad hände? (frivilligt)": "Hvað gerðist? (valfrjálst)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "Tengiliðaupplýsingar ef þú vilt að haft sé samband (valfrjálst)",
+  "Ta med loggen (2 dygn, sanerad)": "Hafa dagbókina með (2 dagar, hreinsuð)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "Þetta er sent: skilaboðin og tengiliðaupplýsingarnar ef þú fylltir þær út, villan sem sýnd er hér og dagbókin ef þú hakast við hana. Engir lyklar, lykilorð eða kennitölur fylgja með. Skýrslan er geymd í 7 daga, aðeins þróunaraðilar geta lesið hana og þú færð EW-kóða sem kvittun.",
+  "Fel som följer med automatiskt:": "Villa sem fylgir sjálfkrafa:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "Ekki tókst að senda villuskýrsluna. Ekkert var vistað. Reyndu aftur eða afritaðu dagbókina og sendu hana sjálfur.",
+  "Kopiera logg": "Afrita dagbók",
+  "Felrapporten är skickad. Din EW-kod:": "Villuskýrslan hefur verið send. EW-kóðinn þinn:",
+  "Skicka": "Senda",
+  "Kopierat": "Afritað",
+  "Kunde inte kopiera loggen": "Ekki tókst að afrita dagbókina",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "Valfrjáls skilaboð og tengiliður, dagbókin (2 dagar, hreinsuð) aðeins ef þú hakast við hana. Þú færð EW-kóða sem kvittun. Eytt eftir 7 daga.",
+  "Kunde inte skicka felrapporten": "Ekki tókst að senda villuskýrsluna"
 }

@@ -365,6 +365,11 @@ def _db():
             cols = {r[1] for r in conn.execute("PRAGMA table_info(support_bundles)").fetchall()}
             if "source" not in cols:
                 conn.execute("ALTER TABLE support_bundles ADD COLUMN source TEXT DEFAULT ''")
+            # Felrapport (2026-12-21): frivilligt meddelande + kontakt
+            # + automatiskt felkontext, samma fält från WD/app/Homey.
+            for col in ("message", "contact", "context"):
+                if col not in cols:
+                    conn.execute(f"ALTER TABLE support_bundles ADD COLUMN {col} TEXT DEFAULT ''")
         except Exception:
             pass
         conn.execute("CREATE INDEX IF NOT EXISTS idx_errors_house_time ON errors (house, received_at)")
@@ -2221,6 +2226,17 @@ async def answer_log_request(request: Request):
     return {"ok": True, "status": "denied"}
 
 
+def _report_fields(body: dict, homey: bool = False) -> tuple:
+    """Felrapportens frivilliga fält, sanerade igen här (andra lagret):
+    meddelande/kontext som loggen, kontakt behålls utan personnummer/
+    nycklar. Returnerar (message, contact, context)."""
+    scrub = log_scrub.scrub_homey_log if homey else log_scrub.scrub
+    message = scrub(str(body.get("message") or "")[:2000]).strip()
+    context = scrub(str(body.get("context") or "")[:1000]).strip()
+    contact = log_scrub.scrub_contact(str(body.get("contact") or ""))
+    return message, contact, context
+
+
 @app.post("/ingest/support-bundle")
 async def ingest_support_bundle(request: Request):
     """Felsökningsinfo som användaren själv skickat (knappen Skicka felsökningsinfo), eller den fullständiga loggen när
@@ -2228,8 +2244,13 @@ async def ingest_support_bundle(request: Request):
     Ingen annan än administratörerna kan läsa den. En begäran kan bara fyllas av samma hus, och bara en gång."""
     from datetime import timedelta
     body = await request.json()
+    if not isinstance(body, dict):
+        return JSONResponse({"error": "ogiltig begäran"}, status_code=400)
     text = log_scrub.scrub(str(body.get("text") or "")[:400000])
-    if not text.strip():
+    message, contact, context = _report_fields(body)
+    # Loggen följer bara med användarens samtycke: en rapport utan
+    # logg (bara meddelande/felkontext) är giltig, en helt tom är det inte.
+    if not text.strip() and not message and not context:
         return JSONResponse({"error": "tom logg"}, status_code=400)
     house = _str_field(body, "house", 64).lower()
     if not ingest_allowed("/ingest/support-bundle", house or "unknown",
@@ -2253,8 +2274,11 @@ async def ingest_support_bundle(request: Request):
                 return JSONResponse({"error": "begäran är inte öppen"}, status_code=409)
         _prune_support_bundles(c, now)
         ref = _new_ref(c)
-        c.execute("INSERT INTO support_bundles (ref, received_at, house, version, text) VALUES (?, ?, ?, ?, ?)",
-                  (ref, now.isoformat(), house, _str_field(body, "version", 64), text))
+        source = _str_field(body, "source", 16)
+        c.execute("INSERT INTO support_bundles (ref, received_at, house, version, text, source, message, contact, context) "
+                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                  (ref, now.isoformat(), house, _str_field(body, "version", 64), text,
+                   source if source in ("wd", "app") else "", message, contact, context))
         if rid is not None:
             c.execute("UPDATE log_requests SET status = 'fulfilled', ref = ? WHERE id = ?", (ref, rid))
             c.execute("INSERT INTO admin_access (at, admin, what, detail) VALUES (?, ?, ?, ?)",
@@ -2278,12 +2302,15 @@ async def ingest_homey_log(request: Request):
     if not isinstance(body, dict):
         return JSONResponse({"error": "ogiltig begäran"}, status_code=400)
     raw = body.get("text")
-    if not isinstance(raw, str) or not raw.strip():
-        return JSONResponse({"error": "tom logg"}, status_code=400)
+    if raw is not None and not isinstance(raw, str):
+        return JSONResponse({"error": "ogiltig begäran"}, status_code=400)
+    raw = raw or ""
     if len(raw) > HOMEY_LOG_MAX_CHARS:
         return JSONResponse({"error": "loggen är för stor"}, status_code=413)
     text = log_scrub.scrub_homey_log(raw)
-    if not text.strip():
+    message, contact, context = _report_fields(body, homey=True)
+    # Utan logg-samtycke skickas bara meddelande/felkontext; helt tomt nekas.
+    if not text.strip() and not message and not context:
         return JSONResponse({"error": "tom logg"}, status_code=400)
     house = _str_field(body, "house", 64).lower()
     if not _hex_id(house, 16):
@@ -2299,9 +2326,9 @@ async def ingest_homey_log(request: Request):
     with _db() as c:
         _prune_support_bundles(c, now)
         ref = _new_ref(c)
-        c.execute("INSERT INTO support_bundles (ref, received_at, house, version, text, source) "
-                  "VALUES (?, ?, ?, ?, ?, 'homey')",
-                  (ref, now.isoformat(), house, version, text))
+        c.execute("INSERT INTO support_bundles (ref, received_at, house, version, text, source, message, contact, context) "
+                  "VALUES (?, ?, ?, ?, ?, 'homey', ?, ?, ?)",
+                  (ref, now.isoformat(), house, version, text, message, contact, context))
         c.execute("INSERT INTO admin_access (at, admin, what, detail) VALUES (?, ?, ?, ?)",
                   (now.isoformat(), "(huset)", "homey-log", f"{house[:8]} skickad {ref}"[:200]))
     return {"ok": True, "ref": ref, "expires_days": HOMEY_LOG_TTL_DAYS}
@@ -2315,12 +2342,14 @@ async def bundle(request: Request, ref: str = ""):
         return JSONResponse({"error": "forbidden"}, status_code=403)
     ref = ref.strip().upper()
     with _db() as c:
-        row = c.execute("SELECT received_at, house, version, text FROM support_bundles WHERE ref = ?", (ref,)).fetchone()
+        row = c.execute("SELECT received_at, house, version, text, source, message, contact, context "
+                        "FROM support_bundles WHERE ref = ?", (ref,)).fetchone()
         c.execute("INSERT INTO admin_access (at, admin, what, detail) VALUES (?, ?, ?, ?)",
                   (datetime.now(timezone.utc).isoformat(), admin or "(utan nyckel)", "bundle", f"{ref} ({'hittad' if row else 'saknas'})"[:200]))
     if not row:
         return JSONResponse({"error": "finns inte (eller har gått ut)"}, status_code=404)
-    return {"ref": ref, "received_at": row[0], "house": (row[1] or "")[:8], "version": row[2], "text": row[3]}
+    return {"ref": ref, "received_at": row[0], "house": (row[1] or "")[:8], "version": row[2], "text": row[3],
+            "source": row[4] or "", "message": row[5] or "", "contact": row[6] or "", "context": row[7] or ""}
 
 
 HA_REQUEST_TTL_HOURS = 24
@@ -2670,7 +2699,11 @@ async function go() {
     sessionStorage.setItem("ewk", tok.value);
     const b = await rr.json(); out.textContent = "";
     const h = document.createElement("p"); h.textContent = b.ref + " · " + b.received_at.slice(0, 16).replace("T", " ") + " UTC · hus " + b.house + " · " + b.version;
-    const pre = document.createElement("pre"); pre.textContent = b.text; out.append(h, askButton(b.house), haButton(b.house), pre); return;
+    const pre = document.createElement("pre");
+    pre.textContent = [b.source ? "Källa: " + b.source : "", b.context ? "Felkontext: " + b.context : "",
+      b.message ? "Meddelande: " + b.message : "", b.contact ? "Kontakt: " + b.contact : "",
+      b.text || "(ingen logg medskickad)"].filter(Boolean).join("\n\n");
+    out.append(h, askButton(b.house), haButton(b.house), pre); return;
   }
   const u = "api/support?" + new URLSearchParams({module: q.get("module") || "", error_type: q.get("error_type") || ""});
   const r = await fetch(u, {headers: {"X-Stats-Token": tok.value}});
