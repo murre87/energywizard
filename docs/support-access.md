@@ -57,11 +57,16 @@ Samlaren (telemetry-collector) har en egen nyckel per administratör: `STATS_TOK
 - **Granskningslogg** (`/api/admin-access`): varje hämtning skrivs med vem, vad och när.
 - **Spärr:** ta bort personens rad ur `STATS_TOKENS` och starta om samlaren. De andras nycklar rörs inte.
 
-**Felsökningsreferens (#559):** användaren trycker *Skicka felsökningsinfo* under Logg och får en kod, t.ex. `EW-7K3F2`, att skriva i ärendet.
-Loggen (2 dygn, sanerad) ligger i samlaren i 7 dagar och läses av administratörerna på `https://<samlaren>/telemetry/admin/logs?ref=EW-7K3F2`
-(eller `GET /api/bundle?ref=…` med nyckeln). Varje uppslag loggas i granskningsloggen.
+**Felrapport (2026-12-21, bygger på #559):** där ett fel visas i WD, appen och Homey finns *Skicka felrapport*:
+frivilligt meddelande, frivillig kontaktuppgift, felkontext automatiskt från felstället och loggen bara om
+användaren kryssar i den. Exakt vad som skickas står i formuläret före sändning; nycklar, lösenord och
+personnummer saneras bort i huset/appen och igen i samlaren (kontaktuppgiften behålls, användaren vill bli nådd).
+Användaren får en EW-kod, t.ex. `EW-7K3F2`, som kvitto — bara när samlaren bekräftat lagringen; vid fel sägs det
+rakt och *Kopiera logg* erbjuds. WD/app: loggen är 2 dygn sanerad, rapporten ligger i samlaren i 7 dagar
+(`source=wd`/`app`) och läses av administratörerna på `https://<samlaren>/telemetry/admin/logs?ref=EW-7K3F2`
+(eller `GET /api/bundle?ref=…` med nyckeln, som också ger `message`/`contact`/`context`). Varje uppslag loggas.
 
-**Homey-loggen (2026-12-20):** Homey-appens *Skicka logg* skickar exakt den diagnostiktext användaren ser i
+**Homey-loggen (2026-12-20, felrapport 2026-12-21):** Homey-appens *Skicka felrapport* skickar exakt den diagnostiktext användaren ser i
 inställningarna (inklusive enhetsnamn) till `POST /ingest/homey-log`, bara när användaren själv trycker —
 aldrig automatiskt. Nycklar, lösenord, e-post, koordinater och IP filtreras bort i appen och igen i samlaren.
 Loggen lagras i **30 dagar** (`source=homey` i `support_bundles`, rensas automatiskt) och läses med EW-koden

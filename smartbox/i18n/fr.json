@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX via solax_modbus : le pilotage n'est pas vérifié sur une installation réelle. Commencez en mode ombre et signalez les défauts dans un ticket.",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis via solis_modbus : le pilotage n'est pas vérifié sur une installation réelle. Commencez en mode ombre et signalez les défauts dans un ticket. Le Storage Mode n'est jamais touché.",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": "L'adresse Home Assistant dans .env est invalide et compte comme non renseignée",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Renseignez la bonne adresse et le jeton ci-dessous, ou corrigez .env et redémarrez."
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Renseignez la bonne adresse et le jeton ci-dessous, ou corrigez .env et redémarrez.",
+  "Skicka felrapport": "Envoyer un rapport d'erreur",
+  "Vad hände? (frivilligt)": "Que s'est-il passé ? (facultatif)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "Coordonnées si vous souhaitez être joint (facultatif)",
+  "Ta med loggen (2 dygn, sanerad)": "Joindre le journal (2 jours, nettoyé)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "Voici ce qui est envoyé : le message et les coordonnées si vous les avez remplis, l'erreur affichée ici et le journal si vous l'avez coché. Aucune clé, aucun mot de passe ni numéro d'identité personnel n'est inclus. Le rapport est conservé 7 jours, seuls les développeurs peuvent le lire et vous recevez un code EW comme reçu.",
+  "Fel som följer med automatiskt:": "Erreur jointe automatiquement :",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "Le rapport d'erreur n'a pas pu être envoyé. Rien n'a été enregistré. Réessayez ou copiez le journal et envoyez-le vous-même.",
+  "Kopiera logg": "Copier le journal",
+  "Felrapporten är skickad. Din EW-kod:": "Le rapport d'erreur a été envoyé. Votre code EW :",
+  "Skicka": "Envoyer",
+  "Kopierat": "Copié",
+  "Kunde inte kopiera loggen": "Impossible de copier le journal",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "Message et coordonnées facultatifs, le journal (2 jours, nettoyé) seulement si vous le cochez. Vous recevez un code EW comme reçu. Supprimé après 7 jours.",
+  "Kunde inte skicka felrapporten": "Impossible d'envoyer le rapport d'erreur"
 }

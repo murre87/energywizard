@@ -4920,5 +4920,19 @@
   "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX přes solax_modbus: řízení není ověřeno na skutečném systému. Začněte v režimu stínu a chyby hlaste v issue.",
   "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis přes solis_modbus: řízení není ověřeno na skutečném systému. Začněte v režimu stínu a chyby hlaste v issue. Storage Mode se nikdy nemění.",
   "HA-adressen i .env är ogiltig och räknas som inte ifylld": "Adresa Home Assistant v souboru .env je neplatná a počítá se jako nevyplněná",
-  "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Vyplňte níže správnou adresu a token, nebo opravte soubor .env a restartujte."
+  "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Vyplňte níže správnou adresu a token, nebo opravte soubor .env a restartujte.",
+  "Skicka felrapport": "Odeslat hlášení chyby",
+  "Vad hände? (frivilligt)": "Co se stalo? (volitelné)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "Kontaktní údaje, pokud chcete být k zastižení (volitelné)",
+  "Ta med loggen (2 dygn, sanerad)": "Přiložit protokol (2 dny, vyčištěný)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "Odesílá se toto: zpráva a kontaktní údaje, pokud jste je vyplnili, chyba zobrazená zde a protokol, pokud jste ho zaškrtli. Žádné klíče, hesla ani rodná čísla se neposílají. Hlášení se ukládá 7 dní, mohou ho číst jen vývojáři a jako potvrzení dostanete EW kód.",
+  "Fel som följer med automatiskt:": "Automaticky přiložená chyba:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "Hlášení chyby se nepodařilo odeslat. Nic se neuložilo. Zkuste to znovu, nebo protokol zkopírujte a pošlete sami.",
+  "Kopiera logg": "Kopírovat protokol",
+  "Felrapporten är skickad. Din EW-kod:": "Hlášení chyby bylo odesláno. Váš EW kód:",
+  "Skicka": "Odeslat",
+  "Kopierat": "Zkopírováno",
+  "Kunde inte kopiera loggen": "Protokol se nepodařilo zkopírovat",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "Volitelná zpráva a kontakt, protokol (2 dny, vyčištěný) jen pokud ho zaškrtnete. Jako potvrzení dostanete EW kód. Smaže se po 7 dnech.",
+  "Kunde inte skicka felrapporten": "Hlášení chyby se nepodařilo odeslat"
 }

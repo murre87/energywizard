@@ -155,7 +155,7 @@
         '<div class="vdesc">' + esc(tr(item.desc)) + "</div>" +
         healthHtml(item) +
         (item.warn && !yes ? '<div class="vwarn">' + esc(tr(item.warn_note)) +
-          ' <button type="button" class="vbtn no" data-sendlog>' + esc(tr("Skicka loggen")) + "</button></div>" : "") +
+          ' <button type="button" class="vbtn no" data-sendlog>' + esc(tr("Skicka felrapport")) + "</button></div>" : "") +
         (item.id === "komfort" && state.comfort && !yes
           ? comfortEditorHtml()
           : item.id === "sakring" && state.fuse && !yes

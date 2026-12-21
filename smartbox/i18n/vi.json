@@ -4920,5 +4920,19 @@
  "SolaX via solax_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende.": "SolaX qua solax_modbus: điều khiển chưa được kiểm chứng trên hệ thống thật. Hãy bắt đầu ở chế độ bóng và báo lỗi trong issue.",
  "Solis via solis_modbus: styrningen är inte verifierad mot en riktig anläggning. Börja i skuggläge och rapportera fel i ett ärende. Storage Mode rörs aldrig.": "Solis qua solis_modbus: điều khiển chưa được kiểm chứng trên hệ thống thật. Hãy bắt đầu ở chế độ bóng và báo lỗi trong issue. Storage Mode không bao giờ bị chạm tới.",
  "HA-adressen i .env är ogiltig och räknas som inte ifylld": "Địa chỉ Home Assistant trong .env không hợp lệ và được tính là chưa điền",
- "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Điền địa chỉ và token đúng bên dưới, hoặc sửa .env rồi khởi động lại."
+ "Fyll i rätt adress och token här nedan, eller rätta .env och starta om.": "Điền địa chỉ và token đúng bên dưới, hoặc sửa .env rồi khởi động lại.",
+  "Skicka felrapport": "Gửi báo cáo lỗi",
+  "Vad hände? (frivilligt)": "Chuyện gì đã xảy ra? (tùy chọn)",
+  "Kontaktuppgift om du vill bli nådd (frivilligt)": "Thông tin liên hệ nếu bạn muốn được liên lạc (tùy chọn)",
+  "Ta med loggen (2 dygn, sanerad)": "Đính kèm nhật ký (2 ngày, đã làm sạch)",
+  "Det här skickas: meddelandet och kontaktuppgiften om du fyllt i dem, felet som visas här och loggen om du kryssat i den. Inga nycklar, lösenord eller personnummer följer med. Rapporten lagras i 7 dagar, kan bara läsas av utvecklarna och du får en EW-kod som kvitto.": "Nội dung được gửi: tin nhắn và thông tin liên hệ nếu bạn đã điền, lỗi hiển thị ở đây và nhật ký nếu bạn đánh dấu. Không bao gồm khóa, mật khẩu hay số căn cước cá nhân. Báo cáo được lưu 7 ngày, chỉ nhà phát triển mới đọc được và bạn nhận mã EW làm biên nhận.",
+  "Fel som följer med automatiskt:": "Lỗi được đính kèm tự động:",
+  "Felrapporten kunde inte skickas. Ingenting har lagrats. Prova igen eller kopiera loggen och skicka den själv.": "Không gửi được báo cáo lỗi. Chưa lưu gì cả. Hãy thử lại hoặc sao chép nhật ký và tự gửi.",
+  "Kopiera logg": "Sao chép nhật ký",
+  "Felrapporten är skickad. Din EW-kod:": "Báo cáo lỗi đã được gửi. Mã EW của bạn:",
+  "Skicka": "Gửi",
+  "Kopierat": "Đã sao chép",
+  "Kunde inte kopiera loggen": "Không sao chép được nhật ký",
+  "Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.": "Tin nhắn và liên hệ tùy chọn, nhật ký (2 ngày, đã làm sạch) chỉ khi bạn đánh dấu. Bạn nhận mã EW làm biên nhận. Xóa sau 7 ngày.",
+  "Kunde inte skicka felrapporten": "Không gửi được báo cáo lỗi"
 }
