@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard pentru Homey — jurnal de modificări – EnergyWizard</title>
+<meta name="description" content="Toate modificările importante ale EnergyWizard pentru Homey sunt documentate aici, în limbaj simplu, cu date. Același text este afișat pe site-ul Ener">
+<link rel="alternate" hreflang="sv" href="https://murre87.github.io/energywizard/homey-changelog.html">
+<link rel="alternate" hreflang="en" href="https://murre87.github.io/energywizard/en/homey-changelog.html">
+<link rel="alternate" hreflang="fr" href="https://murre87.github.io/energywizard/fr/homey-changelog.html">
+<link rel="alternate" hreflang="it" href="https://murre87.github.io/energywizard/it/homey-changelog.html">
+<link rel="alternate" hreflang="he" href="https://murre87.github.io/energywizard/he/homey-changelog.html">
+<link rel="alternate" hreflang="ja" href="https://murre87.github.io/energywizard/ja/homey-changelog.html">
+<link rel="alternate" hreflang="ro" href="https://murre87.github.io/energywizard/ro/homey-changelog.html">
+<link rel="alternate" hreflang="zh" href="https://murre87.github.io/energywizard/zh/homey-changelog.html">
+<link rel="alternate" hreflang="is" href="https://murre87.github.io/energywizard/is/homey-changelog.html">
+<link rel="alternate" hreflang="id" href="https://murre87.github.io/energywizard/id/homey-changelog.html">
+<link rel="alternate" hreflang="ar" href="https://murre87.github.io/energywizard/ar/homey-changelog.html">
+<link rel="alternate" hreflang="vi" href="https://murre87.github.io/energywizard/vi/homey-changelog.html">
+<link rel="alternate" hreflang="de" href="https://murre87.github.io/energywizard/de/homey-changelog.html">
+<link rel="alternate" hreflang="pt" href="https://murre87.github.io/energywizard/pt/homey-changelog.html">
+<link rel="alternate" hreflang="cs" href="https://murre87.github.io/energywizard/cs/homey-changelog.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F4F7FA;color:#142433;margin:0;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{font-weight:800;color:#0F4C81;text-decoration:none;font-size:20px}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs a{color:#1D6FB8;text-decoration:none;border:1px solid #D6E2EC;background:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+.langs a[aria-current]{background:#1D6FB8;color:#fff;border-color:#1D6FB8}
+h1{font-size:32px;line-height:1.25}h2{font-size:22px;margin-top:36px}h3{font-size:17px;margin:12px 0 4px;color:#0F4C81}
+.lead{font-size:18px;color:#2C4256}
+.date{color:#51677A;font-size:16px;font-weight:600}
+.prepared{background:#E3EEF7;border:1px solid #B9D2E6;border-radius:12px;padding:12px 16px}
+ul{padding-inline-start:22px}li{margin:6px 0}
+.note{color:#51677A;font-size:14px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="../">EnergyWizard</a><nav class="langs" aria-label="Language"><a href="../homey-changelog.html" hreflang="sv">Svenska</a><a href="../en/homey-changelog.html" hreflang="en">English</a><a href="../fr/homey-changelog.html" hreflang="fr">Français</a><a href="../it/homey-changelog.html" hreflang="it">Italiano</a><a href="../he/homey-changelog.html" hreflang="he">עברית</a><a href="../ja/homey-changelog.html" hreflang="ja">日本語</a><a href="../ro/homey-changelog.html" hreflang="ro" aria-current="page">Română</a><a href="../zh/homey-changelog.html" hreflang="zh">繁體中文</a><a href="../is/homey-changelog.html" hreflang="is">Íslenska</a><a href="../id/homey-changelog.html" hreflang="id">Bahasa Indonesia</a><a href="../ar/homey-changelog.html" hreflang="ar">العربية</a><a href="../vi/homey-changelog.html" hreflang="vi">Tiếng Việt</a><a href="../de/homey-changelog.html" hreflang="de">Deutsch</a><a href="../pt/homey-changelog.html" hreflang="pt">Português</a><a href="../cs/homey-changelog.html" hreflang="cs">Čeština</a></nav></header>
+<main>
+<h1>EnergyWizard pentru Homey — jurnal de modificări</h1>
+<p class="lead">Toate modificările importante ale EnergyWizard pentru Homey sunt documentate aici, în limbaj simplu, cu date. Același text este afișat pe site-ul EnergyWizard. De la 0.7.0 acest fișier este întreținut de release-please din conventional commits; se creează un GitHub Release per versiune când pull request-ul de release este îmbinat. Numărul versiunii din aplicație corespunde întotdeauna versiunii lansate.</p>
+<p><a href="homey.html">Ce este acceptat, sincer</a> · <a href="homey-guide.html">Instalare pas cu pas</a></p>
+<h2>0.7.0 <span class="date">(2026-12-21)</span></h2>
+<p class="prepared"><strong>Pregătit, încă nelansat — lansează Emil. Nimic nu este publicat la Athom prin această modificare și nu se creează niciun GitHub Release până la îmbinarea pull request-ului de release.</strong></p>
+<h3>Noutăți</h3><ul>
+<li>Aprobarea este primul ecran, cu casa și fluxuri animate sus și carduri de echipamente albastru închis dedesubt: pasul 1, echipamentele preselectate numărate cum le vede utilizatorul (bateria casei o dată, încălzirea pe cameră), prizele pliate și nepreselectate, și un buton mare fix de aprobare.</li>
+<li>Modulele de baterie și solare sunt afișate doar ca baterie a casei și panouri solare, în toate cele 15 limbi — niciodată ca nume de module în titluri sau motive. Detaliul modulelor trăiește doar în detaliul tehnic pliat și în jurnal.</li>
+<li>Preț și cerințe înainte de prima atingere, în textul magazinului și pe primul ecran: gratuit în beta deschisă, modul umbră nu controlează nimic până la un test reușit plus pornirea de către proprietar per dispozitiv, o taxă lunară mică planificată pe termen lung pentru planificarea premium, aplicația de bază gratuită, Homey Pro necesar, iar widgetul Dashboards necesită Homey 12.3 sau mai nou.</li>
+<li>Fiecare eroare din vizualizare este limbaj simplu: ce s-a întâmplat, ce a făcut aplicația (nimic controlat, casa funcționează ca de obicei) și un buton — încearcă din nou sau trimite jurnalul. Fără coduri de eroare goale pentru utilizator.</li>
+<li>Starea controlului real este vizibilă per dispozitiv: „bateria urmează planul”, sau pauzat cu motivul când un dispozitiv nu răspunde, planul a expirat sau planificatorul e inaccesibil. „Urmează planul” se afișează doar cu plan valid și scriere reușită.</li>
+<li>Imaginea casei urmează tabloul web: G (listă intrare/ieșire) pe mobil, E (benzi de bilanț energetic) sau F (fire drepte prin tabloul electric) pe desktop, comutare după lățimea ecranului, cu pauză și suport pentru mișcare redusă. Același comportament vizual este recreat pe valorile măsurate ale vizualizării Homey; nimic nu e ghicit.</li>
+<li>Numărul versiunii și „ce e nou” sunt vizibile în vizualizare, iar acest jurnal public cu date este acum o cerință pentru fiecare versiune.</li>
+<li>Contract planificator: încă fără prețuri se afișează sincer în loc de eroare, economiile sunt etichetate estimare fără taxe, iar minimele încălzire/spa sunt trimise cu numele canonice de câmpuri.</li>
+</ul>
+<h2>0.6.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>Interfață nouă de setări: decizia mare sus în limbaj simplu, mod umbră și plan ca pastile, baterie/solar/contor imediat dedesubt și tot restul în aceeași vizualizare.</li>
+<li>Motor Modbus generic și profiluri în mod umbră.</li>
+<li>Widget Homey Dashboards cu decizia și planul zilei.</li>
+<li>Rețete Flow (rezervă) pentru dispozitive ce nu pot fi controlate direct.</li>
+<li>Modulele de baterie sunt propuse sub bateria casei, niciodată ca solar sau duplicat al totalului; un contor principal e numărat o dată.</li>
+<li>„Trimite jurnalul” cu consimțământ și cod de referință EW, lângă copiază jurnalul.</li>
+<li>Control real după poartă: „Testează controlul” per dispozitiv, apoi pornirea separată a proprietarului. Modul umbră rămâne implicit.</li>
+</ul>
+<h2>0.5.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>Drivere directe (Ferroamp, Thermia) citesc în rețeaua casei în mod umbră, oprite implicit și neverificate până la testarea într-o casă de test.</li>
+<li>Structura controlului real a fost construită dar neactivată.</li>
+<li>Aplicația e sursă închisă cu drivere proprii; fără cod AGPL.</li>
+</ul>
+<h2>0.4.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>Server OCPP pentru încărcătoare fără aplicație Homey, în mod umbră și oprit implicit.</li>
+<li>Setări plan: zonă de preț, ora gata, mărime baterie, declanșatoare Flow.</li>
+<li>Jurnal și diagnostic în vizualizare și tratarea duplicatelor ca aceeași măsurătoare să nu fie aprobată de două ori.</li>
+<li>Toate cele 15 limbi publicate.</li>
+</ul>
+<h2>0.3.1 <span class="date">(2026-12-20)</span></h2>
+<h3>Corecții de erori</h3><ul>
+<li>Corecție de urgență după prima casă de test Homey Pro reală: citire dispozitive prin homey-api și corecție sesiune lipsă.</li>
+</ul>
+<h2>0.3.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>Conectarea contului planificator prin e-mail și vederea planului premium în mod umbră. Când serverul nu era încă gata, aplicația spunea sincer în loc să inventeze un plan.</li>
+</ul>
+<h2>0.2.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>O atingere aprobă rolurile propuse; mod umbră cu decizia în limbaj simplu.</li>
+<li>Telemetrie anonimă cu opt-out, afișată exact în vizualizare.</li>
+</ul>
+<h2>0.1.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>Cea mai mică aplicație Homey: descoperire doar-citire a dispozitivelor energetice și un dispozitiv virtual EnergyWizard. Fără control.</li>
+</ul>
+<p class="note">Această pagină există în cincisprezece limbi. Traducerile sunt automate și nerevizuite de vorbitori nativi — spuneți-ne dacă ceva e greșit. Textul englez este identic cu CHANGELOG.md din depozitul aplicației.</p>
+<p><a href="../">La pagina principală</a></p>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard cho Homey — nhật ký thay đổi – EnergyWizard</title>
+<meta name="description" content="Mọi thay đổi quan trọng của EnergyWizard cho Homey được ghi tại đây, bằng ngôn ngữ dễ hiểu, kèm ngày tháng. Cùng văn bản được hiển thị trên trang Ener">
+<link rel="alternate" hreflang="sv" href="https://murre87.github.io/energywizard/homey-changelog.html">
+<link rel="alternate" hreflang="en" href="https://murre87.github.io/energywizard/en/homey-changelog.html">
+<link rel="alternate" hreflang="fr" href="https://murre87.github.io/energywizard/fr/homey-changelog.html">
+<link rel="alternate" hreflang="it" href="https://murre87.github.io/energywizard/it/homey-changelog.html">
+<link rel="alternate" hreflang="he" href="https://murre87.github.io/energywizard/he/homey-changelog.html">
+<link rel="alternate" hreflang="ja" href="https://murre87.github.io/energywizard/ja/homey-changelog.html">
+<link rel="alternate" hreflang="ro" href="https://murre87.github.io/energywizard/ro/homey-changelog.html">
+<link rel="alternate" hreflang="zh" href="https://murre87.github.io/energywizard/zh/homey-changelog.html">
+<link rel="alternate" hreflang="is" href="https://murre87.github.io/energywizard/is/homey-changelog.html">
+<link rel="alternate" hreflang="id" href="https://murre87.github.io/energywizard/id/homey-changelog.html">
+<link rel="alternate" hreflang="ar" href="https://murre87.github.io/energywizard/ar/homey-changelog.html">
+<link rel="alternate" hreflang="vi" href="https://murre87.github.io/energywizard/vi/homey-changelog.html">
+<link rel="alternate" hreflang="de" href="https://murre87.github.io/energywizard/de/homey-changelog.html">
+<link rel="alternate" hreflang="pt" href="https://murre87.github.io/energywizard/pt/homey-changelog.html">
+<link rel="alternate" hreflang="cs" href="https://murre87.github.io/energywizard/cs/homey-changelog.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F4F7FA;color:#142433;margin:0;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{font-weight:800;color:#0F4C81;text-decoration:none;font-size:20px}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs a{color:#1D6FB8;text-decoration:none;border:1px solid #D6E2EC;background:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+.langs a[aria-current]{background:#1D6FB8;color:#fff;border-color:#1D6FB8}
+h1{font-size:32px;line-height:1.25}h2{font-size:22px;margin-top:36px}h3{font-size:17px;margin:12px 0 4px;color:#0F4C81}
+.lead{font-size:18px;color:#2C4256}
+.date{color:#51677A;font-size:16px;font-weight:600}
+.prepared{background:#E3EEF7;border:1px solid #B9D2E6;border-radius:12px;padding:12px 16px}
+ul{padding-inline-start:22px}li{margin:6px 0}
+.note{color:#51677A;font-size:14px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="../">EnergyWizard</a><nav class="langs" aria-label="Language"><a href="../homey-changelog.html" hreflang="sv">Svenska</a><a href="../en/homey-changelog.html" hreflang="en">English</a><a href="../fr/homey-changelog.html" hreflang="fr">Français</a><a href="../it/homey-changelog.html" hreflang="it">Italiano</a><a href="../he/homey-changelog.html" hreflang="he">עברית</a><a href="../ja/homey-changelog.html" hreflang="ja">日本語</a><a href="../ro/homey-changelog.html" hreflang="ro">Română</a><a href="../zh/homey-changelog.html" hreflang="zh">繁體中文</a><a href="../is/homey-changelog.html" hreflang="is">Íslenska</a><a href="../id/homey-changelog.html" hreflang="id">Bahasa Indonesia</a><a href="../ar/homey-changelog.html" hreflang="ar">العربية</a><a href="../vi/homey-changelog.html" hreflang="vi" aria-current="page">Tiếng Việt</a><a href="../de/homey-changelog.html" hreflang="de">Deutsch</a><a href="../pt/homey-changelog.html" hreflang="pt">Português</a><a href="../cs/homey-changelog.html" hreflang="cs">Čeština</a></nav></header>
+<main>
+<h1>EnergyWizard cho Homey — nhật ký thay đổi</h1>
+<p class="lead">Mọi thay đổi quan trọng của EnergyWizard cho Homey được ghi tại đây, bằng ngôn ngữ dễ hiểu, kèm ngày tháng. Cùng văn bản được hiển thị trên trang EnergyWizard. Từ 0.7.0 tệp này được release-please duy trì từ conventional commits; GitHub Release được tạo cho mỗi phiên bản khi pull request phát hành được hợp nhất. Số phiên bản trong ứng dụng luôn khớp với phiên bản phát hành.</p>
+<p><a href="homey.html">Những gì được hỗ trợ, trung thực</a> · <a href="homey-guide.html">Cài đặt từng bước</a></p>
+<h2>0.7.0 <span class="date">(2026-12-21)</span></h2>
+<p class="prepared"><strong>Đã chuẩn bị, chưa phát hành — Emil phát hành. Không có gì được xuất bản lên Athom bởi thay đổi này và không GitHub Release nào được tạo cho đến khi pull request phát hành được hợp nhất.</strong></p>
+<h3>Tính năng mới</h3><ul>
+<li>Phê duyệt là màn hình đầu tiên, với ngôi nhà và dòng chảy hoạt hình ở trên và thẻ thiết bị xanh đậm bên dưới: bước 1, thiết bị chọn sẵn được đếm như người dùng thấy (pin nhà một lần, sưởi theo phòng), ổ cắm gấp lại và không chọn sẵn, và nút phê duyệt lớn cố định.</li>
+<li>Mô-đun pin và mặt trời chỉ hiển thị là pin nhà và tấm pin mặt trời, trong cả 15 ngôn ngữ — không bao giờ là tên mô-đun trong tiêu đề hay lý do. Chi tiết mô-đun chỉ nằm trong chi tiết kỹ thuật gấp lại và trong nhật ký.</li>
+<li>Giá và yêu cầu trước lần chạm đầu tiên, trong văn bản cửa hàng và màn hình đầu tiên: miễn phí trong beta mở, chế độ bóng không điều khiển gì cho đến khi kiểm tra thành công cộng chủ nhà tự bật từng thiết bị, phí tháng thấp dự kiến dài hạn cho lập kế hoạch premium, ứng dụng cơ bản miễn phí, cần Homey Pro, và widget Dashboards cần Homey 12.3 trở lên.</li>
+<li>Mọi lỗi trong giao diện đều là ngôn ngữ dễ hiểu: chuyện gì đã xảy ra, ứng dụng đã làm gì (không điều khiển gì, nhà chạy như thường), và một nút — thử lại hoặc gửi nhật ký. Không mã lỗi trần cho người dùng.</li>
+<li>Trạng thái điều khiển thật hiển thị theo thiết bị: "pin theo kế hoạch", hoặc tạm dừng kèm lý do khi thiết bị không trả lời, kế hoạch hết hạn, hoặc không tới được bộ lập kế hoạch. "Theo kế hoạch" chỉ hiển thị với kế hoạch hợp lệ và ghi thành công.</li>
+<li>Hình ngôi nhà theo bảng điều khiển web: G (danh sách vào/ra) trên di động, E (dải cân bằng năng lượng) hoặc F (dây thẳng qua hộp cầu chì) trên máy tính, chuyển theo chiều rộng màn hình, có tạm dừng và hỗ trợ giảm chuyển động. Hành vi hình ảnh tương tự được tái tạo trên giá trị đo của giao diện Homey; không đoán gì.</li>
+<li>Số phiên bản và "có gì mới" hiển thị trong giao diện, và nhật ký công khai có ngày này nay là yêu cầu cho mọi phiên bản.</li>
+<li>Hợp đồng bộ lập kế hoạch: chưa có giá được hiển thị trung thực thay vì lỗi, tiết kiệm được ghi là ước tính chưa gồm phí, và mức sàn sưởi/spa được gửi với tên trường chuẩn.</li>
+</ul>
+<h2>0.6.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Tính năng mới</h3><ul>
+<li>Giao diện cài đặt mới: quyết định lớn ở trên bằng ngôn ngữ dễ hiểu, chế độ bóng và kế hoạch dạng viên, pin/mặt trời/đồng hồ ngay bên dưới, và mọi thứ còn lại trong cùng giao diện.</li>
+<li>Động cơ Modbus tổng quát và hồ sơ trong chế độ bóng.</li>
+<li>Widget Homey Dashboards hiển thị quyết định và kế hoạch ngày.</li>
+<li>Công thức Flow (dự phòng) cho thiết bị không điều khiển trực tiếp được.</li>
+<li>Mô-đun pin được đề xuất dưới pin nhà, không bao giờ là mặt trời hay trùng lặp của tổng; một đồng hồ chính đếm một lần.</li>
+<li>"Gửi nhật ký" với đồng ý và mã tham chiếu EW, cạnh sao chép nhật ký.</li>
+<li>Điều khiển thật sau cổng: "Kiểm tra điều khiển" từng thiết bị, rồi chủ nhà bật riêng. Chế độ bóng vẫn là mặc định.</li>
+</ul>
+<h2>0.5.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Tính năng mới</h3><ul>
+<li>Trình điều khiển trực tiếp (Ferroamp, Thermia) đọc trên mạng nhà trong chế độ bóng, tắt mặc định và chưa xác minh đến khi thử ở nhà thử nghiệm.</li>
+<li>Cấu trúc điều khiển thật đã xây nhưng chưa kích hoạt.</li>
+<li>Ứng dụng mã nguồn đóng với trình điều khiển riêng; không mã AGPL.</li>
+</ul>
+<h2>0.4.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Tính năng mới</h3><ul>
+<li>Máy chủ OCPP cho bộ sạc không có ứng dụng Homey, trong chế độ bóng và tắt mặc định.</li>
+<li>Cài đặt kế hoạch: khu vực giá, giờ sẵn sàng, kích thước pin, kích hoạt Flow.</li>
+<li>Nhật ký và chẩn đoán trong giao diện, và xử lý trùng lặp để cùng phép đo không bao giờ được phê duyệt hai lần.</li>
+<li>Cả 15 ngôn ngữ đã xuất bản.</li>
+</ul>
+<h2>0.3.1 <span class="date">(2026-12-20)</span></h2>
+<h3>Sửa lỗi</h3><ul>
+<li>Sửa khẩn cấp sau nhà thử nghiệm Homey Pro thật đầu tiên: đọc thiết bị qua homey-api và sửa phiên bị thiếu.</li>
+</ul>
+<h2>0.3.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Tính năng mới</h3><ul>
+<li>Kết nối tài khoản lập kế hoạch bằng email và xem kế hoạch premium trong chế độ bóng. Khi phía máy chủ chưa sẵn sàng, ứng dụng nói trung thực thay vì bịa kế hoạch.</li>
+</ul>
+<h2>0.2.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Tính năng mới</h3><ul>
+<li>Một chạm phê duyệt các vai trò đề xuất; chế độ bóng với quyết định bằng ngôn ngữ dễ hiểu.</li>
+<li>Đo từ xa ẩn danh có opt-out, hiển thị chính xác trong giao diện.</li>
+</ul>
+<h2>0.1.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Tính năng mới</h3><ul>
+<li>Ứng dụng Homey nhỏ nhất: khám phá chỉ đọc thiết bị năng lượng và thiết bị ảo EnergyWizard. Không điều khiển.</li>
+</ul>
+<p class="note">Trang này có mười lăm ngôn ngữ. Bản dịch là dịch máy và chưa được người bản ngữ kiểm tra — hãy cho chúng tôi biết nếu có sai. Văn bản tiếng Anh giống hệt CHANGELOG.md trong kho ứng dụng.</p>
+<p><a href="../">Về trang chủ</a></p>
+</main>
+</div>
+</body>
+</html>

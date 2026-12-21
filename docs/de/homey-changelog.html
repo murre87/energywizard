@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard für Homey — Änderungsprotokoll – EnergyWizard</title>
+<meta name="description" content="Alle wichtigen Änderungen an EnergyWizard für Homey werden hier in klarer Sprache mit Datum dokumentiert. Derselbe Text steht auf der EnergyWizard-Web">
+<link rel="alternate" hreflang="sv" href="https://murre87.github.io/energywizard/homey-changelog.html">
+<link rel="alternate" hreflang="en" href="https://murre87.github.io/energywizard/en/homey-changelog.html">
+<link rel="alternate" hreflang="fr" href="https://murre87.github.io/energywizard/fr/homey-changelog.html">
+<link rel="alternate" hreflang="it" href="https://murre87.github.io/energywizard/it/homey-changelog.html">
+<link rel="alternate" hreflang="he" href="https://murre87.github.io/energywizard/he/homey-changelog.html">
+<link rel="alternate" hreflang="ja" href="https://murre87.github.io/energywizard/ja/homey-changelog.html">
+<link rel="alternate" hreflang="ro" href="https://murre87.github.io/energywizard/ro/homey-changelog.html">
+<link rel="alternate" hreflang="zh" href="https://murre87.github.io/energywizard/zh/homey-changelog.html">
+<link rel="alternate" hreflang="is" href="https://murre87.github.io/energywizard/is/homey-changelog.html">
+<link rel="alternate" hreflang="id" href="https://murre87.github.io/energywizard/id/homey-changelog.html">
+<link rel="alternate" hreflang="ar" href="https://murre87.github.io/energywizard/ar/homey-changelog.html">
+<link rel="alternate" hreflang="vi" href="https://murre87.github.io/energywizard/vi/homey-changelog.html">
+<link rel="alternate" hreflang="de" href="https://murre87.github.io/energywizard/de/homey-changelog.html">
+<link rel="alternate" hreflang="pt" href="https://murre87.github.io/energywizard/pt/homey-changelog.html">
+<link rel="alternate" hreflang="cs" href="https://murre87.github.io/energywizard/cs/homey-changelog.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F4F7FA;color:#142433;margin:0;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{font-weight:800;color:#0F4C81;text-decoration:none;font-size:20px}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs a{color:#1D6FB8;text-decoration:none;border:1px solid #D6E2EC;background:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+.langs a[aria-current]{background:#1D6FB8;color:#fff;border-color:#1D6FB8}
+h1{font-size:32px;line-height:1.25}h2{font-size:22px;margin-top:36px}h3{font-size:17px;margin:12px 0 4px;color:#0F4C81}
+.lead{font-size:18px;color:#2C4256}
+.date{color:#51677A;font-size:16px;font-weight:600}
+.prepared{background:#E3EEF7;border:1px solid #B9D2E6;border-radius:12px;padding:12px 16px}
+ul{padding-inline-start:22px}li{margin:6px 0}
+.note{color:#51677A;font-size:14px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="../">EnergyWizard</a><nav class="langs" aria-label="Language"><a href="../homey-changelog.html" hreflang="sv">Svenska</a><a href="../en/homey-changelog.html" hreflang="en">English</a><a href="../fr/homey-changelog.html" hreflang="fr">Français</a><a href="../it/homey-changelog.html" hreflang="it">Italiano</a><a href="../he/homey-changelog.html" hreflang="he">עברית</a><a href="../ja/homey-changelog.html" hreflang="ja">日本語</a><a href="../ro/homey-changelog.html" hreflang="ro">Română</a><a href="../zh/homey-changelog.html" hreflang="zh">繁體中文</a><a href="../is/homey-changelog.html" hreflang="is">Íslenska</a><a href="../id/homey-changelog.html" hreflang="id">Bahasa Indonesia</a><a href="../ar/homey-changelog.html" hreflang="ar">العربية</a><a href="../vi/homey-changelog.html" hreflang="vi">Tiếng Việt</a><a href="../de/homey-changelog.html" hreflang="de" aria-current="page">Deutsch</a><a href="../pt/homey-changelog.html" hreflang="pt">Português</a><a href="../cs/homey-changelog.html" hreflang="cs">Čeština</a></nav></header>
+<main>
+<h1>EnergyWizard für Homey — Änderungsprotokoll</h1>
+<p class="lead">Alle wichtigen Änderungen an EnergyWizard für Homey werden hier in klarer Sprache mit Datum dokumentiert. Derselbe Text steht auf der EnergyWizard-Website. Ab 0.7.0 wird diese Datei von release-please aus Conventional Commits gepflegt; pro Version wird ein GitHub Release erstellt, wenn der Release-Pull-Request gemergt wird. Die Versionsnummer in der App entspricht immer der Release-Version.</p>
+<p><a href="homey.html">Was unterstützt wird, ehrlich</a> · <a href="homey-guide.html">Schritt für Schritt installieren</a></p>
+<h2>0.7.0 <span class="date">(2026-12-21)</span></h2>
+<p class="prepared"><strong>Vorbereitet, noch nicht veröffentlicht — Emil veröffentlicht. Durch diese Änderung wird nichts an Athom veröffentlicht und kein GitHub Release erstellt, bis der Release-Pull-Request gemergt ist.</strong></p>
+<h3>Neuigkeiten</h3><ul>
+<li>Die Freigabe ist der erste Bildschirm, mit dem Haus und animierten Flüssen oben und dunkelblauen Gerätekarten darunter: Schritt 1, vorausgewählte Geräte so gezählt, wie der Nutzer sie sieht (Hausbatterie einmal, Heizung pro Raum), Steckdosen eingeklappt und nicht vorausgewählt, und eine große feste Freigabetaste.</li>
+<li>Batterie- und Solarmodule werden nur als Hausbatterie und Solarpanele gezeigt, in allen 15 Sprachen — nie als Modulnamen in Überschriften oder Begründungen. Moduldaten stehen nur im eingeklappten technischen Detail und im Log.</li>
+<li>Preis und Anforderungen vor dem ersten Tippen, im Store-Text und auf dem ersten Bildschirm: kostenlos während der offenen Beta, Schattenmodus steuert nichts bis zu einem erfolgreichen Test plus eigenem Einschalten des Besitzers pro Gerät, langfristig eine niedrige Monatsgebühr für Premium-Planung geplant, Basis-App kostenlos, Homey Pro erforderlich, Dashboards-Widget erfordert Homey 12.3 oder neuer.</li>
+<li>Jeder Fehler in der Ansicht ist klare Sprache: was passiert ist, was die App getan hat (nichts gesteuert, das Haus läuft wie üblich), und eine Taste — erneut versuchen oder Log senden. Keine nackten Fehlercodes für den Nutzer.</li>
+<li>Der Status der echten Steuerung ist pro Gerät sichtbar: „die Batterie folgt dem Plan“, oder pausiert mit Grund, wenn ein Gerät nicht antwortet, der Plan abgelaufen ist oder der Planer nicht erreichbar ist. „Folgt dem Plan“ wird nur mit gültigem Plan und erfolgreichem Schreiben gezeigt.</li>
+<li>Das Hausbild folgt dem Web-Dashboard: G (Ein/Aus-Liste) auf dem Handy, E (Energiebilanzbänder) oder F (gerade Leitungen über den Sicherungskasten) auf dem Desktop, Wechsel nach Bildschirmbreite, mit Pause und Unterstützung für reduzierte Bewegung. Dasselbe visuelle Verhalten wird gegen die eigenen Messwerte der Homey-Ansicht nachgebaut; nichts wird geraten.</li>
+<li>Versionsnummer und „Was ist neu“ sind in der Ansicht sichtbar, und dieses öffentliche Änderungsprotokoll mit Datum ist jetzt für jede Version Pflicht.</li>
+<li>Planer-Vertrag: Noch keine Preise wird ehrlich statt als Fehler gezeigt, Einsparungen sind als Schätzung ohne Gebühren gekennzeichnet, und Heiz-/Spa-Mindestwerte werden mit den kanonischen Feldnamen gesendet.</li>
+</ul>
+<h2>0.6.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Neuigkeiten</h3><ul>
+<li>Neue Einstellungsoberfläche: die Entscheidung groß oben in klarer Sprache, Schattenmodus und Plan als Pillen, Batterie/Solar/Zähler direkt darunter, alles andere in derselben Ansicht.</li>
+<li>Generische Modbus-Engine und Profile im Schattenmodus.</li>
+<li>Homey-Dashboards-Widget mit Entscheidung und Tagesplan.</li>
+<li>Flow-Rezepte (Fallback) für Geräte, die nicht direkt gesteuert werden können.</li>
+<li>Batteriemodule werden unter der Hausbatterie vorgeschlagen, nie als Solar oder als Duplikat der Summe; ein Hauptzähler wird einmal gezählt.</li>
+<li>„Log senden“ mit Einwilligung und EW-Referenzcode, neben Log kopieren.</li>
+<li>Echte Steuerung hinter dem Tor: „Steuerung testen“ pro Gerät, dann separates Einschalten durch den Besitzer. Schattenmodus bleibt Standard.</li>
+</ul>
+<h2>0.5.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Neuigkeiten</h3><ul>
+<li>Direkttreiber (Ferroamp, Thermia) lesen im Heimnetz im Schattenmodus, standardmäßig aus und unverifiziert, bis sie in einem Testhaus getestet sind.</li>
+<li>Die Struktur für scharfe Steuerung wurde gebaut, aber nicht aktiviert.</li>
+<li>Die App ist Closed Source mit eigenen Treibern; kein AGPL-Code.</li>
+</ul>
+<h2>0.4.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Neuigkeiten</h3><ul>
+<li>OCPP-Server für Ladegeräte ohne Homey-App, im Schattenmodus und standardmäßig aus.</li>
+<li>Planeinstellungen: Preisgebiet, Bereitzeit, Batteriegröße, Flow-Trigger.</li>
+<li>Log und Diagnose in der Ansicht und Duplikatbehandlung, damit dieselbe Messung nie zweimal freigegeben wird.</li>
+<li>Alle 15 veröffentlichten Sprachen.</li>
+</ul>
+<h2>0.3.1 <span class="date">(2026-12-20)</span></h2>
+<h3>Fehlerbehebungen</h3><ul>
+<li>Notfallfix nach dem ersten echten Homey-Pro-Testhaus: Geräte lesen via homey-api und Fix für fehlende Sitzung.</li>
+</ul>
+<h2>0.3.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Neuigkeiten</h3><ul>
+<li>Planerkonto per E-Mail verbinden und Premium-Plan im Schattenmodus sehen. Als die Serverseite noch nicht bereit war, sagte die App das ehrlich, statt einen Plan zu erfinden.</li>
+</ul>
+<h2>0.2.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Neuigkeiten</h3><ul>
+<li>Ein Tippen gibt die vorgeschlagenen Rollen frei; Schattenmodus mit der Entscheidung in klarer Sprache.</li>
+<li>Anonyme Telemetrie mit Opt-out, exakt in der Ansicht gezeigt.</li>
+</ul>
+<h2>0.1.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Neuigkeiten</h3><ul>
+<li>Die kleinste Homey-App: schreibgeschützte Erkennung von Energiegeräten und ein virtuelles EnergyWizard-Gerät. Keine Steuerung.</li>
+</ul>
+<p class="note">Diese Seite gibt es in fünfzehn Sprachen. Die Übersetzungen sind maschinell übersetzt und nicht von Muttersprachlern geprüft — sag Bescheid, wenn etwas falsch ist. Der englische Text ist identisch mit CHANGELOG.md im App-Repository.</p>
+<p><a href="../">Zur Startseite</a></p>
+</main>
+</div>
+</body>
+</html>

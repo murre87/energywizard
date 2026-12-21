@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard pro Homey — seznam změn – EnergyWizard</title>
+<meta name="description" content="Všechny důležité změny EnergyWizard pro Homey jsou zde zdokumentovány srozumitelně a s daty. Stejný text je na webu EnergyWizard. Od verze 0.7.0 tento">
+<link rel="alternate" hreflang="sv" href="https://murre87.github.io/energywizard/homey-changelog.html">
+<link rel="alternate" hreflang="en" href="https://murre87.github.io/energywizard/en/homey-changelog.html">
+<link rel="alternate" hreflang="fr" href="https://murre87.github.io/energywizard/fr/homey-changelog.html">
+<link rel="alternate" hreflang="it" href="https://murre87.github.io/energywizard/it/homey-changelog.html">
+<link rel="alternate" hreflang="he" href="https://murre87.github.io/energywizard/he/homey-changelog.html">
+<link rel="alternate" hreflang="ja" href="https://murre87.github.io/energywizard/ja/homey-changelog.html">
+<link rel="alternate" hreflang="ro" href="https://murre87.github.io/energywizard/ro/homey-changelog.html">
+<link rel="alternate" hreflang="zh" href="https://murre87.github.io/energywizard/zh/homey-changelog.html">
+<link rel="alternate" hreflang="is" href="https://murre87.github.io/energywizard/is/homey-changelog.html">
+<link rel="alternate" hreflang="id" href="https://murre87.github.io/energywizard/id/homey-changelog.html">
+<link rel="alternate" hreflang="ar" href="https://murre87.github.io/energywizard/ar/homey-changelog.html">
+<link rel="alternate" hreflang="vi" href="https://murre87.github.io/energywizard/vi/homey-changelog.html">
+<link rel="alternate" hreflang="de" href="https://murre87.github.io/energywizard/de/homey-changelog.html">
+<link rel="alternate" hreflang="pt" href="https://murre87.github.io/energywizard/pt/homey-changelog.html">
+<link rel="alternate" hreflang="cs" href="https://murre87.github.io/energywizard/cs/homey-changelog.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F4F7FA;color:#142433;margin:0;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{font-weight:800;color:#0F4C81;text-decoration:none;font-size:20px}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs a{color:#1D6FB8;text-decoration:none;border:1px solid #D6E2EC;background:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+.langs a[aria-current]{background:#1D6FB8;color:#fff;border-color:#1D6FB8}
+h1{font-size:32px;line-height:1.25}h2{font-size:22px;margin-top:36px}h3{font-size:17px;margin:12px 0 4px;color:#0F4C81}
+.lead{font-size:18px;color:#2C4256}
+.date{color:#51677A;font-size:16px;font-weight:600}
+.prepared{background:#E3EEF7;border:1px solid #B9D2E6;border-radius:12px;padding:12px 16px}
+ul{padding-inline-start:22px}li{margin:6px 0}
+.note{color:#51677A;font-size:14px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="../">EnergyWizard</a><nav class="langs" aria-label="Language"><a href="../homey-changelog.html" hreflang="sv">Svenska</a><a href="../en/homey-changelog.html" hreflang="en">English</a><a href="../fr/homey-changelog.html" hreflang="fr">Français</a><a href="../it/homey-changelog.html" hreflang="it">Italiano</a><a href="../he/homey-changelog.html" hreflang="he">עברית</a><a href="../ja/homey-changelog.html" hreflang="ja">日本語</a><a href="../ro/homey-changelog.html" hreflang="ro">Română</a><a href="../zh/homey-changelog.html" hreflang="zh">繁體中文</a><a href="../is/homey-changelog.html" hreflang="is">Íslenska</a><a href="../id/homey-changelog.html" hreflang="id">Bahasa Indonesia</a><a href="../ar/homey-changelog.html" hreflang="ar">العربية</a><a href="../vi/homey-changelog.html" hreflang="vi">Tiếng Việt</a><a href="../de/homey-changelog.html" hreflang="de">Deutsch</a><a href="../pt/homey-changelog.html" hreflang="pt">Português</a><a href="../cs/homey-changelog.html" hreflang="cs" aria-current="page">Čeština</a></nav></header>
+<main>
+<h1>EnergyWizard pro Homey — seznam změn</h1>
+<p class="lead">Všechny důležité změny EnergyWizard pro Homey jsou zde zdokumentovány srozumitelně a s daty. Stejný text je na webu EnergyWizard. Od verze 0.7.0 tento soubor udržuje release-please z conventional commits; pro každou verzi se vytvoří GitHub Release, když se sloučí release pull request. Číslo verze v aplikaci vždy odpovídá vydané verzi.</p>
+<p><a href="homey.html">Co je podporováno, upřímně</a> · <a href="homey-guide.html">Instalace krok za krokem</a></p>
+<h2>0.7.0 <span class="date">(2026-12-21)</span></h2>
+<p class="prepared"><strong>Připraveno, zatím nevydáno — vydává Emil. Touto změnou se nic nepublikuje na Athom a nevytvoří se žádná GitHub Release, dokud se nesloučí release pull request.</strong></p>
+<h3>Novinky</h3><ul>
+<li>Schválení je první obrazovka, nahoře dům a animované toky a pod nimi tmavě modré karty vybavení: krok 1, předvybrané vybavení počítané tak, jak je vidí uživatel (domácí baterie jednou, topení po místnostech), zásuvky sbalené a nepředvybrané a velké pevné tlačítko schválení.</li>
+<li>Bateriové a solární moduly se zobrazují jen jako domácí baterie a solární panely, ve všech 15 jazycích — nikdy jako názvy modulů v nadpisech či důvodech. Detail modulů žije jen ve sbaleném technickém detailu a v logu.</li>
+<li>Cena a požadavky před prvním klepnutím, v textu obchodu i na první obrazovce: zdarma během otevřené bety, stínový režim nic neřídí až do úspěšného testu a vlastního zapnutí majitelem pro každé zařízení, dlouhodobě plánovaný nízký měsíční poplatek za prémiové plánování, základní aplikace zdarma, vyžadován Homey Pro a widget Dashboards vyžaduje Homey 12.3 nebo novější.</li>
+<li>Každá chyba v zobrazení je srozumitelná: co se stalo, co aplikace udělala (nic neřízeno, dům běží jako obvykle) a tlačítko — zkusit znovu nebo odeslat log. Žádné holé chybové kódy pro uživatele.</li>
+<li>Stav skutečného řízení je vidět pro každé zařízení: „baterie následuje plán“, nebo pozastaveno s důvodem, když zařízení neodpovídá, plán vypršel nebo plánovač není dostupný. „Následuje plán“ se zobrazí jen s platným plánem a úspěšným zápisem.</li>
+<li>Obrázek domu následuje webový dashboard: G (seznam dovnitř/ven) na mobilu, E (pásy energetické bilance) nebo F (rovné dráty přes pojistkovou skříň) na počítači, přepínání podle šířky obrazovky, s pauzou a podporou omezeného pohybu. Stejné vizuální chování je znovu vytvořeno nad vlastními naměřenými hodnotami zobrazení Homey; nic se nehádá.</li>
+<li>Číslo verze a „co je nového“ jsou v zobrazení vidět a tento veřejný seznam změn s daty je nyní požadavkem pro každou verzi.</li>
+<li>Smlouva plánovače: zatím žádné ceny se zobrazí upřímně místo chyby, úspory jsou označeny jako odhad bez poplatků a minima topení/spa se posílají s kanonickými názvy polí.</li>
+</ul>
+<h2>0.6.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Novinky</h3><ul>
+<li>Nové rozhraní nastavení: rozhodnutí velké nahoře srozumitelně, stínový režim a plán jako pilulky, baterie/solár/měřič hned pod tím a vše ostatní ve stejném zobrazení.</li>
+<li>Generický Modbus engine a profily ve stínovém režimu.</li>
+<li>Widget Homey Dashboards zobrazující rozhodnutí a denní plán.</li>
+<li>Flow recepty (záloha) pro zařízení, která nelze řídit přímo.</li>
+<li>Bateriové moduly se navrhují pod domácí baterií, nikdy jako solár nebo duplicita celku; jeden hlavní měřič se počítá jednou.</li>
+<li>„Odeslat log“ se souhlasem a referenčním kódem EW, vedle kopírování logu.</li>
+<li>Skutečné řízení za branou: „Otestovat řízení“ pro každé zařízení, pak samostatné zapnutí majitelem. Stínový režim zůstává výchozí.</li>
+</ul>
+<h2>0.5.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Novinky</h3><ul>
+<li>Přímé ovladače (Ferroamp, Thermia) čtou v domácí síti ve stínovém režimu, ve výchozím stavu vypnuté a neověřené, dokud nejsou otestovány v testovacím domě.</li>
+<li>Struktura ostrého řízení byla postavena, ale neaktivována.</li>
+<li>Aplikace je uzavřený zdroj s vlastními ovladači; žádný AGPL kód.</li>
+</ul>
+<h2>0.4.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Novinky</h3><ul>
+<li>OCPP server pro nabíječky bez Homey aplikace, ve stínovém režimu a ve výchozím stavu vypnutý.</li>
+<li>Nastavení plánu: cenová oblast, čas připravenosti, velikost baterie, Flow spouštěče.</li>
+<li>Log a diagnostika v zobrazení a zpracování duplicit, aby stejné měření nebylo nikdy schváleno dvakrát.</li>
+<li>Všech 15 publikovaných jazyků.</li>
+</ul>
+<h2>0.3.1 <span class="date">(2026-12-20)</span></h2>
+<h3>Opravy chyb</h3><ul>
+<li>Nouzová oprava po prvním skutečném testovacím domě Homey Pro: čtení zařízení přes homey-api a oprava chybějící relace.</li>
+</ul>
+<h2>0.3.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Novinky</h3><ul>
+<li>Připojit účet plánovače e-mailem a vidět prémiový plán ve stínovém režimu. Když serverová strana ještě nebyla připravená, aplikace to řekla upřímně místo vymýšlení plánu.</li>
+</ul>
+<h2>0.2.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Novinky</h3><ul>
+<li>Jedno klepnutí schválí navržené role; stínový režim s rozhodnutím srozumitelně.</li>
+<li>Anonymní telemetrie s možností vypnutí, zobrazená přesně v zobrazení.</li>
+</ul>
+<h2>0.1.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Novinky</h3><ul>
+<li>Nejmenší Homey aplikace: objevování energetických zařízení jen pro čtení a virtuální zařízení EnergyWizard. Žádné řízení.</li>
+</ul>
+<p class="note">Tato stránka je v patnácti jazycích. Překlady jsou strojové a nekontrolované rodilými mluvčími — dejte vědět, pokud je něco špatně. Anglický text je totožný s CHANGELOG.md v repozitáři aplikace.</p>
+<p><a href="../">Na úvodní stránku</a></p>
+</main>
+</div>
+</body>
+</html>

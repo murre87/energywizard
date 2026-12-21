@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard för Homey — ändringslogg – EnergyWizard</title>
+<meta name="description" content="Alla viktiga förändringar i EnergyWizard för Homey dokumenteras här, i klarspråk, med datum. Samma text visas på EnergyWizards webbplats. Från 0.7.0 u">
+<link rel="alternate" hreflang="sv" href="https://murre87.github.io/energywizard/homey-changelog.html">
+<link rel="alternate" hreflang="en" href="https://murre87.github.io/energywizard/en/homey-changelog.html">
+<link rel="alternate" hreflang="fr" href="https://murre87.github.io/energywizard/fr/homey-changelog.html">
+<link rel="alternate" hreflang="it" href="https://murre87.github.io/energywizard/it/homey-changelog.html">
+<link rel="alternate" hreflang="he" href="https://murre87.github.io/energywizard/he/homey-changelog.html">
+<link rel="alternate" hreflang="ja" href="https://murre87.github.io/energywizard/ja/homey-changelog.html">
+<link rel="alternate" hreflang="ro" href="https://murre87.github.io/energywizard/ro/homey-changelog.html">
+<link rel="alternate" hreflang="zh" href="https://murre87.github.io/energywizard/zh/homey-changelog.html">
+<link rel="alternate" hreflang="is" href="https://murre87.github.io/energywizard/is/homey-changelog.html">
+<link rel="alternate" hreflang="id" href="https://murre87.github.io/energywizard/id/homey-changelog.html">
+<link rel="alternate" hreflang="ar" href="https://murre87.github.io/energywizard/ar/homey-changelog.html">
+<link rel="alternate" hreflang="vi" href="https://murre87.github.io/energywizard/vi/homey-changelog.html">
+<link rel="alternate" hreflang="de" href="https://murre87.github.io/energywizard/de/homey-changelog.html">
+<link rel="alternate" hreflang="pt" href="https://murre87.github.io/energywizard/pt/homey-changelog.html">
+<link rel="alternate" hreflang="cs" href="https://murre87.github.io/energywizard/cs/homey-changelog.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F4F7FA;color:#142433;margin:0;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{font-weight:800;color:#0F4C81;text-decoration:none;font-size:20px}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs a{color:#1D6FB8;text-decoration:none;border:1px solid #D6E2EC;background:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+.langs a[aria-current]{background:#1D6FB8;color:#fff;border-color:#1D6FB8}
+h1{font-size:32px;line-height:1.25}h2{font-size:22px;margin-top:36px}h3{font-size:17px;margin:12px 0 4px;color:#0F4C81}
+.lead{font-size:18px;color:#2C4256}
+.date{color:#51677A;font-size:16px;font-weight:600}
+.prepared{background:#E3EEF7;border:1px solid #B9D2E6;border-radius:12px;padding:12px 16px}
+ul{padding-inline-start:22px}li{margin:6px 0}
+.note{color:#51677A;font-size:14px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="./">EnergyWizard</a><nav class="langs" aria-label="Language"><a href="homey-changelog.html" hreflang="sv" aria-current="page">Svenska</a><a href="en/homey-changelog.html" hreflang="en">English</a><a href="fr/homey-changelog.html" hreflang="fr">Français</a><a href="it/homey-changelog.html" hreflang="it">Italiano</a><a href="he/homey-changelog.html" hreflang="he">עברית</a><a href="ja/homey-changelog.html" hreflang="ja">日本語</a><a href="ro/homey-changelog.html" hreflang="ro">Română</a><a href="zh/homey-changelog.html" hreflang="zh">繁體中文</a><a href="is/homey-changelog.html" hreflang="is">Íslenska</a><a href="id/homey-changelog.html" hreflang="id">Bahasa Indonesia</a><a href="ar/homey-changelog.html" hreflang="ar">العربية</a><a href="vi/homey-changelog.html" hreflang="vi">Tiếng Việt</a><a href="de/homey-changelog.html" hreflang="de">Deutsch</a><a href="pt/homey-changelog.html" hreflang="pt">Português</a><a href="cs/homey-changelog.html" hreflang="cs">Čeština</a></nav></header>
+<main>
+<h1>EnergyWizard för Homey — ändringslogg</h1>
+<p class="lead">Alla viktiga förändringar i EnergyWizard för Homey dokumenteras här, i klarspråk, med datum. Samma text visas på EnergyWizards webbplats. Från 0.7.0 underhålls filen av release-please utifrån conventional commits; en GitHub Release skapas per version när release-PR:n mergas. Versionsnumret i appen matchar alltid releaseversionen.</p>
+<p><a href="homey.html">Vad som stöds, ärligt</a> · <a href="homey-guide.html">Installera steg för steg</a></p>
+<h2>0.7.0 <span class="date">(2026-12-21)</span></h2>
+<p class="prepared"><strong>Förberedd, ej släppt ännu — Emil släpper. Ingenting publiceras till Athom av den här ändringen och ingen GitHub Release skapas förrän release-PR:n mergas.</strong></p>
+<h3>Nytt</h3><ul>
+<li>Godkännandet är första skärmen, med huset och animerade flöden överst och mörkblå utrustningskort under: steg 1, förvald utrustning räknad som användaren ser den (husbatteriet en gång, värme per rum), uttag ihopfällda och inte förvalda, och en stor fast godkänn-knapp.</li>
+<li>Batteri- och solcellsmoduler visas bara som husbatteri och solceller, på alla 15 språk — aldrig som modulnamn i rubriker eller skäl. Moduldetaljer finns bara i den ihopfällda tekniska detaljen och i loggen.</li>
+<li>Pris och krav före första trycket, i butikstexten och på första skärmen: gratis under öppen beta, skuggläge styr ingenting förrän ett lyckat test plus ägarens egen påslagning per enhet, en låg månadsavgift planerad på sikt för premiumplanering, basappen gratis, Homey Pro krävs, och Dashboards-widgeten kräver Homey 12.3 eller nyare.</li>
+<li>Varje fel i vyn är klarspråk: vad som hände, vad appen gjorde (ingenting styrt, huset går som vanligt), och en knapp — försök igen eller skicka loggen. Inga nakna felkoder för användaren.</li>
+<li>Skarp styrningsstatus syns per enhet: ”batteriet följer planen”, eller pausad med skälet när en enhet inte svarar, planen gått ut eller planeraren inte nås. ”Följer planen” visas bara med giltig plan och lyckad skrivning.</li>
+<li>Husbilden följer webbdashboarden: G (in/ut-lista) på mobil, E (energibalansband) eller F (raka trådar via säkringsskåpet) på dator, växlar efter skärmbredd, med paus och stöd för minskad rörelse. Samma visuella beteende återskapas mot Homey-vyns egna mätvärden; ingenting gissas.</li>
+<li>Versionsnummer och ”vad är nytt” syns i vyn, och den här publika ändringsloggen med datum är nu ett krav för varje version.</li>
+<li>Planerarkontrakt: inga priser ännu visas ärligt i stället för som fel, besparingar märks som uppskattning exklusive avgifter, och värme/spa-golv skickas med de kanoniska fältnamnen.</li>
+</ul>
+<h2>0.6.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Nytt</h3><ul>
+<li>Nytt inställningsgränssnitt: beslutet stort överst i klarspråk, skuggläge och plan som piller, batteri/solceller/mätare direkt under, och allt annat kvar i samma vy.</li>
+<li>Generisk Modbus-motor och profiler i skuggläge.</li>
+<li>Homey Dashboards-widget som visar beslutet och dagsplanen.</li>
+<li>Flow-recept (reservväg) för enheter som inte kan styras direkt.</li>
+<li>Batterimoduler föreslås under husbatteriet, aldrig som solceller eller som dubblett av totalen; en huvudmätare räknas en gång.</li>
+<li>”Skicka logg” med samtycke och EW-referenskod, bredvid kopiera logg.</li>
+<li>Skarp styrning bakom grinden: ”Testa styrning” per enhet, sedan ägarens separata påslagning. Skuggläge förblir standard.</li>
+</ul>
+<h2>0.5.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Nytt</h3><ul>
+<li>Direktdrivrutiner (Ferroamp, Thermia) läser på hemnätverket i skuggläge, avstängda som standard och overifierade tills de testats i ett testhus.</li>
+<li>Strukturen för skarp styrning byggdes men aktiverades inte.</li>
+<li>Appen är sluten källkod med egna drivrutiner; ingen AGPL-kod.</li>
+</ul>
+<h2>0.4.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Nytt</h3><ul>
+<li>OCPP-server för laddboxar utan Homey-app, i skuggläge och avstängd som standard.</li>
+<li>Planinställningar: elområde, klar-tid, batteristorlek, Flow-triggers.</li>
+<li>Logg och diagnostik i vyn, och dubblettantering så samma mätning aldrig godkänns två gånger.</li>
+<li>Alla 15 publicerade språk.</li>
+</ul>
+<h2>0.3.1 <span class="date">(2026-12-20)</span></h2>
+<h3>Buggfixar</h3><ul>
+<li>Akutfix efter första riktiga Homey Pro-testhuset: enhetsläsning via homey-api och en fix för saknad session.</li>
+</ul>
+<h2>0.3.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Nytt</h3><ul>
+<li>Koppla planerarkontot med e-post och se premiumplanen i skuggläge. När serversidan inte var klar ännu sa appen det ärligt i stället för att hitta på en plan.</li>
+</ul>
+<h2>0.2.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Nytt</h3><ul>
+<li>Ett tryck godkänner de föreslagna rollerna; skuggläge med beslutet i klarspråk.</li>
+<li>Anonym telemetri med opt-out, visad exakt i vyn.</li>
+</ul>
+<h2>0.1.0 <span class="date">(2026-12-20)</span></h2>
+<h3>Nytt</h3><ul>
+<li>Den minsta Homey-appen: skrivskyddad upptäckt av energienheter och en virtuell EnergyWizard-enhet. Ingen styrning.</li>
+</ul>
+<p class="note">Den här sidan finns på femton språk. Översättningarna är maskinöversatta och inte granskade av modersmålstalare — säg till om något är fel. Den engelska texten är identisk med CHANGELOG.md i app-repot.</p>
+<p><a href="./">Till startsidan</a></p>
+</main>
+</div>
+</body>
+</html>

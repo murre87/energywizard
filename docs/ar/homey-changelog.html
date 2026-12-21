@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard لـ Homey — سجل التغييرات – EnergyWizard</title>
+<meta name="description" content="تُوثَّق هنا كل التغييرات المهمة في EnergyWizard لـ Homey بلغة بسيطة مع التواريخ. يُعرض النص نفسه على موقع EnergyWizard. من الإصدار 0.7.0 يُصان هذا الم">
+<link rel="alternate" hreflang="sv" href="https://murre87.github.io/energywizard/homey-changelog.html">
+<link rel="alternate" hreflang="en" href="https://murre87.github.io/energywizard/en/homey-changelog.html">
+<link rel="alternate" hreflang="fr" href="https://murre87.github.io/energywizard/fr/homey-changelog.html">
+<link rel="alternate" hreflang="it" href="https://murre87.github.io/energywizard/it/homey-changelog.html">
+<link rel="alternate" hreflang="he" href="https://murre87.github.io/energywizard/he/homey-changelog.html">
+<link rel="alternate" hreflang="ja" href="https://murre87.github.io/energywizard/ja/homey-changelog.html">
+<link rel="alternate" hreflang="ro" href="https://murre87.github.io/energywizard/ro/homey-changelog.html">
+<link rel="alternate" hreflang="zh" href="https://murre87.github.io/energywizard/zh/homey-changelog.html">
+<link rel="alternate" hreflang="is" href="https://murre87.github.io/energywizard/is/homey-changelog.html">
+<link rel="alternate" hreflang="id" href="https://murre87.github.io/energywizard/id/homey-changelog.html">
+<link rel="alternate" hreflang="ar" href="https://murre87.github.io/energywizard/ar/homey-changelog.html">
+<link rel="alternate" hreflang="vi" href="https://murre87.github.io/energywizard/vi/homey-changelog.html">
+<link rel="alternate" hreflang="de" href="https://murre87.github.io/energywizard/de/homey-changelog.html">
+<link rel="alternate" hreflang="pt" href="https://murre87.github.io/energywizard/pt/homey-changelog.html">
+<link rel="alternate" hreflang="cs" href="https://murre87.github.io/energywizard/cs/homey-changelog.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F4F7FA;color:#142433;margin:0;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{font-weight:800;color:#0F4C81;text-decoration:none;font-size:20px}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs a{color:#1D6FB8;text-decoration:none;border:1px solid #D6E2EC;background:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+.langs a[aria-current]{background:#1D6FB8;color:#fff;border-color:#1D6FB8}
+h1{font-size:32px;line-height:1.25}h2{font-size:22px;margin-top:36px}h3{font-size:17px;margin:12px 0 4px;color:#0F4C81}
+.lead{font-size:18px;color:#2C4256}
+.date{color:#51677A;font-size:16px;font-weight:600}
+.prepared{background:#E3EEF7;border:1px solid #B9D2E6;border-radius:12px;padding:12px 16px}
+ul{padding-inline-start:22px}li{margin:6px 0}
+.note{color:#51677A;font-size:14px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="../">EnergyWizard</a><nav class="langs" aria-label="Language"><a href="../homey-changelog.html" hreflang="sv">Svenska</a><a href="../en/homey-changelog.html" hreflang="en">English</a><a href="../fr/homey-changelog.html" hreflang="fr">Français</a><a href="../it/homey-changelog.html" hreflang="it">Italiano</a><a href="../he/homey-changelog.html" hreflang="he">עברית</a><a href="../ja/homey-changelog.html" hreflang="ja">日本語</a><a href="../ro/homey-changelog.html" hreflang="ro">Română</a><a href="../zh/homey-changelog.html" hreflang="zh">繁體中文</a><a href="../is/homey-changelog.html" hreflang="is">Íslenska</a><a href="../id/homey-changelog.html" hreflang="id">Bahasa Indonesia</a><a href="../ar/homey-changelog.html" hreflang="ar" aria-current="page">العربية</a><a href="../vi/homey-changelog.html" hreflang="vi">Tiếng Việt</a><a href="../de/homey-changelog.html" hreflang="de">Deutsch</a><a href="../pt/homey-changelog.html" hreflang="pt">Português</a><a href="../cs/homey-changelog.html" hreflang="cs">Čeština</a></nav></header>
+<main>
+<h1>EnergyWizard لـ Homey — سجل التغييرات</h1>
+<p class="lead">تُوثَّق هنا كل التغييرات المهمة في EnergyWizard لـ Homey بلغة بسيطة مع التواريخ. يُعرض النص نفسه على موقع EnergyWizard. من الإصدار 0.7.0 يُصان هذا الملف بواسطة release-please من conventional commits؛ ويُنشأ GitHub Release لكل إصدار عند دمج طلب سحب الإصدار. رقم الإصدار في التطبيق يطابق دائمًا إصدار النشر.</p>
+<p><a href="homey.html">ما هو مدعوم، بصدق</a> · <a href="homey-guide.html">التثبيت خطوة بخطوة</a></p>
+<h2>0.7.0 <span class="date">(2026-12-21)</span></h2>
+<p class="prepared"><strong>مُجهَّز، لم يُنشر بعد — Emil ينشر. لا يُنشر شيء إلى Athom بهذا التغيير ولا يُنشأ GitHub Release حتى يُدمج طلب سحب الإصدار.</strong></p>
+<h3>ميزات جديدة</h3><ul>
+<li>الموافقة هي الشاشة الأولى، مع المنزل وتدفقات متحركة في الأعلى وبطاقات معدات زرقاء داكنة أسفلها: الخطوة 1، المعدات المحددة مسبقًا تُحسب كما يراها المستخدم (بطارية المنزل مرة واحدة، التدفئة لكل غرفة)، المقابس مطوية وغير محددة مسبقًا، وزر موافقة كبير ثابت.</li>
+<li>وحدات البطارية والشمس تُعرض فقط كبطارية منزل وألواح شمسية، في كل اللغات الـ15 — أبدًا كأسماء وحدات في العناوين أو الأسباب. تفاصيل الوحدات تعيش فقط في التفصيل التقني المطوي وفي السجل.</li>
+<li>السعر والمتطلبات قبل النقرة الأولى، في نص المتجر والشاشة الأولى: مجاني خلال البيتا المفتوحة، وضع الظل لا يتحكم في شيء حتى اختبار ناجح وتشغيل المالك بنفسه لكل جهاز، رسم شهري منخفض مخطط طويل الأجل لتخطيط premium، التطبيق الأساسي مجاني، Homey Pro مطلوب، وأداة Dashboards تتطلب Homey 12.3 أو أحدث.</li>
+<li>كل خطأ في العرض بلغة بسيطة: ما حدث، ما فعله التطبيق (لم يُتحكم في شيء، المنزل يعمل كالمعتاد)، وزر — حاول مجددًا أو أرسل السجل. لا رموز أخطاء عارية للمستخدم.</li>
+<li>حالة التحكم الحقيقي ظاهرة لكل جهاز: "البطارية تتبع الخطة"، أو متوقفة مع السبب عندما لا يرد جهاز، أو تنتهي الخطة، أو يتعذر الوصول إلى المخطط. "تتبع الخطة" تُعرض فقط مع خطة صالحة وكتابة ناجحة.</li>
+<li>صورة المنزل تتبع لوحة الويب: G (قائمة دخول/خروج) على الهاتف، E (أشرطة توازن الطاقة) أو F (أسلاك مستقيمة عبر صندوق الصمامات) على الحاسوب، التبديل حسب عرض الشاشة، مع إيقاف مؤقت ودعم تقليل الحركة. السلوك البصري نفسه يُعاد إنشاؤه على قيم قياس عرض Homey نفسه؛ لا تخمين.</li>
+<li>رقم الإصدار و"ما الجديد" ظاهران في العرض، وسجل التغييرات العام المؤرخ هذا الآن شرط لكل إصدار.</li>
+<li>عقد المخطط: لا أسعار بعد يُعرض بصدق بدل خطأ، التوفير يُوسم تقديرًا دون الرسوم، وحدود التدفئة/السبا الدنيا تُرسل بأسماء الحقول القياسية.</li>
+</ul>
+<h2>0.6.0 <span class="date">(2026-12-20)</span></h2>
+<h3>ميزات جديدة</h3><ul>
+<li>واجهة إعدادات جديدة: القرار كبير في الأعلى بلغة بسيطة، وضع الظل والخطة كحبوب، بطارية/شمس/عداد أسفلها مباشرة، وكل شيء آخر في العرض نفسه.</li>
+<li>محرك Modbus عام وملفات في وضع الظل.</li>
+<li>أداة Homey Dashboards تعرض القرار وخطة اليوم.</li>
+<li>وصفات Flow (احتياط) للأجهزة التي لا يمكن التحكم فيها مباشرة.</li>
+<li>وحدات البطارية تُقترح تحت بطارية المنزل، أبدًا كشمس أو تكرار للمجموع؛ عداد رئيسي واحد يُحسب مرة.</li>
+<li>"أرسل السجل" مع موافقة ورمز مرجعي EW، بجانب نسخ السجل.</li>
+<li>تحكم حقيقي خلف البوابة: "اختبر التحكم" لكل جهاز، ثم تشغيل المالك المنفصل. وضع الظل يبقى الافتراضي.</li>
+</ul>
+<h2>0.5.0 <span class="date">(2026-12-20)</span></h2>
+<h3>ميزات جديدة</h3><ul>
+<li>برامج تشغيل مباشرة (Ferroamp، Thermia) تقرأ على شبكة المنزل في وضع الظل، مطفأة افتراضيًا وغير موثقة حتى تُختبر في منزل اختبار.</li>
+<li>بنية التحكم الحقيقي بُنيت لكن لم تُفعَّل.</li>
+<li>التطبيق مغلق المصدر ببرامج تشغيل خاصة؛ لا كود AGPL.</li>
+</ul>
+<h2>0.4.0 <span class="date">(2026-12-20)</span></h2>
+<h3>ميزات جديدة</h3><ul>
+<li>خادم OCPP لشواحن بلا تطبيق Homey، في وضع الظل ومطفأ افتراضيًا.</li>
+<li>إعدادات الخطة: منطقة السعر، وقت الجاهزية، حجم البطارية، مشغلات Flow.</li>
+<li>سجل وتشخيص في العرض، ومعالجة تكرار حتى لا يُوافق على القياس نفسه مرتين.</li>
+<li>كل اللغات الـ15 المنشورة.</li>
+</ul>
+<h2>0.3.1 <span class="date">(2026-12-20)</span></h2>
+<h3>إصلاحات أخطاء</h3><ul>
+<li>إصلاح طارئ بعد أول منزل اختبار Homey Pro حقيقي: قراءة الأجهزة عبر homey-api وإصلاح جلسة مفقودة.</li>
+</ul>
+<h2>0.3.0 <span class="date">(2026-12-20)</span></h2>
+<h3>ميزات جديدة</h3><ul>
+<li>ربط حساب المخطط بالبريد ورؤية خطة premium في وضع الظل. عندما لم يكن الخادم جاهزًا بعد، قال التطبيق ذلك بصدق بدل اختراع خطة.</li>
+</ul>
+<h2>0.2.0 <span class="date">(2026-12-20)</span></h2>
+<h3>ميزات جديدة</h3><ul>
+<li>نقرة واحدة توافق على الأدوار المقترحة؛ وضع الظل مع القرار بلغة بسيطة.</li>
+<li>قياس عن بُعد مجهول مع إلغاء اشتراك، يُعرض بدقة في العرض.</li>
+</ul>
+<h2>0.1.0 <span class="date">(2026-12-20)</span></h2>
+<h3>ميزات جديدة</h3><ul>
+<li>أصغر تطبيق Homey: اكتشاف للقراءة فقط لأجهزة الطاقة وجهاز EnergyWizard افتراضي. لا تحكم.</li>
+</ul>
+<p class="note">هذه الصفحة متاحة بخمس عشرة لغة. الترجمات آلية ولم يراجعها ناطقون أصليون — أخبرونا إن كان شيء خاطئًا. النص الإنجليزي مطابق لـ CHANGELOG.md في مستودع التطبيق.</p>
+<p><a href="../">إلى الصفحة الرئيسية</a></p>
+</main>
+</div>
+</body>
+</html>

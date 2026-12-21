@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>Homey用EnergyWizard — 変更履歴 – EnergyWizard</title>
+<meta name="description" content="Homey用EnergyWizardの重要な変更はすべてここに、分かりやすい言葉と日付で記録されます。同じテキストがEnergyWizardのウェブサイトにも表示されます。0.7.0からはこのファイルはrelease-pleaseがconventional commitsから管理し、リリースプルリク">
+<link rel="alternate" hreflang="sv" href="https://murre87.github.io/energywizard/homey-changelog.html">
+<link rel="alternate" hreflang="en" href="https://murre87.github.io/energywizard/en/homey-changelog.html">
+<link rel="alternate" hreflang="fr" href="https://murre87.github.io/energywizard/fr/homey-changelog.html">
+<link rel="alternate" hreflang="it" href="https://murre87.github.io/energywizard/it/homey-changelog.html">
+<link rel="alternate" hreflang="he" href="https://murre87.github.io/energywizard/he/homey-changelog.html">
+<link rel="alternate" hreflang="ja" href="https://murre87.github.io/energywizard/ja/homey-changelog.html">
+<link rel="alternate" hreflang="ro" href="https://murre87.github.io/energywizard/ro/homey-changelog.html">
+<link rel="alternate" hreflang="zh" href="https://murre87.github.io/energywizard/zh/homey-changelog.html">
+<link rel="alternate" hreflang="is" href="https://murre87.github.io/energywizard/is/homey-changelog.html">
+<link rel="alternate" hreflang="id" href="https://murre87.github.io/energywizard/id/homey-changelog.html">
+<link rel="alternate" hreflang="ar" href="https://murre87.github.io/energywizard/ar/homey-changelog.html">
+<link rel="alternate" hreflang="vi" href="https://murre87.github.io/energywizard/vi/homey-changelog.html">
+<link rel="alternate" hreflang="de" href="https://murre87.github.io/energywizard/de/homey-changelog.html">
+<link rel="alternate" hreflang="pt" href="https://murre87.github.io/energywizard/pt/homey-changelog.html">
+<link rel="alternate" hreflang="cs" href="https://murre87.github.io/energywizard/cs/homey-changelog.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F4F7FA;color:#142433;margin:0;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{font-weight:800;color:#0F4C81;text-decoration:none;font-size:20px}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs a{color:#1D6FB8;text-decoration:none;border:1px solid #D6E2EC;background:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+.langs a[aria-current]{background:#1D6FB8;color:#fff;border-color:#1D6FB8}
+h1{font-size:32px;line-height:1.25}h2{font-size:22px;margin-top:36px}h3{font-size:17px;margin:12px 0 4px;color:#0F4C81}
+.lead{font-size:18px;color:#2C4256}
+.date{color:#51677A;font-size:16px;font-weight:600}
+.prepared{background:#E3EEF7;border:1px solid #B9D2E6;border-radius:12px;padding:12px 16px}
+ul{padding-inline-start:22px}li{margin:6px 0}
+.note{color:#51677A;font-size:14px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="../">EnergyWizard</a><nav class="langs" aria-label="Language"><a href="../homey-changelog.html" hreflang="sv">Svenska</a><a href="../en/homey-changelog.html" hreflang="en">English</a><a href="../fr/homey-changelog.html" hreflang="fr">Français</a><a href="../it/homey-changelog.html" hreflang="it">Italiano</a><a href="../he/homey-changelog.html" hreflang="he">עברית</a><a href="../ja/homey-changelog.html" hreflang="ja" aria-current="page">日本語</a><a href="../ro/homey-changelog.html" hreflang="ro">Română</a><a href="../zh/homey-changelog.html" hreflang="zh">繁體中文</a><a href="../is/homey-changelog.html" hreflang="is">Íslenska</a><a href="../id/homey-changelog.html" hreflang="id">Bahasa Indonesia</a><a href="../ar/homey-changelog.html" hreflang="ar">العربية</a><a href="../vi/homey-changelog.html" hreflang="vi">Tiếng Việt</a><a href="../de/homey-changelog.html" hreflang="de">Deutsch</a><a href="../pt/homey-changelog.html" hreflang="pt">Português</a><a href="../cs/homey-changelog.html" hreflang="cs">Čeština</a></nav></header>
+<main>
+<h1>Homey用EnergyWizard — 変更履歴</h1>
+<p class="lead">Homey用EnergyWizardの重要な変更はすべてここに、分かりやすい言葉と日付で記録されます。同じテキストがEnergyWizardのウェブサイトにも表示されます。0.7.0からはこのファイルはrelease-pleaseがconventional commitsから管理し、リリースプルリクエストがマージされるとバージョンごとにGitHub Releaseが作成されます。アプリのバージョン番号は常にリリースバージョンと一致します。</p>
+<p><a href="homey.html">対応内容、正直に</a> · <a href="homey-guide.html">ステップごとにインストール</a></p>
+<h2>0.7.0 <span class="date">(2026-12-21)</span></h2>
+<p class="prepared"><strong>準備済み、まだ未リリース — Emilがリリースします。この変更でAthomに何も公開されず、リリースプルリクエストがマージされるまでGitHub Releaseも作成されません。</strong></p>
+<h3>新機能</h3><ul>
+<li>承認が最初の画面で、上部に家とアニメーションの流れ、下部に濃い青の機器カードがあります：ステップ1、事前選択された機器はユーザーが見る通りに数えられ（家庭用バッテリーは1回、暖房は部屋ごと）、コンセントは折りたたまれ事前選択されず、大きな固定の承認ボタンがあります。</li>
+<li>バッテリーと太陽光モジュールは、15言語すべてで家庭用バッテリーとソーラーパネルとしてのみ表示されます — 見出しや理由にモジュール名が出ることはありません。モジュールの詳細は折りたたまれた技術詳細とログの中だけにあります。</li>
+<li>最初のタップの前に価格と要件がストアテキストと最初の画面に表示されます：オープンベータ中は無料、シャドウモードはテスト成功と所有者自身の機器ごとのスイッチオンまで何も制御しません、プレミアム計画には長期的に低額の月額料金を予定、基本アプリは無料、Homey Proが必要、DashboardsウィジェットにはHomey 12.3以降が必要です。</li>
+<li>ビューのすべてのエラーは分かりやすい言葉です：何が起きたか、アプリが何をしたか（何も制御せず、家は通常通り）、そしてボタン — 再試行またはログ送信。ユーザーに生のエラーコードは出しません。</li>
+<li>実制御の状態は機器ごとに表示されます：「バッテリーは計画に従っています」、または機器が応答しない、計画が期限切れ、プランナーに届かない場合は理由付きで一時停止。「計画に従っています」は有効な計画と書き込み成功のときだけ表示されます。</li>
+<li>家の絵はウェブダッシュボードに従います：モバイルではG（入出力リスト）、デスクトップではE（エネルギーバランス帯）またはF（ヒューズボックス経由の直線配線）、画面幅で切り替わり、一時停止とモーション低減に対応。同じ視覚動作がHomeyビュー自身の測定値に対して再現され、推測はしません。</li>
+<li>バージョン番号と「新着情報」がビューに表示され、日付付きのこの公開変更履歴は今や全バージョンの要件です。</li>
+<li>プランナー契約：まだ価格がないことはエラーではなく正直に表示され、節約は手数料を除く推定と表示され、暖房/スパの下限は正規のフィールド名で送信されます。</li>
+</ul>
+<h2>0.6.0 <span class="date">(2026-12-20)</span></h2>
+<h3>新機能</h3><ul>
+<li>新しい設定画面：決定が上部に大きく分かりやすい言葉で、シャドウモードと計画はピル型、バッテリー/太陽光/メーターはすぐ下、その他すべて同じビューにあります。</li>
+<li>シャドウモードの汎用Modbusエンジンとプロファイル。</li>
+<li>決定と1日の計画を表示するHomey Dashboardsウィジェット。</li>
+<li>直接制御できない機器向けのFlowレシピ（フォールバック）。</li>
+<li>バッテリーモジュールは家庭用バッテリーの下に提案され、太陽光や合計の重複には決してなりません。主メーターは1回だけ数えます。</li>
+<li>同意とEW参照コード付きの「ログを送信」、ログコピーの隣にあります。</li>
+<li>ゲートの向こうの実制御：機器ごとの「制御をテスト」、次に所有者の別途スイッチオン。シャドウモードがデフォルトのままです。</li>
+</ul>
+<h2>0.5.0 <span class="date">(2026-12-20)</span></h2>
+<h3>新機能</h3><ul>
+<li>直接ドライバ（Ferroamp、Thermia）は家庭内ネットワークでシャドウモードで読み取り、デフォルトでオフ、テストハウスでテストされるまで未検証です。</li>
+<li>実制御の構造は構築されましたが有効化されていません。</li>
+<li>アプリは独自ドライバのクローズドソースです。AGPLコードはありません。</li>
+</ul>
+<h2>0.4.0 <span class="date">(2026-12-20)</span></h2>
+<h3>新機能</h3><ul>
+<li>Homeyアプリのない充電器向けOCPPサーバー、シャドウモードでデフォルトでオフ。</li>
+<li>計画設定：価格エリア、準備完了時刻、バッテリーサイズ、Flowトリガー。</li>
+<li>ビューのログと診断、そして同じ測定が二度承認されない重複処理。</li>
+<li>公開された15言語すべて。</li>
+</ul>
+<h2>0.3.1 <span class="date">(2026-12-20)</span></h2>
+<h3>バグ修正</h3><ul>
+<li>最初の実際のHomey Proテストハウス後の緊急修正：homey-api経由の機器読み取りと欠落セッションの修正。</li>
+</ul>
+<h2>0.3.0 <span class="date">(2026-12-20)</span></h2>
+<h3>新機能</h3><ul>
+<li>メールでプランナーアカウントを接続し、シャドウモードでプレミアム計画を見る。サーバー側がまだ準備できていないとき、アプリは計画を捏造せず正直にそう言いました。</li>
+</ul>
+<h2>0.2.0 <span class="date">(2026-12-20)</span></h2>
+<h3>新機能</h3><ul>
+<li>1タップで提案された役割を承認。決定を分かりやすい言葉で示すシャドウモード。</li>
+<li>オプトアウト付き匿名テレメトリ、ビューに正確に表示されます。</li>
+</ul>
+<h2>0.1.0 <span class="date">(2026-12-20)</span></h2>
+<h3>新機能</h3><ul>
+<li>最小のHomeyアプリ：エネルギー機器の読み取り専用検出と仮想EnergyWizard機器。制御なし。</li>
+</ul>
+<p class="note">このページは15言語で利用できます。翻訳は機械翻訳でネイティブの確認を受けていません — 間違いがあれば教えてください。英語テキストはアプリリポジトリのCHANGELOG.mdと同一です。</p>
+<p><a href="../">トップページへ</a></p>
+</main>
+</div>
+</body>
+</html>
