@@ -5262,5 +5262,10 @@
   "inne": "屋内",
   "Vi har räknat på {v1} dygn i ditt hus. Styrningsbesparingen uppskattas till ca {v2} {v3}/mån, räknat mot ett vanligt hushåll utan styrning.": "あなたの家での{v1}日間をもとに計算しました。制御による節約額は月あたり約{v2} {v3}と推定され、制御のない一般的な世帯と比較して計算されています。",
   "Kostnaden är det du betalade, efter eventuellt stöd. Startdatum är dagen anläggningen togs i drift. Nätnyttan hittar du på nätbolagets faktura som ersättning för såld el. Skattereduktionen för såld överskottsel gällde till och med 2025-12-31, och EnergyWizard räknar den inte efter slutdatumet.": "費用は、支援があればそれを差し引いた後にあなたが支払った金額です。開始日は、設備が稼働を開始した日です。系統便益は、電力会社（送配電会社）の請求書に、販売した電力への補償として記載されています。販売した余剰電力に対する税額控除は2025-12-31まで適用され、EnergyWizardは終了日以降はそれを計算に入れません。",
-  "Anonym felrapportering är också på: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen, där du också stänger av den med ett tryck. Exempel:": "匿名のエラー報告もオンになっています：1日1回、固定リストのエラーコード、機器の種類、バージョン、電力エリアのみが、他の何にも紐付いていないランダムなIDから送信されます。設定 → アプリで正確な内容を確認するまで何も送信されず、そこではワンタップでオフにすることもできます。例："
+  "Anonym felrapportering är också på: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen, där du också stänger av den med ett tryck. Exempel:": "匿名のエラー報告もオンになっています：1日1回、固定リストのエラーコード、機器の種類、バージョン、電力エリアのみが、他の何にも紐付いていないランダムなIDから送信されます。設定 → アプリで正確な内容を確認するまで何も送信されず、そこではワンタップでオフにすることもできます。例：",
+  "Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera": "Home Assistant → 設定 → アドオン → ⋮ → アップデートを確認、その後 EnergyWizard を開く → 更新",
+  "EnergyWizard uppdateras som tillägg i Home Assistant: Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard och tryck Uppdatera.": "EnergyWizard は Home Assistant のアドオンとして更新します：設定 → アドオン → ⋮ → アップデートを確認、その後 EnergyWizard を開いて「更新」を押してください。",
+  "Inställningar → Tillägg → ⋮ → Sök efter uppdateringar": "設定 → アドオン → ⋮ → アップデートを確認",
+  "öppna sedan": "その後開く",
+  "Uppdatera": "更新"
 }

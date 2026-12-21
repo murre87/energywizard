@@ -5262,5 +5262,10 @@
   "inne": "室內",
   "Vi har räknat på {v1} dygn i ditt hus. Styrningsbesparingen uppskattas till ca {v2} {v3}/mån, räknat mot ett vanligt hushåll utan styrning.": "我們已根據您家中的 {v1} 天進行計算。控制所帶來的節省估計約為 {v2} {v3}/月，這是與沒有控制的一般家庭相比計算得出的。",
   "Kostnaden är det du betalade, efter eventuellt stöd. Startdatum är dagen anläggningen togs i drift. Nätnyttan hittar du på nätbolagets faktura som ersättning för såld el. Skattereduktionen för såld överskottsel gällde till och med 2025-12-31, och EnergyWizard räknar den inte efter slutdatumet.": "成本是您支付的金額，已扣除任何補助。開始日期是系統投入運作的那一天。您可以在電網公司的帳單上找到電網效益，作為出售電力所獲得的補償。出售剩餘電力的稅收減免適用至2025-12-31（含當日），EnergyWizard在結束日期之後不會將其計入。",
-  "Anonym felrapportering är också på: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen, där du också stänger av den med ett tryck. Exempel:": "匿名錯誤報告也已開啟：每天一次，僅包含固定清單中的錯誤代碼、設備類型、版本和電力區域，來自一個與其他任何事物無關的隨機 ID。在您於「設定 → 應用程式」中查看確切內容之前，不會傳送任何內容，您也可以在那裡一鍵將其關閉。範例："
+  "Anonym felrapportering är också på: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen, där du också stänger av den med ett tryck. Exempel:": "匿名錯誤報告也已開啟：每天一次，僅包含固定清單中的錯誤代碼、設備類型、版本和電力區域，來自一個與其他任何事物無關的隨機 ID。在您於「設定 → 應用程式」中查看確切內容之前，不會傳送任何內容，您也可以在那裡一鍵將其關閉。範例：",
+  "Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera": "Home Assistant → 設定 → 附加元件 → ⋮ → 檢查更新，然後開啟 EnergyWizard → 更新",
+  "EnergyWizard uppdateras som tillägg i Home Assistant: Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard och tryck Uppdatera.": "EnergyWizard 以 Home Assistant 附加元件方式更新：設定 → 附加元件 → ⋮ → 檢查更新，然後開啟 EnergyWizard 並按「更新」。",
+  "Inställningar → Tillägg → ⋮ → Sök efter uppdateringar": "設定 → 附加元件 → ⋮ → 檢查更新",
+  "öppna sedan": "然後開啟",
+  "Uppdatera": "更新"
 }
