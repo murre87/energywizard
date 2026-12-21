@@ -45,6 +45,11 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard pentru Homey — jurnal de modificări</h1>
 <p class="lead">Toate modificările importante ale EnergyWizard pentru Homey sunt documentate aici, în limbaj simplu, cu date. Același text este afișat pe site-ul EnergyWizard. De la 0.7.0 acest fișier este întreținut de release-please din conventional commits; se creează un GitHub Release per versiune când pull request-ul de release este îmbinat. Numărul versiunii din aplicație corespunde întotdeauna versiunii lansate.</p>
 <p><a href="homey.html">Ce este acceptat, sincer</a> · <a href="homey-guide.html">Instalare pas cu pas</a></p>
+<h2>0.7.2 <span class="date">(2026-12-21)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>Tarif de capacitate după cele mai mari ore ale lunii, ca în tabloul de bord web: pornește-l în setările planului și alege numărul de ore, treptele în kW, cât contează noaptea și o treaptă țintă opțională. Aplicația eșantionează contorul principal și trimite medii orare planificatorului cloud, care calculează plafonul orei; dispozitivele în mod activ urmează plafonul.</li>
+<li>Dacă planificatorul nu este conectat sau aprobarea lipsește, acel pas stă acum în partea de sus a vizualizării, ca să nu fie ratat. Modul umbră este standard, iar încuietorile, alarmele și garajele nu sunt atinse niciodată.</li>
+</ul>
 <h2>0.7.1 <span class="date">(2026-12-21)</span></h2>
 <h3>Noutăți</h3><ul>
 <li>Planificatorul se conectează cu o atingere în vizualizare, zona de preț precompletată cu o explicație — astfel prețurile și economiile se văd fără complicații.</li>

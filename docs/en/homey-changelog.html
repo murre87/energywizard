@@ -45,6 +45,11 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard for Homey — changelog</h1>
 <p class="lead">All notable changes to EnergyWizard for Homey are documented here, in plain language, with dates. The same text is shown on the EnergyWizard website. From 0.7.0 this file is maintained by release-please from conventional commits; a GitHub Release is created per version when the release pull request is merged. The version number in the app always matches the release version.</p>
 <p><a href="homey.html">What is supported, honestly</a> · <a href="homey-guide.html">Install step by step</a></p>
+<h2>0.7.2 <span class="date">(2026-12-21)</span></h2>
+<h3>Features</h3><ul>
+<li>Capacity tariff by the month's highest hours, as in the web dashboard: turn it on in the plan settings and set the number of hours, the steps in kW, how much the night counts, and an optional target step. The app samples the approved main meter and sends hourly averages to the cloud planner, which calculates the hour's cap; sharp devices follow the cap.</li>
+<li>If the planner is not connected or approval is still missing, that step now sits at the top of the view so it cannot be missed. Shadow mode by default, and locks, alarms and garage doors are never touched.</li>
+</ul>
 <h2>0.7.1 <span class="date">(2026-12-21)</span></h2>
 <h3>Features</h3><ul>
 <li>The planner connects with one tap in the view, price area prefilled with a why-text — so prices and savings show without hassle.</li>
