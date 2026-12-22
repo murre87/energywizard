@@ -4342,10 +4342,17 @@ while True:
                     _pump_ok = heat_pump_driver.set_room_temp(effective_chosen_temp / 10.0)
                     _pump_write_guard.record(effective_chosen_temp, bool(_pump_ok), time.time(),
                                              simulated=_pump_simulated)
-                    if _pump_ok and not _pump_simulated:
+                    if _pump_simulated:
+                        # Skuggläge/obekräftad pump (Thailand EW-KKBMJ: raden
+                        # "Sätter pumpens måltemp..." sågs 1107 gånger trots
+                        # skuggläge): säg rakt ut att inget skickats. Vakten
+                        # stryper samma simulerade mål till en rad per kvart.
+                        print(f"🧪 Skuggläge: skulle sätta pumpens måltemp till "
+                              f"{effective_chosen_temp/10.0}°C – inte skickat till pumpen.")
+                    elif _pump_ok:
                         last_sent_temp = effective_chosen_temp
                         print(f"🔧 Sätter pumpens måltemp till {effective_chosen_temp/10.0}°C...")
-                    elif not _pump_ok and not _pump_simulated:
+                    elif not _pump_ok:
                         print(f"⚠️ Kunde inte sätta pumpens måltemp till {effective_chosen_temp/10.0}°C "
                               f"(pumpen svarar inte) - försöker igen om {pump_write_guard.RETRY_S/60:.0f} min.")
             else:

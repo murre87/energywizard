@@ -3769,7 +3769,11 @@ async function mountPriceSettings() {
       ${choice("ptounow", "tou", "Tidsstyrt pris", "Olika pris olika tider, t.ex. dyrare på dagen och billigare på natten.")}
       ${choice("pspotnow", "spot", "Spotpris via sensor", "Priset följer marknaden och läses från en sensor i Home Assistant.")}
       </div>`;
-    const sensorWarn = d.sensor_problem ? `<div class="hs-warn" style="margin-bottom:10px"><b>${esc(I18N.tr("Prissensorn svarar inte"))}</b>
+    // Thailand EW-KKBMJ: vald Nord Pool-sensor i land Nord Pool inte täcker.
+    // Ärlig text + fastprisfrågan, aldrig tyst prislucka.
+    const sensorWarn = d.nordpool_sensor_mismatch ? `<div class="hs-warn" style="margin-bottom:10px"><b>${esc(I18N.tr("Hur betalar du för elen?"))}</b>
+      <div class="note">${esc(I18N.tr("Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan."))}</div>${choices}</div>`
+      : d.sensor_problem ? `<div class="hs-warn" style="margin-bottom:10px"><b>${esc(I18N.tr("Prissensorn svarar inte"))}</b>
       <div class="note"><code data-noi18n>${esc(d.sensor_problem.entity)}</code> ${esc(I18N.tr("har slutat svara i Home Assistant, så planen går inte på riktiga priser just nu. Betalar du ett fast pris kan du byta till det."))}</div>${choices}</div>`
       : d.suggest_fixed ? `<div class="hs-warn" style="margin-bottom:10px"><b>${esc(I18N.tr("Hur betalar du för elen?"))}</b>
       <div class="note">Ditt land har inget spotpris från Nord Pool och ingen prissensor hittades i Home Assistant.</div>${choices}</div>` : "";

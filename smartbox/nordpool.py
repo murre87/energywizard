@@ -58,13 +58,18 @@ COUNTRIES = {
     "GB": {"name": "Storbritannien", "vat_pct": 5.0, "currency": "GBP", "areas": ["GB"]},
     "AU": {"name": "Australia", "vat_pct": 10.0, "currency": "AUD", "areas": ["AU"],
            "timezone": "Australia/Sydney"},
+    # Thailand (EW-KKBMJ, Map Ta Phut): inget Nord Pool-område, fast pris per kWh
+    # är det vanliga avtalet. Profilen ger valuta/tidszon/moms; prisvalet nedan
+    # förväljer fast pris och aldrig en Nord Pool-sensor.
+    "TH": {"name": "Thailand", "vat_pct": 7.0, "currency": "THB", "areas": ["TH"],
+           "timezone": "Asia/Bangkok"},
 }
-CURRENCY_SYMBOL = {"SEK": "kr", "NOK": "kr", "DKK": "kr", "EUR": "€", "PLN": "zł", "GBP": "£", "CZK": "Kč", "AUD": "A$"}
+CURRENCY_SYMBOL = {"SEK": "kr", "NOK": "kr", "DKK": "kr", "EUR": "€", "PLN": "zł", "GBP": "£", "CZK": "Kč", "AUD": "A$", "THB": "฿"}
 
 # Ungefärligt värde i SEK för en enhet av valutan (Emil 2026-12-08: "skala per valuta"). Styrningens fasta prisgränser
 # (billig dag, hysteres, kylningstillägg, elbilens poängvikter) är kalibrerade i kronor; i en annan valuta delas de med
 # faktorn så att de betyder ungefär lika mycket. Det är storleksordningen som räknas, inte dagskursen. SEK = 1: exakt som förut.
-SEK_PER_UNIT = {"SEK": 1.0, "NOK": 0.95, "DKK": 1.5, "EUR": 11.2, "PLN": 2.6, "GBP": 13.2, "CZK": 0.45, "AUD": 6.9}
+SEK_PER_UNIT = {"SEK": 1.0, "NOK": 0.95, "DKK": 1.5, "EUR": 11.2, "PLN": 2.6, "GBP": 13.2, "CZK": 0.45, "AUD": 6.9, "THB": 0.31}
 
 
 def price_scale(c=None) -> float:
@@ -315,27 +320,36 @@ def nordpool_api_supported(c=None) -> bool:
             and c.get("currency") in NORDPOOL_API_CURRENCIES)
 
 
-# #1085: länder utanför Nord Pool-området där fast pris är det vanligaste avtalet och
-# därför förvalt i frågan "Hur betalar du för elen?" (Perth/Synergy A1). I Tjeckien är
-# spot via OTE-sensor vanligast, så där förväljs sensorn i stället.
-FIXED_PRICE_DEFAULT_COUNTRIES = ("AU",)
+# #1085: utanför Nord Pool-området är fast pris det vanligaste avtalet och därför
+# förvalt i frågan "Hur betalar du för elen?" (Perth/Synergy A1, Thailand EW-KKBMJ).
+# Enda undantaget är Tjeckien, där spot via OTE-sensor är vanligast.
+SPOT_SENSOR_DEFAULT_COUNTRIES = ("CZ",)
+FIXED_PRICE_DEFAULT_COUNTRIES = ("AU", "TH")   # kvar för läsbarhet/tester; regeln nedan är generell
 
 
-def price_question(country, buy_mode="spot", has_sensor=False, sensor_dead=False):
+def nordpool_sensor_mismatch(country, entity) -> bool:
+    """Vald Nord Pool-sensor i ett land Nord Pool inte täcker (Thailand EW-KKBMJ):
+    sensorn kan aldrig ge husets priser, hur frisk den än ser ut i HA. Den ska
+    aldrig vara förval eller tyst ge prislucka/EXPENSIVE - frågan om fast pris
+    visas i stället, med ärlig text om varför."""
+    return bool(entity) and country not in NORDPOOL_API_COUNTRIES and "nordpool" in str(entity).lower()
+
+
+def price_question(country, buy_mode="spot", has_sensor=False, sensor_dead=False, sensor_mismatch=False):
     """#1085: ska frågan "Hur betalar du för elen?" visas, och vilket val är förvalt?
 
     Returnerar förvalet ("fixed" eller "spot") när frågan ska visas, annars None:
     - Nord Pool-området (inkl. Sverige): spot som i dag, ingen ny fråga.
     - Fast pris redan valt: ingen fråga.
-    - Utanför området med fungerande prissensor: spot via sensor, ingen fråga.
-    - Död prissensor eller ingen sensor alls utanför området: fråga, med fast pris
-      förvalt där det är vanligast (AU och okända länder), annars spot via sensor.
+    - Utanför området med fungerande prissensor som täcker landet: spot, ingen fråga.
+    - Död sensor, Nord Pool-sensor i fel land, eller ingen sensor alls utanför
+      området: fråga, med fast pris förvalt (utom Tjeckien: spot via OTE-sensor).
     """
     if buy_mode != "spot" or country in NORDPOOL_API_COUNTRIES:
         return None
-    if has_sensor and not sensor_dead:
+    if has_sensor and not sensor_dead and not sensor_mismatch:
         return None
-    if sensor_dead or country in FIXED_PRICE_DEFAULT_COUNTRIES or country not in COUNTRIES:
+    if sensor_dead or sensor_mismatch or country not in SPOT_SENSOR_DEFAULT_COUNTRIES:
         return "fixed"
     return "spot"
 
@@ -348,7 +362,7 @@ def fixed_only(c=None) -> bool:
 
 
 # #1085: plausibelt högsta fasta pris per kWh i valutan. 33 A$ när 0,33 menas ska fångas.
-PLAUSIBLE_MAX_PER_KWH = {"SEK": 15.0, "NOK": 15.0, "DKK": 15.0, "CZK": 40.0, "PLN": 8.0, "HUF": 600.0, "ISK": 200.0}
+PLAUSIBLE_MAX_PER_KWH = {"SEK": 15.0, "NOK": 15.0, "DKK": 15.0, "CZK": 40.0, "PLN": 8.0, "HUF": 600.0, "ISK": 200.0, "THB": 20.0}
 
 
 def implausible_price(value, currency) -> float | None:
@@ -978,7 +992,10 @@ def _sensor_failed(entity, status, now=None):
     st["count"] += 1
     if st["count"] == 1 or now - st["printed"] >= _SENSOR_LOG_EVERY_S:
         more = f" ({st['count']} gånger i rad)" if st["count"] > 1 else ""
-        print(f"⚠️ HA-prissensorn ({entity}) svarade {status}{more}.")
+        if status:
+            print(f"⚠️ HA-prissensorn ({entity}) svarade {status}{more}.")
+        else:
+            print(f"⚠️ HA-prissensorn ({entity}) gav inga priser för idag{more}.")
         st["printed"] = now
     if st["count"] == SENSOR_DEAD_AFTER:
         try:
@@ -990,8 +1007,7 @@ def _sensor_failed(entity, status, now=None):
 
 
 def _sensor_ok(entity):
-    if _sensor_fail.pop(entity, None) is None:
-        return
+    _sensor_fail.pop(entity, None)
     try:
         import ew_settings
         if (ew_settings.get("price_sensor_problem") or {}).get("entity") == entity:
@@ -1029,8 +1045,8 @@ def _ha_state(entity):
 
 
 _UNIT_CURRENCIES = {"sek": "SEK", "nok": "NOK", "dkk": "DKK", "eur": "EUR",
-                    "pln": "PLN", "gbp": "GBP", "czk": "CZK", "aud": "AUD",
-                    "€": "EUR", "zł": "PLN", "£": "GBP", "kč": "CZK"}
+                    "pln": "PLN", "gbp": "GBP", "czk": "CZK", "aud": "AUD", "thb": "THB",
+                    "€": "EUR", "zł": "PLN", "£": "GBP", "kč": "CZK", "฿": "THB"}
 
 
 def unit_currency(unit):
@@ -1145,6 +1161,14 @@ def fetch_ha_nordpool_and_save(date_obj, refresh_all=False):
 
         if not wanted:
             print(f"⚠️ HA-prissensorn har inga priser för {date_str} (ännu).")
+            # Thailand EW-KKBMJ: sensorn svarar 200 men ger inga priser, så den
+            # räknades aldrig som död och fastprisfrågan visades aldrig - bara
+            # prislucka och EXPENSIVE. Inga priser för idag (morgondagen kan
+            # legitimit saknas före publicering) räknas som sensorfel; efter
+            # SENSOR_DEAD_AFTER i rad sparas problemet och frågan visas.
+            if date_obj <= datetime.now(price_timezone()).date():
+                for entity in _price_entities():
+                    _sensor_failed(entity, 0)
             return False
         with get_db() as conn:
             with conn.cursor() as cur:
@@ -1165,6 +1189,8 @@ def fetch_ha_nordpool_and_save(date_obj, refresh_all=False):
                     cur.executemany(_INSERT_MISSING_PRICE_INTERVALS, wanted)
             conn.commit()
         _ha_refresh_state[_ha_source_key()] = (time.monotonic(), dynamic)
+        for entity in _price_entities():
+            _sensor_ok(entity)   # verkliga priser: ett sparat sensorproblem är löst
         print(f"📥 Laddade ner {len(wanted)} rader för {date_str} från Home Assistant ({', '.join(_price_entities())}).")
         return True
     except Exception as e:
