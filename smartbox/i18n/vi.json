@@ -5599,5 +5599,6 @@
   "containrar.": "container.",
   "total nytta": "lợi ích tổng",
   "Nu: klar": "Bây giờ: sẵn sàng",
-  "· 7 dagar": "· 7 ngày"
+  "· 7 dagar": "· 7 ngày",
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Đồng hồ điện thiếu dữ liệu cho # % của kỳ, nên mua và bán được hiển thị là chưa biết thay vì bằng không."
 }
