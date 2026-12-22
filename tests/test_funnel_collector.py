@@ -79,7 +79,7 @@ def test_skanningsforslag_vitlista_tom_och_mejlrad(monkeypatch, tmp_path):
     asyncio.run(mod.ingest_drivers(Req({"house": a, "version": "1.375",
         "drivers": ["mode:shadow"],
         "funnel": {"steps": {"installed": 0, "scan_done": 600}, "commands": {},
-                   "mode": "shadow", "scan": {"roles": {}, "total": 0, "complete": True}}})))
+                   "mode": "shadow", "scan": {"roles": {}, "total": 0, "unknown": {}, "complete": True}}})))
     asyncio.run(mod.ingest_drivers(Req({"house": b, "version": "1.375",
         "drivers": ["mode:shadow"],
         "funnel": {"steps": {"installed": 0, "scan_done": 60}, "commands": {},
@@ -99,8 +99,8 @@ def test_skanningsforslag_vitlista_tom_och_mejlrad(monkeypatch, tmp_path):
     with mod._db() as c:
         facts_a = mod._house_facts(c, a, now)
         facts_b = mod._house_facts(c, b, now)
-    assert facts_a["scan"] == {"roles": {}, "total": 0, "complete": True}
-    assert facts_b["scan"] == {"roles": {"heat_pump": 1, "charger": 2}, "total": 3, "complete": True}
+    assert facts_a["scan"] == {"roles": {}, "total": 0, "unknown": {}, "complete": True}
+    assert facts_b["scan"] == {"roles": {"heat_pump": 1, "charger": 2}, "total": 3, "unknown": {}, "complete": True}
     assert "ingenting (0 förslag)" in mod._scan_text(facts_a["scan"])
     assert mod._scan_text(facts_b["scan"]) == \
         "Senaste skanning föreslog: värmepump×1, laddbox×2."

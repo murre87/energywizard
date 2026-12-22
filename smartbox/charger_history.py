@@ -378,6 +378,20 @@ def _safe_rows():
     return rows if isinstance(rows, list) else []
 
 
+def _total_complete(shaped, today, months):
+    """Summa kWh för de senaste `months` hela månaderna, eller None om
+    någon månad i fönstret saknas/är delmånad."""
+    ceiling = _month_index(f"{today.year:04d}-{today.month:02d}") - 1
+    by_month = {m["month"]: m for m in shaped}
+    total = 0.0
+    for index in range(ceiling - months + 1, ceiling + 1):
+        row = by_month.get(_month_at(index))
+        if not row or row.get("missing") or row.get("partial"):
+            return None
+        total += row["kwh"]
+    return round(total, 1)
+
+
 def collect(cfg, today, *, rows=None, fetch=None):
     """Vyn till elbilssidan. fetch(entity_ids, today) -> (statistik, enheter)
     och rows är discovery-rader; båda går att byta ut så inget test når Home Assistant.
@@ -474,6 +488,9 @@ def _view(resolved, stats, units, today, failed, rows_missing=False):
             "months": shaped,
             "note": note,
             "compare": compare_complete_months(shaped, today) if shaped else None,
+            # Summan av de senaste 12 hela månaderna; saknas en månad i
+            # fönstret är summan None i stället för för liten i tysthet.
+            "total_12m_kwh": _total_complete(shaped, today, 12) if shaped else None,
         })
     adds = any(ch["months"] for ch in out)
     if (failed or rows_missing) and not adds and missing_stats:

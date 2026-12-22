@@ -614,6 +614,38 @@ function batteryUpcomingHtml(items) {
   }).join("");
 }
 
+// #256: senaste batterikommandots utfall i klartext. Transport som
+// accepterade är inte bevis för att batteriet rörde sig; obekräftat sägs
+// rakt ut, och skuggläge låtsas aldrig att något skickades.
+function batteryCommandHtml(cmd) {
+  if (!cmd || !cmd.state) return "";
+  const state = {
+    physically_applied: "Batteriet följde senaste ordern (uppmätt effekt)",
+    failed: "Batteriet följde inte senaste ordern",
+    unconfirmed: "Senaste batteriordern är obekräftad",
+    sent: "Senaste batteriordern skickades",
+    reference_verified: "Senaste batteriordern återlästes från batteriet",
+    protocol_acknowledged: "Batteriet bekräftade senaste ordern",
+    superseded: "Senaste batteriordern ersattes av ett nyare beslut",
+    queued: "Batteriorder köad",
+  }[cmd.state];
+  if (!state) return "";
+  const reason = {
+    shadow_mode_no_physical_command: "Skuggläge: inget fysiskt kommando skickades.",
+    fresh_post_send_measurement_unavailable: "Ingen färsk mätning efter skickandet, så utfallet går inte att bevisa.",
+    measured_wrong_direction: "Uppmätt effekt gick åt fel håll.",
+    measured_insufficient_response: "Uppmätt effekt var för liten.",
+    measured_excessive_response: "Uppmätt effekt var för stor.",
+    measured_response_outside_tolerance: "Uppmätt effekt låg utanför toleransen.",
+    transport_not_confirmed: "Skrivningen bekräftades inte.",
+    settling: "Väntar på att batteriet hinner reagera.",
+    autonomous_or_soc_limited: "Batteriet begränsas av laddnivån eller styr själv.",
+  }[cmd.reason];
+  const watts = (v) => v == null ? "" : Math.round(v) + " W";
+  const ev = [cmd.requested_w != null ? I18N.tr("begärt") + " " + watts(cmd.requested_w) : "",
+              cmd.actual_w != null ? I18N.tr("uppmätt") + " " + watts(cmd.actual_w) : ""].filter(Boolean).join(" · ");
+  return `<div class="note"><span>${esc(I18N.tr(state))}</span>${reason ? ` <span>${esc(I18N.tr(reason))}</span>` : ""}${ev ? ` <span data-noi18n>${esc(ev)}</span>` : ""}</div>`;
+}
 async function mountFlow(slotId) {
   let drawing = false;
   const draw = async () => {
@@ -624,7 +656,7 @@ async function mountFlow(slotId) {
     let d; try { d = await api("api/flow"); } catch (e) { return; } finally { drawing = false; }
     if (document.getElementById(slotId) !== slot) return;
     if (!d.ok) return;
-    const batteryUpcoming = batteryUpcomingHtml(d.battery_plan);
+    const batteryUpcoming = batteryUpcomingHtml(d.battery_plan) + batteryCommandHtml(d.battery_command);
     const why = d.why || {};
     const whyRows = (d.nodes || []).filter((n) => why[n.key] || (n.key === "batteri" && batteryUpcoming)).map((n) => {
       const named = window.EWLiveFlow && EWLiveFlow.name ? EWLiveFlow.name(n) : n.label;
@@ -1253,6 +1285,7 @@ function chargerMeterHtml(d) {
     const cmp = ch.compare;
     const chNote = !months && ch.note ? `<div class="note"><span>${esc(METER_NOTE[ch.note] || METER_NOTE.no_stats)}</span></div>` : "";
     return `<div style="margin-top:12px"><div style="font-weight:700"><span data-noi18n>${esc(ch.name || ch.id)}</span></div>
+      ${ch.total_12m_kwh != null ? `<div class="note"><span>Senaste 12 hela månaderna</span> <span data-noi18n>${EE_KWH(ch.total_12m_kwh)}</span></div>` : ""}
       ${cmp ? `<div class="note"><span>Hela månader i år</span> <span data-noi18n>${EE_KWH(cmp.this_kwh)}</span> <span>mot</span> <span data-noi18n>${EE_KWH(cmp.last_kwh)}</span> <span>samma månader</span> <span data-noi18n>${esc(String(cmp.last_year))}</span></div>` : ""}
       ${chNote}${months}</div>`;
   }).join("");
@@ -4933,6 +4966,39 @@ async function learnedPhasesNote() {
   panel.prepend(box);
 }
 
+// #1025: inlärningsförslag ur husets egen historik.
+// Förslag bara: användarens rättelse vinner och föreslås aldrig tillbaka.
+async function learnedHouseNote() {
+  let d;
+  try { d = await api("api/learned-house"); } catch (e) { return; }
+  const panel = document.getElementById("configuredCars");
+  if (!panel || !d || !(d.proposals || []).length) return;
+  const conf = { high: "säker", medium: "ganska säker", low: "osäker" };
+  const label = { car_battery_kwh: "bilens batteri", thermal_tau_h: "husets tidskonstant" };
+  const unit = { car_battery_kwh: "kWh", thermal_tau_h: "timmar" };
+  const box = document.createElement("div");
+  box.className = "note";
+  box.style.marginBottom = "8px";
+  box.innerHTML = d.proposals.map((p) =>
+    `<div style="margin-bottom:6px"><span>Vi har lärt oss</span> <span>${esc(I18N.tr(label[p.key] || p.key))}</span>: ` +
+    `<b data-noi18n>${esc(p.learned)} ${esc(I18N.tr(unit[p.key] || ""))}</b> ` +
+    `(<span data-noi18n>${esc(p.n || 0)}</span> <span>observationer</span>, <span>${esc(I18N.tr(conf[p.confidence] || "osäker"))}</span>)` +
+    `${p.configured != null ? ` <span>mot inställt</span> <span data-noi18n>${esc(p.configured)}</span>` : ""}. ` +
+    `<span>Stämmer det inte, rätta här:</span> ` +
+    `<input type="number" step="0.1" min="0" style="width:6em" data-learned-fix="${esc(p.key)}" aria-label="${esc(I18N.tr("Rätt värde"))}"> ` +
+    `<button type="button" class="icobtn" data-learned-save="${esc(p.key)}"><span>Spara rättelsen</span></button></div>`).join("");
+  panel.prepend(box);
+  box.querySelectorAll("[data-learned-save]").forEach((btn) => {
+    btn.onclick = async () => {
+      const input = box.querySelector(`[data-learned-fix="${btn.dataset.learnedSave}"]`);
+      try {
+        await postJSON("api/learned-house/correction", { key: btn.dataset.learnedSave, value: Number(input.value) });
+        toast(I18N.tr("Rättelsen är sparad och vinner över inlärningen"));
+        box.remove();
+      } catch (e) { toast(userErr(e)); }
+    };
+  });
+}
 async function mountConfiguredCars() {
   const panel = document.getElementById("configuredCars");
   if (!panel) return;
@@ -4964,6 +5030,7 @@ async function mountConfiguredCars() {
         <div class="note" id="manual-car-msg" style="margin-top:6px"></div>
       </div>` : "";
     if (typeof learnedPhasesNote === "function") learnedPhasesNote();
+    if (typeof learnedHouseNote === "function") learnedHouseNote();
     panel.innerHTML = (cars.length ? cars.map((car, i) => {
       const options = Array.isArray(car.soc_options) ? car.soc_options : [];
       const picker = car.manual
@@ -7881,10 +7948,19 @@ function setupHA(total, prev, invalidEnv) {
      </details>
      <details class="note"><summary>Vad skickas till utvecklaren?</summary>
        <p style="margin:6px 0">En gång per dygn: vilken utrustning du har (drivrutin, märke och modell), priskälla och land, ungefärliga storlekar, inne-/utetemperatur i hela grader. Vid fel: var i koden + feltyp. Om felsökningsutdrag är på (standard) skickas också ett sanerat loggutdrag utan entiteter/IP. Du kan stänga av utdraget under Inställningar. Felen blir auto-ärenden på GitHub. Aldrig namn, adress eller entitets-id.</p><p style="margin:6px 0">Grundtelemetrin är på i EnergyWizards byggen. Koden är AGPL-3.0.</p>
-       <p style="margin:6px 0">Anonym felrapportering är också på: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen, där du också stänger av den med ett tryck. Exempel:</p>
-       <pre data-noi18n style="white-space:pre-wrap;font-size:.8rem;margin:6px 0">{"findings": [{"code": "spa_enabled_without_entities", "equipment": "spa"}], "equipment": ["heat_pump", "spa"], "version": "1.2.3", "price_area": "SE3"}</pre></details>`,
+     </details>
+     <div class="note" style="margin-top:10px"><b>Anonym felrapportering är på</b> <span>från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:</span>
+       <pre data-noi18n style="white-space:pre-wrap;font-size:.8rem;margin:6px 0">{"findings": [{"code": "spa_enabled_without_entities", "equipment": "spa"}], "equipment": ["heat_pump", "spa"], "version": "1.2.3", "price_area": "SE3"}</pre>
+       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s_gl" checked> <span>Skicka anonym felrapportering (stäng av här eller senare med ett tryck)</span></label></div>`,
     "Testa och spara", async () => {
       const j = await postJSON("api/setup/ha", { url: document.getElementById("s_url").value, token: document.getElementById("s_tok").value });
+      // #986: bara avstängningen sparas här. Lämnas den på skickas ändå
+      // ingenting förrän exakt nästa rapport visats i Inställningar —
+      // exemplet i guiden är inte den exakta rapporten och får aldrig
+      // markeras som visad.
+      if (!document.getElementById("s_gl").checked) {
+        try { await postJSON("api/genomlysning", { enabled: false }); } catch (e) {}
+      }
       document.getElementById("setupok").textContent = j.message || "Kopplat!";
       setTimeout(boot, 900);
     });

@@ -101,14 +101,14 @@ def test_skanningsforslag_roll_antal_och_tom_skanning(funnel):
     assert "scan" not in funnel.payload({}, {}, now=1000.0)
     funnel.record_scan({}, now=1100.0)
     p = funnel.payload({}, {}, now=1200.0)
-    assert p["scan"] == {"roles": {}, "total": 0, "complete": True}
+    assert p["scan"] == {"roles": {}, "total": 0, "unknown": {}, "complete": True}
     assert "scan_done" in p["steps"]
     assert "ingenting (0 förslag)" in funnel.scan_text()
     # Senaste skanningen vinner, och bara fasta roller/antal följer med.
     funnel.record_scan({"heat_pump": 1, "charger": 2, "sensor.hemlig": 5,
                         "car": "sensor.bil", "meter": True}, now=1300.0)
     p = funnel.payload({}, {}, now=1400.0)
-    assert p["scan"] == {"roles": {"heat_pump": 1, "charger": 2}, "total": 3, "complete": True}
+    assert p["scan"] == {"roles": {"heat_pump": 1, "charger": 2}, "total": 3, "unknown": {}, "complete": True}
     assert "sensor" not in json.dumps(p)
     assert funnel.scan_text() == "Senaste skanning föreslog: värmepump×1, laddbox×2."
 
@@ -135,5 +135,5 @@ def test_skanningsroller_ur_discovery_och_home_search(funnel):
 def test_ofullstandig_skanning_ljuger_inte_tomt(funnel):
     funnel.record_scan({}, now=1000.0, complete=False)
     p = funnel.payload({}, {}, now=1100.0)
-    assert p["scan"] == {"roles": {}, "total": 0, "complete": False}
+    assert p["scan"] == {"roles": {}, "total": 0, "unknown": {}, "complete": False}
     assert "bevisar inte att inget finns" in funnel.scan_text()

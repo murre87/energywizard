@@ -3574,6 +3574,14 @@ async def api_flow():
         return res
     out, row = res
     out["battery_sign"] = _battery_sign_hint(row)
+    # #256: senaste batterikommandots utfall (koder + evidens ur motorn).
+    # Texten formuleras i gränssnittet på alla språk; här bara koderna.
+    try:
+        with ENGINE.connect() as c:
+            raw = _overrides(c, ("battery_command",)).get("battery_command")
+        out["battery_command"] = json.loads(raw) if raw else None
+    except Exception:
+        out["battery_command"] = None
     return out
 
 
@@ -5345,7 +5353,8 @@ async def api_home_search(request: Request):
         _ha = next((c for c in result.get("precheck") or []
                     if c.get("check") == "ha_reachable"), None)
         funnel.record_scan(funnel.scan_roles_from_home_search(result),
-                           complete=bool(_ha and _ha.get("ok")))
+                           complete=bool(_ha and _ha.get("ok")),
+                           unknown=funnel.unknown_roles_from_home_search(result))
     except Exception:
         pass
     return {"ok": True, **result}
@@ -6155,6 +6164,85 @@ async def api_set_car_phases(request: Request):
     with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
         _yaml.safe_dump(cfg, f, allow_unicode=True, sort_keys=False)
     return {"ok": True, "message": "Sparat. Motorn läser in fasvalet inom en minut."}
+
+
+@app.get("/api/learned-house")
+async def api_learned_house(request: Request):
+    """#1025: vad huset lärt sig själv ur historiken — förslag med osäkerhet.
+
+    Bara läsning och bara ägaren. Inlärning skriver aldrig över användarens
+    val: förslaget visas som inlärningsförslag och en
+    rättelse (POST) vinner alltid och föreslås aldrig tillbaka."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import house_learning
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    cars = [c for c in (cfg.get("evs") or []) if isinstance(c, dict)]
+    learned, configured = {}, {}
+    try:
+        with ENGINE.connect() as c:
+            cols = {r[0] for r in c.execute(text(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name='sensor_log'")).fetchall()}
+            if cars and "ev_power_kw" in cols:
+                import car_log
+                soc_col = car_log.car_log_column(cars[0].get("id"), "soc")
+                if soc_col and soc_col in cols:
+                    rows = c.execute(text(
+                        f"SELECT extract(epoch FROM timestamp), ev_power_kw, {soc_col} "
+                        "FROM sensor_log WHERE timestamp > now() - interval '60 days' "
+                        "ORDER BY timestamp")).fetchall()
+                    samples = [(float(r[0]), r[1], r[2]) for r in rows if r[0] is not None]
+                    cap = house_learning.capacity_from_sessions(
+                        house_learning.sessions_from_samples(samples))
+                    learned["car_battery_kwh"] = cap
+                    configured["car_battery_kwh"] = cars[0].get("battery_kwh")
+            if {"indoor_temp", "outdoor_temp"} <= cols:
+                rows = c.execute(text(
+                    "SELECT avg(indoor_temp), avg(outdoor_temp) FROM sensor_log "
+                    "WHERE timestamp > now() - interval '30 days' "
+                    "GROUP BY date_trunc('hour', timestamp) "
+                    "ORDER BY date_trunc('hour', timestamp)")).fetchall()
+                learned["thermal_tau_h"] = house_learning.thermal_time_constant(
+                    [(r[0], r[1]) for r in rows])
+            if {"shelly_l1_a", "shelly_l2_a", "shelly_l3_a"} <= cols:
+                rows = c.execute(text(
+                    "SELECT shelly_l1_a, shelly_l2_a, shelly_l3_a FROM sensor_log "
+                    "WHERE timestamp > now() - interval '14 days' "
+                    "AND shelly_l1_a IS NOT NULL LIMIT 5000")).fetchall()
+                learned["phase_balance"] = house_learning.phase_balance(
+                    [tuple(r) for r in rows])
+    except Exception:
+        pass                      # ingen historik än: ärligt tomt, aldrig fel
+    corrections = ew_settings.get("learned_house_corrections") or {}
+    return {"ok": True, "learned": learned, "configured": configured,
+            "corrections": corrections,
+            "proposals": house_learning.proposals(learned, configured, corrections)}
+
+
+@app.post("/api/learned-house/correction")
+async def api_learned_house_correction(request: Request):
+    """Användarens rättelse av en inlärd uppgift. Vinner alltid; inlärningen
+    föreslår aldrig tillbaka över den. Ändrar ingen styrning."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan rätta"}, status_code=403)
+    body = await request.json()
+    key = str(body.get("key") or "")
+    if key not in ("car_battery_kwh", "thermal_tau_h"):
+        return JSONResponse({"error": "Okänd uppgift"}, status_code=400)
+    try:
+        value = float(body.get("value"))
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "Värdet måste vara en siffra"}, status_code=400)
+    if not 0 < value <= 1000:
+        return JSONResponse({"error": "Orimligt värde"}, status_code=400)
+    corrections = dict(ew_settings.get("learned_house_corrections") or {})
+    corrections[key] = value
+    ew_settings.update(learned_house_corrections=corrections)
+    return {"ok": True, "corrections": corrections}
 
 
 @app.post("/api/house-config/car-soc")

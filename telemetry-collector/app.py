@@ -526,7 +526,13 @@ def _clean_scan(v) -> dict | None:
         n = v["roles"].get(role)
         if isinstance(n, (int, float)) and not isinstance(n, bool) and n > 0:
             roles[role] = min(99, int(n))
-    return {"roles": roles, "total": sum(roles.values()),
+    unknown = {}
+    if isinstance(v.get("unknown"), dict):
+        for role in FUNNEL_SCAN_ROLES:
+            n = v["unknown"].get(role)
+            if isinstance(n, (int, float)) and not isinstance(n, bool) and n > 0:
+                unknown[role] = min(99, int(n))
+    return {"roles": roles, "total": sum(roles.values()), "unknown": unknown,
             "complete": v.get("complete") is not False}
 
 
@@ -1482,7 +1488,8 @@ async def genomlysning_groups(request: Request, days: int = 7):
             k = (x.get("code"), x.get("equipment"))
             groups.setdefault(k, set()).add(hid)
             versions.setdefault(k, set()).add(version)
-    out = [{"code": k[0], "equipment": k[1], "houses": len(v), "versions": sorted(versions[k])[-5:]}
+    out = [{"code": k[0], "equipment": k[1], "houses": len(v), "versions": sorted(versions[k])[-5:],
+            "issue": 986}
            for k, v in groups.items()]
     out.sort(key=lambda g: (-g["houses"], g["code"]))
     return {"days": days, "houses_reporting": len(houses), "groups": out, "retention_days": GL_RETENTION_DAYS}
@@ -1868,7 +1875,18 @@ async def funnel_api(request: Request):
                                               if (r.get("scan") or {}).get("complete") is False),
                 "role_houses": {role: sum(1 for r in reports.values()
                                           if (r.get("scan") or {}).get("roles", {}).get(role))
-                                for role in FUNNEL_SCAN_ROLES}}
+                                for role in FUNNEL_SCAN_ROLES},
+                # #1018: hittad men okänd per roll, prioriterad lista över
+                # vilken drivrutin som ska byggas härnäst. Bara roll+antal
+                # hus/enheter — märkesnamn väntar fingeravtrycksdelningen.
+                "unknown_by_role": sorted(
+                    ({"role": role, "label": FUNNEL_SCAN_LABELS[role],
+                      "houses": sum(1 for r in reports.values()
+                                    if (r.get("scan") or {}).get("unknown", {}).get(role)),
+                      "devices": sum((r.get("scan") or {}).get("unknown", {}).get(role, 0)
+                                     for r in reports.values())}
+                     for role in FUNNEL_SCAN_ROLES),
+                    key=lambda x: (-x["houses"], -x["devices"], x["role"]))}
     commands_out = {}
     for r in reports.values():
         for typ, row in r["commands"].items():
