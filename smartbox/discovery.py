@@ -862,6 +862,52 @@ def _car_soc_sensor(ents):
     return cand[0] if cand else None
 
 
+# #1186: en bil som inaktiverats i Home Assistant (enhet, entitet eller hela
+# integrationen, t.ex. Tesla + Tessie dubbelt) syns inte alls i states, så
+# skanningen sa bara "Bilar hittade (0)" utan ledtråd. Entitetsregistret ser
+# även inaktiverade entiteter (disabled_by), så där går det att peka ut exakt
+# vilken laddnivåentitet användaren ska aktivera igen. Bara läsning.
+_DISABLED_CAR_SOC = re.compile(r"battery|batteri|soc\b|laddniv|state.?of.?charge|charge.?level", re.I)
+_NOT_DISABLED_CAR = re.compile(r"powerwall|energy.?site|wall.?connector|charger|laddbox|12 ?v|auxiliary", re.I)
+
+
+def disabled_car_hints(entries) -> list:
+    """Inaktiverade laddnivåentiteter som ser ut att höra till en bil, ur
+    HA:s entitetsregister. Konservativt: sensordomän, bilplattform/märke
+    (Tesla/Tessie m.fl.) och laddnivå i id/namn; Powerwall/laddbox/12 V aldrig."""
+    hints, seen = [], set()
+    for e in entries or []:
+        if not isinstance(e, dict) or not e.get("disabled_by"):
+            continue
+        eid = str(e.get("entity_id") or "")
+        if not eid.startswith("sensor.") or eid in seen:
+            continue
+        blob = " ".join(str(e.get(k) or "") for k in
+                        ("platform", "entity_id", "name", "original_name"))
+        if _NOT_DISABLED_CAR.search(blob) or not _DISABLED_CAR_SOC.search(blob):
+            continue
+        if not (re.search(r"tessie", blob, re.I) or CAR_MAKERS.search(blob)):
+            continue
+        seen.add(eid)
+        hints.append({"entity": eid,
+                      "name": str(e.get("name") or e.get("original_name") or eid)[:80],
+                      "platform": str(e.get("platform") or "")[:40],
+                      "disabled_by": str(e.get("disabled_by"))[:20]})
+        if len(hints) >= 10:
+            break
+    return hints
+
+
+def disabled_car_hints_live() -> list:
+    """Registret live via websocket (samma läsning som entity_follow).
+    Fel/ingen koppling ger tom lista - skanningen ska aldrig falla på det här."""
+    try:
+        import entity_follow
+        return disabled_car_hints(entity_follow._fetch_registry())
+    except Exception:
+        return []
+
+
 def _battery_control_preset(ents, all_ents=None):
     """Känner igen batteristyrning från wills106/homeassistant-solax-modbus och föreslår hela
     lägesmappningen (drivers/battery_generic.py). Lägesnamnen är integrationens egna (plugin_solax.py /
