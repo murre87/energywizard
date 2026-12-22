@@ -735,3 +735,36 @@ def test_zaptec_charger_mode_lagen_normaliseras_1115():
     assert normalize_status("connected_charging") == "charging"
     assert normalize_status("connected_finished") == "paused"
     assert normalize_status("disconnected") == "disconnected"
+
+
+def test_inaktiverad_bil_hittas_i_registret_1186():
+    """#1186: Tesla + Tessie inaktiverade i HA syns inte i states, men
+    registret pekar ut laddnivåentiteterna att aktivera igen."""
+    entries = [
+        {"entity_id": "sensor.model_y_battery_level", "platform": "tesla_fleet",
+         "original_name": "Battery level", "disabled_by": "user"},
+        {"entity_id": "sensor.tessie_model_y_battery_level", "platform": "tessie",
+         "original_name": "Battery Level", "disabled_by": "config_entry"},
+        # Aktiverad bil, Powerwall, laddbox och 12 V ska aldrig pekas ut.
+        {"entity_id": "sensor.kia_ev_battery_level", "platform": "kia_uvo",
+         "original_name": "EV Battery Level", "disabled_by": None},
+        {"entity_id": "sensor.powerwall_battery_level", "platform": "tesla_fleet",
+         "original_name": "Powerwall battery level", "disabled_by": "user"},
+        {"entity_id": "sensor.tesla_wall_connector_battery", "platform": "tesla_fleet",
+         "original_name": "Wall Connector battery", "disabled_by": "user"},
+        {"entity_id": "sensor.model_y_12v_battery", "platform": "tesla_fleet",
+         "original_name": "12V battery", "disabled_by": "user"},
+        {"entity_id": "device_tracker.model_y_location", "platform": "tesla_fleet",
+         "original_name": "Location", "disabled_by": "user"},
+        "inte en dict",
+    ]
+    hints = discovery.disabled_car_hints(entries)
+    assert [h["entity"] for h in hints] == [
+        "sensor.model_y_battery_level", "sensor.tessie_model_y_battery_level"]
+    assert hints[1]["disabled_by"] == "config_entry"
+    assert discovery.disabled_car_hints(None) == []
+    # Guiden visar exakt åtgärd, inte bara "0 bilar".
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "webdashboard/static/app.js").read_text(encoding="utf-8")
+    assert "disabled_car_entities" in js
+    assert "laddnivåentiteten är inaktiverad" in js

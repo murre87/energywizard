@@ -958,6 +958,7 @@ async function renderOversikt() {
     // #1020: mätare + pris räcker. Översikten visas direkt, saknade delar
     // märks ärligt och kompletteras senare - guiden körs aldrig om.
     main.innerHTML = `
+      <div id="diskslot"></div>
       <div id="progressiveslot"></div>
       <div id="connectionslot"></div>
       <div id="historyslot"></div>
@@ -970,6 +971,7 @@ async function renderOversikt() {
       </div>`;
     document.getElementById("gotosettings").onclick = () => openPage("installningar");
     const fill = (id, html) => { const slot = document.getElementById(id); if (!slot || slot.dataset.filled || !html) return false; slot.dataset.filled = "1"; slot.innerHTML = html; return true; };
+    storageWarningCard(fill);
     progressiveCard(fill, d.progressive);
     connectionCard(fill);
     if (localStorage.getItem("ew_history_import_dismissed") !== "1") importedHistoryCard(fill);
@@ -978,7 +980,7 @@ async function renderOversikt() {
   if (!d.ok) {
     // "Ingen data i sensor_log än" = smartbox har inget house_config ännu, oftast en
     // helt ny installation - en bar felrad ger ingen ledtråd om vad man ska göra.
-    main.innerHTML = `<div class="card" style="margin-bottom:16px">
+    main.innerHTML = `<div id="diskslot"></div><div class="card" style="margin-bottom:16px">
       <div style="font-size:1.1rem;font-weight:700">👋 Välkommen till EnergyWizard!</div>
       <div class="note" style="margin-top:6px">${esc(d.error || "Ingen data än")} - troligen en ny installation. Gå till
         <b>Inställningar</b> och kör entitetsväljaren för att hitta din värmepump, bilar, solceller m.m. i Home
@@ -988,6 +990,11 @@ async function renderOversikt() {
     </div>${Array.isArray(d.onboarding_missing) && d.onboarding_missing.length ? onboardingCardHtml(d.onboarding_missing) : ""}`;
     document.getElementById("gotosettings").onclick = () => openPage("installningar");
     mountOnboardingCard();
+    // #457: är databasen nere/full disk är det här enda skärmen användaren
+    // ser - disk/databas-varningen måste synas även här, inte bara på en
+    // fungerande Översikt.
+    const fillDisk = (id, html) => { const slot = document.getElementById(id); if (!slot || slot.dataset.filled || !html) return false; slot.dataset.filled = "1"; slot.innerHTML = html; return true; };
+    storageWarningCard(fillDisk);
     return;
   }
   const emoji = d.mode === "CHEAP" ? "🟢" : d.mode === "EXPENSIVE" ? "🔴" : "⏸️";
@@ -4905,15 +4912,17 @@ async function haTokenCard(fillBanner) {
 async function storageWarningCard(fillBanner) {
   let h;
   try { h = await api("api/storage-health"); } catch (e) { return; }
-  if (!h || !h.ok || (h.level !== "warn" && h.level !== "critical")) return;
-  const crit = h.level === "critical";
+  if (!h || !h.ok || (h.level !== "warn" && h.level !== "critical" && h.db_ok !== false)) return;
+  const crit = h.level === "critical" || h.db_ok === false;
   const n = (v, d) => fmt(Number(v), d, "");
+  const dbDown = h.db_ok === false;
   if (!fillBanner("diskslot", `<div class="card" id="diskbanner" style="margin-bottom:16px;border-color:var(--${crit ? "bad,#dc2626" : "warn,#f59e0b"})">
-      <b>💾 ${esc(I18N.tr(crit ? "Disken är nästan full" : "Disken börjar bli full"))}</b>
-      <div class="note" style="margin-top:4px;line-height:1.5"><span data-noi18n>${esc(n(h.disk_pct, 0))} %</span> ${esc(I18N.tr("använt"))}, <span data-noi18n>${esc(n(h.free_gb, 1))} GB</span> ${esc(I18N.tr("ledigt"))}.
+      <b>${dbDown ? "🗄️" : "💾"} ${esc(I18N.tr(dbDown ? "Databasen svarar inte" : crit ? "Disken är nästan full" : "Disken börjar bli full"))}</b>
+      <div class="note" style="margin-top:4px;line-height:1.5">${h.disk_pct != null ? `<span data-noi18n>${esc(n(h.disk_pct, 0))} %</span> ${esc(I18N.tr("använt"))}, <span data-noi18n>${esc(n(h.free_gb, 1))} GB</span> ${esc(I18N.tr("ledigt"))}.` : ""}
         ${h.db_gb != null ? `${esc(I18N.tr("Databasen tar"))} <span data-noi18n>${esc(n(h.db_gb, 1))} GB</span>.` : ""}
         ${h.days_left != null ? `${esc(I18N.tr("Med nuvarande tillväxt räcker det ungefär"))} <b data-noi18n>${esc(h.days_left)}</b> ${esc(I18N.tr("dygn till."))}` : ""}
-        ${esc(I18N.tr("När disken är full stannar databasen och styrningen. Frigör plats på servern eller utöka disken."))}</div>
+        ${dbDown ? esc(I18N.tr("EnergyWizard kan inte nå sin databas just nu. Vanligast är att disken är full. Frigör plats på servern (t.ex. gamla säkerhetskopior i Home Assistant), starta sedan om EnergyWizard-tillägget och ladda om sidan. Styrningen fortsätter så gott den kan, men historik och planer sparas inte förrän databasen svarar igen."))
+                 : esc(I18N.tr("När disken är full stannar databasen och styrningen. Frigör plats på servern eller utöka disken."))}</div>
     </div>`)) return;
 }
 
@@ -7376,7 +7385,19 @@ async function runDiscovery(ev, cached) {
     </div>`;
   });
   if (cached && d.cars.length) html += `</details>`;
-  if (!d.cars.length) html += `<div class="note">Inga bilar hittades.</div>`;
+  if (!d.cars.length) {
+    // #1186: bilen kan finnas men vara inaktiverad i Home Assistant - då
+    // syns den inte i skanningen alls. Säg exakt vad som ska aktiveras.
+    const disabledCars = d.disabled_car_entities || [];
+    html += `<div class="note">Inga bilar hittades.</div>`;
+    if (disabledCars.length) {
+      html += `<div class="note" style="margin-top:8px;line-height:1.5"><span>Bilen finns i Home Assistant men laddnivåentiteten är inaktiverad, så EnergyWizard kan inte se den:</span>
+        ${disabledCars.map((c) => `<br><code data-noi18n>${esc(c.entity)}</code>`).join("")}
+        <br><span>Aktivera den i Home Assistant under Inställningar → Enheter och tjänster → integrationen (t.ex. Tesla eller Tessie) → enheten → entiteten, och skanna sedan igen. Är hela integrationen inaktiverad aktiverar du den först.</span></div>`;
+    } else {
+      html += `<div class="note" style="margin-top:8px;line-height:1.5"><span>Har bilen funnits här förut kan den vara inaktiverad i Home Assistant. Kontrollera under Inställningar → Enheter och tjänster att bilens integration (t.ex. Tesla eller Tessie) är aktiverad och att laddnivåentiteten inte är inaktiverad, och skanna sedan igen.</span></div>`;
+    }
+  }
   html += `<div id="learned-other"></div></div>`;
 
   const HELP_BY_TITLE = { "Värmepump": "heat_pump", "Solceller": "solar", "Spabad": "spa", "Husbatteri": "battery" };
