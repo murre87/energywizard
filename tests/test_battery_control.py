@@ -298,3 +298,40 @@ def test_saekringstaket_foernyas_nar_senast_skrivet_ocksaa_var_en_saekringsregel
     assert keepalive_allowed("fuse_cap", None) is False
     # övriga säkerhetsregler är oförändrade
     assert keepalive_allowed("peak", {"intent": "discharge", "rule": "peak"}) is False
+
+
+def test_peak_dimensioneras_pa_ogonblicksnetto_under_ramp():
+    # Rampminut: batteriet började ladda ur 2 kW mitt i minuten.
+    # Minutsnittet (avg_net 2000) + ögonblickseffekten (-2000) skulle
+    # räkna huslasten till 4000 och dimensionera 3800 W urladdning
+    # (1000 W export). Ögonblicksnettot (1000) ger rätt: huslast
+    # 3000, urladdning 2800 med 200 W import kvar.
+    r = d(peak_reached=True, avg_net_w=2000.0, net_w=1000.0,
+          battery_w=-2000.0)
+    assert r["intent"] == "discharge" and r["rule"] == "peak"
+    assert r["power_w"] == 2800.0
+    # Utan ögonblicksnetto gäller minutsnittet som förut.
+    r2 = d(peak_reached=True, avg_net_w=2000.0, battery_w=-2000.0)
+    assert r2["power_w"] == 3800.0
+
+
+def test_exportskydd_dimensioneras_pa_ogonblicksnetto_under_ramp():
+    cfg = {**STYR, "allow_export": False}
+    # Planerad urladdning 5 kW, huset köper 1000 W just nu och
+    # batteriet laddar redan ur 2000: taket är 1000+2000-50=2950,
+    # inte minutsnittets 2000+2000-50=3950.
+    r = decide({**BASE, "avg_net_w": 2000.0, "net_w": 1000.0,
+                "battery_w": -2000.0, "planned_action": "discharge"},
+               cfg, ALL)
+    assert r["intent"] == "discharge"
+    assert r["power_w"] == 2950.0
+
+
+def test_kalibrerande_batteri_far_inga_kommandon():
+    r = d(battery_calibrating=True, peak_reached=True)
+    assert r["intent"] is None and r["rule"] == "calibrating"
+    assert "kalibrerar" in r["reason"]
+    # Även i samarbete sägs det ärligt, inget låtsas följa planen.
+    r2 = decide({**BASE, "battery_calibrating": True},
+                {**STYR, "control": "samarbete"}, ALL)
+    assert r2["intent"] is None and r2["rule"] == "calibrating"

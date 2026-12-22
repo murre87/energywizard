@@ -41,6 +41,7 @@
       "enum": [
         "av",
         "balance",
+        "calibrating",
         "cheap_hour",
         "default",
         "ev_grid",

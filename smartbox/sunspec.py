@@ -17,7 +17,11 @@ SUNSPEC_MARKER = (0x5375, 0x6E53)  # "SunS"
 KNOWN_MODELS = {1: "common", 101: "inverter_1ph", 102: "inverter_split",
                 103: "inverter_3ph", 111: "inverter_1ph_float",
                 112: "inverter_split_float", 113: "inverter_3ph_float",
-                124: "storage", 160: "mppt", 802: "battery"}
+                124: "storage", 160: "mppt", 201: "meter_1ph",
+                202: "meter_split", 203: "meter_3ph_wye",
+                204: "meter_3ph_delta", 802: "battery"}
+
+METER_MODELS = frozenset({201, 202, 203, 204})
 
 
 def parse_model_chain(registers, base=40000):
@@ -37,6 +41,18 @@ def parse_model_chain(registers, base=40000):
         out.append((model, base + i, length))
         i += 2 + length
     return out
+
+
+def meter_model(models):
+    """Mätarmodellen (201-204) i en modellkedja, eller None.
+
+    None betyder antingen att kedjan saknar mätare eller att kedjan
+    inte kunde läsas — anroparen skiljer på det med kedjans längd.
+    """
+    for model in models or []:
+        if int(model) in METER_MODELS:
+            return int(model)
+    return None
 
 
 def parse_common_block(registers):

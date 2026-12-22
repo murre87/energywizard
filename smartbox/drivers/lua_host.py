@@ -33,10 +33,11 @@ def _deny_attribute(obj, attr_name, is_setting):
 
 class LuaDriver:
     def __init__(self, path, host=None, port=502, unit_id=1, config=None, allow_write=False, timeout=3.0, log=print,
-                 secrets=None, on_secret=None):
+                 secrets=None, on_secret=None, read_cache=None):
         from lupa import LuaRuntime
         self.path, self.allow_write, self._log = path, bool(allow_write), log
         self.emits, self.metrics, self.info = {}, {}, {}
+        self._read_cache = read_cache
         self.secrets, self._on_secret = dict(secrets or {}), (on_secret or (lambda k, v: None))
         self._mqtt, self._mqtt_buf, self._ws, self._ws_buf, self._tcp, self._http_s = None, [], None, [], None, None
         self._cfg_raw = dict(config or {})
@@ -79,6 +80,9 @@ class LuaDriver:
         for k in ("make", "model", "sn", "rated_w", "warmup_s", "poll_interval"):
             t[f"set_{k}"] = (lambda key: (lambda v: self.info.__setitem__(key, v)))(k)
         t.set_device_fault = lambda faulted, reason=None: self.info.__setitem__("fault", (bool(faulted), reason))
+        # Pixii (FTW v0.205.1): kalibrerande batteri struntar i alla
+        # gränser. Värden måste ta emot beskedet, annars försvinner det.
+        t.set_calibrating = lambda calibrating: self.info.__setitem__("calibrating", bool(calibrating))
         t.site_location = lambda: None
         t.emit = self._emit
         t.emit_metric = lambda name, value, unit=None: self.metrics.__setitem__(str(name), (value, unit))
@@ -142,6 +146,18 @@ class LuaDriver:
         return self._mb
 
     def _modbus_read(self, addr, count, kind="holding"):
+        # Svarscache (bara provkörning läsande, allow_write=False):
+        # SunSpec common block 40000-40069 är identitet, den ändras
+        # inte under ett sökvarv. Varje kandidat läste den förut på
+        # nytt mot samma långsamma logger (FTW #2515/v0.205.1).
+        cache_key = None
+        if (self._read_cache is not None and not self.allow_write
+                and 40000 <= int(addr) and int(addr) + int(count) <= 40070):
+            host, port, unit, _t = self._mb_args
+            cache_key = ("modbus", host, port, unit, int(addr),
+                         int(count), str(kind))
+            if cache_key in self._read_cache:
+                return self.L.table_from(list(self._read_cache[cache_key]))
         try:
             c = self._client()
             unit = self._mb_args[2]
@@ -152,6 +168,8 @@ class LuaDriver:
                 r = fn(int(addr), count=int(count), slave=unit)
             if r.isError():
                 return None, f"modbus fel {r}"
+            if cache_key is not None:
+                self._read_cache[cache_key] = list(r.registers)
             return self.L.table_from(list(r.registers))
         except Exception as e:
             try:

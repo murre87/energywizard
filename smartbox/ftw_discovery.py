@@ -39,7 +39,10 @@ testas så här (de behöver broker, konto eller P1-port). De listas med
 orsak i stället för att låtsas vara provade.
 
 Portfilter (FTW #2516): varje drivrutin deklarerar sina portar
-(connection_defaults.ports, eller port). Skanningen probar bara portar
+(connection_defaults.ports, eller port) och sina enhets-id
+(connection_defaults.unit_ids, eller unit_id). Filens deklaration
+vinner alltid över tabellerna nedan; de är bara fallback för filer
+som ännu inte deklarerar (FTW v0.205.1). Skanningen probar bara portar
 som någon testbar drivrutin deklarerar — ingen onödig port som 503 —
 och på en värd provas bara drivrutiner som deklarerar en öppen port.
 En Huawei på SDongle-porten 6607 får alltså bara Huawei-drivrutinen
@@ -139,20 +142,34 @@ def parse_driver(name: str, src: str) -> dict:
     um = re.search(r"\bunit_id\s*=\s*(\d+)", window)
     port = int(pm.group(1)) if pm else None
     unit = int(um.group(1)) if um else None
+    # FTW v0.205.1: filen deklarerar ports/unit_ids i plural. Den
+    # deklarationen vinner alltid — annars syns en ändrad deklaration
+    # vid drivrutinsynk aldrig här. Tabellerna är bara fallback.
     ports = []
     lm = re.search(r"\bports\s*=\s*\{([\d,\s]+)\}", window) \
         or re.search(r"\bports\s*=\s*\{([\d,\s]+)\}", src)
     if lm:
         ports = [int(p) for p in re.findall(r"\d+", lm.group(1))]
-    if name in _KNOWN_PORTS:
+    elif name in _KNOWN_PORTS:
         ports = list(_KNOWN_PORTS[name])
-    elif not ports and port:
+    elif port:
         ports = [port]
-    elif port and port not in ports:
-        ports.insert(0, port)
     if not ports:
         default = _DEFAULT_PORT.get((proto or "").lower())
         ports = [default] if default else []
+    units = []
+    um_list = re.search(r"\bunit_ids\s*=\s*\{([\d,\s]+)\}", window) \
+        or re.search(r"\bunit_ids\s*=\s*\{([\d,\s]+)\}", src)
+    if um_list:
+        units = [int(u) for u in re.findall(r"\d+", um_list.group(1))]
+    if not units:
+        units = [unit or 1]
+    known_unit = _KNOWN_UNIT.get(name)
+    if known_unit is not None and known_unit not in units:
+        # Känd rättelse (Victron GX 100, FoxESS 247) provas först,
+        # filens deklarerade id efteråt — inget tappas.
+        units = [known_unit] + units
+    units = list(dict.fromkeys(units))
     caps = _list_field(src, "capabilities")
     return {
         "driver": name,
@@ -162,7 +179,8 @@ def parse_driver(name: str, src: str) -> dict:
         "capabilities": caps,
         "port": ports[0] if ports else None,
         "ports": ports,
-        "unit_id": _KNOWN_UNIT.get(name, unit or 1),
+        "unit_id": units[0],
+        "unit_ids": units,
         "setup_hint": _field(src, "setup_hint") or "",
         "verification": _field(src, "verification_status") or "experimental",
         "description": _field(src, "description") or "",
@@ -361,11 +379,12 @@ def order_drivers(metas: list[dict], hints: list[str]) -> list[dict]:
                                         ("production", "tested") else 1,
                                         _VARIANT_RANK.get(m["driver"], 0),
                                         m["driver"],
-                                        m.get("_port_rank", 0)))
+                                        m.get("_port_rank", 0),
+                                        m.get("_unit_rank", 0)))
 
 
 def candidates_for(open_ports: list[int], metas: list[dict]) -> list[dict]:
-    """En kandidat per (drivrutin, deklarerad port som är öppen).
+    """En kandidat per (drivrutin, deklarerad port som är öppen, unit).
 
     Portfilter (FTW #2516): på 6607 blir bara Huawei kandidat, på 1502
     bara de som deklarerar 1502 — aldrig hela Modbus-katalogen mot en
@@ -377,15 +396,19 @@ def candidates_for(open_ports: list[int], metas: list[dict]) -> list[dict]:
         if meta["not_testable"]:
             continue
         declared = meta.get("ports") or [meta["port"]]
+        units = meta.get("unit_ids") or [meta["unit_id"]]
         for rank, port in enumerate(declared):
-            if port is not None and int(port) in open_ports:
+            if port is None or int(port) not in open_ports:
+                continue
+            for urank, unit in enumerate(units):
                 out.append({**meta, "port": int(port),
-                            "_port_rank": rank})
+                            "unit_id": int(unit),
+                            "_port_rank": rank, "_unit_rank": urank})
     return out
 
 
 def test_driver(meta: dict, host: str, timeout: float = 2.0,
-                wait_s: float = _QUICK_WAIT_S) -> dict:
+                wait_s: float = _QUICK_WAIT_S, cache: dict | None = None) -> dict:
     """Provkör en drivrutin read-only mot värden. Skriver aldrig.
 
     En enda drivrutin-instans = en enda anslutning mot enheten, pollad
@@ -399,7 +422,7 @@ def test_driver(meta: dict, host: str, timeout: float = 2.0,
     drv = lua_host.LuaDriver(path, host=host, port=int(meta["port"]),
                              unit_id=int(meta["unit_id"]), config={},
                              allow_write=False, timeout=timeout,
-                             log=lambda *a: None)
+                             log=lambda *a: None, read_cache=cache)
     try:
         deadline = time.monotonic() + max(wait_s, 0.0)
         # Snabba varvet: två poll som förut, ingen extra hamring av fel
@@ -422,13 +445,20 @@ def test_driver(meta: dict, host: str, timeout: float = 2.0,
             pass
 
 
-def read_sunspec_common(host: str, port: int, unit_id: int,
-                        timeout: float = 2.0) -> str | None:
-    """Tillverkare ur SunSpec common block, läst en gång. Bara läsning.
+def read_sunspec_identity(host: str, port: int, unit_id: int,
+                          timeout: float = 2.0) -> dict | None:
+    """Tillverkare + modellkedja ur SunSpec, läst en gång. Bara läsning.
 
-    Holding först (Fronius/Pixii/Kostal), input om holding inte gav
-    SunS-markören (SolarEdge speglar blocket på input). None = enheten
-    svarade inte som SunSpec på 40000, eller gick inte att läsa.
+    Följer kedjan från common block (40000) modell för modell till
+    slutet (0xFFFF), så mätarmodellen 201-204 hittas om den finns
+    (FTW v0.205.1: SolarEdge-varianten väljs på om enheten har en
+    mätare i kedjan, inte på provkörningspoäng). Holding först
+    (Fronius/Pixii/Kostal), input om holding inte gav SunS-markören
+    (SolarEdge speglar blocket på input). None = enheten svarade
+    inte som SunSpec på 40000, eller gick inte att läsa — okänt är
+    inte ett nej. {"maker", "models", "chain_complete"}: kedjan är
+    komplett bara när 0xFFFF nåddes; en avbruten kedja bevisar
+    aldrig att mätare saknas.
     """
     try:
         from pymodbus.client import ModbusTcpClient
@@ -447,20 +477,43 @@ def read_sunspec_common(host: str, port: int, unit_id: int,
             client = ModbusTcpClient(host, port=int(port), timeout=timeout)
         if not client.connect():
             return None
-        for fn in (client.read_holding_registers,
-                   client.read_input_registers):
+
+        def read(fn, addr, count):
             try:
                 try:
-                    r = fn(40000, count=20, device_id=int(unit_id))
+                    r = fn(addr, count=count, device_id=int(unit_id))
                 except TypeError:
-                    r = fn(40000, count=20, slave=int(unit_id))
+                    r = fn(addr, count=count, slave=int(unit_id))
             except Exception:
-                continue
+                return None
             if r is None or r.isError():
+                return None
+            return list(r.registers)
+
+        for fn in (client.read_holding_registers,
+                   client.read_input_registers):
+            head = read(fn, 40000, 20)
+            if not head:
                 continue
-            maker = sunspec.parse_common_block(list(r.registers))
-            if maker:
-                return maker
+            maker = sunspec.parse_common_block(head)
+            if not maker:
+                continue
+            models, complete = [], False
+            addr = 40000 + 2
+            for _ in range(16):              # kedjan är kort; tak mot loop
+                hdr = read(fn, addr, 2)
+                if not hdr or len(hdr) < 2:
+                    break
+                model, length = int(hdr[0]), int(hdr[1])
+                if model == 0xFFFF:
+                    complete = True
+                    break
+                models.append(model)
+                if length <= 0 or length > 1000:
+                    break
+                addr += 2 + length
+            return {"maker": maker, "models": models,
+                    "chain_complete": complete}
         return None
     except Exception:
         return None
@@ -472,42 +525,84 @@ def read_sunspec_common(host: str, port: int, unit_id: int,
                 pass
 
 
+def read_sunspec_common(host: str, port: int, unit_id: int,
+                        timeout: float = 2.0) -> str | None:
+    """Tillverkare ur SunSpec common block, läst en gång. Bara läsning."""
+    identity = read_sunspec_identity(host, port, unit_id, timeout)
+    return identity["maker"] if identity else None
+
+
 def _maker_matches(maker: str, meta: dict) -> bool:
     norm = lambda s: re.sub(r"[^a-z0-9]", "", str(s).lower())  # noqa: E731
     a, b = norm(maker), norm(meta.get("manufacturer") or "")
     return bool(a and b and (a.startswith(b) or b.startswith(a)))
 
 
-def _sunspec_order(candidates: list[dict], host: str, deadline: float,
-                   reader) -> tuple[list[dict], dict]:
-    """Läs common block en gång per (port, unit) med ≥2 SunSpec-kandidater.
+def _variant_preference(driver: str, identity: dict | None) -> int:
+    """SolarEdge-variant ur modellkedjan (FTW v0.205.1).
 
-    Känd tillverkare: matchande SunSpec-drivrutiner först, övriga
-    SunSpec-drivrutiner bort (de skulle bara läsa samma block och få
-    fel märke). Okänd: kandidaterna orörda. Returnerar (ordning,
-    {(port, unit): tillverkare}) — läsningen cachas i anropet, så
-    blocket läses aldrig två gånger mot samma enhet.
+    Mätarmodell 201-204 i kedjan: solaredge (inverter + meter) först.
+    Komplett kedja utan mätare: solaredge_pv först, solaredge sist
+    (den skulle läsa en mätare som inte finns). Okänd/avbruten kedja
+    bevisar ingenting: vanlig variantordning gäller.
     """
+    if not identity or not _maker_matches(identity.get("maker") or "",
+                                          {"manufacturer": "SolarEdge"}):
+        return _VARIANT_RANK.get(driver, 0)
+    models = identity.get("models") or []
+    has_meter = any(int(m) in (201, 202, 203, 204) for m in models)
+    if has_meter:
+        return {"solaredge": 0, "solaredge_pv": 1,
+                "solaredge_legacy": 2}.get(driver, _VARIANT_RANK.get(driver, 0))
+    if identity.get("chain_complete"):
+        return {"solaredge_pv": 0, "solaredge_legacy": 1,
+                "solaredge": 2}.get(driver, _VARIANT_RANK.get(driver, 0))
+    return _VARIANT_RANK.get(driver, 0)
+
+
+def _sunspec_order(candidates: list[dict], host: str, deadline: float,
+                   reader, cache: dict | None = None) -> tuple[list[dict], dict]:
+    """Läs identitet en gång per (port, unit) med ≥2 SunSpec-kandidater.
+
+    Känd tillverkare: matchande SunSpec-drivrutiner först (SolarEdge-
+    varianten vald på modellkedjans mätarmodell), övriga SunSpec-
+    drivrutiner bort (de skulle bara läsa samma block och få fel
+    märke). Okänd: kandidaterna orörda. Returnerar (ordning,
+    {(port, unit): tillverkare}). Svaret cachas i cache (delad med
+    provkörningen), så identiteten läses aldrig två gånger mot
+    samma enhet i samma sökvarv. reader får returnera tillverkare
+    som sträng (äldre tester) eller identitets-dict.
+    """
+    cache = cache if cache is not None else {}
     groups: dict[tuple[int, int], list[dict]] = {}
     for m in candidates:
         if m["driver"] in _SUNSPEC_DRIVERS and m["protocol"] == "modbus":
             groups.setdefault((int(m["port"]), int(m["unit_id"])),
                               []).append(m)
-    makers = {}
+    makers, identities = {}, {}
     for (port, unit), group in groups.items():
         if len(group) < 2:
             continue
-        remaining = deadline - time.monotonic()
-        if remaining < 0.5:
-            break
-        try:
-            # Långsam logger: identitetsläsningen får fyra sekunder,
-            # inte två, annars döms den ut innan den hunnit svara.
-            maker = reader(host, port, unit, min(4.0, remaining))
-        except Exception:
-            maker = None
-        if maker:
-            makers[(port, unit)] = maker
+        key = ("sunspec_identity", host, port, unit)
+        if key in cache:
+            identity = cache[key]
+        else:
+            remaining = deadline - time.monotonic()
+            if remaining < 0.5:
+                break
+            try:
+                # Långsam logger: identitetsläsningen får fyra sekunder,
+                # inte två, annars döms den ut innan den hunnit svara.
+                identity = reader(host, port, unit, min(4.0, remaining))
+            except Exception:
+                identity = None
+            if isinstance(identity, str):
+                identity = {"maker": identity, "models": [],
+                            "chain_complete": False}
+            cache[key] = identity
+        if identity and identity.get("maker"):
+            makers[(port, unit)] = identity["maker"]
+            identities[(port, unit)] = identity
     if not makers:
         return candidates, makers
     matching, rest = [], []
@@ -519,6 +614,11 @@ def _sunspec_order(candidates: list[dict], host: str, deadline: float,
             # Annars: fel märke på samma block — prova inte alls.
         else:
             rest.append(m)
+    matching.sort(key=lambda m: (
+        _variant_preference(m["driver"],
+                            identities.get((int(m["port"]),
+                                            int(m["unit_id"])))),
+        m.get("_port_rank", 0), m.get("_unit_rank", 0), m["driver"]))
     return matching + rest, makers
 
 
@@ -528,11 +628,15 @@ def probe_host(host: str, open_ports: list[int], metas: list[dict],
     """Prova drivrutiner sekventiellt mot en värd tills stark träff/budget."""
     # Riktig common-block-läsning bara i riktig provning; injicerad
     # tester (tester) ska aldrig utlösa nätverkstrafik av sig själv.
-    reader = sunspec_reader or (read_sunspec_common if tester is None
+    reader = sunspec_reader or (read_sunspec_identity if tester is None
                                 else lambda *a: None)
+    # Svarscache för hela provkörningen av värden: identitet och
+    # common-block-läsningar görs en gång per enhet, inte en gång
+    # per kandidat mot en långsam logger.
+    cache: dict = {}
     tester = tester or test_driver
     ordered = order_drivers(candidates_for(open_ports, metas), hints)
-    ordered, makers = _sunspec_order(ordered, host, deadline, reader)
+    ordered, makers = _sunspec_order(ordered, host, deadline, reader, cache)
 
     def identified(meta) -> bool:
         """Märket är känt (ledtråd eller SunSpec-block): värd att vänta på."""
@@ -544,6 +648,8 @@ def probe_host(host: str, open_ports: list[int], metas: list[dict],
     def run(meta, wait_s):
         # Injicerad tester i tester tar (meta, host); riktig test_driver
         # tar också wait_s. Båda ska fungera utan nätverk i enhetstester.
+        if "cache" in tester.__code__.co_varnames:
+            return tester(meta, host, wait_s=wait_s, cache=cache)
         if "wait_s" in tester.__code__.co_varnames:
             return tester(meta, host, wait_s=wait_s)
         return tester(meta, host)
@@ -561,7 +667,7 @@ def probe_host(host: str, open_ports: list[int], metas: list[dict],
         for meta in ordered:
             if time.monotonic() >= deadline:
                 break
-            key = (meta["driver"], int(meta["port"]))
+            key = (meta["driver"], int(meta["port"]), int(meta["unit_id"]))
             patient = identified(meta) or patient_pass
             if patient_pass and (key in patient_tried or identified(meta)):
                 continue
