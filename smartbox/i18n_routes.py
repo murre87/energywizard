@@ -72,7 +72,7 @@ def register(app):
                             headers={"Cache-Control": "no-cache"})
 
     @app.get("/i18n/{name}")
-    def i18n_file(name: str, request: Request):
+    def i18n_file(name: str, request: Request = None):
         root = Path(DIR).resolve()
         # Request values select only existing trusted directory entries. They
         # are never concatenated into filesystem paths (including error paths).
@@ -87,14 +87,17 @@ def register(app):
         # bara med ?v=<innehållshash> (index/i18n.js sätter den; ny version =
         # ny URL, så gammal ordlista kan aldrig fastna). Utan ?v=: no-cache.
         raw, gz, etag = _entry(path)
-        versioned = bool(request.query_params.get("v"))
-        use_gz = bool(gz) and "gzip" in request.headers.get("accept-encoding", "")
+        versioned = bool(request is not None and request.query_params.get("v"))
+        use_gz = bool(gz) and request is not None and "gzip" in request.headers.get("accept-encoding", "")
         tag = f'"{etag}-gz"' if use_gz else f'"{etag}"'
         headers = {"Cache-Control": "public, max-age=31536000, immutable" if versioned else "no-cache",
                    "ETag": tag, "Vary": "Accept-Encoding"}
-        if tag in [t.strip() for t in request.headers.get("if-none-match", "").split(",")]:
+        if request is not None and tag in [t.strip() for t in request.headers.get("if-none-match", "").split(",")]:
             return Response(status_code=304, headers=headers)
         if use_gz:
             headers["Content-Encoding"] = "gzip"
-            return Response(gz, media_type=kind, headers=headers)
-        return Response(raw, media_type=kind, headers=headers)
+            resp = Response(gz, media_type=kind, headers=headers)
+        else:
+            resp = Response(raw, media_type=kind, headers=headers)
+        resp.path = str(path)   # som FileResponse hade (tester/introspektion)
+        return resp
