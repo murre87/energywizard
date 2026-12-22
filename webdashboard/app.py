@@ -1592,9 +1592,13 @@ async def price_settings_get():
 
     def _price_question():
         # Frågan "Hur betalar du för elen?" med förval efter land (#1085). En vald
-        # sensor som svarar eller en hittad sensor betyder spot - ingen fråga.
+        # sensor som svarar och täcker landet, eller en hittad sensor, betyder
+        # spot - ingen fråga. En Nord Pool-sensor i fel land (Thailand EW-KKBMJ)
+        # räknas aldrig som fungerande priskälla.
         dead = nordpool.sensor_problem() is not None
-        has_sensor = bool(nordpool.explicit_price_entity())
+        entity = nordpool.explicit_price_entity()
+        mismatch = nordpool.nordpool_sensor_mismatch(c["country"], entity)
+        has_sensor = bool(entity)
         if not has_sensor and not dead:
             if nordpool.price_question(c["country"], buy_mode=c.get("buy_mode")) is None:
                 return None
@@ -1603,7 +1607,8 @@ async def price_settings_get():
             except Exception:
                 has_sensor = False
         return nordpool.price_question(c["country"], buy_mode=c.get("buy_mode"),
-                                       has_sensor=has_sensor, sensor_dead=dead)
+                                       has_sensor=has_sensor, sensor_dead=dead,
+                                       sensor_mismatch=mismatch)
 
     question_default = await run_in_threadpool(_price_question)
     countries = {k: {"name": v["name"], "vat_pct": v["vat_pct"], "currency": v["currency"], "symbol": nordpool.CURRENCY_SYMBOL.get(v["currency"], v["currency"]),
@@ -1618,7 +1623,12 @@ async def price_settings_get():
     return {"ok": True, **c, "estimated": estimated, "power_high": power_high, "source": nordpool.price_source(),
             "sensor_problem": nordpool.sensor_problem(), "suggest_fixed": question_default is not None,
             "price_question_default": question_default,
-            "ha_entity": ew_settings.get("price_ha_entity") or "sensor.nordpool",
+            "nordpool_sensor_mismatch": nordpool.nordpool_sensor_mismatch(
+                c["country"], nordpool.explicit_price_entity()),
+            # Nord Pool-sensorn är förval bara där Nord Pool täcker landet;
+            # i t.ex. Thailand visas ingen påhittad sensor som vald.
+            "ha_entity": ew_settings.get("price_ha_entity") or (
+                "sensor.nordpool" if c["country"] in nordpool.NORDPOOL_API_COUNTRIES else ""),
             "countries": countries,
             # Räkneexempel för spotpris 1,00 exkl. moms: samma formel som nordpool.full_buy_cost/full_sell_income
             "example": {"spot": 1.0, "buy": round(nordpool.full_buy_cost(1.0 * (1 + c["vat_pct"] / 100) if nordpool.prices_include_vat() else 1.0), 4),
@@ -1704,8 +1714,10 @@ async def price_entities():
         auto_e = nordpool.auto_price_entity()[0]          # vald automatiskt (land utan Nord Pool, ingen egen sensor)
         if auto_e:
             selected, auto = auto_e, True
-        else:                                            # vald via miljön (PRICE_SOURCE/NORDPOOL_HA_ENTITY)
-            selected = os.environ.get("NORDPOOL_HA_ENTITY", "sensor.nordpool")
+        elif "NORDPOOL_HA_ENTITY" in os.environ:         # vald via miljön
+            selected = os.environ["NORDPOOL_HA_ENTITY"]
+        elif nordpool.cost_settings()["country"] in nordpool.NORDPOOL_API_COUNTRIES:
+            selected = "sensor.nordpool"   # förval bara där Nord Pool täcker landet
     return {"ok": True, "entities": out, "selected": selected, "auto": auto,
             "final": nordpool.price_final_mode(),
             "current_entity": ew_settings.get("price_current_entity") or "",
