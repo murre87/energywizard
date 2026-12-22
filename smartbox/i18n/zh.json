@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "以 # 個夜晚的夜間最低值測量，已知負載如熱泵、水療池和電動車在有測量時會被扣除。EnergyWizard 僅顯示此資訊——未知負載絕不會被自動關閉。",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "在房屋自身的歷史記錄中發現。只是一項洞察——是否要改變由您決定。",
   "Anonym felrapportering är på": "匿名錯誤回報已開啟",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "從一開始：每天一次，僅傳送固定清單中的錯誤代碼、設備類型、版本和電價區，來自與其他任何事物無關的隨機 id。在您在此處或「設定 → 應用程式」中看到確切內容之前，不會傳送任何內容。範例：",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "傳送匿名錯誤回報（在此處或稍後一鍵關閉）",
   "Batteriet följde senaste ordern (uppmätt effekt)": "電池已遵循最新指令（測量功率）",
   "Batteriet följde inte senaste ordern": "電池未遵循最新指令",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "只有擁有者可以修正",
   "Okänd uppgift": "未知項目",
   "Värdet måste vara en siffra": "值必須是數字",
-  "Orimligt värde": "不合理的值"
+  "Orimligt värde": "不合理的值",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "從一開始：每天一次，僅傳送固定清單中的錯誤代碼、設備類型、版本和電價區，來自與其他任何事物無關的隨機 id。在您在「設定 → 應用程式」中看到確切內容之前，不會傳送任何內容。報告範例："
 }

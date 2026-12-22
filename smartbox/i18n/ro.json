@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Măsurat ca minim nocturn pe parcursul a # nopți, cu consumatori cunoscuți precum pompa de căldură, spa-ul și mașina electrică scăzuți acolo unde sunt măsurați. EnergyWizard doar arată acest lucru - consumatorii necunoscuți nu sunt niciodată opriți automat.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Găsit în istoricul casei. Doar o informație - dumneavoastră decideți dacă ceva trebuie schimbat.",
   "Anonym felrapportering är på": "Raportarea anonimă a erorilor este activată",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "de la început: o dată pe zi doar coduri de eroare dintr-o listă fixă, tipuri de echipamente, versiune și zonă de preț, de la un id aleatoriu nelegat de nimic altceva. Nimic nu se trimite până nu ai văzut conținutul exact aici sau în Setări → Aplicație. Exemplu:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Trimite raportări anonime de erori (dezactivează aici sau mai târziu cu o atingere)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "Bateria a urmat ultima comandă (putere măsurată)",
   "Batteriet följde inte senaste ordern": "Bateria nu a urmat ultima comandă",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Numai proprietarul poate corecta",
   "Okänd uppgift": "Element necunoscut",
   "Värdet måste vara en siffra": "Valoarea trebuie să fie un număr",
-  "Orimligt värde": "Valoare nerezonabilă"
+  "Orimligt värde": "Valoare nerezonabilă",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "de la început: o dată pe zi doar coduri de eroare dintr-o listă fixă, tipuri de echipamente, versiune și zonă de preț, de la un id aleatoriu nelegat de nimic altceva. Nimic nu se trimite până nu ai văzut conținutul exact în Setări → Aplicație. Exemplu de raport:"
 }

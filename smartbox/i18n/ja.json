@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "# 晩の夜間最小値として測定。ヒートポンプ、スパ、電気自動車などの既知の負荷は測定されている場合に差し引かれます。EnergyWizard はこれを表示するだけです。不明な負荷が自動で切れることは決してありません。",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "家自身の履歴から見つかりました。単なる気づきです。変更するかどうかはあなたが決めてください。",
   "Anonym felrapportering är på": "匿名エラー報告がオンです",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "最初から：1日1回、固定リストのエラーコード、機器の種類、バージョン、価格エリアのみを、他と紐づかないランダムIDから送信します。ここか設定→アプリで正確な内容を見るまで何も送信されません。例：",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "匿名エラー報告を送信する（ここか後でワンタップでオフ）",
   "Batteriet följde senaste ordern (uppmätt effekt)": "バッテリーは最新のコマンドに従いました（測定電力）",
   "Batteriet följde inte senaste ordern": "バッテリーは最新のコマンドに従いませんでした",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "修正できるのは所有者のみです",
   "Okänd uppgift": "不明な項目",
   "Värdet måste vara en siffra": "値は数値でなければなりません",
-  "Orimligt värde": "不合理な値"
+  "Orimligt värde": "不合理な値",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "最初から：1日1回、固定リストのエラーコード、機器の種類、バージョン、価格エリアのみを、他と紐づかないランダムIDから送信します。設定→アプリで正確な内容を見るまで何も送信されません。レポートの例："
 }

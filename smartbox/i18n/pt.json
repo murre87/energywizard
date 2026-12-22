@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Medido como mínimo noturno ao longo de # noites, com cargas conhecidas como bomba de calor, spa e carro elétrico subtraídas onde são medidas. O EnergyWizard apenas mostra isto - cargas desconhecidas nunca são desligadas automaticamente.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Encontrado no histórico da própria casa. Apenas uma informação - é você quem decide se algo deve mudar.",
   "Anonym felrapportering är på": "A denúncia anónima de erros está ativa",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "desde o início: uma vez por dia apenas códigos de erro de uma lista fixa, tipos de equipamento, versão e área de preço, de um id aleatório sem ligação a mais nada. Nada é enviado até ver o conteúdo exato aqui ou em Definições → Aplicação. Exemplo:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Enviar denúncias anónimas de erros (desative aqui ou mais tarde com um toque)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "A bateria seguiu o comando mais recente (potência medida)",
   "Batteriet följde inte senaste ordern": "A bateria não seguiu o comando mais recente",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Só o proprietário pode corrigir",
   "Okänd uppgift": "Item desconhecido",
   "Värdet måste vara en siffra": "O valor deve ser um número",
-  "Orimligt värde": "Valor irrazoável"
+  "Orimligt värde": "Valor irrazoável",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "desde o início: uma vez por dia apenas códigos de erro de uma lista fixa, tipos de equipamento, versão e área de preço, de um id aleatório sem ligação a mais nada. Nada é enviado até ver o conteúdo exato em Definições → Aplicação. Exemplo de como é um relatório:"
 }

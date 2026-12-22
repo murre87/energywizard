@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Mælt sem næturlágmark yfir # nætur, þekkt álag eins og varmadæla, heitur pottur og rafbíll dregið frá þar sem það er mælt. EnergyWizard sýnir þetta aðeins - óþekktu álagi er aldrei slökkt sjálfkrafa.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Fundið í ferli hússins sjálfs. Aðeins innsýn - þú ákveður hvort eitthvað eigi að breytast.",
   "Anonym felrapportering är på": "Nafnlaus villuskýrsla er virk",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "frá byrjun: einu sinni á dag aðeins villukóðar af föstum lista, tegundir búnaðar, útgáfa og verðsvæði, frá slembnu auðkenni sem tengist engu öðru. Ekkert er sent fyrr en þú hefur séð nákvæmt innihald hér eða í Stillingar → Forrit. Dæmi:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Senda nafnlausar villuskýrslur (slökktu hér eða síðar með einni snertingu)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "Rafhlaðan fylgdi síðustu skipun (mælt afl)",
   "Batteriet följde inte senaste ordern": "Rafhlaðan fylgdi ekki síðustu skipun",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Aðeins eigandinn getur leiðrétt",
   "Okänd uppgift": "Óþekkt atriði",
   "Värdet måste vara en siffra": "Gildið verður að vera tala",
-  "Orimligt värde": "Ósanngjarnt gildi"
+  "Orimligt värde": "Ósanngjarnt gildi",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "frá byrjun: einu sinni á dag aðeins villukóðar af föstum lista, tegundir búnaðar, útgáfa og verðsvæði, frá slembnu auðkenni sem tengist engu öðru. Ekkert er sent fyrr en þú hefur séð nákvæmt innihald í Stillingar → Forrit. Dæmi um hvernig skýrsla lítur út:"
 }

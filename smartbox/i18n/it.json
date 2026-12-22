@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Misurato come minimo notturno su # notti, con carichi noti come pompa di calore, spa e auto elettrica sottratti dove vengono misurati. EnergyWizard mostra solo questo: i carichi sconosciuti non vengono mai spenti automaticamente.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Trovato nella cronologia della casa. Solo un'informazione: decidi tu se qualcosa deve cambiare.",
   "Anonym felrapportering är på": "La segnalazione anonima degli errori è attiva",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "fin dall'inizio: una volta al giorno solo codici di errore da un elenco fisso, tipi di apparecchiatura, versione e area di prezzo, da un id casuale non collegato a nient'altro. Nulla viene inviato finché non hai visto il contenuto esatto qui o in Impostazioni → App. Esempio:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Invia segnalazioni anonime degli errori (disattiva qui o più tardi con un tocco)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "La batteria ha seguito l'ultimo comando (potenza misurata)",
   "Batteriet följde inte senaste ordern": "La batteria non ha seguito l'ultimo comando",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Solo il proprietario può correggere",
   "Okänd uppgift": "Elemento sconosciuto",
   "Värdet måste vara en siffra": "Il valore deve essere un numero",
-  "Orimligt värde": "Valore irragionevole"
+  "Orimligt värde": "Valore irragionevole",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "fin dall'inizio: una volta al giorno solo codici di errore da un elenco fisso, tipi di apparecchiatura, versione e area di prezzo, da un id casuale non collegato a nient'altro. Nulla viene inviato finché non hai visto il contenuto esatto in Impostazioni → App. Esempio di come appare un rapporto:"
 }
