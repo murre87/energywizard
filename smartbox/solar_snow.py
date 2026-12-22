@@ -81,7 +81,7 @@ def _evidence(now: datetime):
         cur.execute(
             "SELECT avg(solar_forecast_w), avg(pv_power_w) FROM sensor_log "
             "WHERE timestamp >= %s AND solar_forecast_w IS NOT NULL "
-            "AND pv_power_w IS NOT NULL "
+            "AND pv_power_w IS NOT NULL AND COALESCE(pv_estimated, 0) = 0 "
             "GROUP BY date_trunc('hour', timestamp) "
             "ORDER BY date_trunc('hour', timestamp) DESC LIMIT 12",
             (now - timedelta(hours=36),))

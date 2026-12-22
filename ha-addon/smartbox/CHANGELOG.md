@@ -2,6 +2,11 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.407 (2026-12-22)
+- **Dolda laster räknar rätt med husbatteri (#1188).** Kortet drog bort batteriladdningen två gånger, så hus som laddar batteriet på natten fick för låg eller negativ nattlast och alltid-på-lasten kunde försvinna. Nu räknas den en gång.
+- **Inaktiverad bil hittas igen (#1186).** Hittar skanningen ingen bil men bilens laddnivåentitet finns inaktiverad i Home Assistant (t.ex. Tesla/Tessie) säger guiden exakt vilken entitet som ska aktiveras och var, i stället för bara "0 bilar".
+- **Databasen nere syns i gränssnittet (#457).** Är databasen nere, oftast för att disken är full, visas en tydlig varning med åtgärd även på Översiktens felläge, och telemetrin återöppnar inte längre ärendet för ett hus vars enda fel är full disk.
+
 ## 1.2.406 (2026-12-22)
 - **Planklockans förklaring ljuger inte längre om priset (#1180).** En dyr dag där värmen sänks kunde få texten "Billigt – därför körs det nu", eftersom förklaringen bara tittade på prisets läge inom dygnet. Nu följer den det verkliga styrläget ("Dyrt – därför sänks värmen från värmepumpen"), namnger lasterna som körs, och relativ prisnivå sägs ärligt som "jämfört med resten av dygnet".
 - **Thailand och andra länder utanför Nord Pool-området (#1085).** Thailand har nu en egen prisprofil (baht, Asia/Bangkok) och fast pris förväljs i frågan "Hur betalar du för elen?" i alla länder utanför Nord Pool-området utom Tjeckien — en Nord Pool-sensor är aldrig förval där den inte täcker landet. En vald Nord Pool-sensor i fel land, eller en sensor som svarar men ger inga priser för idag, visar nu frågan med ärlig text i stället för tyst prislucka. I skuggläge loggar pumpen "skulle sätta … inte skickat till pumpen" i stället för att se ut att styra.
