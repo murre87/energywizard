@@ -1,1 +1,0 @@
-- **Mobilappen laddar snabbare.** Hem visas direkt utan att vänta på besparingskortet, som fylls i efteråt; senast kända data visas direkt vid kallstart medan färsk hämtas, och appens filer skickas komprimerade och cachas med versionsnummer så de inte laddas ner igen vid varje start.

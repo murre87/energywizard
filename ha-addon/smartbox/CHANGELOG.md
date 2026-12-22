@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.408 (2026-12-22)
+- **Mobilappen laddar snabbare.** Hem visas direkt utan att vänta på besparingskortet, som fylls i efteråt; senast kända data visas direkt vid kallstart medan färsk hämtas, och appens filer skickas komprimerade och cachas med versionsnummer så de inte laddas ner igen vid varje start.
+- **Långsamma mätare, ärlig historik, husets tidszon.** Molnpollade elmätare (t.ex. Fox via Home Assistant) döms inte längre frusna hela dagen: värdet loggas för historik med åldersmärkning, medan styrning och säkringsskydd behåller 120-sekundersgränsen. History visar köpt/sålt som okänt med täckningsprocent i stället för 0 när mätardata saknas, perioder räknas från husets egen midnatt, och snö på panelerna påstås aldrig när hemmets position är okänd.
+
 ## 1.2.407 (2026-12-22)
 - **Dolda laster räknar rätt med husbatteri (#1188).** Kortet drog bort batteriladdningen två gånger, så hus som laddar batteriet på natten fick för låg eller negativ nattlast och alltid-på-lasten kunde försvinna. Nu räknas den en gång.
 - **Inaktiverad bil hittas igen (#1186).** Hittar skanningen ingen bil men bilens laddnivåentitet finns inaktiverad i Home Assistant (t.ex. Tesla/Tessie) säger guiden exakt vilken entitet som ska aktiveras och var, i stället för bara "0 bilar".
