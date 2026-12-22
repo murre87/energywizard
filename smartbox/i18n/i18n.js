@@ -8,6 +8,7 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || "";
   const BASE = here ? here.replace(/i18n\.js(\?.*)?$/, "") : "i18n/";
+  const VER = (here.match(/[?&]v=([^&]+)/) || [])[1] || "";   // innehållshash från index: ordlistan cachas lika länge som koden
   const LS_KEY = "ew_lang";
   const localPref = () => { try { return localStorage.getItem(LS_KEY) || ""; } catch (e) { return ""; } };
 
@@ -221,7 +222,7 @@
       if (!languages[lang]) lang = "sv";
       if (document.documentElement) { document.documentElement.lang = lang; document.documentElement.dir = (lang === "he" || lang === "ar") ? "rtl" : "ltr"; }
       if (lang === "sv") return;
-      return fetch(BASE + lang + ".json").then((r) => (r.ok ? r.json() : {})).then((d) => { dict = d || {}; }).catch(() => {});
+      return fetch(BASE + lang + ".json" + (VER ? "?v=" + VER : "")).then((r) => (r.ok ? r.json() : {})).then((d) => { dict = d || {}; }).catch(() => {});
     })
     .then(() => { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start(); });
 

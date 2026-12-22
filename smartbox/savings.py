@@ -153,9 +153,42 @@ def ev_timing_day(hours, vat=1.0):
     return round(max(0.0, (ev_base - paid_ev)) * ev_kwh * float(vat), 2)
 
 
+# Korta fönster (<= 40 dygn) cachas 5 minuter (laddtid 2026-12-22): Hem i appen
+# frågar /api/savings vid varje poll, och daily_rows(40)+money_rows(40) läser
+# 40 dygn sensor_log varje gång (2,3-2,8 s uppmätt på nucen). Samma mönster som
+# totalbeloppens cache nedan (ALL_TTL_S), bara kortare: dagens rad växer under
+# dygnet, så 5 min är taket för hur gammal en visad siffra kan vara - aldrig
+# äldre, och formeln/dubbelräkningen ändras inte. Hela historiken (4000 dygn)
+# cachas INTE här; den har sina egna totalcacher och bakgrundstråd.
+ROWS_TTL_S = 300
+_rows_cache = {}
+import threading as _threading
+_rows_lock = _threading.Lock()
+
+
+def _rows_cached(kind, days, extra, compute):
+    """compute() med 5-minuterscache för fönster <= 40 dygn. Returnerar kopior,
+    så en anropare som sorterar/muterar rader aldrig förgiftar cachen."""
+    if not 7 <= int(days) <= 40:   # 1-dygnsfrågan (HA-sensorn idag) ska vara färsk; 4000 har egna cacher
+        return compute()
+    import time as _t
+    key = (kind, int(days), extra)
+    with _rows_lock:
+        hit = _rows_cache.get(key)
+        if hit is not None and _t.time() - hit[0] < ROWS_TTL_S:
+            return [dict(r) for r in hit[1]]
+        rows = compute()
+        _rows_cache[key] = (_t.time(), [dict(r) for r in rows])
+        return rows
+
+
 def daily_rows(conn, days=40, min_hours=12):
     """[{day, kwh, day_avg (jämförelsepris), paid_avg, saved_kr, would_cost_kr}] för de senaste dagarna. min_hours:
     så många timmar med data krävs för att ett dygn ska räknas (12 för hela dygn; 1 för "idag hittills")."""
+    return _rows_cached("daily", days, int(min_hours), lambda: _daily_rows(conn, days, min_hours))
+
+
+def _daily_rows(conn, days=40, min_hours=12):
     by_day = {}
     for row in conn.execute(text(local_sql(_HOURLY_SQL)), {"days": int(days)}).fetchall():
         d = row[0]
@@ -514,6 +547,10 @@ def _money_sql():
 
 def money_rows(conn, days=40):
     """[{day, bought_kwh, cost, sold_kwh, income, net}] - kostnad och intäkt i landets valuta."""
+    return _rows_cached("money", days, None, lambda: _money_rows(conn, days))
+
+
+def _money_rows(conn, days=40):
     out = []
     for d, bk, cost, sk, inc in conn.execute(_money_sql(), {"days": int(days)}).fetchall():
         bk, cost, sk, inc = (float(x or 0) for x in (bk, cost, sk, inc))
