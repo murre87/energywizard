@@ -14,7 +14,7 @@ pausas automatiskt):
    (trasig kyl, glömd värmare). Det är den säkra standby-insikten ur #217:
    visa och varna, aldrig stänga av okända laster, aldrig lås/larm/garage.
 
-Kända laster (kompressor, spa, elbil, batteriladdning) dras bort när de mäts,
+Kända laster (kompressor, spa, elbil) dras bort när de mäts,
 så klivet inte bara är värmepumpen. Årskostnad räknas med husets verkliga
 köpkostnad per kWh (full_buy_cost via pris_fn) under de timmar klivet är på;
 saknas pris för merparten visas kWh utan pengar - aldrig en gissad siffra.
@@ -348,7 +348,8 @@ def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
     """Timmedelvärden ur sensor_log. price_fn(spot, t) -> verklig köpkostnad/kWh.
 
     Residual = hus minus kända laster som mäts den timmen (kompressor, spa,
-    elbil, batteriladdning). Saknas en mätning dras den inte bort - robusta
+    elbil). Batteriet är redan avräknat i husförbrukningen.
+    Saknas en mätning dras den inte bort - robusta
     passningen och nattimmarna bär resten, och täckningen redovisas."""
     from sqlalchemy import text
     now = now or datetime.now().astimezone()
@@ -357,20 +358,19 @@ def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
                avg({_HOUSE}), avg(outdoor_temp), avg(price),
                avg(compressor_power_w), avg(spa_power_w),
                avg(COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)),
-               avg(GREATEST(COALESCE(battery_power_w, 0), 0)), count(*)
+               count(*)
         FROM sensor_log
         WHERE timestamp >= :start AND timestamp <= :now
           AND ({_HOUSE}) IS NOT NULL
         GROUP BY 1 ORDER BY 1"""),
         {"start": now - timedelta(days=days), "now": now}).fetchall()
     hours = []
-    for h, house, outdoor, spot, comp, spa, ev_kw, batt_charge, _n in rows:
+    for h, house, outdoor, spot, comp, spa, ev_kw, _n in rows:
         house_w = _fin(house)
         if house_w is None:
             continue
         known = sum(v for v in (_fin(comp), _fin(spa),
-                                (_fin(ev_kw) or 0) * 1000 if _fin(ev_kw) else None,
-                                _fin(batt_charge)) if v is not None and v > 0)
+                                (_fin(ev_kw) or 0) * 1000 if _fin(ev_kw) else None) if v is not None and v > 0)
         price = None
         if price_fn is not None and _fin(spot) is not None:
             try:

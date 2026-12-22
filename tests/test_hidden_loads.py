@@ -148,7 +148,7 @@ def test_modulen_styr_ingenting():
 
 
 def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
-    """Samma SQL som i drift mot temp-tabeller: kompressor/spa/elbil/batteri
+    """Samma SQL som i drift mot temp-tabeller: kompressor/spa/elbil
     dras bort, pris via pris_fn, namn/avfärdande rundtur i overrides."""
     import psycopg
     from sqlalchemy import create_engine, text
@@ -169,12 +169,18 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
             for hour in range(24):
                 temp = -8.0 + (d % 16) * 0.9 + hour * 0.01
                 residual = 400 + (1100 if temp < -1 else 0)
-                house = residual + 800 + 200 + 3000 + 500   # kända laster ovanpå
+                house = residual + 800 + 200 + 3000   # kända laster ovanpå
                 rows.append({"t": start + timedelta(days=d, hours=hour), "house": house,
-                             "temp": temp})
+                             "temp": temp, "battery": (500 if hour % 2 == 0 else -500),
+                             "net": house + (500 if hour % 2 == 0 else -500),
+                             "stored_house": house if d % 2 == 0 else None})
         conn.execute(text("""INSERT INTO sensor_log VALUES
-            (:t, :house, NULL, 0, 500, :temp, 1.0, 800, 200, 3.0, 0)"""), rows)
+            (:t, :stored_house, :net, 0, :battery, :temp, 1.0, 800, 200, 3.0, 0)"""), rows)
         now = start + timedelta(days=61)
+        hours = hl.load_hours(conn, now=now)
+        assert len(hours) == len(rows)
+        for h in hours:
+            assert h["residual_w"] == (1500 if h["outdoor_c"] < -1 else 400)
         result = hl.payload(conn, now=now, tz=TZ, price_fn=lambda spot, t: spot + 1.0)
         assert result["ok"] and result["step"] is not None
         assert abs(result["step"]["step_w"] - 1100) <= 150
