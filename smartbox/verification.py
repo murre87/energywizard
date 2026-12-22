@@ -590,7 +590,9 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
                 "husdata_karta", "Styr", "Värmepumpens registerkarta: overifierad",
                 f"EnergyWizard kunde inte välja en säker registerkarta för pumpen ({problems}). "
                 "Värdena kan vara en annan givares, så pumpen stannar i skuggläge tills "
-                "kartan är verifierad.",
+                "kartan är verifierad. Hjälp oss stödja din modell: skicka Husdata-"
+                "gatewayens registerlista (startsidan på H66:an) och pumpens modell "
+                "via felrapporten, så kan kartan läggas till och verifieras i skuggläge.",
                 warn=True,
                 warn_note="Overifierad Husdata-modell blockerar skarp styrning. "
                           "Kontrollera gatewayen och kör verifieringen igen.",

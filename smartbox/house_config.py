@@ -600,6 +600,82 @@ class _ShadowGatedGenericClimate(GenericClimateHeatPumpDriver):
         return super().set_room_temp(target_c)
 
 
+class _ShadowGatedHeishaMon(HeishaMonHeatPumpDriver):
+    """HeishaMon/Aquarea (#491): overifierad på riktig pump (0 verifierade hus),
+    så samma skugggrind som HA-preseten - kommandon journalförs och skickas
+    först efter ägarens uttryckliga bekräftelse (pump_shadow). Läsning går
+    som vanligt. control: false i configen = helt läsande, aldrig skrivning."""
+
+    def __init__(self, hp: dict):
+        super().__init__(host=hp.get("host"), base_shift=hp.get("base_shift", 0),
+                         indoor_from_z1=hp.get("indoor_from_z1", False))
+        self._hp = dict(hp)
+        self._read_only = hp.get("control") is False or str(hp.get("control")).lower() == "false"
+
+    def _gated(self, what: str) -> bool:
+        """True = kommandot ska INTE skickas (läsande eller skuggläge)."""
+        if self._read_only:
+            return True
+        import pump_shadow
+        import shadow
+        if shadow.active() or not pump_shadow.allowed({**self._hp, "enabled": True}):
+            shadow.record("Värmepump (HeishaMon, overifierad)", what)
+            return True
+        return False
+
+    def set_room_temp(self, target_c: float) -> bool:
+        return True if self._gated(f"rumstemperatur={target_c}") else super().set_room_temp(target_c)
+
+    def set_water_stop_temp(self, target_c: float) -> bool:
+        return True if self._gated(f"varmvatten stopp={target_c}") else super().set_water_stop_temp(target_c)
+
+    def set_water_start_temp(self, target_c: float) -> bool:
+        return True if self._gated(f"varmvatten start={target_c}") else super().set_water_start_temp(target_c)
+
+    def set_heating_start_temp(self, target_c: float) -> bool:
+        return True if self._gated(f"värme start={target_c}") else super().set_heating_start_temp(target_c)
+
+    def set_operating_mode(self, mode) -> bool:
+        return True if self._gated(f"läge={mode}") else super().set_operating_mode(mode)
+
+    def _write_curve_offset(self, offset: float) -> bool:
+        return True if self._gated(f"kurvförskjutning={offset}") else super()._write_curve_offset(offset)
+
+    def _write_paused(self, paused: bool) -> bool:
+        if not paused and getattr(self, "_wrote_pause", False):
+            # Släppa en paus vi själva skrivit skarpt går alltid igenom, även
+            # om ägaren gått tillbaka till skuggläge - annars fastnar pumpen på -5.
+            ok = super()._write_paused(False)
+            if ok:
+                self._wrote_pause = False
+            return ok
+        if self._gated(f"paus={paused}"):
+            return True
+        ok = super()._write_paused(paused)
+        if ok and paused:
+            self._wrote_pause = True
+        return ok
+
+
+class _SmartControlWarnHaEntities(HaEntitiesHeatPumpDriver):
+    """Qvantum SmartControl/adaptiv kurva (#1048): exklusivitet. Står pumpens
+    eget schema på kan det upphäva EnergyWizards börvärde - varna en gång vid
+    skrivning, byt aldrig läget åt användaren. Omslag här eftersom
+    smartbox/drivers/ är vendored från energywizard-drivers."""
+
+    def set_room_temp(self, target_c: float) -> bool:
+        ent = self._e.get("smart_control")
+        if ent:
+            raw = str(homeassistant._get_raw_state(ent) or "").strip().lower()
+            if raw in ("on", "true", "1", "smartcontrol", "adaptive", "adaptiv"):
+                self._warn_once("smart_control",
+                                "⚠️ Värmepumpen (Home Assistant-entiteter): pumpens SmartControl/"
+                                "adaptiva kurva står på och kan styra emot EnergyWizard. "
+                                "Stäng av den i pumpens app för att EnergyWizard ska styra ensam - "
+                                "EnergyWizard byter aldrig läget själv.")
+        return super().set_room_temp(target_c)
+
+
 def build_heat_pump_driver(cfg: dict) -> HeatPumpDriver:
     hp = (cfg.get("heat_pump") or {})
     if not hp.get("enabled"):
@@ -617,15 +693,14 @@ def build_heat_pump_driver(cfg: dict) -> HeatPumpDriver:
                                        control_enabled=hp.get("control_enabled", False),
                                        mode_values=hp.get("mode_values"), offset=hp)
     if driver_cls is HeishaMonHeatPumpDriver:
-        return HeishaMonHeatPumpDriver(host=hp.get("host"), base_shift=hp.get("base_shift", 0),
-                                       indoor_from_z1=hp.get("indoor_from_z1", False))
+        return _ShadowGatedHeishaMon(hp)
     if driver_cls is ThermiaHusdataHeatPumpDriver:
         import pump
         pump.configure(homeassistant.clean_env_value(
             (hp.get("connection") or {}).get("modbus_host")) or None)
         return ThermiaHusdataHeatPumpDriver()
     if driver_cls is HaEntitiesHeatPumpDriver:
-        return HaEntitiesHeatPumpDriver(entities=(hp.get("entities") or {}), cfg=hp)
+        return _SmartControlWarnHaEntities(entities=(hp.get("entities") or {}), cfg=hp)
     if driver_cls is SgReadyHeatPumpDriver:
         return SgReadyHeatPumpDriver(entities=(hp.get("entities") or {}),
                                      modes=hp.get("modes"), cfg=hp)

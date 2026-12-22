@@ -5350,5 +5350,12 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "Nejnižší stálá noční spotřeba domu je asi # W. To odpovídá asi # kWh ročně při skutečné ceně elektřiny domu.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Varování: noční minimum stouplo z asi # W na # W. Něco se mohlo porouchat nebo zůstat zapnuté, například lednice běžící neustále nebo ohřívač.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Měřeno jako noční minimum za # nocí, známé zátěže jako tepelné čerpadlo, vířivka a elektromobil odečteny tam, kde se měří. EnergyWizard to pouze zobrazuje - neznámé zátěže se nikdy nevypínají automaticky.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Nalezeno ve vlastní historii domu. Jen poznatek - vy rozhodujete, zda se má něco změnit."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Nalezeno ve vlastní historii domu. Jen poznatek - vy rozhodujete, zda se má něco změnit.",
+  "Sungrow (mkaiser): bara slave-växelriktaren syns. Batteriet läses, men EnergyWizard styr det inte förrän master-växelriktarens entiteter också finns i Home Assistant.": "Sungrow (mkaiser): viditelný je pouze slave střídač. Baterie se čte, ale EnergyWizard ji neřídí, dokud nejsou v Home Assistant i entity master střídače.",
+  "Master/slave: laddnivå och effekt räknas ihop från båda, men bara master styrs - slave skrivs aldrig.": "Master/slave: úroveň nabití a výkon se sčítají z obou, ale řídí se pouze master – do slave se nikdy nezapisuje.",
+  "Den här drivrutinen läser bara och kan aldrig styra.": "Tento ovladač pouze čte a nikdy nemůže řídit.",
+  "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Řízení Ferroamp se nastavuje v Nastavení → Řízení (karta Ferroamp), ne přes tento ovladač jen pro čtení.",
+  "läser bara": "pouze čtení",
+  "kan styra i skuggläge": "může řídit ve stínovém režimu",
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Pomozte nám podporovat váš model: pošlete seznam registrů brány Husdata (úvodní stránku H66) a model čerpadla přes hlášení chyby, aby bylo možné mapu přidat a ověřit ve stínovém režimu."
 }

@@ -51,7 +51,12 @@ _warned_mismatch = set()   # (sparat, aktuellt) fingeravtryck redan loggat i den
 
 def applies(heat_pump_cfg) -> bool:
     hp = heat_pump_cfg or {}
-    return bool(hp.get("enabled")) and (hp.get("unverified") is True or hp.get("preset") in PRESETS)
+    # #491: HeishaMon/Aquarea är overifierad (0 verifierade hus) men har ingen
+    # preset - drivrutinen själv utlöser grinden, annars skrevs kurvförskjutningen
+    # skarpt direkt utan bekräftelse.
+    return bool(hp.get("enabled")) and (hp.get("unverified") is True
+                                        or hp.get("preset") in PRESETS
+                                        or hp.get("driver") == "heishamon")
 
 
 def _canonical(value):
@@ -77,6 +82,8 @@ def fingerprint(heat_pump_cfg) -> str:
     identity = {"preset": hp.get("preset"), "driver": hp.get("driver"),
                 "unverified": hp.get("unverified") is True,
                 "entities": _canonical(hp.get("entities") or {})}
+    if hp.get("host"):
+        identity["host"] = hp.get("host")   # HeishaMon: annan pump = ny bekräftelse
     raw = json.dumps(identity, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 

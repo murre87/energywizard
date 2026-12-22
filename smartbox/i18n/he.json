@@ -5350,5 +5350,12 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "הצריכה הלילית היציבה הנמוכה ביותר של הבית היא כ-# W. זה מתאים לכ-# kWh בשנה במחיר החשמל האמיתי של הבית.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "אזהרה: המינימום הלילי עלה מכ-# W ל-# W. משהו עלול להתקלקל או להישאר דולק, למשל מקרר שעובד כל הזמן או מחמם.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "נמדד כמינימום לילי לאורך # לילות, כאשר עומסים ידועים כמו משאבת חום, ספא ורכב חשמלי מופחתים היכן שהם נמדדים. EnergyWizard רק מציג זאת - עומסים לא ידועים לעולם לא כבים אוטומטית.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "נמצא בהיסטוריה של הבית עצמו. רק תובנה - אתם מחליטים אם משהו צריך להשתנות."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "נמצא בהיסטוריה של הבית עצמו. רק תובנה - אתם מחליטים אם משהו צריך להשתנות.",
+  "Sungrow (mkaiser): bara slave-växelriktaren syns. Batteriet läses, men EnergyWizard styr det inte förrän master-växelriktarens entiteter också finns i Home Assistant.": "Sungrow (mkaiser): רק ממיר ה-slave נראה. הסוללה נקראת, אבל EnergyWizard לא שולט בה עד שגם הישויות של ממיר ה-master נמצאות ב-Home Assistant.",
+  "Master/slave: laddnivå och effekt räknas ihop från båda, men bara master styrs - slave skrivs aldrig.": "Master/slave: רמת הטעינה וההספק מחושבים משניהם יחד, אבל רק ה-master נשלט – ל-slave לא נכתב לעולם.",
+  "Den här drivrutinen läser bara och kan aldrig styra.": "הדרייבר הזה רק קורא ולעולם לא יכול לשלוט.",
+  "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "שליטת Ferroamp מוגדרת בהגדרות ← שליטה (כרטיס Ferroamp), לא דרך דרייבר הקריאה בלבד הזה.",
+  "läser bara": "קריאה בלבד",
+  "kan styra i skuggläge": "יכול לשלוט במצב צל",
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "עזרו לנו לתמוך בדגם שלכם: שלחו את רשימת הרגיסטרים של שער Husdata (דף הבית של H66) ואת דגם המשאבה דרך דוח השגיאה, כדי שהמפה תוכל להתווסף ולהיבדק במצב צל."
 }
