@@ -240,7 +240,23 @@ def scan_roles_from_home_search(result) -> dict:
     return _clean_scan_roles(roles)
 
 
-def record_scan(roles, now: float | None = None, complete: bool = True) -> None:
+def unknown_roles_from_home_search(result) -> dict:
+    """#1018 funnel: hittad men okänd per roll (profil saknas). Bara roll+antal
+    lämnar huset — märkesnamn är fingeravtrycksdelning och väntar #986."""
+    roles: dict = {}
+    devices = (result or {}).get("devices") if isinstance(result, dict) else None
+    for d in devices or []:
+        if not isinstance(d, dict) or d.get("kind") == "home_assistant":
+            continue
+        if d.get("profile"):
+            continue
+        role = d.get("kind") if d.get("kind") in SCAN_ROLES else "device"
+        roles[role] = roles.get(role, 0) + 1
+    return _clean_scan_roles(roles)
+
+
+def record_scan(roles, now: float | None = None, complete: bool = True,
+                unknown=None) -> None:
     """Spara senaste skanningens förslag (roll+antal) + scan_done-steget.
     Tomt resultat sparas också: 'skanningen föreslog ingenting' är just det
     svar som saknades för Stockholm-huset 2026-12-20."""
@@ -252,6 +268,7 @@ def record_scan(roles, now: float | None = None, complete: bool = True) -> None:
             # complete=False: sökningen nådde inte allt (t.ex. HA svarade
             # inte). Då får tomt resultat aldrig läsas som "inget finns".
             st["last_scan"] = {"at": now, "roles": _clean_scan_roles(roles),
+                               "unknown": _clean_scan_roles(unknown),
                                "complete": bool(complete)}
             _save(st)
     except Exception:
@@ -263,6 +280,7 @@ def last_scan() -> dict | None:
     scan = _load().get("last_scan")
     if isinstance(scan, dict) and isinstance(scan.get("at"), (int, float)):
         return {"at": scan["at"], "roles": _clean_scan_roles(scan.get("roles")),
+                "unknown": _clean_scan_roles(scan.get("unknown")),
                 "complete": scan.get("complete") is not False}
     return None
 
@@ -481,6 +499,7 @@ def payload(cfg: dict | None = None, settings: dict | None = None,
     if isinstance(scan, dict) and isinstance(scan.get("at"), (int, float)):
         roles = _clean_scan_roles(scan.get("roles"))
         out["scan"] = {"roles": roles, "total": sum(roles.values()),
+                       "unknown": _clean_scan_roles(scan.get("unknown")),
                        "complete": scan.get("complete") is not False}
     return out
 

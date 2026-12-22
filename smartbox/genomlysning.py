@@ -31,6 +31,11 @@ CODES = frozenset({
     "command_rejected_by_ha", "spa_ready_at_in_past", "solar_not_found",
 })
 EQUIPMENT_TYPES = ("heat_pump", "spa", "solar", "battery", "ev", "lamps", "meter", "notify", "ha")
+# Feltyp -> issue som äger den (#986). Varje kod i CODES ska ha en ägare och
+# ett syntetiskt testhus i tests/test_genomlysning.py som utlöser den; testet
+# fäller bygget om en ny kod läggs till utan koppling. Adminvyn visar
+# issue-numret bredvid aggregatet så en feltyp aldrig blir en lös siffra.
+CODE_ISSUES = {code: 986 for code in CODES}
 MAX_FINDINGS = 30
 REPORT_EVERY = timedelta(hours=24)
 PENDING_EVERY = timedelta(hours=1)
@@ -49,7 +54,11 @@ def check(cfg: dict, discovered: dict | None = None, registered: bool = False,
     real_battery = bool(bat.get("enabled")) and bool(
         bat.get("driver") or bat.get("capacity_kwh") or bat.get("entities")
         or bat.get("host") or bat.get("control"))
-    if house_config.battery_settings(cfg)["control"] != "av" and not real_battery:
+    # Inställningar som påstår styrning/samarbete utan verkligt batteri.
+    # (battery_settings() städar tomma skal till "av", så påståendet läses
+    # ur configen själv — annars vore koden ouppnåelig.)
+    if str(bat.get("control") or "").strip().lower() in ("styr", "samarbete") \
+            and not real_battery:
         found.append({"code": "battery_settings_without_battery", "equipment": "battery"})
     spa = cfg.get("spa") or {}
     if spa.get("enabled") and not (spa.get("entities") or {}):

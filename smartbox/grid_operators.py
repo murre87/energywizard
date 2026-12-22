@@ -19,7 +19,7 @@ Ren logik utan I/O - testas i tests/test_issue_1022_natbolag.py.
 """
 from datetime import date
 
-CHECKED = "2026-12-21"
+CHECKED = "2026-12-22"
 
 # Energiskatt på el, öre/kWh exklusive moms. Avdraget i vissa nordliga
 # kommuner är 9,6 öre/kWh (Skatteverket). Moms 25 % läggs på skatten.
@@ -88,6 +88,43 @@ OPERATORS = [
             {"from": "2026-01-01", "transfer_ore": 7.5, "effect_kr_kw_month": None,
              "fixed_kr_year": {16: 5700, 20: 9340, 25: 11880, 35: 16940, 50: 24290, 63: 31380},
              "source_url": "https://www.jamtkraft.se/wt/documents/474/Avgiftsbilaga_f%C3%B6r_s%C3%A4kringsabonnemang_fr_o_m_2026-01-01.pdf"},
+        ],
+    },
+    {
+        "id": "malarenergi-elnat",
+        "name": "Mälarenergi Elnät",
+        "area": "SE3",
+        "tax_reduced": False,
+        "orter": ["västerås", "köping", "arboga", "hallstahammar", "kungsör"],
+        "postal_prefixes": ["72", "731", "732", "734", "736"],
+        "periods": [
+            # Säkringsabonnemang utan effektavgift (effektabonnemanget är
+            # för >=80 A). Fast avgift inkl. moms kr/månad x 12.
+            {"from": "2026-07-01", "transfer_ore": 54.0, "effect_kr_kw_month": None,
+             "fixed_kr_year": {16: 4320, 20: 4620, 25: 5040, 35: 5880, 50: 7200, 63: 8280},
+             "source_url": "https://www.malarenergi.se/api/mediaflow/document/15817174?filename=prislista-for-malarenergi-elnat-privat-och-foretagskunder-fran-260701.pdf"},
+            # 2027: myndighetsavgifter tillkommer på fasta avgiften enligt
+            # prislistan; överföringen (det som styr köpavgiften) är läst.
+            {"from": "2027-01-01", "transfer_ore": 50.5, "effect_kr_kw_month": None,
+             "fixed_kr_year": {16: 4680, 20: 5280, 25: 5880, 35: 7500, 50: 9300, 63: 10800},
+             "source_url": "https://www.malarenergi.se/api/mediaflow/document/19642082?filename=prislista-for-malarenergi-elnat-privat-och-foretagskunder-fran-270101%20-%20final.pdf"},
+        ],
+    },
+    {
+        "id": "gotlands-elnat",
+        "name": "Gotlands Elnät",
+        "area": "SE3",
+        "tax_reduced": False,
+        "orter": ["visby", "gotland"],
+        "postal_prefixes": ["62"],
+        "periods": [
+            # Enkeltariff E4. Tidstariffen T4 (höglast vardagar 06-22
+            # jan/feb/mar/nov/dec, 65,00/37,00 öre inkl. moms) modelleras
+            # inte här: förslaget är enkeltariffen och kortet säger att
+            # användaren bekräftar mot fakturan.
+            {"from": "2026-01-01", "transfer_ore": 52.5, "effect_kr_kw_month": None,
+             "fixed_kr_year": {16: 6145, 20: 8830, 25: 11050, 35: 15500, 50: 22650, 63: 30665},
+             "source_url": "https://geab.se/elnat/wp-content/uploads/sites/3/2025/11/2026-01-01_Prisblad_sakringskunder_16-200A.pdf"},
         ],
     },
 ]
