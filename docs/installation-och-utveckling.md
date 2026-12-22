@@ -154,6 +154,22 @@ EnergyWizard Open är fri programvara under [GNU Affero General Public License v
 Du får använda, ändra och sprida koden fritt. Den som sprider en ändrad version, eller kör den som en tjänst
 åt andra, ska dela sin källkod under samma licens.
 
+Det gäller även telemetrin: den är påslagen i våra egna byggen och har ingen avstängningsknapp, men den är
+inget användningsvillkor. Du får ändra bort den och använda och sprida den ändrade versionen enligt AGPL-3.0.
+
+Lua-drivrutinerna i `smartbox/ftw_drivers/` kommer från
+[srcfl/device-drivers](https://github.com/srcfl/device-drivers) (Sourceful/FTW) och används och sprids enligt
+upstreams AGPL-3.0, med upstreams licenstext och notiser medföljande oförändrade (`UPSTREAM-*` i samma mapp).
+Inget separat tillstånd från Sourceful finns eller påstås; en tidigare formulering om ett "OK" var en
+övertolkning och är struken (se #231). Lokala ändringar mot upstream står i tabellen i
+`smartbox/ftw_drivers/NOTICE.md`, och rättningar skickas i första hand tillbaka till källan som pull requests.
+
+**Gränsen mot de stängda delarna.** Homey-appen och den privata planeraren (premium) är separata program som
+inte innehåller kod från den här AGPL-basen: Homey-appen är en tunn klient med egna drivrutiner, och planeraren
+är en separat tjänst som basen pratar med över nätverket. Säkerhet och lokal styrning ligger alltid i den öppna
+basen. Det är en kodgräns, inte ett juridiskt utlåtande: kopieras AGPL-kod in i en stängd del gäller AGPL-3.0
+för den delen, och det ska i så fall sägas rakt ut i stället för att gömmas.
+
 
 ## Struktur
 

@@ -190,3 +190,25 @@ hardware and full application-image qualification; the OpenBLAS 0.3.34 candidate
 passing emulated legacy profiles does not replace those. Next maintenance
 review by 2027-01-08 (project review date, not an upstream support deadline),
 or immediately if an advisory appears below the cap.
+
+## Re-check 2026-12-22 (#280)
+
+Production caps are still unchanged in all six places (`numpy<2.4`, resolving to
+2.3.5). Nothing in this re-check makes the source-built candidate safe to adopt:
+physical older-x86 validation and full application-image qualification are still
+missing, so the cap stays and no upgrade is built into production images yet.
+
+Known-advisory status as of 2026-12-22: the published OSV advisories for NumPy
+are the eight historical ones (fixed in 1.22 or earlier); none matches 2.3.5,
+2.4.6 or the current 2.5.5. That is a dated known-advisory result, not a support
+guarantee for 2.3.x (see Security coverage), and it does not remove the need for
+the upgrade path. The daily image audit remains the release gate: if an advisory
+appears that is only fixed at or above 2.4, releases stay blocked until a
+compatible build or an explicitly reviewed change of supported CPUs is ready.
+The advisory is never suppressed to preserve the cap.
+
+Next maintenance review by 2027-01-08 (project review date, not an upstream
+support deadline), or immediately if an advisory appears below the cap. At that
+review the open question is unchanged: qualify the cpu-baseline=none candidate on
+physical legacy hardware, or make an explicit, reviewed decision to drop the
+oldest x86 CPUs — not a silent freeze.

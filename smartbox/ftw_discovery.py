@@ -166,6 +166,10 @@ def parse_driver(name: str, src: str) -> dict:
         "setup_hint": _field(src, "setup_hint") or "",
         "verification": _field(src, "verification_status") or "experimental",
         "description": _field(src, "description") or "",
+        # #1049: läs-stubbar (t.ex. ferroamp_modbus.lua) ska aldrig se ut som
+        # styrning. Namnkrocken är verklig: EnergyWizards egen ferroamp_modbus
+        # styr, FTW-filmen med samma namn läser bara.
+        "read_only": bool(re.search(r"\bread_only\s*=\s*true\b", src)),
     }
 
 
@@ -612,9 +616,17 @@ def proposal(hit: dict) -> dict:
            + ("Drivrutinen är verifierad av FTW. " if verified else
               "Drivrutinen är inte verifierad på riktig hårdvara hos oss, "
               "så börja i skuggläge. ")
-           + "Styrning är av tills du själv slår på den.")
+           + ("Den här drivrutinen läser bara och kan aldrig styra. "
+              + ("Ferroamp-styrning sätts upp i Inställningar → Styrning "
+                 "(Ferroamp-kortet), inte via den här läsdrivrutinen."
+                 if hit["driver"] == "ferroamp_modbus" else
+                 "Styrning kräver en annan väg för det här märket.")
+              if hit.get("read_only") else
+              "Styrning är av tills du själv slår på den."))
     return {
         "driver": hit["driver"], "name": hit["name"],
+        "read_only": bool(hit.get("read_only")),
+        "control_label": "läser bara" if hit.get("read_only") else "kan styra i skuggläge",
         "manufacturer": hit.get("manufacturer") or "",
         "host": hit["host"], "port": int(hit["port"]),
         "unit_id": int(hit["unit_id"]), "kind": kind,

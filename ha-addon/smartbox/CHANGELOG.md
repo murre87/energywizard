@@ -2,6 +2,11 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.404 (2026-12-22)
+- **Bekräfta nätbolag i stället för öre/kWh (#1022).** Under Inställningar → Elpris och avgifter föreslås nätbolag ur postnummer/ort med överföringsavgift, fast avgift, effektavgift och energiskatt ur bolagets publicerade prislista (källa och datum visas). En bekräftelse fyller i elområde, moms och avgifter vid köp; elhandlarens påslag läggs till manuellt. Ändras avgiften föreslås den nya i stället för att gamla värden lever vidare, och saknas bolaget i databasen sägs det rakt ut med manuell väg kvar.
+- **Dolda laster hittas i historiken (#1174).** Nytt insiktskort på Historik-sidan visar förbrukning som hoppar upp vid en viss utetemperatur (t.ex. en värmekabel under −1 °C) och husets alltid-på-last med varning om den stiger, med årskostnad räknad på husets verkliga elpris. Du kan namnge eller avfärda varje insikt. EnergyWizard visar bara detta och stänger aldrig av någon last — frostskydd varnas det uttryckligen för. Fungerar även i skuggläge.
+- **Säkrare bildpublicering (#480).** Varje bild byggs och säkerhetsgranskas nu en gång, och kanalerna flyttas först när allt är grönt — ett rött steg publicerar ingenting. Pillow, som bara behövs för appikonerna vid bygge, följer inte längre med i den körande bilden.
+
 ## 1.2.403 (2026-12-21)
 - **Batterikommandots utfall bevisas, inte bara antas (#256).** EnergyWizard skiljer nu tydligt på att en order skickades, att enheten bekräftade den, att referensen lästes tillbaka och att uppmätt effekt verkligen följde ordern — med drivrutinspecifika toleranser, fel riktning skild från för liten respons, och gammal eller saknad mätdata som aldrig räknas som bevis. Utfallet syns ärligt i loggen och statuskanalen, även i skuggläge där inget fysiskt kommando skickas. Inga automatiska omförsök har lagts till.
 
