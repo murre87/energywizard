@@ -3729,6 +3729,43 @@ async def api_energyhistory(range: str = "24h"):
         return energy_history.history_payload(c, range)
 
 
+@app.get("/api/hidden-loads")
+async def api_hidden_loads():
+    """Dolda laster (#1174): kliv mot utetemperatur + alltid-på-last ur historiken.
+
+    Bara läsning (fungerar i skuggläge), styr ingenting och stänger aldrig av
+    något. Pengar med husets verkliga köpkostnad (nordpool.full_buy_cost).
+    smartbox/hidden_loads.py."""
+    import hidden_loads
+    import nordpool
+    # Kostnadsinställningarna läses en gång, inte per historiktimme (9600 timmar).
+    nordpool.set_cost_settings_override(nordpool.cost_settings())
+    try:
+        with ENGINE.connect() as c:
+            return hidden_loads.payload(c, tz=installation_timezone(),
+                                        price_fn=nordpool.full_buy_cost)
+    finally:
+        nordpool.set_cost_settings_override(None)
+
+
+@app.post("/api/hidden-loads/marks")
+async def api_hidden_loads_marks(request: Request):
+    """Användaren namnger/avfärdar en insikt (bara ägaren). Sparas lokalt och
+    styr ingenting - det är en anteckning, inte en styrning."""
+    import hidden_loads
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Forbidden"}, status_code=403)
+    try:
+        body = await request.json()
+    except Exception:
+        body = None
+    if not isinstance(body, dict):
+        return JSONResponse({"detail": "Invalid request"}, status_code=400)
+    with ENGINE.begin() as c:
+        marks = hidden_loads.write_marks(c, body)
+    return {"ok": True, "marks": marks}
+
+
 @app.get("/api/consumption")
 async def api_consumption():
     """Elförbrukning-sidan: fasströmmar/effekt just nu + senaste förklarade uppdelningen
