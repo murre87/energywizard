@@ -5405,5 +5405,10 @@
   "Okänd uppgift": "未知項目",
   "Värdet måste vara en siffra": "值必須是數字",
   "Orimligt värde": "不合理的值",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "從一開始：每天一次，僅傳送固定清單中的錯誤代碼、設備類型、版本和電價區，來自與其他任何事物無關的隨機 id。在您在「設定 → 應用程式」中看到確切內容之前，不會傳送任何內容。報告範例："
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "從一開始：每天一次，僅傳送固定清單中的錯誤代碼、設備類型、版本和電價區，來自與其他任何事物無關的隨機 id。在您在「設定 → 應用程式」中看到確切內容之前，不會傳送任何內容。報告範例：",
+  "Bilen finns i Home Assistant men laddnivåentiteten är inaktiverad, så EnergyWizard kan inte se den:": "汽车存在于 Home Assistant 中，但其充电电量实体已停用，因此 EnergyWizard 看不到它：",
+  "Aktivera den i Home Assistant under Inställningar → Enheter och tjänster → integrationen (t.ex. Tesla eller Tessie) → enheten → entiteten, och skanna sedan igen. Är hela integrationen inaktiverad aktiverar du den först.": "在 Home Assistant 的「设置 → 设备与服务 → 集成（例如 Tesla 或 Tessie）→ 设备 → 实体」中启用它，然后再次扫描。如果整个集成已停用，请先启用它。",
+  "Har bilen funnits här förut kan den vara inaktiverad i Home Assistant. Kontrollera under Inställningar → Enheter och tjänster att bilens integration (t.ex. Tesla eller Tessie) är aktiverad och att laddnivåentiteten inte är inaktiverad, och skanna sedan igen.": "如果汽车之前在这里，它可能已在 Home Assistant 中停用。请在「设置 → 设备与服务」中检查汽车的集成（例如 Tesla 或 Tessie）是否已启用，且充电电量实体未停用，然后再次扫描。",
+  "Databasen svarar inte": "数据库无响应",
+  "EnergyWizard kan inte nå sin databas just nu. Vanligast är att disken är full. Frigör plats på servern (t.ex. gamla säkerhetskopior i Home Assistant), starta sedan om EnergyWizard-tillägget och ladda om sidan. Styrningen fortsätter så gott den kan, men historik och planer sparas inte förrän databasen svarar igen.": "EnergyWizard 目前无法连接其数据库。最常见的原因是磁盘已满。请释放服务器空间（例如 Home Assistant 中的旧备份），然后重新启动 EnergyWizard 加载项并重新加载页面。控制会尽力继续，但在数据库再次响应之前，历史记录和计划不会保存。"
 }
