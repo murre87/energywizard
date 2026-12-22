@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "שליטת Ferroamp מוגדרת בהגדרות ← שליטה (כרטיס Ferroamp), לא דרך דרייבר הקריאה בלבד הזה.",
   "läser bara": "קריאה בלבד",
   "kan styra i skuggläge": "יכול לשלוט במצב צל",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "עזרו לנו לתמוך בדגם שלכם: שלחו את רשימת הרגיסטרים של שער Husdata (דף הבית של H66) ואת דגם המשאבה דרך דוח השגיאה, כדי שהמפה תוכל להתווסף ולהיבדק במצב צל."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "עזרו לנו לתמוך בדגם שלכם: שלחו את רשימת הרגיסטרים של שער Husdata (דף הבית של H66) ואת דגם המשאבה דרך דוח השגיאה, כדי שהמפה תוכל להתווסף ולהיבדק במצב צל.",
+  "Billigt – därför värmer värmepumpen på huset": "זול – זו הסיבה שמשאבת החום מחממת את הבית",
+  "Dyrt – därför sänks värmen från värmepumpen": "יקר – זו הסיבה שהחימום ממשאבת החום מופחת",
+  "Billigt jämfört med resten av dygnet – därför körs": "זול בהשוואה לשאר היום – זו הסיבה שזה פועל:",
+  "Billigt jämfört med resten av dygnet": "זול בהשוואה לשאר היום",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "יקר בהשוואה לשאר היום – זה עדיין פועל:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "יקר בהשוואה לשאר היום – רוב הדברים במנוחה",
+  "Mellanpris jämfört med resten av dygnet": "מחיר בינוני בהשוואה לשאר היום",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "חיישן Nord Pool שנבחר אינו מכסה את המדינה שלך, ולכן אינו יכול לספק מחירים כאן. אם אתה משלם מחיר קבוע לקוט\"ש, בחר זאת למטה.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "מצב צל: היה מגדיר את יעד המשאבה ל-#°C – לא נשלח למשאבה."
 }
