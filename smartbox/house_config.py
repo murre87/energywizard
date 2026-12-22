@@ -657,6 +657,25 @@ class _ShadowGatedHeishaMon(HeishaMonHeatPumpDriver):
         return ok
 
 
+class _SmartControlWarnHaEntities(HaEntitiesHeatPumpDriver):
+    """Qvantum SmartControl/adaptiv kurva (#1048): exklusivitet. Står pumpens
+    eget schema på kan det upphäva EnergyWizards börvärde - varna en gång vid
+    skrivning, byt aldrig läget åt användaren. Omslag här eftersom
+    smartbox/drivers/ är vendored från energywizard-drivers."""
+
+    def set_room_temp(self, target_c: float) -> bool:
+        ent = self._e.get("smart_control")
+        if ent:
+            raw = str(homeassistant._get_raw_state(ent) or "").strip().lower()
+            if raw in ("on", "true", "1", "smartcontrol", "adaptive", "adaptiv"):
+                self._warn_once("smart_control",
+                                "⚠️ Värmepumpen (Home Assistant-entiteter): pumpens SmartControl/"
+                                "adaptiva kurva står på och kan styra emot EnergyWizard. "
+                                "Stäng av den i pumpens app för att EnergyWizard ska styra ensam - "
+                                "EnergyWizard byter aldrig läget själv.")
+        return super().set_room_temp(target_c)
+
+
 def build_heat_pump_driver(cfg: dict) -> HeatPumpDriver:
     hp = (cfg.get("heat_pump") or {})
     if not hp.get("enabled"):
@@ -681,7 +700,7 @@ def build_heat_pump_driver(cfg: dict) -> HeatPumpDriver:
             (hp.get("connection") or {}).get("modbus_host")) or None)
         return ThermiaHusdataHeatPumpDriver()
     if driver_cls is HaEntitiesHeatPumpDriver:
-        return HaEntitiesHeatPumpDriver(entities=(hp.get("entities") or {}), cfg=hp)
+        return _SmartControlWarnHaEntities(entities=(hp.get("entities") or {}), cfg=hp)
     if driver_cls is SgReadyHeatPumpDriver:
         return SgReadyHeatPumpDriver(entities=(hp.get("entities") or {}),
                                      modes=hp.get("modes"), cfg=hp)

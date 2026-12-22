@@ -191,26 +191,10 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
             return None
         return pump_duty.assign(pump_duty.classify(homeassistant._get_raw_state(self._e["duty"])), watts)
 
-    def _warn_smart_control(self):
-        """#1048 Qvantum SmartControl/adaptiv kurva: exklusivitet. Står pumpens
-        eget schema på kan det upphäva EnergyWizards börvärde - varna en gång,
-        byt aldrig läget åt användaren."""
-        ent = self._e.get("smart_control")
-        if not ent:
-            return
-        raw = str(homeassistant._get_raw_state(ent) or "").strip().lower()
-        if raw in ("on", "true", "1", "smartcontrol", "adaptive", "adaptiv"):
-            self._warn_once("smart_control",
-                            "⚠️ Värmepumpen (Home Assistant-entiteter): pumpens SmartControl/"
-                            "adaptiva kurva står på och kan styra emot EnergyWizard. "
-                            "Stäng av den i pumpens app för att EnergyWizard ska styra ensam - "
-                            "EnergyWizard byter aldrig läget själv.")
-
     def set_room_temp(self, target_c: float) -> bool:
         if isinstance(target_c, bool) or not isinstance(target_c, (int, float)) \
                 or not math.isfinite(target_c):
             return False
-        self._warn_smart_control()
         ent = self._e.get("room_target")
         if not ent and self._e.get("curve_offset"):
             return self._set_offset_for(target_c)

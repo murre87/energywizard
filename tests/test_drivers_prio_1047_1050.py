@@ -42,7 +42,6 @@ def test_utan_skrivtak_oförändrat():
 
 def test_qvantum_smartcontrol_upptacks_och_varnas_aldrig_skrivs():
     from discovery import _qvantum_entities
-    from drivers.heatpump_ha_entities import HaEntitiesHeatPumpDriver
     ents = [
         {"e": "climate.qvantum_heating", "n": "Qvantum heating"},
         {"e": "switch.qvantum_smart_control", "n": "SmartControl"},
@@ -51,16 +50,20 @@ def test_qvantum_smartcontrol_upptacks_och_varnas_aldrig_skrivs():
     mapped = _qvantum_entities(ents)
     assert mapped["smart_control"] == "switch.qvantum_smart_control"
     assert mapped["indoor_temp"] == "sensor.qvantum_bt2"
-    driver = HaEntitiesHeatPumpDriver(
-        entities={"room_target": "climate.qvantum_heating",
-                  "smart_control": "switch.qvantum_smart_control"},
-        cfg={"preset": "qvantum_qe6", "unverified": True})
-    with patch("drivers.heatpump_ha_entities.homeassistant._get_raw_state",
-               return_value="on"), \
-            patch("drivers.heatpump_ha_entities.homeassistant.set_switch") as set_switch, \
+    driver = house_config.build_heat_pump_driver({"heat_pump": {
+        "enabled": True, "driver": "ha_entities", "preset": "qvantum_qe6",
+        "unverified": True,
+        "entities": {"room_target": "climate.qvantum_heating",
+                     "smart_control": "switch.qvantum_smart_control"}}})
+    with patch("house_config.homeassistant._get_raw_state", return_value="on"), \
+            patch("house_config.homeassistant.set_switch") as set_switch, \
+            patch("drivers.heatpump_ha_entities.homeassistant.set_climate_temperature",
+                  return_value=True), \
+            patch("shadow.active", return_value=False), \
+            patch("pump_shadow.allowed", return_value=True), \
             patch("builtins.print") as printed:
-        driver._warn_smart_control()
-        driver._warn_smart_control()          # bara en gång
+        assert driver.set_room_temp(21.0) is True
+        assert driver.set_room_temp(21.0) is True   # varnar bara en gång
     assert printed.call_count == 1
     assert "SmartControl" in str(printed.call_args)
     set_switch.assert_not_called()
