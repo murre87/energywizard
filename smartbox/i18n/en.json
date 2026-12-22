@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "The house's lowest steady night consumption is about # W. That is about # kWh per year at the house's real electricity price.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Warning: the night minimum has risen from about # W to # W. Something may have broken or been left on, for example a fridge running all the time or a heater.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Measured as the night minimum over # nights, with known loads such as heat pump, spa and electric car subtracted where they are measured. EnergyWizard only shows this - unknown loads are never switched off automatically.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Found in the house's own history. Just an insight - you decide whether anything should change."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Found in the house's own history. Just an insight - you decide whether anything should change.",
+  "Billigt – därför värmer värmepumpen på huset": "Cheap – that is why the heat pump is heating the house",
+  "Dyrt – därför sänks värmen från värmepumpen": "Expensive – that is why the heat pump heating is lowered",
+  "Billigt jämfört med resten av dygnet – därför körs": "Cheap compared with the rest of the day – that is why this runs:",
+  "Billigt jämfört med resten av dygnet": "Cheap compared with the rest of the day",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Expensive compared with the rest of the day – this still runs:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Expensive compared with the rest of the day – most things rest",
+  "Mellanpris jämfört med resten av dygnet": "Mid price compared with the rest of the day",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "The selected Nord Pool sensor does not cover your country, so it cannot provide prices here. If you pay a fixed price per kWh, choose that below.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Shadow mode: would set the pump's target to #°C – not sent to the pump."
 }
