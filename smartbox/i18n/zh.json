@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Ferroamp 控制在“设置 → 控制”（Ferroamp 卡片）中设置，而不是通过此只读驱动程序。",
   "läser bara": "只读",
   "kan styra i skuggläge": "可在影子模式下控制",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "帮助我们支持您的型号：通过错误报告发送 Husdata 网关的寄存器列表（H66 的起始页）和热泵型号，以便添加映射并在影子模式下验证。"
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "帮助我们支持您的型号：通过错误报告发送 Husdata 网关的寄存器列表（H66 的起始页）和热泵型号，以便添加映射并在影子模式下验证。",
+  "Billigt – därför värmer värmepumpen på huset": "便宜 – 因此熱泵正在為房子供暖",
+  "Dyrt – därför sänks värmen från värmepumpen": "昂貴 – 因此熱泵供暖已降低",
+  "Billigt jämfört med resten av dygnet – därför körs": "與一天其餘時間相比便宜 – 因此正在運行:",
+  "Billigt jämfört med resten av dygnet": "與一天其餘時間相比便宜",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "與一天其餘時間相比昂貴 – 仍然正在運行:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "與一天其餘時間相比昂貴 – 大多數設備都在休息",
+  "Mellanpris jämfört med resten av dygnet": "與一天其餘時間相比中等價格",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "所選的 Nord Pool 傳感器不涵蓋您的國家，因此無法在此提供價格。如果您按每千瓦時支付固定價格，請在下方選擇。",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "影子模式:會將泵的目標設定為 #°C – 未發送到泵。"
 }

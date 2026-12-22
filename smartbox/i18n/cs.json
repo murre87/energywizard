@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Řízení Ferroamp se nastavuje v Nastavení → Řízení (karta Ferroamp), ne přes tento ovladač jen pro čtení.",
   "läser bara": "pouze čtení",
   "kan styra i skuggläge": "může řídit ve stínovém režimu",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Pomozte nám podporovat váš model: pošlete seznam registrů brány Husdata (úvodní stránku H66) a model čerpadla přes hlášení chyby, aby bylo možné mapu přidat a ověřit ve stínovém režimu."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Pomozte nám podporovat váš model: pošlete seznam registrů brány Husdata (úvodní stránku H66) a model čerpadla přes hlášení chyby, aby bylo možné mapu přidat a ověřit ve stínovém režimu.",
+  "Billigt – därför värmer värmepumpen på huset": "Levné – proto tepelné čerpadlo vytápí dům",
+  "Dyrt – därför sänks värmen från värmepumpen": "Drahé – proto je vytápění z tepelného čerpadla snížené",
+  "Billigt jämfört med resten av dygnet – därför körs": "Levné oproti zbytku dne – proto běží:",
+  "Billigt jämfört med resten av dygnet": "Levné oproti zbytku dne",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Drahé oproti zbytku dne – přesto běží:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Drahé oproti zbytku dne – většina věcí odpočívá",
+  "Mellanpris jämfört med resten av dygnet": "Střední cena oproti zbytku dne",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Vybraný senzor Nord Pool nepokrývá vaši zemi, takže zde nemůže poskytnout ceny. Pokud platíte pevnou cenu za kWh, vyberte ji níže.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Stínový režim: nastavil by cíl čerpadla na #°C – neodesláno do čerpadla."
 }

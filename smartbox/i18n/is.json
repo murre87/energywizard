@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Ferroamp-stýring er sett upp í Stillingar → Stýring (Ferroamp-kortið), ekki í gegnum þennan les-rekil.",
   "läser bara": "aðeins lestur",
   "kan styra i skuggläge": "getur stýrt í skuggaham",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Hjálpaðu okkur að styðja gerðina þína: sendu skráarlistann úr Husdata-gáttinni (upphafssíðu H66) og gerð dælunnar í gegnum villuskýrsluna, svo hægt sé að bæta kortinu við og sannreyna það í skuggaham."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Hjálpaðu okkur að styðja gerðina þína: sendu skráarlistann úr Husdata-gáttinni (upphafssíðu H66) og gerð dælunnar í gegnum villuskýrsluna, svo hægt sé að bæta kortinu við og sannreyna það í skuggaham.",
+  "Billigt – därför värmer värmepumpen på huset": "Ódýrt – þess vegna hitar varmadælan húsið",
+  "Dyrt – därför sänks värmen från värmepumpen": "Dýrt – þess vegna er hitun varmadælunnar lækkuð",
+  "Billigt jämfört med resten av dygnet – därför körs": "Ódýrt miðað við restina af deginum – þess vegna keyrir:",
+  "Billigt jämfört med resten av dygnet": "Ódýrt miðað við restina af deginum",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Dýrt miðað við restina af deginum – keyrir samt:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Dýrt miðað við restina af deginum – flestt hvílir",
+  "Mellanpris jämfört med resten av dygnet": "Miðverð miðað við restina af deginum",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Valdi Nord Pool skynjarinn nær ekki yfir landið þitt, svo hann getur ekki gefið verð hér. Ef þú borgar fast verð á kWh, veldu það hér að neðan.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Skuggahamur: myndi stilla markmið dælunnar á #°C – ekki sent til dælunnar."
 }

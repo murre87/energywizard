@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Ferroampの制御は、この読み取り専用ドライバーではなく、設定→制御（Ferroampカード）で設定します。",
   "läser bara": "読み取り専用",
   "kan styra i skuggläge": "シャドウモードで制御可能",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "お使いのモデルのサポートにご協力ください：Husdataゲートウェイのレジスタリスト（H66のスタートページ）とポンプのモデルをエラーレポートで送ってください。マップを追加し、シャドウモードで検証できます。"
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "お使いのモデルのサポートにご協力ください：Husdataゲートウェイのレジスタリスト（H66のスタートページ）とポンプのモデルをエラーレポートで送ってください。マップを追加し、シャドウモードで検証できます。",
+  "Billigt – därför värmer värmepumpen på huset": "安い – そのためヒートポンプが家を暖めています",
+  "Dyrt – därför sänks värmen från värmepumpen": "高い – そのためヒートポンプの暖房が下げられています",
+  "Billigt jämfört med resten av dygnet – därför körs": "1日の残りと比べて安い – そのためこれが動いています:",
+  "Billigt jämfört med resten av dygnet": "1日の残りと比べて安い",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "1日の残りと比べて高い – それでもこれが動いています:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "1日の残りと比べて高い – ほとんどのものは休んでいます",
+  "Mellanpris jämfört med resten av dygnet": "1日の残りと比べて中間の価格",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "選択されたNord Poolセンサーはあなたの国をカバーしていないため、ここでは価格を提供できません。kWhあたり固定価格を支払っている場合は、以下で選択してください。",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "シャドウモード: ポンプの目標を#°Cに設定します – ポンプには送信されません。"
 }

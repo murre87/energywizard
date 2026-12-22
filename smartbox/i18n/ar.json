@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "يُعدّ تحكم Ferroamp في الإعدادات ← التحكم (بطاقة Ferroamp)، وليس عبر مشغّل القراءة فقط هذا.",
   "läser bara": "قراءة فقط",
   "kan styra i skuggläge": "يمكنه التحكم في وضع الظل",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "ساعدنا في دعم طرازك: أرسل قائمة سجلات بوابة Husdata (صفحة بدء H66) وطراز المضخة عبر تقرير الخطأ، حتى يمكن إضافة الخريطة والتحقق منها في وضع الظل."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "ساعدنا في دعم طرازك: أرسل قائمة سجلات بوابة Husdata (صفحة بدء H66) وطراز المضخة عبر تقرير الخطأ، حتى يمكن إضافة الخريطة والتحقق منها في وضع الظل.",
+  "Billigt – därför värmer värmepumpen på huset": "رخيص – لهذا السبب تضخ المضخة الحرارية التدفئة في المنزل",
+  "Dyrt – därför sänks värmen från värmepumpen": "غالٍ – لهذا السبب يتم خفض تدفئة المضخة الحرارية",
+  "Billigt jämfört med resten av dygnet – därför körs": "رخيص مقارنة ببقية اليوم – لهذا السبب يعمل:",
+  "Billigt jämfört med resten av dygnet": "رخيص مقارنة ببقية اليوم",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "غالٍ مقارنة ببقية اليوم – ومع ذلك يعمل:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "غالٍ مقارنة ببقية اليوم – معظم الأشياء في راحة",
+  "Mellanpris jämfört med resten av dygnet": "سعر متوسط مقارنة ببقية اليوم",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "مستشعر Nord Pool المحدد لا يغطي بلدك، لذا لا يمكنه تقديم الأسعار هنا. إذا كنت تدفع سعرًا ثابتًا لكل كيلوواط ساعة، فاختر ذلك أدناه.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "وضع الظل: سيضبط هدف المضخة على #°C – لم يتم إرساله إلى المضخة."
 }

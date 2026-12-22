@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Die Ferroamp-Steuerung wird in Einstellungen → Steuerung (Ferroamp-Karte) eingerichtet, nicht über diesen Nur-Lese-Treiber.",
   "läser bara": "nur lesen",
   "kan styra i skuggläge": "kann im Schattenmodus steuern",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Helfen Sie uns, Ihr Modell zu unterstützen: Senden Sie die Registerliste des Husdata-Gateways (Startseite des H66) und das Pumpenmodell über den Fehlerbericht, damit die Karte hinzugefügt und im Schattenmodus geprüft werden kann."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Helfen Sie uns, Ihr Modell zu unterstützen: Senden Sie die Registerliste des Husdata-Gateways (Startseite des H66) und das Pumpenmodell über den Fehlerbericht, damit die Karte hinzugefügt und im Schattenmodus geprüft werden kann.",
+  "Billigt – därför värmer värmepumpen på huset": "Billig – deshalb heizt die Wärmepumpe das Haus",
+  "Dyrt – därför sänks värmen från värmepumpen": "Teuer – deshalb wird die Heizung der Wärmepumpe abgesenkt",
+  "Billigt jämfört med resten av dygnet – därför körs": "Billig im Vergleich zum Rest des Tages – deshalb läuft:",
+  "Billigt jämfört med resten av dygnet": "Billig im Vergleich zum Rest des Tages",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Teuer im Vergleich zum Rest des Tages – läuft trotzdem:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Teuer im Vergleich zum Rest des Tages – das meiste ruht",
+  "Mellanpris jämfört med resten av dygnet": "Mittelpreis im Vergleich zum Rest des Tages",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Der ausgewählte Nord-Pool-Sensor deckt Ihr Land nicht ab und kann hier keine Preise liefern. Wenn Sie einen Festpreis pro kWh zahlen, wählen Sie ihn unten.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Schattenmodus: würde das Ziel der Pumpe auf #°C setzen – nicht an die Pumpe gesendet."
 }

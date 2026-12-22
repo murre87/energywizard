@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Controlul Ferroamp se configurează în Setări → Control (cardul Ferroamp), nu prin acest driver doar pentru citire.",
   "läser bara": "doar citire",
   "kan styra i skuggläge": "poate controla în modul umbră",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Ajutați-ne să vă sprijinim modelul: trimiteți lista de registre a gateway-ului Husdata (pagina de start a H66) și modelul pompei prin raportul de eroare, astfel încât harta să poată fi adăugată și verificată în modul umbră."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Ajutați-ne să vă sprijinim modelul: trimiteți lista de registre a gateway-ului Husdata (pagina de start a H66) și modelul pompei prin raportul de eroare, astfel încât harta să poată fi adăugată și verificată în modul umbră.",
+  "Billigt – därför värmer värmepumpen på huset": "Ieftin – de aceea pompa de căldură încălzește casa",
+  "Dyrt – därför sänks värmen från värmepumpen": "Scump – de aceea încălzirea pompei de căldură este redusă",
+  "Billigt jämfört med resten av dygnet – därför körs": "Ieftin față de restul zilei – de aceea funcționează:",
+  "Billigt jämfört med resten av dygnet": "Ieftin față de restul zilei",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Scump față de restul zilei – totuși funcționează:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Scump față de restul zilei – majoritatea lucrurilor sunt în repaus",
+  "Mellanpris jämfört med resten av dygnet": "Preț mediu față de restul zilei",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Senzorul Nord Pool selectat nu acoperă țara ta, așa că nu poate furniza prețuri aici. Dacă plătești un preț fix pe kWh, alege-l mai jos.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Mod umbră: ar seta ținta pompei la #°C – netrimis către pompă."
 }

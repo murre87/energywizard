@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Điều khiển Ferroamp được thiết lập trong Cài đặt → Điều khiển (thẻ Ferroamp), không qua trình điều khiển chỉ đọc này.",
   "läser bara": "chỉ đọc",
   "kan styra i skuggläge": "có thể điều khiển ở chế độ bóng",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Hãy giúp chúng tôi hỗ trợ mẫu của bạn: gửi danh sách thanh ghi của cổng Husdata (trang bắt đầu của H66) và mẫu máy bơm qua báo cáo lỗi, để bản đồ có thể được thêm và xác minh ở chế độ bóng."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Hãy giúp chúng tôi hỗ trợ mẫu của bạn: gửi danh sách thanh ghi của cổng Husdata (trang bắt đầu của H66) và mẫu máy bơm qua báo cáo lỗi, để bản đồ có thể được thêm và xác minh ở chế độ bóng.",
+  "Billigt – därför värmer värmepumpen på huset": "Rẻ – đó là lý do máy bơm nhiệt đang sưởi ấm nhà",
+  "Dyrt – därför sänks värmen från värmepumpen": "Đắt – đó là lý do hệ thống sưởi của máy bơm nhiệt bị giảm",
+  "Billigt jämfört med resten av dygnet – därför körs": "Rẻ so với phần còn lại của ngày – đó là lý do cái này chạy:",
+  "Billigt jämfört med resten av dygnet": "Rẻ so với phần còn lại của ngày",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Đắt so với phần còn lại của ngày – cái này vẫn chạy:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Đắt so với phần còn lại của ngày – hầu hết mọi thứ đang nghỉ",
+  "Mellanpris jämfört med resten av dygnet": "Giá trung bình so với phần còn lại của ngày",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Cảm biến Nord Pool đã chọn không bao phủ quốc gia của bạn nên không thể cung cấp giá tại đây. Nếu bạn trả giá cố định cho mỗi kWh, hãy chọn bên dưới.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Chế độ bóng: sẽ đặt mục tiêu của máy bơm thành #°C – không gửi đến máy bơm."
 }

@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Ferroamp control is set up in Settings → Control (the Ferroamp card), not via this read-only driver.",
   "läser bara": "read-only",
   "kan styra i skuggläge": "can control in shadow mode",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Help us support your model: send the Husdata gateway's register list (the H66 start page) and the pump model via the error report, so the map can be added and verified in shadow mode."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Help us support your model: send the Husdata gateway's register list (the H66 start page) and the pump model via the error report, so the map can be added and verified in shadow mode.",
+  "Billigt – därför värmer värmepumpen på huset": "Cheap – that is why the heat pump is heating the house",
+  "Dyrt – därför sänks värmen från värmepumpen": "Expensive – that is why the heat pump heating is lowered",
+  "Billigt jämfört med resten av dygnet – därför körs": "Cheap compared with the rest of the day – that is why this runs:",
+  "Billigt jämfört med resten av dygnet": "Cheap compared with the rest of the day",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Expensive compared with the rest of the day – this still runs:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Expensive compared with the rest of the day – most things rest",
+  "Mellanpris jämfört med resten av dygnet": "Mid price compared with the rest of the day",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "The selected Nord Pool sensor does not cover your country, so it cannot provide prices here. If you pay a fixed price per kWh, choose that below.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Shadow mode: would set the pump's target to #°C – not sent to the pump."
 }
