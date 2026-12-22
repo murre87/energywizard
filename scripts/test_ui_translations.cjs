@@ -209,15 +209,17 @@ function checkScreenshotCards(lang,tr) {
     I18N: {lang: 'en'}, NEWS: null, NF: null,
     ER: () => loadCtx.ROLE, document: {body: {classList: {toggle() {}}}},
     loadGreeting() {}, loadClock() {}, sheetOpen: () => false, render() {}, checkVersion() {}, openStream() {},
-    OFFLINE: false, H: null, cacheState() {}, restoreCachedState: () => false,
+    OFFLINE: false, CACHED: false, H: null, LJ: null, svPending: false, svAt: 0, ljPending: false,
+    can: () => true, cacheState() {}, restoreCachedState: () => false,
     isOfflineErr: e => !!(e && (e.offline || e.status >= 500)), showOffline() {}, showLogin() {},
     api: async path => {
       requests.push(path);
       return {plan: {items: []}, energy, savings, 'news/issues?lang=en': {issues: []}}[path];
     },
   });
-  vm.runInContext(mobile.slice(mobile.indexOf('async function load()'), mobile.indexOf('\n}', mobile.indexOf('async function load()')) + 2), loadCtx);
+  vm.runInContext(mobile.slice(mobile.indexOf('function loadSavings('), mobile.indexOf('\n}', mobile.indexOf('async function load()')) + 2), loadCtx);
   await loadCtx.load();
+  await new Promise(r => setImmediate(r));   // savings fyller sitt kort efteråt, blockerar inte load()
   assert.deepEqual(requests.splice(0), ['plan', 'energy', 'savings']);
   assert.equal(loadCtx.EN, energy);
   assert.equal(loadCtx.SV, savings);
