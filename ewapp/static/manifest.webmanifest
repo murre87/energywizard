@@ -1,7 +1,7 @@
 {
   "name": "EnergyWizard",
   "short_name": "EnergyWizard",
-  "description": "Ladda bilen – enkelt.",
+  "description": "EnergyWizard",
   "start_url": "./?pwa=1",
   "scope": "./",
   "display": "standalone",

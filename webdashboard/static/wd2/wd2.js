@@ -482,7 +482,7 @@
     const totalInKw = ins.reduce((a, x) => a + x.kw, 0), totalOutKw = outs.reduce((a, x) => a + x.kw, 0);
     const totalKw = Math.max(totalInKw, totalOutKw, hus && hus.w != null ? hus.w / 1000 : 0, 0.1);
     ins.forEach((x) => { if (!x.subG) x.subG = Math.round(x.kw / totalKw * 100) + " % av allt"; });
-    const restingHtml = resting.length ? "Vilar: " + E(resting.join(" · ")) : "";
+    const restingHtml = resting.length ? "<span>Vilar:</span> " + resting.map((r) => `<span>${E(r)}</span>`).join(" · ") : "";
     // Prickar längs en godtycklig bana (E-bandens mittlinje), fart efter kW.
     const flowPath = (dpath, kw, cls) => {
       const id = "hf" + (++uid), dur = Math.max(0.9, 4.2 - kw * 0.4).toFixed(2), cnt = kw > 3 ? 3 : 2;
@@ -520,7 +520,7 @@
       };
       const byKw = (a, b) => b.kw - a.kw;
       const totalKnown = hus && hus.w != null ? hus.w / 1000 : (Math.max(totalInKw, totalOutKw) > 0 ? Math.max(totalInKw, totalOutKw) : null);
-      const g = !nodes.length ? `<div class="w2-g" data-house-variant="g"><div class="w2-gnote">Ingen flödesdata just nu.</div></div>` : `<div class="w2-g" data-house-variant="g" role="img" aria-label="Husets energiflöde, mobilvariant G: ${E(ins.map((x) => x.label + " " + N(x.kw, 1) + " kW in").join(", "))}; ${E(outs.map((x) => x.label + " " + N(x.kw, 1) + " kW ut").join(", "))}">`
+      const g = !nodes.length ? `<div class="w2-g" data-house-variant="g"><div class="w2-gnote">Ingen flödesdata just nu.</div></div>` : `<div class="w2-g" data-house-variant="g" role="img" aria-label="Husets energiflöde, mobilvariant G: ${E(ins.map((x) => (window.I18N ? I18N.tr(x.label) : x.label) + " " + N(x.kw, 1) + " kW " + (window.I18N ? I18N.tr("in") : "in")).join(", "))}; ${E(outs.map((x) => (window.I18N ? I18N.tr(x.label) : x.label) + " " + N(x.kw, 1) + " kW " + (window.I18N ? I18N.tr("ut") : "ut")).join(", "))}">`
         + `<div class="w2-gtotal"><b>${totalKnown == null ? "–" : N(totalKnown, 1) + " kW"}</b><span>använder hemmet${d && d.indoor_temp != null ? " · inne " + N(d.indoor_temp, 1) + " °C" : ""}</span></div>`
         + (ins.length ? `<div class="w2-gsec">Kommer in</div>` + [...ins].sort(byKw).map((x) => grow(x, "in")).join("") : "")
         + (outs.length ? `<div class="w2-gsec">Går till</div>` + [...outs].sort(byKw).map((x) => grow(x, "out")).join("") : "")
@@ -565,7 +565,7 @@
       s += `<rect class="bandcenter" x="330" y="${centerY.toFixed(0)}" width="36" height="${centerH.toFixed(0)}" rx="6"/>`
         + `<text class="th" x="348" y="${(centerY - 14).toFixed(0)}" text-anchor="middle">Hemmet</text>`
         + `<text class="ts" x="348" y="${(centerY + centerH + 22).toFixed(0)}" text-anchor="middle">${hus && hus.w != null ? fw(hus.w) : N(totalKw, 1) + " kW"}</text>`;
-      if (restingHtml) s += `<line class="st" x1="0" y1="${H - 44}" x2="696" y2="${H - 44}" opacity=".6"/><text class="ts" x="0" y="${H - 20}">${restingHtml}</text>`;
+      if (resting.length) s += `<line class="st" x1="0" y1="${H - 44}" x2="696" y2="${H - 44}" opacity=".6"/><text class="ts" x="0" y="${H - 20}"><tspan>Vilar:</tspan> ${resting.map((r) => `<tspan>${E(r)}</tspan>`).join(" · ")}</text>`;
     } else if (houseVariant === "f") {
       // F Hus med raka ledningar: allt via elcentralen, ledningar korsar aldrig
       // text, oanvända ledningar är borta, tjockleken följer effekten.

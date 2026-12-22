@@ -20,16 +20,38 @@ for _app in ("ewapp", "webdashboard", "smartbox"):
         for _f in sorted(_names):
             if (_f.endswith(".js") and _f != "sw.js") or _f.endswith(".html"):
                 FILES.append(os.path.join(_dir, _f))
-SV_HINT = re.compile(r"[åäöÅÄÖ]|\b(och|inte|för|att|är|på|till|med|eller|när|kvar|idag|imorgon|ingen|laddar|laddat|veckan|månad|dygn|"
+# Utökad 2026-12-22: "Betalt snittpris"/"Dygnsmedel"/"Tid i komfortbandet" saknade hint-ord och
+# stod kvar på svenska i engelska UI:t (Emils skärmbild, Pris och komfort + husbilden).
+SV_HINT = re.compile(r"[åäöÅÄÖ]|snittpris|komfort|dagar|pausa|starta|husbild|energibalans|ledningar|hemmet|batteri|varmvatten|"
+                     r"värmepump|övrigt|elnät|golvet|taket|medel|betalt|billigare|dyrare|ungefär|badtider|billigast|timmen|"
+                     r"utrustning|panelen|testet|avvikelse|datoranpassad|webbplats|skript|tider|styrning|journal|uppdaterad|"
+                     r"uppnådd|jämförelse|räknades|smartstyrning|solladdar|spabadet|styrtester|tillbaka|toppa|nytta|solel|"
+                     r"verifiera|varning|nattminimum|håller koll|containrar|servern|automatiskt|kollad|besparing|uppskattas|"
+                     r"räknat|vanligt|hushåll|fryst|rapport|enheter|känner|prisschema|solladdning|väntas|kvartar|avvikelse|"
+                     r"månader|inskrivna|per år|prissensor|samma pris|sedan start|dagarna|skarpa|ingenting|tills|via HA|"
+                     r"behålls|bokfört|bokföras|provet|pågår|sol idag|alltid|aldrig|"
+                     r"\b(och|inte|för|att|är|på|till|med|eller|när|kvar|idag|imorgon|ingen|laddar|laddat|veckan|månad|dygn|"
                      r"timmar|minuter|sparat|billig|dyr|elpris|bilen|huset|pumpen|planen|visa|stäng|spara|avbryt|välj|ladda|sol|nät|inne|"
-                     r"ute|mål|läge|klar|borta|hemma|vilar|går|köper|säljer|totalt|senast|nästa|förra|alla|inga|okänd|saknas)\b", re.I)
-SKIP = re.compile(r"[{}();=<>]|=>|\.\w+\(|^[a-z_]+$|^[a-z]+[A-Z]|https?:|/api/|#[0-9a-f]{3}|\bvar\(|px\b|rem\b")
+                     r"ute|mål|läge|klar|borta|hemma|vilar|går|köper|säljer|totalt|senast|nästa|förra|alla|inga|okänd|saknas|"
+                     r"allt|dygnet|egna|elen|motorn|just|sedan|redan|hitta|valt|ger|klart|tid|innan|hus|pris|start)\b", re.I)
+SKIP = re.compile(r"[{}();=<>]|=>|\.\w+\(|^[a-z_]+$|^[a-z]+[A-Z]|https?:|/?api/|#[0-9a-f]{3}|\bvar\(|px\b|rem\b|^[a-z0-9_-]+$|cursor:|justify-content|text-decoration|icobtn|navitem|w2-|journal\.js|Europe/Stockholm|SourceGraphic|^',")
 
 
 def visible_texts(src):
     found = set()
     for rx in (r">([^<>${}`]{2,200})<", r"""["']([A-ZÅÄÖa-zåäö][^"'\\\n]{1,150})["']""", r"`([^`$]{2,200})`"):
         found.update(m.group(1) for m in re.finditer(rx, src))
+    # Malldelar som de blir textnoder i DOM:en (delade på taggar och ${...}), plus
+    # attribut som i18n.js översätter. Utan detta missades fragment som
+    # "Betalt snittpris" i tabellrader och husbildens sammansatta texter.
+    for m in re.finditer(r"`([^`]*)`", src, re.S):
+        tpl = m.group(1)
+        for am in re.finditer(r'(?:title|aria-label|aria-describedby|placeholder|alt|data-label)="([^"${}]+)"', tpl):
+            found.add(am.group(1))
+        for chunk in re.split(r"<[^>]*>", tpl):
+            found.update(re.split(r"\$\{[^}]*\}", chunk))
+    for am in re.finditer(r'(?:title|aria-label|aria-describedby|placeholder|alt|data-label)="([^"${}]+)"', src):
+        found.add(am.group(1))
     for s in found:
         t = re.sub(r"\s+", " ", s).strip()
         if len(t) >= 3 and re.search(r"[A-Za-zÅÄÖåäö]{3}", t) and not SKIP.search(t) and SV_HINT.search(t):
