@@ -143,7 +143,7 @@ def test_nyheter_uppdaterad_och_hero_orord():
     assert "13–18 december 2026" in news
     assert "inte byggd än (issue #1021)" in news
     # hero är Emils beslut: bilden/texten ska inte ha bytts i den här batchen
-    assert "hero-hembatteri.webp" in read(SV)
+    assert "a17hero" in read(SV)  # A17 vald av Emil 2026-12-22, ersatte hembatteri-heron
 
 
 def test_inga_stodtjanster_eller_krympt_bas():
