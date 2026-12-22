@@ -38,5 +38,5 @@ def test_release_retains_fresh_audited_images_and_both_architecture_gate():
     audit = next(i for i, s in enumerate(steps) if s.get('uses') == './.github/actions/audit-image')
     login = next(i for i, s in enumerate(steps) if 'docker/login-action@' in s.get('uses', ''))
     assert audit < login
-    assert jobs['allt-i-ett']['needs'] == 'allt-i-ett-bygg'
+    assert 'allt-i-ett-bygg' in jobs['allt-i-ett']['needs']  # #480: promotering kräver alla bilder
     assert jobs['tillagg']['needs'] == 'allt-i-ett'

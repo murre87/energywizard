@@ -55,10 +55,11 @@ RUN cp -r /src/smartbox /smartbox \
 # (ewapp/Dockerfile, webdashboard/Dockerfile) - samma paket, en gemensam miljö.
 RUN pip install --no-cache-dir -r /smartbox/requirements.txt \
     && pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]" requests sqlalchemy \
-        "psycopg[binary]" psycopg_pool pandas "numpy<2.4" PyYAML pymodbus pillow
+        "psycopg[binary]" psycopg_pool pandas "numpy<2.4" PyYAML pymodbus
 
 # ewapp/Dockerfile genererar PWA-ikonerna vid bygge - samma steg här.
-RUN cd /ewapp && python make_icons.py
+# Pillow bara vid bygge (ikoner), inte i körtid: advisory GHSA-rr9w-vmjp-9cg9 2026-12-22.
+RUN pip install --no-cache-dir pillow && cd /ewapp && python make_icons.py && pip uninstall -y pillow
 
 WORKDIR /smartbox
 

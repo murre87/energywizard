@@ -4,10 +4,10 @@ WORKDIR /ew
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH" PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m pip install --no-cache-dir --only-binary=:all: pip==26.3 setuptools==84.2.1 wheel==0.46.3 \
-    && pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]" requests sqlalchemy "psycopg[binary]" pillow pandas "numpy<2.4" psycopg_pool "cryptography>=51.0.1"
+    && pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]" requests sqlalchemy "psycopg[binary]" pandas "numpy<2.4" psycopg_pool "cryptography>=51.0.1"
 COPY ewapp/ .
 COPY smartbox/ /opt/energywizard/smartbox/
-RUN python make_icons.py
+RUN pip install --no-cache-dir pillow && python make_icons.py && pip uninstall -y pillow  # Pillow: byggtid bara, ej körtid (GHSA-rr9w-vmjp-9cg9)
 
 FROM dhi.io/python:3.11-debian13@sha256:a4a5e72c08cb333c3f9bcc16d89f1669e2f7ee163691569cd239768148add498
 # Retain access to existing root-owned volumes; nonroot requires an ownership migration.

@@ -10,9 +10,11 @@ ENV APP_VERSION=$APP_VERSION
 # Bygghashen i bilden (2026-12-17): okänd version ska vara omöjlig att rapportera.
 LABEL org.opencontainers.image.revision=$APP_VERSION
 WORKDIR /ew
-RUN pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]" requests sqlalchemy "psycopg[binary]" pillow pandas "numpy<2.4" psycopg_pool "cryptography>=51.0.1"   # /api/plan importerar smartbox/nordpool.py -> logger.py (pandas) -> settings.py (psycopg_pool); push_notify.py importerar cryptography i funktioner (VAPID/WebPush); tests/test_ewapp_deps.py
+RUN pip install --no-cache-dir fastapi "opentelemetry-api<1.46" "uvicorn[standard]" requests sqlalchemy "psycopg[binary]" pandas "numpy<2.4" psycopg_pool "cryptography>=51.0.1"   # /api/plan importerar smartbox/nordpool.py -> logger.py (pandas) -> settings.py (psycopg_pool); push_notify.py importerar cryptography i funktioner (VAPID/WebPush); tests/test_ewapp_deps.py
 COPY ewapp/ .
 COPY smartbox/ /opt/energywizard/smartbox/
-RUN python make_icons.py
+# Pillow behövs bara för att generera ikonerna vid bygge; det ska inte följa med i körtid
+# (advisory GHSA-rr9w-vmjp-9cg9 2026-12-22, fix 13.1.0 ej släppt; ingen körtidskod importerar PIL).
+RUN pip install --no-cache-dir pillow && python make_icons.py && pip uninstall -y pillow
 EXPOSE 8502
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8502"]
