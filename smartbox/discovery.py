@@ -276,6 +276,11 @@ def read_all_entities() -> list[dict]:
         try:
             r = requests.post(f"{homeassistant._BASE}/template", headers=homeassistant._HEADERS,
                                json={"template": chunk_template}, timeout=30, verify=homeassistant._VERIFY)
+            # Ett helt 150-block kan också överskrida HA:s svarsstorlek (#1186).
+            # Prova samma startindex med en mindre sida innan vi ger upp.
+            if r.status_code == 400 and batch > 1:
+                batch = max(1, batch // 2)
+                continue
             r.raise_for_status()
             rows = json.loads(r.text)
         except Exception as e:
