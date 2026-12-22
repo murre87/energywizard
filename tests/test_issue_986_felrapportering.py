@@ -156,7 +156,7 @@ def test_samlaren_tar_emot_och_aggregerar_utan_id(collector):
     assert c.groups().status_code == 403
     g = c.groups("hemlig").json()
     assert g["houses_reporting"] == 2 and g["retention_days"] == 90
-    assert g["groups"] == [{"code": "spa_enabled_without_entities", "equipment": "spa", "houses": 2, "versions": ["1.2.3"]}]
+    assert g["groups"] == [{"code": "spa_enabled_without_entities", "equipment": "spa", "houses": 2, "versions": ["1.2.3"], "issue": 986}]
     assert "a" * 32 not in json.dumps(g)
 
 
