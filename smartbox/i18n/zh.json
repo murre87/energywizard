@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "房屋最低的穩定夜間用電量約為 # W。這相當於每年約 # kWh，以房屋實際電價計算。",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "警告：夜間最低值已從約 # W 上升到 # W。可能有東西損壞或被遺忘開啟，例如一直運轉的冰箱或加熱器。",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "以 # 個夜晚的夜間最低值測量，已知負載如熱泵、水療池和電動車在有測量時會被扣除。EnergyWizard 僅顯示此資訊——未知負載絕不會被自動關閉。",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "在房屋自身的歷史記錄中發現。只是一項洞察——是否要改變由您決定。"
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "在房屋自身的歷史記錄中發現。只是一項洞察——是否要改變由您決定。",
+  "Billigt – därför värmer värmepumpen på huset": "便宜 – 因此熱泵正在為房子供暖",
+  "Dyrt – därför sänks värmen från värmepumpen": "昂貴 – 因此熱泵供暖已降低",
+  "Billigt jämfört med resten av dygnet – därför körs": "與一天其餘時間相比便宜 – 因此正在運行:",
+  "Billigt jämfört med resten av dygnet": "與一天其餘時間相比便宜",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "與一天其餘時間相比昂貴 – 仍然正在運行:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "與一天其餘時間相比昂貴 – 大多數設備都在休息",
+  "Mellanpris jämfört med resten av dygnet": "與一天其餘時間相比中等價格",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "所選的 Nord Pool 傳感器不涵蓋您的國家，因此無法在此提供價格。如果您按每千瓦時支付固定價格，請在下方選擇。",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "影子模式:會將泵的目標設定為 #°C – 未發送到泵。"
 }

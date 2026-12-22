@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "Mức tiêu thụ ban đêm ổn định thấp nhất của nhà khoảng # W. Điều đó tương đương khoảng # kWh mỗi năm theo giá điện thực tế của nhà.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Cảnh báo: mức tối thiểu ban đêm đã tăng từ khoảng # W lên # W. Có thể thứ gì đó đã hỏng hoặc bị để bật, ví dụ tủ lạnh chạy liên tục hoặc máy sưởi.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Được đo là mức tối thiểu ban đêm trong # đêm, các tải đã biết như bơm nhiệt, spa và xe điện được trừ đi khi được đo. EnergyWizard chỉ hiển thị điều này - tải không xác định không bao giờ bị tắt tự động.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Được tìm thấy trong lịch sử của chính ngôi nhà. Chỉ là một thông tin - bạn quyết định có nên thay đổi điều gì không."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Được tìm thấy trong lịch sử của chính ngôi nhà. Chỉ là một thông tin - bạn quyết định có nên thay đổi điều gì không.",
+  "Billigt – därför värmer värmepumpen på huset": "Rẻ – đó là lý do máy bơm nhiệt đang sưởi ấm nhà",
+  "Dyrt – därför sänks värmen från värmepumpen": "Đắt – đó là lý do hệ thống sưởi của máy bơm nhiệt bị giảm",
+  "Billigt jämfört med resten av dygnet – därför körs": "Rẻ so với phần còn lại của ngày – đó là lý do cái này chạy:",
+  "Billigt jämfört med resten av dygnet": "Rẻ so với phần còn lại của ngày",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Đắt so với phần còn lại của ngày – cái này vẫn chạy:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Đắt so với phần còn lại của ngày – hầu hết mọi thứ đang nghỉ",
+  "Mellanpris jämfört med resten av dygnet": "Giá trung bình so với phần còn lại của ngày",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Cảm biến Nord Pool đã chọn không bao phủ quốc gia của bạn nên không thể cung cấp giá tại đây. Nếu bạn trả giá cố định cho mỗi kWh, hãy chọn bên dưới.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Chế độ bóng: sẽ đặt mục tiêu của máy bơm thành #°C – không gửi đến máy bơm."
 }
