@@ -48,6 +48,17 @@ def registry_map(entries) -> dict[str, str]:
     return out
 
 
+def device_map(entries) -> dict[str, str]:
+    """entity_id -> HA device_id. Låter elmätarens stale-koll skilja
+    syskonentiteter på samma fysiska mätare från en annan mätare med
+    liknande namn (#1192)."""
+    out = {}
+    for e in entries or []:
+        if isinstance(e, dict) and e.get("entity_id") and e.get("device_id"):
+            out[str(e["entity_id"])] = str(e["device_id"])
+    return out
+
+
 def detect(cfg_entities, registry: dict, known: dict, aliases: dict):
     """(ny known, nya alias, [(gammal, ny)] som just upptäckts)."""
     known = dict(known) if isinstance(known, dict) else {}
@@ -108,7 +119,8 @@ def tick(cfg, now=None, fetch=_fetch_registry) -> list[tuple[str, str]]:
                                    ew_settings.get("entity_registry_ids"),
                                    ew_settings.get("entity_aliases"))
     try:
-        ew_settings.update(entity_registry_ids=known, entity_aliases=aliases)
+        ew_settings.update(entity_registry_ids=known, entity_aliases=aliases,
+                           entity_device_ids=device_map(entries))
     except OSError:
         # Alias är en cache, inte styrning: går inställningarna inte att
         # spara (t.ex. /data ej skrivbar) ska tick ändå inte krascha
