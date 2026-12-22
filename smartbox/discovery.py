@@ -546,6 +546,12 @@ def _qvantum_entities(ents) -> dict:
     mode = _tap_water_mode(ents)
     if mode:
         out["water_comfort_mode"] = mode
+    # SmartControl/adaptiv kurva (#1048): läses bara. Står den på styr pumpen
+    # själv efter eget schema - EnergyWizard varnar, byter aldrig läget.
+    smart = _pick_e(ents, ("switch", "select", "input_boolean", "binary_sensor"),
+                    r"smart ?control|adaptive (curve|heating)|adaptiv kurva")
+    if smart:
+        out["smart_control"] = smart
     return out
 
 
@@ -726,12 +732,31 @@ def _explicit_pv(entity) -> bool:
     return bool(_PV_INPUT.search(name) or _PV_TOTAL.search(name))
 
 
+def _entity_suffix_key(x) -> str:
+    """Växelriktarnyckel ur namnet (#1050): "inv 1"/"inv 2", "master"/"slave"
+    eller HA:s _2 i entity-id. Tom = ingen markör."""
+    name = (x.get("n") or "").lower()
+    m = re.search(r"\binv ([1-3])\b", name) or re.search(r"_inv_([1-3])\b", x["e"])
+    if m:
+        return "inv" + m.group(1)
+    m = re.search(r"\b(master|slave)\b", name) or re.search(r"_(master|slave)\b", x["e"])
+    if m:
+        return m.group(1)
+    dup = re.search(r"_([2-9])$", x["e"])
+    return "_" + dup.group(1) if dup else ""
+
+
 def _pv_power_selection(candidates: list[dict]) -> list[dict]:
     """En avläsning per växelriktare. Strängar och MPPT-moduler tas bara med när växelriktaren
     saknar en egen solgivare, så en total och dess strängar inte räknas två gånger."""
     groups: dict = {}
     for entity in candidates:
-        key = ("d", entity["d"]) if entity.get("d") else ("dn", entity.get("dn") or "")
+        if entity.get("d"):
+            key = ("d", entity["d"])
+        else:
+            # mkaiser-kopior saknar HA-enhet: suffixet skiljer växelriktarna åt,
+            # annars räknas bara den ena solgivaren (#1050).
+            key = ("dn", entity.get("dn") or "", _entity_suffix_key(entity))
         groups.setdefault(key, []).append(entity)
     chosen = []
     for ents in groups.values():
@@ -1265,8 +1290,10 @@ def _sungrow_mkaiser(all_ents):
              ("num", "number", r"battery forced charge discharge power"),
              ("capacity", "sensor", r"battery (?:rated |total |nominal )?capacity"))
     banks = {}          # suffixnyckel -> {kind: entitet}
+    roles = {}          # suffixnyckel -> "master"/"slave" ur namnet, om angivet
     for key, domain, base in kinds:
-        rx = re.compile(r"^" + base + r"(?: inv ([1-3]))?$", re.I)
+        # Suffix kan bära topologin: "EMS mode master", "Battery level inv 2 slave".
+        rx = re.compile(r"^" + base + r"(?: inv ([1-3]))?(?: (master|slave))?$", re.I)
         for x in all_ents:
             if not x["e"].startswith(domain + "."):
                 continue
@@ -1275,11 +1302,15 @@ def _sungrow_mkaiser(all_ents):
                 continue
             if m.group(1):
                 suffix = " inv " + m.group(1)
+            elif m.group(2):
+                suffix = " " + m.group(2).lower()
             else:
                 # Samma friendly name som första kopian: HA:s _2 i entity-id är det enda som skiljer bankerna.
                 dup = re.search(r"_([2-9])$", x["e"])
                 suffix = "_" + dup.group(1) if dup else ""
             banks.setdefault(suffix, {}).setdefault(key, x)
+            if m.group(2):
+                roles[suffix] = m.group(2).lower()
     order = {"": 0, " inv 1": 1, " inv 2": 2, " inv 3": 3}
     real = []
     for suffix in sorted(banks, key=lambda s: (order.get(s, 10), s)):
@@ -1300,6 +1331,17 @@ def _sungrow_mkaiser(all_ents):
                       "idle": ("Forced mode", "Stop (default)"),
                       "charge": ("Forced mode", "Forced charge"),
                       "discharge": ("Forced mode", "Forced discharge")}
+    if len(real) == 1 and roles.get(real[0][0]) == "slave":
+        # Bara slave syns: läsning, aldrig styrning (#1050 topologigrind).
+        _, bank = real[0]
+        return {"device_name": "Sungrow", "maker": "Sungrow",
+                "soc_entity": bank["soc"]["e"],
+                "power_entity": bank["power"]["e"] if bank.get("power") else None,
+                "driver": None, "driver_known": False, "control_preset": None,
+                "topology": "slave_utan_master",
+                "note": ("Sungrow (mkaiser): bara slave-växelriktaren syns. Batteriet läses, "
+                         "men EnergyWizard styr det inte förrän master-växelriktarens "
+                         "entiteter också finns i Home Assistant.")}
     if len(real) == 1:
         _, bank = real[0]
         e, f = bank["ems"]["e"], bank["fcd"]["e"]
@@ -1320,28 +1362,56 @@ def _sungrow_mkaiser(all_ents):
     # motsvara bankerna (bank_kwh-vikterna) och summan/fördelningen bli tyst fel.
     if all(bank.get("power") for _, bank in real):
         ents["power"] = [bank["power"]["e"] for _, bank in real]
-    if all(bank.get("num") for _, bank in real):
+    labels = ["Sungrow" + (suffix if suffix.startswith(" inv") else " " + suffix if suffix else "")
+              for suffix, _ in real]
+    # Topologigrind (#1050): äkta master/slave (namnen säger det) aggregerar
+    # läsningen men styr BARA master - slavens selectar skrivs aldrig, för
+    # master styr redan båda och en slavskrivning är obevisad på hårdvara.
+    # Slave utan master är läsning: inget styrförslag alls. Utan markörer är
+    # bankerna oberoende och styrs båda (skuggläge först som alltid).
+    bank_roles = [roles.get(suffix) for suffix, _ in real]
+    masters = [bank for (_, bank), role in zip(real, bank_roles) if role == "master"]
+    slaves = [bank for (_, bank), role in zip(real, bank_roles) if role == "slave"]
+    if slaves and not masters:
+        return {"device_name": "Sungrow", "maker": "Sungrow",
+                "soc_entity": ", ".join(ents["soc"]),
+                "power_entity": ", ".join(ents["power"]) if ents.get("power") else None,
+                "driver": None, "driver_known": False, "control_preset": None,
+                "banks": labels, "topology": "slave_utan_master",
+                "note": (f"Sungrow (mkaiser): {len(real)} växelriktare/batteribankar "
+                         f"({', '.join(labels)}) hittades, men bara slave-sidan syns. "
+                         "Batteriet läses ihop, men EnergyWizard styr det inte förrän "
+                         "master-växelriktarens entiteter också finns i Home Assistant.")}
+    master_slave = len(masters) == 1 and bool(slaves) and all(bank_roles)
+    control_banks = masters if master_slave else [bank for _, bank in real]
+    if master_slave:
+        if masters[0].get("num"):
+            ents["charge_power"] = ents["discharge_power"] = masters[0]["num"]["e"]
+    elif all(bank.get("num") for _, bank in real):
         ents["charge_power"] = [bank["num"]["e"] for _, bank in real]
         ents["discharge_power"] = list(ents["charge_power"])
     modes = {}
     for intent, (ems_opt, fcd_opt) in intent_options.items():
         modes[intent] = {}
-        for _, bank in real:
+        for bank in control_banks:
             modes[intent][bank["ems"]["e"]] = ems_opt
             modes[intent][bank["fcd"]["e"]] = fcd_opt
-    labels = ["Sungrow" + (suffix if suffix.startswith(" inv") else " " + suffix if suffix else "")
-              for suffix, _ in real]
+    topology_note = ("Master/slave: laddnivå och effekt räknas ihop från båda, "
+                     "men bara master styrs - slave skrivs aldrig. "
+                     if master_slave else
+                     "Fyll i varje banks storlek (bank_kwh) så vägs laddnivå och effektfördelning rätt. ")
     return {"device_name": "Sungrow", "maker": "Sungrow",
             "soc_entity": ", ".join(ents["soc"]),
             "power_entity": ", ".join(ents["power"]) if ents.get("power") else None,
             "driver": None, "driver_known": False, "control_preset": "sungrow_mkaiser",
             "banks": labels,
+            "topology": "master_slave" if master_slave else "oberoende",
             "generic_suggestion": {"driver": "generic", "preset": "sungrow_mkaiser", "entities": ents,
                                    "modes": modes},
             "note": (f"Sungrow (mkaiser): {len(real)} växelriktare/batteribankar "
                      f"({', '.join(labels)}) räknas som ett batteri och styrs tillsammans. "
-                     "Fyll i varje banks storlek (bank_kwh) så vägs laddnivå och effektfördelning rätt. "
-                     "Provad mot yaml-filen, inte på riktig hårdvara - börja i skuggläge.")}
+                     + topology_note
+                     + "Provad mot yaml-filen, inte på riktig hårdvara - börja i skuggläge.")}
 
 
 SUNGROW = re.compile(r"sungrow", re.I)
@@ -1921,9 +1991,6 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             # Bara en gräns i PROCENT: GenericNumberSolarDriver skriver 0-100 %. En gräns i watt
             # (t.ex. Sungrow-Modbus "Export power limit", Huawei "maximum feed grid power") skulle
             # annars få värdet 0-100 och strypa exporten till ~100 W.
-            limit_e = next((e for e in entities if e["e"].startswith("number.") and e.get("d") == solar_e.get("d")
-                             and e.get("u") == "%"
-                             and _has(e.get("n"), re.compile("export|limit|gräns|power.?limit", re.I))), None)
             suggested = {"pv_power_w": power_ids if multi else power_ids[0]}
             if multi:
                 suggested["sum_inverters"] = True
@@ -1933,16 +2000,58 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                 suggested["today_kwh"] = today_ids
             elif today_kwh:
                 suggested["today_kwh"] = today_kwh["e"]
-            if not multi and limit_e:
-                suggested["export_limit_pct"] = limit_e["e"]
-            elif not multi:
-                # Gräns i WATT (t.ex. Sungrow-Modbus): GenericNumberSolarDriver räknar om procent
-                # mot entitetens 'max'-attribut, eller mot export_limit_max_w i configen.
-                limit_w = next((e for e in entities if e["e"].startswith("number.") and e.get("d") == solar_e.get("d")
-                                and e.get("u") == "W"
-                                and _has(e.get("n"), re.compile("export|feed|gräns|power.?limit", re.I))), None)
-                if limit_w:
-                    suggested["export_limit_w"] = limit_w["e"]
+            # Exportgräns + switch (#1050): paras per växelriktare - samma HA-enhet,
+            # eller samma suffix i namnet (mkaiser-kopior saknar enhet: "Export power
+            # limit inv 2" hör till solgivaren "inv 2", aldrig till master). Förr
+            # föreslogs varken switch eller någon gräns alls vid flera växelriktare,
+            # och sol från slave kunde paras med masters gräns. Listor bara när ALLA
+            # växelriktare har samma form (% eller W) - en delvis strypt anläggning
+            # föreslås aldrig. Äkta master/slave: masters gräns ensam styr båda.
+            _suffix_key = _entity_suffix_key
+
+            def _paired(pv, domain, units, pattern):
+                cands = [e for e in entities if e["e"].startswith(domain + ".")
+                         and e.get("u") in units
+                         and _has(e.get("n"), re.compile(pattern, re.I))]
+                same_dev = [e for e in cands if pv.get("d") and e.get("d") == pv.get("d")]
+                if same_dev:
+                    return same_dev[0]
+                key = _suffix_key(pv)
+                same_key = [e for e in cands if key and _suffix_key(e) == key]
+                if len(same_key) == 1:
+                    return same_key[0]
+                if not multi and len(cands) == 1 and _has(cands[0].get("n"),
+                                                          re.compile(r"^export power limit", re.I)):
+                    return cands[0]      # mkaiser utan enhet, enda gränsen i huset
+                return None
+
+            pcts = [_paired(pv, "number", ("%",), r"export|limit|gräns|power.?limit") for pv in selected]
+            watts = [_paired(pv, "number", ("W",), r"export|feed|gräns|power.?limit") for pv in selected]
+            switches = [_paired(pv, "switch", (None,), r"export.*limit|limit.*export") for pv in selected]
+            if all(pcts):
+                suggested["export_limit_pct"] = [e["e"] for e in pcts] if multi else pcts[0]["e"]
+            elif all(watts):
+                # Gräns i WATT: drivrutinen räknar om procent mot entitetens max.
+                suggested["export_limit_w"] = [e["e"] for e in watts] if multi else watts[0]["e"]
+            elif multi:
+                # Master/slave: bara master har gräns (och switch) - den styr båda.
+                master_limits = [e for e in entities if e["e"].startswith("number.")
+                                 and e.get("u") in ("%", "W") and _suffix_key(e) == "master"
+                                 and _has(e.get("n"), re.compile(r"export|feed|gräns|power.?limit", re.I))]
+                if len(master_limits) == 1 and any(_suffix_key(pv) == "slave" for pv in selected):
+                    form = "export_limit_pct" if master_limits[0].get("u") == "%" else "export_limit_w"
+                    suggested[form] = master_limits[0]["e"]
+                    solar["topology"] = "master_slave"
+                    msw = [e for e in entities if e["e"].startswith("switch.")
+                           and _suffix_key(e) == "master"
+                           and _has(e.get("n"), re.compile(r"export.*limit|limit.*export", re.I))]
+                    if len(msw) == 1:
+                        suggested["export_limit_switch"] = msw[0]["e"]
+            if ("export_limit_pct" in suggested or "export_limit_w" in suggested) \
+                    and "export_limit_switch" not in suggested and all(switches):
+                # Switch som måste vara på för att gränsen ska gälla (Sungrow).
+                suggested["export_limit_switch"] = ([e["e"] for e in switches]
+                                                    if multi else switches[0]["e"])
             if not multi and _has(_candidate(solar_e), re.compile("huawei", re.I)) and solar_e.get("d"):
                 # wlcrs/huawei_solar: exportgränsen styrs via integrationens tjänster mot
                 # växelriktarens enhet (drivers/solar_huawei.py), inte via en entitet.

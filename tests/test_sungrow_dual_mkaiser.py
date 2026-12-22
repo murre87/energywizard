@@ -269,3 +269,74 @@ def test_exportgrans_skalar_form_oforandrad():
         assert d.get_export_limit_pct() == 25.0
     ha.set_number.assert_called_once_with("number.el", 3000)
     ha.set_switch.assert_called_once_with("switch.el", True)
+
+
+# ---------- topologigrind + exportgräns i discovery (#1050) ----------
+
+def test_master_slave_aggregerar_lasning_men_styr_bara_master():
+    b = _sungrow_mkaiser(_bank(" master", "_master", capacity=12.8)
+                         + _bank(" slave", "_slave", capacity=9.6))
+    gs = b["generic_suggestion"]
+    assert b["topology"] == "master_slave"
+    assert gs["entities"]["soc"] == ["sensor.battery_level_master", "sensor.battery_level_slave"]
+    assert gs["entities"]["power"] == ["sensor.battery_charging_power_signed_master",
+                                       "sensor.battery_charging_power_signed_slave"]
+    # Bara master skrivs: effekt skalär, lägen bara masters selectar.
+    assert gs["entities"]["charge_power"] == "number.battery_forced_charge_discharge_power_master"
+    for intent in ("auto", "idle", "charge", "discharge"):
+        assert set(gs["modes"][intent]) == {"select.ems_mode_master",
+                                            "select.battery_forced_charge_discharge_master"}
+    assert "bara master styrs" in b["note"]
+
+
+def test_slave_utan_master_ar_lasning_utan_styrforslag():
+    b = _sungrow_mkaiser(_bank(" slave", "_slave", capacity=9.6))
+    assert b["topology"] == "slave_utan_master"
+    assert b["control_preset"] is None and "generic_suggestion" not in b
+    assert b["soc_entity"] == "sensor.battery_level_slave"
+
+
+def test_oberoende_banker_utan_markorer_styrs_bada():
+    b = _sungrow_mkaiser(_bank(" inv 1", "_inv_1") + _bank(" inv 2", "_inv_2"))
+    assert b["topology"] == "oberoende"
+    assert len(b["generic_suggestion"]["modes"]["charge"]) == 4
+
+
+def _pv(suffix, id_suffix):
+    return {"e": f"sensor.total_dc_power{id_suffix}", "n": "Total DC power" + suffix,
+            "a": None, "d": None, "dn": None, "m": "Sungrow", "mo": "SH10RT",
+            "dc": "power", "u": "W", "st": "3000"}
+
+
+def _limit(suffix, id_suffix, domain="number", unit="W"):
+    return {"e": f"{domain}.export_power_limit{id_suffix}", "n": "Export power limit" + suffix,
+            "a": None, "d": None, "dn": None, "m": None, "mo": None,
+            "dc": None, "u": unit, "st": "10000"}
+
+
+def test_dual_exportgrans_och_switch_paras_per_suffix():
+    ents = [_pv(" inv 1", "_inv_1"), _pv(" inv 2", "_inv_2"),
+            _limit(" inv 1", "_inv_1"), _limit(" inv 2", "_inv_2"),
+            _limit(" inv 1", "_inv_1", "switch", None), _limit(" inv 2", "_inv_2", "switch", None)]
+    sug = discover_house(ents)["solar"]["generic_suggestion"]["entities"]
+    assert sug["export_limit_w"] == ["number.export_power_limit_inv_1",
+                                     "number.export_power_limit_inv_2"]
+    assert sug["export_limit_switch"] == ["switch.export_power_limit_inv_1",
+                                          "switch.export_power_limit_inv_2"]
+
+
+def test_enkel_sungrow_far_exportgrans_och_switch_utan_enhet():
+    sug = discover_house([_pv("", ""), _limit("", ""), _limit("", "", "switch", None)]
+                         )["solar"]["generic_suggestion"]["entities"]
+    assert sug["export_limit_w"] == "number.export_power_limit"
+    assert sug["export_limit_switch"] == "switch.export_power_limit"
+
+
+def test_master_slave_sol_masters_grans_styr_bada():
+    ents = [_pv(" master", "_master"), _pv(" slave", "_slave"),
+            _limit(" master", "_master"), _limit(" master", "_master", "switch", None)]
+    solar = discover_house(ents)["solar"]
+    sug = solar["generic_suggestion"]["entities"]
+    assert solar["topology"] == "master_slave"
+    assert sug["export_limit_w"] == "number.export_power_limit_master"
+    assert sug["export_limit_switch"] == "switch.export_power_limit_master"

@@ -690,7 +690,9 @@ indoor_temp          = None  # FIX: för-initieras så pumpen offline vid uppsta
 # FIX: borttagna döda variabler last_kwh, solar_water, solar_heat (skrevs aldrig om/lästes aldrig)
 
 last_sent_temp           = None
-_pump_write_guard        = pump_write_guard.PumpWriteGuard()
+# #1047: Thermia Sigrins komfortratt vrids högst ~12 gånger per dygn.
+_pump_write_guard        = pump_write_guard.PumpWriteGuard(
+    max_writes_per_day=12 if (house_cfg.get('heat_pump') or {}).get('preset') == 'thermia_sigrin' else None)
 last_sent_water          = None
 water_sp = water_setpoints.WaterSetpoints()
 _hot_water_monitor = hot_water_monitor.Monitor()

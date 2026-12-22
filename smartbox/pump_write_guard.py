@@ -27,8 +27,13 @@ RETRY_S = 900.0
 
 
 class PumpWriteGuard:
-    def __init__(self, retry_s: float = RETRY_S):
+    def __init__(self, retry_s: float = RETRY_S, max_writes_per_day: int | None = None):
         self.retry_s = retry_s
+        # Skrivtak per dygn (#1047 Thermia Sigrin: komfortratten ska inte
+        # vridas oftare än ~12 gånger/dygn). Bara verkliga skrivningar
+        # räknas, aldrig simulerade i skuggläge.
+        self.max_writes_per_day = max_writes_per_day
+        self._write_times: list[float] = []
         self._failed_target = None
         self._failed_at = None
         self._sent_target = None
@@ -51,6 +56,10 @@ class PumpWriteGuard:
                     and (now - self._sent_at) < self.retry_s):
                 return False
             return True
+        if self.max_writes_per_day:
+            self._write_times = [t for t in self._write_times if now - t < 86400.0]
+            if len(self._write_times) >= self.max_writes_per_day:
+                return False
         # Verklig skrivning: bara verkliga försök blockerar. En simulerad
         # skrivning av samma mål säger ingenting om pumpen (#1121).
         if (self._sent_at is not None and target == self._sent_target
@@ -65,6 +74,8 @@ class PumpWriteGuard:
             self._sim_target = target
             self._sim_at = now
             return
+        if self.max_writes_per_day:
+            self._write_times.append(now)
         if ok:
             self._failed_target = None
             self._failed_at = None
