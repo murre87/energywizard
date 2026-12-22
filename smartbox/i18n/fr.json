@@ -5599,5 +5599,6 @@
   "containrar.": "conteneurs.",
   "total nytta": "bénéfice total",
   "Nu: klar": "Maintenant : prêt",
-  "· 7 dagar": "· 7 jours"
+  "· 7 dagar": "· 7 jours",
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Le compteur électrique n'a pas de données pour # % de la période, les achats et ventes sont donc affichés comme inconnus au lieu de zéro."
 }

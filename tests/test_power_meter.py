@@ -23,13 +23,13 @@ def test_per_fas_spanning_och_strom():
           {"s.v1": 230, "s.v2": 230, "s.v3": 230, "s.i1": 10, "s.i2": -2, "s.i3": 0})
     with patch.object(ha, "_get_numeric_state", _num):
         r = ha.read_power_meter()
-    assert r == {"net_power_w": 230 * 8, "l1_a": 10, "l2_a": -2, "l3_a": 0}
+    assert r == {"net_power_w": 230 * 8, "l1_a": 10, "l2_a": -2, "l3_a": 0, "meter_age_s": None, "meter_slow": False}
 
 
 def test_nettoeffekt_med_och_utan_teckenvandning():
     _with({"power_w": "s.p"}, {"s.p": 1500})
     with patch.object(ha, "_get_numeric_state", _num):
-        assert ha.read_power_meter() == {"net_power_w": 1500, "l1_a": None, "l2_a": None, "l3_a": None}
+        assert ha.read_power_meter() == {"net_power_w": 1500, "l1_a": None, "l2_a": None, "l3_a": None, "meter_age_s": None, "meter_slow": False}
     _with({"power_w": "s.p", "power_w_invert": True}, {"s.p": 1500})
     with patch.object(ha, "_get_numeric_state", _num):
         assert ha.read_power_meter()["net_power_w"] == -1500
@@ -69,7 +69,7 @@ def test_esphome_p1_discovery_and_signed_power_with_phase_currents():
         with patch.object(ha, "_get_numeric_state", _num), patch.object(ha, "_states_cache", cache):
             # The meter's total wins even when the phase sum differs.
             assert ha.read_power_meter() == dict(net_power_w=-3000, l1_a=1, l2_a=2, l3_a=3,
-                                                 l1_w=0, l2_w=0, l3_w=0)
+                                                 l1_w=0, l2_w=0, l3_w=0, meter_age_s=None, meter_slow=False)
         ha.configure_power_meter({})
 
 
@@ -98,7 +98,7 @@ def test_esphome_p1_phase_only_discovery_and_reading():
     _with(mapping["entities"], values)
     with patch.object(ha, "_get_numeric_state", _num), patch.object(ha, "_states_cache", cache):
         assert ha.read_power_meter() == dict(net_power_w=-500, l1_a=1, l2_a=2, l3_a=3,
-                                             l1_w=1500, l2_w=-2000, l3_w=0)
+                                             l1_w=1500, l2_w=-2000, l3_w=0, meter_age_s=None, meter_slow=False)
     ha.configure_power_meter({})
 
 
@@ -120,7 +120,7 @@ def test_missing_optional_phase_power_keeps_total_and_currents():
            "import_l1_w": "s.phase_imp", "export_l1_w": "s.phase_exp"},
           {"s.imp": 400, "s.exp": 0, "s.a": 3, "s.phase_imp": 0})
     with patch.object(ha, "_get_numeric_state", _num):
-        assert ha.read_power_meter() == dict(net_power_w=400, l1_a=3, l2_a=None, l3_a=None, l1_w=None)
+        assert ha.read_power_meter() == dict(net_power_w=400, l1_a=3, l2_a=None, l3_a=None, l1_w=None, meter_age_s=None, meter_slow=False)
     ha.configure_power_meter({})
 
 

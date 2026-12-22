@@ -343,3 +343,12 @@ def test_open_meteo_sno_lagras_och_ar_inte_regn(monkeypatch):
     assert record[5] == 0             # snö räknas inte som regn
     assert "snowfall" in weather.open_meteo_url()
     assert "past_days=2" in weather.open_meteo_url()
+
+
+def test_sno_okand_position_ar_inget_bevis(monkeypatch):
+    # Perth: reservpositionen (Jönköping) gav svensk dagprognos mot nattens
+    # nollproduktion och "snö på panelerna" mitt i natten.
+    monkeypatch.setattr(weather, "LOCATION_SOURCE", "reserv")
+    monkeypatch.setattr(weather, "refresh_location", lambda: (weather.LATITUDE, weather.LONGITUDE))
+    monkeypatch.setattr(solar_snow, "_cache", {"t": 0.0, "covered": True, "reason": "gammal"})
+    assert solar_snow.covered() is False

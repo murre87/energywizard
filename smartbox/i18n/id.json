@@ -5599,5 +5599,6 @@
   "containrar.": "kontainer.",
   "total nytta": "manfaat total",
   "Nu: klar": "Sekarang: siap",
-  "· 7 dagar": "· 7 hari"
+  "· 7 dagar": "· 7 hari",
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Meteran listrik tidak memiliki data untuk # % periode, jadi pembelian dan penjualan ditampilkan sebagai tidak diketahui, bukan nol."
 }

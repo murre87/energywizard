@@ -754,7 +754,9 @@ def _setting(key):
         return False
 
 
-_METER_MAX_AGE_S = 120          # samma gräns som meter_frame: äldre än så är mätaren okänd, inte färsk
+_METER_MAX_AGE_S = 120          # styrningsbarriär: äldre än så är mätaren okänd för styrning/säkring
+_METER_SLOW_MAX_AGE_S = 900     # läsning/historik: molnpollade mätare (Fox via HA) rapporterar långsammare;
+                                # värdet får loggas med åldersmärkning men matar aldrig styrning/säkring
 _meter_stale_warned_at = 0.0
 _METER_ENTITY_KEYS = ("import_w", "export_w", "power_w",
                       "current_l1", "current_l2", "current_l3",
@@ -811,7 +813,7 @@ def _same_meter(a, b, device_ids=None):
     return boundary >= 6 and boundary >= 0.4 * min(len(oa), len(ob))
 
 
-def _meter_alive_sibling(eid, now):
+def _meter_alive_sibling(eid, now, max_age=_METER_MAX_AGE_S):
     """Färsk syskonentitet från samma mätare bevisar att mätaren lever:
     HA uppdaterar inte tidsstämpeln när värdet står still (säljeffekt
     0 W hela natten är oförändrat, inte fruset)."""
@@ -822,7 +824,7 @@ def _meter_alive_sibling(eid, now):
         if str(s.get("state", "")).lower() in ("unavailable", "unknown", ""):
             continue
         age = _state_age_s(other, now)
-        if age is not None and age <= _METER_MAX_AGE_S and _same_meter(eid, other, device_ids):
+        if age is not None and age <= max_age and _same_meter(eid, other, device_ids):
             return other
     return None
 
@@ -848,7 +850,7 @@ def _net_bearing_keys(e):
     return _METER_ENTITY_KEYS
 
 
-def _meter_stale_entity(e):
+def _meter_stale_entity(e, max_age=_METER_MAX_AGE_S):
     """Första netto-bärande mätarentiteten som bevisligen är frusen, annars None.
 
     En frusen elmätare (HA svarar, värdet står still) såg förut färsk ut för
@@ -865,8 +867,8 @@ def _meter_stale_entity(e):
         if not eid:
             continue
         age = _state_age_s(eid, now)
-        if age is not None and age > _METER_MAX_AGE_S \
-                and _meter_alive_sibling(eid, now) is None:
+        if age is not None and age > max_age \
+                and _meter_alive_sibling(eid, now, max_age) is None:
             return eid, age
     return None
 
@@ -887,8 +889,10 @@ def entity_age_s(entity_id):
     return _state_age_s(entity_id)
 
 
-def read_power_meter():
-    """{'net_power_w': W (+ köper, - säljer), 'l1_a'/'l2_a'/'l3_a': A eller None} - None om mätaren
+def read_power_meter(for_control=True):
+    """{'net_power_w': W (+ köper, - säljer), 'l1_a'/'l2_a'/'l3_a': A eller None,
+    'meter_age_s': ålder på äldsta nettoentiteten eller None, 'meter_slow': True när
+    värdet bara duger för läsning/historik} - None om mätaren
     inte är konfigurerad eller inte svarar. Utan power_meter: i configen letas en Tibber Pulse
     upp automatiskt (en gång), så befintliga installationer fortsätter fungera.
     Configured active phase pairs also return signed l1_w/l2_w/l3_w (None if unavailable)."""
@@ -919,7 +923,8 @@ def read_power_meter():
             e["import_w"], e["export_w"] = auto["import_w"], auto["export_w"]
             print(f"🔌 Elmätare: använder verklig köp-/säljeffekt ({auto['import_w']} / {auto['export_w']}) "
                   "i stället för spänning × ström.")
-    stale = _meter_stale_entity(e)
+    max_age = _METER_MAX_AGE_S if for_control else _METER_SLOW_MAX_AGE_S
+    stale = _meter_stale_entity(e, max_age)
     if stale is not None:
         if time.time() - _meter_stale_warned_at > 600:
             _meter_stale_warned_at = time.time()
@@ -986,7 +991,16 @@ def read_power_meter():
         net = reading.power_w(net, "elmätarens nettoeffekt")
         if net is None:
             return None
-        return {"net_power_w": net, "l1_a": cur[0], "l2_a": cur[1], "l3_a": cur[2], **phase_power}
+        ages = [_state_age_s(e[k]) for k in _net_bearing_keys(e) if e.get(k)]
+        ages = [a for a in ages if a is not None]
+        age = max(ages) if ages else None
+        slow = age is not None and age > _METER_MAX_AGE_S
+        if slow:
+            # Långsam mätare: nettot duger för historik, fasströmmar aldrig för säkring.
+            cur = [None, None, None]
+            phase_power = {k: None for k in phase_power}
+        return {"net_power_w": net, "l1_a": cur[0], "l2_a": cur[1], "l3_a": cur[2],
+                "meter_age_s": age, "meter_slow": slow, **phase_power}
     except Exception as ex:
         _fail(f"Fel vid läsning av elmätaren: {ex}", ex)
         return None

@@ -5599,5 +5599,6 @@
   "containrar.": "حاويات.",
   "total nytta": "الفائدة الإجمالية",
   "Nu: klar": "الآن: جاهز",
-  "· 7 dagar": "· 7 أيام"
+  "· 7 dagar": "· 7 أيام",
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "لا توجد لدى عداد الكهرباء بيانات عن # % من الفترة، لذا يظهر الشراء والبيع كمجهولين بدلاً من صفر."
 }

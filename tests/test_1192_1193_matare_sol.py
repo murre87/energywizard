@@ -136,3 +136,21 @@ def test_sol_thailand_natt_och_dag():
     dag_bkk = datetime(2026, 12, 22, 5, 0, tzinfo=timezone.utc)    # 12:00 Bangkok
     assert solar_stale.stale_value(0.0, natt_bkk, 13.75, 100.5, "zone.home") == 0.0
     assert solar_stale.stale_value(0.0, dag_bkk, 13.75, 100.5, "zone.home") is None
+
+
+def test_langsam_matare_lases_for_historik_men_aldrig_styrning(monkeypatch):
+    # Fox via HA-moln: rapporterar var ~5:e minut. 300 s gammalt värde är
+    # okänt för styrning/säkring (120 s) men läsbart för historik (900 s).
+    states = {CFG["import_w"]: _state(800, 300), CFG["export_w"]: _state(0, 300)}
+    vals = {CFG["import_w"]: 800.0, CFG["export_w"]: 0.0}
+    ha2 = _meter(monkeypatch, states, CFG, values=vals)
+    assert ha2.read_power_meter() is None
+    meter = ha2.read_power_meter(for_control=False)
+    assert meter["net_power_w"] == 800.0 and meter["meter_slow"] is True
+    assert meter["l1_a"] is None
+
+
+def test_matare_aldre_an_langsamt_fonster_ar_okand_overallt(monkeypatch):
+    states = {CFG["import_w"]: _state(800, 3600), CFG["export_w"]: _state(0, 3600)}
+    vals = {CFG["import_w"]: 800.0, CFG["export_w"]: 0.0}
+    assert _meter(monkeypatch, states, CFG, values=vals).read_power_meter(for_control=False) is None

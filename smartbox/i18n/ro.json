@@ -5599,5 +5599,6 @@
   "containrar.": "containere.",
   "total nytta": "beneficiu total",
   "Nu: klar": "Acum: gata",
-  "· 7 dagar": "· 7 zile"
+  "· 7 dagar": "· 7 zile",
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Contorul electric nu are date pentru # % din perioadă, așa că cumpăratul și vândutul sunt afișate ca necunoscute în loc de zero."
 }

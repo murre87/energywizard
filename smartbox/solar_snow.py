@@ -104,6 +104,14 @@ def covered(now: datetime | None = None) -> bool:
     if mono - _cache["t"] < _CACHE_TTL_S and _cache["t"]:
         return _cache["covered"]
     try:
+        import weather
+        weather.refresh_location()
+        if weather.LOCATION_SOURCE == "reserv":
+            # Okänd position: prognosen gäller reservläget (Jönköping), inte
+            # huset. Perth fick "snö på panelerna" mitt i natten av svensk
+            # dagprognos mot noll produktion. Okänt läge = inget bevis.
+            _cache.update(t=mono, covered=False, reason="")
+            return False
         snowfall_cm, covered_hours = _evidence(now)
         is_covered, reason = verdict(snowfall_cm, covered_hours)
     except Exception as e:

@@ -90,3 +90,15 @@ def test_history_without_rows_is_valid_json(history_conn):
     json.dumps(payload, allow_nan=False)
     assert all(v is None for v in payload["totals"].values())
     assert payload["series"]["t"] == [] and payload["latest"] is None
+
+
+def test_period_borjar_vid_husets_midnatt_perth():
+    import zoneinfo
+    perth = zoneinfo.ZoneInfo("Australia/Perth")
+    now = datetime(2026, 12, 22, 22, 34, tzinfo=perth)
+    assert period_start(now, "today", perth) == datetime(2026, 12, 22, tzinfo=perth)
+
+
+def test_sammanfattning_tackning_okant_inte_noll():
+    txt = summarize({"used_kwh": None, "meter_coverage_pct": 40})
+    assert "saknar data för 60 %" in txt and "okänt i stället för noll" in txt
