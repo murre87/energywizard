@@ -1016,7 +1016,11 @@ async function renderOversikt() {
     <div id="onboardingslot"></div>
     <div id="historyslot"></div>
         <div id="plannerslot"></div>
-    ${(d.ftw_problems || []).map((s) => `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+    ${(d.ftw_problems || []).filter((s) => s.calibrating).map((s) => `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+      <b>⚠️ Batteriet kalibrerar</b>
+      <div class="note" style="margin-top:6px;line-height:1.5">Batteriet kalibrerar just nu och struntar i effektgränser tills det är klart. EnergyWizard skickar inga kommandon under tiden.<br>
+      När kalibreringen är klar återgår styrningen av sig själv. Du behöver inte göra något.</div></div>`).join("")}
+    ${(d.ftw_problems || []).filter((s) => !s.calibrating).map((s) => `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
       <b>⚠️ Växelriktaren svarar inte (FTW-drivrutinen ${esc(s.driver)}, ${esc(s.host || "")}:${esc(String(s.port || ""))})</b>
       <div class="note" style="margin-top:6px;line-height:1.5">Därför saknas sol och batteri på Översikt, Solceller och Historik. Fel: ${esc(s.error || "inget svar")}.<br>
       Kontrollera IP-adress och port i Inställningar → Skanna mitt Home Assistant (FTW-drivrutin), och att växelriktarens lokala gränssnitt är påslaget
