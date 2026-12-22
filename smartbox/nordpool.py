@@ -1166,7 +1166,8 @@ def fetch_ha_nordpool_and_save(date_obj, refresh_all=False):
             # prislucka och EXPENSIVE. Inga priser för idag (morgondagen kan
             # legitimit saknas före publicering) räknas som sensorfel; efter
             # SENSOR_DEAD_AFTER i rad sparas problemet och frågan visas.
-            if date_obj <= datetime.now(price_timezone()).date():
+            _day = date_obj.date() if isinstance(date_obj, datetime) else date_obj
+            if _day <= datetime.now(price_timezone()).date():
                 for entity in _price_entities():
                     _sensor_failed(entity, 0)
             return False
