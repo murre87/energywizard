@@ -763,34 +763,8 @@ _METER_ENTITY_KEYS = ("import_w", "export_w", "power_w",
                       "export_l1_w", "export_l2_w", "export_l3_w")
 
 
-def _meter_stale_entity(e):
-    """Första använda mätarentiteten vars senaste rapport är äldre än _METER_MAX_AGE_S, annars None.
-
-    En frusen elmätare (HA svarar, värdet står still) såg förut färsk ut för
-    säkringsskyddet. Saknas tidsstämpel (syntetiska tester, äldre HA) blockeras
-    ingenting - bara en bevisat gammal rapport gör mätaren okänd."""
-    now = time.time()
-    for k in _METER_ENTITY_KEYS:
-        eid = e.get(k)
-        if not eid:
-            continue
-        s = _states_cache.get(eid) or {}
-        stamp = s.get("last_reported") or s.get("last_updated")
-        if not stamp:
-            continue
-        try:
-            from datetime import datetime
-            ts = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
-        except (ValueError, OverflowError, OSError):
-            continue
-        if now - ts > _METER_MAX_AGE_S:
-            return eid, now - ts
-    return None
-
-
-def entity_age_s(entity_id):
-    """Sekunder sedan entiteten senast rapporterade, eller None utan tidsstämpel."""
-    s = _states_cache.get(entity_id) or {}
+def _state_age_s(eid, now=None):
+    s = _states_cache.get(eid) or {}
     stamp = s.get("last_reported") or s.get("last_updated")
     if not stamp:
         return None
@@ -799,7 +773,118 @@ def entity_age_s(entity_id):
         ts = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
     except (ValueError, OverflowError, OSError):
         return None
-    return max(0.0, time.time() - ts)
+    return max(0.0, (time.time() if now is None else now) - ts)
+
+
+def _entity_device_ids():
+    """entity_id -> HA device_id, cachad av entity_follow (timvis registerläsning)."""
+    try:
+        import ew_settings
+        m = ew_settings.get("entity_device_ids")
+        return m if isinstance(m, dict) else {}
+    except Exception:
+        return {}
+
+
+def _same_meter(a, b, device_ids=None):
+    """Samma fysiska mätare? Device-register vinner; annars namnprefix-heuristik
+    (från larsfrisk/energywizard lokal 12.3, AGPL-3.0). Kända olika device_id
+    ursäktar aldrig, även om namnen delar prefix."""
+    if not a or not b or a == b:
+        return False
+    device_ids = _entity_device_ids() if device_ids is None else device_ids
+    da, db = device_ids.get(a), device_ids.get(b)
+    if da and db:
+        return da == db
+    if "." not in a or "." not in b or a.split(".", 1)[0] != b.split(".", 1)[0]:
+        return False
+    oa, ob = a.split(".", 1)[1], b.split(".", 1)[1]
+    common = 0
+    for ca, cb in zip(oa, ob):
+        if ca != cb:
+            break
+        common += 1
+    # Prefixet räknas till sista ordgränsen i det gemensamma och ska
+    # täcka en rejäl del av det kortare namnet, annars kan två olika
+    # mätare ursäkta varandra.
+    boundary = oa.rfind("_", 0, common)
+    return boundary >= 6 and boundary >= 0.4 * min(len(oa), len(ob))
+
+
+def _meter_alive_sibling(eid, now):
+    """Färsk syskonentitet från samma mätare bevisar att mätaren lever:
+    HA uppdaterar inte tidsstämpeln när värdet står still (säljeffekt
+    0 W hela natten är oförändrat, inte fruset)."""
+    device_ids = _entity_device_ids()
+    for other, s in _states_cache.items():
+        if other == eid or not isinstance(s, dict):
+            continue
+        if str(s.get("state", "")).lower() in ("unavailable", "unknown", ""):
+            continue
+        age = _state_age_s(other, now)
+        if age is not None and age <= _METER_MAX_AGE_S and _same_meter(eid, other, device_ids):
+            return other
+    return None
+
+
+def _net_bearing_keys(e):
+    """Entiteterna den valda nettogrenen faktiskt räknar på. Hjälpentiteter
+    (fasström/spänning vid köp/sälj-grenen) får inte döda nettot."""
+    if e.get("import_w") and e.get("export_w"):
+        return ("import_w", "export_w")
+    phase = tuple(k for k in _METER_ENTITY_KEYS
+                  if k.startswith(("import_l", "export_l")) and e.get(k))
+    if phase and not e.get("power_w") and not e.get("import_w"):
+        return phase
+    if all(e.get(k) for k in ("voltage_l1", "voltage_l2", "voltage_l3",
+                              "current_l1", "current_l2", "current_l3")) \
+            and not e.get("power_w"):
+        return ("voltage_l1", "voltage_l2", "voltage_l3",
+                "current_l1", "current_l2", "current_l3")
+    if e.get("power_w"):
+        return ("power_w",)
+    if e.get("import_w"):
+        return ("import_w",)
+    return _METER_ENTITY_KEYS
+
+
+def _meter_stale_entity(e):
+    """Första netto-bärande mätarentiteten som bevisligen är frusen, annars None.
+
+    En frusen elmätare (HA svarar, värdet står still) såg förut färsk ut för
+    säkringsskyddet. Men oförändrat värde är inte fruset: HA stämplar bara
+    om vid ändring, så säljeffekt 0 W hela natten såg gammal ut och
+    batteriet släpptes från planen (#1192, från larsfrisk/energywizard
+    lokal 12.3, AGPL-3.0). En gammal entitet ursäktas därför bara om en
+    färsk syskonentitet från samma mätare bevisar att den lever; står
+    hela mätaren still gäller spärren som förut. Saknas tidsstämpel
+    blockeras ingenting."""
+    now = time.time()
+    for k in _net_bearing_keys(e):
+        eid = e.get(k)
+        if not eid:
+            continue
+        age = _state_age_s(eid, now)
+        if age is not None and age > _METER_MAX_AGE_S \
+                and _meter_alive_sibling(eid, now) is None:
+            return eid, age
+    return None
+
+
+def _aux_stale(eid):
+    """Hjälpentitet bevisligen gammal utan levande syskon: värdet är okänt,
+    men nettot (från andra entiteter) står kvar."""
+    if not eid:
+        return False
+    now = time.time()
+    age = _state_age_s(eid, now)
+    return age is not None and age > _METER_MAX_AGE_S \
+        and _meter_alive_sibling(eid, now) is None
+
+
+def entity_age_s(entity_id):
+    """Sekunder sedan entiteten senast rapporterade, eller None utan tidsstämpel."""
+    return _state_age_s(entity_id)
 
 
 def read_power_meter():
@@ -842,7 +927,11 @@ def read_power_meter():
                   "mätaren räknas som okänd tills den svarar igen.")
         return None
     try:
-        cur = [reading.current_a(_get_numeric_state(e[k]), f"elmätarens fasström {k}") if e.get(k) else None
+        # Gammal hjälpfasström utan levande syskon är okänd fas (None),
+        # inte ett fryst värde säkringsskyddet litar på - men nettot
+        # från köp/sälj-grenen dödas inte av den (#1192).
+        cur = [reading.current_a(_get_numeric_state(e[k]), f"elmätarens fasström {k}")
+               if e.get(k) and not _aux_stale(e[k]) else None
                for k in ("current_l1", "current_l2", "current_l3")]
         phase_power = {}
         for ph in (1, 2, 3):
@@ -853,6 +942,9 @@ def read_power_meter():
                 exp = reading.power_w(get_power_w(e[exp_key]), f"elmätarens säljeffekt fas {ph}", lo=0.0) \
                     if e.get(exp_key) else None
                 # Missing/unavailable measurements must not become zero power.
+                # Stale phase pair without a living sibling is unknown, not frozen.
+                if _aux_stale(e.get(imp_key)) or _aux_stale(e.get(exp_key)):
+                    imp = exp = None
                 phase_power[f"l{ph}_w"] = imp - exp if imp is not None and exp is not None else None
         if e.get("import_w") and e.get("export_w"):
             # Verklig köp- och säljeffekt går före U x I: fasströmmen (t.ex. Tibber Pulse) saknar ofta tecken, så

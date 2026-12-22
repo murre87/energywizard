@@ -109,6 +109,8 @@ import battery_plan      # Batteriets dygnsplan (steg 3): ladda billigt, ladda u
 import battery_shadow    # Default-off cooperation comparison; never used for dispatch
 import battery_balance
 import battery_learning  # Planen lär sig batteriets verkliga verkningsgrad, kapacitet, effekt och solprognosens fel
+import ew_settings as _ew_settings  # måste finnas före batteriinlärningens restore nedan (#1192: importen stod efter, restore kastade alltid NameError)
+import solar_stale      # #1193: 0 W sol i mörker/snö är riktigt värde, inte okänt
 import signal
 import spa_bath           # Badtider för spabadet: eco-golv utanför, uppvärmning inför nästa badtid
 import car_climate_watch # Följer upp bilens värme från appen tills den faktiskt startar (annars avisering)
@@ -556,7 +558,6 @@ signal.signal(signal.SIGTERM, _on_sigterm)
 config_watch.start(HOUSE_CONFIG_PATH)   # ny house_config.yaml -> omstart som läser in den
 import snapshot_status
 snapshot_status.start()               # diagnostics only; never waits for storage or database
-import ew_settings as _ew_settings
 # ny anslutning till HA från startguiden -> omstart (andra inställningar läses utan omstart)
 config_watch.start(_ew_settings.PATH, signature=lambda _p: (_ew_settings.get("ha_url"), _ew_settings.get("ha_token")) if _ew_settings.get("ha_url") else None)
 _battery_to_auto("uppstart")
@@ -2625,7 +2626,20 @@ while True:
                 # totalen okänd, den är inte senaste värdet.
                 _age = (max(_ages) if _pv_ents.get("sum_inverters") else min(_ages)) if _ages else None
                 if _age is not None and _age > 900:
-                    _raw_pv = None
+                    # #1193: oförändrat 0 W i bevisat mörker/snö är sant,
+                    # inte dött (HA stämplar bara om vid ändring). Allt
+                    # annat stale förblir okänt. Nollan märks uppskattad
+                    # så den inte matar snöbeviset som mätning.
+                    try:
+                        import solar_snow as _solar_snow
+                        _snow = _solar_snow.covered(now)
+                    except Exception:
+                        _snow = False
+                    _raw_pv = solar_stale.stale_value(
+                        _raw_pv, now, weather.LATITUDE, weather.LONGITUDE,
+                        weather.LOCATION_SOURCE, _snow)
+                    if _raw_pv == 0.0 and solar_data is not None:
+                        solar_data['pv_estimated'] = True
             if solar_data is not None:
                 solar_data['pv_power_w'] = _raw_pv
                 if energy_balance.pv_floor_enabled(_ew_settings.get('pv_floor_from_export', True)):
