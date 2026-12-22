@@ -99,17 +99,18 @@ def totals(conn, period, now=None):
                sum(GREATEST(net_power, 0) * dt) / 3.6e6, sum(GREATEST(-net_power, 0) * dt) / 3.6e6,
                sum(GREATEST(battery_power_w, 0) * dt) / 3.6e6, sum(GREATEST(-battery_power_w, 0) * dt) / 3.6e6,
                count(*), bool_or(battery_power_w IS NOT NULL), bool_or(pv_power_w IS NOT NULL),
-               sum(dt) FILTER (WHERE net_power IS NOT NULL), sum(dt) FILTER (WHERE house IS NOT NULL)
+               sum(dt) FILTER (WHERE net_power IS NOT NULL), sum(dt) FILTER (WHERE house IS NOT NULL), sum(dt)
         FROM s"""), {"start": start, "now": now}).fetchone()
     if not row or not row[6]:
         return None
     r = lambda v: round(_fin(v), 1) if _fin(v) is not None else None
-    # Täckning: känd mätartid / periodens förflutna tid. Okända timmar är
-    # aldrig noll: under 95 % täckning visas köpt/sålt (och använt, om det
-    # härleds ur mätaren) som okänt, med täckningen utsatt.
-    elapsed = max(60.0, (now - start).total_seconds())
-    meter_cov = min(100, round(100 * float(row[9] or 0) / elapsed))
-    house_cov = min(100, round(100 * float(row[10] or 0) / elapsed))
+    # Täckning: känd mätartid / loggad tid i perioden. Tiden före första
+    # loggraden (nyinstallation) döms inte som saknad mätare. Okända timmar
+    # är aldrig noll: under 95 % täckning visas köpt/sålt (och använt, om
+    # det härleds ur mätaren) som okänt, med täckningen utsatt.
+    logged = max(60.0, float(row[11] or 0))
+    meter_cov = min(100, round(100 * float(row[9] or 0) / logged))
+    house_cov = min(100, round(100 * float(row[10] or 0) / logged))
     t = {"used_kwh": r(row[0]) if house_cov >= 95 else None,
          "solar_kwh": r(row[1]) if row[8] else None,
          "bought_kwh": r(row[2]) if meter_cov >= 95 else None,
