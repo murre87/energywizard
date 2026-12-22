@@ -5,7 +5,6 @@ import sys
 from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "smartbox"))
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "telemetry-collector"))
 
 import charger_history
 import funnel
@@ -94,7 +93,14 @@ def test_funnel_okanda_per_roll_utan_namn():
 
 
 def test_samlaren_aggregerar_okanda_och_tvattar_namn():
-    import app as collector
+    # Samlaren laddas med eget modulnamn: "app" krockar med webdashboardens
+    # app-modul när hela sviten körs.
+    import importlib.util
+    import pathlib
+    path = pathlib.Path(__file__).resolve().parent.parent / "telemetry-collector" / "app.py"
+    spec = importlib.util.spec_from_file_location("collector_plugplay_test", path)
+    collector = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(collector)
     clean = collector._clean_scan({"roles": {"heat_pump": 2},
                                    "unknown": {"heat_pump": 1, "acme_secret": 5},
                                    "complete": True})
