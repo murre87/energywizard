@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "أدنى استهلاك ليلي ثابت للمنزل حوالي # W. وهذا يعادل حوالي # kWh سنويًا بسعر الكهرباء الحقيقي للمنزل.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "تحذير: ارتفع الحد الأدنى الليلي من حوالي # W إلى # W. ربما تعطل شيء ما أو تُرك يعمل، مثل ثلاجة تعمل طوال الوقت أو سخان.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "يُقاس كحد أدنى ليلي على مدى # ليلة، مع طرح الأحمال المعروفة مثل المضخة الحرارية والسبا والسيارة الكهربائية حيث تُقاس. يعرض EnergyWizard هذا فقط - ولا تُطفأ الأحمال غير المعروفة تلقائيًا أبدًا.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "وُجد في سجل المنزل نفسه. مجرد رؤية - أنت تقرر ما إذا كان يجب تغيير شيء."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "وُجد في سجل المنزل نفسه. مجرد رؤية - أنت تقرر ما إذا كان يجب تغيير شيء.",
+  "Billigt – därför värmer värmepumpen på huset": "رخيص – لهذا السبب تضخ المضخة الحرارية التدفئة في المنزل",
+  "Dyrt – därför sänks värmen från värmepumpen": "غالٍ – لهذا السبب يتم خفض تدفئة المضخة الحرارية",
+  "Billigt jämfört med resten av dygnet – därför körs": "رخيص مقارنة ببقية اليوم – لهذا السبب يعمل:",
+  "Billigt jämfört med resten av dygnet": "رخيص مقارنة ببقية اليوم",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "غالٍ مقارنة ببقية اليوم – ومع ذلك يعمل:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "غالٍ مقارنة ببقية اليوم – معظم الأشياء في راحة",
+  "Mellanpris jämfört med resten av dygnet": "سعر متوسط مقارنة ببقية اليوم",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "مستشعر Nord Pool المحدد لا يغطي بلدك، لذا لا يمكنه تقديم الأسعار هنا. إذا كنت تدفع سعرًا ثابتًا لكل كيلوواط ساعة، فاختر ذلك أدناه.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "وضع الظل: سيضبط هدف المضخة على #°C – لم يتم إرساله إلى المضخة."
 }

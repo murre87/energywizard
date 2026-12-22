@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "Der niedrigste ständige Nachtverbrauch des Hauses beträgt etwa # W. Das entspricht etwa # kWh pro Jahr zum tatsächlichen Strompreis des Hauses.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Warnung: Das Nachtminimum ist von etwa # W auf # W gestiegen. Etwas könnte defekt sein oder angelassen worden sein, zum Beispiel ein ständig laufender Kühlschrank oder ein Heizgerät.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Gemessen als Nachtminimum über # Nächte, bekannte Lasten wie Wärmepumpe, Spa und Elektroauto dort abgezogen, wo sie gemessen werden. EnergyWizard zeigt dies nur an - unbekannte Lasten werden niemals automatisch abgeschaltet.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Im eigenen Verlauf des Hauses gefunden. Nur ein Hinweis - Sie entscheiden, ob sich etwas ändern soll."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Im eigenen Verlauf des Hauses gefunden. Nur ein Hinweis - Sie entscheiden, ob sich etwas ändern soll.",
+  "Billigt – därför värmer värmepumpen på huset": "Billig – deshalb heizt die Wärmepumpe das Haus",
+  "Dyrt – därför sänks värmen från värmepumpen": "Teuer – deshalb wird die Heizung der Wärmepumpe abgesenkt",
+  "Billigt jämfört med resten av dygnet – därför körs": "Billig im Vergleich zum Rest des Tages – deshalb läuft:",
+  "Billigt jämfört med resten av dygnet": "Billig im Vergleich zum Rest des Tages",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Teuer im Vergleich zum Rest des Tages – läuft trotzdem:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Teuer im Vergleich zum Rest des Tages – das meiste ruht",
+  "Mellanpris jämfört med resten av dygnet": "Mittelpreis im Vergleich zum Rest des Tages",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Der ausgewählte Nord-Pool-Sensor deckt Ihr Land nicht ab und kann hier keine Preise liefern. Wenn Sie einen Festpreis pro kWh zahlen, wählen Sie ihn unten.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Schattenmodus: würde das Ziel der Pumpe auf #°C setzen – nicht an die Pumpe gesendet."
 }

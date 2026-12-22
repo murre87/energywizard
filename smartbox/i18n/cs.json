@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "Nejnižší stálá noční spotřeba domu je asi # W. To odpovídá asi # kWh ročně při skutečné ceně elektřiny domu.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Varování: noční minimum stouplo z asi # W na # W. Něco se mohlo porouchat nebo zůstat zapnuté, například lednice běžící neustále nebo ohřívač.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Měřeno jako noční minimum za # nocí, známé zátěže jako tepelné čerpadlo, vířivka a elektromobil odečteny tam, kde se měří. EnergyWizard to pouze zobrazuje - neznámé zátěže se nikdy nevypínají automaticky.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Nalezeno ve vlastní historii domu. Jen poznatek - vy rozhodujete, zda se má něco změnit."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Nalezeno ve vlastní historii domu. Jen poznatek - vy rozhodujete, zda se má něco změnit.",
+  "Billigt – därför värmer värmepumpen på huset": "Levné – proto tepelné čerpadlo vytápí dům",
+  "Dyrt – därför sänks värmen från värmepumpen": "Drahé – proto je vytápění z tepelného čerpadla snížené",
+  "Billigt jämfört med resten av dygnet – därför körs": "Levné oproti zbytku dne – proto běží:",
+  "Billigt jämfört med resten av dygnet": "Levné oproti zbytku dne",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Drahé oproti zbytku dne – přesto běží:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Drahé oproti zbytku dne – většina věcí odpočívá",
+  "Mellanpris jämfört med resten av dygnet": "Střední cena oproti zbytku dne",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Vybraný senzor Nord Pool nepokrývá vaši zemi, takže zde nemůže poskytnout ceny. Pokud platíte pevnou cenu za kWh, vyberte ji níže.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Stínový režim: nastavil by cíl čerpadla na #°C – neodesláno do čerpadla."
 }
