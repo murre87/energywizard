@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Měřeno jako noční minimum za # nocí, známé zátěže jako tepelné čerpadlo, vířivka a elektromobil odečteny tam, kde se měří. EnergyWizard to pouze zobrazuje - neznámé zátěže se nikdy nevypínají automaticky.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Nalezeno ve vlastní historii domu. Jen poznatek - vy rozhodujete, zda se má něco změnit.",
   "Anonym felrapportering är på": "Anonymní hlášení chyb je zapnuté",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "od začátku: jednou denně jen kódy chyb z pevného seznamu, typy zařízení, verze a cenová oblast, z náhodného id nespojeného s ničím jiným. Nic se neodešle, dokud neuvidíte přesný obsah zde nebo v Nastavení → Aplikace. Příklad:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Odesílat anonymní hlášení chyb (vypněte zde nebo později jedním klepnutím)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "Baterie uposlechla poslední příkaz (naměřený výkon)",
   "Batteriet följde inte senaste ordern": "Baterie neuposlechla poslední příkaz",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Opravit může jen vlastník",
   "Okänd uppgift": "Neznámá položka",
   "Värdet måste vara en siffra": "Hodnota musí být číslo",
-  "Orimligt värde": "Nerozumná hodnota"
+  "Orimligt värde": "Nerozumná hodnota",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "od začátku: jednou denně jen kódy chyb z pevného seznamu, typy zařízení, verze a cenová oblast, z náhodného id nespojeného s ničím jiným. Nic se neodešle, dokud neuvidíte přesný obsah v Nastavení → Aplikace. Příklad, jak zpráva vypadá:"
 }

@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "يُقاس كحد أدنى ليلي على مدى # ليلة، مع طرح الأحمال المعروفة مثل المضخة الحرارية والسبا والسيارة الكهربائية حيث تُقاس. يعرض EnergyWizard هذا فقط - ولا تُطفأ الأحمال غير المعروفة تلقائيًا أبدًا.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "وُجد في سجل المنزل نفسه. مجرد رؤية - أنت تقرر ما إذا كان يجب تغيير شيء.",
   "Anonym felrapportering är på": "الإبلاغ المجهول عن الأخطاء مفعّل",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "من البداية: مرة واحدة يوميًا رموز أخطاء فقط من قائمة ثابتة وأنواع المعدات والإصدار ومنطقة السعر، من معرّف عشوائي غير مرتبط بأي شيء آخر. لا يُرسل شيء حتى ترى المحتوى الدقيق هنا أو في الإعدادات ← التطبيق. مثال:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "إرسال تقارير أخطاء مجهولة (أوقفها هنا أو لاحقًا بضغطة واحدة)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "اتبعت البطارية أحدث أمر (القدرة المقاسة)",
   "Batteriet följde inte senaste ordern": "لم تتبع البطارية أحدث أمر",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "يمكن للمالك فقط التصحيح",
   "Okänd uppgift": "عنصر غير معروف",
   "Värdet måste vara en siffra": "يجب أن تكون القيمة رقمًا",
-  "Orimligt värde": "قيمة غير معقولة"
+  "Orimligt värde": "قيمة غير معقولة",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "من البداية: مرة واحدة يوميًا رموز أخطاء فقط من قائمة ثابتة وأنواع المعدات والإصدار ومنطقة السعر، من معرّف عشوائي غير مرتبط بأي شيء آخر. لا يُرسل شيء حتى ترى المحتوى الدقيق في الإعدادات ← التطبيق. مثال على شكل تقرير:"
 }

@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "נמדד כמינימום לילי לאורך # לילות, כאשר עומסים ידועים כמו משאבת חום, ספא ורכב חשמלי מופחתים היכן שהם נמדדים. EnergyWizard רק מציג זאת - עומסים לא ידועים לעולם לא כבים אוטומטית.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "נמצא בהיסטוריה של הבית עצמו. רק תובנה - אתם מחליטים אם משהו צריך להשתנות.",
   "Anonym felrapportering är på": "דיווח שגיאות אנונימי מופעל",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "מההתחלה: פעם ביום רק קודי שגיאה מרשימה קבועה, סוגי ציוד, גרסה ואזור מחיר, ממזהה אקראי שאינו קשור לשום דבר אחר. שום דבר לא נשלח עד שתראה את התוכן המדויק כאן או בהגדרות ← אפליקציה. דוגמה:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "שלח דוחות שגיאה אנונימיים (כבה כאן או מאוחר יותר בלחיצה אחת)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "הסוללה עקבה אחר הפקודה האחרונה (הספק נמדד)",
   "Batteriet följde inte senaste ordern": "הסוללה לא עקבה אחר הפקודה האחרונה",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "רק הבעלים יכול לתקן",
   "Okänd uppgift": "פריט לא ידוע",
   "Värdet måste vara en siffra": "הערך חייב להיות מספר",
-  "Orimligt värde": "ערך לא סביר"
+  "Orimligt värde": "ערך לא סביר",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "מההתחלה: פעם ביום רק קודי שגיאה מרשימה קבועה, סוגי ציוד, גרסה ואזור מחיר, ממזהה אקראי שאינו קשור לשום דבר אחר. שום דבר לא נשלח עד שתראה את התוכן המדויק בהגדרות ← אפליקציה. דוגמה לאופן שבו נראה דוח:"
 }

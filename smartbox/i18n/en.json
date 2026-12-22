@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Measured as the night minimum over # nights, with known loads such as heat pump, spa and electric car subtracted where they are measured. EnergyWizard only shows this - unknown loads are never switched off automatically.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Found in the house's own history. Just an insight - you decide whether anything should change.",
   "Anonym felrapportering är på": "Anonymous error reporting is on",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "from the start: once a day only error codes from a fixed list, equipment types, version and price area, from a random id not linked to anything else. Nothing is sent until you have seen the exact content here or under Settings → App. Example:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Send anonymous error reports (turn off here or later with one tap)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "The battery followed the latest command (measured power)",
   "Batteriet följde inte senaste ordern": "The battery did not follow the latest command",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Only the owner can correct this",
   "Okänd uppgift": "Unknown item",
   "Värdet måste vara en siffra": "The value must be a number",
-  "Orimligt värde": "Unreasonable value"
+  "Orimligt värde": "Unreasonable value",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "from the start: once a day only error codes from a fixed list, equipment types, version and price area, from a random id not linked to anything else. Nothing is sent until you have seen the exact content under Settings → App. Example of what a report looks like:"
 }

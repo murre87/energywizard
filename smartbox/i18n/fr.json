@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Mesuré comme le minimum nocturne sur # nuits, charges connues comme la pompe à chaleur, le spa et la voiture électrique déduites là où elles sont mesurées. EnergyWizard ne fait qu'afficher ceci - les charges inconnues ne sont jamais coupées automatiquement.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Trouvé dans l'historique de la maison. Juste une information - c'est vous qui décidez si quelque chose doit changer.",
   "Anonym felrapportering är på": "Le rapport d'erreurs anonyme est activé",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "dès le départ : une fois par jour, uniquement des codes d'erreur d'une liste fixe, les types d'équipement, la version et la zone de prix, depuis un id aléatoire lié à rien d'autre. Rien n'est envoyé avant que vous ayez vu le contenu exact ici ou dans Réglages → Application. Exemple :",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Envoyer les rapports d'erreurs anonymes (désactivez ici ou plus tard en un toucher)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "La batterie a suivi le dernier ordre (puissance mesurée)",
   "Batteriet följde inte senaste ordern": "La batterie n'a pas suivi le dernier ordre",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Seul le propriétaire peut corriger",
   "Okänd uppgift": "Élément inconnu",
   "Värdet måste vara en siffra": "La valeur doit être un nombre",
-  "Orimligt värde": "Valeur déraisonnable"
+  "Orimligt värde": "Valeur déraisonnable",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "dès le départ : une fois par jour, uniquement des codes d'erreur d'une liste fixe, les types d'équipement, la version et la zone de prix, depuis un id aléatoire lié à rien d'autre. Rien n'est envoyé avant que vous ayez vu le contenu exact dans Réglages → Application. Exemple de rapport :"
 }

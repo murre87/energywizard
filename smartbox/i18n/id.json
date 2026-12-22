@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Diukur sebagai minimum malam selama # malam, beban yang diketahui seperti pompa panas, spa, dan mobil listrik dikurangi bila terukur. EnergyWizard hanya menampilkan ini - beban yang tidak dikenal tidak pernah dimatikan secara otomatis.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Ditemukan dalam riwayat rumah itu sendiri. Hanya wawasan - Anda yang memutuskan apakah ada yang perlu diubah.",
   "Anonym felrapportering är på": "Pelaporan kesalahan anonim aktif",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "sejak awal: sekali sehari hanya kode kesalahan dari daftar tetap, jenis peralatan, versi, dan wilayah harga, dari id acak yang tidak terhubung ke apa pun. Tidak ada yang dikirim sampai Anda melihat isi persisnya di sini atau di Pengaturan → Aplikasi. Contoh:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Kirim laporan kesalahan anonim (matikan di sini atau nanti dengan satu ketukan)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "Baterai mengikuti perintah terbaru (daya terukur)",
   "Batteriet följde inte senaste ordern": "Baterai tidak mengikuti perintah terbaru",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Hanya pemilik yang dapat memperbaiki",
   "Okänd uppgift": "Item tidak dikenal",
   "Värdet måste vara en siffra": "Nilai harus berupa angka",
-  "Orimligt värde": "Nilai tidak masuk akal"
+  "Orimligt värde": "Nilai tidak masuk akal",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "sejak awal: sekali sehari hanya kode kesalahan dari daftar tetap, jenis peralatan, versi, dan wilayah harga, dari id acak yang tidak terhubung ke apa pun. Tidak ada yang dikirim sampai Anda melihat isi persisnya di Pengaturan → Aplikasi. Contoh tampilan laporan:"
 }

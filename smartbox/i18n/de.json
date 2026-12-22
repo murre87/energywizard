@@ -5352,7 +5352,6 @@
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Gemessen als Nachtminimum über # Nächte, bekannte Lasten wie Wärmepumpe, Spa und Elektroauto dort abgezogen, wo sie gemessen werden. EnergyWizard zeigt dies nur an - unbekannte Lasten werden niemals automatisch abgeschaltet.",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Im eigenen Verlauf des Hauses gefunden. Nur ein Hinweis - Sie entscheiden, ob sich etwas ändern soll.",
   "Anonym felrapportering är på": "Anonyme Fehlerberichterstattung ist an",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:": "von Anfang an: einmal täglich nur Fehlercodes aus einer festen Liste, Gerätetypen, Version und Preisgebiet, von einer zufälligen ID ohne Verbindung zu irgendetwas anderem. Nichts wird gesendet, bevor du den genauen Inhalt hier oder unter Einstellungen → App gesehen hast. Beispiel:",
   "Skicka anonym felrapportering (stäng av här eller senare med ett tryck)": "Anonyme Fehlerberichte senden (hier oder später mit einem Tippen ausschalten)",
   "Batteriet följde senaste ordern (uppmätt effekt)": "Die Batterie folgte dem letzten Befehl (gemessene Leistung)",
   "Batteriet följde inte senaste ordern": "Die Batterie folgte dem letzten Befehl nicht",
@@ -5389,5 +5388,6 @@
   "Bara ägaren kan rätta": "Nur der Eigentümer kann korrigieren",
   "Okänd uppgift": "Unbekannter Eintrag",
   "Värdet måste vara en siffra": "Der Wert muss eine Zahl sein",
-  "Orimligt värde": "Unplausibler Wert"
+  "Orimligt värde": "Unplausibler Wert",
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "von Anfang an: einmal täglich nur Fehlercodes aus einer festen Liste, Gerätetypen, Version und Preisgebiet, von einer zufälligen ID ohne Verbindung zu irgendetwas anderem. Nichts wird gesendet, bevor du den genauen Inhalt unter Einstellungen → App gesehen hast. Beispiel, wie ein Bericht aussieht:"
 }
