@@ -5405,5 +5405,10 @@
   "Okänd uppgift": "不明な項目",
   "Värdet måste vara en siffra": "値は数値でなければなりません",
   "Orimligt värde": "不合理な値",
-  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "最初から：1日1回、固定リストのエラーコード、機器の種類、バージョン、価格エリアのみを、他と紐づかないランダムIDから送信します。設定→アプリで正確な内容を見るまで何も送信されません。レポートの例："
+  "från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:": "最初から：1日1回、固定リストのエラーコード、機器の種類、バージョン、価格エリアのみを、他と紐づかないランダムIDから送信します。設定→アプリで正確な内容を見るまで何も送信されません。レポートの例：",
+  "Bilen finns i Home Assistant men laddnivåentiteten är inaktiverad, så EnergyWizard kan inte se den:": "車はHome Assistantに存在しますが、充電レベルエンティティが無効になっているため、EnergyWizardには見えません:",
+  "Aktivera den i Home Assistant under Inställningar → Enheter och tjänster → integrationen (t.ex. Tesla eller Tessie) → enheten → entiteten, och skanna sedan igen. Är hela integrationen inaktiverad aktiverar du den först.": "Home Assistantの「設定 → デバイスとサービス → 統合（例: TeslaやTessie）→ デバイス → エンティティ」で有効にしてから、もう一度スキャンしてください。統合全体が無効な場合は、まずそれを有効にしてください。",
+  "Har bilen funnits här förut kan den vara inaktiverad i Home Assistant. Kontrollera under Inställningar → Enheter och tjänster att bilens integration (t.ex. Tesla eller Tessie) är aktiverad och att laddnivåentiteten inte är inaktiverad, och skanna sedan igen.": "以前ここに車があった場合、Home Assistantで無効になっている可能性があります。「設定 → デバイスとサービス」で車の統合（例: TeslaやTessie）が有効で、充電レベルエンティティが無効でないことを確認してから、もう一度スキャンしてください。",
+  "Databasen svarar inte": "データベースが応答していません",
+  "EnergyWizard kan inte nå sin databas just nu. Vanligast är att disken är full. Frigör plats på servern (t.ex. gamla säkerhetskopior i Home Assistant), starta sedan om EnergyWizard-tillägget och ladda om sidan. Styrningen fortsätter så gott den kan, men historik och planer sparas inte förrän databasen svarar igen.": "EnergyWizardは現在データベースに接続できません。最も多い原因はディスクがいっぱいなことです。サーバーの空き容量を増やし（例: Home Assistantの古いバックアップを削除）、EnergyWizardアドオンを再起動してページを再読み込みしてください。制御はできる範囲で続きますが、データベースが再び応答するまで履歴と計画は保存されません。"
 }
