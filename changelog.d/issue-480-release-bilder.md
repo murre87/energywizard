@@ -1,1 +1,0 @@
-- **Säkrare bildpublicering (#480).** Varje bild byggs och säkerhetsgranskas nu en gång, och kanalerna flyttas först när allt är grönt — ett rött steg publicerar ingenting. Pillow, som bara behövs för appikonerna vid bygge, följer inte längre med i den körande bilden.
