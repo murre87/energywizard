@@ -5735,8 +5735,8 @@ function renderGridRewards() {
     `<div class="note">${esc(new Date(e.ts * 1000).toLocaleString("sv-SE"))} · ${esc(e.text)}</div>`).join("");
   const autoMode = (cfg.auto_booking || "shadow");
   const autoDevs = Object.entries(((d.status || {}).auto_booking || {}).devices || {}).map(([id, a]) => {
-    const what = a.action === "shadow" ? `skulle bokföras: ${a.would_book_kr ?? 0} ${moneyUnit()} för ${a.period || ""} (skuggläge — påverkar inte total nytta)`
-      : a.action === "booked" ? `bokfört automatiskt: ${a.would_book_kr ?? 0} ${moneyUnit()} för ${a.period || ""}`
+    const what = a.action === "shadow" ? `skulle bokföras: ${a.would_book_kr ?? 0} ${moneyUnit()} · ${a.period || ""} (skuggläge — påverkar inte total nytta)`
+      : a.action === "booked" ? `bokfört automatiskt: ${a.would_book_kr ?? 0} ${moneyUnit()} · ${a.period || ""}`
       : `ingen automatisk bokföring (${a.reason_text || a.reason || ""})`;
     return `<div class="note" data-noi18n>${esc(id)}: ${esc(what)}</div>`;
   }).join("");
