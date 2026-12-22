@@ -5599,5 +5599,6 @@
   "containrar.": "コンテナ。",
   "total nytta": "総便益",
   "Nu: klar": "現在：準備完了",
-  "· 7 dagar": "· 7 日"
+  "· 7 dagar": "· 7 日",
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "電力メーターには期間の # % のデータがないため、購入と販売はゼロではなく不明と表示されます。"
 }

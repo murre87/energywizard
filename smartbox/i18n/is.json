@@ -5599,5 +5599,6 @@
   "containrar.": "gáma.",
   "total nytta": "heildarávinningur",
   "Nu: klar": "Núna: tilbúið",
-  "· 7 dagar": "· 7 dagar"
+  "· 7 dagar": "· 7 dagar",
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Rafmælirinn hefur engin gögn fyrir # % tímabilsins, svo keypt og selt er sýnt sem óþekkt í stað núlls."
 }
