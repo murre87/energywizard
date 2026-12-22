@@ -113,6 +113,22 @@ EnergyWizard Open is free software under the [GNU Affero General Public License 
 You may use, modify and share the code freely. Anyone who distributes a modified version, or runs it as a service
 for others, must share their source code under the same license.
 
+That includes the telemetry: it is on in our own builds and has no off switch, but it is not a condition of
+use. You may modify it away and use and distribute the modified version under AGPL-3.0.
+
+The Lua drivers in `smartbox/ftw_drivers/` come from
+[srcfl/device-drivers](https://github.com/srcfl/device-drivers) (Sourceful/FTW) and are used and distributed
+under the upstream AGPL-3.0, with the upstream license text and notices included unchanged (`UPSTREAM-*` in
+the same folder). No separate permission from Sourceful exists or is claimed; an earlier wording about an "OK"
+was an over-interpretation and has been removed (see #231). Local changes against upstream are listed in
+`smartbox/ftw_drivers/NOTICE.md`, and fixes are sent back to the source as pull requests first.
+
+**The boundary to the closed parts.** The Homey app and the private planner (premium) are separate programs
+that contain no code from this AGPL base: the Homey app is a thin client with its own drivers, and the planner
+is a separate service the base talks to over the network. Safety and local control always live in the open
+base. This is a code boundary, not a legal opinion: if AGPL code is ever copied into a closed part, AGPL-3.0
+applies to that part, and that must then be said plainly instead of hidden.
+
 
 ## Structure
 
