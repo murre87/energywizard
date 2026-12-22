@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "Lægsta stöðuga næturnotkun hússins er um # W. Það samsvarar um # kWh á ári miðað við raunverulegt raforkuverð hússins.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Viðvörun: næturlágmarkið hefur hækkað úr um # W í # W. Eitthvað gæti hafa bilað eða verið skilið eftir á, til dæmis ísskápur sem gengur allan tímann eða hitari.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Mælt sem næturlágmark yfir # nætur, þekkt álag eins og varmadæla, heitur pottur og rafbíll dregið frá þar sem það er mælt. EnergyWizard sýnir þetta aðeins - óþekktu álagi er aldrei slökkt sjálfkrafa.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Fundið í ferli hússins sjálfs. Aðeins innsýn - þú ákveður hvort eitthvað eigi að breytast."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Fundið í ferli hússins sjálfs. Aðeins innsýn - þú ákveður hvort eitthvað eigi að breytast.",
+  "Billigt – därför värmer värmepumpen på huset": "Ódýrt – þess vegna hitar varmadælan húsið",
+  "Dyrt – därför sänks värmen från värmepumpen": "Dýrt – þess vegna er hitun varmadælunnar lækkuð",
+  "Billigt jämfört med resten av dygnet – därför körs": "Ódýrt miðað við restina af deginum – þess vegna keyrir:",
+  "Billigt jämfört med resten av dygnet": "Ódýrt miðað við restina af deginum",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Dýrt miðað við restina af deginum – keyrir samt:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Dýrt miðað við restina af deginum – flestt hvílir",
+  "Mellanpris jämfört med resten av dygnet": "Miðverð miðað við restina af deginum",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Valdi Nord Pool skynjarinn nær ekki yfir landið þitt, svo hann getur ekki gefið verð hér. Ef þú borgar fast verð á kWh, veldu það hér að neðan.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Skuggahamur: myndi stilla markmið dælunnar á #°C – ekki sent til dælunnar."
 }

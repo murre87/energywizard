@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "Konsumsi malam tetap terendah rumah sekitar # W. Itu setara dengan sekitar # kWh per tahun pada harga listrik sebenarnya rumah.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Peringatan: minimum malam naik dari sekitar # W menjadi # W. Sesuatu mungkin rusak atau tertinggal menyala, misalnya kulkas yang berjalan terus-menerus atau pemanas.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Diukur sebagai minimum malam selama # malam, beban yang diketahui seperti pompa panas, spa, dan mobil listrik dikurangi bila terukur. EnergyWizard hanya menampilkan ini - beban yang tidak dikenal tidak pernah dimatikan secara otomatis.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Ditemukan dalam riwayat rumah itu sendiri. Hanya wawasan - Anda yang memutuskan apakah ada yang perlu diubah."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Ditemukan dalam riwayat rumah itu sendiri. Hanya wawasan - Anda yang memutuskan apakah ada yang perlu diubah.",
+  "Billigt – därför värmer värmepumpen på huset": "Murah – itulah sebabnya pompa panas memanaskan rumah",
+  "Dyrt – därför sänks värmen från värmepumpen": "Mahal – itulah sebabnya pemanasan pompa panas diturunkan",
+  "Billigt jämfört med resten av dygnet – därför körs": "Murah dibandingkan sisa hari – itulah sebabnya ini berjalan:",
+  "Billigt jämfört med resten av dygnet": "Murah dibandingkan sisa hari",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Mahal dibandingkan sisa hari – ini tetap berjalan:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Mahal dibandingkan sisa hari – sebagian besar beristirahat",
+  "Mellanpris jämfört med resten av dygnet": "Harga menengah dibandingkan sisa hari",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Sensor Nord Pool yang dipilih tidak mencakup negara Anda, jadi tidak dapat memberikan harga di sini. Jika Anda membayar harga tetap per kWh, pilih itu di bawah.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Mode bayangan: akan mengatur target pompa ke #°C – tidak dikirim ke pompa."
 }
