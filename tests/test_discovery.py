@@ -1,8 +1,7 @@
 """Bevisar att smartbox/discovery.py:s kategori-regexer faktiskt hittar rätt
 TYP av entitet i ett syntetiskt Home Assistant-svar (samma form som
 /api/template ger) - inte bara att koden kör utan att krascha. Rör aldrig
-riktig hårdvara/nätverk - entities skickas in direkt, read_all_entities()
-anropas aldrig här."""
+riktig hårdvara/nätverk - entities skickas in direkt eller HA-svaret mockas."""
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -735,3 +734,35 @@ def test_zaptec_charger_mode_lagen_normaliseras_1115():
     assert normalize_status("connected_charging") == "charging"
     assert normalize_status("connected_finished") == "paused"
     assert normalize_status("disconnected") == "disconnected"
+
+
+def test_read_all_entities_retries_oversized_page_and_finds_later_car(monkeypatch):
+    import json as json_module
+    import re
+    import requests
+
+    entities = [dict(e=f"sensor.test_{i}") for i in range(400)]
+    entities.append(dict(e="sensor.tesla_battery_level", n="Battery level",
+                         d="tesla", m="Tesla", mo="Model 3", dc="battery", u="%", st="75"))
+    pages = []
+
+    def post(url, *, json, **kwargs):
+        match = re.search(r"\[(\d+):(\d+)\]", json["template"])
+        response = requests.Response()
+        if not match:
+            response.status_code = 400
+            return response
+        start, end = map(int, match.groups())
+        pages.append((start, end))
+        if start >= 300 and end - start > 75:
+            response.status_code = 400
+        else:
+            response.status_code = 200
+            response._content = json_module.dumps(entities[start:end]).encode()
+        return response
+
+    monkeypatch.setattr(discovery.requests, "post", post)
+    found = discovery.read_all_entities()
+    assert pages[:4] == [(0, 150), (150, 300), (300, 450), (300, 375)]
+    assert found == entities
+    assert discover_house(found)["cars"][0]["soc_entity"] == "sensor.tesla_battery_level"
