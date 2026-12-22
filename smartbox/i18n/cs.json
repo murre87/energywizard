@@ -5599,5 +5599,6 @@
   "containrar.": "kontejnerů.",
   "total nytta": "celkový přínos",
   "Nu: klar": "Nyní: hotovo",
-  "· 7 dagar": "· 7 dnů"
+  "· 7 dagar": "· 7 dnů",
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Elektroměr nemá data za # % období, takže nákup a prodej se zobrazují jako neznámé místo nuly."
 }
