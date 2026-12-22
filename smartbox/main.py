@@ -1591,6 +1591,7 @@ def update_soc_tracker(car_id, car_data, charger_data, now, schedule):
 
 fast_net  = []
 fast_hl1, fast_hl2, fast_hl3 = [], [], []
+slow_net = []   # långsam mätare (molnpollad): bara historik, aldrig styrning/säkring
 
 # Termisk säkringsmodell (fuse_guard.py): matas var 10:e sekund med Tibbers fasströmmar.
 # Säkringsstorlek/marginal och laddar-ID:n uppdateras i minutloopen; nödbromsen i 10-sekunders-
@@ -1692,7 +1693,12 @@ def _run_fast_tick(now):
             print(f"⚠️ Batteriets håll-vid-liv hoppade över: {_bre}")
 
     _trip_grid = {}
-    tibber = homeassistant.read_power_meter()
+    tibber = homeassistant.read_power_meter(for_control=False)
+    if tibber is not None and tibber.get("meter_slow"):
+        # Långsam mätare: värdet loggas för historik men matar varken
+        # säkringsskydd, effektvakt eller styrning (120 s-barriären står).
+        slow_net.append(tibber["net_power_w"])
+        tibber = None
     if tibber is not None and not _bat_meter_freeze.update(tibber["net_power_w"], time.time()):
         _meter_ok_at["t"] = tibber.get('sample_at', time.time())
         fast_net.append(tibber["net_power_w"])
@@ -2183,7 +2189,9 @@ while True:
             # #800: inga mätarsampel denna minut = elmätaren svarade inte. Det är
             # saknad data (None), inte 0 W netto - förut loggades/planderades det
             # som ett hus i perfekt balans. Fasströmmarna gjorde redan så.
-            avg_net = round(sum(fast_net)  / len(fast_net),  1) if fast_net  else None
+            avg_net = round(sum(fast_net)  / len(fast_net),  1) if fast_net else (
+                round(sum(slow_net) / len(slow_net), 1) if slow_net else None)
+            slow_net.clear()
             avg_hl1 = round(sum(fast_hl1) / len(fast_hl1), 1) if fast_hl1 else None
             avg_hl2 = round(sum(fast_hl2) / len(fast_hl2), 1) if fast_hl2 else None
             avg_hl3 = round(sum(fast_hl3) / len(fast_hl3), 1) if fast_hl3 else None

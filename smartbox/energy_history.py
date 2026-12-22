@@ -25,6 +25,16 @@ import zoneinfo
 from sqlalchemy import text
 
 SWE = zoneinfo.ZoneInfo("Europe/Stockholm")
+
+
+def house_tz():
+    """Husets tidszon (prislandets/installationens), svensk tid bara som reserv.
+    Perth-husets "idag" började förut vid svensk midnatt = 07:00 lokal tid."""
+    try:
+        from local_sql import installation_timezone
+        return installation_timezone()
+    except Exception:
+        return SWE
 PERIODS = ("today", "7d", "30d")
 RANGES = {"24h": (timedelta(hours=24), "5 minutes"), "7d": (timedelta(days=7), "30 minutes"),
           "30d": (timedelta(days=30), "2 hours"), "1y": (timedelta(days=365), "1 day")}
@@ -43,9 +53,9 @@ _OK = "(net_power IS NULL OR net_power::float8 NOT IN ('Infinity','-Infinity','N
 _HOUSE = "COALESCE(house_consumption_w, net_power + COALESCE(pv_power_w, 0) - COALESCE(battery_power_w, 0))"
 
 
-def period_start(now, period):
-    """Början av perioden i svensk tid: idag = midnatt, 7d/30d = midnatt för 6/29 dygn sedan."""
-    now = now.astimezone(SWE)
+def period_start(now, period, tz=None):
+    """Början av perioden i husets tid: idag = midnatt, 7d/30d = midnatt för 6/29 dygn sedan."""
+    now = now.astimezone(tz or house_tz())
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     days = {"today": 0, "7d": 6, "30d": 29}[period]
     return midnight - timedelta(days=days)
@@ -53,23 +63,32 @@ def period_start(now, period):
 
 def summarize(t):
     """Läsbar mening om perioden, eller None om det saknas data."""
-    if not t or not t.get("used_kwh"):
+    if not t:
         return None
     parts = []
+    if not t.get("used_kwh"):
+        cov = t.get("meter_coverage_pct")
+        if cov is not None and cov < 95:
+            return f"Elmätaren saknar data för {100 - cov} % av perioden, så köpt och sålt visas som okänt i stället för noll."
+        return None
     if t.get("solar_kwh"):
         parts.append(f"Solen gav {round(100 * t['solar_kwh'] / t['used_kwh'])} % av det huset använde.")
     if t.get("bought_kwh") is not None and t["used_kwh"] > 0:
         own = max(0.0, 1 - t["bought_kwh"] / t["used_kwh"])
         if t.get("solar_kwh"):
             parts.append(f"{round(100 * own)} % av förbrukningen täcktes utan att köpa el.")
+    cov = t.get("meter_coverage_pct")
+    if cov is not None and cov < 95:
+        parts.append(f"Elmätaren saknar data för {100 - cov} % av perioden, så köpt och sålt visas som okänt i stället för noll.")
     if t.get("battery_in_kwh") or t.get("battery_out_kwh"):
         parts.append(f"Batteriet tog in {t['battery_in_kwh']:.1f} kWh och gav tillbaka {t['battery_out_kwh']:.1f} kWh.")
     return " ".join(parts) or None
 
 
 def totals(conn, period, now=None):
-    now = now or datetime.now(SWE)
-    start = period_start(now, period)
+    tz = house_tz()
+    now = now or datetime.now(tz)
+    start = period_start(now, period, tz)
     row = conn.execute(text(f"""
         WITH s AS (
             SELECT net_power, pv_power_w, battery_power_w, {_HOUSE} AS house,
@@ -79,13 +98,24 @@ def totals(conn, period, now=None):
         SELECT sum(GREATEST(house, 0) * dt) / 3.6e6, sum(GREATEST(pv_power_w, 0) * dt) / 3.6e6,
                sum(GREATEST(net_power, 0) * dt) / 3.6e6, sum(GREATEST(-net_power, 0) * dt) / 3.6e6,
                sum(GREATEST(battery_power_w, 0) * dt) / 3.6e6, sum(GREATEST(-battery_power_w, 0) * dt) / 3.6e6,
-               count(*), bool_or(battery_power_w IS NOT NULL), bool_or(pv_power_w IS NOT NULL)
+               count(*), bool_or(battery_power_w IS NOT NULL), bool_or(pv_power_w IS NOT NULL),
+               sum(dt) FILTER (WHERE net_power IS NOT NULL), sum(dt) FILTER (WHERE house IS NOT NULL)
         FROM s"""), {"start": start, "now": now}).fetchone()
     if not row or not row[6]:
         return None
     r = lambda v: round(_fin(v), 1) if _fin(v) is not None else None
-    t = {"used_kwh": r(row[0]), "solar_kwh": r(row[1]) if row[8] else None, "bought_kwh": r(row[2]), "sold_kwh": r(row[3]),
+    # Täckning: känd mätartid / periodens förflutna tid. Okända timmar är
+    # aldrig noll: under 95 % täckning visas köpt/sålt (och använt, om det
+    # härleds ur mätaren) som okänt, med täckningen utsatt.
+    elapsed = max(60.0, (now - start).total_seconds())
+    meter_cov = min(100, round(100 * float(row[9] or 0) / elapsed))
+    house_cov = min(100, round(100 * float(row[10] or 0) / elapsed))
+    t = {"used_kwh": r(row[0]) if house_cov >= 95 else None,
+         "solar_kwh": r(row[1]) if row[8] else None,
+         "bought_kwh": r(row[2]) if meter_cov >= 95 else None,
+         "sold_kwh": r(row[3]) if meter_cov >= 95 else None,
          "battery_in_kwh": r(row[4]) if row[7] else None, "battery_out_kwh": r(row[5]) if row[7] else None,
+         "meter_coverage_pct": meter_cov, "house_coverage_pct": house_cov,
          "from": start.isoformat()}
     t["summary"] = summarize(t)
     return t
@@ -94,7 +124,8 @@ def totals(conn, period, now=None):
 def series(conn, rng, now=None):
     """Medeleffekt per tidshink för nät/sol/hus/batteri (kW). rng: 24h | 7d | 30d | 1y."""
     span, bucket = RANGES[rng]
-    now = now or datetime.now(SWE)
+    tz = house_tz()
+    now = now or datetime.now(tz)
     rows = conn.execute(text(f"""
         SELECT date_bin(CAST(:bucket AS interval), timestamp, TIMESTAMPTZ '2000-01-01') AS b,
                avg(net_power), avg(pv_power_w), avg({_HOUSE}), avg(battery_power_w)
@@ -102,7 +133,7 @@ def series(conn, rng, now=None):
         GROUP BY 1 ORDER BY 1"""), {"bucket": bucket, "start": now - span, "now": now}).fetchall()
     kw = lambda v: round(_fin(v) / 1000.0, 2) if _fin(v) is not None else None
     return {"range": rng, "bucket": bucket,
-            "t": [b.astimezone(SWE).isoformat() for b, *_ in rows],
+            "t": [b.astimezone(tz).isoformat() for b, *_ in rows],
             "grid_kw": [kw(x[1]) for x in rows], "solar_kw": [kw(x[2]) for x in rows],
             "house_kw": [kw(x[3]) for x in rows], "battery_kw": [kw(x[4]) for x in rows]}
 
@@ -113,7 +144,7 @@ def latest(conn):
     if not row:
         return None
     w = lambda v: round(_fin(v)) if _fin(v) is not None else None
-    return {"ts": row[0].astimezone(SWE).isoformat(), "grid_w": w(row[1]), "solar_w": w(row[2]),
+    return {"ts": row[0].astimezone(house_tz()).isoformat(), "grid_w": w(row[1]), "solar_w": w(row[2]),
             "house_w": w(row[3]), "battery_w": w(row[4]), "battery_soc": w(row[5])}
 
 
