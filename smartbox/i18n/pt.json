@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "O consumo noturno estável mais baixo da casa é de cerca de # W. Isso corresponde a cerca de # kWh por ano ao preço real da eletricidade da casa.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Aviso: o mínimo noturno subiu de cerca de # W para # W. Algo pode ter avariado ou ficado ligado, por exemplo um frigorífico a funcionar sempre ou um aquecedor.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Medido como mínimo noturno ao longo de # noites, com cargas conhecidas como bomba de calor, spa e carro elétrico subtraídas onde são medidas. O EnergyWizard apenas mostra isto - cargas desconhecidas nunca são desligadas automaticamente.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Encontrado no histórico da própria casa. Apenas uma informação - é você quem decide se algo deve mudar."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Encontrado no histórico da própria casa. Apenas uma informação - é você quem decide se algo deve mudar.",
+  "Billigt – därför värmer värmepumpen på huset": "Barato – é por isso que a bomba de calor está a aquecer a casa",
+  "Dyrt – därför sänks värmen från värmepumpen": "Caro – é por isso que o aquecimento da bomba de calor está reduzido",
+  "Billigt jämfört med resten av dygnet – därför körs": "Barato em comparação com o resto do dia – é por isso que isto funciona:",
+  "Billigt jämfört med resten av dygnet": "Barato em comparação com o resto do dia",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Caro em comparação com o resto do dia – isto continua a funcionar:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Caro em comparação com o resto do dia – a maioria das coisas está em repouso",
+  "Mellanpris jämfört med resten av dygnet": "Preço médio em comparação com o resto do dia",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "O sensor Nord Pool selecionado não cobre o seu país, por isso não pode fornecer preços aqui. Se paga um preço fixo por kWh, escolha-o abaixo.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Modo sombra: definiria o objetivo da bomba para #°C – não enviado para a bomba."
 }

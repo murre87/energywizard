@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "家の最も低い安定した夜間消費量は約 # W です。これは年間約 # kWh、実際の電気料金に相当します。",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "警告：夜間最小値が約 # W から # W に上昇しました。何かが故障したか、つけっぱなしになっている可能性があります（常時稼働する冷蔵庫やヒーターなど）。",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "# 晩の夜間最小値として測定。ヒートポンプ、スパ、電気自動車などの既知の負荷は測定されている場合に差し引かれます。EnergyWizard はこれを表示するだけです。不明な負荷が自動で切れることは決してありません。",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "家自身の履歴から見つかりました。単なる気づきです。変更するかどうかはあなたが決めてください。"
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "家自身の履歴から見つかりました。単なる気づきです。変更するかどうかはあなたが決めてください。",
+  "Billigt – därför värmer värmepumpen på huset": "安い – そのためヒートポンプが家を暖めています",
+  "Dyrt – därför sänks värmen från värmepumpen": "高い – そのためヒートポンプの暖房が下げられています",
+  "Billigt jämfört med resten av dygnet – därför körs": "1日の残りと比べて安い – そのためこれが動いています:",
+  "Billigt jämfört med resten av dygnet": "1日の残りと比べて安い",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "1日の残りと比べて高い – それでもこれが動いています:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "1日の残りと比べて高い – ほとんどのものは休んでいます",
+  "Mellanpris jämfört med resten av dygnet": "1日の残りと比べて中間の価格",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "選択されたNord Poolセンサーはあなたの国をカバーしていないため、ここでは価格を提供できません。kWhあたり固定価格を支払っている場合は、以下で選択してください。",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "シャドウモード: ポンプの目標を#°Cに設定します – ポンプには送信されません。"
 }

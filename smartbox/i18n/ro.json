@@ -5350,5 +5350,14 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "Cel mai mic consum nocturn constant al casei este de aproximativ # W. Aceasta corespunde la aproximativ # kWh pe an la prețul real al electricității casei.",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "Avertisment: minimul nocturn a crescut de la aproximativ # W la # W. Ceva s-ar fi putut strica sau a rămas pornit, de exemplu un frigider care funcționează tot timpul sau un încălzitor.",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "Măsurat ca minim nocturn pe parcursul a # nopți, cu consumatori cunoscuți precum pompa de căldură, spa-ul și mașina electrică scăzuți acolo unde sunt măsurați. EnergyWizard doar arată acest lucru - consumatorii necunoscuți nu sunt niciodată opriți automat.",
-  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Găsit în istoricul casei. Doar o informație - dumneavoastră decideți dacă ceva trebuie schimbat."
+  "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "Găsit în istoricul casei. Doar o informație - dumneavoastră decideți dacă ceva trebuie schimbat.",
+  "Billigt – därför värmer värmepumpen på huset": "Ieftin – de aceea pompa de căldură încălzește casa",
+  "Dyrt – därför sänks värmen från värmepumpen": "Scump – de aceea încălzirea pompei de căldură este redusă",
+  "Billigt jämfört med resten av dygnet – därför körs": "Ieftin față de restul zilei – de aceea funcționează:",
+  "Billigt jämfört med resten av dygnet": "Ieftin față de restul zilei",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Scump față de restul zilei – totuși funcționează:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Scump față de restul zilei – majoritatea lucrurilor sunt în repaus",
+  "Mellanpris jämfört med resten av dygnet": "Preț mediu față de restul zilei",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Senzorul Nord Pool selectat nu acoperă țara ta, așa că nu poate furniza prețuri aici. Dacă plătești un preț fix pe kWh, alege-l mai jos.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Mod umbră: ar seta ținta pompei la #°C – netrimis către pompă."
 }
