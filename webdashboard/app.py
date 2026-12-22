@@ -3112,6 +3112,7 @@ def _battery_soc_age_min(row, now=None):
     """Minuter sedan batterivärdet i raden lästes (#469). Visas bredvid laddnivån så ett gammalt
     värde inte ser aktuellt ut: motorn loggar varje minut, så >10 min betyder att något stannat
     (eller att sensorn i installationen inte är den man tittar på i HA)."""
+    from datetime import datetime, timezone
     ts = row.get("timestamp")
     if ts is None:
         return None
@@ -3216,6 +3217,7 @@ async def api_economy():
 
 @app.get("/api/economy/electricity-support")
 def api_electricity_support():
+    from datetime import datetime, timezone
     import electricity_support
     import nordpool
 
@@ -3435,6 +3437,7 @@ async def api_history_import():
 async def api_easee_history(request: Request, refresh: int = 0):
     """Laddboxens egen månadshistorik från Easee. Lösenord och token lämnar inte svaret (#605)."""
     import easee_account
+    from datetime import datetime, timezone
     role, _ = AUTH.session(request)
     now = datetime.now(timezone.utc)
     today = datetime.now(installation_timezone()).date()
@@ -3449,6 +3452,7 @@ async def api_easee_history(request: Request, refresh: int = 0):
 @app.post("/api/easee-history")
 async def api_easee_history_save(request: Request):
     import easee_account
+    from datetime import datetime, timezone
     role, _ = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"detail": "Bara ägaren kan ändra Easee-kontot"}, status_code=403)
