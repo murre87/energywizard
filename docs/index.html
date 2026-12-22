@@ -14,21 +14,56 @@
 </head>
 <body class="site">
 <header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1D6FB8"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#FFFFFF"/></svg> EnergyWizard</a><nav class="links"><a href="#plugandplay">Plug and play</a><a href="#funktioner">Funktioner</a><a href="#besparing">Siffror</a><a href="#utrustning">Utrustning</a><a href="#premium">Premium</a><a href="#installera">Installera</a><a href="#android">App</a><a href="nyheter.html">Changelog</a><a href="kunskapsbank/">Kunskapsbank</a><a href="homey.html">Homey</a><a href="homey-guide.html">Homey-guide</a></nav><details class="langmenu"><summary aria-label="Language">🌐 <span class="langname">Svenska</span><span class="langcode">SV</span></summary><nav class="langlist" aria-label="Language"><a class="lang" href="en/">English</a> <a class="lang" href="fr/">Français</a> <a class="lang" href="it/">Italiano</a> <a class="lang" href="he/">עברית</a> <a class="lang" href="ja/">日本語</a> <a class="lang" href="ro/">Română</a> <a class="lang" href="zh/">繁體中文</a> <a class="lang" href="is/">Íslenska</a> <a class="lang" href="de/">Deutsch</a> <a class="lang" href="ar/">العربية</a> <a class="lang" href="id/">Bahasa Indonesia</a> <a class="lang" href="vi/">Tiếng Việt</a> <a class="lang" href="pt/">Português</a></nav></details><a class="btn2 small" href="#beta">Bli betatestare</a></div></header>
-<section class="hero2" id="top">
-  <div class="hero-in">
-    <div class="hero-copy">
-      <p class="notad pill">Öppen lokal grund + premium molnplanering (gratis i beta) · Ingen reklam · Ingen dataförsäljning</p>
-      <h1>Styr värmepump, elbil och solel efter elpriset</h1>
-      <p class="lead">EnergyWizard hittar själv din utrustning i Home Assistant och på nätverket — du godkänner med ett tryck. Sedan styr den värmepump, varmvatten, elbilsladdning, husbatteri och spabad efter elpriset. Grunden (drivrutiner, dashboard, app, historik och säkerhetsspärrar) är öppen och körs lokalt hos dig. Premium planerar hela dygnet smartare i molnet och är gratis under betan.</p>
-      <div class="ctas"><a class="btn2" href="#besparing">Se riktiga siffror</a><a class="btn2 ghost" href="#android">📱 Android-app (APK)</a></div>
-      <div class="ctas-sub"><a href="nyheter.html">📋 Changelog &amp; nyheter →</a><a href="https://github.com/murre87/energywizard">Lokal klient på GitHub →</a></div>
-      <p class="meta2">Systemet söker själv upp utrustningen · Skuggläge först, verifiering före skarp styrning · Kräver Home Assistant</p>
-    </div>
-    <div class="hero-pic">
-      <figure class="hero-art"><img src="hero-hembatteri.webp" width="1600" height="900" alt="Styr ditt hembatteri lokalt: EnergyWizard styr hembatteri, solceller och elbil efter elpriset, ihop med resten av huset" fetchpriority="high"></figure>
-    </div>
-  </div>
-</section>
+<style>
+.a17hero{background:#0b2239;color:#fff;border-bottom:1px solid #0b2239}
+.a17hero .hero-in{max-width:var(--max);margin:0 auto;padding:56px var(--gut) 48px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;box-sizing:border-box}
+.a17pill{display:inline-block;background:#123a5e;color:#bfe0f5;border:1px solid #1d6fb8;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:700}
+.a17hero h1{font-size:clamp(38px,4.6vw,60px);line-height:1.03;letter-spacing:-.035em;margin:20px 0 0;color:#fff}
+.a17hero h1 .b{color:#7fc4f0}
+.a17lead{font-size:clamp(17px,1.5vw,19px);color:#d7e9f7;margin:20px 0 0;max-width:34em;line-height:1.55}
+.a17proof{display:inline-block;margin-top:22px;background:#14532d;color:#d9f2e2;border-radius:14px;padding:12px 16px;font-weight:800}
+.a17req{color:#a9cbe4;font-size:14.5px;margin-top:16px}
+.a17ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.a17ctas .btn2{background:#fff;color:#0b2239}
+.a17ctas .btn2.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #7fc4f0}
+.a17pic img{width:100%;height:auto;border-radius:20px;border:1px solid #1d6fb8;display:block}
+.a17sec{max-width:var(--max);margin:0 auto;padding:48px var(--gut) 8px;box-sizing:border-box}
+.a17quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:20px}
+.a17q{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.a17q blockquote{margin:0;font-size:16px;line-height:1.5}
+.a17q figcaption{margin-top:12px;color:var(--mut);font-size:13.5px}
+.a17stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-top:22px}
+.a17stat{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:18px}
+.a17stat b{display:block;font-size:28px;letter-spacing:-.02em}
+.a17stat span{color:var(--mut);font-size:14px}
+.a17risk{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.a17risk li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:600}
+.a17risk li::before{content:"✓ ";color:#2e9e6b;font-weight:800}
+.a17tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px}
+.a17tier{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+.a17tier .price{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:8px 0}
+.a17tier ul{margin:14px 0 20px;padding-inline-start:20px;line-height:1.7}
+.a17sticky{position:sticky;bottom:0;z-index:15;background:#0b2239;color:#fff;display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px var(--gut);font-weight:700}
+.a17sticky a{background:#fff;color:#0b2239;border-radius:12px;padding:10px 18px;text-decoration:none;font-weight:800}
+@media(max-width:820px){.a17hero .hero-in{grid-template-columns:1fr;padding-top:36px}}
+</style>
+<section class="a17hero" id="top"><div class="hero-in"><div>
+<span class="a17pill">100+ kunder i 11 länder</span>
+<h1>Elpriset styr. <span class="b">Du slipper.</span></h1>
+<p class="a17lead">Värmepump, elbil, solceller, batteri och spa planeras tillsammans, kvart för kvart — billigt när elen är billig, lugnt när den är dyr.</p>
+<div><span class="a17proof">−17 % · 2 836 kr sparat i ett riktigt hus sedan mars — utan batteri</span></div>
+<p class="a17req">Kräver Home Assistant (gratis) · tillägg eller Docker · prova riskfritt i skuggläge</p>
+<div class="a17ctas"><a class="btn2" href="#installera">Kom igång gratis →</a><a class="btn2 ghost" href="homey.html">Se Homey-versionen</a></div>
+</div><div class="a17pic"><img src="skarmdumpar/oversikt-desktop.png" alt="Översikt i EnergyWizard (exempelhus)" width="860" height="560"></div></div></section>
+<section class="a17sec" id="citat"><div class="kicker">⭐ Vad kunderna säger</div><div class="a17quotes"><figure class="a17q"><blockquote>”imponerande bygge, finns mycket pengar att spara med övergripande smart styrning som det här 💯 ville bara säga bra jobbat”</blockquote><figcaption><b>Roger Rönde</b> · EnergyWizard-kund</figcaption></figure><figure class="a17q"><blockquote>”Wow - looks great. Am trying it now! Many thanks.”</blockquote><figcaption><b>Justin Davey</b> · EnergyWizard-kund</figcaption></figure><figure class="a17q"><blockquote>”Ser oerhört elegant ut. Jag som kör Homey känner mig klart frånkörd.”</blockquote><figcaption><b>David Elmlund</b> · EnergyWizard-kund</figcaption></figure><figure class="a17q"><blockquote>”Wow. Imponerande. Hatten av”</blockquote><figcaption><b>Camilla Rubin</b> · EnergyWizard-kund</figcaption></figure><figure class="a17q"><blockquote>”This what I have been looking for.”</blockquote><figcaption><b>Antti Kostiainen</b> · EnergyWizard-kund</figcaption></figure><figure class="a17q"><blockquote>”Men det är ju roligare att bidra till ett svenskt projekt!”</blockquote><figcaption><b>Henrik Sjöstrand</b> · EnergyWizard-kund</figcaption></figure><figure class="a17q"><blockquote>”Men du har ju byggt något bättre.”</blockquote><figcaption><b>Sebastian Wijeyekoon</b> · EnergyWizard-kund</figcaption></figure><figure class="a17q"><blockquote>”Imponerande!!!!”</blockquote><figcaption><b>Johan Lysén</b> · EnergyWizard-kund</figcaption></figure></div></section>
+<section class="a17sec"><div class="kicker">Ett riktigt hus, inga påhittade siffror</div><h2>2 836 kr sparat. Utan batteri.</h2><p class="note">Samma hus, samma el — bara smartare köpt. Mest sparar den när det är kallt och elen svänger.</p>
+<div class="a17stats"><div class="a17stat"><b>−17 %</b><span>lägre pris på köpt el</span></div><div class="a17stat"><b>1 228 kr</b><span>sparat i november</span></div><div class="a17stat"><b>2 836 kr</b><span>sparat sedan mars</span></div><div class="a17stat"><b>1 772 kWh</b><span>egen solel använd i huset</span></div></div>
+<p class="note" style="margin-top:16px">Ett riktigt hus i Jönköping (SE3): Thermia värmepump, solceller, två elbilar, spabad, inget batteri. Mätt 26 mars–18 dec 2026. Sparat = vad samma kWh hade kostat med ett vanligt hushålls förbrukningsprofil, inkl. moms. Såld solel och stöd är inte medräknade. Ditt resultat beror på ditt hus och elpriset. December = 1–18 dec. Mars–juli: 0–10 kr/mån (ingen uppvärmning).</p></section>
+<section class="a17sec"><div class="kicker">Ingen risk</div><h2>Se vad den gör innan den får styra.</h2><p class="note">I skuggläge planerar EnergyWizard som vanligt men rör ingenting. Du ser vad den <em>hade</em> gjort — och slår på skarp styrning när du är övertygad.</p>
+<ul class="a17risk"><li>Grunden kostar 0 kr, för alltid</li><li>Styr lokalt i ditt hus — inget moln krävs</li><li>Säkerhetsspärrar alltid lokala</li><li>Godkänn varje pryl med ett tryck</li></ul></section>
+<section class="a17sec"><div class="kicker">Pris</div><h2>Gratis grund. Premium när du vill.</h2>
+<div class="a17tiers"><div class="a17tier"><h3>Grunden</h3><div class="price">0 kr</div><ul><li>Öppen källkod (AGPL)</li><li>Styr lokalt, för alltid gratis</li><li>Säkerhetsspärrar alltid lokala</li></ul><a class="btn2" href="#installera">Kom igång gratis →</a></div>
+<div class="a17tier"><h3>Premium</h3><div class="price">Gratis i beta</div><ul><li>Molnplanering som planerar smartare</li><li>Låg månadsavgift efter betan</li><li>Inga annonser, ingen dataförsäljning</li></ul><a class="btn2" href="#premium">Prova premium →</a></div></div></section>
 <div class="works"><div class="works-in"><b>Fungerar med</b><a class="p" href="#utrustning" data-q="Thermia">Thermia</a><a class="p" href="#utrustning" data-q="NIBE">NIBE</a><a class="p" href="#utrustning" data-q="Panasonic">Panasonic Aquarea</a><a class="p" href="#utrustning" data-q="Tesla">Tesla</a><a class="p" href="#utrustning" data-q="Nissan">Nissan</a><a class="p" href="#utrustning" data-q="Easee">Easee</a><a class="p" href="#utrustning" data-q="Zaptec">Zaptec</a><a class="p" href="#utrustning" data-q="Huawei">Huawei</a><a class="p" href="#utrustning" data-q="Solax">Solax</a><a class="p" href="#utrustning" data-q="Solis">Solis</a><a class="p" href="#utrustning" data-q="SolarEdge">SolarEdge</a><a class="p" href="#utrustning" data-q="">Alla märken →</a></div></div>
 <main class="wrap2">
 <section id="plugandplay">
@@ -399,5 +434,6 @@
 
 <script src="app.js"></script>
 <script src="compose.js"></script>
+<div class="a17sticky"><span>−17 % på elen i ett riktigt hus</span><a href="#installera">Kom igång</a></div>
 </body>
 </html>

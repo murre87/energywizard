@@ -70,11 +70,12 @@ def test_stodlista_komplett_och_arligt_markt():
 def test_klarsprak_inte_mpc_forst():
     sv, en = _read("index.html"), _read("en/index.html")
     # hero leder med klarspråk, inte MPC
-    hero_sv = sv[sv.index('class="lead"'):sv.index('class="ctas"')]
-    hero_en = en[en.index('class="lead"'):en.index('class="ctas"')]
+    # A17-heron (Emils val 2026-12-22) leder med klarspråk, inte MPC
+    hero_sv = sv[sv.index('class="a17hero"'):sv.index('id="citat"')]
+    hero_en = en[en.index('class="a17hero"'):en.index('id="citat"')]
     assert "MPC" not in hero_sv and "MPC" not in hero_en
-    assert "hittar själv din utrustning" in hero_sv
-    assert "finds your equipment itself" in hero_en
+    assert "Elpriset styr." in hero_sv and "Du slipper." in hero_sv
+    assert "electricity price" in hero_en.lower()
 
 
 def test_engelska_sidan_anvander_engelska_bilder():
@@ -94,10 +95,14 @@ def test_engelska_sidan_anvander_engelska_bilder():
     assert re.search(r'src="skarmdumpar/[^"]+\.png"', sv)
 
 
-def test_svenska_heron_visar_hembatteribilden():
-    """Emils valda hero-bild (svensk text) på svenska sidan; engelska
-    sidan behåller sina engelska mobilbilder."""
+def test_a17_heron_visar_oversikt_pa_ratt_sprak():
+    """A17 (Emils val 2026-12-22): svenska heron visar svensk översikt,
+    engelska heron engelsk; övriga språk språkneutral bild utan text."""
     sv, en = _read("index.html"), _read("en/index.html")
-    assert 'src="hero-hembatteri.webp"' in sv
-    assert (DOCS / "hero-hembatteri.webp").is_file()
-    assert "hero-hembatteri" not in en
+    assert 'src="skarmdumpar/oversikt-desktop.png"' in sv
+    assert 'src="../skarmdumpar/en/oversikt-desktop.png"' in en
+    assert 'src="hero-hembatteri.webp"' not in sv and "hero-hembatteri" not in en
+    for lang in ("fr", "he", "ar", "ja", "cs"):
+        text = _read(f"{lang}/index.html")
+        assert "bilder-neutral/oversikt.svg" in text, lang
+        assert "skarmdumpar/en/" not in text, lang
