@@ -2634,6 +2634,108 @@ async function mrWire() {
   if (mrOpenMonth) open(mrOpenMonth);
 }
 
+
+// ---------- Dolda laster (#1174 + säkra standby-delen av #217) ----------
+// Bara läsning ur historiken (smartbox/hidden_loads.py): kliv mot utetemperatur
+// och alltid-på-last med årskostnad. Styr ingenting, stänger aldrig av något -
+// användaren namnger eller avfärdar, frostskydd varnas det uttryckligen för.
+function hiddenLoadsHtml(d) {
+  const tr = text => window.I18N ? I18N.tr(text) : text;
+  const num = (v, digits) => Number.isFinite(v)
+    ? v.toLocaleString((window.I18N && I18N.lang) || "sv-SE", {maximumFractionDigits: digits}) : "–";
+  // Siffror inne i översatta meningar utan tusentalsavgränsare: "1 100" skulle
+  // bli två tal i i18n-uppslaget och missa nyckeln.
+  const plain = (v, digits) => Number.isFinite(v) ? v.toFixed(digits).replace(".", ",") : "–";
+  const money = v => Number.isFinite(v) ? `${plain(v, 0)} ${moneyUnit()}` : null;
+  const cov = d.coverage || {};
+  const head = `<h2 style="margin-top:0">🔍 ${esc(tr("Dolda laster"))}</h2>`;
+  if (!d || d.state === "unavailable")
+    return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
+      <div class="note">${esc(tr("Historiken kunde inte läsas just nu, så inga siffror visas. Försök igen om en stund."))}</div></div>`;
+  if (d.state === "no_data" || (!d.step && !d.always_on))
+    return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
+      <div class="note">${esc(tr("Inte tillräckligt med historik ännu för att hitta dolda laster. EnergyWizard samlar förbrukning och utetemperatur och visar insikter här när det finns tillräckligt att jämföra - det fungerar även i skuggläge."))}</div>
+      <div class="note" style="margin-top:6px">${esc(tr(`Historik hittills: ${cov.days || 0} dygn.`))}</div></div>`;
+  const markRow = (key, insight) => insight.dismissed
+    ? `<div class="note" style="margin-top:8px">${esc(tr("Avfärdad av dig."))}
+        <button class="icobtn" data-hlshow="${key}">${esc(tr("Visa igen"))}</button></div>`
+    : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+        <input id="hlname-${key}" maxlength="60" value="${esc(insight.name || "")}"
+          placeholder="${esc(tr("Vad är det? Namnge den"))}"
+          style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:200px">
+        <button class="icobtn" data-hlsave="${key}">${esc(tr("Spara namn"))}</button>
+        <button class="icobtn" data-hldismiss="${key}">${esc(tr("Avfärda"))}</button>
+      </div>`;
+  let body = "";
+  const st = d.step;
+  if (st) {
+    const signed = (st.threshold_c < 0 ? "-" : "+") + plain(Math.abs(st.threshold_c), 1);
+    const cost = money(st.est_money_per_year);
+    body += `<div style="border-top:1px solid var(--line);padding-top:10px">
+      <div style="font-size:1.05rem"><b>${esc(st.name || tr("Okänd last"))}</b></div>
+      <div style="margin-top:4px">${esc(tr(`Något börjar dra ungefär ${plain(st.step_w, 0)} W när det är under ${signed} °C ute. Vet du vad det är?`))}</div>
+      <div class="note" style="margin-top:4px">${esc(tr(`Uppskattning: ${plain(st.est_kwh_per_year, 0)} kWh per år${cost ? `, ungefär ${cost} per år` : ""}, räknat med husets verkliga elpris under timmarna under tröskeln och ${cov.span_days || 0} dygns historik. Osäkerhet ungefär ±${plain(st.uncertainty_w, 0)} W.`))}</div>
+      <div class="note" style="margin-top:4px">${esc(tr("EnergyWizard stänger aldrig av den här lasten. Är det frostskydd, till exempel en värmekabel på ett vattenrör, ska den inte pausas utan en lokal fallback som fungerar även om EnergyWizard stannar - rör kan frysa."))}</div>
+      ${markRow("step", st)}</div>`;
+  }
+  const ao = d.always_on;
+  if (ao) {
+    const cost = money(ao.money_per_year);
+    body += `<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
+      <div style="font-size:1.05rem"><b>${esc(ao.name || tr("Alltid på / standby"))}</b></div>
+      <div style="margin-top:4px">${esc(tr(`Husets lägsta stadiga nattförbrukning är ungefär ${plain(ao.w, 0)} W. Det motsvarar ungefär ${plain(ao.kwh_per_year, 0)} kWh per år${cost ? `, ungefär ${cost} per år` : ""} med husets verkliga elpris.`))}</div>
+      ${ao.rising ? `<div style="margin-top:4px;color:var(--warn)"><b>${esc(tr(`Varning: nattminimum har stigit från ungefär ${plain(ao.earlier_w, 0)} W till ${plain(ao.recent_w, 0)} W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.`))}</b></div>` : ""}
+      <div class="note" style="margin-top:4px">${esc(tr(`Mätt som nattminimum under ${ao.nights} nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.`))}</div>
+      ${markRow("always_on", ao)}</div>`;
+  }
+  return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
+    <div class="note" style="margin-bottom:6px">${esc(tr("Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras."))}</div>
+    ${body}<div class="note" id="hlmsg" style="margin-top:8px"></div></div>`;
+}
+
+let hiddenLoadsCache = null;
+async function mountHiddenLoads(force) {
+  const slot = document.getElementById("hlslot");
+  if (!slot) return;
+  let d = force ? null : hiddenLoadsCache;
+  if (!d) {
+    try { d = await api("api/hidden-loads"); hiddenLoadsCache = d; }
+    catch (_) { slot.innerHTML = ""; return; }
+  }
+  if (!slot.isConnected || document.getElementById("hlslot") !== slot) return;
+  slot.innerHTML = hiddenLoadsHtml(d);
+  const save = async (mutate) => {
+    const marks = JSON.parse(JSON.stringify(d.marks || {}));
+    mutate(marks);
+    try {
+      await postJSON("api/hidden-loads/marks", marks);
+      mountHiddenLoads(true);
+    } catch (e) {
+      const msg = document.getElementById("hlmsg");
+      if (msg) msg.textContent = userErr(e);
+    }
+  };
+  slot.querySelectorAll("[data-hlsave]").forEach(b => b.onclick = () => {
+    const key = b.dataset.hlsave;
+    const name = (document.getElementById("hlname-" + key) || {}).value || "";
+    save(marks => {
+      marks[key] = {...(marks[key] || {}), name: name.trim(), dismissed: false};
+      if (key === "step" && d.step) marks[key].threshold_c = d.step.threshold_c;
+    });
+  });
+  slot.querySelectorAll("[data-hldismiss]").forEach(b => b.onclick = () => {
+    const key = b.dataset.hldismiss;
+    save(marks => {
+      marks[key] = {...(marks[key] || {}), dismissed: true};
+      if (key === "step" && d.step) marks[key].threshold_c = d.step.threshold_c;
+    });
+  });
+  slot.querySelectorAll("[data-hlshow]").forEach(b => b.onclick = () => {
+    const key = b.dataset.hlshow;
+    save(marks => { if (marks[key]) marks[key].dismissed = false; });
+  });
+}
+
 async function renderHistorik() {
   const main = document.getElementById("main");
   main.innerHTML = `<div class="placeholder">Laddar…</div>`;
@@ -2661,7 +2763,8 @@ async function renderHistorik() {
     const el = document.getElementById("journalcard"); if (el) { el.outerHTML = jHtml(); jWire(); sqWire(); }
   });
   const draw = () => {
-    main.innerHTML = `<div id="mrslot"></div>` + historyHtml(d) + jHtml();
+    main.innerHTML = `<div id="mrslot"></div><div id="hlslot"></div>` + historyHtml(d) + jHtml();
+    mountHiddenLoads();
     mrCardHtml().then((html) => { const slot = document.getElementById("mrslot"); if (slot) { slot.innerHTML = html; mrWire(); } });
     jWire(); sqWire();
     historyChart(d.series);
@@ -2673,7 +2776,8 @@ async function renderHistorik() {
     });
   };
   if (!d.ok) {
-    main.innerHTML = `<div id="mrslot"></div><div class="placeholder">Ingen data än</div>`;
+    main.innerHTML = `<div id="mrslot"></div><div id="hlslot"></div><div class="placeholder">Ingen data än</div>`;
+    mountHiddenLoads();
     mrCardHtml().then((html) => { const slot = document.getElementById("mrslot"); if (slot) { slot.innerHTML = html; mrWire(); } });
     return;
   }
