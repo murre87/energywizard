@@ -1421,7 +1421,7 @@ async function renderElbil() {
           <div class="seg evgrid" data-car="${esc(c.id)}" style="margin-top:6px">
             <button data-g="1">Sol och nät</button><button data-g="0">Bara sol</button></div>
           <div class="numfield" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px">
-            <span style="white-space:nowrap"><span>Ladda aldrig över</span> <input type="number" class="evmax" data-car="${esc(c.id)}" min="0" max="20" step="0.05" placeholder="–" style="width:88px"> <span>kr/kWh</span></span></div>
+            <span style="white-space:nowrap"><span>Ladda aldrig över</span> <input type="number" class="evmax" data-car="${esc(c.id)}" min="0" max="20" step="0.05" placeholder="–" style="width:88px"> <span data-noi18n>${moneyUnit()}/kWh</span></span></div>
           <div class="numfield" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px">
             <span style="white-space:nowrap"><span>Mål utan klar-tid</span> <input type="number" class="evopen" data-car="${esc(c.id)}" min="20" max="100" step="5" placeholder="–" style="width:88px"> %</span>
             <span style="white-space:nowrap"><span>vänta högst</span> <input type="number" class="evwait" data-car="${esc(c.id)}" min="6" max="72" step="1" style="width:88px"> <span>timmar</span></span></div>
@@ -1669,7 +1669,7 @@ function natnyttaScheduleWire(root, prefix) {
 }
 
 // #599, #602: solcellernas nytta och återbetalning, månad för månad, år för år och totalt (smartbox/solar_payback.py)
-const SPB_KR = (v) => v == null ? "–" : Math.round(v).toLocaleString("sv-SE") + " kr";
+const SPB_KR = (v) => v == null ? "–" : Math.round(v).toLocaleString("sv-SE") + " " + moneyUnit();
 const SPB_N = (v, d) => v == null ? "–" : v.toLocaleString("sv-SE", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
 async function renderSolarPayback() {
   const box = document.getElementById("solarpayback"); if (!box) return;
@@ -1679,7 +1679,7 @@ async function renderSolarPayback() {
   const inp = (id, label, val, attrs) => `<label for="${id}" style="display:block;margin-top:8px">${label}</label><input id="${id}" value="${esc(val == null ? "" : val)}" ${attrs || ""} style="max-width:260px">`;
   const form = !d.owner ? "" : `<details style="margin-top:14px"><summary>Uppgifter om anläggningen</summary>
       <div class="note" style="margin-top:8px">Kostnaden är det du betalade, efter eventuellt stöd. Startdatum är dagen anläggningen togs i drift. Nätnyttan hittar du på nätbolagets faktura som ersättning för såld el. Skattereduktionen för såld överskottsel gällde till och med 2025-12-31, och EnergyWizard räknar den inte efter slutdatumet.</div>
-      ${inp("spbinv", "Anläggningens kostnad (kr)", d.investment_kr, 'inputmode="decimal"')}
+      ${inp("spbinv", `Anläggningens kostnad (${moneyUnit()})`, d.investment_kr, 'inputmode="decimal"')}
       ${inp("spbstart", "Startdatum (ÅÅÅÅ-MM-DD)", d.start_date, 'placeholder="2023-02-14"')}
       ${inp("spbnn", "Nätnytta för såld el (öre per kWh)", d.natnytta_ore != null ? d.natnytta_ore : 0, 'inputmode="decimal"')}
       ${natnyttaScheduleHtml("spbnn", d.natnytta_ore || 0, d.natnytta_schedule)}
@@ -1733,7 +1733,7 @@ async function renderSolarPayback() {
       const closed = sm.series;
       chart.setOption({
         grid: { left: 48, right: 56, top: 28, bottom: 30 }, legend: { top: 0, textStyle: { color: "#93a0b8" }, data: ["Nytta per månad", "Hittills"] },
-        tooltip: { trigger: "axis", valueFormatter: (v) => Math.round(v).toLocaleString("sv-SE") + " kr" },
+        tooltip: { trigger: "axis", valueFormatter: (v) => Math.round(v).toLocaleString("sv-SE") + " " + moneyUnit() },
         xAxis: { type: "category", data: closed.map((r) => r.month), axisLabel: { color: "#93a0b8" } },
         yAxis: [{ type: "value", axisLabel: { color: "#93a0b8" }, splitLine: { lineStyle: { color: "rgba(255,255,255,.08)" } } }, { type: "value", max: Math.ceil(sm.investment_kr * 1.05), axisLabel: { color: "#93a0b8" }, splitLine: { show: false } }],
         series: [{ name: "Nytta per månad", type: "bar", data: closed.map((r) => r.benefit_kr), itemStyle: { color: good, borderRadius: [3, 3, 0, 0] }, barMaxWidth: 14 },
@@ -2197,13 +2197,13 @@ function yearUseHtml(d) {
     if (!cost) return "";
     const bits = [];
     if (cost.bought_kwh != null) bits.push(fmt(cost.bought_kwh, 1, " köpt"));
-    if (cost.cost_kr != null) bits.push(fmt(cost.cost_kr, 2, " kr"));
+    if (cost.cost_kr != null) bits.push(fmt(cost.cost_kr, 2, " " + moneyUnit()));
     return bits.length ? `<div class="note">${bits.join(" · ")}</div>` : "";
   };
   const partCell = (kwh, cost) => (kwh == null && !money(cost)) ? "–" : `${cell(kwh)}${money(cost)}`;
   const partLabel = (kwh, cost) => {
     if (kwh == null) return "–";
-    return fmt(kwh, 0, " kWh") + (cost && cost.cost_kr != null ? " · " + fmt(cost.cost_kr, 2, " kr") : "");
+    return fmt(kwh, 0, " kWh") + (cost && cost.cost_kr != null ? " · " + fmt(cost.cost_kr, 2, " " + moneyUnit()) : "");
   };
   const parts = d.parts || {};
   const costs = parts.costs || {};
@@ -5728,15 +5728,15 @@ function renderGridRewards() {
   const d = _gridRewards, info = d.info || {}, cfg = d.config || { devices: [] };
   const statusRows = ((d.status || {}).devices || []).map((r) => {
     const det = r.detection && r.detection.active ? " · sannolikt extern styrning" : "";
-    const ha = r.ha && r.ha.confirmed ? ` · bekräftad status från Home Assistant${r.ha.compensation_kr != null ? ", ersättning " + r.ha.compensation_kr + " kr" : ""}` : "";
+    const ha = r.ha && r.ha.confirmed ? ` · bekräftad status från Home Assistant${r.ha.compensation_kr != null ? ", ersättning " + r.ha.compensation_kr + " " + moneyUnit() : ""}` : "";
     return `<div class="note">${esc(r.label)}: ${r.owner === "tibber" ? "Tibber styr" : r.owner === "manual" ? "du styr tillfälligt" : "EnergyWizard styr"}${det}${ha}${r.warning ? `<br><span style="color:var(--bad)">${esc(r.warning)}</span>` : ""}</div>`;
   }).join("");
   const events = (d.events || []).slice(-8).reverse().map((e) =>
     `<div class="note">${esc(new Date(e.ts * 1000).toLocaleString("sv-SE"))} · ${esc(e.text)}</div>`).join("");
   const autoMode = (cfg.auto_booking || "shadow");
   const autoDevs = Object.entries(((d.status || {}).auto_booking || {}).devices || {}).map(([id, a]) => {
-    const what = a.action === "shadow" ? `skulle bokföras: ${a.would_book_kr ?? 0} kr för ${a.period || ""} (skuggläge — påverkar inte total nytta)`
-      : a.action === "booked" ? `bokfört automatiskt: ${a.would_book_kr ?? 0} kr för ${a.period || ""}`
+    const what = a.action === "shadow" ? `skulle bokföras: ${a.would_book_kr ?? 0} ${moneyUnit()} · ${a.period || ""} (skuggläge — påverkar inte total nytta)`
+      : a.action === "booked" ? `bokfört automatiskt: ${a.would_book_kr ?? 0} ${moneyUnit()} · ${a.period || ""}`
       : `ingen automatisk bokföring (${a.reason_text || a.reason || ""})`;
     return `<div class="note" data-noi18n>${esc(id)}: ${esc(what)}</div>`;
   }).join("");
@@ -5750,9 +5750,9 @@ function renderGridRewards() {
         <option value="off"${autoMode === "off" ? " selected" : ""}>Av</option>
       </select></label>
     ${autoDevs}
-    <div class="note"><span>Bokförd bekräftad ersättning:</span> <span data-noi18n>${esc((d.status || {}).ledger_total_kr ?? 0)} kr</span>. <span>Den räknas aldrig som EnergyWizards styrningsbesparing och ingår inte i månadstakten. Detektion bokförs aldrig — bara siffror från Home Assistant-sensorn eller Tibbers besked.</span></div>
+    <div class="note"><span>Bokförd bekräftad ersättning:</span> <span data-noi18n>${esc((d.status || {}).ledger_total_kr ?? 0)} ${moneyUnit()}</span>. <span>Den räknas aldrig som EnergyWizards styrningsbesparing och ingår inte i månadstakten. Detektion bokförs aldrig — bara siffror från Home Assistant-sensorn eller Tibbers besked.</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
-      <input id="grcompamount" type="number" min="0" step="0.01" placeholder="kr" style="width:7em">
+      <input id="grcompamount" type="number" min="0" step="0.01" placeholder="${moneyUnit()}" style="width:7em">
       <input id="grcompperiod" type="text" placeholder="2026-12" style="width:7em">
       <select id="grcompsource"><option value="ha_sensor">Home Assistant-sensorn</option><option value="tibber_statement">Tibbers besked</option></select>
       <button type="button" class="icobtn" id="grcompbtn">Bokför ersättning</button>

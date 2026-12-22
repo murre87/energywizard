@@ -680,7 +680,7 @@
       grid: { left: 40, right: 48, top: 14, bottom: 28 }, tooltip: { trigger: "axis" },
       xAxis: { type: "category", data: xs, axisLabel: { color: mut, interval: 2 }, axisLine: { lineStyle: { color: line } } },
       yAxis: [{ type: "value", name: "°C", scale: true, nameTextStyle: { color: mut }, axisLabel: { color: mut }, splitLine: { lineStyle: { color: line } } },
-              { type: "value", name: "kr/kWh", nameTextStyle: { color: mut }, axisLabel: { color: mut }, splitLine: { show: false } }],
+              { type: "value", name: (typeof moneyUnit === "function" ? moneyUnit() : "kr") + "/kWh", nameTextStyle: { color: mut }, axisLabel: { color: mut }, splitLine: { show: false } }],
       series: ser,
     });
     new ResizeObserver(() => klChart && klChart.resize()).observe(el);
@@ -691,7 +691,7 @@
     const pr = hrs.filter((h) => h.price != null);
     if (pr.length) {
       const cheap = pr.reduce((a, b) => (b.price < a.price ? b : a)), dear = pr.reduce((a, b) => (b.price > a.price ? b : a));
-      out.push(`<div class="kl-ins">Billigaste timmen ${E(cheap.t.slice(11, 16))} (${N(cheap.price, 2)} kr/kWh), dyraste ${E(dear.t.slice(11, 16))} (${N(dear.price, 2)} kr/kWh).</div>`);
+      out.push(`<div class="kl-ins">Billigaste timmen ${E(cheap.t.slice(11, 16))} (${N(cheap.price, 2)} ${typeof moneyUnit === "function" ? moneyUnit() : "kr"}/kWh), dyraste ${E(dear.t.slice(11, 16))} (${N(dear.price, 2)} ${typeof moneyUnit === "function" ? moneyUnit() : "kr"}/kWh).</div>`);
     }
     const ep = hrs.filter((h) => h.elpatron_pct != null && h.elpatron_pct > 0).length;
     const hasPump = hrs.some((h) => h.compressor != null);
