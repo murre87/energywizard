@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-21",
- "installations": 105,
+ "updated": "2026-12-22",
+ "installations": 107,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 24
+    "n": 22
    },
    {
     "name": "Thermia",
-    "n": 9
+    "n": 8
    },
    {
     "name": "Mitsubishi Electric",
@@ -48,15 +48,15 @@
     "n": 4
    },
    {
-    "name": "Sungrow",
-    "n": 4
-   },
-   {
     "name": "GoodWe",
     "n": 3
    },
    {
     "name": "SolaX",
+    "n": 3
+   },
+   {
+    "name": "Sungrow",
     "n": 3
    },
    {
@@ -102,10 +102,6 @@
     "n": 3
    },
    {
-    "name": "Victron",
-    "n": 3
-   },
-   {
     "name": "Sigenergy",
     "n": 2
    },
@@ -114,7 +110,15 @@
     "n": 2
    },
    {
+    "name": "Victron",
+    "n": 2
+   },
+   {
     "name": "Ferroamp",
+    "n": 1
+   },
+   {
+    "name": "FoxESS",
     "n": 1
    },
    {
@@ -140,11 +144,11 @@
     "n": 7
    },
    {
-    "name": "Charge Amps",
-    "n": 2
+    "name": "Garo",
+    "n": 3
    },
    {
-    "name": "Garo",
+    "name": "Charge Amps",
     "n": 2
    },
    {
@@ -163,7 +167,7 @@
   "car": [
    {
     "name": "Tesla",
-    "n": 17
+    "n": 16
    },
    {
     "name": "Volkswagen",
@@ -178,10 +182,6 @@
     "n": 6
    },
    {
-    "name": "Škoda",
-    "n": 6
-   },
-   {
     "name": "Nissan",
     "n": 4
    },
@@ -191,6 +191,10 @@
    },
    {
     "name": "Zeekr",
+    "n": 3
+   },
+   {
+    "name": "Škoda",
     "n": 3
    },
    {
@@ -224,15 +228,11 @@
     "n": 10
    },
    {
-    "name": "Victron",
-    "n": 3
-   },
-   {
-    "name": "Remne",
+    "name": "Solis",
     "n": 2
    },
    {
-    "name": "Solis",
+    "name": "Victron",
     "n": 2
    },
    {
@@ -253,6 +253,10 @@
    },
    {
     "name": "Perific",
+    "n": 1
+   },
+   {
+    "name": "Remne",
     "n": 1
    },
    {
