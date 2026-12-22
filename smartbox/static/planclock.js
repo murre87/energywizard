@@ -18,13 +18,21 @@
           idle: "Vilar", auto: "Självförbrukning", balance: "Balansering", charges: "laddar", sun: "Sol", nothing: "Inget planerat",
           heat: { CHEAP: "Värmer på huset", EXPENSIVE: "Värmen sänkt" }, drag: "Dra visaren för att se planen",
           pump: "Värmepump", hw: "Varmvatten", spa: "Spabad", disk: "Disk", play: "Spela upp dygnet", pause: "Pausa",
-          runs: "Körs", next: "Härnäst", cheapWhy: "Billigt – därför körs det nu", dearWhy: "Dyrt – därför vilar det mesta", midWhy: "Mellanpris",
+          runs: "Körs", next: "Härnäst", battery: "Husbatteriet",
+          cheapHeatWhy: "Billigt – därför värmer värmepumpen på huset", dearHeatWhy: "Dyrt – därför sänks värmen från värmepumpen",
+          cheapWhy: "Billigt jämfört med resten av dygnet – därför körs", cheapIdleWhy: "Billigt jämfört med resten av dygnet",
+          dearWhy: "Dyrt jämfört med resten av dygnet – ändå körs", dearIdleWhy: "Dyrt jämfört med resten av dygnet – det mesta vilar",
+          midWhy: "Mellanpris jämfört med resten av dygnet",
           legend: ["Laddar ur", "Laddar", "Bil", "Solprognos"], legExport: "Laddar ur · säljer", cheap: "Billigt", dear: "Dyrt" },
     en: { next12: "Whole plan · total price", now: "Now", today: "Today", tomorrow: "Tomorrow", until: "until", discharge: "Discharging", export: "Discharging · selling", charge: "Charging", hold: "Holding",
           idle: "Idle", auto: "Self-consumption", balance: "Balancing", charges: "charges", sun: "Sun", nothing: "Nothing planned",
           heat: { CHEAP: "Pre-heating", EXPENSIVE: "Heat lowered" }, drag: "Drag the hand to explore the plan",
           pump: "Heat pump", hw: "Hot water", spa: "Spa", disk: "Dishwasher", play: "Play the day", pause: "Pause",
-          runs: "Running", next: "Next", cheapWhy: "Cheap – that is why it runs now", dearWhy: "Expensive – most things rest", midWhy: "Mid price",
+          runs: "Running", next: "Next", battery: "Home battery",
+          cheapHeatWhy: "Cheap – that is why the heat pump is heating the house", dearHeatWhy: "Expensive – that is why the heat pump heating is lowered",
+          cheapWhy: "Cheap compared with the rest of the day – that is why this runs:", cheapIdleWhy: "Cheap compared with the rest of the day",
+          dearWhy: "Expensive compared with the rest of the day – this still runs:", dearIdleWhy: "Expensive compared with the rest of the day – most things rest",
+          midWhy: "Mid price compared with the rest of the day",
           legend: ["Discharging", "Charging", "Car", "Sun forecast"], legExport: "Discharging · selling", cheap: "Cheap", dear: "Expensive" },
   };
   // Additional languages use the same catalog as the rest of the interface.
@@ -224,8 +232,23 @@
       if (s.disk) acts.push(`<span style="color:${COL.disk}">${esc(L.disk)}</span>`);
       if (s.sun_w > 50) acts.push(`<span style="color:${COL.sun}">☀ ${(s.sun_w / 1000).toFixed(1)} kW</span>`);
       mid.act.innerHTML = acts.length ? acts.join("<br>") : `<span style="opacity:.55">${esc(L.nothing)}</span>`;
+      // #1180: förklaringen följer det verkliga styrläget, inte bara prisets relativa
+      // läge inom dygnet. En dyr dag där värmen sänks (EXPENSIVE) fick förut en
+      // billigt-text för dygnets lägsta tredjedel, och den sade aldrig
+      // aldrig vad som kördes. Värmeläget vinner; annars namnges lasterna som körs.
       const lev = s.price == null ? null : level(s.price);
-      mid.why.textContent = lev == null ? "" : lev < 0.33 ? L.cheapWhy : lev > 0.66 ? L.dearWhy : L.midWhy;
+      const running = [];
+      if (s.bat === "charge" || s.bat === "discharge" || s.bat === "export") running.push(L.battery);
+      Object.entries(s.ev || {}).filter(([, kw]) => kw > 0.05).forEach(([car]) => running.push(carName(car)));
+      if (s.hw) running.push(L.hw);
+      if (s.spa) running.push(L.spa);
+      if (s.disk) running.push(L.disk);
+      mid.why.textContent = s.heat === "EXPENSIVE" ? L.dearHeatWhy
+        : s.heat === "CHEAP" ? L.cheapHeatWhy
+        : lev == null ? ""
+        : lev < 0.33 ? (running.length ? `${L.cheapWhy} ${running.join(", ")}` : L.cheapIdleWhy)
+        : lev > 0.66 ? (running.length ? `${L.dearWhy} ${running.join(", ")}` : L.dearIdleWhy)
+        : L.midWhy;
       if (panel) {
         const runsNow = acts.map((a) => a.replace(/<[^>]+>/g, "")).join(", ") || L.nothing;
         let nxt = "";
