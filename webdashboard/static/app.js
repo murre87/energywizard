@@ -7945,14 +7945,18 @@ function setupHA(total, prev, invalidEnv) {
      <details class="note"><summary>Vad skickas till utvecklaren?</summary>
        <p style="margin:6px 0">En gång per dygn: vilken utrustning du har (drivrutin, märke och modell), priskälla och land, ungefärliga storlekar, inne-/utetemperatur i hela grader. Vid fel: var i koden + feltyp. Om felsökningsutdrag är på (standard) skickas också ett sanerat loggutdrag utan entiteter/IP. Du kan stänga av utdraget under Inställningar. Felen blir auto-ärenden på GitHub. Aldrig namn, adress eller entitets-id.</p><p style="margin:6px 0">Grundtelemetrin är på i EnergyWizards byggen. Koden är AGPL-3.0.</p>
      </details>
-     <div class="note" style="margin-top:10px"><b>Anonym felrapportering är på</b> <span>från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll här eller under Inställningar → Appen. Exempel:</span>
+     <div class="note" style="margin-top:10px"><b>Anonym felrapportering är på</b> <span>från början: en gång per dygn bara felkoder ur en fast lista, typer av utrustning, version och elområde, från ett slumpat id som inte hör ihop med något annat. Ingenting skickas förrän du sett exakt innehåll under Inställningar → Appen. Exempel på hur en rapport ser ut:</span>
        <pre data-noi18n style="white-space:pre-wrap;font-size:.8rem;margin:6px 0">{"findings": [{"code": "spa_enabled_without_entities", "equipment": "spa"}], "equipment": ["heat_pump", "spa"], "version": "1.2.3", "price_area": "SE3"}</pre>
        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s_gl" checked> <span>Skicka anonym felrapportering (stäng av här eller senare med ett tryck)</span></label></div>`,
     "Testa och spara", async () => {
       const j = await postJSON("api/setup/ha", { url: document.getElementById("s_url").value, token: document.getElementById("s_tok").value });
-      // #986: valet i startguiden. Går det inte att spara än (ingen session)
-      // skickas ändå ingenting förrän innehållet visats i Inställningar.
-      try { await postJSON("api/genomlysning", { enabled: document.getElementById("s_gl").checked }); } catch (e) {}
+      // #986: bara avstängningen sparas här. Lämnas den på skickas ändå
+      // ingenting förrän exakt nästa rapport visats i Inställningar —
+      // exemplet i guiden är inte den exakta rapporten och får aldrig
+      // markeras som visad.
+      if (!document.getElementById("s_gl").checked) {
+        try { await postJSON("api/genomlysning", { enabled: false }); } catch (e) {}
+      }
       document.getElementById("setupok").textContent = j.message || "Kopplat!";
       setTimeout(boot, 900);
     });
