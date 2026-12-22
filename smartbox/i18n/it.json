@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Il controllo Ferroamp si configura in Impostazioni → Controllo (la scheda Ferroamp), non tramite questo driver di sola lettura.",
   "läser bara": "sola lettura",
   "kan styra i skuggläge": "può controllare in modalità ombra",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Aiutaci a supportare il tuo modello: invia l'elenco dei registri del gateway Husdata (la pagina iniziale dell'H66) e il modello della pompa tramite la segnalazione di errore, così la mappa può essere aggiunta e verificata in modalità ombra."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Aiutaci a supportare il tuo modello: invia l'elenco dei registri del gateway Husdata (la pagina iniziale dell'H66) e il modello della pompa tramite la segnalazione di errore, così la mappa può essere aggiunta e verificata in modalità ombra.",
+  "Billigt – därför värmer värmepumpen på huset": "Economico – ecco perché la pompa di calore sta riscaldando la casa",
+  "Dyrt – därför sänks värmen från värmepumpen": "Costoso – ecco perché il riscaldamento della pompa di calore è ridotto",
+  "Billigt jämfört med resten av dygnet – därför körs": "Economico rispetto al resto della giornata – ecco perché questo è in funzione:",
+  "Billigt jämfört med resten av dygnet": "Economico rispetto al resto della giornata",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Costoso rispetto al resto della giornata – questo è comunque in funzione:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Costoso rispetto al resto della giornata – la maggior parte delle cose è a riposo",
+  "Mellanpris jämfört med resten av dygnet": "Prezzo medio rispetto al resto della giornata",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Il sensore Nord Pool selezionato non copre il tuo paese, quindi non può fornire prezzi qui. Se paghi un prezzo fisso per kWh, sceglilo qui sotto.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Modalità ombra: imposterebbe l'obiettivo della pompa a #°C – non inviato alla pompa."
 }

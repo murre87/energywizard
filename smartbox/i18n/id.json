@@ -5357,5 +5357,14 @@
   "Ferroamp-styrning sätts upp i Inställningar → Styrning (Ferroamp-kortet), inte via den här läsdrivrutinen.": "Kontrol Ferroamp diatur di Pengaturan → Kontrol (kartu Ferroamp), bukan melalui driver hanya-baca ini.",
   "läser bara": "hanya baca",
   "kan styra i skuggläge": "dapat mengontrol dalam mode bayangan",
-  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Bantu kami mendukung model Anda: kirim daftar register gateway Husdata (halaman awal H66) dan model pompa melalui laporan kesalahan, agar petanya dapat ditambahkan dan diverifikasi dalam mode bayangan."
+  "Hjälp oss stödja din modell: skicka Husdata-gatewayens registerlista (startsidan på H66:an) och pumpens modell via felrapporten, så kan kartan läggas till och verifieras i skuggläge.": "Bantu kami mendukung model Anda: kirim daftar register gateway Husdata (halaman awal H66) dan model pompa melalui laporan kesalahan, agar petanya dapat ditambahkan dan diverifikasi dalam mode bayangan.",
+  "Billigt – därför värmer värmepumpen på huset": "Murah – itulah sebabnya pompa panas memanaskan rumah",
+  "Dyrt – därför sänks värmen från värmepumpen": "Mahal – itulah sebabnya pemanasan pompa panas diturunkan",
+  "Billigt jämfört med resten av dygnet – därför körs": "Murah dibandingkan sisa hari – itulah sebabnya ini berjalan:",
+  "Billigt jämfört med resten av dygnet": "Murah dibandingkan sisa hari",
+  "Dyrt jämfört med resten av dygnet – ändå körs": "Mahal dibandingkan sisa hari – ini tetap berjalan:",
+  "Dyrt jämfört med resten av dygnet – det mesta vilar": "Mahal dibandingkan sisa hari – sebagian besar beristirahat",
+  "Mellanpris jämfört med resten av dygnet": "Harga menengah dibandingkan sisa hari",
+  "Den valda Nord Pool-sensorn täcker inte ditt land, så den kan inte ge priser här. Betalar du ett fast pris per kWh, välj det nedan.": "Sensor Nord Pool yang dipilih tidak mencakup negara Anda, jadi tidak dapat memberikan harga di sini. Jika Anda membayar harga tetap per kWh, pilih itu di bawah.",
+  "Skuggläge: skulle sätta pumpens måltemp till #°C – inte skickat till pumpen.": "Mode bayangan: akan mengatur target pompa ke #°C – tidak dikirim ke pompa."
 }
