@@ -1,6 +1,6 @@
 """EnergyWizard Mobil (ewapp): lättviktig mobilsida för laddning. Delar HA-, databas- och överstyrningslogik med smartbox (paketeras med bilden).
 Serveras under /m/ (nginx tar bort prefixet). Allt kräver inloggning med samma lösenord som dashboarden. Bil-knapparna skriver samma överstyrningar som dashboarden (overrides) och slår på/av laddaren direkt."""
-import base64, hashlib, hmac, ipaddress, json, math, os, re, sys, time, datetime as dt
+import base64, gzip, hashlib, hmac, ipaddress, json, math, os, re, sys, time, datetime as dt
 from zoneinfo import ZoneInfo
 from contextlib import asynccontextmanager
 
@@ -404,6 +404,57 @@ async def guard(request: Request, call_next):
     if p.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"            # styrdata ska aldrig ligga kvar i en cache
     return resp
+
+
+# -- statiska filer: gzip + cache (laddtid 2026-12-22) ---------------------------------------------------------------
+# app.js+style.css+delade skript var ~320 kB okomprimerat med no-cache vid varje
+# kallstart. Nu: gzip när klienten accepterar det (app.js 187 -> ~58 kB), ETag/
+# 304 annars, och lång immutable-cache BARA för URL:er med ?v=<VERSION> (index
+# sätter den; VERSION är en innehållshash av alla statiska filer, så en ny
+# version ger nya URL:er och gammal kod kan aldrig fastna). Utan ?v= (gamla
+# länkar, service workerns precache) gäller no-cache som förut.
+_STATIC_CACHE = {}
+
+
+def _static_entry(path):
+    st = os.stat(path)
+    key = os.path.abspath(path)
+    hit = _STATIC_CACHE.get(key)
+    if hit and hit[0] == st.st_mtime_ns and hit[1] == st.st_size:
+        return hit[2], hit[3], hit[4]
+    with open(path, "rb") as f:
+        raw = f.read()
+    gz = gzip.compress(raw, compresslevel=6) if len(raw) > 1024 else None
+    etag = hashlib.sha256(raw).hexdigest()[:32]
+    _STATIC_CACHE[key] = (st.st_mtime_ns, st.st_size, raw, gz, etag)
+    return raw, gz, etag
+
+
+def _accepts_gzip(request):
+    ae = request.headers.get("accept-encoding", "") if request is not None else ""
+    return bool(re.search(r"(^|,)\s*(gzip|\*)(\s*;\s*q=(?!0(\.0+)?\s*(,|$))[^,]*)?\s*(,|$)", ae))
+
+
+def _static_response(request, path, media_type, extra_headers=None, force_no_cache=False):
+    raw, gz, etag = _static_entry(path)
+    return _bytes_response(request, raw, gz, etag, media_type, extra_headers, force_no_cache)
+
+
+def _bytes_response(request, raw, gz, etag, media_type, extra_headers=None, force_no_cache=False):
+    versioned = not force_no_cache and request is not None and request.query_params.get("v") == VERSION
+    use_gz = bool(gz) and _accepts_gzip(request)
+    tag = f'"{etag}-gz"' if use_gz else f'"{etag}"'
+    headers = {"Cache-Control": "public, max-age=31536000, immutable" if versioned else "no-cache",
+               "ETag": tag, "Vary": "Accept-Encoding"}
+    if extra_headers:
+        headers.update(extra_headers)
+    inm = request.headers.get("if-none-match", "") if request is not None else ""
+    if tag in [t.strip() for t in inm.split(",")]:
+        return Response(status_code=304, headers=headers)
+    if use_gz:
+        headers["Content-Encoding"] = "gzip"
+        return Response(gz, media_type=media_type, headers=headers)
+    return Response(raw, media_type=media_type, headers=headers)
 
 
 # -- mobil-API och enhetstokens (#785) --------------------------------------------------------------------------------
@@ -2158,38 +2209,38 @@ def planclock_api():
 
 
 @app.get("/ew_common.js")
-def ew_common_js():
+def ew_common_js(request: Request):
     import plan_clock
-    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ew_common.js"),
-                        media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "ew_common.js"),
+                            "application/javascript")
 
 
 @app.get("/planclock.js")
-def planclock_js():
+def planclock_js(request: Request):
     import plan_clock
-    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "planclock.js"),
-                        media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "planclock.js"),
+                            "application/javascript")
 
 
 @app.get("/journal.js")
-def journal_js():
+def journal_js(request: Request):
     import plan_clock
-    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "journal.js"),
-                        media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "journal.js"),
+                            "application/javascript")
 
 
 @app.get("/liveflow.js")
-def liveflow_js():
+def liveflow_js(request: Request):
     import plan_clock
-    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "liveflow.js"),
-                        media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "liveflow.js"),
+                            "application/javascript")
 
 
 @app.get("/planskyline.js")
-def planskyline_js():
+def planskyline_js(request: Request):
     import plan_clock
-    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "planskyline.js"),
-                        media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "planskyline.js"),
+                            "application/javascript")
 
 
 @app.get("/api/timeline")
@@ -2295,12 +2346,31 @@ async def car_press(car: str, request: Request):
 
 
 def _version() -> str:
+    """Innehållshash av ALLT statiskt appen laddar (egen static/, delade skript
+    och ordlistorna i smartbox/i18n/). Den är ?v=-parametern i index och
+    /api/version: ändras någon fil ändras hashen, så immutable-cachen nedan
+    kan aldrig servera gammal kod under en ny URL."""
     h = hashlib.sha256()
-    for f in ("static/app.js", "static/i18n.js", "static/style.css", "static/index.html"):
+    roots = ["static"]
+    try:
+        sb = os.path.dirname(os.path.abspath(H.__file__))
+        roots += [os.path.join(sb, "static"), os.path.join(sb, "i18n")]
+    except Exception:
+        pass
+    for root in roots:
         try:
-            h.update(open(f, "rb").read())
+            names = sorted(os.listdir(root))
         except OSError:
-            pass
+            continue
+        for name in names:
+            if not name.endswith((".js", ".css", ".html", ".json", ".webmanifest")):
+                continue
+            try:
+                with open(os.path.join(root, name), "rb") as f:
+                    h.update(name.encode())
+                    h.update(f.read())
+            except OSError:
+                pass
     return h.hexdigest()[:10]
 
 
@@ -3317,12 +3387,12 @@ def manifest():
 
 
 @app.get("/sw.js")
-def sw():
+def sw(request: Request):
     # "/" (inte hårdkodat "/m/") - ewapp nås nu under flera olika prefix (nginx stripper
     # prefixet innan det når appen, se /m/ och /energywizard/mobil/), så ett smalare omfång
     # skulle göra service workern verkningslös/trasig under vilket prefix som helst förutom
     # just /m/. En bredare scope än det faktiska sidans path är alltid giltig för webbläsaren.
-    return FileResponse("static/sw.js", media_type="application/javascript", headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+    return _static_response(request, "static/sw.js", "application/javascript", {"Service-Worker-Allowed": "/"}, force_no_cache=True)
 
 
 # Delade översättningar och sponsring ligger i smartbox/ (monterad från värden i compose-driften).
@@ -3337,15 +3407,27 @@ except ImportError as _ie:
 
 
 @app.get("/app.js")
-def appjs():
-    return FileResponse("static/app.js", media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+def appjs(request: Request):
+    return _static_response(request, "static/app.js", "application/javascript")
 
 
 @app.get("/style.css")
-def css():
-    return FileResponse("static/style.css", media_type="text/css", headers={"Cache-Control": "no-cache"})
+def css(request: Request):
+    return _static_response(request, "static/style.css", "text/css")
 
 
 @app.get("/")
-def index():
-    return FileResponse("static/index.html", media_type="text/html", headers={"Cache-Control": "no-cache"})
+def index(request: Request):
+    # Index självt cachas aldrig (no-cache); det pekar ut statiska filer med
+    # ?v=VERSION, och bara de URL:erna får lång immutable-cache. En ny
+    # version = ny index = nya URL:er, så uppdateringar slår igenom direkt
+    # (checkVersion laddar dessutom om sidan när VERSION bytts).
+    with open("static/index.html", encoding="utf-8") as f:
+        html = f.read()
+    for asset in ("style.css", "i18n/i18n.js", "ew_common.js", "planclock.js",
+                  "planskyline.js", "liveflow.js", "journal.js", "app.js"):
+        html = html.replace(f'"{asset}"', f'"{asset}?v={VERSION}"')
+    raw = html.encode("utf-8")
+    gz = gzip.compress(raw, compresslevel=6) if len(raw) > 1024 else None
+    etag = hashlib.sha256(raw).hexdigest()[:32]
+    return _bytes_response(request, raw, gz, etag, "text/html", force_no_cache=True)

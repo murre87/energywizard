@@ -94,11 +94,11 @@ const isStandalone = () => isNativeApp() || window.matchMedia("(display-mode: st
 const needInstall = () => !isStandalone() && LS.get("ew_installed", "") !== "1";
 // Offline/serverfel är inte utloggning: 401 (och 403 vid första hämtningen i load) = login, 5xx/nätverksfel =
 // ärligt offline-läge. Senast kända data cachas så appen kan visa den (markerad som gammal) i stället för login.
-let OFFLINE = false, lastOkAt = 0;
+let OFFLINE = false, lastOkAt = 0, CACHED = false;   // CACHED: senast kända data visas medan färsk hämtas (kallstart), markerad i offline-raden
 const isOfflineErr = (e) => !!(e && (e.offline || e.status >= 500));
 function cacheState() {
   if (!S) return;
-  lastOkAt = Date.now();
+  lastOkAt = S._t || Date.now();   // cachens tid är statens tid, aldrig "nu" för gammal data
   try { LS.set("ew_last_state", JSON.stringify({ t: lastOkAt, S, EN, GR, ROLE, ME })); } catch {}
 }
 function restoreCachedState() {
@@ -106,7 +106,7 @@ function restoreCachedState() {
   try {
     const c = JSON.parse(LS.get("ew_last_state", "") || "null");
     if (!c || !c.S || !Array.isArray(c.S.cars)) return false;
-    S = c.S; EN = EN || c.EN || null; GR = GR || c.GR || null;
+    S = c.S; S._t = c.t || 0; EN = EN || c.EN || null; GR = GR || c.GR || null;
     ROLE = c.ROLE || ROLE; ME = c.ME || ME; lastOkAt = c.t || 0;
     document.body.classList.toggle("guest", ROLE === "guest");
     return true;
@@ -146,7 +146,7 @@ const ICON = {
   gear: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 };
 function showLogin(msg) {
-  clearInterval(timer);
+  clearInterval(timer); CACHED = false;
   try { localStorage.removeItem("ew_last_state"); } catch {}   // utloggad/utgången session: visa aldrig cachad data efteråt
   app.innerHTML = `<form class="login card" id="lf"><div class="brand" style="justify-content:center"><span class="dot"></span>EnergyWizard</div><div class="note">Logga in för att styra hemmet.</div><input id="un" placeholder="Användarnamn" autocomplete="username" autocapitalize="none"><div class="note">Tomt eller admin = ägare</div><input type="password" id="pw" placeholder="Lösenord" autocomplete="current-password" required><button class="big" type="submit">Logga in</button><div class="note" style="color:var(--bad)">${esc(msg || "")}</div></form>`;
   $("#lf").onsubmit = async (e) => { e.preventDefault(); try { await api("login", { user: $("#un").value, password: $("#pw").value }); start(); } catch (er) { if (isOfflineErr(er)) showOffline(); else showLogin(er.message); } };
@@ -406,7 +406,7 @@ function savPills(b, u) {
   </div>`;
 }
 function svLine() {                                       // besparingen på en rad – bara ägaren (servern svarar hidden för andra)
-  if (!SV || !SV.ok) return "";
+  if (ER() !== "owner" || !SV || !SV.ok) return "";
   const b = SV.benefit && SV.benefit.items && SV.benefit.items.length > 1 ? SV.benefit : null;
   const useHero = svPeriod === "all" && Boolean(b);
   const p = SV.periods[svPeriod] || SV.periods.week, shown = svShown(p);
@@ -455,7 +455,7 @@ function benefitSheet() {
     <button class="mini" data-a="closesheet">Stäng</button>`);
 }
 function shadowReportCard() {                            // beslutet efter 14 dygn + skugglägesrapport 30/60 (shadow_report.py), bara ägaren via SV
-  const st = SV && SV.shadow_report;
+  const st = ER() === "owner" && SV && SV.shadow_report;
   if (st && !st.dismissed && st.decision) return shadowDecisionCard(st);
   const r = st && !st.dismissed && st.report;
   if (!r) return "";
@@ -958,7 +958,7 @@ function render() {
   // Scrollar sidan (stor text, tscroll) ska omritningen var 5:e sekund inte kasta en tillbaka till toppen
   const _oldPg = document.querySelector(".page"), _keepScroll = _oldPg && _oldPg.dataset.p === page ? _oldPg.scrollTop : 0;
   const _oldDay = document.querySelector(".dayscroll"), _keepDay = _oldDay ? _oldDay.scrollLeft : null;
-  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet"><b><span class="dot ${ok ? "" : "off"}"></span>${esc(GR ? (CL() ? GR.hello : GR.hello.replace(/!+$/, "")) : "EnergyWizard")}</b>${priceLine()}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR ? `<span class="gl">${esc(GR.weather || "")}</span>` : ""}`}${verBadge()}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE ? `<div class="offlinebar" role="alert"><span><b>Ingen kontakt med servern</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span><button class="mini" id="offretry" type="button">Försök igen</button></div>` : ""}${body}`;
+  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet"><b><span class="dot ${ok ? "" : "off"}"></span>${esc(GR ? (CL() ? GR.hello : GR.hello.replace(/!+$/, "")) : "EnergyWizard")}</b>${priceLine()}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR ? `<span class="gl">${esc(GR.weather || "")}</span>` : ""}`}${verBadge()}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${body}`;
   const _off = $("#offretry"); if (_off) _off.onclick = () => load();
   applyEwOdo();
   if (nativeNav()) {
@@ -1089,37 +1089,66 @@ async function loadGreeting() {
     greetingPending = false;
   }
 }
-async function loadClock() {           // planklockan på Hem och Plan - högst en gång i minuten
-  if (Date.now() - PCAt < 60000) return;
-  const pc = await api("planclock").catch(() => null);
-  if (pc) { PC = pc; PCAt = Date.now(); PCNEW = true; }
+let pcPending = false, svPending = false, svAt = 0, ljPending = false;
+async function loadClock() {           // planklockan på Hem och Plan - högst en gång i minuten, fyller sitt kort efteråt
+  if (pcPending || Date.now() - PCAt < 60000) return;
+  pcPending = true;
+  try {
+    const pc = await api("planclock").catch(() => null);
+    if (pc) { PC = pc; PCAt = Date.now(); PCNEW = true; if ((page === "hem" || page === "plan") && !sheetOpen()) render(); }
+  } finally { pcPending = false; }
+}
+function loadSavings() {               // besparingen fyller sitt kort efteråt; Hem väntar aldrig på den (2,3-2,8 s ocachat, laddtid 2026-12-22)
+  if (ER() !== "owner") { SV = null; return; }   // kronor bara för ägaren, även vid förhandsvisning som familj/gäst
+  if (svPending || Date.now() - svAt < 60000) return;
+  svPending = true;
+  api("savings").then((d) => { SV = d; svAt = Date.now(); if ((page === "hem" || page === "plan") && !sheetOpen()) render(); })
+    .catch(() => { svAt = Date.now(); })         // fel: gamla kortet står kvar, inget påhittat värde
+    .finally(() => { svPending = false; });
+}
+function loadLights() {                // lampknapparna fyller sin rad efteråt
+  if (LJ || ljPending || !can("lights")) return;
+  ljPending = true;
+  api("lights").then((d) => { LJ = d; if (page === "hem" && !sheetOpen()) render(); })
+    .catch(() => {})
+    .finally(() => { ljPending = false; });
 }
 async function load() {
   try {
-    if (page === "bil") S = await api("state"); else if (!S) S = await api("state");
+    // State hämtas EN gång per laddning (kallstarten hämtade den dubbelt förut:
+    // först här, sedan igen i Hem-grenen eftersom _t saknades). Cachad data
+    // (CACHED) ersätts alltid av färsk state, oavsett cachens ålder.
+    let freshState = false;
+    if (page === "bil" || !S || CACHED) { S = await api("state"); S._t = Date.now(); freshState = true; }
     ROLE = (S && S.role) || ROLE; ME = (S && S.user) || ME; document.body.classList.toggle("guest", ROLE === "guest");
     loadGreeting();
     if (page === "hus") H = await api("home");
-    if (page === "hem") { if (!S || Date.now() - (S._t || 0) > 30000) { S = await api("state").catch(() => S); if (S) S._t = Date.now(); }
-      [EN, PL, SV, FL] = await Promise.all([api("energy"), api("plan").catch(() => PL), ER() === "owner" ? api("savings").catch(() => null) : null, api("flow").catch(() => FL)]); if (!LJ && can("lights")) LJ = await api("lights").catch(() => null); await loadClock(); }
+    if (page === "hem") {
+      if (!freshState && Date.now() - (S._t || 0) > 30000) {
+        const st = await api("state").catch(() => null);
+        if (st) { S = st; S._t = Date.now(); freshState = true; ROLE = S.role || ROLE; ME = S.user || ME; }
+      }
+      // Hem visas direkt efter state+energy+plan+flow. Savings, lampor och
+      // planklockan fyller sina kort efteråt och blockerar aldrig renderingen.
+      [EN, PL, FL] = await Promise.all([api("energy"), api("plan").catch(() => PL), api("flow").catch(() => FL)]);
+      loadSavings(); loadLights(); loadClock();
+    }
     if (ER() === "owner" && Date.now() - newsAt > 600000) { newsAt = Date.now(); api("news").then((d) => { const ch = !NEWS || NEWS.status !== d.status || NEWS.dismissed !== d.dismissed; NEWS = d; if (ch) render(); }).catch(() => {}); }
     if (Date.now() - updAt > 3600000) { updAt = Date.now(); api("update-status").then((d) => { UPD = d; render(); }).catch(() => {}); }
     if (page === "bil" && Date.now() - ecAt > 300000) { ecAt = Date.now(); api("ev-cost").then((d) => { EC = d; if (page === "bil") render(); }).catch(() => {}); }
     if (page === "plan") {
       if (planView === "plan") {
-        [PL, EN, SV] = await Promise.all([
-          api("plan").catch(() => PL), api("energy").catch(() => EN),
-          ER() === "owner" ? api("savings").catch(() => SV) : null,
-        ]);
+        [PL, EN] = await Promise.all([api("plan").catch(() => PL), api("energy").catch(() => EN)]);
+        loadSavings();
       } else {
         PL = await api("plan").catch(() => PL);
       }
       if (!SCH) SCH = await api("schedule");
       if (!CLIM) CLIM = await api("schedule/climate").catch(() => CLIM);
-      await loadClock();
+      loadClock();
     }
-    if (page === "nyheter") { api("news/issues?lang=" + I18N.lang).then((d) => { const ch = !NF || JSON.stringify(NF) !== JSON.stringify(d.issues); NF = d.issues; if (ch && page === "nyheter") render(); }).catch(() => { if (!NF) { NF = []; if (page === "nyheter") render(); } });
-      if (ER() === "owner") api("news").then((d) => { const ch = !NEWS || NEWS.status !== d.status; NEWS = d; if (ch && page === "nyheter") render(); }).catch(() => {}); }
+    if (page === "nyheter") { api("news/issues?lang=" + I18N.lang).then((d) => { const ch = !NF || JSON.stringify(NF) !== JSON.stringify(d.issues); NF = d.issues; if (ch && page === "nyheter") render(); }).catch(() => { if (!NF) { NF = []; if (page === "nyheter") render(); } }); }
+    if (page === "nyheter" && ER() === "owner") { api("news").then((d) => { const ch = !NEWS || NEWS.status !== d.status; NEWS = d; if (ch && page === "nyheter") render(); }).catch(() => {}); }
     if (page === "historik") {
       if (mrMonth && !MR) { try { const d = await api("monthly-reports/" + mrMonth); MR = d.report || { error: "Rapporten saknas" }; } catch (e) { MR = { error: e.message || "Rapporten saknas", month: mrMonth }; } }
       if (histView === "energi") { HX = await api("energyhistory?range=" + hxRange); JR = await api("control-journal?back=" + jBack).catch(() => JR); }
@@ -1127,14 +1156,16 @@ async function load() {
       else if (!HIST) HIST = await api("history?hours=24");
       if (!EN) EN = await api("energy").catch(() => null);
     }
-    OFFLINE = false; cacheState();
+    OFFLINE = false;
+    if (freshState) CACHED = false;   // cachad vy ersatt av färsk data först när state faktiskt svarat
+    cacheState();
     if (!(sheetOpen())) render();
     checkVersion(); openStream();
     if (!doneShortcut) { doneShortcut = true; runShortcut(); }
   } catch (e) {
     if (e && e.auth) return;                                   // 401: api() har redan visat login
     if (isOfflineErr(e)) {
-      OFFLINE = true;
+      OFFLINE = true; CACHED = false;                          // nu är det ärligt offline, inte längre "laddar"
       if (S || restoreCachedState()) { if (!sheetOpen()) render(); }
       else showOffline();
       return;
@@ -1491,7 +1522,7 @@ document.addEventListener("click", async (e) => {
     return; }
   if (a === "clim") { const x = CLIM && CLIM[schCar]; if (!x) return; const f = b.dataset.f; buzz(8); if (f === "en") { const sl = x.week[+b.dataset.d][+b.dataset.k]; sl.enabled = !sl.enabled; } else if (f === "t+") x.temp = Math.min(28, Math.round((Number(x.temp) + 1) * 10) / 10); else if (f === "t-") x.temp = Math.max(15, Math.round((Number(x.temp) - 1) * 10) / 10); else if (f === "h+") x.hold_min = Math.min(360, (Number(x.hold_min) || 0) + 15); else if (f === "h-") x.hold_min = Math.max(0, (Number(x.hold_min) || 0) - 15); render(); return climSave(); }
   if (a === "lights") { buzz(25); try { const r = await api("lights", { action: v }); toast(r.msg); LJ = await api("lights"); render(); } catch (er) { toast(er.message); } return; }
-  if (a === "viewas") { VIEWAS = v; LS.set("ew_viewas", v); grAt = 0; closeSheet(); loadGreeting(); return; }
+  if (a === "viewas") { VIEWAS = v; LS.set("ew_viewas", v); grAt = 0; if (VIEWAS) SV = null; svAt = 0; closeSheet(); loadGreeting(); load(); return; }
   if (a === "trip") return tripSheet(c);
   if (a === "report") return reportSheet();
   if (a === "benefit") return benefitSheet();
@@ -1546,7 +1577,12 @@ function openStream() {                                   // servern pushar "nå
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 function start() {
-  clearInterval(timer); load(); openStream();
+  clearInterval(timer);
+  if (!S && restoreCachedState()) {   // kallstart: visa senast kända data direkt (markerad), färsk hämtas av load()
+    CACHED = true;
+    try { render(); } catch { CACHED = false; S = null; EN = null; }   // trasig/gammal cache: hellre tomt än fel
+  }
+  load(); openStream();
   timer = setInterval(() => { if (!document.hidden && (!esLive || Date.now() - esAt > 30000)) { esAt = Date.now(); load(); } }, page === "hus" ? 8000 : 5000);       // med levande ström: bara en lugn kontrollhämtning var 30:e s
 }
 let errN = 0, errT = 0;
