@@ -148,8 +148,9 @@ def test_modulen_styr_ingenting():
 
 
 def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
-    """Samma SQL som i drift mot temp-tabeller: kompressor/spa/elbil
-    dras bort, pris via pris_fn, namn/avfärdande rundtur i overrides."""
+    """Samma SQL som i drift mot temp-tabeller: kompressor/spa/elbil dras
+    bort, batteriet INTE (husförbrukningen är redan sol+nät-batteri, #1188),
+    pris via pris_fn, namn/avfärdande rundtur i overrides."""
     import psycopg
     from sqlalchemy import create_engine, text
     params = dict(db.info.get_parameters())
@@ -169,10 +170,10 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
             for hour in range(24):
                 temp = -8.0 + (d % 16) * 0.9 + hour * 0.01
                 residual = 400 + (1100 if temp < -1 else 0)
-                house = residual + 800 + 200 + 3000   # kända laster ovanpå
-                rows.append({"t": start + timedelta(days=d, hours=hour), "house": house,
-                             "temp": temp, "battery": (500 if hour % 2 == 0 else -500),
-                             "net": house + (500 if hour % 2 == 0 else -500),
+                house = residual + 800 + 200 + 3000   # kända laster; batteriet är redan utanför huset (#1188)
+                battery = 500 if hour % 2 == 0 else -500
+                rows.append({"t": start + timedelta(days=d, hours=hour),
+                             "temp": temp, "battery": battery, "net": house + battery,
                              "stored_house": house if d % 2 == 0 else None})
         conn.execute(text("""INSERT INTO sensor_log VALUES
             (:t, :stored_house, :net, 0, :battery, :temp, 1.0, 800, 200, 3.0, 0)"""), rows)
@@ -190,3 +191,47 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
         again = hl.payload(conn, now=now, tz=TZ, price_fn=lambda spot, t: spot + 1.0)
         assert again["step"]["name"] == "Värmekabel"
         conn.rollback()
+
+
+class _FakeConn:
+    """load_hours SQL-svar utan databas: (h, hus, ute, spot, komp, spa, ev_kw, n)."""
+    def __init__(self, rows):
+        self._rows = rows
+    def execute(self, *a, **k):
+        rows = self._rows
+        return type("R", (), {"fetchall": lambda self: rows})()
+
+
+def _battery_rows(days=60, charge_w=4000.0, step_w=0.0, charge_after=None):
+    """Jämn huslast 400 W; batteriet laddar 00-04. house_consumption_w är
+    sol+nät-batteri, så den är 400 W även under laddning (nätet drar 4 400 W).
+    charge_after=(dag, watt): annan laddeffekt senare period (#1188)."""
+    start = datetime(2026, 11, 1, tzinfo=TZ)
+    rows = []
+    for d in range(days):
+        for hour in range(24):
+            temp = -8.0 + (d % 16) * 0.9
+            house = 400 + (step_w if temp < -1 else 0)
+            rows.append((start + timedelta(days=d, hours=hour), float(house),
+                         temp, 1.0, None, None, 0.0, 60))
+    return rows, start
+
+
+def test_nattladdning_av_husbatteri_dras_inte_bort_tva_ganger_1188():
+    rows, start = _battery_rows()
+    hours = hl.load_hours(_FakeConn(rows), now=start + timedelta(days=61))
+    assert [h["residual_w"] for h in hours[:5]] == [400.0] * 5
+    r = hl.analyze(hours)
+    assert r["always_on"] is not None and r["always_on"]["w"] == 400
+    assert r["always_on"]["rising"] is False
+    assert r["step"] is None
+
+
+def test_kliv_hittas_aven_nar_batteriet_laddar_kalla_natter_1188():
+    # Värmekabel +1 100 W under -1 °C och batteriladdning samma kalla nätter:
+    # dubbelavdraget dolde klivet helt före #1188.
+    rows, start = _battery_rows(step_w=1100.0)
+    r = hl.analyze(hl.load_hours(_FakeConn(rows), now=start + timedelta(days=61)))
+    assert r["step"] is not None
+    assert abs(r["step"]["step_w"] - 1100) <= 150
+    assert r["always_on"] is not None and r["always_on"]["rising"] is False

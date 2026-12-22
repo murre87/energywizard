@@ -44,3 +44,18 @@ def test_kortet_finns_och_raderar_inget():
     assert 'id="diskslot"' in js and "api/storage-health" in js
     src = (ROOT / "smartbox/storage_watch.py").read_text(encoding="utf-8")
     assert "DELETE" not in src.upper().replace("RADERAS", "")
+
+
+def test_databasen_nere_varnar_aven_utan_diskgrans_457():
+    """#457: databasen nere (oftast full disk) syns i UI även när
+    diskprocenten är låg eller okänd, och bannern finns även på
+    Översiktens felläge - enda skärmen användaren ser då."""
+    out = sw.assess({"disk_pct": 40, "disk_free_gb": 50, "db_ok": False}, [])
+    assert out["level"] == "warn" and out["db_ok"] is False
+    out = sw.assess({"db_ok": False}, [])
+    assert out["level"] == "warn" and out["disk_pct"] is None
+    out = sw.assess({"disk_pct": 40, "disk_free_gb": 50, "db_ok": True}, [])
+    assert out["level"] == "ok" and out["db_ok"] is True
+    js = (ROOT / "webdashboard/static/app.js").read_text(encoding="utf-8")
+    assert js.count('id="diskslot"') >= 3        # ok, ingen-logg-än och felläget
+    assert "Databasen svarar inte" in js and "db_ok" in js

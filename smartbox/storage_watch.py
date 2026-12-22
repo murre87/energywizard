@@ -54,6 +54,11 @@ def assess(info, samples=None) -> dict:
     disk_pct = info.get("disk_pct")
     free_gb = info.get("disk_free_gb")
     lvl = level(disk_pct, free_gb)
+    db_ok = info.get("db_ok")
+    # #457: databasen nere (oftast full disk) ska synas i UI även när
+    # diskprocenten i sig inte passerat varningsgränsen eller är okänd.
+    if db_ok is False and lvl in ("ok", "unknown"):
+        lvl = "warn"
     growth = growth_gb_per_day(samples)
     days_left = int(free_gb / growth) if growth and free_gb is not None else None
     return {
@@ -65,4 +70,5 @@ def assess(info, samples=None) -> dict:
         "sensor_log_gb": round(info["sensor_log_gb"], 2) if info.get("sensor_log_gb") is not None else None,
         "growth_gb_per_day": round(growth, 3) if growth else None,
         "days_left": days_left,
+        "db_ok": db_ok,
     }

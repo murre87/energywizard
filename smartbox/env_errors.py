@@ -23,10 +23,26 @@ _disk_full_at = {"at": 0.0}
 DB_GROUP = ("database", "DatabaseUnavailable")      # ett samlat felärende när databasen svarar inte (disken inte full)
 
 
+def _disk_critical() -> bool:
+    """Disken i praktiken full (>=95 % eller <1 GB ledigt, samma kritiska
+    gräns som storage_watch)? Läsfel ger False - då rapporteras som förut."""
+    try:
+        import shutil
+        d = shutil.disk_usage("/")
+        return d.used / d.total * 100 >= 95.0 or d.free / 1e9 < 1.0
+    except Exception:
+        return False
+
+
 def should_report_db(error_type: str) -> bool:
     """Full disk: aldrig rapport. Databasen nere utan full disk (senaste dygnet): rapporteras som ETT samlat fel, för
-    lazgeo hittade en riktig poolbugg (PR #363) - en sådan ska inte försvinna ur sikte (Emil 2026-11-13)."""
-    if error_type == "DiskFull":
+    lazgeo hittade en riktig poolbugg (PR #363) - en sådan ska inte försvinna ur sikte (Emil 2026-11-13).
+    #457: full disk visar sig oftast som PoolTimeout/DatabaseBackoff, inte
+    DiskFull/53100, och minnet av ett DiskFull nollas vid omstart - så den
+    verkliga disken kontrolleras också. Annars återöppnar telemetrin ärendet
+    för ett hus vars enda fel är användarens fulla disk. När plats frigjorts
+    och felet ändå kvarstår rapporteras det igen."""
+    if error_type == "DiskFull" or _disk_critical():
         _disk_full_at["at"] = time.time()
         return False
     return time.time() - _disk_full_at["at"] > 86400

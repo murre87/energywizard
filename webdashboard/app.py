@@ -4898,6 +4898,11 @@ async def api_discover():
                                            "enabled": bool(_hp.get("enabled"))}
     except Exception:
         pass
+    if not res.get("cars"):                               # #1186: inaktiverad bil syns inte i states
+        try:
+            res["disabled_car_entities"] = discovery.disabled_car_hints_live()
+        except Exception:
+            res["disabled_car_entities"] = []
     res["form"] = _wizard_form()                          # #173: tidigare sparade val fylls i även efter ny skanning
     try:
         res["install_guide"] = _install_guide(res)
@@ -5253,7 +5258,7 @@ async def api_storage_health():
     from starlette.concurrency import run_in_threadpool
 
     hit = _STORAGE_CACHE.get("v")
-    if hit and time.time() - hit[0] < 600:
+    if hit and time.time() - hit[0] < (600 if hit[1].get("db_ok") is not False else 60):
         return hit[1]
 
     def _load():
@@ -5268,8 +5273,9 @@ async def api_storage_health():
             with ENGINE.connect() as c:
                 info["db_total_gb"] = c.execute(text("SELECT pg_database_size(current_database())")).scalar() / 1e9
                 info["sensor_log_gb"] = c.execute(text("SELECT pg_total_relation_size('sensor_log')")).scalar() / 1e9
+            info["db_ok"] = True
         except Exception:
-            pass
+            info["db_ok"] = False       # #457: UI ska säga att databasen är nere, inte tiga
         day = datetime.now(installation_timezone()).date().isoformat()
         # Husfilen kan saknas (första installationen, smoke-test): då mäts
         # disken ändå, bara tillväxtproven uteblir - aldrig 500 på Översikt.

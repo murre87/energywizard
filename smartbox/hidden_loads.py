@@ -14,7 +14,10 @@ pausas automatiskt):
    (trasig kyl, glömd värmare). Det är den säkra standby-insikten ur #217:
    visa och varna, aldrig stänga av okända laster, aldrig lås/larm/garage.
 
-Kända laster (kompressor, spa, elbil) dras bort när de mäts,
+Kända laster (kompressor, spa, elbil) dras bort när de mäts. Husbatteriet dras
+INTE bort här: husförbrukningen är redan sol + nät - batteri (#1188), så
+batteriladdning är redan utanför huset och ett andra avdrag gav falskt låg
+(negativ) nattlast på hus som laddar batteriet på natten.
 så klivet inte bara är värmepumpen. Årskostnad räknas med husets verkliga
 köpkostnad per kWh (full_buy_cost via pris_fn) under de timmar klivet är på;
 saknas pris för merparten visas kWh utan pengar - aldrig en gissad siffra.
@@ -348,8 +351,9 @@ def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
     """Timmedelvärden ur sensor_log. price_fn(spot, t) -> verklig köpkostnad/kWh.
 
     Residual = hus minus kända laster som mäts den timmen (kompressor, spa,
-    elbil). Batteriet är redan avräknat i husförbrukningen.
-    Saknas en mätning dras den inte bort - robusta
+    elbil). Batteriet ingår inte: _HOUSE är sol + nät - batteri, så laddning
+    och urladdning är redan utanför husförbrukningen (#1188). Saknas en
+    mätning dras den inte bort - robusta
     passningen och nattimmarna bär resten, och täckningen redovisas."""
     from sqlalchemy import text
     now = now or datetime.now().astimezone()
@@ -370,7 +374,8 @@ def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
         if house_w is None:
             continue
         known = sum(v for v in (_fin(comp), _fin(spa),
-                                (_fin(ev_kw) or 0) * 1000 if _fin(ev_kw) else None) if v is not None and v > 0)
+                                (_fin(ev_kw) or 0) * 1000 if _fin(ev_kw) else None)
+                    if v is not None and v > 0)
         price = None
         if price_fn is not None and _fin(spot) is not None:
             try:

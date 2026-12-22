@@ -21,6 +21,8 @@ def test_ingen_rapport_men_besked(monkeypatch):
     sent, noted = [], []
     monkeypatch.setattr(telemetry, "report_error", lambda *a: sent.append(a))
     monkeypatch.setattr(env_errors, "note", lambda t: noted.append(t))
+    monkeypatch.setattr(env_errors, "_disk_critical", lambda: False)   # #457: oberoende av testmaskinens disk
+    env_errors._disk_full_at["at"] = 0.0
     monkeypatch.setattr(telemetry, "OPT_IN", True)
     orig = builtins.print
     try:
@@ -56,11 +58,26 @@ def test_husets_logg_visar_varning():
     assert ew_journal.level_of("❌ något annat") == "fel"
 
 
-def test_full_disk_doljer_databasfelet():
+def test_full_disk_doljer_databasfelet(monkeypatch):
     import time
+    monkeypatch.setattr(env_errors, "_disk_critical", lambda: False)
     env_errors._disk_full_at["at"] = 0.0
     assert env_errors.should_report_db("PoolTimeout") is True
     assert env_errors.should_report_db("DiskFull") is False
     assert env_errors.should_report_db("PoolTimeout") is False       # disken full nyligen: miljön, ingen rapport
     env_errors._disk_full_at["at"] = time.time() - 90000
     assert env_errors.should_report_db("OperationalError") is True
+
+
+def test_full_disk_som_pooltimeout_rapporteras_inte_457(monkeypatch):
+    """#457: full disk visar sig som PoolTimeout/DatabaseBackoff, inte
+    DiskFull - telemetrin ska inte återöppna ärendet för användarens disk."""
+    env_errors._disk_full_at["at"] = 0.0
+    monkeypatch.setattr(env_errors, "_disk_critical", lambda: True)
+    assert env_errors.should_report_db("PoolTimeout") is False
+    assert env_errors.should_report_db("DatabaseBackoff") is False
+    # Plats frigjord och felet kvarstår: rapporteras igen (riktig poolbugg
+    # ska inte försvinna ur sikte).
+    monkeypatch.setattr(env_errors, "_disk_critical", lambda: False)
+    env_errors._disk_full_at["at"] = 0.0
+    assert env_errors.should_report_db("PoolTimeout") is True
