@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F7FA">
+<title>EnergyWizard</title>
+<meta name="description" content="EnergyWizard si vaše vybavení najde sám a podle ceny elektřiny řídí tepelné čerpadlo, nabíjení elektromobilu, domácí baterii, vířivku i solární panely — otevřený místní základ, prémiové plánování v cloudu zdarma v betě, skutečná čísla ze skutečného provozu.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../site.css">
+<meta property="og:image" content="https://murre87.github.io/energywizard/bilder-neutral/oversikt.svg">
+</head>
+<body class="site">
+<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1D6FB8"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#FFFFFF"/></svg> EnergyWizard</a><nav class="links"><a href="#plugandplay">Plug and play</a><a href="#funktioner">Funkce</a><a href="#savings">Čísla</a><a href="#utrustning">Vybavení</a><a href="#premium">Premium</a><a href="#installera">Instalace</a><a href="#android">Aplikace</a><a href="../nyheter.html">Novinky</a><a href="kunskapsbank/">Průvodce</a><a href="homey.html">Homey</a><a href="homey-guide.html">Průvodce Homey</a></nav><details class="langmenu"><summary aria-label="Jazyk">🌐 <span class="langname">Čeština</span><span class="langcode">CS</span></summary><nav class="langlist" aria-label="Jazyk"><a class="lang" href="../">Svenska</a> <a class="lang" href="../en/">English</a> <a class="lang" href="../fr/">Français</a> <a class="lang" href="../it/">Italiano</a> <a class="lang" href="../he/">עברית</a> <a class="lang" href="../ja/">日本語</a> <a class="lang" href="../ro/">Română</a> <a class="lang" href="../zh/">繁體中文</a> <a class="lang" href="../is/">Íslenska</a> <a class="lang" href="../de/">Deutsch</a> <a class="lang" href="../ar/">العربية</a> <a class="lang" href="../id/">Bahasa Indonesia</a> <a class="lang" href="../vi/">Tiếng Việt</a> <a class="lang" href="../pt/">Português</a> <a class="lang" href="../cs/" aria-current="page">Čeština</a></nav></details><a class="btn2 small" href="#beta">Připojit se k betě</a></div></header>
+<style>
+.a17hero{background:#0b2239;color:#fff;border-bottom:1px solid #0b2239}
+.a17hero .hero-in{max-width:var(--max);margin:0 auto;padding:56px var(--gut) 48px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;box-sizing:border-box}
+.a17pill{display:inline-block;background:#123a5e;color:#bfe0f5;border:1px solid #1d6fb8;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:700}
+.a17hero h1{font-size:clamp(38px,4.6vw,60px);line-height:1.03;letter-spacing:-.035em;margin:20px 0 0;color:#fff}
+.a17hero h1 .b{color:#7fc4f0}
+.a17lead{font-size:clamp(17px,1.5vw,19px);color:#d7e9f7;margin:20px 0 0;max-width:34em;line-height:1.55}
+.a17proof{display:inline-block;margin-top:22px;background:#14532d;color:#d9f2e2;border-radius:14px;padding:12px 16px;font-weight:800}
+.a17req{color:#a9cbe4;font-size:14.5px;margin-top:16px}
+.a17ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.a17ctas .btn2{background:#fff;color:#0b2239}
+.a17ctas .btn2.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #7fc4f0}
+.a17pic img{width:100%;height:auto;border-radius:20px;border:1px solid #1d6fb8;display:block}
+.a17sec{max-width:var(--max);margin:0 auto;padding:48px var(--gut) 8px;box-sizing:border-box}
+.a17quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:20px}
+.a17q{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.a17q blockquote{margin:0;font-size:16px;line-height:1.5}
+.a17q figcaption{margin-top:12px;color:var(--mut);font-size:13.5px}
+.a17stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-top:22px}
+.a17stat{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:18px}
+.a17stat b{display:block;font-size:28px;letter-spacing:-.02em}
+.a17stat span{color:var(--mut);font-size:14px}
+.a17risk{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.a17risk li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:600}
+.a17risk li::before{content:"✓ ";color:#2e9e6b;font-weight:800}
+.a17tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px}
+.a17tier{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+.a17tier .price{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:8px 0}
+.a17tier ul{margin:14px 0 20px;padding-inline-start:20px;line-height:1.7}
+.a17sticky{position:sticky;bottom:0;z-index:15;background:#0b2239;color:#fff;display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px var(--gut);font-weight:700}
+.a17sticky a{background:#fff;color:#0b2239;border-radius:12px;padding:10px 18px;text-decoration:none;font-weight:800}
+@media(max-width:820px){.a17hero .hero-in{grid-template-columns:1fr;padding-top:36px}}
+</style>
+<section class="a17hero" id="top"><div class="hero-in"><div>
+<span class="a17pill">100+ zákazníků v 11 zemích</span>
+<h1>Cena elektřiny řídí. <span class="b">Vy nemusíte.</span></h1>
+<p class="a17lead">Tepelné čerpadlo, elektromobil, solární panely, baterie a vířivka se plánují společně, čtvrthodinu po čtvrthodině — levně, když je elektřina levná, klidně, když je drahá.</p>
+<div><span class="a17proof">−17 % · 2 836 kr ušetřeno ve skutečném domě od března — bez baterie</span></div>
+<p class="a17req">Vyžaduje Home Assistant (zdarma) · doplněk nebo Docker · vyzkoušejte bez rizika ve stínovém režimu</p>
+<div class="a17ctas"><a class="btn2" href="#installera">Začít zdarma →</a><a class="btn2 ghost" href="homey.html">Zobrazit verzi pro Homey</a></div>
+</div><div class="a17pic"><img src="../bilder-neutral/oversikt.svg" alt="Přehled v EnergyWizardu (ukázkový dům)" width="860" height="560"></div></div></section>
+<section class="a17sec" id="citat"><div class="kicker">⭐ Co říkají zákazníci</div><div class="a17quotes"><figure class="a17q"><blockquote>”působivá stavba, s takovým celkovým chytrým řízením se dá ušetřit spousta peněz 💯 jen jsem chtěl říct dobrá práce”</blockquote><figcaption><b>Roger Rönde</b> · Zákazník EnergyWizardu (přeloženo)</figcaption></figure><figure class="a17q"><blockquote>”Páni – vypadá to skvěle. Právě to zkouším! Moc děkuji.”</blockquote><figcaption><b>Justin Davey</b> · Zákazník EnergyWizardu (přeloženo)</figcaption></figure><figure class="a17q"><blockquote>”Vypadá to neuvěřitelně elegantně. Já, který používám Homey, se cítím jasně pozadu.”</blockquote><figcaption><b>David Elmlund</b> · Zákazník EnergyWizardu (přeloženo)</figcaption></figure><figure class="a17q"><blockquote>”Páni. Působivé. Klobouk dolů”</blockquote><figcaption><b>Camilla Rubin</b> · Zákazník EnergyWizardu (přeloženo)</figcaption></figure><figure class="a17q"><blockquote>”Tohle jsem hledal.”</blockquote><figcaption><b>Antti Kostiainen</b> · Zákazník EnergyWizardu (přeloženo)</figcaption></figure><figure class="a17q"><blockquote>”Ale přispívat do švédského projektu je zábavnější!”</blockquote><figcaption><b>Henrik Sjöstrand</b> · Zákazník EnergyWizardu (přeloženo)</figcaption></figure><figure class="a17q"><blockquote>”Ale ty jsi postavil něco lepšího.”</blockquote><figcaption><b>Sebastian Wijeyekoon</b> · Zákazník EnergyWizardu (přeloženo)</figcaption></figure><figure class="a17q"><blockquote>”Působivé!!!!”</blockquote><figcaption><b>Johan Lysén</b> · Zákazník EnergyWizardu (přeloženo)</figcaption></figure></div></section>
+<section class="a17sec"><div class="kicker">Skutečný dům, žádná vymyšlená čísla</div><h2>Ušetřeno 2 836 kr. Bez baterie.</h2><p class="note">Tentýž dům, tatáž elektřina — jen koupená chytřeji. Nejvíc šetří, když je zima a ceny kolísají.</p>
+<div class="a17stats"><div class="a17stat"><b>−17 %</b><span>nižší cena koupené elektřiny</span></div><div class="a17stat"><b>1 228 kr</b><span>ušetřeno v listopadu</span></div><div class="a17stat"><b>2 836 kr</b><span>ušetřeno od března</span></div><div class="a17stat"><b>1 772 kWh</b><span>vlastní solární elektřiny použité v domě</span></div></div>
+<p class="note" style="margin-top:16px">Skutečný dům v Jönköpingu (SE3): tepelné čerpadlo Thermia, solární panely, dva elektromobily, vířivka, žádná baterie. Měřeno 26. března–18. prosince 2026. Ušetřeno = kolik by tytéž kWh stály při spotřebním profilu běžné domácnosti, včetně DPH. Prodaná solární elektřina a podpory nejsou započítány. Váš výsledek závisí na vašem domě a ceně elektřiny. Prosinec = 1.–18. prosince. Březen–červenec: 0–10 kr/měsíc (bez vytápění).</p></section>
+<section class="a17sec"><div class="kicker">Žádné riziko</div><h2>Podívejte se, co dělá, než smí řídit.</h2><p class="note">Ve stínovém režimu EnergyWizard plánuje jako obvykle, ale ničeho se nedotkne. Vidíte, co by udělal — a ostré řízení zapnete, až budete přesvědčeni.</p>
+<ul class="a17risk"><li>Základ stojí 0 kr, navždy</li><li>Řídí místně ve vašem domě — žádný cloud není třeba</li><li>Bezpečnostní pojistky vždy místní</li><li>Schvalte každou věc jedním klepnutím</li></ul></section>
+<section class="a17sec"><div class="kicker">Cena</div><h2>Základ zdarma. Premium, když chcete.</h2>
+<div class="a17tiers"><div class="a17tier"><h3>Základ</h3><div class="price">0 kr</div><ul><li>Otevřený kód (AGPL)</li><li>Řídí místně, navždy zdarma</li><li>Bezpečnostní pojistky vždy místní</li></ul><a class="btn2" href="#installera">Začít zdarma →</a></div>
+<div class="a17tier"><h3>Premium</h3><div class="price">Zdarma v betě</div><ul><li>Plánování v cloudu, které plánuje chytřeji</li><li>Nízký měsíční poplatek po betě</li><li>Žádné reklamy, žádný prodej dat</li></ul><a class="btn2" href="#premium">Vyzkoušet Premium →</a></div></div></section>
+<div class="works"><div class="works-in"><b>Funguje s</b><a class="p" href="#utrustning" data-q="Thermia">Thermia</a><a class="p" href="#utrustning" data-q="NIBE">NIBE</a><a class="p" href="#utrustning" data-q="Panasonic">Panasonic Aquarea</a><a class="p" href="#utrustning" data-q="Tesla">Tesla</a><a class="p" href="#utrustning" data-q="Nissan">Nissan</a><a class="p" href="#utrustning" data-q="Easee">Easee</a><a class="p" href="#utrustning" data-q="Zaptec">Zaptec</a><a class="p" href="#utrustning" data-q="Huawei">Huawei</a><a class="p" href="#utrustning" data-q="Solax">Solax</a><a class="p" href="#utrustning" data-q="Solis">Solis</a><a class="p" href="#utrustning" data-q="SolarEdge">SolarEdge</a><a class="p" href="#utrustning" data-q="">Všechny značky →</a></div></div>
+<main class="wrap2">
+<section id="plugandplay">
+    <div class="kicker">Plug and play</div>
+    <h2>Systém si vaše vybavení najde sám — vy potvrdíte jedním klepnutím.</h2>
+    <p class="note">Neměli byste muset vědět, které entity jsou ty správné. EnergyWizard hledá, navrhuje a vysvětluje proč — a jasně řekne, když je něco neověřené.</p>
+    <div class="grid cols-2">
+      <div class="card"><h3>🔎 Prohledat můj dům</h3><div class="note">Jedno tlačítko prohledá Home Assistant, MQTT, Modbus i vaši místní síť. Totéž zařízení nalezené několika způsoby se stane <b>jednou kartou</b> s doporučením a jednou větou o tom, proč je zvolena právě tato cesta. Nikdy dvojí řízení: jedna cesta řídí, ostatní čtou nebo zůstávají v záloze. Chcete si čidla vybrat sami? Uděláte to <b>v téže kartě</b> — žádná jiná skrytá cesta neexistuje.</div></div>
+      <div class="card"><h3>🧪 98 ovladačů zkoušených jen pro čtení</h3><div class="note">Vestavěné ovladače se zkoušejí na zařízeních ve vaší síti, <b>aniž by cokoli zapisovaly</b>. Nález ukáže naměřené hodnoty, takže před potvrzením vidíte, že jde o správné zařízení. Neověřený ovladač je označen jako neověřený a vždy začíná ve stínovém režimu.</div></div>
+      <div class="card"><h3>✅ Ověření před ostrým řízením</h3><div class="note">Než systém smí řídit doopravdy, projdete kontrolní seznam se skutečnými hodnotami: měření, řízení, ochrana a dohody. Chybějící měřič zátěže ostré řízení zablokuje; chybějící vnitřní čidlo varuje, ale lze je potvrdit. Tlačítko ostrého řízení je vždy vpravo nahoře, i ve stínovém režimu.</div></div>
+      <div class="card"><h3>🌗 Zpráva ze stínového režimu po 14 dnech</h3><div class="note">Začněte ve stínovém režimu: systém plánuje, ale ničeho se nedotkne. Po 14 dnech dostanete nejdřív rozhodnutí — kolik by řízení ušetřilo, označené jako simulace s intervalem nejistoty, řízení a solární výroba odděleně. Pak si vyberete: přejít do ostrého režimu, nebo zůstat dalších 14 dní.</div></div>
+      <div class="card"><h3>🩹 Poruchy se najdou a vysvětlí</h3><div class="note">Co existuje dnes: <b>Prohledat můj dům</b> běží, když na něj klepnete, <b>předběžná kontrola</b> (token, hodiny, verze, spojení) ukáže, co instalaci blokuje, <b>hlídač disku</b> varuje dlouho před zaplněním disku a <b>Odeslat protokol</b> je tam, kde se porucha zobrazuje. Automatické opětovné prohledání po aktualizaci a sledování přejmenované entity <b>ještě nejsou hotové</b> (otevřený problém č. 1021) — neslibujeme je, dokud nebudou existovat.</div></div>
+      <div class="card"><h3>📩 Při poruše odešlete protokol</h3><div class="note">Kdekoli se porucha zobrazuje, je tlačítko pro odeslání vyčištěného protokolu (bez hesel a tokenů), aby se porucha našla bez vašeho hledání. Průvodce instalací je kontrolní seznam s jednou otázkou na obrazovku a vaše volba se před uložením otestuje na posledních 24 hodinách.</div></div>
+    </div>
+    <div style="margin-top:18px"><div class="browser"><img src="../bilder-neutral/sok.svg" width="2880" height="1900" alt="Prohledat můj dům: jedna karta na zařízení s doporučením a vlastníkem (ukázkový dům, ukázková data)" loading="lazy"></div></div>
+    <p class="note">Obrázky ukazují ukázkový dům s ukázkovými daty — vaše čísla pocházejí z vašeho vlastního domu.</p>
+  </section>
+<section id="funktioner" style="padding:0"><div class="row2"><div class="row-txt"><div class="kicker">Přehled</div><h2>Nejdřív rozhodnutí, čísla pod ním.</h2><p>Nahoře: co systém právě dělá a proč — například že je elektřina drahá a dům jede z uloženého tepla. Pod tím: vaše průměrná cena oproti trhu, vnitřní komfort, okamžitý výkon a kolik řízení ušetřilo, přičemž řízení a solární výroba zůstávají oddělené. Dům je zobrazen animovaně se solárními panely, sítí, čerpadlem, elektromobilem i vířivkou najednou.</p></div><div class="row-pic"><figure class="phone "><img src="../bilder-neutral/oversikt-mobil.svg" width="860" height="1864" alt="Přehled v mobilu: rozhodnutí, průměrná cena, komfort a úspory (ukázkový dům)" loading="lazy"></figure></div></div><div class="row2 rev"><div class="row-txt"><div class="kicker">Plán</div><h2>Příštích 24 hodin, čtvrthodinu po čtvrthodině.</h2><p>Příštích 24 hodin jako ciferník hodin: jedna čárka na čtvrthodinu v barvě ceny, ručička na právě teď a kruhy pro to, kdy tepelné čerpadlo nabíjí dům, elektromobil se nabíjí a baterie se nabíjí nebo vybíjí. Pod tím: celý plán jako sloupce, které můžete přetahovat, a kdy budou auta připravená. Přepínejte mezi spotovou a celkovou cenou.</p></div><div class="row-pic"><figure class="phone "><img src="../bilder-neutral/planklocka.svg" width="860" height="1924" alt="Hodiny plánu: příštích 24 hodin s cenou po čtvrthodinách a plánem (ukázkový dům)" loading="lazy"></figure></div></div><div class="row2"><div class="row-txt"><div class="kicker">Měsíční zpráva</div><h2>Účtenka za měsíc, bez hádání.</h2><p>Každý měsíc dostanete účtenku: kolik elektřina stála, vaši průměrnou cenu, kolik řízení ušetřilo a kolik daly solární panely — odděleně, nikdy smíchané. Srovnání s tím, kdyby se vůbec neřídilo, je označené jako simulace. Přečtěte si ji později, uložte jako PDF a odešlete ručně e-mailem — archiv, čtení, PDF i ruční odeslání jsou otevřené všem. Automatické upozornění a automatický e-mail 2. dne vyžadují registraci/Premium a e-mail vyžaduje váš vlastní server SMTP nastavený v EnergyWizardu (bez SMTP se poctivě zařadí do fronty, místo aby předstíral odeslání).</p></div><div class="row-pic"><figure class="phone "><img src="../bilder-neutral/manadsrapport.svg" width="860" height="1864" alt="Měsíční zpráva: náklady, průměrná cena a úspory řízení odděleně (ukázkový dům)" loading="lazy"></figure></div></div><div class="row2 wide" style="border-bottom:0"><div class="row-txt"><div class="kicker">Počítač a tablet</div><h2>Totéž řízení na větší obrazovce.</h2><p>Totéž řízení jako v aplikaci – elektromobil, tepelné čerpadlo, solární panely, vířivka, snižování špiček – na větší obrazovce.</p></div><div class="pair"><div class="browser"><img src="../bilder-neutral/oversikt.svg" width="2880" height="1800" alt="Přehled na počítači (ukázkový dům)" loading="lazy"></div><div class="browser"><img src="../bilder-neutral/elbil.svg" width="2880" height="1800" alt="Elektromobil na počítači: auta a plán nabíjení (ukázkový dům)" loading="lazy"></div></div></div></section>
+<section id="savings">
+    <h2>Skutečná čísla z mého vlastního domu</h2>
+    <p class="note">Žádná obecná kalkulačka - tady je vlastní úspora řízení (načasování a vířivka) oddělená od
+      hodnoty solární elektřiny, měřená oproti tomu, kolik by tatáž elektřina stála při spotřebním profilu
+      běžné domácnosti, včetně DPH. Celkový přínos včetně solární výroby je tak označen a solární elektřina se oceňuje
+      podle toho, kolik by stálo ji koupit (DPH, poplatek za síť a daň). Stejná metoda jako v aplikaci: měsíční sazba se
+      ukazuje jako odhad po 30 započítaných dnech a jako pevná hodnota po 60.
+      <a href="kunskapsbank/why-we-show-real-numbers.html">Přečtěte si, proč to dělám právě takhle.</a></p>
+    <div class="grid" id="stats"><div class="card"><div class="note">Načítání…</div></div></div>
+    <div class="grid" id="zones"></div>
+  </section>
+  <section id="nytt">
+    <h2>Nové v prosinci 2026</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>🧠 Vytápění naplánované před příchodem zimy – naživo a ověřené</h3>
+        <div class="note">Prediktivní řízení podle modelu (MPC) plánuje vytápění dopředu, místo aby reagovalo až potom: model toho, jak dům teplo získává a ztrácí, předpověď počasí a hodinové ceny elektřiny dají plán vytápění, který předehřívá v levných hodinách před příchodem zimy a drží se zpět, když vytápění zdarma obstará slunce. MPC běží naživo v mém vlastním domě od prosince 2026 – s <b>nulou hodin přídavného vytápění navzdory mnoha dnům pod nulou</b>.</div>
+        <img src="../bilder-neutral/planering.svg" alt="Plánování dne: teplota, cena elektřiny a předpověď počasí dají plán pro teplo, teplou vodu, elektromobil, baterii a vířivku" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3>📐 Chytřejší plánování na den dopředu</h3>
+        <div class="note">Plánovač nyní počítá s <b>tarify za výkon</b> a <b>opotřebením baterie v öre/kWh</b>, takže se plán vyhýbá drahým výkonovým špičkám a neničí domácí baterii kvůli drobným. Sdílený <b>výkonový rozpočet</b> plánuje spotřebiče společně – teplá voda a vířivka se rezervují před elektromobilem a tepelné čerpadlo předehřívá v rámci téhož rozpočtu. Karta elektromobilu také vysvětluje, <b>proč se nabíjení zastavilo</b>, místo aby jen ukazovala, že se zastavilo.</div>
+      </div>
+      <div class="card">
+        <h3>🖥️ Nový webový přehled a Curve Lab</h3>
+        <div class="note">Čistší přehled se živým schématem toků v domě, světlým/tmavým motivem, mobilní spodní navigací a novou <b>Curve Lab</b> pro zkoumání ceny, vnitřní teploty, žádané hodnoty a cyklů tepelného čerpadla hodinu po hodině.</div>
+      </div>
+      <div class="card">
+        <h3>🏠 Samostatný repozitář karet pro Home Assistant</h3>
+        <div class="note">Všech šest karet EnergyWizardu (Domov, Vytápění, Elektromobil, Ekonomika, Solární panely a baterie, Teplá voda a vířivka) má nyní samostatný repozitář na adrese <a href="https://github.com/murre87/energywizard-cards">murre87/energywizard-cards</a> pro Marketplace a HACS.</div>
+      </div>
+      <div class="card">
+        <h3>🌡️ Dům se řídí podle čidel v místnostech</h3>
+        <div class="note">Volitelný režim (Vypnuto / Stínový / Zapnuto): model naučený na vlastním protokolu domu vybírá nejnižší žádanou hodnotu, která udrží nejchladnější místnosti v komfortu, s chytrými výchozími hodnotami pro náběh a pojistku přídavného vytápění.</div>
+      </div>
+      <div class="card">
+        <h3>💧 Teplá voda a časy koupání podle strojového učení</h3>
+        <div class="note">Vyčká drahé hodiny a zásobník ohřeje v nejlevnějších čtvrthodinách před očekávanou spotřebou. Mimo vaše časy koupání vířivka klesá na úspornou spodní hranici (<a href="kunskapsbank/hot-tub-by-price.html">jak to funguje</a>).</div>
+      </div>
+      <div class="card">
+        <h3>🔋 Denní plán domácí baterie</h3>
+        <div class="note">Plán po čtvrthodinách pro nabíjení, držení a vybíjení. Pět stylů plánování, možnost dodávky do sítě, učení z naměřeného výkonu a ohraničené zotavení. <a href="kunskapsbank/home-battery.html">Jak to funguje, s obrázky</a>.</div>
+        <img src="../bilder-neutral/batteri.svg" alt="Pět režimů baterie" style="max-width:100%; border-radius:8px; margin-top:12px;" loading="lazy">
+      </div>
+      <div class="card">
+        <h3>🌡️ Další tepelná čerpadla a nabíječky</h3>
+        <div class="note">Vedle Thermie (Husdata a ThermIQ) a libovolné entity <code>climate</code>: řada NIBE S, Rego 6xx (Bosch/IVT), myUplink, Panasonic Aquarea přes HeishaMon a nabíječky elektromobilů Sungrow. <a href="kunskapsbank/controlling-a-heat-pump-by-price.html">Které jsou podporované</a>.</div>
+      </div>
+    </div>
+  </section>
+<section id="utrustning">
+    <h2>Je moje vybavení podporované?</h2>
+    <p class="note">Vše běží přes vlastní integraci zařízení v Home Assistantu, místní API nebo otevřené ovladače Modbus — nikdy přes hádané registry. <b>Prohledat můj dům</b> vybavení najde za vás; seznam níže je to, co stojí za návrhem. Označení jsou poctivá: neověřené znamená postavené podle zdrojového kódu, ale dosud neprokázané na skutečném hardwaru, a tehdy přichází nejdřív stínový režim.</p>
+    <div class="eq-toolbar">
+      <input class="eq-search" id="eqsearch" type="search" placeholder="Hledat značku nebo typ (např. Solis, NIBE, Easee…)" aria-label="Hledat značku nebo vybavení">
+      <div class="eq-tabs" role="tablist" aria-label="Filtrovat kategorii">
+        <button class="eq-tab on" type="button" data-cat="all">Vše</button>
+        <button class="eq-tab" type="button" data-cat="heatpump">🌡️ Tepelné čerpadlo</button>
+        <button class="eq-tab" type="button" data-cat="battery">🔋 Domácí baterie</button>
+        <button class="eq-tab" type="button" data-cat="solar">☀️ Solární panely</button>
+        <button class="eq-tab" type="button" data-cat="meter">⚡ Měřič</button>
+        <button class="eq-tab" type="button" data-cat="car">🚗 Elektromobil</button>
+        <button class="eq-tab" type="button" data-cat="charger">🔌 Nabíječka</button>
+        <button class="eq-tab" type="button" data-cat="spa">🛁 Vířivka</button>
+        <button class="eq-tab" type="button" data-cat="other">💡 Ostatní</button>
+      </div>
+    </div>
+    <div class="eq-legend">
+      <span class="eq-legend-item"><i class="eq-dot live"></i> <b>Běží ve skutečných domech</b> — ověřeno v provozu</span>
+      <span class="eq-legend-item"><i class="eq-dot ctrl"></i> <b>Řídí</b> — postaveno podle zdroje, připraveno pro testery</span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Neověřeno</b> — nejdřív stínový režim, dokud se neprokáže na hardwaru</span>
+      <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Čte</b> — ukazuje a plánuje (jen pro čtení)</span>
+    </div>
+    <div class="eq-grid" id="eqgrid">
+      <div class="card eq-card wide" data-cat="battery">
+        <div class="eq-card-head"><h3>🔋 Domácí baterie</h3><span class="eq-count">Řídí a čte</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>SAJ <small>H2/HS2/HS3 (čtení ověřené na hardwaru)</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solax <small>Gen2 a Gen4–6</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Growatt</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>FoxESS</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solis <small>solis_modbus</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fronius Gen24</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>HomeWizard <small>Plug-In Battery</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GoodWe</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SolarEdge</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Huawei Luna <small>vlastní ovladač s podržením, neověřeno</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sonnen</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Victron ESS</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow SH <small>i dva střídače, neověřeno</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sigenergy</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solinteg</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Emaldo</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Kostal Plenticore <small>pouze podržení</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tesla Powerwall <small>nabíjí do plna</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Enphase IQ <small>nabíjí do plna</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Felicity</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>GivEnergy</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Ferroamp <small>umí řídit, neověřeno — nejdřív stínový režim, volitelné zapnutí</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Pixii</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Deye / Sunsynk <small>Modbus/FTW</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Atmoce · Sofar · KSTAR · VARTA · AlphaESS <small>Modbus/FTW</small></span>
+        </div>
+        <div class="eq-callout">
+          <span><b>Baterie za střídačem</b> (Pylontech, BYD, Dyness …) se řídí přes střídač, ne přes značku baterie.</span>
+          <a href="kunskapsbank/home-battery.html">Celá tabulka baterií →</a>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="heatpump">
+        <div class="eq-card-head"><h3>🌡️ Tepelné čerpadlo</h3><span class="eq-count">Řídí</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Thermia <small>Husdata H66</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Libovolná entita <code>climate</code> <small>Home Assistant</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Řada NIBE S <small>místní API</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE <small>nibegw / myUplink</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bosch · Atlantic · Daikin <small>myUplink</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx <small>Husdata</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Panasonic Aquarea <small>HeishaMon</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Thermia <small>ThermIQ</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Thermia Sigrin / Calibra / Atlas <small>neověřeno — nejdřív stínový režim</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 <small>neověřeno — nejdřív stínový režim</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 <small>přednastavení, neověřeno — nejdřív stínový režim</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Přímotopné / vzduch–vzduch <small>přes HA, pásmo komfortu</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="solar">
+        <div class="eq-card-head"><h3>☀️ Solární panely</h3><span class="eq-count">Čte a omezuje dodávku</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>SolarEdge <small>HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Huawei SUN2000</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Growatt</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Sungrow</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Fronius</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Solis · Solplanet · Sigenergy <small>omezení dodávky</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SMA · Enphase · GoodWe · APsystems · Kostal</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Deye · Victron · Ferroamp · Solax</span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ · Solinteg · Atmoce · Sofar · KSTAR · AlphaESS <small>FTW</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>OpenDTU / Hoymiles <small>FTW</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="car">
+        <div class="eq-card-head"><h3>🚗 Elektromobil</h3><span class="eq-count">Řídí</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Tesla</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Nissan</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Polestar <small>čte přes HA, neověřeno</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zeekr 7X <small>přes HA, neověřeno</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Jakékoli auto v HA <small>Volvo, VW, Škoda, Kia …</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="charger">
+        <div class="eq-card-head"><h3>🔌 Nabíječka elektromobilu</h3><span class="eq-count">Řídí</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Easee</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>OCPP <small>Charge Amps, cFos, FoxESS …</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow <small>ha-modbus-manager</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Obecná <small>spínač / číslo</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zaptec <small>max. proud + nabíjecí výkon, neověřeno</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Řada Fox ESS A <small>OCPP 1.6J nebo Modbus, neověřeno</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>go-e <small>přes HA</small></span>
+          <span class="eq-chip read"><i class="eq-dot read"></i>Alfen · KEBA · Mennekes · Zappi <small>ovladač FTW, čte</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="meter">
+        <div class="eq-card-head"><h3>⚡ Měřič energie</h3><span class="eq-count">Čte</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Tibber Pulse</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>HomeWizard P1</span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Měřiče P1 / HAN <small>výkon v HA</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="spa">
+        <div class="eq-card-head"><h3>🛁 Vířivka</h3><span class="eq-count">Řídí</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Gecko</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Balboa</span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Relé Shelly</span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3>💡 Světla a chytré zásuvky</h3><span class="eq-count">Řídí</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip live"><i class="eq-dot live"></i>Světla v HA <small>vlastní záložka + tlačítka v aplikaci, neřídí se podle ceny</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Chytré zásuvky <small>volitelné skupiny, kritické spotřebiče vyloučeny</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Broadlink RM4 Mini <small>přes SmartIR, stav se předpokládá</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-card" data-cat="other">
+        <div class="eq-card-head"><h3>🏠 Homey a koordinace</h3><span class="eq-count">Beta</span></div>
+        <div class="eq-chips">
+          <span class="eq-chip read"><i class="eq-dot read"></i>Homey <small>beta, neověřeno, nejdřív stínový režim — nikdy zámky/alarmy</small></span>
+          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tibber Grid Rewards <small>koordinace s Premium + volitelné zapnutí, viz Premium</small></span>
+          <span class="eq-chip live"><i class="eq-dot live"></i>Měsíční zpráva <small>účtenka za každý měsíc, PDF; e-mail potřebuje vlastní SMTP</small></span>
+        </div>
+      </div>
+
+      <div class="card eq-empty" id="eqempty" hidden>Vašemu hledání neodpovídají žádné značky.</div>
+    </div>
+    <h3 style="margin-top:28px" id="fabrikat">Všechny značky</h3>
+    <p class="note">Jen výrobci, žádná jména modelů. Co se řídí a co se jen čte, je v kartách výše.</p>
+    <div class="card"><div class="tier"><b>🌡️ Tepelné čerpadlo</b><span>Atlantic · Bosch · Daikin · IVT · NIBE (vč. F370/F730) · Panasonic · Qvantum · Thermia (vč. Sigrin) · přímotopné/vzduch–vzduch · cokoli s entitou climate v Home Assistantu</span><b>🔋 Domácí baterie</b><span>AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron</span><b>☀️ Solární panely</b><span>AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron</span><b>⚡ Měřič výkonu</b><span>HomeWizard · Tibber · libovolný měřič P1/HAN v Home Assistantu</span><b>🚗 Elektromobil</b><span>Nissan · Polestar · Tesla · Zeekr · jakékoli auto v Home Assistantu (např. Kia, Škoda, Volkswagen, Volvo)</span><b>🔌 Nabíječka</b><span>Charge Amps · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · libovolná nabíječka OCPP</span><b>💡 Ostatní</b><span>světla a chytré zásuvky v Home Assistantu · Broadlink (SmartIR) · Homey (beta)</span><b>🛁 Vířivka</b><span>Balboa · Gecko · Shelly (relé)</span></div></div>
+    <h3 style="margin-top:28px">Co skutečně běží</h3>
+    <p class="note" id="equipnote">Značky v instalacích, z anonymní telemetrie (jen výrobce a počet, nikdy model ani kdo).
+      Značka pochází z registru zařízení Home Assistantu: ukazuje, co v domech je, ne že se vše řídí.</p>
+    <div id="equip"></div>
+  </section>
+<section id="premium">
+    <div class="kicker">Premium</div>
+    <h2>Základ na řízení stačí. Premium plánuje chytřeji.</h2>
+    <p class="note">Žádný ořezaný základ: vše potřebné k řízení domu je otevřené, místní a navždy zdarma. Premium je pokročilé plánování na den dopředu v cloudu — zdarma během bety, později za nízký měsíční poplatek, který je vždy jen malou částí úspor. Bezpečnostní pojistky jsou vždy místní, i s Premium. Žádné reklamy, žádný prodej dat.</p>
+    <div class="card premium-table-wrap"><table class="premium-table">
+      <thead><tr><th scope="col"></th><th scope="col">Základ<br><small>vždy otevřený, místní, zdarma</small></th><th scope="col">Premium<br><small>plánování v cloudu, zdarma v betě</small></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Ovladače, integrace Home Assistantu, Prohledat můj dům</th><td>Ano</td><td>Ano</td></tr>
+        <tr><th scope="row">Přehled, aplikace, historie, bezpečnostní pojistky</th><td>Ano, 100 % místně</td><td>Ano</td></tr>
+        <tr><th scope="row">Řízení podle ceny elektřiny místními pravidly</th><td>Ano</td><td>Ano</td></tr>
+        <tr><th scope="row">Ověření před ostrým řízením, zpráva ze stínového režimu, měsíční zpráva ke čtení a uložení jako PDF</th><td>Ano</td><td>Ano</td></tr>
+        <tr><th scope="row">Pokročilé plánování na den dopředu, které se učí dům — teplo, teplá voda, elektromobil, baterie a vířivka společně plánované podle ceny, počasí a tarifu za výkon</th><td>—</td><td>Ano</td></tr>
+        <tr><th scope="row">Koordinace s Tibber Grid Rewards (elektromobil/baterie, které řídí Tibber)</th><td>Nechá se na pokoji, kromě ochrany pojistek</td><td>Ano, s volitelným zapnutím</td></tr>
+        <tr><th scope="row">Měsíční zpráva automaticky e-mailem a upozorněním (e-mail potřebuje vlastní SMTP)</th><td>Odeslat ručně</td><td>Automaticky, s registrací/Premium</td></tr>
+        <tr><th scope="row">Cena</th><td>Navždy zdarma (AGPL)</td><td>Zdarma v betě, později nízký měsíční poplatek</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Bez Premium se elektromobil nebo baterie, které řídí Tibber, nechají zcela na pokoji, kromě toho, že ochrana pojistek počítá s jejich naměřeným výkonem. S Premium a vaším výslovným volitelným zapnutím se plánování koordinuje s Grid Rewards, čas odjezdu je stále zaručen a náhrada se počítá do celkového přínosu — nikdy jako úspora řízení.</p>
+  </section>
+<section>
+    <h2>Jak to funguje</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>🧠 Plánování na den dopředu, které se učí dům</h3>
+        <div class="note">Prémiové plánování spočítá celý den dopředu: jak dům teplo získává a ztrácí, předpověď počasí, čtvrthodinové ceny a tarify za výkon — a načasuje teplo, teplou vodu, elektromobil, baterii i vířivku na nejnižší průměrnou cenu bez ztráty komfortu. Naživo běží od prosince 2026 a přídavné vytápění drží na nule hodin i během mnoha dnů pod nulou. EnergyWizard řídí vše sám; umělá inteligence výrobců je vypnutá.</div>
+      </div>
+      <div class="card">
+        <h3>🔋 Dům jako tepelná baterie</h3>
+        <div class="note">Zásobník teplé vody a vlastní tepelná hmota domu se používají k „nabíjení“, když je
+          elektřina levná, a k „jízdě“ z uloženého tepla, když je drahá — několik hodin v kuse.</div>
+      </div>
+      <div class="card">
+        <h3>✅ Ověřeno na skutečné historii</h3>
+        <div class="note">Nová pravidla řízení se nejdřív přehrají na měsících skutečných dat z protokolů, než jdou
+          naživo — netestují se jen teoreticky.</div>
+      </div>
+      <div class="card">
+        <h3>🔌 Otevřené a rozšiřitelné</h3>
+        <div class="note">Ovladače pro různé značky tepelných čerpadel, elektromobily a střídače — postavené tak, aby si ostatní mohli
+          připojit vlastní hardware, bez uzamčení k jedné značce.</div>
+      </div>
+    </div>
+  </section>
+<section id="installera">
+    <div class="kicker">Instalace</div>
+    <h2>Nainstalujte za 2 minuty, bez vlastního psaní YAML.</h2>
+    <p class="note">Odpovězte na otázky a docker-compose.yml se napíše za vás, se správnou sítí od začátku. Vše běží ve vašem prohlížeči, žádné odpovědi se nikam neposílají.</p>
+    <form id="composeForm" class="compose-form"><fieldset class="compose-q"><legend>Provozujete Home Assistant?</legend><label><input type="radio" name="ha" value="haos" checked> <span>Ano, Home Assistant OS nebo Supervised</span></label><label><input type="radio" name="ha" value="docker"> <span>Ano, v Dockeru na témže počítači</span></label><label><input type="radio" name="ha" value="other"> <span>Ano, na jiném počítači</span></label><label><input type="radio" name="ha" value="none"> <span>Ne</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>MQTT, aby se EnergyWizard v Home Assistantu ukázal jako zařízení?</legend><label><input type="radio" name="mqtt" value="ha" checked> <span>Použít zprostředkovatele, kterého už mám</span></label><label><input type="radio" name="mqtt" value="new"> <span>Spustit tady vlastního zprostředkovatele</span></label><label><input type="radio" name="mqtt" value="none"> <span>Bez MQTT</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Má si EnergyWizard vybavení ve vaší síti najít sám?</legend><label><input type="radio" name="lan" value="yes" checked> <span>Ano (doporučeno, síť hostitele)</span></label><label><input type="radio" name="lan" value="no"> <span>Ne, jen porty, které otevřu</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Aktualizovat automaticky?</legend><label><input type="radio" name="update" value="no" checked> <span>Ne, aktualizuji sám</span></label><label><input type="radio" name="update" value="yes"> <span>Ano, každých šest hodin na nejnovější verzi (bez automatického návratu, pokud se verze chová špatně)</span></label></fieldset></form>
+    <div id="composeHaos" class="card" hidden><h3>Doplněk pro Home Assistant</h3><div class="note" data-haos-text></div><div class="btnrow" style="margin-top:12px"><a class="btn2" id="composeAddon" href="#" rel="noopener">Přidat do Home Assistantu</a></div></div>
+    <p class="note">Aktualizovat sám znamená, že si volíte verzi i čas. Automatické aktualizace (Watchtower) stahují nejnovější verzi každých šest hodin bez ptaní a bez automatického návratu — abyste se mohli vrátit, připněte v souboru compose verzi (např. <code>ghcr.io/murre87/energywizard:1.2.355</code>) místo <code>latest</code>. Doplněk pro Home Assistant podporuje amd64 a aarch64 (64bitové Raspberry Pi), ne 32bitové armv7, a dosud neběžel proti skutečné instalaci Supervisor — je označen jako neověřený, dokud tester s HAOS tok neprokáže. <b>Odinstalace:</b> nejdřív zapněte stínový režim (nebo řízení vypněte) a nechte systém zařízení uvolnit, než kontejner/doplněk odstraníte — jinak může nabíječka nebo čerpadlo zůstat ve stavu, který EnergyWizard naposledy nastavil.</p>
+    <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Vygenerovaný docker-compose.yml"></pre>
+      <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Kopírovat</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Stáhnout docker-compose.yml</a></div></div>
+  </section>
+<section id="android">
+    <div class="beta">
+      <h2>📱 Aplikace pro Android (nejnovější APK)</h2>
+      <p>Samostatná aplikace pro Android (Android 8.0+), která se páruje s vaším vlastním serverem EnergyWizard přes QR kód nebo ručně zadanou adresu URL.</p>
+      <ul>
+        <li>Automatické přepínání mezi domácí sítí (LAN) a vzdáleným přístupem.</li>
+        <li>Dva widgety na domovskou obrazovku: cena elektřiny a tok výkonu a elektromobil a rychlé nabíjení.</li>
+        <li>Rodná navigační lišta, synchronizovaný světlý/tmavý motiv a biometrické potvrzení.</li>
+        <li>Push upozornění přes UnifiedPush: vyžaduje aplikaci distributora v telefonu (např. ntfy) a zapnutí push v aplikaci v Nastavení → Upozornění. Bez Firebase. Test nejnovější verze v telefonu stále chybí, takže push berte jako betu, dokud se neprokáže na skutečném telefonu.</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="../downloads/energywizard-android.apk" download>⬇️ Stáhnout nejnovější APK (v0.3.2)</a>
+      </div>
+      <p class="note" style="margin-top:12px">Odkaz vždy míří na nejnovější podepsané vydání. Při první instalaci vás Android požádá o povolení instalovat neznámé aplikace z prohlížeče.</p>
+    </div>
+  </section>
+<section id="about">
+    <div class="beta">
+      <h2>💡 O EnergyWizardu a jak je financován</h2>
+      <p><b>Postaveno pro skutečné domy.</b> EnergyWizard vznikl z frustrace: měl jsem tepelné čerpadlo, solární panely, elektromobil a vířivku, ale žádný jediný systém, který by mluvil se vším s jedním cílem — co nejnižší průměrnou cenou elektřiny (kr/kWh) bez ztráty komfortu. Dnes EnergyWizard běží ve více než 100 domech v několika zemích, zcela bez reklam.</p>
+      <p>Stavět, testovat a rozvíjet EnergyWizard tímto tempem stálo stovky hodin a skutečné peníze z vlastní kapsy — včetně <b>milionů a milionů tokenů umělé inteligence</b>, průběžného testování na skutečném hardwaru a hostování serverů. Aby vývoj zůstal udržitelný bez reklam a prodeje dat uživatelů, používáme jasné rozdělení otevřeného jádra:</p>
+      <ul>
+        <li><b>Vždy otevřené a místní doma (AGPL-3.0):</b> Ovladače zařízení, integrace Home Assistantu, vaše historie/data a všechny bezpečnostní pojistky (ochrana hlavních pojistek, ochrana kompresoru, teplotní spodní hranice) běží 100 % místně.</li>
+        <li><b>Optimalizátor v cloudu (energywizard-planner):</b> Kde žije veškerá pokročilá optimalizace (MPC tepelného čerpadla, plánování podle počasí, chytrá teplá voda, optimalizace elektromobilu a baterie). Je <b>zdarma během otevřené bety (předběžného přístupu)</b> a později jej bude financovat malý měsíční poplatek — vždy jen zlomek toho, co vám EnergyWizard ušetří.</li>
+      </ul>
+    </div>
+  </section>
+<div class="cta-pair"><section id="beta">
+    <div class="beta">
+      <h2>🙋 Připojte se k otevřené betě</h2>
+      <p>Máte chytré tepelné čerpadlo, solární panely, domácí baterii nebo elektromobil — nebo nějakou jejich kombinaci?
+        EnergyWizard se staví společně se skutečnými domy, ne jen teoreticky.</p>
+      <ul>
+        <li>Nepotřebujete to všechno — na začátek stačí samotné tepelné čerpadlo.</li>
+        <li>Otevřený místní klient a ovladače, zdarma během otevřené bety, bez uzamčení k jedné značce.</li>
+        <li>Pomáháte rozhodnout, které domy a značky systém podpoří jako další.</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/murre87/energywizard/issues/new?template=4-betatestare.yml">Přihlásit se jako beta tester</a>
+      </div>
+    </div>
+  </section><section id="sponsra">
+    <div class="beta">
+      <h2>❤️ Podpořte projekt</h2>
+      <p>Během otevřené bety je EnergyWizard zdarma. Vývoj, miliony tokenů umělé inteligence, hostování serverů a testování na skutečném hardwaru přesto stojí skutečné peníze — sponzorství pomáhá projektu růst rychleji a podporovat více značek.</p>
+      <div class="btnrow">
+        <a class="btn primary" href="https://github.com/sponsors/murre87">❤️ Sponzorovat na GitHubu</a>
+        <a class="btn ghost" href="https://github.com/murre87/energywizard">⭐ Označit repozitář hvězdičkou</a>
+      </div>
+    </div>
+  </section></div>
+<section id="telemetry">
+    <div class="kicker">Telemetrie</div>
+    <h2>Telemetrie je vždy zapnutá — tady je přesně to, co se posílá.</h2>
+    <p class="note"><b>Telemetrie je ve vlastních verzích EnergyWizardu vždy zapnutá a nemá vypínač.</b> Neskrýváme to: pokud nechcete sdílet níže uvedené, tyto verze nepoužívejte. Kód je volný pod AGPL-3.0, takže si jej ve vlastní verzi smíte upravit — včetně odstranění telemetrie. Jednou denně a při spuštění posílá: náhodné ID instalace (hašované), ovladač/značku/model vybavení z registru zařízení Home Assistantu, <b>město (jen název, nikdy souřadnice ani adresu) a cenovou oblast</b>, nastavení (zdroj ceny, zemi, stínový/ostrý režim, tarif podle času), rozsahy velikostí (baterie, auto, hlavní pojistky), vnitřní/venkovní teplotu zaokrouhlenou na celé stupně, úsporu řízení a celkový přínos odděleně plus <b>koupené kWh a kWh elektromobilu</b> zaokrouhlené na celé desítky, anonymní <b>zdraví entit</b> (jen typ + kód chyby z pevných seznamů), chyby jako modul + typ (nikdy zprávu chyby), kroky instalace a potvrzení příkazů jako počty, verzi a časovou značku. S chybou se ve výchozím nastavení přikládá vyčištěný <b>úryvek pro podporu</b> (nejnovější řádky chyb + rozhodnutí, vlastní názvy domu/místa/aut odstraněné); v Nastavení jej lze vypnout. Vyčištěný protokol za posledních 14 dní se posílá jen tehdy, když si o něj řekl správce, nebo když sami stisknete tlačítko odeslání — ve výchozím nastavení vyžádaný protokol odejde, aniž by se aplikace ptala, ale v Nastavení můžete vyžadovat, aby se aplikace nejdřív zeptala. Nikdy v denní zprávě: jména, adresy, souřadnice, ID entit, ceny elektřiny ani minutová/hodinová historie. Celý seznam: <a href="https://github.com/murre87/energywizard/blob/main/docs/en/telemetry.md">docs/en/telemetry.md</a>.</p>
+  </section>
+<section>
+    <h2>Báze znalostí</h2>
+    <p class="note">Články ukotvené ve skutečném kódu - žádný marketingový text bez podstaty.</p>
+    <div class="articlelist">
+      <a href="kunskapsbank/the-house-as-a-heat-battery.html"><div class="cat">Základy</div>Dům jako tepelná baterie</a>
+      <a href="kunskapsbank/controlling-a-heat-pump-by-price.html"><div class="cat">Tepelné čerpadlo</div>Řízení tepelného čerpadla podle ceny elektřiny (Thermia, NIBE, Panasonic atd.)</a>
+      <a href="kunskapsbank/ev-charging-by-electricity-price.html"><div class="cat">Elektromobil</div>Nabíjení elektromobilu podle ceny elektřiny</a>
+      <a href="kunskapsbank/why-we-show-real-numbers.html"><div class="cat">Metodika</div>Proč ukazuji skutečná čísla, ne tvrzení</a>
+      <a href="kunskapsbank/faq.html"><div class="cat">Časté dotazy</div>Často kladené otázky</a>
+      <a href="kunskapsbank/home-battery.html"><div class="cat">Domácí baterie</div>Máte domácí baterii? Pět režimů, styl plánování a které lze řídit</a>
+    </div>
+  </section>
+</main>
+<footer>
+    EnergyWizard je postaven pro co nejnižší průměrnou cenu elektřiny bez ztráty komfortu — otevřený místní klient a ovladače na
+    <a href="https://github.com/murre87/energywizard">GitHubu</a>.
+  </footer>
+
+<script src="../app.js"></script>
+<script src="../compose.js"></script>
+<div class="a17sticky"><span>−17 % na elektřině ve skutečném domě</span><a href="#installera">Začít</a></div>
+</body>
+</html>
