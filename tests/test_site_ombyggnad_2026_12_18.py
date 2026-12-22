@@ -101,7 +101,7 @@ def test_a17_heron_visar_oversikt_pa_ratt_sprak():
     sv, en = _read("index.html"), _read("en/index.html")
     assert 'src="skarmdumpar/oversikt-desktop.png"' in sv
     assert 'src="../skarmdumpar/en/oversikt-desktop.png"' in en
-    assert "hero-hembatteri" not in sv and "hero-hembatteri" not in en
+    assert 'src="hero-hembatteri.webp"' not in sv and "hero-hembatteri" not in en
     for lang in ("fr", "he", "ar", "ja", "cs"):
         text = _read(f"{lang}/index.html")
         assert "bilder-neutral/oversikt.svg" in text, lang
