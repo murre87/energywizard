@@ -457,6 +457,15 @@
    "x-evidence": "main-code",
    "x-covered-by-scenarios": true
   },
+  "away_ramp_target": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "x-evidence": "main-code",
+   "description": "Rampat börvärde under återuppvärmning inför hemkomst, högst +1,5 °C över inne, annars null.",
+   "x-covered-by-scenarios": true
+  },
   "brine_out_temp": {
    "type": [
     "number",
