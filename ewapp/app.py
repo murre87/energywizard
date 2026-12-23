@@ -1404,7 +1404,7 @@ SETTING_UPDATES = {column: text(f"UPDATE system_settings SET {column} = :v WHERE
 
 def get_settings_row() -> dict:
     with ENGINE.connect() as c:
-        row = c.execute(text("SELECT " + ", ".join(SETTING_RULES) + ", spa_force_heat, spa_schedule_enabled, spa_target_datetime, spa_target_temp, away_mode_enabled FROM system_settings WHERE id = 1")).mappings().first()
+        row = c.execute(text("SELECT " + ", ".join(SETTING_RULES) + ", spa_force_heat, spa_schedule_enabled, spa_target_datetime, spa_target_temp, away_mode_enabled, away_return_date FROM system_settings WHERE id = 1")).mappings().first()
     return dict(row) if row else {}
 
 
@@ -1530,7 +1530,7 @@ def home():
     cfg = get_settings_row()
     _eco_manual = timed_override.spa_eco_manual(ov, time.time())
     return {"ok": True,
-            "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov),
+            "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov), "away_return": (cfg["away_return_date"].astimezone(tz()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
             "heat": {"inside": num(st, "sensor.smartbox_inomhustemp"), "target": num(st, "sensor.smartbox_maltemperatur"), "outside": num(st, "sensor.smartbox_utetemperatur"), "mode": ov.get("heat", "auto"),
                      "pump_w": num(st, "sensor.smartbox_effekt_varmepump"), "price_mode": val(st, "sensor.smartbox_lage"), "cop": num(st, "sensor.smartbox_cop"), "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1], "aux": _aux_heat(),
                      "until": intval(ov.get("heat_until")) or None if ov.get("heat") in ("on", "off") else None},
@@ -1583,11 +1583,32 @@ async def home_action(what: str, request: Request):
         set_override("spa_force_eco", "on" if v else "auto")
         set_override("spa_force_eco_until", str(int(time.time() + 24 * 3600)) if v else "")   # #877
         return {"ok": True, "msg": "Spabad: Eco på (24 h, sedan Auto)" if v else "Spabad: Eco av"}
-    if what == "away":
+    if what in ("away", "away_return"):
+        import away_recovery
+        return_at = body.get("return_at")  # ISO eller tomt/None = inget datum
+        try:
+            parsed = away_recovery.validate_future_return(
+                (dt.datetime.fromisoformat(return_at).replace(tzinfo=tz())
+                 if isinstance(return_at, str) and return_at and dt.datetime.fromisoformat(return_at).tzinfo is None
+                 else return_at), dt.datetime.now(tz()))
+        except (ValueError, TypeError) as e:
+            raise HTTPException(400, str(e) or "Ogiltigt hemkomstdatum")
+        if what == "away_return":
+            with ENGINE.begin() as c:
+                c.execute(text("UPDATE system_settings SET away_return_date = :v WHERE id = 1"), {"v": parsed})
+            return {"ok": True, "msg": "Hemkomst sparad: huset värms upp i tid" if parsed else "Hemkomst borttagen"}
         if v not in ("home", "away"):
             raise HTTPException(400, "Ogiltigt läge")
         with ENGINE.begin() as c:
-            c.execute(text("UPDATE system_settings SET away_mode_enabled = :v WHERE id = 1"), {"v": v == "away"})
+            if v == "away" and "return_at" in body:
+                c.execute(text("UPDATE system_settings SET away_mode_enabled = TRUE, away_return_date = :v WHERE id = 1"), {"v": parsed})
+            elif v == "away":
+                # Datumstädning: ett passerat datum från förra resan rensas, så det inte
+                # stänger av det nya bortaläget direkt.
+                c.execute(text("UPDATE system_settings SET away_mode_enabled = TRUE, "
+                               "away_return_date = CASE WHEN away_return_date <= NOW() THEN NULL ELSE away_return_date END WHERE id = 1"))
+            else:
+                c.execute(text("UPDATE system_settings SET away_mode_enabled = FALSE WHERE id = 1"))
         return {"ok": True, "msg": "Borta: huset frostskyddas till 15 °C" if v == "away" else "Hemma: planen styr igen"}
     raise HTTPException(404, "Okänd åtgärd")
 
@@ -1975,9 +1996,39 @@ def savings_api(request: Request):
             report = shadow_report.state(base.get("benefit"), daily_kr=daily)
     except Exception:
         report = None
+    import electricity_support as _es
+    _rule, _rule_err = _es.rule_or_error()
     return {"ok": True, "today": base.get("today"), "periods": base.get("periods"),
             "money": base.get("money"), "shadow_report": report,
+            "electricity_support_rule": _rule, "electricity_support_rule_error": _rule_err,
             "battery_vs_selfuse": battery, "benefit": base.get("benefit")}
+
+
+@app.get("/api/electricity-support-rule")
+def electricity_support_rule_get(request: Request):
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren")
+    import electricity_support as es
+    rule, err = es.rule_or_error()
+    return {"ok": True, "rule": rule, "error": err, "default": es.DEFAULT_RULE}
+
+
+@app.post("/api/electricity-support-rule")
+async def electricity_support_rule_set(request: Request):
+    """Ägaren ändrar elstödsregeln (tröskel/tak/månader) utan ny release. Ogiltigt avvisas."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren")
+    import electricity_support as es
+    body = await request.json()
+    if isinstance(body, dict) and body.get("reset"):
+        ew_settings.update(**{es.SETTING_KEY: None})
+        return {"ok": True, "rule": es.active_rule(), "msg": "Elstödsregeln är återställd till förslaget"}
+    try:
+        clean = es.validate_rule(body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    ew_settings.update(**{es.SETTING_KEY: clean})
+    return {"ok": True, "rule": clean, "msg": "Elstödsregeln är sparad"}
 
 
 @app.post("/api/shadow-report/dismiss")
