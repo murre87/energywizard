@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard pentru Homey — jurnal de modificări</h1>
 <p class="lead">Toate modificările importante ale EnergyWizard pentru Homey sunt documentate aici, în limbaj simplu, cu date. Același text este afișat pe site-ul EnergyWizard. De la 0.7.0 acest fișier este întreținut de release-please din conventional commits; se creează un GitHub Release per versiune când pull request-ul de release este îmbinat. Numărul versiunii din aplicație corespunde întotdeauna versiunii lansate.</p>
 <p><a href="homey.html">Ce este acceptat, sincer</a> · <a href="homey-guide.html">Instalare pas cu pas</a></p>
+<h2>0.7.6 <span class="date">(2026-12-23)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>O atingere pentru modul umbră cu plan: aprobarea conectează și planificatorul anonim fără e-mail și aduce planul, cu valori precompletate din casă. O notificare Homey amintește pasul următor, cel mult una pe versiune. Pregătirea pentru control real este verificată în fundal, iar activarea conține testul cu recitire — controlul real pornește doar la test verde. Telemetrie anonimă a ghidului. Mod umbră implicit; încuietori, alarme și garaje niciodată atinse.</li>
+</ul>
 <h2>0.7.5 <span class="date">(2026-12-22)</span></h2>
 <h3>Noutăți</h3><ul>
 <li>Pornire ghidată a controlului real: când planificatorul este conectat, aplicația arată câte un pas — testează un dispozitiv (o scriere de test citită înapoi și restaurată), apoi pornește controlul real cu o atingere separată, câte un dispozitiv până când toate sunt gata. Nimic nu se pornește fără atingerile tale, modul umbră este implicit, iar încuietorile, alarmele și ușile de garaj nu sunt atinse niciodată.</li>

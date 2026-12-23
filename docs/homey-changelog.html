@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard för Homey — ändringslogg</h1>
 <p class="lead">Alla viktiga förändringar i EnergyWizard för Homey dokumenteras här, i klarspråk, med datum. Samma text visas på EnergyWizards webbplats. Från 0.7.0 underhålls filen av release-please utifrån conventional commits; en GitHub Release skapas per version när release-PR:n mergas. Versionsnumret i appen matchar alltid releaseversionen.</p>
 <p><a href="homey.html">Vad som stöds, ärligt</a> · <a href="homey-guide.html">Installera steg för steg</a></p>
+<h2>0.7.6 <span class="date">(2026-12-23)</span></h2>
+<h3>Nytt</h3><ul>
+<li>Ett tryck till skuggläge med plan: godkänn-trycket kopplar nu också planeraren anonymt utan e-post och hämtar planen, med värden ifyllda från huset. En tidslinjenotis i Homey påminner om nästa steg, högst en per version. Beredskap för skarp styrning kontrolleras i bakgrunden, och skarp-trycket innehåller provskrivning med återläsning — skarpt slås bara på vid grönt prov. Anonym telemetri visar om guiden visats/provats. Skuggläge som standard, lås, larm och garage rörs aldrig.</li>
+</ul>
 <h2>0.7.5 <span class="date">(2026-12-22)</span></h2>
 <h3>Nytt</h3><ul>
 <li>Guidad skarp-start: när planeraren är kopplad visar appen ett steg i taget — prova en enhet (provskrivning som återläses och återställs) och slå sedan på skarpt med ett separat tryck, en enhet i taget tills alla är klara. Ingenting slås på utan dina tryck, standard är skuggläge, och lås, larm och garageportar rörs aldrig.</li>
