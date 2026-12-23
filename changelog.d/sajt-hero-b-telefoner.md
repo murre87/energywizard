@@ -1,1 +1,0 @@
-- **Sajten visar EnergyWizard i telefoner.** Hero-bilden på startsidan är nu tre iPhone-telefoner (översikt, plan och besparing) med texterna översatta på alla 15 språk, och citatbandet hålls inom samma bredd som resten av sidan.

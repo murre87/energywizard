@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.412 (2026-12-23)
+- **Sajten visar EnergyWizard i telefoner.** Hero-bilden på startsidan är nu tre iPhone-telefoner (översikt, plan och besparing) med texterna översatta på alla 15 språk, och citatbandet hålls inom samma bredd som resten av sidan.
+
 ## 1.2.411 (2026-12-23)
 - **Batterihåll, hemkomst och elstödsregler (från larsfrisk/energywizard lokal, AGPL-3.0).** Ett håll för batteriet förnyas nu under alla regler utom gammal data, så det inte släpper vid laddtaket och laddar ur mot huset, och efter ett systemtest skickar motorn sitt beslut på nytt. Hemkomstdatum går att sätta i appen och webben: huset värms upp i tid med rampat börvärde, gamla datum stänger inte av nästa bortaläge, och skuggläget skriver/tänder ingenting vid hemkomst. Elstödets tröskel, tak och månader går att ändra av ägaren där besparingen visas, med den aktiva regeln synlig; elstöd är uppskattat stöd och betalas ut separat.
 
