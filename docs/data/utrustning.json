@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-22",
- "installations": 107,
+ "updated": "2026-12-23",
+ "installations": 105,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 22
+    "n": 20
    },
    {
     "name": "Thermia",
@@ -110,19 +110,11 @@
     "n": 2
    },
    {
-    "name": "Victron",
-    "n": 2
-   },
-   {
     "name": "Ferroamp",
     "n": 1
    },
    {
     "name": "FoxESS",
-    "n": 1
-   },
-   {
-    "name": "Fronius",
     "n": 1
    },
    {
@@ -132,12 +124,16 @@
    {
     "name": "Sonnen",
     "n": 1
+   },
+   {
+    "name": "Victron",
+    "n": 1
    }
   ],
   "charger": [
    {
     "name": "Easee",
-    "n": 20
+    "n": 19
    },
    {
     "name": "Zaptec",
@@ -149,7 +145,7 @@
    },
    {
     "name": "Charge Amps",
-    "n": 2
+    "n": 1
    },
    {
     "name": "Wallbox",
@@ -167,15 +163,15 @@
   "car": [
    {
     "name": "Tesla",
-    "n": 16
-   },
-   {
-    "name": "Volkswagen",
-    "n": 8
+    "n": 15
    },
    {
     "name": "Volvo",
     "n": 8
+   },
+   {
+    "name": "Volkswagen",
+    "n": 7
    },
    {
     "name": "Kia",
@@ -194,11 +190,11 @@
     "n": 3
    },
    {
-    "name": "Škoda",
-    "n": 3
+    "name": "Mercedes-Benz",
+    "n": 2
    },
    {
-    "name": "Mercedes-Benz",
+    "name": "Škoda",
     "n": 2
    },
    {
@@ -207,10 +203,6 @@
    },
    {
     "name": "Cupra",
-    "n": 1
-   },
-   {
-    "name": "Mazda",
     "n": 1
    },
    {
@@ -225,19 +217,11 @@
    },
    {
     "name": "HomeWizard",
-    "n": 10
+    "n": 9
    },
    {
     "name": "Solis",
     "n": 2
-   },
-   {
-    "name": "Victron",
-    "n": 2
-   },
-   {
-    "name": "Fronius",
-    "n": 1
    },
    {
     "name": "Growatt",
@@ -265,6 +249,10 @@
    },
    {
     "name": "Sungrow",
+    "n": 1
+   },
+   {
+    "name": "Victron",
     "n": 1
    }
   ]
