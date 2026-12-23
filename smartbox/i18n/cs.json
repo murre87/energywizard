@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "Bez měřiče zátěže nemůžeme chránit pojistku ani měřit úspory. Přidejte ho nejdřív — musí se to opravit, aby řízení bylo bezpečné.",
   "Planerad {v1}": "Plánováno {v1}",
   "Laddar nu": "Nabíjí nyní",
-  "Pausad": "Pozastaveno"
+  "Pausad": "Pozastaveno",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky (# A): maximální proud nabíječky není v instalaci uveden, takže vyšší příkaz není ověřeně bezpečný, pokud řízení vypadne.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky (# A): záložní proud nabíječky není ověřen.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "Ověřte v aplikaci nabíječky, že sama bez řízení spadne nejvýše na pojistku, a nastavte fallback_a a fallback_verified v instalaci pro rychlejší nabíjení ze slunce.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky (# A): záložní proud nabíječky (fallback_a) v instalaci chybí.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky (# A): uvedený záložní proud nabíječky je nad hlavní pojistkou minus bezpečnostní rezerva.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Nabíjení je drženo v rámci hlavní pojistky (# A): elektroměr neodpovídá, takže nabíjení nad pojistkou nyní není ověřeně bezpečné.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky: velikost hlavní pojistky je neznámá.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Nabíjecí box lze jen zapnout/vypnout a pak odebírá # A, nad hlavní pojistkou (# A), takže nabíjení čeká."
 }
