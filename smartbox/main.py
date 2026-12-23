@@ -87,6 +87,7 @@ import legionella_text
 import guest_charge
 import capacity_tariff
 import ev_limits
+import ev_power  # fasbytes-spärr mot loop (EW-A2R4B) + kW<->A
 import car_log
 import timed_override  # #397: överstyrningar med tid går tillbaka till Auto
 import charger_limit # #385: förklara när laddboxen ger bilen mindre än vi bad om
@@ -1238,6 +1239,7 @@ def _battery_fuse_cap_w(battery_w):
 last_sent_ev_limit = {}  # {car_id: int|None} - ersätter de tidigare hårdkodade _nissan/_tesla-varianterna
 _ev_limit_pending = {}   # {car_id: ts} - +1 A-ökning som hålls mot flappande gräns (fuse_guard.damp_limit_increase)
 _switch_only_blocked = {}  # {car_id: förklaring} - #876: switch-only-laddare som väntar på säkringsutrymme
+_phase_switch_gate = ev_power.PhaseSwitchGate()  # EW-A2R4B: samma 3-fasmål begärs inte varje minut
 _shadow_was_active = None   # None tills första varvet: övergången skugga->skarp rensar fake-success-cacherna
 
 
@@ -1248,6 +1250,7 @@ def _clear_shadow_fake_success_caches():
     global last_sent_operating_mode, last_sent_solar_limit, last_spa_send_at
     last_sent_ev_limit.clear()
     _ev_limit_pending.clear()
+    _phase_switch_gate.clear()  # skuggförsök skickades aldrig; första skarpa försöket ska gå direkt
     last_sent_temp = last_sent_water = None
     last_sent_spa_target = last_sent_spa_eco = None
     last_sent_operating_mode = None
@@ -4175,7 +4178,19 @@ while True:
             # nedan inte skickar tillbaka ström på laddaren medan fasbytestråden
             # förbereder kontaktorbrytning vid 0A.
             ev_phase_switch_active = {car_id: False for car_id in car_ids}
-            cars_switching = [c for c in car_ids if ev_set_phases[c]]
+            # EW-A2R4B: återställning till 3-fas mot en box vars fasläge aldrig
+            # ändras (enfasigt kopplad OCPP-box / mätvärden bara på L1) begärdes
+            # varje minut; varje försök nollade gränsen och blockerade start.
+            # Spärren ger växande paus mellan försöken och laddningen går
+            # emellan på boxens verkliga faser. Nedväxling till 1-fas spärras
+            # inte: där är pausen säkerheten (enfasorder på trefasbox vore
+            # tredubbel effekt), och sol-logiken sätter redan 0 A vid mismatch.
+            for _c in car_ids:
+                _phase_switch_gate.note_current(
+                    _c, ev_power.phase_count((car_charger_data.get(_c) or {}).get("phases")))
+            cars_switching = [c for c in car_ids if ev_set_phases[c] and (
+                ev_set_phases[c] != 3
+                or _phase_switch_gate.should_attempt(c, 3, time.time()))]
             if cars_switching:
                 print("⚡ Fasbyte begärt! Asynkron omstart startad för säker kontaktor-brytning...")
                 def phase_switch_async(_cars=cars_switching, _ids=dict(car_charger_id), _phases=dict(ev_set_phases)):
@@ -4275,6 +4290,7 @@ while True:
                 else:
                     last_sent_ev_limit[car_id] = None
                     _ev_limit_pending.pop(car_id, None)
+                    _phase_switch_gate.clear(car_id)  # ny inkoppling = nytt fasbytesförsök
                     if all_overrides.get(f"{car_id}_limit_note"):
                         logger.set_override(f"{car_id}_limit_note", "")
                         all_overrides[f"{car_id}_limit_note"] = ""
