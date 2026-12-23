@@ -161,20 +161,14 @@ def validate_settings(body):
         errors.append("Skattereduktionen ska vara 0 till 500 öre per kWh")
     else:
         out["tax_credit_ore"] = round(tax, 2)
-    nn = _num(body.get("natnytta_ore"), 0.0)
-    if nn is None or nn < 0 or nn > 100:
-        errors.append("Nätnyttan ska vara 0 till 100 öre per kWh")
-    else:
-        out["natnytta_ore"] = round(nn, 2)
-    if "natnytta_schedule" in body:      # datumstyrd nätnytta (#965), samma format som prisinställningarna
-        import nordpool
-        try:
-            sched = nordpool.parse_sell_extra_schedule(body.get("natnytta_schedule"), strict=True)
-            if any(not 0 <= r["ore"] <= 100 for r in sched):
-                raise ValueError
-            out["natnytta_schedule"] = sched
-        except ValueError:
-            errors.append("Nätnyttans datumrader behöver ett datum (ÅÅÅÅ-MM-DD) och 0 till 100 öre per kWh")
+    # Nätnyttan har ETT ställe: prisinställningarnas ersättning vid
+    # försäljning (datumstyrd, #965). Solkalkylens gamla egna värde
+    # (natnytta_ore/natnytta_schedule) tas inte emot längre - två
+    # ställen gav ett värde som var varken det ena eller det andra
+    # (t.ex. 2,1 i solkalkylen mot 1,7/2,7 hos nätbolaget). Ett gammalt
+    # sparat värde visas i build() som legacy med ett-trycksflytt,
+    # det räknas aldrig in. Inskrivna månaders natnytta_ore i CSV är
+    # historiska fakta per månad och rörs inte.
     last = str(body.get("tax_credit_last_date") or "")[:10]
     if last:
         try:
@@ -394,14 +388,18 @@ def estimate(raw, kp, ks, nn_ore, tax_ore, tax_last_date):
     p, s_ = p * kp, s_ * ks
     own = max(0.0, p - s_)
     saving = own * raw["buy_kr_kwh"]
-    nn = nn_ore(raw["month"]) if callable(nn_ore) else nn_ore
-    # Punkt 25: nätnyttan räknas EN gång. Säljpriset ur loggen innehåller
-    # redan prisinställningarnas nätnytta (sell_extra_kr_kwh, datumstyrd);
-    # solåterbetalningens egen nätnytta läggs bara på till den del den
-    # överstiger den redan inräknade. Satt på ett ställe eller samma på
-    # båda = samma summa, aldrig dubbelt.
-    included_nn = max(0.0, float(raw.get("sell_extra_kr_kwh") or 0.0))
-    income = s_ * (raw["sell_kr_kwh"] + max(0.0, nn / 100 - included_nn))
+    # Nätnyttan räknas EN gång, från ETT ställe: säljpriset ur loggen
+    # innehåller redan prisinställningarnas ersättning vid försäljning
+    # (sell_extra_kr_kwh, datumstyrd per rad). nn_ore=None är det enda
+    # build() skickar - inget läggs på ovanpå. Ett tal här är bara för
+    # äldre anrop/tester och läggs då på till den del det överstiger
+    # det redan inräknade, aldrig dubbelt.
+    if nn_ore is None:
+        income = s_ * raw["sell_kr_kwh"]
+    else:
+        nn = nn_ore(raw["month"]) if callable(nn_ore) else nn_ore
+        included_nn = max(0.0, float(raw.get("sell_extra_kr_kwh") or 0.0))
+        income = s_ * (raw["sell_kr_kwh"] + max(0.0, nn / 100 - included_nn))
     credit = s_ * tax_ore / 100 if tax_credit_applies(raw["month"], tax_last_date) else 0.0
     return {"month": raw["month"], "produced_kwh": p, "sold_kwh": s_, "bought_kwh": b, "own_kwh": own,
             "saving_kr": saving, "income_kr": income, "tax_credit_kr": credit, "benefit_kr": saving + income + credit,
@@ -469,10 +467,21 @@ def build(conn, settings, today, freeze_months=True):
     hist_rows = [r for r in (st.get("history") or []) if isinstance(r, dict) and "manad" in r]
     hist_cmp = [{"month": r["manad"], "produced_kwh": r.get("producerat_kwh", 0), "sold_kwh": r.get("salt_kwh", 0)} for r in hist_rows]
     import nordpool
-    nn_base = _num(st.get("natnytta_ore"), 0.0) or 0.0
-    nn_sched = nordpool.parse_sell_extra_schedule(st.get("natnytta_schedule"))
-    nn_for = (lambda m: natnytta_ore_for_month(m, nn_base, nn_sched)) if nn_sched else nn_base
-    live, cal = ew_months(conn, since, today_month, tax_ore, last, nn_for, hist_cmp)
+    # Nätnyttan bor i prisinställningarna (datumstyrd) och finns redan
+    # i loggens säljpris rad för rad - solkalkylen lägger aldrig på
+    # något eget. Det gamla egna värdet, om det finns och skiljer sig
+    # från prisinställningarnas, visas som legacy så ägaren kan flytta
+    # det med ett tryck i stället för att det tyst räknas eller tappas.
+    cost = nordpool.cost_settings()
+    price_nn_ore = round(float(cost.get("sell_extra_base", cost.get("sell_extra") or 0.0)) * 100, 4)
+    price_nn_sched = cost.get("sell_extra_schedule") or []
+    legacy_nn = _num(st.get("natnytta_ore"), 0.0) or 0.0
+    legacy_sched = nordpool.parse_sell_extra_schedule(st.get("natnytta_schedule"))
+    legacy = None
+    if legacy_nn or legacy_sched:
+        if abs(legacy_nn - price_nn_ore) > 0.001 or legacy_sched != price_nn_sched:
+            legacy = {"natnytta_ore": legacy_nn, "natnytta_schedule": legacy_sched}
+    live, cal = ew_months(conn, since, today_month, tax_ore, last, None, hist_cmp)
     if freeze_months:
         freeze(conn, [r for r in live if r["month"] not in history])
     merged = {}
@@ -489,4 +498,6 @@ def build(conn, settings, today, freeze_months=True):
             "calibration": {"months": cal[2], "produced_factor": round(cal[0], 4), "sold_factor": round(cal[1], 4),
                             "active": (cal[0], cal[1]) != (1.0, 1.0)},
             "investment_kr": st.get("investment_kr"), "start_date": start, "history_months": len(history),
-            "natnytta_ore": nn_base, "natnytta_schedule": nn_sched}
+            # Det enda stället nätnyttan bor, visat read-only här:
+            "natnytta_ore": price_nn_ore, "natnytta_schedule": price_nn_sched,
+            "natnytta_legacy": legacy}
