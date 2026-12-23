@@ -5666,5 +5666,21 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více elektroměrů — vyberte, který platí, abychom nikdy neřídili špatné zařízení.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více tepelných čerpadel — vyberte, které platí, abychom nikdy neřídili špatné zařízení.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více domácích baterií — vyberte, která platí, abychom nikdy neřídili špatné zařízení.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více vířivek — vyberte, která platí, abychom nikdy neřídili špatné zařízení."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více vířivek — vyberte, která platí, abychom nikdy neřídili špatné zařízení.",
+  "Installationen har inte kommit i mål än": "Instalace ještě není dokončená",
+  "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig.": "Zatím není uložené žádné vybavení, takže není co řídit. Klepněte na Hledat v mém domě a EnergyWizard bude hledat za vás.",
+  "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen.": "Vše je uloženo, ale řízení je stále ve stínovém režimu. Až budete plánu důvěřovat, zapněte nahoře ostré řízení.",
+  "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.": "Před ostrým řízením chybí některé části. Karta výše ukazuje přesně co a další klepnutí.",
+  "Fastnat? Skriv vad du har för utrustning — värmepump, batteri, laddbox — så hjälper vi dig vidare.": "Zasekli jste se? Napište, jaké máte vybavení — tepelné čerpadlo, baterii, nabíječku — a pomůžeme vám dál.",
+  "Min utrustning är...": "Moje vybavení je...",
+  "Skicka svaret": "Odeslat odpověď",
+  "Jag avstår, påminn mig inte igen": "Odmítám, nepřipomínejte mi to znovu",
+  "Skriv något först.": "Nejprve něco napište.",
+  "Skriv något först": "Nejprve něco napište",
+  "Tack! Svaret är skickat": "Děkujeme! Vaše odpověď byla odeslána",
+  "Vi svarar skriftligt.": "Odpovídáme písemně.",
+  "Söker efter din utrustning i Home Assistant...": "Hledání vašeho vybavení v Home Assistant...",
+  "Kunde inte skicka svaret": "Odpověď se nepodařilo odeslat",
+  "EnergyWizard: installationen är inte klar än": "EnergyWizard: instalace ještě není dokončená",
+  "Det har gått ett dygn och installationen har inte kommit i mål än. Öppna EnergyWizard så visar vi exakt vad som saknas och nästa tryck — där kan du också skriva vad du har för utrustning så hjälper vi dig vidare.": "Uplynul den a instalace ještě nedosáhla cíle. Otevřete EnergyWizard a ukážeme přesně, co chybí, a další klepnutí — tam můžete také napsat své vybavení a pomůžeme vám dál."
 }
