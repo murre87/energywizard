@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const LOC = () => (window.I18N ? I18N.locale : "sv-SE");
+  const LOC = () => ((window.I18N && window.I18N.locale) || "sv-SE");
   const hm = (iso) => new Date(iso).toLocaleTimeString(LOC(), { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" });
   const dur = (m) => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`;
   const col = (p) => p == null ? "var(--mut)" : p >= 95 ? "var(--acc, #22d3a0)" : p >= 80 ? "#fbbf24" : "#ef4444";

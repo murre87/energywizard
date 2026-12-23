@@ -173,7 +173,7 @@ def test_ingen_hårdkodad_svensk_locale_i_gränssnitten():
     for f in FILES:
         src = open(f, encoding="utf-8").read()
         # Tillåtet bara som fallback när I18N saknas.
-        rest = src.replace('(window.I18N ? I18N.locale : "sv-SE")', "")
+        rest = src.replace('((window.I18N && window.I18N.locale) || "sv-SE")', "")
         assert '"sv-SE"' not in rest, f"Hårdkodad sv-SE i {os.path.relpath(f, ROOT)}"
 
 
