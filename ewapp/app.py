@@ -604,6 +604,54 @@ async def widget_summary_endpoint(request: Request):
             conn, house_config_path=HOUSE_CONFIG_PATH, role=role, cars_extra=cars_extra)
 
 
+@app.get("/api/onboarding-reminder")
+async def onboarding_reminder_get(request: Request):
+    _require_owner(request)
+    try:
+        import onboarding_reminder
+        cfg = HC.load_house_config(HOUSE_CONFIG_PATH)
+        return {"ok": True, **onboarding_reminder.status(cfg)}
+    except Exception:
+        return {"ok": False, "due": False}
+
+
+@app.post("/api/onboarding-reminder/dismiss")
+async def onboarding_reminder_dismiss(request: Request):
+    _require_owner(request)
+    import onboarding_reminder
+    onboarding_reminder.dismiss()
+    return {"ok": True}
+
+
+@app.post("/api/onboarding-reminder/reply")
+async def onboarding_reminder_reply(request: Request):
+    _require_owner(request)
+    import onboarding_reminder
+    import telemetry
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    message = str((body or {}).get("message") or "").strip()[:2000]
+    if not message:
+        return JSONResponse({"error": "Skriv något först"}, status_code=400)
+    try:
+        cfg = HC.load_house_config(HOUSE_CONFIG_PATH)
+    except Exception:
+        cfg = {}
+    try:
+        st = onboarding_reminder.status(cfg)
+        ref = telemetry.send_support_bundle(
+            "", cfg, message=message,
+            context=f"onboarding-reminder reason={st.get('reason') or '-'} "
+                    f"missing={','.join(st.get('missing') or []) or '-'}",
+            source="ewapp")
+    except Exception:
+        return JSONResponse({"error": "Kunde inte skicka svaret"}, status_code=502)
+    onboarding_reminder.mark_sent()
+    return {"ok": True, "ref": ref}
+
+
 @app.get("/api/tokens")
 async def list_device_tokens(request: Request, include_revoked: bool = False):
     _require_owner(request)

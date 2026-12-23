@@ -181,7 +181,9 @@ def _named_lookup(core, d):
         for name, captured in zip(names, match.groups()):
             if name in params and params[name] != captured:
                 valid = False
-            params[name] = captured
+            # Nästlad etikett ("Lastmätare: {v1}" + "Pulse i elmätaren") översätts
+            # om den självt är katalogtext (samma som i18n.js, Pavan 2026-12-23).
+            params[name] = d.get(captured) or captured
         if valid:
             return NAMED.sub(lambda m: params[m[1]], value)
     return None

@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard for Homey — changelog</h1>
 <p class="lead">All notable changes to EnergyWizard for Homey are documented here, in plain language, with dates. The same text is shown on the EnergyWizard website. From 0.7.0 this file is maintained by release-please from conventional commits; a GitHub Release is created per version when the release pull request is merged. The version number in the app always matches the release version.</p>
 <p><a href="homey.html">What is supported, honestly</a> · <a href="homey-guide.html">Install step by step</a></p>
+<h2>0.7.7 <span class="date">(2026-12-23)</span></h2>
+<h3>Features</h3><ul>
+<li>The timeline notification can now also be triggered from EnergyWizard&#x27;s server when a step remains — the same next-step text as before, at most once per reminder and at least seven days between notifications, never when something runs sharp and never advertising. Anonymous telemetry now also shows whether a notification was actually sent (a yes tag, no ids or values); turning telemetry off clears and stops it. Shadow mode by default, locks, alarms and garage doors are never touched. The version history with dates is on the EnergyWizard website. Also: equipment is scanned automatically at first opening and saved — no rescan at every opening (the button searches again), one reminder after a day says the exact next tap if a step remains, and you can reply to Emil directly in the app.</li>
+</ul>
 <h2>0.7.6 <span class="date">(2026-12-23)</span></h2>
 <h3>Features</h3><ul>
 <li>One tap to shadow mode with a plan: the approve tap now also connects the planner anonymously without email and fetches the plan, with values prefilled from the house. A Homey timeline notification reminds you of the next step, at most one per version. Readiness for real control is checked in the background, and the sharp tap contains the test write with read-back — real control switches on only on a green test. Anonymous telemetry shows whether the guide was shown/tried. Shadow mode by default; locks, alarms and garage doors are never touched.</li>

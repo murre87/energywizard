@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard para Homey — registo de alterações</h1>
 <p class="lead">Todas as alterações importantes do EnergyWizard para Homey estão documentadas aqui, em linguagem simples, com datas. O mesmo texto é mostrado no site EnergyWizard. A partir de 0.7.0 este ficheiro é mantido pelo release-please a partir de conventional commits; é criada uma GitHub Release por versão quando o pull request de release é fundido. O número de versão na app corresponde sempre à versão lançada.</p>
 <p><a href="homey.html">O que é suportado, honestamente</a> · <a href="homey-guide.html">Instalar passo a passo</a></p>
+<h2>0.7.7 <span class="date">(2026-12-23)</span></h2>
+<h3>Novidades</h3><ul>
+<li>A notificação na linha do tempo agora também pode ser acionada pelo servidor EnergyWizard quando falta um passo — o mesmo texto do próximo passo, no máximo uma vez por lembrete e pelo menos sete dias entre notificações, nunca quando algo já roda de verdade e nunca publicidade. A telemetria anônima agora também mostra se uma notificação foi realmente enviada (uma tag sim, sem ids ou valores); desligá-la apaga e para. Modo sombra por padrão, fechaduras, alarmes e portas de garagem nunca são tocados. O histórico de versões com datas está no site EnergyWizard. Também: os equipamentos são escaneados automaticamente na primeira abertura e salvos — sem reescanear a cada abertura (o botão busca de novo), um lembrete após um dia diz o toque exato que falta, e você pode responder ao Emil no app.</li>
+</ul>
 <h2>0.7.6 <span class="date">(2026-12-23)</span></h2>
 <h3>Novidades</h3><ul>
 <li>Um toque para o modo sombra com plano: aprovar também liga o planificador anonimamente sem e-mail e obtém o plano, valores pré-preenchidos da casa. Uma notificação Homey lembra o passo seguinte, no máximo uma por versão. A prontidão para controlo real é verificada em segundo plano e a ativação contém o teste com releitura — só ativa com teste verde. Telemetria anónima do guia. Modo sombra por omissão; fechaduras, alarmes e garagens nunca tocados.</li>
