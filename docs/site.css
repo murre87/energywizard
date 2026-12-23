@@ -228,3 +228,24 @@ body.site .compose-yaml { white-space:pre-wrap; overflow-wrap:anywhere; backgrou
 /* Tabellrubriker bryts vid ordgrans, belopp haller ihop (Emil skarmtest 2026-12-23) */
 body.site .monthtable th { overflow-wrap:normal; hyphens:auto; }
 body.site .monthtable td { white-space:nowrap; }
+
+/* Sidmarginaler omtag (Emil 2026-12-23, skarmbild kant i kant):
+   ROTORSAK: "body.site section { padding:0 }" ovan har hogre specificitet
+   (0,1,2) an de inline-reglerna ".a17sec"/".qsec" (0,1,0) i varje
+   startsida, sa deras padding var(--gut) slogs ut och sektionerna under
+   hero gick kant i kant (0px mobil, 40px desktop mot 112px i ovriga).
+   Reglerna har darfor samma/hogre specificitet har. */
+body.site section.a17sec { max-width:var(--max); margin:0 auto; padding:48px var(--gut) 8px; box-sizing:border-box; }
+body.site section.qsec { overflow:hidden; padding:40px 0 8px; }
+body.site section.qsec .kicker { max-width:var(--max); margin:0 auto; padding:0 var(--gut); box-sizing:border-box; }
+/* Langa kodstrangar (ghcr.io/...) far aldrig trycka ut i kanten. */
+body.site code { overflow-wrap:anywhere; }
+/* Manadstabellen pa mobil, aven RTL: krymp i stallet for att klippas. */
+@media (max-width:640px) {
+  body.site .monthtable { font-size:12px; table-layout:fixed; width:100%; }
+  body.site .monthtable th, body.site .monthtable td { padding:6px 4px; }
+  body.site .monthtable td { white-space:normal; overflow-wrap:anywhere; }
+}
+/* RTL: latinska kodstrangar isoleras sa de inte trycker ut arabisk text. */
+[dir="rtl"] code { direction:ltr; unicode-bidi:isolate; }
+body.site .note { overflow-wrap:break-word; }
