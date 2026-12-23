@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều công tơ điện — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều máy bơm nhiệt — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều pin gia đình — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều bồn spa — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều bồn spa — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "Lý do: trình lập kế hoạch không phản hồi kịp thời (hết thời gian chờ).",
+  "Orsak: planeraren gick inte att nå.": "Lý do: không thể kết nối tới trình lập kế hoạch.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "Lý do: trình lập kế hoạch phản hồi lỗi (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "Lý do: phản hồi của trình lập kế hoạch không đáng tin cậy và đã bị từ chối.",
+  "Orsak: prenumerationen är inaktiv.": "Lý do: gói đăng ký không hoạt động.",
+  "Orsak: planeraren höll på att starta.": "Lý do: trình lập kế hoạch đang khởi động.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Lý do: một lỗi đã ngăn việc tính toán kế hoạch.",
+  "Senaste avbrott kl {tid}.": "Lần gián đoạn gần nhất lúc {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Khi đó nền tảng cục bộ điều khiển. Lập kế hoạch cao cấp đang hoạt động trở lại.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "Đã quay lại nền tảng cục bộ lúc {tid}.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "giá trị hoặc tùy chọn không tồn tại trên thực thể - kiểm tra xem đã chọn đúng thực thể chưa và giá trị/tùy chọn có khớp với những gì thực thể cung cấp trong Home Assistant không",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant đã từ chối lệnh - kiểm tra xem thực thể còn tồn tại không và dịch vụ/giá trị có phù hợp không",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "thực thể/tích hợp không phản hồi và giá trị không được áp dụng - kiểm tra xem thiết bị và tích hợp của nó có phản hồi trong Home Assistant không",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "lệnh đã được gửi nhưng giá trị đọc lại không khớp - thiết bị không chấp nhận, hoặc một bộ điều khiển khác đang ghi đè",
+  "kommandot misslyckades upprepade gånger": "lệnh đã thất bại nhiều lần"
 }

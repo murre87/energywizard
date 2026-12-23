@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "找到多個電表——請選擇哪一個適用，以免我們控制錯誤的裝置。",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "找到多台熱泵——請選擇哪一台適用，以免我們控制錯誤的裝置。",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "找到多個家用電池——請選擇哪一個適用，以免我們控制錯誤的裝置。",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "找到多個水療池——請選擇哪一個適用，以免我們控制錯誤的裝置。"
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "找到多個水療池——請選擇哪一個適用，以免我們控制錯誤的裝置。",
+  "Orsak: planeraren svarade inte i tid (timeout).": "原因：規劃器未及時回應（逾時）。",
+  "Orsak: planeraren gick inte att nå.": "原因：無法連線到規劃器。",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "原因：規劃器回應了錯誤（HTTP）。",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "原因：規劃器的回應不可信，已被拒絕。",
+  "Orsak: prenumerationen är inaktiv.": "原因：訂閱未啟用。",
+  "Orsak: planeraren höll på att starta.": "原因：規劃器正在啟動。",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "原因：發生錯誤，無法計算計劃。",
+  "Senaste avbrott kl {tid}.": "最近一次中斷在 {tid}。",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "當時由本地基礎控制。進階規劃已恢復運作。",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "已於 {tid} 回退到本地基礎控制。",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "該值或選項在實體上不存在 - 請檢查是否選對了實體，以及值/選項是否與實體在 Home Assistant 中提供的相符",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant 拒絕了指令 - 請檢查實體是否仍然存在，以及服務/值是否適合它",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "實體/整合沒有回應，值也未生效 - 請檢查裝置及其整合是否在 Home Assistant 中有回應",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "指令已送出，但讀回的值不相符 - 裝置未接受，或有其他控制正在覆寫它",
+  "kommandot misslyckades upprepade gånger": "指令多次失敗"
 }
