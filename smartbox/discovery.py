@@ -2829,8 +2829,47 @@ def discover_house(entities: list[dict] | None = None) -> dict:
         # #971: bara rimliga komfortlägeskandidater, inte husets alla select-entiteter (scener m.m.).
         "select": _cands(_is_comfort_candidate),
     }
+    # Givar-/mätargap som guide-steg (veckokoll punkt 5): innegivarkandidater
+    # med verkligt värde ur samma skanning, så förslaget kan visas med ett
+    # tryck utan omskanning. Samma rumheuristik som givarkortet
+    # (webdashboard /api/sensors): källare/tvättstuga/ute föreslås aldrig.
+    _room_hint = re.compile(r"inne|inomhus|vardagsrum|sovrum|kök|kok|hall|kontor|living|bedroom|kitchen|room|rum|indoor|matter|zigbee|aqara|timmerflotte|esp|tempsensor|temperaturgivare", re.I)
+    _not_room = re.compile(r"cpu|processor|battery|batteri|tesla|leaf|car|bil|inverter|växelriktare|framledning|retur|forward|return|brine|köldbärare|varmvatten|hot ?water|dhw|spa|pool|bad|tank|frys|kyl|freezer|fridge|motor|chip|disk|nas|router|compressor|kompressor|wled|esp32 internal|board|matkällare|tvättstuga|garage|uterum|förråd|källare|basement|laundry", re.I)
+    _outdoor_hint = re.compile(r"\bute\b|utomhus|outdoor|outside|ute_|_ute", re.I)
+    indoor_sensors = []
+    for e in entities:
+        if not e["e"].startswith("sensor.") or not _is_temperature(e):
+            continue
+        text_ = f"{e['e']} {e.get('n') or ''} {e.get('a') or ''}"
+        try:
+            val = float(str(e.get("st")).replace(",", "."))
+        except (TypeError, ValueError):
+            continue
+        if e.get("u") == "°F":
+            val = (val - 32) * 5 / 9
+        suggest = bool(_room_hint.search(text_)) and not _not_room.search(text_) \
+            and not _outdoor_hint.search(text_) and 10 <= val <= 30
+        if suggest:
+            indoor_sensors.append({"entity": e["e"], "name": e.get("n") or e["e"],
+                                   "value": round(val, 1), "area": e.get("a")})
+    # Rekommenderad först: värde närmast normal rumstemperatur.
+    indoor_sensors.sort(key=lambda x: abs(x["value"] - 21.0))
+    # Mätarens verkliga värde just nu, så förslaget visar vad den mäter.
+    if power_meter:
+        _pm_ents = (power_meter.get("entities") or {})
+        _main_ent = _pm_ents.get("power_w") or _pm_ents.get("import_w")
+        _row = next((e for e in entities if e["e"] == _main_ent), None)
+        if _row is not None:
+            try:
+                _v = float(str(_row.get("st")).replace(",", "."))
+                power_meter = {**power_meter,
+                               "value_now_w": round(_v * 1000 if _row.get("u") == "kW" else _v),
+                               "value_entity": _main_ent,
+                               "value_name": _row.get("n") or _main_ent}
+            except (TypeError, ValueError):
+                pass
     found = {"cars": cars, "heat_pump": heat_pump, "solar": solar, "spa": spa, "chargers": chargers,
-             "radiators": radiators,
+             "radiators": radiators, "indoor_sensors": indoor_sensors,
              "compressor_sensors": compressor_sensors,
              "heat_pump_candidates": heat_pump_candidates,
              "grid_meters": grid_meters, "power_meter": power_meter, "meter_phase_status": meter_phase_status,

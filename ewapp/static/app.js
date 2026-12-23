@@ -60,7 +60,8 @@ function reportOpenedHtml() {
   const gr = MR.grid_rewards_unknown ? "Grid Rewards okänd" : `Grid Rewards ${kr(MR.grid_rewards_kr)}`;
   return `<section class="card" id="mrcard"><h3>Månadsrapport ${esc(MR.label || mrMonth)}</h3>
     <div class="v" style="font-size:1.6rem;font-weight:800">${kr(MR.total_kr)} <small>total nytta</small></div>
-    <div class="note">Styrning ${kr(MR.steering_kr)} · solel ${kr(MR.solar_kr)} · ${gr}</div></section>`;
+    <div class="note"><span>Styrning</span> ${MR.steering_suspect ? `${kr(MR.steering_suspect.low_kr)}–${kr(MR.steering_suspect.high_kr)}` : kr(MR.steering_kr)} · <span>solel</span> ${kr(MR.solar_kr)} · ${gr}</div>
+    ${MR.steering_suspect ? `<div class="note">Styrningsnyttan är över 0,75 kr per köpt kWh, så köpta kWh kan vara undermätta. Därför visas styrningen som intervall tills mätaren verifierats, inte som en exakt siffra.</div>` : ""}</section>`;
 }
 function pushTestRow() {                                        // #957: riktig knapp, borta när notisen gått igenom
   if (LS.get("ew_push_tested", "") === "1") return "";
@@ -400,8 +401,12 @@ function savPills(b, u) {
   const totMon = est ? b.total_monthly_estimated_kr : b.monthly_kr;
   if (stMon == null && totMon == null) return "";
   const stYr = est ? b.steering_yearly_estimated_kr : b.steering_yearly_kr;
+  const suspect = b.steering_suspect;
+  const stMonTxt = suspect && suspect.monthly_low_kr != null
+    ? `${f1(suspect.monthly_low_kr, 0)}–${f1(suspect.monthly_high_kr, 0)} ${u}/mån`
+    : stMon != null ? `≈ ${f1(stMon, 0)} ${u}/mån` : "";
   return `<div class="sv-pills">
-    ${stMon != null ? `<span class="sv-pill"><span>${est ? "Uppskattad styrningsbesparing" : "Styrningsbesparing"}</span> <span data-noi18n>≈ ${f1(stMon, 0)} ${u}/mån</span></span>` : ""}
+    ${stMonTxt ? `<span class="sv-pill"><span>${est ? "Uppskattad styrningsbesparing" : "Styrningsbesparing"}</span> <span data-noi18n>${stMonTxt}</span></span>` : ""}
     ${stYr != null ? `<span class="sv-pill mut" data-noi18n>≈ ${f1(stYr, 0)} ${u}/år</span>` : ""}
     ${totMon != null && (stMon == null || Math.round(totMon) !== Math.round(stMon)) ? `<span class="sv-pill mut"><span>${est ? "total nytta inkl. solel (uppskattad)" : "total nytta inkl. solel"}</span> <span data-noi18n>≈ ${f1(totMon, 0)} ${u}/mån</span></span>` : ""}
     ${est ? `<span class="sv-pill mut">${b.days} räknade dygn</span>` : ""}
@@ -452,6 +457,7 @@ function benefitSheet() {
     ${avg}
     ${b.items.map((it) => `<div class="plrow"><div class="plw"><b>${sg(it.kr)}${f1(Math.abs(it.kr), 0)}</b></div><div><b>${BEN_LBL[it.key] ? BEN_LBL[it.key][0] : it.key}</b><div class="note">${BEN_LBL[it.key] ? BEN_LBL[it.key][1] : ""}${it.kwh ? " · " + f1(it.kwh, 0) + " kWh" : ""}</div></div></div>`).join("")}
     ${b.flexible ? `<div class="note" style="margin-top:6px">Varav sol som gick till elbil och spabad: ${f1(b.flexible.kr, 0)} ${u} (${f1(b.flexible.ev_kwh, 0)} kWh elbil, ${f1(b.flexible.spa_kwh, 0)} kWh spabad).</div>` : ""}
+    ${b.steering_suspect ? `<div class="note" style="margin-top:6px;color:var(--bad)">Styrningsnyttan är över 0,75 ${u} per köpt kWh, så köpta kWh kan vara undermätta (fel mätare eller skala). Därför visas styrningen som intervall tills mätaren verifierats, inte som en exakt siffra.</div>` : ""}
     ${b.solar_suspect ? `<div class="note" style="margin-top:6px;color:var(--bad)">Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.</div>` : ""}
     <div class="note" style="margin-top:6px">Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.</div>
     ${b.support_pending ? `<div class="note" style="margin-top:6px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}
@@ -645,6 +651,20 @@ function pageNyheter() {
     ${i.versions ? `<div class="note" style="margin-top:6px">${esc(I18N.tr("version"))} ${esc(i.versions)}</div>` : ""}</section>`).join("");
   return `<div class="page">${sub}${cards}</div>`;
 }
+function nextStepCard() {                       // exakt nästa steg (punkt 3), bara ägaren via SV
+  const step = ER() === "owner" && SV && SV.next_step;
+  const rows = {
+    approve_equipment: ["🏠", "Nästa steg: godkänn din utrustning",
+      "Ingen styrbar utrustning är godkänd ännu, så EnergyWizard kan inte styra något. Öppna webdashboarden, sök i ditt hem och godkänn det som hittas."],
+    turn_sharp: ["⚡", "Nästa steg: slå på skarp styrning",
+      "Utrustningen är på plats men huset går i skuggläge, så ingenting styrs ännu. Gå igenom verifieringen i webdashboarden och slå på skarp styrning."],
+    system_test: ["🧪", "Nästa steg: kör systemtestet",
+      "Skarp styrning är på men inget kommando har bekräftats av Home Assistant på över ett dygn. Kör systemtestet i webdashboarden under System så ser du exakt vilken enhet som inte svarar."],
+  };
+  const r = step && rows[step.id];
+  if (!r) return "";
+  return `<section class="card" style="border:1.5px solid var(--warn,#f59e0b)"><b>${r[0]} <span>${r[1]}</span></b><div class="note" style="margin-top:4px">${r[2]}</div></section>`;
+}
 function pageHem() {
   if (!EN) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
   const s = EN.solar, g = EN.grid, net = g.net_w;
@@ -652,7 +672,7 @@ function pageHem() {
     ? `<section class="card" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`
     : `<section class="card"><b><span class="alertdot ${a.level === "info" ? "info" : ""}"></span><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div></section>`).join("");
   // Planklockan/Skyline ligger bara under Plan (Emil 2026-11-08: framsidan visar vad som händer just nu)
-  return `<div class="page">${alerts}${typeof svLine === "function" ? svLine() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
+  return `<div class="page">${alerts}${nextStepCard()}${typeof svLine === "function" ? svLine() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
 }
 async function spaBathSheet() {                           // badtider (smartbox/spa_bath.py) - samma som webben
   if (!H || !H.spa || !H.spa.bath_windows) { try { H = await api("home"); } catch (e) { toast(e.message); return; } }
@@ -927,7 +947,9 @@ let UPD = null, updAt = 0;
 let NEWS = null, newsAt = 0;            // veckobrevet: {status: none|pending|confirmed, email, dismissed} (api/news, bara ägaren)
 function verBadge() {
   const u = UPD && UPD.status, v = (u && u.running) || (S && S.version);
-  if (u && u.outdated && u.latest) return `<button class="ver" data-a="update" style="color:var(--warn);background:none;border:0;padding:0;font:inherit;cursor:pointer">⬆️ Ny version ${esc(u.latest)} · tryck här</button>`;
+  if (u && u.outdated && u.latest && u.banner_due !== false
+      && LS.get("ew_update_dismissed_" + u.latest, "") !== "1")
+    return `<button class="ver" data-a="update" style="color:var(--warn);background:none;border:0;padding:0;font:inherit;cursor:pointer">⬆️ Ny version ${esc(u.latest)} · tryck här</button>`;
   // Ingen versionstext på Hem (varken native eller webbläsare): versionen står
   // längst ner i Inställningar (versionFooter). Bara uppdateringsknappen ovan
   // visas här, när den behövs.
@@ -942,7 +964,8 @@ function versionFooter() {                             // versionen längst ner 
 function updateSheet() {
   const u = (UPD && UPD.status) || {};
   const how = u.kind === "addon" ? "Öppna Home Assistant → <b>Inställningar → Tillägg → ⋮ → Sök efter uppdateringar</b>, öppna sedan <b>EnergyWizard</b> och tryck <b>Uppdatera</b>." : "Hämta den nya bilden (<code>docker compose pull</code> och starta om) eller låt Watchtower göra det.";
-  sheet(`<h3>Ny version: ${esc(u.latest || "")}</h3><div class="note" style="margin-bottom:8px">Du kör ${esc(u.running || "en äldre version")}. Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</div><p>${how}</p><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a>`);
+  const behind = u.versions_behind != null ? ` <span>Du ligger ${u.versions_behind} versioner efter.</span>` : "";
+  sheet(`<h3><span>Ny version: ${esc(u.latest || "")}</span></h3><div class="note" style="margin-bottom:8px"><span>Du kör ${esc(u.running || "en äldre version")}.</span>${behind} <span>Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</span></div><p>${how}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a><button class="mini" data-a="updatedismiss">Visa inte igen för den här versionen</button></div>`);
 }
 // unslop 2026-11: överst priset just nu och hur det ligger (i stället för en slumpad rad)
 function priceLine() {
@@ -1498,6 +1521,7 @@ document.addEventListener("click", async (e) => {
   if (a === "power") return powerSheet(c);
   if (a === "swap") { LS.set("ew_primary", c); return render(); }
   if (a === "update") return updateSheet();
+  if (a === "updatedismiss") { const u = (UPD && UPD.status) || {}; if (u.latest) LS.set("ew_update_dismissed_" + u.latest, "1"); closeSheet(); return render(); }
   if (a === "settings") { NL = null; return settingsSheet(); }
   if (a === "health") return healthSheet();
   if (a === "access") return accessSheet(c);
