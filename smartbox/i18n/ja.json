@@ -5666,5 +5666,21 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数の電力メーターが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数のヒートポンプが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数の家庭用バッテリーが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数のスパが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。"
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数のスパが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。",
+  "Installationen har inte kommit i mål än": "インストールはまだ完了していません",
+  "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig.": "機器がまだ保存されていないため、制御するものがありません。「自宅を検索」をタップすると EnergyWizard が探します。",
+  "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen.": "すべて保存されていますが、制御はまだシャドウモードです。計画を信頼できたら、上部で実制御をオンにしてください。",
+  "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.": "実制御の前にいくつかの部分が不足しています。上のカードに正確な内容と次のタップが表示されます。",
+  "Fastnat? Skriv vad du har för utrustning — värmepump, batteri, laddbox — så hjälper vi dig vidare.": "困っていますか？ヒートポンプ、バッテリー、充電器など、機器を書いてください。お手伝いします。",
+  "Min utrustning är...": "私の機器は...",
+  "Skicka svaret": "返信を送信",
+  "Jag avstår, påminn mig inte igen": "辞退します。二度と通知しないでください",
+  "Skriv något först.": "まず何か書いてください。",
+  "Skriv något först": "まず何か書いてください",
+  "Tack! Svaret är skickat": "ありがとうございます！返信が送信されました",
+  "Vi svarar skriftligt.": "書面で返信します。",
+  "Söker efter din utrustning i Home Assistant...": "Home Assistant で機器を検索しています...",
+  "Kunde inte skicka svaret": "返信を送信できませんでした",
+  "EnergyWizard: installationen är inte klar än": "EnergyWizard：インストールはまだ完了していません",
+  "Det har gått ett dygn och installationen har inte kommit i mål än. Öppna EnergyWizard så visar vi exakt vad som saknas och nästa tryck — där kan du också skriva vad du har för utrustning så hjälper vi dig vidare.": "1日が経過しましたが、インストールはまだ目標に達していません。EnergyWizard を開くと、不足しているものと次のタップを正確に表示します。機器を書くこともできます。"
 }
