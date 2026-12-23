@@ -183,7 +183,12 @@ def _named_lookup(core, d):
                 valid = False
             # Nästlad etikett ("Lastmätare: {v1}" + "Pulse i elmätaren") översätts
             # om den självt är katalogtext (samma som i18n.js, Pavan 2026-12-23).
-            params[name] = d.get(captured) or captured
+            nested = d.get(captured)
+            if not nested:
+                m2 = re.match(r"^([^\w]+)(.+)$", captured, re.S)
+                if m2 and d.get(m2[2]):
+                    nested = m2[1] + d[m2[2]]
+            params[name] = nested or captured
         if valid:
             return NAMED.sub(lambda m: params[m[1]], value)
     return None
@@ -211,11 +216,6 @@ def tr(s: str, lang: str | None = None) -> str:
     complete = _lookup(s.strip(), d, catalog_only=True)
     if complete is not None:
         return s[:len(s) - len(s.lstrip())] + complete + s[len(s.rstrip()):]
-    # Namngiven mall på hela texten: nycklar som börjar med emoji matchar annars
-    # aldrig, eftersom ledande emoji skalas av före uppslaget nedan (som i18n.js).
-    named_whole = _named_lookup(s.strip(), d)
-    if named_whole is not None:
-        return s[:len(s) - len(s.lstrip())] + named_whole + s[len(s.rstrip()):]
     if '\n' in s or '\r' in s:
         return ''.join(part if '\n' in part or '\r' in part else tr(part, lang)
                        for part in re.split(r'(\r?\n)', s))
@@ -232,6 +232,11 @@ def tr(s: str, lang: str | None = None) -> str:
     r = _lookup(core, d)
     if r is not None:
         return lead + r + trail
+    # Namngiven mall på hela texten (emoji-nycklar) — efter exakt/kärn-uppslag,
+    # annars kapar mallen den exakta översättningen (som i18n.js).
+    named_whole = _named_lookup(s.strip(), d)
+    if named_whole is not None:
+        return s[:len(s) - len(s.lstrip())] + named_whole + s[len(s.rstrip()):]
     # En avslutande parentes som hör till texten ("Gråzon (1.39 kr).") ska följa med vid uppslaget
     need = core.count("(") - core.count(")")
     if need > 0 and trail.count(")") >= need:
