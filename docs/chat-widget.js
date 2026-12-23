@@ -59,10 +59,33 @@
       form = root.querySelector("form"), input = root.querySelector("input"), history = [];
   function add(text, cls) { var d = document.createElement("div"); d.className = "m " + cls; d.textContent = text; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; }
   var openBtn = root.querySelector(".open");
+  /* Tangentbord på mobil: visualViewport krymper medan layout-viewporten står
+     kvar, så panelen (fixed mot botten) hamnar bakom tangentbordet och man ser
+     inte vad man skriver. Lyft panelen över tangentbordet och krymp den till
+     synlig höjd; återställ när tangentbordet stängs. */
+  var vv = window.visualViewport;
+  function fitViewport() {
+    if (!vv) return;
+    var kb = window.innerHeight - vv.height - vv.offsetTop;
+    if (kb > 80) {
+      root.style.bottom = Math.round(kb + 8) + "px";
+      var normal = window.innerWidth <= 640 ?
+        Math.min(window.innerHeight * 0.58, 460) : Math.min(window.innerHeight * 0.7, 520);
+      box.style.height = Math.max(160, Math.min(normal, vv.height - 16)) + "px";
+    } else {
+      root.style.bottom = ""; box.style.height = "";
+    }
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scroll", fitViewport); }
+  window.addEventListener("resize", fitViewport);
+  input.addEventListener("focus", function () { setTimeout(fitViewport, 60); setTimeout(fitViewport, 320); });
+  input.addEventListener("blur", function () { setTimeout(fitViewport, 60); });
   function toggle(show) {
     box.style.display = show ? "flex" : "none";
     openBtn.style.display = show ? "none" : "";
     if (show && !msgs.children.length) add(t[3], "bot"); if (show) input.focus();
+    fitViewport();
   }
   openBtn.onclick = function () { toggle(true); };
   root.querySelector(".close").onclick = function () { toggle(false); };
