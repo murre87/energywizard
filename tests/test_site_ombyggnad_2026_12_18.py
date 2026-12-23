@@ -85,7 +85,7 @@ def test_engelska_sidan_anvander_engelska_bilder():
 
     sv, en = _read("index.html"), _read("en/index.html")
     en_refs = re.findall(r'src="(\.\./skarmdumpar/en/[^"]+\.png)"', en)
-    assert len(en_refs) >= 7, en_refs
+    assert len(en_refs) >= 6, en_refs  # hero är HTML-telefoner med engelsk text sedan 2026-12-23
     for ref in en_refs:
         assert (DOCS / "en" / ref).resolve().is_file(), ref
     # ingen svensk bild kvar på engelska sidan
@@ -96,13 +96,19 @@ def test_engelska_sidan_anvander_engelska_bilder():
 
 
 def test_a17_heron_visar_oversikt_pa_ratt_sprak():
-    """A17 (Emils val 2026-12-22): svenska heron visar svensk översikt,
-    engelska heron engelsk; övriga språk språkneutral bild utan text."""
+    """Hero B (Emils val 2026-12-23): iPhone-telefoner i HTML med
+    telefontexterna översatta per språk, ingen svensk bild på andra språk."""
     sv, en = _read("index.html"), _read("en/index.html")
-    assert 'src="skarmdumpar/oversikt-desktop.png"' in sv
-    assert 'src="../skarmdumpar/en/oversikt-desktop.png"' in en
-    assert 'src="hero-hembatteri.webp"' not in sv and "hero-hembatteri" not in en
-    for lang in ("fr", "he", "ar", "ja", "cs"):
+    for text, marker in ((sv, "Översikt"), (en, "Overview")):
+        hero = text[text.index('class="a17hero"'):text.index('id="citat"')]
+        assert 'class="ewphones"' in hero and marker in hero
+        assert 'src="hero-hembatteri.webp"' not in hero
+    # citatbandet inom innehållsbredden
+    assert ".qmarquee{width:min(calc(100% - 2*var(--gut))" in sv
+    for lang, marker in (("fr", "Aperçu"), ("he", "סקירה"), ("ar", "نظرة عامة"),
+                         ("ja", "概要"), ("cs", "Přehled"), ("de", "Übersicht"),
+                         ("zh", "總覽")):
         text = _read(f"{lang}/index.html")
-        assert "bilder-neutral/oversikt.svg" in text, lang
-        assert "skarmdumpar/en/" not in text, lang
+        hero = text[text.index('class="a17hero"'):text.index('id="citat"')]
+        assert 'class="ewphones"' in hero and marker in hero, lang
+        assert "skarmdumpar/en/" not in hero, lang
