@@ -100,7 +100,12 @@
     for (const [rx, names, value] of templates) {
       const m = core.match(rx); if (!m) continue;
       const params = Object.create(null); let valid = true;
-      names.forEach((name, i) => { if (params[name] !== undefined && params[name] !== m[i + 1]) valid = false; params[name] = m[i + 1]; });
+      names.forEach((name, i) => { if (params[name] !== undefined && params[name] !== m[i + 1]) valid = false;
+        // Nästlad etikett i mallen ("Lastmätare: {v1}" med "Pulse i elmätaren"):
+        // översätt det infångade värdet om det självt är en katalogtext, annars
+        // står etiketten kvar på svenska mitt i den översatta meningen (Pavan).
+        const cap = m[i + 1];
+        params[name] = dict[cap] !== undefined && dict[cap] !== "" ? dict[cap] : cap; });
       if (valid) return value.replace(/\{([a-z][a-z0-9_]*)\}/gi, (_, name) => params[name]);
     }
     return null;
@@ -228,6 +233,9 @@
 
   window.I18N = {
     get lang() { return lang; },
+    // Datum/tal följer valt språk, aldrig hårdkodad sv-SE (månadsnamn på svenska
+    // i engelska UI:t). Engelska = en-GB (dag före månad, som övriga Europa).
+    get locale() { return ({ sv: "sv-SE", en: "en-GB", zh: "zh-TW" })[lang] || lang; },
     get languages() { return languages; },
     ready,
     pref: localPref,
