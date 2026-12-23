@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.410 (2026-12-23)
+- **FTW-lärdomar: enhets-id, SunSpec-kedja, ramp och Pixii-kalibrering.** Auto-upptäckten provar nu alla deklarerade enhets-id (t.ex. SMA 1 och 3) och filens deklarerade portar vinner, SolarEdge-varianten väljs på om modellkedjan har en mätare, batteriets peak-dimensionering räknas på ögonblicksvärden under ramp, och ett kalibrerande Pixii-batteri visas ärligt på Översikt utan att få kommandon.
+- **FTW-drivrutiner synkade till srcfl/device-drivers 9a9bd701 (102 drivrutiner).** Ferroamp Modbus läser nu RMS-fasström (2.2.4) så säkringsskyddet ser hela fasströmmen, Huawei/SolarEdge deklarerar portar och SMA/Victron enhets-id i filerna, HeishaMon är read-only uppströms (0.9.0, vår egen drivrutin styr pumpen). Veckosynken hade fallit tyst på ferroamp-patchens ankare sedan upstream ändrade SoC-läsningen; ankare anpassade och testade.
+
 ## 1.2.409 (2026-12-23)
 - **Mobilappen: "Alla data", "alla rum", "Badtider" och "Effekttoppar denna månad" är inte klippta längre.** Länkarnas extra tryckyta stack ut i sidled och såg ut som avklippt text för den nattliga självkontrollen; den växer nu bara på höjden, så texterna syns hela och kontrollen larmar bara vid äkta klipp.
 
