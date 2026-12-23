@@ -106,3 +106,117 @@ def test_api_display_fields_are_translated():
                     if not _translated(source, lang):
                         missing.append(f'{lang}: {source} ({os.path.relpath(file, ROOT)}:{value.lineno})')
     assert not missing, '\n'.join(missing)
+
+
+def test_verifieringssidan_helt_översatt():
+    """Pavan 2026-12-23: utrustningsbekräftelsen blandade svenska rubriker/text
+    med engelska knappar. Servern bygger titlar/beskrivningar sammansatta
+    (smartbox/verification.py), så statisk källkodssökning såg dem aldrig.
+    Simulera hus (Pavan/tomt/fullt/dubbel bil/Husdata) och kräv att varje
+    synligt fält översätts på alla 14 ordlistespråk — ingen svensk rest."""
+    sys.path.insert(0, os.path.join(ROOT, "smartbox"))
+    import verification
+    cfgs = [
+        {"power_meter": {"driver": "tibber_pulse"},
+         "evs": [{"name": "Zeekr", "charger": {"id": "fox"}}], "chargers": [{"id": "fox"}],
+         "battery": {"enabled": True, "driver": "fox", "control": "styr"},
+         "heat_pump": {"enabled": True, "driver": "fox", "entities": {"water_temp": "sensor.x"}},
+         "spa": {"enabled": True}, "solar": {"enabled": True},
+         "fuse": {"main_fuse_a": 25}, "_fuse_in_file": True},
+        {},
+        {"power_meter": {"driver": "shelly"},
+         "heat_pump": {"enabled": True, "driver": "thermia_husdata",
+                       "entities": {"indoor_temp": "s", "outdoor_temp": "s2"}},
+         "battery": {"enabled": True, "driver": "x", "control": "samarbete"},
+         "smart_plugs": [{}]},
+        {"evs": [{"name": "Kia"}, {"name": "Kia"}], "chargers": [{"id": "a"}],
+         "electric_heat": {"enabled": True, "zones": [{"entity": "climate.x"}]}},
+    ]
+    bad = []
+    for cfg in cfgs:
+        items = verification.build_items(
+            cfg,
+            {"price_area": "SE3",
+             "comfort_limits": {"indoor_min": 19, "indoor_max": 22,
+                                "hot_water_min": 40, "car_ready_time": "07:00"},
+             "capacity_tariff": {"enabled": True}},
+            ["Vardagsrum"],
+            {"opt_in": True, "devices": [{"owner": "tibber", "id": "bil1"}]},
+            {"place": "Perth", "forecast_temp": 30, "outdoor_value": 31,
+             "indoor_values": {"Vardagsrum": 22},
+             "husdata": {"trusted": False, "controller": "Rego", "firmware": "1.0",
+                         "problems": ["kunde inte läsa registerlistan på H66:ans startsida"]}})
+        for item in items:
+            for field in ("group", "group_note", "title", "desc", "warn_note",
+                          "yes_label", "no_label", "confirmed_as", "fix_text",
+                          "fix_text_sharp"):
+                v = item.get(field) or ""
+                for lang in ("en", "cs", "fr", "it", "he", "ja", "ro", "zh",
+                             "is", "de", "ar", "id", "vi", "pt"):
+                    if v and i18n_py.tr(v, lang) == v and re.search(r"[åäöÅÄÖ]", v):
+                        bad.append(f"{lang} {item['id']}.{field}: {v}")
+    assert not bad, "Svenska kvar på verifieringssidan:\n" + "\n".join(sorted(set(bad)))
+
+
+def test_nästlad_etikett_i_mall_översätts():
+    """'Lastmätare: Pulse i elmätaren' — etiketten inuti mallen ska översättas,
+    inte stå kvar på svenska mitt i engelska meningen (i18n.js + i18n_py)."""
+    assert i18n_py.tr("Lastmätare: Pulse i elmätaren", "en") == \
+        "Load meter: Pulse in the electricity meter"
+    js = open(os.path.join(ROOT, "smartbox", "i18n", "i18n.js"), encoding="utf-8").read()
+    assert "Nästlad etikett i mallen" in js
+    assert "get locale()" in js
+
+
+def test_ingen_hårdkodad_svensk_locale_i_gränssnitten():
+    """Datum/månadsnamn/tal följer valt språk (I18N.locale), aldrig sv-SE."""
+    for f in FILES:
+        src = open(f, encoding="utf-8").read()
+        # Tillåtet bara som fallback när I18N saknas.
+        rest = src.replace('(window.I18N ? I18N.locale : "sv-SE")', "")
+        assert '"sv-SE"' not in rest, f"Hårdkodad sv-SE i {os.path.relpath(f, ROOT)}"
+
+
+def _template_in_catalog(c, lang):
+    n = [0]
+    def repl(m):
+        n[0] += 1
+        return "{v%d}" % n[0]
+    return re.sub(r"\{x\}", repl, c) in i18n_py._dict(lang)
+
+
+def test_js_sammansatta_texter_översatta():
+    """Malltexter med ${...} blir en textnod i DOM:en ('Laddboxdata 2 h gammal').
+    Fragmenten var för sig räcker inte — hela den sammansatta texten ska
+    matcha en katalogmall {v1} på alla språk."""
+    missing = []
+    for f in FILES:
+        if not f.endswith(".js"):
+            continue
+        src = open(f, encoding="utf-8").read()
+        for m in re.finditer(r"`([^`]*)`", src, re.S):
+            tpl = m.group(1)
+            if "${" not in tpl:
+                continue
+            for chunk in re.split(r"<[^>]*>", tpl):
+                c = re.sub(r"\$\{[^}]*\}", "{x}", chunk)
+                c = re.sub(r"\s+", " ", c).strip()
+                if len(c) < 4 or "{x}" not in c or not SV_HINT.search(c):
+                    continue
+                if re.search(r"[{}();=<>]|=>|px|rem|var\(|#[0-9a-f]{3}",
+                             c.replace("{x}", "")):
+                    continue
+                # Generiska mallar ("{x} till {x}") får inte finnas i katalogen:
+                # de kapar specifika översättningar. De verkliga ställena täcks
+                # av specifika mallar ("Laddar till {v1}", månader-mallen).
+                if c in ("{x} till {x}", "{x} på {x}:{x}"):
+                    continue
+                # Sätt in exempelvärden och kör genom översättningen.
+                sample = c.replace("{x}", "3")
+                for lang in ("en", "cs", "fr", "it", "he", "ja", "ro", "zh",
+                             "is", "de", "ar", "id", "vi", "pt"):
+                    # Identisk översättning ("{v1} öre/kWh") är korrekt, inte
+                    # saknad: mallnyckeln finns i katalogen.
+                    if not _translated(sample, lang) and not _template_in_catalog(c, lang):
+                        missing.append(f"{lang}: {c} ({os.path.relpath(f, ROOT)})")
+    assert not missing, "Sammansatt JS-text saknar översättning:\n" + "\n".join(sorted(set(missing)))
