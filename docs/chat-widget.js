@@ -23,29 +23,49 @@
   var lang = (document.documentElement.lang || "en").toLowerCase();
   var t = T[lang] || T[lang.split("-")[0]] || T.en;
   var rtl = lang === "ar" || lang === "he";
-  var bottom = document.querySelector(".a17sticky") ? 84 : 16;
-  var css = "#ewchat{position:fixed;bottom:" + bottom + "px;display:flex;flex-direction:column;align-items:" + (rtl ? "flex-start" : "flex-end") + ";gap:8px;" + (rtl ? "left" : "right") + ":16px;z-index:9999;font-family:system-ui,sans-serif}" +
-    "#ewchat button.open{background:#0b2239;color:#fff;border:2px solid #5fb4f5;border-radius:999px;padding:12px 20px;font-size:16px;cursor:pointer}" +
-    "#ewchat .box{display:none;width:min(92vw,380px);height:min(70vh,520px);background:#0b2239;color:#fff;border:1px solid #5fb4f5;border-radius:16px;flex-direction:column;overflow:hidden}" +
+  var sticky = document.querySelector(".a17sticky");
+  var bottom = (sticky ? sticky.offsetHeight + 10 : 16);
+  var css = "#ewchat{position:fixed;bottom:calc(" + bottom + "px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:" + (rtl ? "flex-start" : "flex-end") + ";gap:8px;" + (rtl ? "left" : "right") + ":16px;z-index:9999;font-family:system-ui,sans-serif;font-size:15px}" +
+    "#ewchat *{box-sizing:border-box}" +
+    "#ewchat button.open{background:#0b2239;color:#fff;border:2px solid #5fb4f5;border-radius:999px;padding:10px 18px;min-height:44px;font-size:15px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}" +
+    "#ewchat .box{display:none;width:min(92vw,380px);height:min(70dvh,520px);background:#0b2239;color:#fff;border:1px solid #5fb4f5;border-radius:16px;flex-direction:column;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.45)}" +
+    "#ewchat .head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px;padding-inline-start:14px;border-bottom:1px solid #5fb4f5;font-weight:600}" +
+    "#ewchat .head button{background:none;border:0;color:#fff;font-size:22px;line-height:1;width:44px;height:44px;cursor:pointer;border-radius:10px}" +
     "#ewchat .msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}" +
     "#ewchat .m{max-width:85%;padding:8px 12px;border-radius:12px;line-height:1.4;white-space:pre-wrap}" +
     "#ewchat .me{align-self:flex-end;background:#5fb4f5;color:#0b2239}" +
     "#ewchat .bot{align-self:flex-start;background:#14365a}" +
     "#ewchat form{display:flex;gap:8px;padding:10px;border-top:1px solid #5fb4f5}" +
-    "#ewchat input{flex:1;padding:10px;border-radius:10px;border:1px solid #5fb4f5;font-size:16px}" +
-    "#ewchat form button{background:#5fb4f5;color:#0b2239;border:0;border-radius:10px;padding:10px 14px;font-weight:600}";
+    "#ewchat input{flex:1;min-width:0;min-height:44px;padding:10px;border-radius:10px;border:1px solid #5fb4f5;font-size:16px}" +
+    "#ewchat form button{background:#5fb4f5;color:#0b2239;border:0;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600;cursor:pointer}" +
+    "@media (max-width:640px){" +
+    "#ewchat{" + (rtl ? "left" : "right") + ":12px;font-size:14px}" +
+    "#ewchat button.open{padding:8px 14px;font-size:14px;border-width:1.5px}" +
+    "#ewchat .box{width:min(86vw,340px);height:min(58dvh,460px);border-radius:14px}" +
+    "#ewchat .head{padding:2px 4px;padding-inline-start:12px}" +
+    "#ewchat .msgs{padding:10px;gap:6px}" +
+    "#ewchat .m{padding:7px 10px;line-height:1.35}" +
+    "#ewchat form{gap:6px;padding:8px}" +
+    "#ewchat input{padding:8px 10px}" +
+    "#ewchat form button{padding:8px 12px;font-size:14px}" +
+    "}";
   var style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
   var root = document.createElement("div"); root.id = "ewchat"; if (rtl) root.dir = "rtl";
-  root.innerHTML = '<div class="box"><div class="msgs"></div><form><input maxlength="1000" placeholder="' +
+  root.innerHTML = '<div class="box"><div class="head"><span>' + t[0] +
+    '</span><button type="button" class="close" aria-label="×">×</button></div><div class="msgs"></div><form><input maxlength="1000" placeholder="' +
     t[1] + '"><button type="submit">' + t[2] + '</button></form></div><button class="open">' + t[0] + "</button>";
   document.body.appendChild(root);
   var box = root.querySelector(".box"), msgs = root.querySelector(".msgs"),
       form = root.querySelector("form"), input = root.querySelector("input"), history = [];
   function add(text, cls) { var d = document.createElement("div"); d.className = "m " + cls; d.textContent = text; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; }
-  root.querySelector(".open").onclick = function () {
-    var show = box.style.display !== "flex"; box.style.display = show ? "flex" : "none";
+  var openBtn = root.querySelector(".open");
+  function toggle(show) {
+    box.style.display = show ? "flex" : "none";
+    openBtn.style.display = show ? "none" : "";
     if (show && !msgs.children.length) add(t[3], "bot"); if (show) input.focus();
-  };
+  }
+  openBtn.onclick = function () { toggle(true); };
+  root.querySelector(".close").onclick = function () { toggle(false); };
   form.onsubmit = function (e) {
     e.preventDefault(); var q = input.value.trim(); if (!q) return;
     input.value = ""; add(q, "me");
