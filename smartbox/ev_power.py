@@ -51,3 +51,47 @@ def amps_for_kw(kw, max_charge_kw, max_a, phases):
     if kw is None or kw <= 0:
         return 0
     return int(round(kw / kw_per_amp(max_charge_kw, max_a, phases)))
+
+
+class PhaseSwitchGate:
+    """Spärr mot fasbytesloop (EW-A2R4B, Pavan/Perth 2026-12-23).
+
+    En OCPP-box som lästes som 1-fas (mätvärden visar bara L1, eller boxen
+    är enfasigt kopplad) fick återställning till 3-fas begärd varje minut i
+    298 minuter. Varje försök sätter gränsen 0 A och blockerar motorns
+    EV-block (gräns + start) den minuten, så i skarpt läge hade laddaren
+    aldrig startat. Samma mål får därför bara försökas med växande paus
+    (15, 30, 60, 120 min, högst 4 h); mellan försöken laddar bilen på de
+    faser boxen faktiskt kör. Ett annat mål är ett nytt beslut och går
+    direkt. Når fasläget målet, bilen kopplas ur eller läget går
+    skugga->skarp rensas spärren (clear/note_current)."""
+
+    BASE_PAUSE_S = 15 * 60
+    MAX_PAUSE_S = 4 * 3600
+
+    def __init__(self):
+        self._attempts = {}  # car_id -> (mål, senaste försök ts, antal försök)
+
+    def should_attempt(self, car_id, target, now_ts):
+        if target not in (1, 3):
+            return False
+        prev = self._attempts.get(car_id)
+        if prev and prev[0] == target:
+            pause = min(self.BASE_PAUSE_S * 2 ** (prev[2] - 1), self.MAX_PAUSE_S)
+            if now_ts - prev[1] < pause:
+                return False
+            self._attempts[car_id] = (target, now_ts, prev[2] + 1)
+        else:
+            self._attempts[car_id] = (target, now_ts, 1)
+        return True
+
+    def note_current(self, car_id, current):
+        prev = self._attempts.get(car_id)
+        if prev and prev[0] == current:
+            self._attempts.pop(car_id, None)
+
+    def clear(self, car_id=None):
+        if car_id is None:
+            self._attempts.clear()
+        else:
+            self._attempts.pop(car_id, None)
