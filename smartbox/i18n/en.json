@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several electricity meters were found — choose which one applies, so we never control the wrong device.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several heat pumps were found — choose which one applies, so we never control the wrong device.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several home batteries were found — choose which one applies, so we never control the wrong device.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several spas were found — choose which one applies, so we never control the wrong device."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several spas were found — choose which one applies, so we never control the wrong device.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "Reason: the planner did not respond in time (timeout).",
+  "Orsak: planeraren gick inte att nå.": "Reason: the planner could not be reached.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "Reason: the planner responded with an error (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "Reason: the planner's response could not be trusted and was rejected.",
+  "Orsak: prenumerationen är inaktiv.": "Reason: the subscription is inactive.",
+  "Orsak: planeraren höll på att starta.": "Reason: the planner was starting up.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Reason: an error prevented the plan from being calculated.",
+  "Senaste avbrott kl {tid}.": "Latest interruption at {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "The local base was in control then. Premium planning is working again.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "Fell back to the local base at {tid}.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "the value or option does not exist on the entity - check that the right entity is selected and that the value/option matches what the entity offers in Home Assistant",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant rejected the command - check that the entity still exists and that the service/value suits it",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "the entity/integration did not respond and the value did not land - check that the device and its integration respond in Home Assistant",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "the command was sent but the read-back value did not match - the device did not accept it, or another control is overwriting it",
+  "kommandot misslyckades upprepade gånger": "the command failed repeatedly"
 }

@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mehrere Stromzähler wurden gefunden — wähle, welcher gilt, damit wir nie das falsche Gerät steuern.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mehrere Wärmepumpen wurden gefunden — wähle, welche gilt, damit wir nie das falsche Gerät steuern.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mehrere Heimbatterien wurden gefunden — wähle, welche gilt, damit wir nie das falsche Gerät steuern.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mehrere Whirlpools wurden gefunden — wähle, welcher gilt, damit wir nie das falsche Gerät steuern."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mehrere Whirlpools wurden gefunden — wähle, welcher gilt, damit wir nie das falsche Gerät steuern.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "Grund: Der Planer hat nicht rechtzeitig geantwortet (Timeout).",
+  "Orsak: planeraren gick inte att nå.": "Grund: Der Planer war nicht erreichbar.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "Grund: Der Planer hat mit einem Fehler geantwortet (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "Grund: Die Antwort des Planers war nicht vertrauenswürdig und wurde abgelehnt.",
+  "Orsak: prenumerationen är inaktiv.": "Grund: Das Abonnement ist inaktiv.",
+  "Orsak: planeraren höll på att starta.": "Grund: Der Planer startete gerade.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Grund: Ein Fehler verhinderte die Berechnung des Plans.",
+  "Senaste avbrott kl {tid}.": "Letzte Unterbrechung um {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Damals steuerte die lokale Basis. Die Premiumplanung arbeitet wieder.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "Um {tid} auf die lokale Basis zurückgefallen.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "der Wert oder die Option existiert auf der Entität nicht - prüfen Sie, ob die richtige Entität ausgewählt ist und ob Wert/Option zu dem passen, was die Entität in Home Assistant anbietet",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant hat den Befehl abgelehnt - prüfen Sie, ob die Entität noch existiert und ob Dienst/Wert zu ihr passen",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "die Entität/Integration hat nicht geantwortet und der Wert ist nicht angekommen - prüfen Sie, ob das Gerät und seine Integration in Home Assistant antworten",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "der Befehl wurde gesendet, aber der zurückgelesene Wert stimmte nicht - das Gerät hat ihn nicht angenommen, oder eine andere Steuerung überschreibt ihn",
+  "kommandot misslyckades upprepade gånger": "der Befehl ist wiederholt fehlgeschlagen"
 }

@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více elektroměrů — vyberte, který platí, abychom nikdy neřídili špatné zařízení.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více tepelných čerpadel — vyberte, které platí, abychom nikdy neřídili špatné zařízení.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více domácích baterií — vyberte, která platí, abychom nikdy neřídili špatné zařízení.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více vířivek — vyberte, která platí, abychom nikdy neřídili špatné zařízení."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Bylo nalezeno více vířivek — vyberte, která platí, abychom nikdy neřídili špatné zařízení.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "Důvod: plánovač neodpověděl včas (timeout).",
+  "Orsak: planeraren gick inte att nå.": "Důvod: plánovač nebyl dostupný.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "Důvod: plánovač odpověděl chybou (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "Důvod: odpovědi plánovače nebylo možné důvěřovat a byla odmítnuta.",
+  "Orsak: prenumerationen är inaktiv.": "Důvod: předplatné není aktivní.",
+  "Orsak: planeraren höll på att starta.": "Důvod: plánovač se právě spouštěl.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Důvod: chyba zabránila výpočtu plánu.",
+  "Senaste avbrott kl {tid}.": "Poslední přerušení v {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Tehdy řídil místní základ. Prémiové plánování opět funguje.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "Návrat k místnímu základu v {tid}.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "hodnota nebo možnost na entitě neexistuje - zkontrolujte, zda je vybrána správná entita a zda hodnota/možnost odpovídá tomu, co entita nabízí v Home Assistant",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant příkaz odmítl - zkontrolujte, zda entita stále existuje a zda jí služba/hodnota vyhovuje",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "entita/integrace neodpověděla a hodnota se nepropsala - zkontrolujte, zda zařízení a jeho integrace odpovídají v Home Assistant",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "příkaz byl odeslán, ale zpětně načtená hodnota nesouhlasila - zařízení jej nepřijalo, nebo jej přepisuje jiné řízení",
+  "kommandot misslyckades upprepade gånger": "příkaz opakovaně selhal"
 }
