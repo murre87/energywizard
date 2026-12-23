@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.409 (2026-12-23)
+- **Mobilappen: "Alla data", "alla rum", "Badtider" och "Effekttoppar denna månad" är inte klippta längre.** Länkarnas extra tryckyta stack ut i sidled och såg ut som avklippt text för den nattliga självkontrollen; den växer nu bara på höjden, så texterna syns hela och kontrollen larmar bara vid äkta klipp.
+
 ## 1.2.408 (2026-12-22)
 - **Mobilappen laddar snabbare.** Hem visas direkt utan att vänta på besparingskortet, som fylls i efteråt; senast kända data visas direkt vid kallstart medan färsk hämtas, och appens filer skickas komprimerade och cachas med versionsnummer så de inte laddas ner igen vid varje start.
 - **Långsamma mätare, ärlig historik, husets tidszon.** Molnpollade elmätare (t.ex. Fox via Home Assistant) döms inte längre frusna hela dagen: värdet loggas för historik med åldersmärkning, medan styrning och säkringsskydd behåller 120-sekundersgränsen. History visar köpt/sålt som okänt med täckningsprocent i stället för 0 när mätardata saknas, perioder räknas från husets egen midnatt, och snö på panelerna påstås aldrig när hemmets position är okänd.
