@@ -4,7 +4,7 @@ html { overflow-x:clip; background:#F4F7FA; color-scheme:light; scroll-behavior:
 body.site {
   --bg:#F4F7FA; --bg2:#FFFFFF; --panel:#FFFFFF; --card:#FFFFFF; --soft:#E3EEF7; --line:#D6E2EC;
   --txt:#142433; --txt2:#2C4256; --mut:#51677A; --acc:#1D6FB8; --acc2:#0F4C81; --warn:#8A5A00; --ink:#FFFFFF;
-  --gut:max(5vw,16px); --max:1200px;
+  --gut:clamp(24px,7vw,72px); --max:1200px;
   font:17px/1.6 Manrope, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background:var(--bg);
   color:var(--txt); overflow-x:clip; -webkit-font-smoothing:antialiased;
@@ -18,7 +18,7 @@ body.site a:focus-visible, body.site summary:focus-visible { outline:2px solid v
 
 /* header */
 .top2 { position:sticky; top:0; z-index:20; background:var(--panel); border-bottom:1px solid var(--line); }
-.top-in { max-width:var(--max); margin:0 auto; display:flex; align-items:center; gap:12px; min-height:64px; padding:6px 24px; box-sizing:border-box; }
+.top-in { max-width:var(--max); margin:0 auto; display:flex; align-items:center; gap:12px; min-height:64px; padding:6px var(--gut); box-sizing:border-box; }
 .brand2 { display:flex; align-items:center; gap:10px; text-decoration:none; font-weight:800; font-size:20px; letter-spacing:-.02em; color:var(--txt); white-space:nowrap; flex-shrink:0; }
 .brand2 svg { width:32px; height:32px; flex:none; }
 .links { display:flex; align-items:center; gap:4px 14px; margin-inline-start:auto; flex:0 1 auto; flex-wrap:wrap; justify-content:flex-end; }
@@ -164,7 +164,7 @@ body.site .monthtable { overflow-wrap:anywhere; }
 body.site .grid.cols-2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 
 @media (max-width:1160px) {
-  .top-in { gap:10px; padding:0 18px; }
+  .top-in { gap:10px; padding:0 var(--gut); }
   .btn2.small { display:none; }
   .brand2 { font-size:18px; gap:8px; }
   .links { gap:12px; }
