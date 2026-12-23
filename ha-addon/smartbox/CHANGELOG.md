@@ -2,6 +2,11 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.413 (2026-12-23)
+- **Laddaren startade aldrig på enfasig OCPP-box (EW-A2R4B).** Motorn begärde återställning till 3-fas varje minut mot en box vars fasläge aldrig ändras, och varje försök nollade laddgränsen och blockerade starten. Fasbytesförsök mot samma mål får nu växande paus, och laddningen går emellan på boxens verkliga faser.
+- **Godkänn allt i Sök i mitt hem.** Rekommenderade enheter visas nu i ett kort med rekommendation, varför och faktiska värden och godkänns med ett tryck; osäkra enheter får egna val som förut. Bara ägaren får styra varje enhet och skuggläge gäller tills verifieringen är grön.
+- **Verifieringen körs i bakgrunden.** Under skuggläge kontrolleras allt automatiskt och skarpt-knappen blir grön när det är klart. Skarpt-trycket innehåller provskrivning med återläsning och återställning, och skarp styrning slås på först när provet är grönt — misslyckas det blir skuggläget kvar och felet visas.
+
 ## 1.2.412 (2026-12-23)
 - **Sajten visar EnergyWizard i telefoner.** Hero-bilden på startsidan är nu tre iPhone-telefoner (översikt, plan och besparing) med texterna översatta på alla 15 språk, och citatbandet hålls inom samma bredd som resten av sidan.
 

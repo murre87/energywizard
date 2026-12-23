@@ -1,1 +1,0 @@
-- **Laddaren startade aldrig på enfasig OCPP-box (EW-A2R4B).** Motorn begärde återställning till 3-fas varje minut mot en box vars fasläge aldrig ändras, och varje försök nollade laddgränsen och blockerade starten. Fasbytesförsök mot samma mål får nu växande paus, och laddningen går emellan på boxens verkliga faser.
