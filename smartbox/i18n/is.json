@@ -5600,5 +5600,16 @@
   "total nytta": "heildarávinningur",
   "Nu: klar": "Núna: tilbúið",
   "· 7 dagar": "· 7 dagar",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Rafmælirinn hefur engin gögn fyrir # % tímabilsins, svo keypt og selt er sýnt sem óþekkt í stað núlls."
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Rafmælirinn hefur engin gögn fyrir # % tímabilsins, svo keypt og selt er sýnt sem óþekkt í stað núlls.",
+  "Hemkomst (valfritt)": "Heimkoma (valfrjálst)",
+  "Spara hemkomst": "Vista heimkomu",
+  "Ta bort hemkomst": "Fjarlægja heimkomu",
+  "Huset värms upp i tid före hemkomsten.": "Húsið er hitað upp í tæka tíð fyrir heimkomu.",
+  "Aktiv elstödsregel": "Virkt rafmagnsstuðningsregla",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "Rafmagnsstuðningur er áætlaður stuðningur og greiddur sérstaklega.",
+  "Ändra elstödsregeln": "Breyta rafmagnsstuðningsreglunni",
+  "Tröskel (kr/kWh)": "Þröskuldur (kr/kWh)",
+  "Tak för köpt el (kWh)": "Þak fyrir keypt rafmagn (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "Mánuðir (ÁÁÁÁ-MM, kommu-aðskildir)",
+  "Elstödsregeln är sparad": "Rafmagnsstuðningsreglan er vistuð"
 }
