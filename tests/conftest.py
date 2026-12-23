@@ -41,6 +41,7 @@ def _restore_ha_globals():
             ha._unconfigured_warned)
     cache = dict(ha._states_cache)
     rejected = dict(ha._rejected)
+    ha_fail = dict(ha._ha_fail)
     yield
     (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
      ha._unconfigured_warned) = orig
@@ -50,6 +51,10 @@ def _restore_ha_globals():
     ha._states_cache.update(cache)
     ha._rejected.clear()
     ha._rejected.update(rejected)
+    # _ha_fail styr om valideringen hämtar entiteten före skrivning;
+    # läcker den mellan tester ändras GET-sekvensen (486-testerna).
+    ha._ha_fail.clear()
+    ha._ha_fail.update(ha_fail)
 
 
 @pytest.fixture(autouse=True)

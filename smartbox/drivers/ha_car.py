@@ -36,6 +36,12 @@ def set_climate(entity_id: str, hvac_mode: str, temperature: float = None):
                 ha.post_service("climate/set_temperature", {"entity_id": entity_id, "temperature": temperature}, CLIMATE_TIMEOUT_S)
             except requests.exceptions.Timeout:
                 print(f"ℹ️ Klimat: {entity_id} svarade inte på temperaturen i tid - läget är satt.")
+            except ConnectionError:
+                # Skickat men temperaturen lästes inte tillbaka
+                # (kommandokvitto, planner-lärdom 2): ärligt obekräftat
+                # och räknat i command_guard, men läget är satt - samma
+                # semantik som timeout ovan, hela klimatet fälls inte.
+                print(f"ℹ️ Klimat: {entity_id} temperaturen obekräftad (återlästes inte) - läget är satt.")
         print(f"🚗 Klimat: {entity_id} satt till {hvac_mode} ({temperature}°C)")
         return True
     except Exception as e:
