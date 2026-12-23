@@ -5666,5 +5666,21 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều công tơ điện — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều máy bơm nhiệt — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều pin gia đình — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều bồn spa — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Đã tìm thấy nhiều bồn spa — hãy chọn cái nào áp dụng, để chúng tôi không bao giờ điều khiển sai thiết bị.",
+  "Installationen har inte kommit i mål än": "Cài đặt của bạn chưa hoàn tất",
+  "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig.": "Chưa có thiết bị nào được lưu, nên không có gì để điều khiển. Nhấn Tìm trong nhà của tôi và EnergyWizard sẽ tìm giúp bạn.",
+  "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen.": "Mọi thứ đã được lưu nhưng điều khiển vẫn ở chế độ bóng. Bật điều khiển trực tiếp ở trên khi bạn tin vào kế hoạch.",
+  "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.": "Còn thiếu một số phần trước khi điều khiển trực tiếp. Thẻ ở trên cho thấy chính xác điều gì và lần nhấn tiếp theo.",
+  "Fastnat? Skriv vad du har för utrustning — värmepump, batteri, laddbox — så hjälper vi dig vidare.": "Bị kẹt? Viết thiết bị của bạn — bơm nhiệt, pin, bộ sạc — và chúng tôi sẽ giúp bạn tiếp tục.",
+  "Min utrustning är...": "Thiết bị của tôi là...",
+  "Skicka svaret": "Gửi câu trả lời",
+  "Jag avstår, påminn mig inte igen": "Tôi từ chối, đừng nhắc lại",
+  "Skriv något först.": "Hãy viết gì đó trước.",
+  "Skriv något först": "Hãy viết gì đó trước",
+  "Tack! Svaret är skickat": "Cảm ơn! Câu trả lời của bạn đã được gửi",
+  "Vi svarar skriftligt.": "Chúng tôi trả lời bằng văn bản.",
+  "Söker efter din utrustning i Home Assistant...": "Đang tìm thiết bị của bạn trong Home Assistant...",
+  "Kunde inte skicka svaret": "Không thể gửi câu trả lời",
+  "EnergyWizard: installationen är inte klar än": "EnergyWizard: cài đặt của bạn chưa hoàn tất",
+  "Det har gått ett dygn och installationen har inte kommit i mål än. Öppna EnergyWizard så visar vi exakt vad som saknas och nästa tryck — där kan du också skriva vad du har för utrustning så hjälper vi dig vidare.": "Một ngày đã trôi qua và cài đặt chưa đạt mục tiêu. Mở EnergyWizard, chúng tôi cho thấy chính xác điều còn thiếu và lần nhấn tiếp theo — bạn cũng có thể viết thiết bị của mình ở đó."
 }
