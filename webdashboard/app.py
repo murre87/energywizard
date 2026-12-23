@@ -1166,6 +1166,165 @@ def _verification_state():
     return items, saved, verification.receipt_valid(saved, items)
 
 
+# --- Topp 3 punkt 3: provskrivning inbyggd i skarpt-trycket ---
+# Skarpt-trycket startar systemtestet (provskrivning med återläsning och
+# återställning i motorn) och skarp styrning slås på först när domen är
+# grön. Under provet ligger det väntande godkännandet i ew_settings, så
+# det överlever omladdning/omstart; en bevakningstråd + varje läsning av
+# verifieringen stämmer av domen. Misslyckas provet blir skuggläget kvar
+# och felet visas rakt ut — aldrig fake-success.
+_PROBE_PENDING = "sharp_probe_pending"
+_PROBE_RESULT = "sharp_probe_result"
+_PROBE_MAX_S = 1800
+
+
+def _system_test_snapshot():
+    """(status, begärt?) ur överstyrningarna — samma läsning som
+    /api/system_test, delad med skarpt-provets avstämning."""
+    import system_test
+    try:
+        with ENGINE.connect() as c:
+            ov = _overrides(c, (system_test.OVERRIDE_STATUS,
+                                system_test.OVERRIDE_REQ))
+    except Exception:
+        return None, False
+    try:
+        status = json.loads(ov.get(system_test.OVERRIDE_STATUS) or "null")
+    except ValueError:
+        status = None
+    if isinstance(status, dict) and status.get("state") == "running":
+        try:
+            from datetime import datetime as _dt
+            age = (_dt.now() - _dt.fromisoformat(
+                str(status.get("started")))).total_seconds()
+            if age > _PROBE_MAX_S:
+                status = {**status, "state": "failed", "stale": True,
+                          "summary": "Testet avbröts (systemet startades "
+                                     "om under testet). Kör det igen."}
+        except Exception:
+            pass
+    req = ov.get(system_test.OVERRIDE_REQ)
+    return status, bool(req) and str(req).lower() != "false"
+
+
+def _request_system_test(picked):
+    """Begär systemtestet av motorn. (ok, feltext, http-status)."""
+    import system_test
+    status, requested = _system_test_snapshot()
+    if requested or (isinstance(status, dict)
+                     and status.get("state") == "running"):
+        return False, "Ett test pågår redan", 409
+    try:
+        with ENGINE.begin() as c:
+            c.execute(text(
+                "INSERT INTO overrides (device, mode) VALUES (:d, :m) "
+                "ON CONFLICT (device) DO UPDATE SET mode = :m, "
+                "updated_at = now()"),
+                {"d": system_test.OVERRIDE_REQ,
+                 "m": json.dumps({"tests": picked})})
+            c.execute(text("DELETE FROM overrides WHERE device = :d"),
+                      {"d": system_test.OVERRIDE_STATUS})
+    except Exception:
+        return False, "Kunde inte starta provskrivningen", 500
+    return True, "", 200
+
+
+def _finish_sharp_activation(items, user, probe=None):
+    """Kvittot sparas och skuggläget slås av — först när allt är grönt."""
+    import verification
+    rec = verification.receipt(items, user, int(time.time()))
+    if probe is not None:
+        rec["probe"] = {k: probe.get(k) for k in
+                        ("state", "passed", "skipped", "read_fails",
+                         "no_probe", "summary")}
+    ew_settings.update(sharp_verification=rec, shadow_mode=None,
+                       sharp_verification_draft=None,
+                       **{_PROBE_PENDING: None})
+    try:
+        import funnel
+        funnel.record_step("verification_approved")
+        funnel.record_step("sharp")
+    except Exception:
+        pass
+
+    def _report_live():
+        try:
+            import telemetry
+            telemetry.send_driver_snapshot(
+                house_config.load_house_config(HOUSE_CONFIG_FILE))
+        except Exception:
+            pass
+    threading.Thread(target=_report_live, daemon=True).start()
+    return rec
+
+
+def _reconcile_sharp_probe(items=None):
+    """Stäm av ett väntande skarpt-prov mot systemtestets dom.
+
+    Returnerar provläget för UI:t eller None. Grön dom + oförändrad
+    utrustning slår på skarp styrning; allt annat lämnar skuggläget på
+    och sparar felet så det syns tills nästa försök.
+    """
+    import verification
+    pending = ew_settings.get(_PROBE_PENDING)
+    if not isinstance(pending, dict) or not pending.get("fingerprint"):
+        result = ew_settings.get(_PROBE_RESULT)
+        return result if isinstance(result, dict) else None
+    if items is None:
+        items, _saved, _valid = _verification_state()
+    status, requested = _system_test_snapshot()
+    started = pending.get("ts") or 0
+    if status is None and not requested:
+        if time.time() - started > _PROBE_MAX_S:
+            verdict = {"state": "failed", "ready": False, "passed": [],
+                       "failed": [], "skipped": [], "read_fails": [],
+                       "error": "Provskrivningen kom aldrig igång. "
+                                "Skuggläget är kvar på — tryck skarpt "
+                                "igen."}
+        else:
+            return {"state": "running", "ready": False,
+                    "tests": pending.get("tests") or []}
+    else:
+        verdict = verification.probe_verdict(
+            status or {"state": "running"}, pending.get("tests") or [])
+    if verdict["state"] == "running":
+        return {**verdict, "tests": pending.get("tests") or []}
+    if verdict["ready"] and \
+            verification.fingerprint(items) != pending["fingerprint"]:
+        verdict = {**verdict, "state": "failed", "ready": False,
+                   "error": "Utrustningen ändrades under provskrivningen, "
+                            "så skarp styrning startades inte. Granska "
+                            "verifieringen och tryck skarpt igen."}
+    if verdict["ready"]:
+        err = verification.validate_answers(items, pending.get("answers"))
+        if err:
+            verdict = {**verdict, "state": "failed", "ready": False,
+                       "error": err}
+    if verdict["ready"]:
+        rec = _finish_sharp_activation(items, pending.get("user"), verdict)
+        result = {**verdict, "ts": int(time.time()), "receipt": rec}
+    else:
+        result = {**verdict, "ts": int(time.time())}
+        ew_settings.update(**{_PROBE_PENDING: None})
+    ew_settings.update(**{_PROBE_RESULT: result})
+    return result
+
+
+def _watch_sharp_probe():
+    """Bevaka provet i bakgrunden så skarpt slås på (eller felet sparas)
+    även om användaren stänger fliken under de minuter provet tar."""
+    for _ in range(_PROBE_MAX_S // 5 + 12):
+        time.sleep(5)
+        try:
+            if not isinstance(ew_settings.get(_PROBE_PENDING), dict):
+                return
+            result = _reconcile_sharp_probe()
+            if result and result.get("state") != "running":
+                return
+        except Exception:
+            continue
+
+
 def _comfort_payload(cfg):
     """#980: komfortgränserna som gäller nu, till Ändra gränser i kortet.
     Innetemperaturen ur system_settings (samma band motorn styr mot),
@@ -1216,7 +1375,7 @@ def _comfort_payload(cfg):
 
 
 @app.get("/api/verification")
-async def verification_get():
+async def verification_get(request: Request):
     """Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet
     är alltid på — det ingår som egen post och väntar aldrig på verifieringen."""
     import shadow
@@ -1237,6 +1396,24 @@ async def verification_get():
         pass
     draft = verification.draft_answers(ew_settings.get("sharp_verification_draft"), items)
     unchanged = verification.unchanged_answers(saved, items) if not valid else []
+    # Topp 3 punkt 3: bakgrundsverifieringen räknas vid varje läsning
+    # (skarpt-knappen pollar den var 30:e sekund under skuggläge) och ett
+    # väntande skarpt-prov stäms av — bara ägarens läsning får slå på
+    # skarp styrning, andra roller ser bara läget.
+    role, _user = AUTH.session(request)
+    probe = None
+    if role == "owner":
+        try:
+            probe = _reconcile_sharp_probe(items)
+            if probe and probe.get("state") == "passed":
+                items, saved, valid = _verification_state()
+        except Exception:
+            probe = None
+    if probe is None:
+        _saved_probe = ew_settings.get(_PROBE_RESULT)
+        probe = _saved_probe if isinstance(_saved_probe, dict) else None
+    background = verification.background_status(
+        items, confirmed=set(draft) | set(unchanged))
     choice = ew_settings.get("fuse_choice") or {}
     fuse_a = (choice.get("a") if isinstance(choice, dict) else None) or \
         (cfg.get("fuse") or {}).get("main_fuse_a")
@@ -1249,6 +1426,9 @@ async def verification_get():
             # gäller; chosen=False = standardvärde ingen valt (blockerande).
             "fuse": {"a": fuse_a, "sizes": list(verification.FUSE_SIZES_A),
                      "chosen": bool(cfg.get("_fuse_in_file")) or bool(choice)},
+            "background": background,
+            "probe": probe,
+            "probe_tests": [t for t in _system_test_tests() if t["eligible"]],
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "verified": valid, "receipt": saved if isinstance(saved, dict) else None,
             # Skarp styrning kör men kvittot gäller inte längre (konfigen
@@ -1318,8 +1498,13 @@ async def verification_draft(request: Request):
 
 @app.post("/api/verification/activate")
 async def verification_activate(request: Request):
-    """Starta skarp styrning: bara när alla 14 bekräftats och inget blockerar.
-    Kvittot (vem, när, rad för rad) sparas innan skuggläget slås av."""
+    """Starta skarp styrning (topp 3 punkt 3): bakgrundsverifieringen är
+    grön och användaren trycker skarpt en gång — då körs provskrivningen
+    (systemtestet: skriv, läs tillbaka, återställ) först, och skarp
+    styrning slås på först när provet är grönt. Misslyckas provet blir
+    skuggläget kvar och felet visas. Redan skarp styrning som
+    omverifieras störs inte av ett prov. Kvittot sparas innan
+    skuggläget slås av."""
     role, user = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"error": "Bara ägaren kan starta skarp styrning"}, status_code=403)
@@ -1332,23 +1517,40 @@ async def verification_activate(request: Request):
     err = verification.validate_answers(items, body.get("answers") or [])
     if err:
         return JSONResponse({"error": err}, status_code=409)
-    rec = verification.receipt(items, user, int(time.time()))
-    ew_settings.update(sharp_verification=rec, shadow_mode=None,
-                       sharp_verification_draft=None)
-    try:
-        import funnel
-        funnel.record_step("verification_approved")
-        funnel.record_step("sharp")
-    except Exception:
-        pass
-    def _report_live():
-        try:
-            import telemetry
-            telemetry.send_driver_snapshot(house_config.load_house_config(HOUSE_CONFIG_FILE))
-        except Exception:
-            pass
-    threading.Thread(target=_report_live, daemon=True).start()
-    return {"ok": True, "receipt": rec}
+    import shadow
+    if not shadow.active():
+        rec = _finish_sharp_activation(items, user)
+        return {"ok": True, "receipt": rec}
+    picked = [t["id"] for t in _system_test_tests() if t["eligible"]]
+    if not picked:
+        # Ingen provskrivning finns för den här utrustningen: säg det i
+        # kvittot i stället för att låtsas att ett prov körts.
+        probe = verification.probe_verdict({"state": "done", "steps": []}, [])
+        rec = _finish_sharp_activation(items, user, probe)
+        return {"ok": True, "receipt": rec, "probe": probe}
+    if isinstance(ew_settings.get(_PROBE_PENDING), dict):
+        return JSONResponse(
+            {"error": "Provskrivningen pågår redan. Skuggläget är kvar "
+                      "tills den är klar."}, status_code=409)
+    pending = {"user": user, "ts": int(time.time()),
+               "fingerprint": verification.fingerprint(items),
+               "answers": list(body.get("answers") or []),
+               "tests": picked}
+    # Begär provet först: ett gammalt systemtest-resultat får aldrig
+    # räknas som domen för det här skarpt-trycket.
+    ok, error, code = _request_system_test(picked)
+    if not ok:
+        return JSONResponse(
+            {"error": error + ". Skarp styrning startades inte och "
+                              "skuggläget är kvar på."}, status_code=code)
+    ew_settings.update(**{_PROBE_PENDING: pending, _PROBE_RESULT: None})
+    threading.Thread(target=_watch_sharp_probe, daemon=True).start()
+    return JSONResponse(
+        {"ok": True, "probing": True,
+         "message": "Provskrivning pågår: EnergyWizard provar "
+                    "styrningen, läser tillbaka och sätter tillbaka "
+                    "allt. Skarp styrning slås på först när provet "
+                    "är grönt."}, status_code=202)
 # Månadsrapport A Kvittot (#954): fryst arkiv under Historik → Månadsrapporter.
 @app.get("/api/monthly-reports")
 async def monthly_reports_list():
@@ -1453,6 +1655,7 @@ async def shadow_set(request: Request):
                                  "needs_verification": True}, status_code=409)
     ew_settings.update(shadow_mode=new_active or None)
     if new_active and not was_active:
+        ew_settings.update(**{_PROBE_PENDING: None, _PROBE_RESULT: None})
         import shadow_report
         shadow_report.start_period()   # utgångsdatum om 14 dygn: beslutskort + notis
     try:
@@ -4649,29 +4852,9 @@ async def api_system_test(request: Request):
     role, _ = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
-    import json as _json
-    import system_test
-    tests = _system_test_tests()
-    with ENGINE.connect() as c:
-        ov = _overrides(c, (system_test.OVERRIDE_STATUS, system_test.OVERRIDE_REQ))
-    try:
-        status = _json.loads(ov.get(system_test.OVERRIDE_STATUS) or "null")
-    except ValueError:
-        status = None
-    # Ett test som "kör" i timmar är avbrutet (omstart mitt i) — säg det
-    # i stället för att blockera nya tester för alltid (odlan 2026-12-16).
-    if isinstance(status, dict) and status.get("state") == "running":
-        try:
-            from datetime import datetime as _dt
-            _age = (_dt.now() - _dt.fromisoformat(str(status.get("started")))).total_seconds()
-            if _age > 1800:
-                status = {**status, "state": "failed", "stale": True,
-                          "summary": "Testet avbröts (systemet startades om under testet). Kör det igen."}
-        except Exception:
-            pass
-    req = ov.get(system_test.OVERRIDE_REQ)
-    return {"ok": True, "tests": tests, "eligible": True, "reason": "", "status": status,
-            "requested": bool(req) and str(req).lower() != "false"}
+    status, requested = _system_test_snapshot()
+    return {"ok": True, "tests": _system_test_tests(), "eligible": True,
+            "reason": "", "status": status, "requested": requested}
 
 
 @app.post("/api/system_test/start")
@@ -4684,26 +4867,12 @@ async def api_system_test_start(request: Request):
     body = await request.json()
     if body.get("confirm") is not True:
         return JSONResponse({"detail": "Bekräfta att testet får skicka kommandon till batteriet"}, status_code=400)
-    import json as _json
-    import system_test
     avail = {t["id"] for t in _system_test_tests() if t["eligible"]}
     picked = body.get("tests")
     picked = [t for t in picked if t in avail] if isinstance(picked, list) else sorted(avail)
-    with ENGINE.begin() as c:
-        cur = _overrides(c, (system_test.OVERRIDE_STATUS,))
-        try:
-            _st = _json.loads(cur.get(system_test.OVERRIDE_STATUS) or "null") or {}
-            running = _st.get("state") == "running"
-            if running:
-                from datetime import datetime as _dt
-                running = (_dt.now() - _dt.fromisoformat(str(_st.get("started")))).total_seconds() <= 1800
-        except Exception:
-            running = False
-        if running:
-            return JSONResponse({"detail": "Ett test pågår redan"}, status_code=409)
-        c.execute(text("INSERT INTO overrides (device, mode) VALUES (:d, :m) ON CONFLICT (device) DO UPDATE SET mode = :m, updated_at = now()"),
-                  {"d": system_test.OVERRIDE_REQ, "m": _json.dumps({"tests": picked})})
-        c.execute(text("DELETE FROM overrides WHERE device = :d"), {"d": system_test.OVERRIDE_STATUS})     # gammalt resultat ur vägen
+    ok, error, code = _request_system_test(picked)
+    if not ok:
+        return JSONResponse({"detail": error}, status_code=code)
     return {"ok": True, "message": "Testet startar inom några sekunder."}
 
 
@@ -5431,6 +5600,59 @@ async def api_home_search_owner_choice(request: Request):
     return {"ok": True, "owners": owners,
             "why": "Sparat. Bara ägaren får styra, övriga vägar är "
                    "läsning och reserv. Skuggläge gäller som förut."}
+
+
+@app.post("/api/home-search/approve-all")
+async def api_home_search_approve_all(request: Request):
+    """Godkänn-allt (topp 3 punkt 2): ett tryck sparar ägarvalet för alla
+    rekommenderade enheter på en gång, med en snapshot före så allt kan
+    ångras. Osäkra enheter ingår aldrig här — de väljs var för sig.
+    Exakt en ägare per enhet (aldrig dubbelstyrning) och skuggläget
+    rörs inte: godkänt är inte skarpt."""
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import ew_settings
+    import home_search
+    body = await request.json()
+    rows = body.get("devices") if isinstance(body, dict) else None
+    if not isinstance(rows, list) or not rows or len(rows) > 64:
+        return JSONResponse(
+            {"ok": False, "error": "Inga rekommenderade enheter att godkänna."},
+            status_code=400)
+    cleaned, seen = [], set()
+    for row in rows:
+        if not isinstance(row, dict):
+            return JSONResponse({"ok": False, "error": "Ogiltigt förslag."},
+                                status_code=400)
+        device_id = str(row.get("id") or "")[:32]
+        owner = str(row.get("owner") or "")
+        sources = [x for x in (row.get("sources") or [])
+                   if x in home_search.SOURCES]
+        if not device_id or device_id in seen or owner not in sources:
+            return JSONResponse(
+                {"ok": False,
+                 "error": "Den vägen hittades inte för enheten."},
+                status_code=400)
+        seen.add(device_id)
+        cleaned.append((device_id, owner, sources, row))
+    owners = ew_settings.get("home_search_owners") or {}
+    snapshot = home_search.config_snapshot(
+        {"home_search_owners": owners}, label="före godkänn-allt")
+    owners = dict(owners)
+    for device_id, owner, sources, row in cleaned:
+        owners[device_id] = {
+            "owner": owner,
+            "reserve": [x for x in sources if x != owner],
+            "kind": str(row.get("kind") or "")[:32],
+            "name": str(row.get("name") or "")[:80],
+            "at": int(time.time()), "via": "approve_all"}
+    ew_settings.update(home_search_owners=owners,
+                       home_search_snapshot=snapshot)
+    return {"ok": True, "owners": owners, "approved": len(cleaned),
+            "why": "Godkänt. Bara ägaren får styra varje enhet, övriga "
+                   "vägar är läsning och reserv. Skuggläge gäller som "
+                   "förut — inget styrs skarpt förrän verifieringen "
+                   "är grön."}
 
 
 @app.post("/api/home-search/restore")

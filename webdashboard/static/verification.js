@@ -5,7 +5,8 @@
 // Egen fil så den inte krockar med resten av WD (månadsrapporten byggs parallellt).
 (function () {
   "use strict";
-  var state = null; // {items, answers:{}, paused, data}
+  var state = null; // {items, answers:{}, paused, data, probing}
+  var probeTimer = null;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -28,7 +29,10 @@
     }
     return el;
   }
-  function close() { var el = overlay(); el.hidden = true; el.innerHTML = ""; state = null; }
+  function close() {
+    var el = overlay(); el.hidden = true; el.innerHTML = ""; state = null;
+    if (probeTimer) { clearTimeout(probeTimer); probeTimer = null; }
+  }
 
   function confirmedCount() {
     return state.items.filter(function (i) { return state.answers[i.id] === "yes"; }).length;
@@ -39,6 +43,22 @@
     var rows = items.map(function (i) {
       return "<div><span>" + esc(tr(i.confirmed_as)) + "</span><b>✓</b></div>";
     }).join("");
+    var probe = (rec && rec.probe) || null;
+    var probeRows = "";
+    if (probe) {
+      probeRows = (probe.passed || []).map(function (r) {
+        return "<div><span>" + esc(tr("Provskrivning")) + ": " + esc(tr(r.name)) +
+          "</span><b>✓</b></div>";
+      }).join("") + (probe.skipped || []).map(function (r) {
+        return "<div><span>" + esc(tr("Kunde inte provas")) + ": " + esc(tr(r.name)) +
+          " — " + esc(tr(r.note)) + "</span><b>–</b></div>";
+      }).join("") + (probe.read_fails || []).map(function (r) {
+        return "<div><span>" + esc(tr("Läsfel")) + ": " + esc(tr(r.device || "")) +
+          " — " + esc(tr(r.note)) + "</span><b>!</b></div>";
+      }).join("") + (probe.no_probe
+        ? "<div><span>" + esc(tr("Ingen provskrivning finns för den här utrustningen.")) +
+          "</span><b>–</b></div>" : "");
+    }
     overlay().innerHTML =
       '<div class="verifybox"><button type="button" class="vclose" data-v="close" aria-label="' +
       esc(tr("Stäng")) + '">✕</button>' +
@@ -46,7 +66,7 @@
       "<h2>" + esc(tr("Verifierat — skarp styrning är på")) + "</h2>" +
       '<p class="vsub">' + esc(tr("Verifieringen sparades")) + (when ? " " + esc(when) : "") +
       " " + esc(tr("tillsammans med era svar. Ändras utrustningen frågar vi igen om det nya.")) + "</p>" +
-      '<div class="vlist">' + rows + "</div>" +
+      '<div class="vlist">' + rows + probeRows + "</div>" +
       '<button type="button" class="vstart" data-v="close">' + esc(tr("Klart")) + "</button>" +
       "</div></div>";
     bind();
@@ -137,7 +157,96 @@
       esc(tr("Avbryt")) + "</button></div>";
   }
 
+
+  // Topp 3 punkt 3: verifieringen körs automatiskt i bakgrunden under
+  // skuggläge. Grönt = inget blockerar och ingen varning väntar på
+  // användarens ögon; då räcker ett skarpt-tryck, och provskrivningen
+  // (skriv, läs tillbaka, återställ) ingår i det trycket.
+  function backgroundHtml() {
+    var d = state.data, bg = d.background || null;
+    if (!d.active || !bg) return "";
+    var probe = d.probe || null;
+    var failed = probe && probe.state === "failed" ? probe : null;
+    var html = "";
+    if (failed) {
+      var steps = (failed.failed || []).concat(failed.skipped || []).map(function (r) {
+        return "<div>" + (r && failed.failed.indexOf(r) >= 0 ? "❌ " : "– ") +
+          "<b>" + esc(tr(r.name)) + "</b> " + esc(tr(r.note)) + "</div>";
+      }).join("");
+      html += '<div class="vpaused"><b>' + esc(tr("Provskrivningen gick inte igenom")) +
+        "</b><br>" + esc(tr(failed.error || "")) + steps +
+        '<div class="vactions"><button type="button" class="vbtn no" data-sendlog>' +
+        esc(tr("Skicka felrapport")) + "</button></div></div>";
+    }
+    if (bg.state === "green") {
+      var tests = (d.probe_tests || []).map(function (t) { return tr(t.label); });
+      html += '<div class="vrow ok"><b>✓ ' +
+        esc(tr("Verifieringen är grön")) + "</b>" +
+        '<div class="vdesc">' + esc(tr("EnergyWizard har kontrollerat allt i bakgrunden under skuggläget. Tryck skarpt när du vill — provskrivningen ingår i trycket: styrningen provas, läses tillbaka och sätts tillbaka, och skarp styrning slås på först när provet är grönt.")) + "</div>" +
+        (bg.auto_ok || []).map(function (r) {
+          return '<div class="vdesc">✓ <b>' + esc(tr(r.title)) + "</b> — " +
+            esc(tr(r.desc)) + "</div>";
+        }).join("") +
+        (tests.length
+          ? '<div class="vdesc">' + esc(tr("Provas vid skarpt-trycket")) + ": " +
+            esc(tests.join("; ")) + "</div>"
+          : '<div class="vdesc">' + esc(tr("Ingen provskrivning finns för den här utrustningen.")) + "</div>") +
+        "</div>";
+    } else {
+      var waiting = (bg.blocked || []).concat(bg.attention || []);
+      html += '<div class="vrow warn"><b>' +
+        esc(tr(bg.state === "blocked"
+          ? "Verifieringen är inte grön än — något blockerar"
+          : "Verifieringen väntar på dina ögon")) + "</b>" +
+        waiting.map(function (r) {
+          return '<div class="vdesc"><b>' + esc(tr(r.title)) + "</b>" +
+            (r.warn_note ? " — " + esc(tr(r.warn_note)) : "") + "</div>";
+        }).join("") +
+        '<div class="vdesc">' + esc(tr("Resten är redan kontrollerat i bakgrunden. När det här är rättat eller bekräftat blir verifieringen grön och du trycker bara skarpt.")) + "</div></div>";
+    }
+    return html;
+  }
+
+  function probingHtml() {
+    return '<div class="verifybox"><button type="button" class="vclose" data-v="close" aria-label="' +
+      esc(tr("Stäng")) + '">✕</button>' +
+      "<h2>" + esc(tr("Provskrivning pågår")) + "</h2>" +
+      '<p class="vsub">' + esc(tr("EnergyWizard provar styrningen, läser tillbaka och sätter tillbaka allt den ändrat. Det tar några minuter. Skarp styrning slås på först när provet är grönt — misslyckas det blir skuggläget kvar och du ser varför här. Du kan stänga den här rutan under tiden.")) + "</p>" +
+      '<p class="vhint">⏳ ' + esc(tr("Provar…")) + "</p></div>";
+  }
+
+  function pollProbe() {
+    if (probeTimer) clearTimeout(probeTimer);
+    probeTimer = setTimeout(function () {
+      if (!state || !state.probing) return;
+      fetch("api/verification", { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!state || !state.probing) return;
+          if (!d) { pollProbe(); return; }
+          var probe = d.probe || {};
+          if (probe.state === "passed" || (!d.active && d.verified)) {
+            var items = d.items || state.items;
+            state = null;
+            renderReceipt(probe.receipt || d.receipt, items);
+            refreshButton();
+            if (typeof window.toast === "function")
+              window.toast(tr("Provskrivningen är grön — skarp styrning är nu på!"));
+          } else if (probe.state === "failed") {
+            state.probing = false;
+            state.data = d; state.items = d.items || state.items;
+            render();
+            refreshButton();
+          } else {
+            pollProbe();
+          }
+        })
+        .catch(function () { pollProbe(); });
+    }, 4000);
+  }
+
   function render() {
+    if (state.probing) { overlay().innerHTML = probingHtml(); bind(); return; }
     var d = state.data, items = state.items;
     var left = items.length - confirmedCount();
     var blocking = items.some(function (i) { return i.blocking; });
@@ -199,6 +308,7 @@
         : "EnergyWizard har hittat utrustningen nedan. Bekräfta varje sak, " +
           "så vet vi att styrningen bygger på rätt uppgifter. Tills dess kör vi bara i skuggläge " +
           "och rör ingenting. Säkringsskyddet är alltid på, även i skuggläge.")) + "</p>" +
+      backgroundHtml() +
       (state.paused
         ? '<div class="vpaused"><b>' + esc(tr("Verifieringen är pausad")) + "</b><br>" +
           esc(tr(state.paused)) +
@@ -207,7 +317,10 @@
           '<button type="button" class="vbtn yes" data-v="settings">' +
           esc(tr("Öppna Inställningar")) + "</button></div></div>"
         : "") +
-      rows +
+      (d.active && d.background && d.background.state === "green" && !state.paused
+        ? '<details><summary style="font-weight:700;cursor:pointer;min-height:44px">' +
+          esc(tr("Visa alla poster med värden")) + " ▸</summary>" + rows + "</details>"
+        : rows) +
       '<button type="button" class="vstart" data-v="activate"' + (ready ? "" : " disabled") + ">" +
       esc(tr(sharp ? "Bekräfta igen" : "Starta skarp styrning")) + "</button>" +
       '<p class="vhint">' + esc(hint) + "</p></div>";
@@ -353,6 +466,14 @@
           return j;
         });
       }).then(function (j) {
+        if (j.probing) {
+          // Provskrivningen ingår i skarpt-trycket: skarp styrning slås
+          // på först när domen är grön, felet visas annars rakt ut.
+          state.probing = true;
+          render();
+          pollProbe();
+          return;
+        }
         var items = state.items, wasSharp = state.data && !state.data.active;
         state = null;
         renderReceipt(j.receipt, items);
@@ -373,9 +494,18 @@
       .then(function (d) {
         state = { data: d, items: d.items || [], answers: {}, paused: null };
         (d.draft_answers || []).forEach(function (id) { state.answers[id] = "yes"; });
+        // Grön bakgrundsverifiering: posterna med sina faktiska värden
+        // står i kortet och skarpt-trycket bekräftar dem — ett tryck.
+        if (d.active && d.background && d.background.state === "green")
+          state.items.forEach(function (i) { state.answers[i.id] = "yes"; });
         overlay().hidden = false;
         overlay().scrollTop = 0;
-        if (!d.active && d.verified && d.receipt) renderReceipt(d.receipt, state.items);
+        if (d.probe && d.probe.state === "running") {
+          state.probing = true;
+          render();
+          pollProbe();
+        }
+        else if (!d.active && d.verified && d.receipt) renderReceipt(d.receipt, state.items);
         else render();
       })
       .catch(function (e) {
@@ -408,8 +538,12 @@
           : tr("Skarp på");
         btn.innerHTML = (d.needs_reverification && !d.active ? "⚠ " : "⚡ ")
           + '<span class="tb-full">' + full + '</span><span class="tb-short">' + short + "</span>";
+        btn.classList.toggle("ready",
+          !!(d.active && d.background && d.background.state === "green"));
         btn.title = d.no_equipment
           ? tr("Ingen utrustning att styra än — tryck för att se vad som saknas")
+          : d.active && d.background && d.background.state === "green"
+          ? tr("Verifieringen är grön — tryck för att starta skarp styrning. Provskrivning ingår i trycket.")
           : d.active
           ? tr("Skuggläge — tryck för att verifiera och starta skarp styrning")
           : d.needs_reverification

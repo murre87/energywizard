@@ -841,6 +841,91 @@ def validate_answers(items, answers) -> str | None:
     return None
 
 
+def background_status(items, confirmed=()) -> dict:
+    """Verifieringen som körs automatiskt i bakgrunden under skuggläge
+    (Emil topp 3, 2026-12-23): användaren ska bara trycka skarpt när
+    det är grönt, inte bocka av fjorton poster för hand.
+
+    Grönt betyder ärligt: ingen post blockerar och ingen varning väntar
+    på användarens ögon. En varning (dubbel bil, ingen innegivare,
+    entitetshälsa) blir grön först när användaren bekräftat just den
+    posten — systemet gissar aldrig bort den. Poster utan varning är
+    kontrollerade ur config + entitetshälsa och visas med sina
+    faktiska värden i kortet, så skarpt-trycket bekräftar det som
+    faktiskt står där.
+    """
+    confirmed = set(confirmed or ())
+    blocked, attention, auto_ok = [], [], []
+    for item in items or []:
+        row = {"id": item["id"], "title": item["title"],
+               "desc": item.get("desc") or "",
+               "warn_note": item.get("warn_note") or ""}
+        if item.get("blocking"):
+            blocked.append(row)
+        elif item.get("warn") and item["id"] not in confirmed:
+            attention.append(row)
+        else:
+            auto_ok.append(row)
+    state = "blocked" if blocked else "attention" if attention else "green"
+    return {"state": state, "ready": state == "green",
+            "auto_ok": auto_ok, "attention": attention,
+            "blocked": blocked}
+
+
+def probe_verdict(status, picked) -> dict:
+    """Domen över provskrivningen/systemtestet i skarpt-trycket.
+
+    Aldrig fake-success: ett misslyckat steg eller ett avbrutet test
+    blockerar skarp styrning och skuggläget blir kvar. Steg som inte
+    kunde provas (ingen bil inkopplad, batteriet fullt, annan ägare
+    styr) sägs rakt ut som inte provade — de låtsas aldrig vara gröna.
+    Finns det prov att köra men inget av dem gick att genomföra är
+    det inte grönt: användaren får veta varför och trycka igen när
+    det går (t.ex. bilen inkopplad). Finns inga prov för utrustningen
+    alls aktiveras med den noten synlig, inte med ett påhittat prov.
+    Läsfel i del A blockerar inte själva provet — kritiska givare
+    grindas redan av bakgrundsverifieringens entitetshälsa — men de
+    följer med i domen så de syns.
+    """
+    picked = list(picked or [])
+    status = status if isinstance(status, dict) else {}
+    steps = [r for r in (status.get("steps") or []) if isinstance(r, dict)]
+    passed = [{"id": r.get("id"), "name": r.get("name"),
+               "note": r.get("note") or ""} for r in steps if r.get("ok") is True]
+    failed = [{"id": r.get("id"), "name": r.get("name"),
+               "note": r.get("note") or ""} for r in steps if r.get("ok") is False]
+    skipped = [{"id": r.get("id"), "name": r.get("name"),
+                "note": r.get("note") or ""} for r in steps if r.get("ok") is None]
+    read_fails = []
+    for group in status.get("reads") or []:
+        for row in (group or {}).get("items") or []:
+            if isinstance(row, dict) and row.get("status") == "fail":
+                read_fails.append({"device": (group or {}).get("device"),
+                                   "label": row.get("label"),
+                                   "note": row.get("note") or ""})
+    base = {"passed": passed, "failed": failed, "skipped": skipped,
+            "read_fails": read_fails,
+            "summary": status.get("summary") or ""}
+    if status.get("state") == "running":
+        return {**base, "state": "running", "ready": False}
+    if status.get("state") != "done":
+        return {**base, "state": "failed", "ready": False,
+                "error": status.get("summary")
+                or "Provskrivningen avbröts. Skarp styrning startades inte."}
+    if failed:
+        return {**base, "state": "failed", "ready": False,
+                "error": "Provskrivningen fungerade inte. Skuggläget är "
+                         "kvar på — inget styrs skarpt. Se stegen nedan "
+                         "och skicka felrapport om det inte löser sig."}
+    if picked and not passed:
+        return {**base, "state": "failed", "ready": False,
+                "error": "Ingen provskrivning kunde genomföras, så skarp "
+                         "styrning startades inte. Se varför nedan och "
+                         "tryck skarpt igen när det går att prova."}
+    return {**base, "state": "passed", "ready": True,
+            "no_probe": not picked}
+
+
 def _item_fingerprint(item) -> str:
     payload = json.dumps([item["id"], item["confirmed_as"], item.get("identity")],
                          ensure_ascii=False, sort_keys=True)
