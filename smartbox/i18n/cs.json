@@ -5600,5 +5600,16 @@
   "total nytta": "celkový přínos",
   "Nu: klar": "Nyní: hotovo",
   "· 7 dagar": "· 7 dnů",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Elektroměr nemá data za # % období, takže nákup a prodej se zobrazují jako neznámé místo nuly."
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Elektroměr nemá data za # % období, takže nákup a prodej se zobrazují jako neznámé místo nuly.",
+  "Hemkomst (valfritt)": "Návrat domů (volitelné)",
+  "Spara hemkomst": "Uložit návrat",
+  "Ta bort hemkomst": "Odebrat návrat",
+  "Huset värms upp i tid före hemkomsten.": "Dům se včas vytopí před vaším návratem.",
+  "Aktiv elstödsregel": "Aktivní pravidlo podpory elektřiny",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "Podpora elektřiny je odhadovaná podpora a vyplácí se zvlášť.",
+  "Ändra elstödsregeln": "Změnit pravidlo podpory elektřiny",
+  "Tröskel (kr/kWh)": "Práh (kr/kWh)",
+  "Tak för köpt el (kWh)": "Strop nakoupené elektřiny (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "Měsíce (RRRR-MM, oddělené čárkou)",
+  "Elstödsregeln är sparad": "Pravidlo podpory elektřiny je uloženo"
 }

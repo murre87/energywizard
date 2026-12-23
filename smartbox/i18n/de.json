@@ -5600,5 +5600,16 @@
   "total nytta": "Gesamtnutzen",
   "Nu: klar": "Jetzt: bereit",
   "· 7 dagar": "· 7 Tage",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Der Stromzähler hat für # % des Zeitraums keine Daten, daher werden Kauf und Verkauf als unbekannt statt als null angezeigt."
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Der Stromzähler hat für # % des Zeitraums keine Daten, daher werden Kauf und Verkauf als unbekannt statt als null angezeigt.",
+  "Hemkomst (valfritt)": "Heimkehr (optional)",
+  "Spara hemkomst": "Heimkehr speichern",
+  "Ta bort hemkomst": "Heimkehr entfernen",
+  "Huset värms upp i tid före hemkomsten.": "Das Haus wird rechtzeitig vor der Heimkehr aufgeheizt.",
+  "Aktiv elstödsregel": "Aktive Stromunterstützungsregel",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "Die Stromunterstützung ist eine geschätzte Unterstützung und wird separat ausgezahlt.",
+  "Ändra elstödsregeln": "Stromunterstützungsregel ändern",
+  "Tröskel (kr/kWh)": "Schwelle (kr/kWh)",
+  "Tak för köpt el (kWh)": "Obergrenze für gekauften Strom (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "Monate (JJJJ-MM, kommagetrennt)",
+  "Elstödsregeln är sparad": "Die Stromunterstützungsregel ist gespeichert"
 }
