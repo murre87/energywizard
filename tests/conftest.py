@@ -39,9 +39,19 @@ def _restore_ha_globals():
         return
     orig = (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
             ha._unconfigured_warned)
+    # States-cachen är processglobal: ett test som lämnar t.ex. climate.spa
+    # (utan min_temp) där får nästa tests cache-miss-validering att se en
+    # träff och skicka ovaliderat (PR #1236: test_ha_retry_866 läckte till
+    # test_issue_629_invalid_values). Isolera som backoff-dictarna nedan.
+    saved_cache = ha._states_cache
+    saved_items = dict(saved_cache)
+    saved_cache.clear()
     for d in (ha._cmd_backoff, ha._offline_episode, ha._offline_checked_at, ha._refused_until):
         d.clear()
     yield
+    ha._states_cache = saved_cache
+    saved_cache.clear()
+    saved_cache.update(saved_items)
     for d in (ha._cmd_backoff, ha._offline_episode, ha._offline_checked_at, ha._refused_until):
         d.clear()
     (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
