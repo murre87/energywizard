@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.416 (2026-12-23)
+- **Kopplingar flyttat till System.** Kortet visas nu under System och på Översikt bara när en koppling inte svarar, aldrig som grönt kort överst.
+
 ## 1.2.415 (2026-12-23)
 - **Skanningen kör sig själv vid första öppning.** Saknas utrustning och ingen skanning har körts letar EnergyWizard automatiskt i Home Assistant (bara läsning, ingen nätverkssökning) och visar godkänn-alla-kortet direkt, i stället för att vänta på ett tryck.
 - **En påminnelse efter ett dygn utan mål, med svarsruta.** Den som inte kommit i mål får en enda påminnelse i EnergyWizard och Home Assistant som säger exakt vad som saknas, med en ruta att skriva sin utrustning i så vi kan hjälpa vidare. Den som avstår påminns aldrig igen.

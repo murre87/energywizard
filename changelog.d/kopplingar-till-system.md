@@ -1,1 +1,0 @@
-- **Kopplingar flyttat till System.** Kortet visas nu under System och på Översikt bara när en koppling inte svarar, aldrig som grönt kort överst.
