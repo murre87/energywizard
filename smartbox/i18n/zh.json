@@ -5600,5 +5600,16 @@
   "total nytta": "總效益",
   "Nu: klar": "現在：就緒",
   "· 7 dagar": "· 7天(含7天),從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天)開始,從7天(含7天(含7天)開始)開始,從7天(含7天)開始,從7天(含7天(含7天)天(含7天),從7天(含7天),從7天(含7天),從7天(含7天(含7天),從7天(含7天),從7天(含7天)。",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "電錶缺少該期間 # % 的資料，因此買入和賣出顯示為未知而非零。"
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "電錶缺少該期間 # % 的資料，因此買入和賣出顯示為未知而非零。",
+  "Hemkomst (valfritt)": "回家時間（可選）",
+  "Spara hemkomst": "儲存回家時間",
+  "Ta bort hemkomst": "移除回家時間",
+  "Huset värms upp i tid före hemkomsten.": "房屋會在回家前及時加熱。",
+  "Aktiv elstödsregel": "現行電費支援規則",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "電費支援是估算支援，會另外發放。",
+  "Ändra elstödsregeln": "變更電費支援規則",
+  "Tröskel (kr/kWh)": "門檻 (kr/kWh)",
+  "Tak för köpt el (kWh)": "購電上限 (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "月份 (YYYY-MM，以逗號分隔)",
+  "Elstödsregeln är sparad": "電費支援規則已儲存"
 }
