@@ -5666,5 +5666,21 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several electricity meters were found — choose which one applies, so we never control the wrong device.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several heat pumps were found — choose which one applies, so we never control the wrong device.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several home batteries were found — choose which one applies, so we never control the wrong device.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several spas were found — choose which one applies, so we never control the wrong device."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several spas were found — choose which one applies, so we never control the wrong device.",
+  "Installationen har inte kommit i mål än": "Your installation is not finished yet",
+  "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig.": "No equipment is saved yet, so there is nothing to control. Tap Search my home and EnergyWizard will look for you.",
+  "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen.": "Everything is saved but control is still in shadow mode. Turn on live control at the top when you trust the plan.",
+  "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.": "Some parts are missing before EnergyWizard can control live. The card above shows exactly what and the next tap.",
+  "Fastnat? Skriv vad du har för utrustning — värmepump, batteri, laddbox — så hjälper vi dig vidare.": "Stuck? Write what equipment you have — heat pump, battery, charger — and we will help you onward.",
+  "Min utrustning är...": "My equipment is...",
+  "Skicka svaret": "Send the reply",
+  "Jag avstår, påminn mig inte igen": "I decline, do not remind me again",
+  "Skriv något först.": "Write something first.",
+  "Skriv något först": "Write something first",
+  "Tack! Svaret är skickat": "Thank you! Your reply has been sent",
+  "Vi svarar skriftligt.": "We reply in writing.",
+  "Söker efter din utrustning i Home Assistant...": "Searching for your equipment in Home Assistant...",
+  "Kunde inte skicka svaret": "Could not send the reply",
+  "EnergyWizard: installationen är inte klar än": "EnergyWizard: your installation is not finished yet",
+  "Det har gått ett dygn och installationen har inte kommit i mål än. Öppna EnergyWizard så visar vi exakt vad som saknas och nästa tryck — där kan du också skriva vad du har för utrustning så hjälper vi dig vidare.": "A day has passed and the installation has not reached the goal yet. Open EnergyWizard and we show exactly what is missing and the next tap — there you can also write what equipment you have and we will help you onward."
 }

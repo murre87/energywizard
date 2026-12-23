@@ -950,6 +950,48 @@ function mountOnboardingCard() {
   });
 }
 
+
+// Påminnelse efter 1 dygn utan mål (onboarding_reminder.py): exakt var
+// det fastnat, nästa tryck, och svarsruta till Emil. Visas en gång;
+// svar eller avstående stänger den för alltid.
+async function mountOnboardingReminder() {
+  const slot = document.getElementById("reminderslot");
+  if (!slot || slot.dataset.done) return;
+  slot.dataset.done = "1";
+  let st;
+  try { st = await api("api/onboarding-reminder"); } catch (e) { return; }
+  if (!st || !st.due) return;
+  const why = st.reason === "utrustning"
+    ? "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig."
+    : st.reason === "skugglage"
+    ? "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen."
+    : "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.";
+  slot.innerHTML = `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+    <div style="font-size:1.1rem;font-weight:700">🧭 <span>Installationen har inte kommit i mål än</span></div>
+    <div class="note" style="margin-top:4px"><span>${esc(why)}</span></div>
+    <div class="note" style="margin-top:8px"><span>Fastnat? Skriv vad du har för utrustning — värmepump, batteri, laddbox — så hjälper vi dig vidare.</span></div>
+    <textarea id="reminderreply" rows="3" style="width:100%;margin-top:8px" placeholder="Min utrustning är..."></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+      <button class="icobtn" id="remindersend" style="font-weight:700">Skicka svaret</button>
+      <button class="icobtn" id="reminderdismiss">Jag avstår, påminn mig inte igen</button>
+    </div>
+    <div class="note" id="reminderstatus" style="margin-top:6px"></div>
+  </div>`;
+  const status = slot.querySelector("#reminderstatus");
+  slot.querySelector("#remindersend").onclick = async () => {
+    const message = slot.querySelector("#reminderreply").value.trim();
+    if (!message) { status.textContent = "Skriv något först."; return; }
+    try {
+      const r = await postJSON("api/onboarding-reminder/reply", { message });
+      slot.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="note">Tack! Svaret är skickat${r.ref ? " (" + esc(r.ref) + ")" : ""}. Vi svarar skriftligt.</div></div>`;
+    } catch (e) { status.textContent = userErr(e); }
+  };
+  slot.querySelector("#reminderdismiss").onclick = async () => {
+    try { await postJSON("api/onboarding-reminder/dismiss", {}); } catch (e) {}
+    slot.innerHTML = "";
+  };
+}
+
 async function renderOversikt() {
   const main = document.getElementById("main");
   main.innerHTML = `<div class="placeholder">Laddar…</div>`;
@@ -1013,6 +1055,7 @@ async function renderOversikt() {
     <div id="connectionslot"></div>
     <div id="updslot"></div>
     <div id="androidpromoslot"></div>
+    <div id="reminderslot"></div>
     <div id="onboardingslot"></div>
     <div id="historyslot"></div>
         <div id="plannerslot"></div>
@@ -1134,6 +1177,7 @@ async function renderOversikt() {
       mountOnboardingCard();
     }
   }
+  mountOnboardingReminder();
   if (localStorage.getItem("ew_history_import_dismissed") !== "1") importedHistoryCard(fillBanner);
   storageWarningCard(fillBanner);
   haTokenCard(fillBanner);
@@ -6667,6 +6711,23 @@ async function renderInstallningar() {
     }
   }).catch(() => {});
   wireHomeSearch();
+  // Auto-skanning vid första öppning: ingen utrustning sparad och ingen
+  // skanning körd — kör HA-skanningen själv (läsande, ingen LAN-probe,
+  // inget samtycke behövs) och visa godkänn-alla-kortet direkt. En gång
+  // per session, aldrig omskanning varje öppning.
+  if (!window._ewAutoScanDone) {
+    window._ewAutoScanDone = true;
+    api("api/onboarding-reminder").then(async (st) => {
+      if (!st || !st.auto_scan) return;
+      const box = document.getElementById("homesearchresults");
+      if (!box) return;
+      box.innerHTML = `<div class="placeholder">Söker efter din utrustning i Home Assistant...</div>`;
+      try {
+        _homeSearch = await postJSON("api/home-search", { ha_only: true });
+        renderHomeSearch(_homeSearch);
+      } catch (e) { box.innerHTML = `<div class="placeholder">${esc(userErr(e))}</div>`; }
+    }).catch(() => {});
+  }
   mountLangSelect("setlang", true);
   mountBatteryPlanSettings();
   mountBatteryPowerTest();

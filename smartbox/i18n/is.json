@@ -5666,5 +5666,21 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Margir rafmagnsmælar fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Margar varmadælur fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Margar heimilisrafhlöður fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mörg nuddpottur fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mörg nuddpottur fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki.",
+  "Installationen har inte kommit i mål än": "Uppsetningin er ekki lokið enn",
+  "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig.": "Enginn búnaður er vistaður enn, svo ekkert er til að stjórna. Ýttu á Leita í heimilinu mínu og EnergyWizard leitar fyrir þig.",
+  "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen.": "Allt er vistað en stjórnunin er enn í skuggaham. Kveiktu á raunstjórnun efst þegar þú treystir áætluninni.",
+  "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.": "Nokkra hluta vantar áður en raunstjórnun getur hafist. Spjaldið hér að ofan sýnir nákvæmlega hvað og næsta ýtingu.",
+  "Fastnat? Skriv vad du har för utrustning — värmepump, batteri, laddbox — så hjälper vi dig vidare.": "Fastur? Skrifaðu hvaða búnað þú ert með — varmadælu, rafhlöðu, hleðslutæki — og við hjálpum þér áfram.",
+  "Min utrustning är...": "Búnaðurinn minn er...",
+  "Skicka svaret": "Senda svarið",
+  "Jag avstår, påminn mig inte igen": "Ég afþakka, minntu mig ekki aftur",
+  "Skriv något först.": "Skrifaðu eitthvað fyrst.",
+  "Skriv något först": "Skrifaðu eitthvað fyrst",
+  "Tack! Svaret är skickat": "Takk! Svarið þitt hefur verið sent",
+  "Vi svarar skriftligt.": "Við svörum skriflega.",
+  "Söker efter din utrustning i Home Assistant...": "Leita að búnaðinum þínum í Home Assistant...",
+  "Kunde inte skicka svaret": "Tókst ekki að senda svarið",
+  "EnergyWizard: installationen är inte klar än": "EnergyWizard: uppsetningin er ekki lokið enn",
+  "Det har gått ett dygn och installationen har inte kommit i mål än. Öppna EnergyWizard så visar vi exakt vad som saknas och nästa tryck — där kan du också skriva vad du har för utrustning så hjälper vi dig vidare.": "Sólarhringur er liðinn og uppsetningin hefur ekki náð markmiðinu enn. Opnaðu EnergyWizard og við sýnum nákvæmlega hvað vantar og næstu ýtingu — þar getur þú líka skrifað búnaðinn þinn."
 }

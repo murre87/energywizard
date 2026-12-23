@@ -5666,5 +5666,21 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה מוני חשמל — בחר איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה משאבות חום — בחר איזו חלה, כדי שלעולם לא נשלט במכשיר הלא נכון.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה סוללות ביתיות — בחר איזו חלה, כדי שלעולם לא נשלט במכשיר הלא נכון.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה ג'קוזי — בחר איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה ג'קוזי — בחר איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון.",
+  "Installationen har inte kommit i mål än": "ההתקנה שלך עדיין לא הושלמה",
+  "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig.": "עדיין לא נשמר ציוד, כך שאין מה לשלוט בו. הקש על חפש בבית שלי ו-EnergyWizard יחפש עבורך.",
+  "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen.": "הכול נשמר אבל השליטה עדיין במצב צל. הפעל שליטה חיה למעלה כשתסמוך על התוכנית.",
+  "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.": "חסרים חלקים לפני שליטה חיה. הכרטיס למעלה מראה בדיוק מה וההקשה הבאה.",
+  "Fastnat? Skriv vad du har för utrustning — värmepump, batteri, laddbox — så hjälper vi dig vidare.": "נתקעת? כתוב איזה ציוד יש לך — משאבת חום, סוללה, מטען — ונעזור לך להמשיך.",
+  "Min utrustning är...": "הציוד שלי הוא...",
+  "Skicka svaret": "שלח את התשובה",
+  "Jag avstår, påminn mig inte igen": "אני מסרב, אל תזכיר לי שוב",
+  "Skriv något först.": "כתוב משהו קודם.",
+  "Skriv något först": "כתוב משהו קודם",
+  "Tack! Svaret är skickat": "תודה! התשובה שלך נשלחה",
+  "Vi svarar skriftligt.": "אנו עונים בכתב.",
+  "Söker efter din utrustning i Home Assistant...": "מחפש את הציוד שלך ב-Home Assistant...",
+  "Kunde inte skicka svaret": "לא ניתן לשלוח את התשובה",
+  "EnergyWizard: installationen är inte klar än": "EnergyWizard: ההתקנה שלך עדיין לא הושלמה",
+  "Det har gått ett dygn och installationen har inte kommit i mål än. Öppna EnergyWizard så visar vi exakt vad som saknas och nästa tryck — där kan du också skriva vad du har för utrustning så hjälper vi dig vidare.": "עבר יום וההתקנה עדיין לא הגיעה ליעד. פתח את EnergyWizard ונראה בדיוק מה חסר וההקשה הבאה — שם תוכל גם לכתוב איזה ציוד יש לך."
 }

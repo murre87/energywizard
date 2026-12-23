@@ -5666,5 +5666,21 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Sono stati trovati più contatori elettrici — scegli quale vale, così non controlliamo mai il dispositivo sbagliato.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Sono state trovate più pompe di calore — scegli quale vale, così non controlliamo mai il dispositivo sbagliato.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Sono state trovate più batterie domestiche — scegli quale vale, così non controlliamo mai il dispositivo sbagliato.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Sono state trovate più vasche idromassaggio — scegli quale vale, così non controlliamo mai il dispositivo sbagliato."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Sono state trovate più vasche idromassaggio — scegli quale vale, così non controlliamo mai il dispositivo sbagliato.",
+  "Installationen har inte kommit i mål än": "La tua installazione non è ancora completata",
+  "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig.": "Nessuna apparecchiatura è ancora salvata, quindi non c'è nulla da controllare. Tocca Cerca in casa mia e EnergyWizard cercherà per te.",
+  "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen.": "Tutto è salvato ma il controllo è ancora in modalità ombra. Attiva il controllo reale in alto quando ti fidi del piano.",
+  "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.": "Mancano alcune parti prima del controllo reale. La scheda sopra mostra esattamente cosa e il prossimo tocco.",
+  "Fastnat? Skriv vad du har för utrustning — värmepump, batteri, laddbox — så hjälper vi dig vidare.": "Bloccato? Scrivi che apparecchiatura hai — pompa di calore, batteria, caricatore — e ti aiuteremo.",
+  "Min utrustning är...": "La mia apparecchiatura è...",
+  "Skicka svaret": "Invia la risposta",
+  "Jag avstår, påminn mig inte igen": "Rifiuto, non ricordarmelo più",
+  "Skriv något först.": "Scrivi prima qualcosa.",
+  "Skriv något först": "Scrivi prima qualcosa",
+  "Tack! Svaret är skickat": "Grazie! La tua risposta è stata inviata",
+  "Vi svarar skriftligt.": "Rispondiamo per iscritto.",
+  "Söker efter din utrustning i Home Assistant...": "Ricerca della tua apparecchiatura in Home Assistant...",
+  "Kunde inte skicka svaret": "Impossibile inviare la risposta",
+  "EnergyWizard: installationen är inte klar än": "EnergyWizard: la tua installazione non è ancora completata",
+  "Det har gått ett dygn och installationen har inte kommit i mål än. Öppna EnergyWizard så visar vi exakt vad som saknas och nästa tryck — där kan du också skriva vad du har för utrustning så hjälper vi dig vidare.": "È passato un giorno e l'installazione non ha ancora raggiunto l'obiettivo. Apri EnergyWizard e mostriamo esattamente cosa manca e il prossimo tocco — lì puoi anche scrivere la tua apparecchiatura."
 }
