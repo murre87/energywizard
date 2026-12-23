@@ -59,11 +59,48 @@
       form = root.querySelector("form"), input = root.querySelector("input"), history = [];
   function add(text, cls) { var d = document.createElement("div"); d.className = "m " + cls; d.textContent = text; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; }
   var openBtn = root.querySelector(".open");
-  function toggle(show) {
+  /* Tangentbord på mobil: visualViewport krymper medan layout-viewporten står
+     kvar, så panelen (fixed mot botten) hamnar bakom tangentbordet och man ser
+     inte vad man skriver. Lyft panelen över tangentbordet och krymp den till
+     synlig höjd; återställ när tangentbordet stängs. */
+  var vv = window.visualViewport;
+  function fitViewport() {
+    if (!vv) return;
+    var kb = window.innerHeight - vv.height - vv.offsetTop;
+    if (kb > 80) {
+      root.style.bottom = Math.round(kb + 8) + "px";
+      var normal = window.innerWidth <= 640 ?
+        Math.min(window.innerHeight * 0.58, 460) : Math.min(window.innerHeight * 0.7, 520);
+      box.style.height = Math.max(160, Math.min(normal, vv.height - 16)) + "px";
+    } else {
+      root.style.bottom = ""; box.style.height = "";
+    }
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scroll", fitViewport); }
+  window.addEventListener("resize", fitViewport);
+  input.addEventListener("focus", function () { setTimeout(fitViewport, 60); setTimeout(fitViewport, 320); });
+  input.addEventListener("blur", function () { setTimeout(fitViewport, 60); });
+  /* Bakåtknapp/gest på telefonen ska stänga chatten, inte lämna sidan:
+     öppning pushar ett history-state, popstate stänger panelen. Stängning
+     med krysset går bakåt i historiken så inget extra state blir kvar. */
+  var pushed = false;
+  function toggle(show, fromPop) {
     box.style.display = show ? "flex" : "none";
     openBtn.style.display = show ? "none" : "";
-    if (show && !msgs.children.length) add(t[3], "bot"); if (show) input.focus();
+    if (show) {
+      if (!msgs.children.length) add(t[3], "bot");
+      if (!pushed) { try { window.history.pushState({ ewchat: 1 }, ""); pushed = true; } catch (e) {} }
+      input.focus();
+    } else if (pushed) {
+      pushed = false;
+      if (!fromPop) window.history.back();
+    }
+    fitViewport();
   }
+  window.addEventListener("popstate", function () {
+    if (box.style.display === "flex") toggle(false, true);
+  });
   openBtn.onclick = function () { toggle(true); };
   root.querySelector(".close").onclick = function () { toggle(false); };
   form.onsubmit = function (e) {

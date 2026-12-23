@@ -19,6 +19,10 @@ def _public_html():
 def test_widget_file_exists_and_points_at_backend():
     js = (DOCS / "chat-widget.js").read_text(encoding="utf-8")
     assert "https://murrehtpc.axfors.se/ew-bot/chat" in js
+    # Tangentbord på mobil får inte täcka inmatningsfältet.
+    assert "visualViewport" in js
+    # Bakåtknappen på telefonen stänger chatten, inte sidan.
+    assert "pushState" in js and "popstate" in js
     for lang in LANGS:
         assert f"{lang}:" in js or f'"{lang}"' in js or f"T.{lang}" in js, lang
 
@@ -28,7 +32,8 @@ def test_all_public_pages_load_widget_with_relative_path():
     assert len(pages) >= 80
     for page in pages:
         depth = len(page.relative_to(DOCS).parts) - 1
-        src = "../" * depth + "chat-widget.js"
+        # Versionsparameter mot browser-cache: bumpa vid widgetändring.
+        src = "../" * depth + "chat-widget.js?v=3"
         html = page.read_text(encoding="utf-8")
         assert f'<script src="{src}" defer></script>' in html, page
 
