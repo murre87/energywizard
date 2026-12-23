@@ -188,6 +188,12 @@ def _named_lookup(core, d):
                 m2 = re.match(r"^([^\w]+)(.+)$", captured, re.S)
                 if m2 and d.get(m2[2]):
                     nested = m2[1] + d[m2[2]]
+            if not nested and len(captured) < len(core):
+                lang = next((k for k, v in _dicts.items() if v is d), None)
+                if lang:
+                    deep = tr(captured, lang)
+                    if deep != captured:
+                        nested = deep
             params[name] = nested or captured
         if valid:
             return NAMED.sub(lambda m: params[m[1]], value)

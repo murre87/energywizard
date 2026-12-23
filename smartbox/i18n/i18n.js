@@ -110,6 +110,9 @@
           const m2 = cap.match(/^([^\p{L}\p{N}]+)(.+)$/u);
           if (m2 && dict[m2[2]] !== undefined && dict[m2[2]] !== "") nested = m2[1] + dict[m2[2]];
         }
+if ((nested === undefined || nested === "") && cap.length < core.length) {
+          const deep = tr(cap); if (deep !== cap) nested = deep;
+        }
         params[name] = nested !== undefined && nested !== "" ? nested : cap; });
       if (valid) return value.replace(/\{([a-z][a-z0-9_]*)\}/gi, (_, name) => params[name]);
     }
