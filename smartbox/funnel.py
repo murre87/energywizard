@@ -73,12 +73,15 @@ COMMAND_TYPES = {
     "water_heater/set_temperature": "water_heater_set_temperature",
     "water_heater/set_operation_mode": "water_heater_set_operation_mode",
 }
-COMMAND_OUTCOMES = ("confirmed", "rejected", "timeout")
+COMMAND_OUTCOMES = ("confirmed", "rejected", "timeout", "skipped_offline")
 # confirmed = HA tog emot och utförde tjänsteanropet (HTTP 200), eller värdet
 # lästes tillbaka på entiteten efter en timeout (_landed i homeassistant.py).
 # Det är inte ett bevis för att hårdvaran fysiskt rörde sig — den återläsningen
 # finns bara för number/select. rejected = HA svarade med fel (4xx/5xx efter
-# omprövning). timeout = inget svar trots omprövning och värdet landade inte.
+# omprövning). timeout = inget svar och värdet landade inte.
+# skipped_offline = kommandot skickades aldrig för att entiteten var
+# unavailable/unknown i HA (offline enhet); räknas en gång per episod,
+# inte per cykel, och är varken timeout eller avvisat.
 
 # Skanningsförslag: roll ur fast lista + antal. Samlaren har samma lista.
 # Aldrig entitets-ID, enhetsnamn, tillverkare eller värden — bara att

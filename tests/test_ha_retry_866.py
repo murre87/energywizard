@@ -20,8 +20,25 @@ def _resp(status=200):
     return r
 
 
-def test_set_switch_retries_on_timeout():
-    calls = [requests.ReadTimeout("timeout"), _resp(200)]
+def test_set_switch_read_timeout_ingen_direkt_retry_men_backoff():
+    # Antons Balboa 2026-12-23: read-timeout = integrationen hänger (offline
+    # enhet). Omedelbar omprövning fördubblar bara blockeringen; i stället
+    # backoff 15/30/60 min och ett prov när pausen är slut. Snabba avbrott
+    # (502/503/504, anslutningsfel) omprövas fortfarande direkt - testerna nedan.
+    ha._states_cache["switch.spa_plug"] = {"entity_id": "switch.spa_plug",
+                                           "state": "off", "attributes": {}}
+    with patch.object(ha.requests, "post", side_effect=requests.ReadTimeout("timeout")) as post_mock, \
+         patch.object(ha.time, "sleep"):
+        assert ha.set_switch("switch.spa_plug", True) is False
+        assert ha.set_switch("switch.spa_plug", True) is False   # under paus: avstår
+    assert post_mock.call_count == 1
+    assert ("switch.spa_plug", "switch/turn_on") in ha._cmd_backoff
+
+
+def test_set_switch_retries_on_connection_error():
+    ha._states_cache["switch.spa_plug"] = {"entity_id": "switch.spa_plug",
+                                           "state": "off", "attributes": {}}
+    calls = [requests.ConnectionError("reset"), _resp(200)]
     with patch.object(ha.requests, "post", side_effect=calls) as post_mock, \
          patch.object(ha.time, "sleep"):
         assert ha.set_switch("switch.spa_plug", True) is True
@@ -29,6 +46,7 @@ def test_set_switch_retries_on_timeout():
 
 
 def test_set_climate_temperature_retries_on_503():
+    ha._states_cache["climate.spa"] = {"entity_id": "climate.spa", "state": "heat", "attributes": {}}
     calls = [_resp(503), _resp(200)]
     with patch.object(ha.requests, "post", side_effect=calls) as post_mock, \
          patch.object(ha.time, "sleep"):

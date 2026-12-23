@@ -39,7 +39,11 @@ def _restore_ha_globals():
         return
     orig = (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
             ha._unconfigured_warned)
+    for d in (ha._cmd_backoff, ha._offline_episode, ha._offline_checked_at, ha._refused_until):
+        d.clear()
     yield
+    for d in (ha._cmd_backoff, ha._offline_episode, ha._offline_checked_at, ha._refused_until):
+        d.clear()
     (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
      ha._unconfigured_warned) = orig
 

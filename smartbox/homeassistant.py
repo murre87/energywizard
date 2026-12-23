@@ -549,10 +549,23 @@ report_failure = _fail   # steg 5b: drivrutinerna rapporterar fel på samma sät
 
 def post_service(service_path: str, payload: dict, timeout: float = 5):
     """POST /services/<domän>/<tjänst> (t.ex. "switch/turn_on") mot HA. Ger svaret, och kastar vid fel (raise_for_status) så att
-    anroparen avgör hur felet rapporteras. Går genom skuggläget som alla skrivningar. Generiskt: märkeskunskapen bor i drivrutinerna."""
+    anroparen avgör hur felet rapporteras. Går genom skuggläget som alla skrivningar. Generiskt: märkeskunskapen bor i drivrutinerna.
+    Offline entitet (unavailable/unknown i HA) anropas inte alls - samma regel
+    som _call_service (Antons Balboa 2026-12-23; Emils Gecko samma mönster):
+    ConnectionError direkt i stället för hängande anrop, funnel-kvitto
+    skipped_offline en gång per episod. Ingen backoff här: anroparen äger
+    omprövning/loggning och timeouten är redan kort (5-10 s)."""
     if not _BASE:
         _warn_unconfigured()
         raise ConnectionError("Home Assistant är inte kopplat (adress saknas eller är ogiltig)")
+    entity_id = (payload or {}).get("entity_id") if isinstance(payload, dict) else None
+    if isinstance(entity_id, str) and not _shadow_active() and _entity_offline(entity_id):
+        if entity_id not in _offline_episode:
+            _offline_episode.add(entity_id)
+            _receipt(service_path, "skipped_offline")
+            print(f"⚠️ {service_path} på {entity_id} skickades inte: entiteten är offline "
+                  f"(unavailable i HA) - försöker igen när den svarar")
+        raise ConnectionError(f"{entity_id} är offline (unavailable i HA), kommandot skickades inte")
     r = requests.post(f"{_BASE}/services/{service_path}", headers=_HEADERS, json=payload, timeout=timeout, verify=_VERIFY)
     r.raise_for_status()
     return r
@@ -1107,6 +1120,12 @@ def set_solaredge_limit(limit: int, entity: str | None = None):
 
 def press_button(entity_id: str, timeout: float = 5):
     """Trycker på en knapp i HA (t.ex. button.tesla_model_y_wake_up). Returnerar True om anropet gick igenom."""
+    if not _shadow_active() and _entity_offline(entity_id):
+        if entity_id not in _offline_episode:
+            _offline_episode.add(entity_id)
+            _receipt("button/press", "skipped_offline")
+            print(f"⚠️ {entity_id} trycktes inte: entiteten är offline (unavailable i HA)")
+        return False
     try:
         r = requests.post(f"{_BASE}/services/button/press", headers=_HEADERS,
                           json={"entity_id": entity_id}, timeout=timeout, verify=_VERIFY)
@@ -1228,6 +1247,8 @@ def call_service(domain: str, service: str, data: dict) -> bool:
 def _already(entity_id: str, want) -> bool:
     """Läs före skriv (#194): står entiteten redan på värdet skrivs det inte igen. Många växelriktare och batterier
     sparar number/select-värden i flashminne som tål ett begränsat antal skrivningar."""
+    if time.time() - _ha_fail.get("at", 0) < 30:
+        return False   # HA svarade nyss inte: ingen extra timeout-spam, _call_service backar av
     try:
         r = requests.get(f"{_BASE}/states/{entity_id}", headers=_HEADERS, timeout=5, verify=_VERIFY)
         if r.status_code != 200:
@@ -1243,12 +1264,17 @@ def _already(entity_id: str, want) -> bool:
         if isinstance(want, (int, float)) and not isinstance(want, bool):
             c = float(cur)
             return abs(c - float(want)) <= max(0.01, abs(float(want)) * 0.005)
-        return str(cur) == str(want)
+        # Skiftläge ensamt är samma läge ("low" på entiteten, "Low" begärt -
+        # Balboa 16-17 dec 2026): annars skrivs samma värde om i onödan.
+        return str(cur).casefold() == str(want).casefold()
     except Exception:
         return False
 
 
-_SERVICE_TIMEOUT_S = 20      # skrivningar mot molnintegrationer (Tesla, myUplink) kan ta över 10 s (#568)
+_SERVICE_TIMEOUT_S = (5, 15)   # (connect, read): molnskrivningar kan ta över 10 s (#568), men en
+                               # hängande integration (Antons Balboa-box offline 16-23 dec 2026)
+                               # ska inte blockera huvudloopen 2x20 s per cykel - en omgång,
+                               # sedan backoff (nedan) i stället för omedelbar omprövning.
 
 
 def _landed(entity_id: str, payload: dict) -> bool:
@@ -1259,6 +1285,10 @@ def _landed(entity_id: str, payload: dict) -> bool:
             return _already(entity_id, float(payload["value"]))
         if "option" in payload:
             return _already(entity_id, payload["option"])
+        if "temperature" in payload:
+            _already(entity_id, "\0")   # hämtar färsk state+attribut till cachen
+            cur = ((_states_cache.get(entity_id) or {}).get("attributes") or {}).get("temperature")
+            return cur is not None and abs(float(cur) - float(payload["temperature"])) <= 0.11
     except (TypeError, ValueError):
         pass
     return False
@@ -1278,23 +1308,109 @@ def _receipt(service: str, outcome: str) -> None:
         pass
 
 
+# --- Avstå + backa av när entiteten är offline / kommandot hänger ---
+# Antons Balboa-spa 16-23 dec 2026: spa-boxen tappade nätet periodvis, HA:s
+# select_option hängde till timeout och motorn skickade om var 15:e minut -
+# 170 timeouts i funnel, huvudloopen blockerad upp till 42 s per försök.
+# Reglerna här gäller ALLA HA-kommandon genom _call_service, inte bara spa:
+#  * entitet unavailable/unknown -> inget anrop alls, ärlig statusrad och
+#    funnel-kvittot "skipped_offline" en gång per offline-episod;
+#  * timeout/avvisat -> växande paus 15/30/60 min för samma entitet+tjänst,
+#    sedan ett nytt prov; lyckat anrop (eller entiteten tillbaka) nollställer.
+# I skuggläget gäller inget av detta: där ska det tänkta kommandot registreras
+# precis som förut, och inget skickas på riktigt ändå.
+_CMD_BACKOFF_S = (900, 1800, 3600)
+_cmd_backoff: dict = {}        # (entity_id, service) -> {"until": ts, "fails": n}
+_offline_episode: set = set()  # entity_id som redan fått statusrad + kvitto den här episoden
+_offline_checked_at: dict = {} # entity_id -> ts för senaste färska offline-bekräftelse
+
+
+def _shadow_active() -> bool:
+    try:
+        import shadow
+        return bool(shadow.active())
+    except Exception:
+        return False
+
+
+def _entity_offline(entity_id: str) -> bool:
+    """True bara när HA själv säger unavailable/unknown. Saknas entiteten i
+    cachen (första installationen, rensad efter HA-avbrott) hämtas just den
+    en gång; säger cachen offline bekräftas det färskt (högst 1/min) så
+    återupptagandet sker direkt när enheten är tillbaka, inte vid nästa
+    bulk-hämtning. Svarar HA inte alls är det _ha_fail/backoff som gäller,
+    inte offline - då returneras False och anropet får sitt vanliga utfall."""
+    if not entity_id or "." not in str(entity_id):
+        return False
+    cached = _states_cache.get(entity_id)
+    state = str((cached or {}).get("state") or "").lower()
+    if cached is not None and state not in ("unavailable", "unknown", ""):
+        _offline_episode.discard(entity_id)
+        return False
+    now = time.time()
+    if now - _offline_checked_at.get(entity_id, 0) < 60 and cached is not None:
+        return state in ("unavailable", "unknown")
+    if now - _ha_fail.get("at", 0) < 30:
+        return state in ("unavailable", "unknown")
+    _offline_checked_at[entity_id] = now
+    try:
+        r = requests.get(f"{_BASE}/states/{entity_id}", headers=_HEADERS, timeout=5, verify=_VERIFY)
+        if r.status_code != 200:
+            return False   # okänd entitet: låt HA svara på anropet som förut
+        data = r.json()
+        if isinstance(data, dict) and data.get("entity_id"):
+            _states_cache[entity_id] = data
+            state = str(data.get("state") or "").lower()
+    except Exception:
+        return state in ("unavailable", "unknown")
+    if state in ("unavailable", "unknown"):
+        return True
+    _offline_episode.discard(entity_id)
+    return False
+
+
+def _note_cmd_failure(entity_id: str, service: str) -> int:
+    """Registrera ett misslyckat kommando och sätt växande paus. Ger pausen i sekunder."""
+    key = (entity_id, service)
+    fails = int((_cmd_backoff.get(key) or {}).get("fails") or 0) + 1
+    pause = _CMD_BACKOFF_S[min(fails - 1, len(_CMD_BACKOFF_S) - 1)]
+    _cmd_backoff[key] = {"until": time.time() + pause, "fails": fails}
+    return pause
+
+
+def _note_cmd_success(entity_id: str, service: str) -> None:
+    _cmd_backoff.pop((entity_id, service), None)
+    _offline_episode.discard(entity_id)
+
+
 def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = True) -> bool:
-    """POST /services/<service> med en omprövning vid transient drift: read-timeout,
-    avbrott eller 502/503/504 från Supervisor-proxyn medan HA är upptagen eller startar om.
-    En enstaka sådan avbrott är drift (⚠️) och förtjänar en omprövning, inte ett ❌ som
-    tappad styrsignal (#486: "skriv fel myUplink" - en enstaka read-timeout mot supervisor
-    tappade värmepumpens kurvförskjutning number.offset_47011). Riktiga fel (401/404/...) är kvar
-    som ❌ utan omprövning."""
+    """POST /services/<service>. Omprövning bara vid snabba, tillfälliga avbrott
+    (502/503/504 från Supervisor-proxyn, anslutningsfel innan HA svarat - #486/#866).
+    Read-timeout omprövas INTE direkt: HA har tagit emot anropet och integrationen
+    hänger (offline enhet/moln), en omprövning fördubblar bara blockeringen av
+    huvudloopen. I stället återläses värdet (_landed) och nästa prov sker efter
+    backoff-pausen. Riktiga fel (401/404/...) är ❌ utan omprövning, som förut."""
     if isinstance(payload, dict) and isinstance(payload.get("entity_id"), str):
         new_id = resolve_alias(payload["entity_id"])
         if new_id != payload["entity_id"]:
             payload = {**payload, "entity_id": new_id}
             entity_id = new_id
     payload = _correct_select_option(entity_id, service, payload)
-    if _refuse_invalid(entity_id, service, payload):
-        return False
     if not _BASE:
         _warn_unconfigured()
+        return False
+    if not _shadow_active():
+        if _entity_offline(entity_id):
+            if entity_id not in _offline_episode:
+                _offline_episode.add(entity_id)
+                _receipt(service, "skipped_offline")
+                print(f"⚠️ {service} på {entity_id} skickades inte: entiteten är offline "
+                      f"(unavailable i HA) - försöker igen när den svarar")
+            return False
+        backoff = _cmd_backoff.get((entity_id, service)) or {}
+        if retry and backoff.get("until", 0) > time.time():
+            return False   # paus efter timeout/avvisat; statusraden gavs när pausen sattes
+    if _refuse_invalid(entity_id, service, payload):
         return False
     for attempt in ((1, 2) if retry else (1,)):
         try:
@@ -1306,6 +1422,7 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 verify=_VERIFY,
             )
             r.raise_for_status()
+            _note_cmd_success(entity_id, service)
             _receipt(service, "confirmed")
             return True
         except requests.HTTPError as e:
@@ -1316,10 +1433,14 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 continue
             _record_rejected(entity_id, service)
             _receipt(service, "rejected")
-            _fail(f"Fel vid {service} på {entity_id}: {e}", e)
+            pause = _note_cmd_failure(entity_id, service) if retry else 0
+            _fail(f"Fel vid {service} på {entity_id}: {e}" + (f" (nästa försök om {pause // 60} min)" if pause else ""), e)
             return False
         except requests.RequestException as e:
-            if retry and attempt == 1:
+            # Anslutningsfel innan HA svarat (omstart/upptagen) är snabbt och
+            # tillfälligt: en omprövning. ReadTimeout är det inte - se docstring.
+            if retry and attempt == 1 and isinstance(e, requests.ConnectionError) \
+                    and not isinstance(e, requests.ReadTimeout):
                 print(f"⚠️ {service} på {entity_id} svarade inte ({type(e).__name__}) - försöker igen")
                 time.sleep(2)
                 continue
@@ -1327,15 +1448,19 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 # Integrationer som ringer ett moln (Tesla, myUplink) svarar ibland efter timeout fast kommandot gick
                 # igenom (#568): står entiteten redan på värdet var det ingen tappad styrsignal.
                 print(f"⚠️ {service} på {entity_id}: svaret dröjde men värdet gick igenom")
+                _note_cmd_success(entity_id, service)
                 _receipt(service, "confirmed")   # återläst på entiteten trots timeout
                 return True
             _record_rejected(entity_id, service)
             _receipt(service, "timeout" if isinstance(e, (requests.Timeout, requests.ConnectionError)) else "rejected")
-            _fail(f"Fel vid {service} på {entity_id}: {e}", e)
+            pause = _note_cmd_failure(entity_id, service) if retry else 0
+            _fail(f"Fel vid {service} på {entity_id}: {e}" + (f" (nästa försök om {pause // 60} min)" if pause else ""), e)
             return False
         except Exception as e:
             _record_rejected(entity_id, service)
             _receipt(service, "rejected")
+            if retry:
+                _note_cmd_failure(entity_id, service)
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
     return False
@@ -1426,11 +1551,23 @@ def _invalid_for_entity(entity_id: str, service: str, payload: dict) -> str | No
     return None
 
 
+_refused_until: dict = {}   # (entity_id, service, payload-signatur) -> ts
+
+
 def _refuse_invalid(entity_id: str, service: str, payload: dict) -> bool:
     _ensure_entity_cached(entity_id, service)
     why = _invalid_for_entity(entity_id, service, payload)
     if not why:
         return False
+    # Samma ogiltiga värde cykel efter cykel ska inte bli hundratals
+    # "rejected" i funnel/logg (Antons 28 avvisade select_option): räkna och
+    # logga en gång, avstå tyst i en timme. Ändrat värde = ny signatur = nytt
+    # besked direkt.
+    sig = repr(sorted((payload or {}).items()))
+    key = (entity_id, service, sig)
+    if _refused_until.get(key, 0) > time.time():
+        return True
+    _refused_until[key] = time.time() + 3600
     _record_rejected(entity_id, service)
     _receipt(service, "rejected")
     print(f"⚠️ {service} på {entity_id} skickades inte: {why}")
@@ -1456,7 +1593,11 @@ def set_number_once(entity_id: str, value: float) -> bool:
 def set_select(entity_id: str, option: str, force: bool = False) -> bool:
     """Genuint generisk select.select_option på en valfri entitet - de flesta
     batteriintegrationers lägesväljare (ladda/ladda ur/auto/vila) är en select-entitet,
-    inte number/switch. Återanvänds av generiska drivrutiner. Läs före skriv som set_number (#194)."""
+    inte number/switch. Återanvänds av generiska drivrutiner. Läs före skriv som set_number (#194).
+    Skiftläget rättas FÖRE läs-före-skriv: står entiteten redan på "low" och
+    drivrutinen ber om "Low" ska ingenting skickas alls (Balboa 16-17 dec 2026)."""
+    option = _correct_select_option(entity_id, "select/select_option",
+                                    {"entity_id": entity_id, "option": option}).get("option", option)
     if not force and _already(entity_id, option):
         return True
     return _call_service(entity_id, "select/select_option",

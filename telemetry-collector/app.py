@@ -504,7 +504,7 @@ FUNNEL_STEP_LABELS = {"installed": "Installerad", "scan_done": "Skanning körd",
 FUNNEL_COMMAND_TYPES = ("climate_set_temperature", "climate_set_hvac_mode", "switch_on", "switch_off",
                         "number_set_value", "select_option", "light_on", "light_off",
                         "water_heater_set_temperature", "water_heater_set_operation_mode", "other")
-FUNNEL_OUTCOMES = ("confirmed", "rejected", "timeout")
+FUNNEL_OUTCOMES = ("confirmed", "rejected", "timeout", "skipped_offline")
 # Skanningsförslag (2026-12-20): roll+antal ur fast lista, samma som
 # smartbox/funnel.py. Entitets-ID/namn/värden kastas alltid.
 FUNNEL_SCAN_ROLES = ("heat_pump", "solar", "battery", "charger", "car",
@@ -1894,7 +1894,8 @@ async def funnel_api(request: Request):
             for outcome in FUNNEL_OUTCOMES:
                 agg[outcome] += int(row.get(outcome) or 0)
     for agg in commands_out.values():
-        agg["sent"] = sum(agg[o] for o in FUNNEL_OUTCOMES)
+        # skipped_offline skickades aldrig (entiteten offline) - räknas inte som skickat
+        agg["sent"] = sum(agg[o] for o in ("confirmed", "rejected", "timeout"))
 
     # Tysta hus med sista kända tillstånd + versionsbilden
     silent, active7, unknown_version, old_version_active = [], 0, 0, 0
