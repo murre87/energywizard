@@ -39,9 +39,17 @@ def _restore_ha_globals():
         return
     orig = (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
             ha._unconfigured_warned)
+    cache = dict(ha._states_cache)
+    rejected = dict(ha._rejected)
     yield
     (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
      ha._unconfigured_warned) = orig
+    # Återläsningen efter en skrivning fyller state-cachen; utan
+    # återställning ser nästa test en entitet den aldrig hämtat.
+    ha._states_cache.clear()
+    ha._states_cache.update(cache)
+    ha._rejected.clear()
+    ha._rejected.update(rejected)
 
 
 @pytest.fixture(autouse=True)
@@ -135,5 +143,23 @@ def _funnel_pending_isolering():
     try:
         import funnel
         funnel._pending.clear()
+    except Exception:
+        pass
+
+
+@pytest.fixture(autouse=True)
+def _command_guard_isolering():
+    """Kommandostoppets minne (command_guard) får inte läcka mellan tester:
+    tre simulerade fel i ett test skulle annars stoppa samma kommando i
+    nästa. I drift är minnet processglobalt med flit."""
+    try:
+        import command_guard
+        command_guard.GUARD.reset()
+    except Exception:
+        pass
+    yield
+    try:
+        import command_guard
+        command_guard.GUARD.reset()
     except Exception:
         pass

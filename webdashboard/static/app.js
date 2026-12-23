@@ -522,6 +522,26 @@ function premiumTimeHtml(iso, label) {
   const day = sameDay ? "" : new Intl.DateTimeFormat("sv-SE", { timeZone: houseTz(), day: "numeric", month: "short" }).format(t) + " ";
   return `<span>${label.replace("{tid}", esc(day + hhmm))}</span>`;
 }
+
+// Fallback syns med orsak (planner-lärdom 6): även när planeraren hunnit
+// återhämta sig visas senaste avbrottet ett dygn, annars är det osynligt
+// att den lokala grunden styrde (Emil 2026-12-23, fallback kl 00:42).
+function premiumFallbackCauseHtml(planner) {
+  const texts = {
+    timeout: "Orsak: planeraren svarade inte i tid (timeout).",
+    unreachable: "Orsak: planeraren gick inte att nå.",
+    http: "Orsak: planeraren svarade med ett fel (HTTP).",
+    invalid: "Orsak: planerarens svar gick inte att lita på och avvisades.",
+    payment: "Orsak: prenumerationen är inaktiv.",
+    starting: "Orsak: planeraren höll på att starta.",
+    error: "Orsak: ett fel gjorde att planeringen inte kunde räknas.",
+  };
+  return `<span>${texts[planner && planner.last_fallback_why] || texts.error}</span>`;
+}
+function premiumFallbackNoteHtml(planner) {
+  if (!planner || !planner.fallback_recent || planner.fallback_active) return "";
+  return `<div class="note" style="margin-top:6px">${premiumTimeHtml(planner.last_fallback_at, "Senaste avbrott kl {tid}.")} ${premiumFallbackCauseHtml(planner)} <span>Den lokala grunden styrde då. Premiumplaneringen arbetar igen.</span></div>`;
+}
 function premiumStripHtml(planner, items) {
   if (!planner || !planner.state) return "";
   const st = planner.state;
@@ -534,10 +554,10 @@ function premiumStripHtml(planner, items) {
   if (st === "working") {
     badge = `<span class="badge on">✨ <span>Premiumplaneringen arbetar</span></span>`;
     body = `<div style="margin-top:6px">${premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.")} <span>Den planerar hela huset efter elpris, sol, väder och komfort. Säkerhetsspärrarna körs alltid lokalt hemma hos dig.</span></div>${nextHtml}
-      <div class="note" style="margin-top:6px"><span>Nyttan av styrningen syns i kortet nedan, separat från sol och elstöd. Total nytta märks alltid som total nytta.</span></div>`;
+      <div class="note" style="margin-top:6px"><span>Nyttan av styrningen syns i kortet nedan, separat från sol och elstöd. Total nytta märks alltid som total nytta.</span></div>${premiumFallbackNoteHtml(planner)}`;
   } else if (st === "shadow_working") {
     badge = `<span class="badge on">✨ <span>Premiumplaneringen jämför i bakgrunden</span></span>`;
-    body = `<div style="margin-top:6px">${premiumTimeHtml(planner.last_ok_at, "Senaste jämförelse kl {tid}.")} <span>Den styr inte huset än — den lokala grunden styr, och jämförelsen visar vad premium hade gjort.</span></div>${nextHtml}`;
+    body = `<div style="margin-top:6px">${premiumTimeHtml(planner.last_ok_at, "Senaste jämförelse kl {tid}.")} <span>Den styr inte huset än — den lokala grunden styr, och jämförelsen visar vad premium hade gjort.</span></div>${nextHtml}${premiumFallbackNoteHtml(planner)}`;
   } else if (st === "waiting" || st === "shadow_waiting") {
     badge = `<span class="badge off">✨ <span>Premiumplaneringen är påslagen</span></span>`;
     body = `<div style="margin-top:6px"><span>${st === "shadow_waiting" ? "Ingen jämförelse har gjorts än. Den lokala grunden styr huset som vanligt." : "Ingen plan har räknats än. Den lokala grunden styr huset tills första planen är klar."}</span></div>`;
@@ -546,7 +566,7 @@ function premiumStripHtml(planner, items) {
     body = `<div style="margin-top:6px"><span>Den lokala grunden styr huset tills första planen är klar.</span></div>`;
   } else if (st === "failed" || st === "shadow_failed" || st === "stale" || st === "shadow_stale") {
     badge = `<span class="badge warn">⚠️ <span>Premiumplaneringen svarar inte just nu</span></span>`;
-    body = `<div style="margin-top:6px">${st.endsWith("stale") ? premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.") + " " : ""}<span>Den lokala grunden styr huset just nu, och säkerhetsspärrarna är alltid lokala.</span></div>`;
+    body = `<div style="margin-top:6px">${st.endsWith("stale") ? premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.") + " " : ""}<span>Den lokala grunden styr huset just nu, och säkerhetsspärrarna är alltid lokala.</span></div><div class="note" style="margin-top:6px">${premiumTimeHtml(planner.last_fallback_at, "Föll tillbaka till den lokala grunden kl {tid}.")} ${premiumFallbackCauseHtml(planner)}</div>`;
   } else if (st === "payment_required") {
     badge = `<span class="badge warn">⚠️ <span>Premiumplaneringen är pausad</span></span>`;
     body = `<div style="margin-top:6px"><span>Prenumerationen är inaktiv. Den lokala grunden styr huset som vanligt.</span></div>`;

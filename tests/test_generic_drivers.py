@@ -227,7 +227,17 @@ def test_las_fore_skriv_number_och_select(monkeypatch):
         def raise_for_status(self): pass
     state = {"number.p": "2500", "select.m": "Force charge"}
     monkeypatch.setattr(h._requests_real, "get", lambda url, **k: G(state[url.rsplit("/", 1)[-1]]))
-    monkeypatch.setattr(h._requests_real, "post", lambda url, **k: calls.append(url) or P())
+    def _post(url, **k):
+        calls.append(url)
+        body = k.get("json") or {}
+        # Enheten tar emot värdet: återläsningen efteråt visar det nya
+        # värdet (kommandokvittot, planner-lärdom 2).
+        if "value" in body:
+            state[body["entity_id"]] = str(body["value"])
+        if "option" in body:
+            state[body["entity_id"]] = body["option"]
+        return P()
+    monkeypatch.setattr(h._requests_real, "post", _post)
     assert h.set_number("number.p", 2500) and h.set_select("select.m", "Force charge") and calls == []
     assert h.set_number("number.p", 3000) and len(calls) == 1
     assert h.set_select("select.m", "Force charge", force=True) and len(calls) == 2

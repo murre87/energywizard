@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import contracts
 import parity
+import planner_throttle
 
 MODES = ("local", "shadow", "remote")
 MAX_RESPONSE_BYTES = 2_000_000
@@ -244,7 +245,7 @@ def validate_remote_decision(remote, local) -> list:
 
 class Bridge:
     def __init__(self, mode=None, port=None, spawn=True, timeout=3.0, warmup=8, report_every_s=900.0, clock=time.monotonic, popen=subprocess.Popen, post=None,
-                 echo=print, url=None, token=None):
+                 echo=print, url=None, token=None, throttle=None):
         self._explicit_mode = mode is not None or bool(os.environ.get("EW_PLANNER_MODE", "").strip())
         self._custom_post = post
         mode = (mode if mode is not None else os.environ.get("EW_PLANNER_MODE", "local")).strip().lower()
@@ -270,6 +271,13 @@ class Bridge:
         self._last_settings_check = -1e9
         self.stats = {"mode": mode, "submitted": 0, "identical": 0, "diffs": 0, "warmup_diffs": 0, "errors": 0, "skipped": 0, "restarts": 0,
                       "last_diff": None, "last_error": None, "remote": 0, "fallback": 0, "invalid": 0}
+        # Glesare anrop (planner-lärdom 6): A/B-flagga, skugga (compare)
+        # först för Emil+Anton, off för alla andra tills det är bevisat.
+        self._throttle_mode = throttle if throttle in planner_throttle.MODES \
+            else planner_throttle.mode()
+        self._throttle = planner_throttle.Throttle()
+        self._cached_remote = None
+        self.stats["throttle"] = self._throttle_mode
         if not self._explicit_mode:
             self._refresh_from_settings(force=True)
         if self.mode != "local" and self.spawn:
@@ -309,6 +317,23 @@ class Bridge:
         self._refresh_from_settings()
         if self.mode == "local":
             return engine.evaluate(state)
+        now = self._clock()
+        self._would_skip = (
+            self._throttle_mode != "off"
+            and (self.mode == "shadow" or self._cached_remote is not None)
+            and not self._throttle.should_call(state, now))
+        if self._throttle_mode == "on" and self._would_skip \
+                and self.mode == "remote":
+            actions = engine.evaluate(state)
+            cached = self._cached_remote
+            if set(cached) == set(contracts.decision_to_wire(actions)):
+                # Planen är oförändrad: återanvänd beslutet, anropa inte.
+                # Ärlighetsrättningen körs mot aktuellt läge som vanligt.
+                self._throttle.note_reused()
+                self.stats["throttle_reused"] = self._throttle.stats["reused"]
+                import copy
+                return honest_remote(copy.deepcopy(cached), state or {})
+            self._would_skip = False   # beslutets form ändrades: anropa direkt
         body = None
         try:
             body = self._request(engine, state)          # indata och tillstånd FÖRE beslutet: motorn ändrar sitt tillstånd när den räknar
@@ -318,7 +343,16 @@ class Bridge:
         try:
             if self.mode == "shadow":
                 if body is not None:
-                    self._submit(body, actions)
+                    if self._throttle_mode == "on" and self._would_skip:
+                        self._throttle.note_reused()
+                        self.stats["throttle_reused"] = self._throttle.stats["reused"]
+                    else:
+                        if self._throttle_mode == "compare" and self._would_skip:
+                            self._throttle.stats["would_skip"] += 1
+                            self.stats["throttle_would_skip"] = self._throttle.stats["would_skip"]
+                        else:
+                            self._throttle.note_call(state, now)
+                        self._submit(body, actions)
                 self._maybe_report()
             elif body is not None:
                 return self._remote(body, actions, state)
@@ -401,6 +435,21 @@ class Bridge:
             return local_actions
         self._set_planner_status("active")
         self._evidence("ok")
+        if self._throttle_mode != "off":
+            import copy
+            if self._throttle_mode == "compare" and getattr(self, "_would_skip", False) \
+                    and self._cached_remote is not None:
+                same = {k: v for k, v in remote.items() if k != "log"} == \
+                    {k: v for k, v in self._cached_remote.items() if k != "log"}
+                self._throttle.note_compare(same)
+                self.stats["throttle_would_skip"] = self._throttle.stats["would_skip"]
+                self.stats["throttle_compare_same"] = self._throttle.stats["compare_same"]
+                self.stats["throttle_compare_diff"] = self._throttle.stats["compare_diff"]
+            if not getattr(self, "_would_skip", False):
+                # Bara ett anrop som var förfallet (5 min eller ändrat läge)
+                # blir ny baslinje; skuggjämförelsen gäller hela fönstret.
+                self._cached_remote = copy.deepcopy(remote)
+                self._throttle.note_call(state or {}, self._clock())
         # Ärlighetsrättningen först: diffen ska gälla beslutet som faktiskt
         # används, inte remote-text vi själva rättar (spa/EV vid 0 kW).
         # Kvarvarande diff hos Anton är premiumplanerarens MPC-värme och
@@ -422,6 +471,9 @@ class Bridge:
         return remote
 
     def _fallback(self, why):
+        # Ett misslyckat varv får inte förlänga ett gammalt beslut:
+        # nästa varv anropar planeraren direkt igen.
+        self._cached_remote = None
         self._evidence("fallback", why)
         with self._lock:
             self.stats["fallback"] += 1
@@ -535,8 +587,14 @@ class Bridge:
     def summary(self):
         s = self.stats
         if self.mode == "remote":
-            return (f"🧭 Planerare (remote): {s['remote']} beslut från planeringens process ({s['identical']} identiska med den gamla vägen, {s.get('expected_diffs', 0)} bara väntad premiumdiff, {s['diffs']} oväntad diff), "
+            text = (f"🧭 Planerare (remote): {s['remote']} beslut från planeringens process ({s['identical']} identiska med den gamla vägen, {s.get('expected_diffs', 0)} bara väntad premiumdiff, {s['diffs']} oväntad diff), "
                     f"{s['fallback']} varv styrdes av den gamla vägen, {s['invalid']} ogiltiga svar, {s['errors']} fel, {s['restarts']} omstarter")
+            if s.get("throttle") == "compare":
+                text += (f"; glesning i skugga: {s.get('throttle_would_skip', 0)} anrop hade kunnat hoppas över, "
+                         f"{s.get('throttle_compare_same', 0)} med samma beslut, {s.get('throttle_compare_diff', 0)} med annat beslut")
+            elif s.get("throttle") == "on":
+                text += f"; glesning på: {s.get('throttle_reused', 0)} varv återanvände planen utan anrop"
+            return text
         return (f"🧪 Planerare (skugga): {s['submitted']} jämförelser, {s['identical']} identiska, {s['diffs']} skillnader "
                 f"(+{s['warmup_diffs']} under uppvärmning), {s['errors']} fel, {s['skipped']} hoppade över, {s['restarts']} omstarter")
 
