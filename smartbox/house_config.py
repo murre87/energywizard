@@ -367,8 +367,17 @@ def car_specs(cfg: dict) -> dict:
             max_kw = float(ev.get("max_charge_kw") or ch.get("max_charge_kw") or 0) or None
         except (TypeError, ValueError):
             max_kw = None
+        # Laddning över huvudsäkringen (fuse_guard.over_fuse_gate, FTW #2545):
+        # max_a måste vara explicit angiven här, och laddarens egen fallback
+        # verifierad av ägaren. Default/inlärt max_a räcker aldrig.
+        try:
+            fallback_a = float(ch.get("fallback_a")) if ch.get("fallback_a") is not None else None
+        except (TypeError, ValueError):
+            fallback_a = None
         out[cid] = {"name": car_display_name(ev), "max_a": max_a, "phases": ph if ph in ("1", "3", "auto") else "auto",
-                    "battery_kwh": ev.get("battery_kwh"), "max_charge_kw": max_kw if max_kw and max_kw > 0 else None}
+                    "battery_kwh": ev.get("battery_kwh"), "max_charge_kw": max_kw if max_kw and max_kw > 0 else None,
+                    "max_a_explicit": "max_a" in ch, "fallback_a": fallback_a,
+                    "fallback_verified": ch.get("fallback_verified") is True}
     return out
 
 

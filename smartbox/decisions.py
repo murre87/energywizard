@@ -21,6 +21,7 @@ import ev_heating  # temperaturberoende baslast (ev_planning.heating_adjustment)
 import ev_power   # bilens maxeffekt (evs[].max_charge_kw)
 import ev_block   # enkelblock-laddning (evs[].charge_block: single)
 import capacity_tariff  # månadens effekttariff-gräns + nattvikt (#781)
+import fuse_guard  # grinden för laddning över huvudsäkringen (FTW #2545)
 
 # Lastbalansering – Easee elbilsladdare
 MAX_FUSE_A  = 25    # Huvudsäkring (A)
@@ -363,6 +364,11 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
             kwh = 0   # laddboxen/bilen säger klar — planera inte om full bil
         cars[cid] = {"soc": soc, "plugged": car_data.get(f'{cid}_plugged_in', False), "phases": _phases(cid),
                      "max_a": int(sp.get('max_a') or 16), "battery_kwh": bkwh,
+                     # Över säkringen i planen bara med verifierad laddarfallback
+                     # (fuse_guard.over_fuse_gate); färsk mätdata avgörs vid
+                     # ordern av slutklampen i main.py, planen gäller framtiden.
+                     "over_fuse": fuse_guard.over_fuse_gate(
+                         sp, fuse_a, (cfg or {}).get('fuse_safety_margin_a', 0.0))[0],
                      "kw_per_amp": ev_power.kw_per_amp(sp.get('max_charge_kw'), int(sp.get('max_a') or 16), _phases(cid)),
                      "target_dt": t_dt, "target_soc": t_soc, "kwh": kwh, "panic": panic,
                      "single_block": str(sp.get('charge_block', 'split')).lower() == 'single',
@@ -538,7 +544,14 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
     for cid, c in cars.items():
         if c["target_dt"] and c["kwh"] > 0 and c["plugged"]:
             cars_to_plan.append({'id': cid, 'deadline': full_charge_deadline(now, c["target_dt"], c["target_soc"]), 'kwh_needed': c["kwh"],
-                                 'min_kw': 6 * c["kw_per_amp"], 'max_kw': min(c["max_a"], fuse_a) * c["kw_per_amp"],
+                                 'min_kw': 6 * c["kw_per_amp"],
+                                 # Bruttotaket min(max_a, säkring) lyfts bara under
+                                 # grinden; överskottet måste då täckas av solprognosen
+                                 # i kvarten (slot-taket i pass 1/panic nedan). Ingen
+                                 # husbatteriprognos finns här, så batteri räknas inte.
+                                 'max_kw': (c["max_a"] if c.get("over_fuse") else min(c["max_a"], fuse_a)) * c["kw_per_amp"],
+                                 'over_fuse': bool(c.get("over_fuse")),
+                                 'gross_kw': min(c["max_a"], fuse_a) * c["kw_per_amp"],
                                  'panic_mode': c["panic"], 'floor': get_morning_floor(now, c["soc"], c["battery_kwh"], c["target_dt"], c.get("floor_soc")),
                                  'single_block': c["single_block"], 'grid': c["grid"], 'max_price': c["max_price"]})
     cars_to_plan.sort(key=lambda x: x['deadline'])
@@ -616,6 +629,15 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
                 if available_kw_slot < car_min_kw: continue
 
                 power_to_give = min(available_kw_slot, car_max_kw)
+                if car.get('over_fuse') and power_to_give > car['gross_kw']:
+                    # Över säkringen i planen bara så långt solprognosen täcker
+                    # överskottet: nätimport i kvarten (baslast + flex + bilar
+                    # - sol) får aldrig planeras över huvudsäkringen.
+                    _net_room_kw = (fuse_a * 230 * 3 / 1000.0 - assumed_base_load_kwh
+                                    - float(df_plan.at[idx, 'flex_kw'] or 0.0)
+                                    + float(df_plan.at[idx, 'solar_kw'] or 0.0)
+                                    - float(df_plan.at[idx, 'allocated_kw'] or 0.0))
+                    power_to_give = min(power_to_give, max(car['gross_kw'], _net_room_kw))
                 kwh_to_give = power_to_give / 4.0  # kWh for a 15-min slot
                 if kwh_to_give > kwh_rem:
                     power_to_give = kwh_rem * 4.0
@@ -663,6 +685,10 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
                     assumed_base_load_kw = (_slot_base_kw(slot_dt, df_plan.at[idx, 'temp'], base_load_profile)
                                             + float(df_plan.at[idx, 'flex_kw'] or 0.0))
                     fuse_limit_kw = (fuse_a * 230 * 3 / 1000.0) - assumed_base_load_kw
+                    if car.get('over_fuse'):
+                        # Samma regel i panic: överskottet över säkringen måste
+                        # täckas av kvartens solprognos, aldrig av nätet.
+                        fuse_limit_kw += float(df_plan.at[idx, 'solar_kw'] or 0.0)
                 
                     room_in_slot = max(0.0, fuse_limit_kw - df_plan.at[idx, 'allocated_kw'])
                     available_extra_kw = min(available_extra_kw, room_in_slot)

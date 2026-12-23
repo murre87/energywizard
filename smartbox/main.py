@@ -3334,6 +3334,10 @@ while True:
                         _ev_phase_a[_k] += float(_cd.get(_key) or 0)
             ev_fuse_cap_a = fuse_model.ev_cap_a(_fuse_cfg["fuse_a"], _ev_phase_a, margin_a=_fuse_cfg["margin_a"],
                                                 pending_a=_ramp.pending_a("ev"))
+            # Färsk fasvis mätdata? Grinden för laddning över huvudsäkringen
+            # (fuse_guard.over_fuse_gate, FTW #2545) kräver det vid ordern;
+            # stale-reserven nedan (<=10 A) får aldrig öppna den.
+            _fuse_cap_fresh = ev_fuse_cap_a is not None
             if ev_fuse_cap_a is None and (avg_hl1 is None or avg_hl2 is None or avg_hl3 is None):
                 # Elmätaren svarar inte: husets ström är okänd (räknades förut som 0 A = hela säkringen till bilen).
                 # Ladda vidare, men försiktigt - inspirerat av FTW:s regel för gammal mätardata, se fuse_guard.py.
@@ -3349,9 +3353,11 @@ while True:
             # Lastsidans mätpunkt (valfri): eget tak mot lastsidans säkring. Bilarna ligger bakom båda
             # mätpunkterna, så samma _ev_phase_a gäller; det lägsta av de två taken används.
             ev_load_cap_a = None
+            _load_cap_fresh = True
             if load_model is not None:
                 ev_load_cap_a = load_model.ev_cap_a(LOAD_FUSE_A, _ev_phase_a, margin_a=_fuse_cfg["margin_a"],
                                                     pending_a=_ramp.pending_a("ev"))
+                _load_cap_fresh = ev_load_cap_a is not None
                 if ev_load_cap_a is None:
                     # Lastmätaren svarar inte: samma försiktiga reserv som för nätmätaren, mot lastsidans säkring.
                     ev_load_cap_a = fuse_guard.stale_ev_cap_a(LOAD_FUSE_A, learning.predict_base_load(now, dynamic_base_load_profile),
@@ -3778,6 +3784,8 @@ while True:
                 'max_fuse_a': cfg.get('fuse_size_a', decisions.MAX_FUSE_A), 'house_load_a': house_load_excluding_ev_a, 'ev_actual_a': 0,
                 'ev_power_kw': sum(max(0.0, float((car_charger_data.get(_c) or {}).get("power_kw") or 0)) for _c in car_ids),
                 'ev_fuse_cap_a': ev_fuse_cap_a, 'ev_load_cap_a': ev_load_cap_a,
+                'ev_fuse_cap_fresh': _fuse_cap_fresh and _load_cap_fresh,
+                'fuse_safety_margin_a': _fuse_cfg["margin_a"],
                 'current_solar_limit_pct': current_solar_limit_pct, 'current_target_limit': current_target_limit,
                 'ev_plan': ev_charge_plan,
                 # Bilarna ur installationen: vilka som finns och deras laddboxars faser/maxström (gpm har inga bilnamn)
@@ -4155,15 +4163,33 @@ while True:
             _so_cap = ev_fuse_cap_a if ev_fuse_cap_a is not None else max(
                 0.0, float(_fuse_cfg["fuse_a"]) - float(_fuse_cfg["margin_a"]) - float(house_load_excluding_ev_a or 0))
             # Sista klampen: summan av bilarnas gränser får aldrig överstiga
-            # säkringstaket, oavsett väg hit (plan, manuell force, GR-garanti,
-            # minuspris). Switch-only-grinden nedan räknar sedan per bil.
-            _clamped = fuse_guard.clamp_ev_limits(
-                {c: ev_amps.get(c, 0) for c in car_ids}, _so_cap)
+            # det fasvisa nettotaket, och ingen bil får över huvudsäkringen
+            # utan grinden (explicit max_a + verifierad laddarfallback +
+            # färsk fasvis mätdata, fuse_guard.over_fuse_gate - FTW #2545),
+            # oavsett väg hit (plan, force, sol, GR-garanti, gäst,
+            # switch-only). Stale mätare: aldrig över säkringen (taket är
+            # då redan <=10 A och grinden stängd). Switch-only-grinden
+            # nedan räknar sedan per bil.
+            _meter_fresh = _fuse_cap_fresh and _load_cap_fresh
+            _ceilings = {_c: fuse_guard.per_car_ceiling_a(
+                CAR_SPECS.get(_c) or {}, _fuse_cfg["fuse_a"], _fuse_cfg["margin_a"], _meter_fresh)
+                for _c in car_ids}
+            _clamped = fuse_guard.clamp_ev_limits_gated(
+                {c: ev_amps.get(c, 0) for c in car_ids}, _so_cap, _ceilings)
+            _over_fuse_notes = {}
             for _c in car_ids:
                 if _clamped.get(_c, 0) < ev_amps.get(_c, 0):
                     print(f"⚡ {_c}: laddgränsen klampas {ev_amps[_c]} -> {_clamped[_c]} A "
                           f"mot säkringstaket ({_so_cap:g} A sammanlagt).")
                     ev_amps[_c] = _clamped[_c]
+                # Ärlig förklaring i appen när bruttotaket binder för en bil
+                # vars laddare kunde ha gått över säkringen.
+                if ev_amps.get(_c, 0) >= _ceilings.get(_c, 0) > 0:
+                    _note = fuse_guard.over_fuse_explanation(
+                        CAR_SPECS.get(_c) or {}, _fuse_cfg["fuse_a"],
+                        _fuse_cfg["margin_a"], _meter_fresh)
+                    if _note:
+                        _over_fuse_notes[_c] = _note
             for car_id in car_ids:
                 _drv = physical_charger_drivers.get(car_charger_id.get(car_id))
                 if ev_amps[car_id] <= 0 or not getattr(_drv, "switch_only", False):
@@ -4180,13 +4206,22 @@ while True:
                 _avail_a = _so_cap - _reserved
                 _allowed, _why = fuse_guard.switch_only_decision(
                     _full_a, _avail_a, own_load_balancing=getattr(_drv, "own_load_balancing", False),
-                    grid_limit_a=getattr(_drv, "grid_limit_a", None), fuse_a=_fuse_cfg["fuse_a"])
+                    grid_limit_a=getattr(_drv, "grid_limit_a", None), fuse_a=_fuse_cfg["fuse_a"],
+                    over_fuse_allowed=fuse_guard.over_fuse_gate(
+                        CAR_SPECS.get(car_id) or {}, _fuse_cfg["fuse_a"],
+                        _fuse_cfg["margin_a"], _meter_fresh)[0])
                 if _allowed:
                     _switch_only_blocked.pop(car_id, None)
                     continue
                 ev_amps[car_id] = 0
                 ev_set_phases[car_id] = None
-                if _why == "own_load_balancing_invalid":
+                if _why == "over_fuse_gate":
+                    _note = fuse_guard.over_fuse_explanation(
+                        CAR_SPECS.get(car_id) or {}, _fuse_cfg["fuse_a"],
+                        _fuse_cfg["margin_a"], _meter_fresh) or (
+                        f"Laddboxen kan bara slås på/av och drar då {_full_a} A, över huvudsäkringen "
+                        f"({_fuse_cfg['fuse_a']} A), så laddningen väntar.")
+                elif _why == "own_load_balancing_invalid":
                     _note = (f"Laddboxen kan bara slås på/av och drar då {_full_a} A. Egen lastbalansering är angiven "
                              f"men nätgränsen saknas eller ligger inte minst 1 A under huvudsäkringen "
                              f"({_fuse_cfg['fuse_a']} A), så laddningen väntar tills hela strömmen ryms inom säkringen.")
@@ -4287,7 +4322,7 @@ while True:
                         _check_ev_stall(car_id, ev_amps[car_id], charger_data, charger_id, ev_phase_switch_active[car_id], now)
                         _check_ev_unpaused(car_id, ev_amps[car_id], charger_data, charger_id, ev_phase_switch_active[car_id], now)
                     try:                    # #385: varför bilen får mindre än vi bad om (visas i appen)
-                        _ln = _switch_only_blocked.get(car_id) or charger_limit.explain(last_sent_ev_limit.get(car_id), charger_data) or ""
+                        _ln = _switch_only_blocked.get(car_id) or _over_fuse_notes.get(car_id) or charger_limit.explain(last_sent_ev_limit.get(car_id), charger_data) or ""
                         if _ln != (all_overrides.get(f"{car_id}_limit_note") or ""):
                             logger.set_override(f"{car_id}_limit_note", _ln)
                             all_overrides[f"{car_id}_limit_note"] = _ln

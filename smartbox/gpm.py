@@ -26,6 +26,7 @@ import notifier
 import ev_power
 import nordpool
 import electricity_support
+import fuse_guard
 
 
 def _percentile(values, pct):
@@ -79,7 +80,10 @@ def _car_specs(state, car_ids):
         s = specs.get(cid) or {}
         ph = str(s.get('phases', 'auto')).lower()
         out[cid] = {"name": s.get("name") or str(cid).replace("_", " ").capitalize(), "max_a": int(s.get("max_a") or 16),
-                    "phases": ph if ph in ("1", "3", "auto") else "auto", "max_charge_kw": s.get("max_charge_kw")}
+                    "phases": ph if ph in ("1", "3", "auto") else "auto", "max_charge_kw": s.get("max_charge_kw"),
+                    # Grinden för laddning över huvudsäkringen (fuse_guard, FTW #2545)
+                    "max_a_explicit": bool(s.get("max_a_explicit")), "fallback_a": s.get("fallback_a"),
+                    "fallback_verified": bool(s.get("fallback_verified"))}
     return out
 
 
@@ -642,6 +646,21 @@ class GlobalPriorityManager:
 
         max_possible_phases = 3 if any(needs[c] and specs[c]["phases"] != "1" for c in car_ids) else 1
 
+        # Solladdningens bruttotak: 16 A 3-fas / 20 A 1-fas som förut, utom när
+        # en solladdande bil klarar grinden för laddning över huvudsäkringen
+        # (explicit max_a + verifierad fallback + färsk fasvis mätdata,
+        # fuse_guard.over_fuse_gate) - då upp till dess max_a. Nettotaket
+        # fasvis och lastsidans tak gäller alltid ovanpå (tilldelningen nedan).
+        _fuse_a = state.get('max_fuse_a', 16)
+        _margin_a = state.get('fuse_safety_margin_a', 0.0)
+        _meter_fresh = state.get('ev_fuse_cap_fresh') is True
+        def _ceiling(c):
+            return fuse_guard.per_car_ceiling_a(specs[c], _fuse_a, _margin_a, _meter_fresh)
+        _gated = [c for c in car_ids if solar_needs[c]
+                  and fuse_guard.over_fuse_gate(specs[c], _fuse_a, _margin_a, _meter_fresh)[0]]
+        _solar_cap_3 = max([16] + [specs[c]["max_a"] for c in _gated])
+        _solar_cap_1 = max([20] + [specs[c]["max_a"] for c in _gated])
+
         if not hasattr(self, 'ev_solar_last_eval_time'):
             self.ev_solar_last_eval_time = None
             self.ev_solar_target_amps = 0
@@ -672,10 +691,10 @@ class GlobalPriorityManager:
                     # 3-fas bara när överskottet är stort OCH solen är stabil.
                     if avg_net < THREE_PHASE_MIN_SURPLUS_W and max_possible_phases == 3 and not shaky:
                         self.ev_solar_target_phases = locked_phase or 3
-                        self.ev_solar_target_amps = min(16, int(-avg_net / 690.0))
+                        self.ev_solar_target_amps = min(_solar_cap_3, int(-avg_net / 690.0))
                     else:
                         self.ev_solar_target_phases = locked_phase or 1
-                        self.ev_solar_target_amps = min(20, int(-avg_net / 230.0))
+                        self.ev_solar_target_amps = min(_solar_cap_1, int(-avg_net / 230.0))
                     _why = " (1-fas pga skakig sol)" if shaky else ""
                     actions["log"].append(f"☀️ Prio 3.5 (SOLAR EV): Startar sol-laddning{_why}! Mål: {self.ev_solar_target_amps}A på {self.ev_solar_target_phases}-fas (nollar {abs(avg_net):.0f}W överskott).")
             else:
@@ -703,7 +722,7 @@ class GlobalPriorityManager:
                             self.last_global_phase_switch = now
                             actions["log"].append(f"⚡ Prio 3.5 (Fasväxling): Går upp till 3-fas.")
                         else:
-                            new_amps = 16.0
+                            new_amps = min(new_amps, float(_solar_cap_1)) if _gated else 16.0
                             actions["log"].append(f"⏳ Prio 3.5 (Fasväxling): Kontaktor-skydd aktivt. Ligger kvar på 1-fas tills cooldown (15m) passerat.")
                     elif self.ev_solar_target_phases == 3 and (rolling_new_amps < 5.5 or max_possible_phases == 1):
                         if not self.last_global_phase_switch or (now - self.last_global_phase_switch).total_seconds() >= 15 * 60:
@@ -733,7 +752,7 @@ class GlobalPriorityManager:
                         self.ev_solar_phase_pause = False  # FIX #16: sessionen avslutad -> rensa pausflaggan
                         actions["log"].append(f"☀️ Prio 3.5 (SOLAR EV): Solöverskott borta (Netto: {avg_net:.0f}W). Avslutar sol-laddning (Batteriskyddet tar över om < 30 min).")
                     else:
-                        self.ev_solar_target_amps = min(new_amps, 16 if self.ev_solar_target_phases == 3 else 20)
+                        self.ev_solar_target_amps = min(new_amps, _solar_cap_3 if self.ev_solar_target_phases == 3 else _solar_cap_1)
                         self.ev_solar_phase_pause = False  # FIX #16: riktig ström satt -> ingen aktiv paus
                         actions["log"].append(f"☀️ Prio 3.5 (SOLAR EV): 5-min uppdatering. Nytt mål: {self.ev_solar_target_amps}A på {self.ev_solar_target_phases}-fas (Netto låg på {avg_net:.0f}W).")
                 else:
@@ -775,21 +794,43 @@ class GlobalPriorityManager:
                     house_load_a = state.get('house_load_a', 0)
                     ev_actual_a = state.get('ev_actual_a', 0)
                     house_excluding_ev = max(0, int(house_load_a) - int(ev_actual_a))
-                    # BUGFIX: Ignorera säkringsbegränsning om vi exporterar mycket solel
-                    if avg_net < -500:
-                        # Export = utgående solel: nätsidans tak behövs inte. Lastsidans tak (om en andra mätpunkt är
-                        # konfigurerad) gäller ändå - exporten minskar inte strömmen genom en säkring bakom batteri/sol.
-                        _load_cap = state.get('ev_load_cap_a')
+                    # Tillgänglig ström: som förut vid export (hela säkringen),
+                    # utom under grinden för laddning över huvudsäkringen - då
+                    # gäller det fasvisa nettotaket alltid (det räknar redan in
+                    # sol/batteri per fas: 21 A säkring och -11 A export/fas ger
+                    # tak 32 A) och lastsidans tak alltid. Utan grinden fångar
+                    # slutklampen i main.py ändå summan mot nettotaket.
+                    _load_cap = state.get('ev_load_cap_a')
+                    if _gated:
+                        available_amps_realtime = _ev_fuse_room(state, house_excluding_ev)
+                        if _load_cap is not None:
+                            available_amps_realtime = min(available_amps_realtime, max(0, int(_load_cap)))
+                    elif avg_net < -500:
                         available_amps_realtime = max(0, int(_load_cap)) if _load_cap is not None else max(0, state.get('max_fuse_a', 16))
                     else:
                         available_amps_realtime = _ev_fuse_room(state, house_excluding_ev)
                     final_ev_amps = min(self.ev_solar_target_amps, available_amps_realtime)
+                    # Ärlig förklaring när bruttotaket (inte nettotaket) binder:
+                    # överskottet hade räckt över säkringen men grinden stoppar.
+                    _cap_now = _solar_cap_3 if self.ev_solar_target_phases == 3 else _solar_cap_1
+                    _volt_now = 690.0 if self.ev_solar_target_phases == 3 else 230.0
+                    if avg_net < -_cap_now * _volt_now:
+                        for c in car_ids:
+                            if solar_needs[c]:
+                                _note = fuse_guard.over_fuse_explanation(specs[c], _fuse_a, _margin_a, _meter_fresh)
+                                if _note and getattr(self, '_over_fuse_note', None) != _note:
+                                    self._over_fuse_note = _note
+                                    actions["log"].append(f"☀️ Prio 3.5 (SOLAR EV): {_note}")
+                                break
+                    else:
+                        self._over_fuse_note = None
 
                     if final_ev_amps >= EV_MIN_CHARGE_AMPS:
                         # --- Prioritetslogik fördelar strömmen (den prioriterade 60 %, den andra 40 %) ---
                         # Solströmmen delas bara mellan bilar som sitter i laddaren (inte en som är på väg hem)
                         _cars = [c for c in car_ids if solar_needs[c] and state.get(f"{c}_plugged", True)] or [c for c in car_ids if solar_needs[c]]
                         for c, a in _split_amps(final_ev_amps, _cars, prios, specs, EV_MIN_CHARGE_AMPS, other_share=0.4).items():
+                            a = min(a, _ceiling(c))   # bruttotak per bil (grinden, FTW #2545)
                             if (state.get(f'{c}_phase_switch') is False
                                     and self.ev_solar_target_phases == 1
                                     and specs[c]["phases"] != "1" and a > 0):
@@ -950,7 +991,7 @@ class GlobalPriorityManager:
                             # --- Prioritetslogik fördelar strömmen (den prioriterade 60 %, den andra resten) ---
                             _cars = [c for c in car_ids if planned[c] > 0]
                             for c, a_ in _split_amps(final_amps, _cars, prios, specs, EV_MIN_CHARGE_AMPS).items():
-                                actions[f'{c}_limit_a'] = a_
+                                actions[f'{c}_limit_a'] = min(a_, _ceiling(c))   # bruttotak per bil (grinden)
 
                             if final_amps == 0 and planned_amps > 0:
                                 actions["log"].append(f"🚗 Prio 3 (EV Plan): Schemat vill ladda ({planned_amps}A), men huset och säkringen har 0A ledig kapacitet just nu. Pausar.")
