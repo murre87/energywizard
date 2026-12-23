@@ -81,12 +81,26 @@
   window.addEventListener("resize", fitViewport);
   input.addEventListener("focus", function () { setTimeout(fitViewport, 60); setTimeout(fitViewport, 320); });
   input.addEventListener("blur", function () { setTimeout(fitViewport, 60); });
-  function toggle(show) {
+  /* Bakåtknapp/gest på telefonen ska stänga chatten, inte lämna sidan:
+     öppning pushar ett history-state, popstate stänger panelen. Stängning
+     med krysset går bakåt i historiken så inget extra state blir kvar. */
+  var pushed = false;
+  function toggle(show, fromPop) {
     box.style.display = show ? "flex" : "none";
     openBtn.style.display = show ? "none" : "";
-    if (show && !msgs.children.length) add(t[3], "bot"); if (show) input.focus();
+    if (show) {
+      if (!msgs.children.length) add(t[3], "bot");
+      if (!pushed) { try { window.history.pushState({ ewchat: 1 }, ""); pushed = true; } catch (e) {} }
+      input.focus();
+    } else if (pushed) {
+      pushed = false;
+      if (!fromPop) window.history.back();
+    }
     fitViewport();
   }
+  window.addEventListener("popstate", function () {
+    if (box.style.display === "flex") toggle(false, true);
+  });
   openBtn.onclick = function () { toggle(true); };
   root.querySelector(".close").onclick = function () { toggle(false); };
   form.onsubmit = function (e) {

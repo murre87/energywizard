@@ -21,6 +21,8 @@ def test_widget_file_exists_and_points_at_backend():
     assert "https://murrehtpc.axfors.se/ew-bot/chat" in js
     # Tangentbord på mobil får inte täcka inmatningsfältet.
     assert "visualViewport" in js
+    # Bakåtknappen på telefonen stänger chatten, inte sidan.
+    assert "pushState" in js and "popstate" in js
     for lang in LANGS:
         assert f"{lang}:" in js or f'"{lang}"' in js or f"T.{lang}" in js, lang
 
