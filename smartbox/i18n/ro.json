@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Au fost găsite mai multe contoare electrice — alege care se aplică, ca să nu controlăm niciodată dispozitivul greșit.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Au fost găsite mai multe pompe de căldură — alege care se aplică, ca să nu controlăm niciodată dispozitivul greșit.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Au fost găsite mai multe baterii de casă — alege care se aplică, ca să nu controlăm niciodată dispozitivul greșit.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Au fost găsite mai multe spa-uri — alege care se aplică, ca să nu controlăm niciodată dispozitivul greșit."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Au fost găsite mai multe spa-uri — alege care se aplică, ca să nu controlăm niciodată dispozitivul greșit.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "Motiv: planificatorul nu a răspuns la timp (timeout).",
+  "Orsak: planeraren gick inte att nå.": "Motiv: planificatorul nu a putut fi contactat.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "Motiv: planificatorul a răspuns cu o eroare (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "Motiv: răspunsul planificatorului nu a fost de încredere și a fost respins.",
+  "Orsak: prenumerationen är inaktiv.": "Motiv: abonamentul este inactiv.",
+  "Orsak: planeraren höll på att starta.": "Motiv: planificatorul pornea.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Motiv: o eroare a împiedicat calcularea planului.",
+  "Senaste avbrott kl {tid}.": "Ultima întrerupere la {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Atunci controla baza locală. Planificarea premium funcționează din nou.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "Revenire la baza locală la {tid}.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "valoarea sau opțiunea nu există pe entitate - verificați dacă este selectată entitatea corectă și dacă valoarea/opțiunea corespunde cu ce oferă entitatea în Home Assistant",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant a respins comanda - verificați dacă entitatea mai există și dacă serviciul/valoarea i se potrivește",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "entitatea/integrarea nu a răspuns și valoarea nu a ajuns - verificați dacă dispozitivul și integrarea sa răspund în Home Assistant",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "comanda a fost trimisă, dar valoarea recitită nu a corespuns - dispozitivul nu a acceptat-o sau alt control o suprascrie",
+  "kommandot misslyckades upprepade gånger": "comanda a eșuat în mod repetat"
 }

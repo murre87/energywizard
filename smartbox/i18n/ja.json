@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数の電力メーターが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数のヒートポンプが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数の家庭用バッテリーが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数のスパが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。"
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "複数のスパが見つかりました。間違った機器を制御しないよう、どれが該当するか選んでください。",
+  "Orsak: planeraren svarade inte i tid (timeout).": "理由：プランナーが時間内に応答しませんでした（タイムアウト）。",
+  "Orsak: planeraren gick inte att nå.": "理由：プランナーに接続できませんでした。",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "理由：プランナーがエラー（HTTP）を返しました。",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "理由：プランナーの応答は信頼できず、拒否されました。",
+  "Orsak: prenumerationen är inaktiv.": "理由：サブスクリプションが有効ではありません。",
+  "Orsak: planeraren höll på att starta.": "理由：プランナーが起動中でした。",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "理由：エラーにより計画を計算できませんでした。",
+  "Senaste avbrott kl {tid}.": "最新の停止は {tid} です。",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "その間はローカルの基本制御が担当しました。プレミアム計画は再び動作しています。",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "{tid} にローカルの基本制御に戻りました。",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "値またはオプションがエンティティに存在しません。正しいエンティティが選択されているか、値/オプションが Home Assistant でエンティティが提供するものと一致しているか確認してください",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant がコマンドを拒否しました。エンティティがまだ存在するか、サービス/値が適しているか確認してください",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "エンティティ/統合が応答せず、値が反映されませんでした。デバイスとその統合が Home Assistant で応答するか確認してください",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "コマンドは送信されましたが、読み戻した値が一致しませんでした。デバイスが受け付けなかったか、別の制御が上書きしています",
+  "kommandot misslyckades upprepade gånger": "コマンドが繰り返し失敗しました"
 }
