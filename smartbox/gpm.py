@@ -378,10 +378,10 @@ class GlobalPriorityManager:
                     "ev_solar_last_eval_time", "ev_solar_target_amps", "ev_solar_target_phases", "ev_solar_charge_active", "ev_solar_phase_pause",
                     "ev_solar_started_at", "last_global_phase_switch", "avg_net_history", "spa_solar_since", "spa_cooldown_until",
                     "prio5_hysteresis_active", "no_sensor_lowered_since", "no_sensor_recover_until", "high_load_start_time", "high_load_notified",
-                    "hw_solar_since", "house_solar_since", "last_price_mode", "fb_ramp_sp", "fb_ramp_at")
+                    "hw_solar_since", "house_solar_since", "last_price_mode", "fb_ramp_sp", "fb_ramp_at", "_over_fuse_note")
 
     # De som INTE sätts i __init__ (skapas först när en gren körs): saknas de i en ögonblicksbild tas de bort vid import.
-    DYNAMIC_STATE_FIELDS = ("ev_solar_started_at", "hw_solar_since", "house_solar_since", "last_price_mode")
+    DYNAMIC_STATE_FIELDS = ("ev_solar_started_at", "hw_solar_since", "house_solar_since", "last_price_mode", "_over_fuse_note")
 
     @staticmethod
     def _enc_state(v):
