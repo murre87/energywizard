@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Beberapa meteran listrik ditemukan — pilih mana yang berlaku, agar kami tidak pernah mengendalikan perangkat yang salah.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Beberapa pompa panas ditemukan — pilih mana yang berlaku, agar kami tidak pernah mengendalikan perangkat yang salah.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Beberapa baterai rumah ditemukan — pilih mana yang berlaku, agar kami tidak pernah mengendalikan perangkat yang salah.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Beberapa spa ditemukan — pilih mana yang berlaku, agar kami tidak pernah mengendalikan perangkat yang salah."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Beberapa spa ditemukan — pilih mana yang berlaku, agar kami tidak pernah mengendalikan perangkat yang salah.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "Alasan: perencana tidak merespons tepat waktu (timeout).",
+  "Orsak: planeraren gick inte att nå.": "Alasan: perencana tidak dapat dijangkau.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "Alasan: perencana merespons dengan kesalahan (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "Alasan: respons perencana tidak dapat dipercaya dan ditolak.",
+  "Orsak: prenumerationen är inaktiv.": "Alasan: langganan tidak aktif.",
+  "Orsak: planeraren höll på att starta.": "Alasan: perencana sedang memulai.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Alasan: kesalahan mencegah rencana dihitung.",
+  "Senaste avbrott kl {tid}.": "Gangguan terakhir pukul {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Basis lokal yang mengendalikan saat itu. Perencanaan premium bekerja lagi.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "Kembali ke basis lokal pukul {tid}.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "nilai atau opsi tidak ada pada entitas - periksa apakah entitas yang benar dipilih dan apakah nilai/opsi sesuai dengan yang ditawarkan entitas di Home Assistant",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant menolak perintah - periksa apakah entitas masih ada dan apakah layanan/nilai cocok untuknya",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "entitas/integrasi tidak merespons dan nilai tidak sampai - periksa apakah perangkat dan integrasinya merespons di Home Assistant",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "perintah terkirim tetapi nilai yang dibaca kembali tidak cocok - perangkat tidak menerimanya, atau kontrol lain menimpanya",
+  "kommandot misslyckades upprepade gånger": "perintah gagal berulang kali"
 }

@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Plusieurs compteurs électriques ont été trouvés — choisissez lequel s'applique, afin de ne jamais contrôler le mauvais appareil.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Plusieurs pompes à chaleur ont été trouvées — choisissez laquelle s'applique, afin de ne jamais contrôler le mauvais appareil.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Plusieurs batteries domestiques ont été trouvées — choisissez laquelle s'applique, afin de ne jamais contrôler le mauvais appareil.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Plusieurs spas ont été trouvés — choisissez lequel s'applique, afin de ne jamais contrôler le mauvais appareil."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Plusieurs spas ont été trouvés — choisissez lequel s'applique, afin de ne jamais contrôler le mauvais appareil.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "Raison : le planificateur n'a pas répondu à temps (délai dépassé).",
+  "Orsak: planeraren gick inte att nå.": "Raison : le planificateur était injoignable.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "Raison : le planificateur a répondu par une erreur (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "Raison : la réponse du planificateur n'était pas fiable et a été rejetée.",
+  "Orsak: prenumerationen är inaktiv.": "Raison : l'abonnement est inactif.",
+  "Orsak: planeraren höll på att starta.": "Raison : le planificateur était en train de démarrer.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Raison : une erreur a empêché le calcul du plan.",
+  "Senaste avbrott kl {tid}.": "Dernière interruption à {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "La base locale contrôlait alors la maison. La planification premium fonctionne à nouveau.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "Retour à la base locale à {tid}.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "la valeur ou l'option n'existe pas sur l'entité - vérifiez que la bonne entité est sélectionnée et que la valeur/l'option correspond à ce que l'entité propose dans Home Assistant",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant a rejeté la commande - vérifiez que l'entité existe toujours et que le service/la valeur lui convient",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "l'entité/l'intégration n'a pas répondu et la valeur n'est pas arrivée - vérifiez que l'appareil et son intégration répondent dans Home Assistant",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "la commande a été envoyée mais la valeur relue ne correspondait pas - l'appareil ne l'a pas acceptée, ou un autre contrôle l'écrase",
+  "kommandot misslyckades upprepade gånger": "la commande a échoué à plusieurs reprises"
 }

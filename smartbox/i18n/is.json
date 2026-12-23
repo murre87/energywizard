@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Margir rafmagnsmælar fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Margar varmadælur fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Margar heimilisrafhlöður fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mörg nuddpottur fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "Mörg nuddpottur fundust — veldu hver gildir, svo við stjórnum aldrei röngu tæki.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "Ástæða: skipuleggjandinn svaraði ekki í tíma (tímamörk).",
+  "Orsak: planeraren gick inte att nå.": "Ástæða: ekki náðist samband við skipuleggjandann.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "Ástæða: skipuleggjandinn svaraði með villu (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "Ástæða: svar skipuleggjandans var ekki treystandi og var hafnað.",
+  "Orsak: prenumerationen är inaktiv.": "Ástæða: áskriftin er óvirk.",
+  "Orsak: planeraren höll på att starta.": "Ástæða: skipuleggjandinn var að ræsa sig.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Ástæða: villa kom í veg fyrir að áætlunin væri reiknuð.",
+  "Senaste avbrott kl {tid}.": "Síðasta truflun kl. {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Staðbundni grunnurinn stýrði þá. Premiumskipulagningin virkar aftur.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "Fór aftur í staðbundna grunninn kl. {tid}.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "gildið eða valkosturinn er ekki til á einingunni - athugaðu hvort rétt eining sé valin og hvort gildið/valkosturinn passi við það sem einingin býður upp á í Home Assistant",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant hafnaði skipuninni - athugaðu hvort einingin sé enn til og hvort þjónustan/gildið passi henni",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "einingin/samþættingin svaraði ekki og gildið náði ekki í gegn - athugaðu hvort tækið og samþætting þess svari í Home Assistant",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "skipunin var send en afturlesið gildi passaði ekki - tækið tók henni ekki, eða önnur stýring skrifar yfir hana",
+  "kommandot misslyckades upprepade gånger": "skipunin mistókst ítrekað"
 }

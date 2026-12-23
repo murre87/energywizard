@@ -5666,5 +5666,20 @@
   "Flera elmätare hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה מוני חשמל — בחר איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון.",
   "Flera värmepumpar hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה משאבות חום — בחר איזו חלה, כדי שלעולם לא נשלט במכשיר הלא נכון.",
   "Flera hembatterier hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה סוללות ביתיות — בחר איזו חלה, כדי שלעולם לא נשלט במכשיר הלא נכון.",
-  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה ג'קוזי — בחר איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון."
+  "Flera spabad hittades — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה ג'קוזי — בחר איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון.",
+  "Orsak: planeraren svarade inte i tid (timeout).": "סיבה: המתכנן לא הגיב בזמן (פג זמן).",
+  "Orsak: planeraren gick inte att nå.": "סיבה: לא ניתן היה להגיע למתכנן.",
+  "Orsak: planeraren svarade med ett fel (HTTP).": "סיבה: המתכנן השיב בשגיאה (HTTP).",
+  "Orsak: planerarens svar gick inte att lita på och avvisades.": "סיבה: לא ניתן היה לסמוך על תשובת המתכנן והיא נדחתה.",
+  "Orsak: prenumerationen är inaktiv.": "סיבה: המנוי אינו פעיל.",
+  "Orsak: planeraren höll på att starta.": "סיבה: המתכנן היה בתהליך הפעלה.",
+  "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "סיבה: שגיאה מנעה את חישוב התוכנית.",
+  "Senaste avbrott kl {tid}.": "ההפסקה האחרונה בשעה {tid}.",
+  "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "הבסיס המקומי שלט אז. תכנון הפרימיום עובד שוב.",
+  "Föll tillbaka till den lokala grunden kl {tid}.": "חזרה לבסיס המקומי בשעה {tid}.",
+  "värdet eller alternativet finns inte på entiteten - kontrollera att rätt entitet är vald och att värdet/alternativet stämmer med vad entiteten erbjuder i Home Assistant": "הערך או האפשרות אינם קיימים בישות - בדקו שנבחרה הישות הנכונה ושהערך/האפשרות תואמים את מה שהישות מציעה ב-Home Assistant",
+  "Home Assistant avvisade kommandot - kontrollera att entiteten finns kvar och att tjänsten/värdet passar den": "Home Assistant דחה את הפקודה - בדקו שהישות עדיין קיימת ושהשירות/הערך מתאימים לה",
+  "entiteten/integrationen svarade inte och värdet landade inte - kontrollera att enheten och dess integration svarar i Home Assistant": "הישות/האינטגרציה לא הגיבה והערך לא נקלט - בדקו שהמכשיר והאינטגרציה שלו מגיבים ב-Home Assistant",
+  "kommandot skickades men det återlästa värdet stämde inte - enheten tog inte emot det, eller en annan styrning skriver över det": "הפקודה נשלחה אך הערך שנקרא בחזרה לא תאם - המכשיר לא קיבל אותה, או שבקרה אחרת דורסת אותה",
+  "kommandot misslyckades upprepade gånger": "הפקודה נכשלה שוב ושוב"
 }
