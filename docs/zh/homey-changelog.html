@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard for Homey — 更新日誌</h1>
 <p class="lead">EnergyWizard for Homey 的所有重要變更都記錄在此，以淺白語言附上日期。相同文字也顯示在 EnergyWizard 網站上。從 0.7.0 起，此檔案由 release-please 依 conventional commits 維護；合併發布 pull request 時會為每個版本建立 GitHub Release。應用程式中的版本號永遠與發布版本一致。</p>
 <p><a href="homey.html">支援內容，誠實說明</a> · <a href="homey-guide.html">逐步安裝</a></p>
+<h2>0.7.7 <span class="date">(2026-12-23)</span></h2>
+<h3>新功能</h3><ul>
+<li>當還有步驟未完成時，時間軸通知現在也可以由 EnergyWizard 伺服器觸發 — 相同的下一步文字，每次提醒最多一次、通知間隔至少七天、已有設備真正運行時絕不通知、絕無廣告。匿名遙測現在也顯示通知是否真的已送出（是標籤，無 id 或數值）；關閉遙測會清除並停止它。預設影子模式，永不觸碰門鎖、警報和車庫門。附日期的版本歷史在 EnergyWizard 網站上。 此外：設備在首次開啟時自動掃描並保存 — 每次開啟不再重新掃描（按鈕可重新搜尋），一天後的提醒會說明確切的下一步點按，你也可以在應用程式裡直接回覆 Emil。</li>
+</ul>
 <h2>0.7.6 <span class="date">(2026-12-23)</span></h2>
 <h3>新功能</h3><ul>
 <li>一键进入带計劃的影子模式：核准同時以匿名方式連接規劃器（無需電子郵件）並取得計劃，數值由房屋預填。Homey 通知提醒下一步，每個版本最多一次。真實控制的就緒狀態在背景檢查，啟用包含回讀測試寫入——只有測試通過才啟用。匿名指南遙測。預設影子模式；門鎖、警報和車庫永不觸碰。</li>
