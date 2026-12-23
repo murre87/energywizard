@@ -824,9 +824,14 @@ def _soc_state_live(x) -> bool:
 
 def _car_soc_candidates(ents, live_only: bool = False) -> list:
     """Alla %-sensorer som kan vara bilens laddnivå, traktionsbatteriet först och 12 V-batteriet sist (#596).
-    live_only: bara sensorer som faktiskt visar en laddnivå just nu (#983)."""
+    live_only: bara sensorer som faktiskt visar en laddnivå just nu (#983).
+    Målladdning/target är börvärdet, aldrig laddnivån (planner-lärdom 1,
+    Antons Kia PHEV: SOC-entiteten var målladdningen 100 % och planeraren
+    trodde bilen alltid var full) — den föreslås eller väljs aldrig."""
+    import planner_sanity
     cand = [x for x in ents if x["e"].startswith("sensor.") and x.get("u") == "%"
             and (x.get("dc") == "battery" or _has(x.get("n"), _SOC_NAME))
+            and not planner_sanity.is_target_soc(x["e"], x.get("n"))
             and (not live_only or _soc_state_live(x))]
 
     def rank(x):

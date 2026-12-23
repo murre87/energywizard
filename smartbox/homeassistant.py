@@ -127,10 +127,35 @@ def is_own_entity(entity) -> bool:
     return e in _PUBLISHED or e.startswith("sensor.smartbox_")
 
 
+_cold_room_skip_warned: set = set()
+
+
 def indoor_sensors() -> list:
     out = []
     cfg = sensor_config()
+    # Planner-lärdom 1 (Emil 2026-12-23): givare i källare/tvättstuga
+    # (Anton: Matkällare + Tvättstuga styrde värmen) räknas inte in
+    # förrän ägaren bekräftat dem i verifieringen — försiktigt läge,
+    # samma mönster som utegivaren nedan. Bekräftad givare räknas in
+    # som förut; frågan och ett-tryck-bytet bor i planner_sanity.py.
+    cold_confirmed = True
+    try:
+        import ew_settings
+        import planner_sanity
+        cold_confirmed = planner_sanity.indoor_confirmed(
+            ew_settings.load(), cfg.get("indoor") or [])
+    except Exception:
+        cold_confirmed = True   # läsfel får aldrig tysta alla givare
     for i, s in enumerate(cfg.get("indoor") or [], start=1):
+        if not cold_confirmed and isinstance(s, dict) \
+                and planner_sanity.is_cold_room_sensor(
+                    s.get("entity"), s.get("label")):
+            key = str(s.get("entity") or s.get("label"))
+            if key not in _cold_room_skip_warned:
+                print(f"⚠️ Givaren {s.get('label') or s.get('entity')} sitter i källare/tvättstuga - räknas inte in i "
+                      "innetemperaturen förrän den bekräftats i verifieringen.")
+                _cold_room_skip_warned.add(key)
+            continue
         if isinstance(s, dict) and is_own_entity(s.get("entity")):
             if s["entity"] not in _self_skip_warned:
                 print(f"⚠️ Givaren {s.get('label') or s['entity']} är EnergyWizards egen publicerade sensor - räknas inte in i "

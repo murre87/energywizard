@@ -833,7 +833,9 @@ function autoFoundCard(p) {
     ? "Laddnivån kan nu hämtas automatiskt i stället för värdet du skriver in själv."
     : p.kind === "attach_soc"
       ? "Bilen saknar laddnivå i EnergyWizard, men Home Assistant har den."
-      : "Bilen finns i Home Assistant men är inte tillagd i EnergyWizard ännu.";
+      : p.kind === "replace_soc"
+        ? "Bilens laddnivåentitet är målladdningen, så planeraren tror att bilen alltid är full. Home Assistant har den riktiga laddnivån."
+        : "Bilen finns i Home Assistant men är inte tillagd i EnergyWizard ännu.";
   const name = p.target_name || p.found_name || "Bil";
   const kwhRow = p.battery_kwh != null
     ? `<div><span>Batteri</span>: <b>${esc(String(p.battery_kwh))} kWh</b> <span>behålls</span></div>`
@@ -855,7 +857,7 @@ function autoFoundCard(p) {
     ${autoFoundProfile(p)}
     <div class="note" style="margin-top:6px">Ingenting ändras förrän du trycker på knappen. Skuggläge och styrning påverkas inte av det här valet.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>Använd den här bilen</span></button>
+      <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>${p.kind === "replace_soc" ? "Byt till riktig laddnivåentitet" : "Använd den här bilen"}</span></button>
       <button type="button" class="icobtn autofound-dismiss" style="opacity:.8">Nej tack</button>
     </div>
     <div class="autofound-error"></div>

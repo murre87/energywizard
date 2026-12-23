@@ -1139,6 +1139,12 @@ def _remember_soc(car, data, now_dt):
     if live is not None:
         _soc_mem[car] = (live, now_dt)
         return False
+    if data.get("soc_suspect"):
+        # Planner-lärdom 1: målladdning/alltid-100 är okänd laddnivå.
+        # Senast kända värde kan vara just målladdningens 100 % och får
+        # aldrig fylla i — då tror planeraren bilen är full igen.
+        _soc_mem[car] = (None, None)
+        return False
     val, ts = _soc_mem[car]
     if val is not None and ts is not None and (now_dt - ts) < timedelta(hours=CAR_SOC_MAX_AGE_H):
         data["soc"] = val

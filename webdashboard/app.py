@@ -1160,8 +1160,16 @@ def _verification_state():
         gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
     except Exception:
         gr = None
+    try:
+        with ENGINE.connect() as c:
+            db = _settings_row(c, ("peak_shaving_enabled",
+                                   "power_limit_kw_hog",
+                                   "power_limit_kw_bas"))
+    except Exception:
+        db = None
     items = verification.build_items(cfg, ew_settings.load(), indoor_labels=labels,
-                                     grid_rewards=gr, facts=verification.collect_facts(cfg))
+                                     grid_rewards=gr, facts=verification.collect_facts(cfg),
+                                     db_settings=db)
     saved = ew_settings.get("sharp_verification")
     return items, saved, verification.receipt_valid(saved, items)
 
@@ -1475,6 +1483,131 @@ async def verification_fuse(request: Request):
         return JSONResponse({"error": "Ogiltig säkringsstorlek"}, status_code=400)
     ew_settings.update(fuse_choice={"a": amps, "user": user, "ts": int(time.time())})
     return {"ok": True, "fuse": {"a": amps, "chosen": True}}
+
+
+@app.post("/api/verification/sanity")
+async def verification_sanity(request: Request):
+    """Planner-lärdom 1+5: ägarens svar på en sanity-fråga i
+    verifieringen. Frågan räknas om på servern ur aktuell config och
+    inställningar — klienten skickar bara fråge-id och vald åtgärd,
+    aldrig värden. Bekräfta sparar fingeravtrycket så frågan tystnar
+    för exakt den givaren/entiteten/inställningen; rätta utför bara
+    den åtgärd ägaren tryckte på. Ingenting ändras tyst."""
+    role, _user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan svara på frågan"},
+                            status_code=403)
+    body = await request.json() or {}
+    item_id, action = str(body.get("id") or ""), str(body.get("action") or "")
+    items, _saved, _valid = _verification_state()
+    item = next((i for i in items if i["id"] == item_id
+                 and i.get("sanity_code")), None)
+    if item is None:
+        return JSONResponse(
+            {"error": "Frågan gäller inte längre. Ladda om verifieringen."},
+            status_code=409)
+    allowed = {a["id"] for a in item.get("fix_actions") or []}
+    if action != "confirm" and action not in allowed:
+        return JSONResponse({"error": "Okänd åtgärd"}, status_code=400)
+    import planner_sanity
+    if action == "confirm":
+        confirmed = list(ew_settings.get(planner_sanity.CONFIRMED_KEY) or [])
+        if item["sanity_fingerprint"] not in confirmed:
+            ew_settings.update(**{planner_sanity.CONFIRMED_KEY:
+                                  (confirmed + [item["sanity_fingerprint"]])[-50:]})
+        return {"ok": True, "message": "Bekräftat. Frågan kommer inte tillbaka för det här valet."}
+    try:
+        if action == "peak_on":
+            with ENGINE.begin() as c:
+                c.execute(text("UPDATE system_settings "
+                               "SET peak_shaving_enabled = TRUE WHERE id = 1"))
+            message = "Effektvakten är påslagen."
+        elif action == "high_off":
+            ew_settings.update(power_high_enabled=False)
+            message = "Höglastfönstret är avstängt."
+        elif action == "spa_bath_mode":
+            ew_settings.update(spa_bath_mode="bath")
+            message = "Tiderna är nu badtider. Badet värms inför dem."
+        elif action == "spa_clear_windows":
+            ew_settings.update(spa_bath_mode="bath", spa_bath_windows=None)
+            message = "Badtiderna är borttagna. Badet hålls varmt som förut."
+        elif action == "cap_off":
+            cap = dict(ew_settings.get("capacity_tariff") or {})
+            cap.pop("target_kw", None)
+            cap.pop("kw_limit", None)
+            if cap:
+                ew_settings.update(capacity_tariff=cap)
+            with ENGINE.begin() as c:
+                cols = {r[0] for r in c.execute(text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'system_settings'")).fetchall()}
+                for col in ("power_limit_kw_hog", "power_limit_kw_bas"):
+                    if col in cols:
+                        c.execute(text(f"UPDATE system_settings SET {col} = 0 "
+                                       "WHERE id = 1"))
+            message = "Effekttaket är borttaget. Effektavgiften förblir av."
+        elif action == "replace_indoor_from_scan":
+            entities = await asyncio.to_thread(discovery.read_all_entities)
+            sensors = dict(ew_settings.get("sensors") or {})
+            indoor = [s for s in (sensors.get("indoor") or [])
+                      if isinstance(s, dict)]
+            cold = [s for s in indoor if planner_sanity.is_cold_room_sensor(
+                s.get("entity"), s.get("label"))]
+            candidate = planner_sanity.indoor_candidate(
+                entities, exclude={s.get("entity") for s in indoor})
+            if candidate is None:
+                return JSONResponse(
+                    {"error": "Ingen givare i ett vistelserum hittades i skanningen. Välj givare under Inställningar, Givare."},
+                    status_code=409)
+            kept = [s for s in indoor if s not in cold]
+            key = (cold[0].get("key") if cold else None) or "in_1"
+            kept.append({"key": key, "entity": candidate["entity"],
+                         "label": candidate["name"]})
+            ew_settings.update(sensors={**sensors, "indoor": kept})
+            message = "Innegivaren är bytt till {namn} ({varde} °C).".replace(
+                "{namn}", candidate["name"]).replace(
+                "{varde}", str(candidate["value"]).replace(".", ","))
+        elif action == "replace_car_soc_from_scan":
+            identity = json.loads(item.get("identity") or "{}")
+            car_id = identity.get("car")
+            if not _config_writable():
+                return JSONResponse(
+                    {"error": "Den här installationen sparar inte från webben. Välj laddnivå under Inställningar, Bilar."},
+                    status_code=409)
+            cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+            car = next((c for c in (cfg.get("evs") or [])
+                        if isinstance(c, dict) and c.get("id") == car_id), None)
+            current = (car.get("entities") or {}).get("soc") if car else None
+            entities = await asyncio.to_thread(discovery.read_all_entities)
+            candidate = planner_sanity.soc_candidate(
+                discovery.soc_options(entities, current), current=current)
+            if candidate is None:
+                return JSONResponse(
+                    {"error": "Ingen riktig laddnivåentitet hittades i skanningen. Välj laddnivå under Inställningar, Bilar."},
+                    status_code=409)
+            with open(HOUSE_CONFIG_FILE, encoding="utf-8") as f:
+                original = f.read()
+            updated = house_config.replace_car_soc(
+                original, car_id, candidate["entity"])
+            import tempfile
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml",
+                                             encoding="utf-8") as tmp:
+                tmp.write(updated)
+                tmp.flush()
+                house_config.build_car_drivers(
+                    house_config.load_house_config(tmp.name))
+            with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+                f.write(updated)
+            message = "Laddnivån hämtas nu från {entitet} ({varde} %).".replace(
+                "{entitet}", candidate["entity"]).replace(
+                "{varde}", f"{candidate['state']:g}")
+        else:  # pragma: no cover - allowed-kollen ovan täcker
+            return JSONResponse({"error": "Okänd åtgärd"}, status_code=400)
+    except Exception:
+        return JSONResponse(
+            {"error": "Det gick inte att spara. Ingenting har ändrats — försök igen."},
+            status_code=409)
+    return {"ok": True, "message": message}
 
 
 @app.post("/api/verification/draft")

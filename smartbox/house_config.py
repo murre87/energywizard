@@ -325,7 +325,13 @@ def build_car_drivers(cfg: dict) -> list:
                                        entities=(ev.get("entities") or {}),
                                        manual_soc_at=ev.get("manual_soc_at")))
             continue
-        out.append(driver_cls(id=ev.get("id", ""), battery_kwh=ev.get("battery_kwh", 0.0), entities=(ev.get("entities") or {})))
+        driver = driver_cls(id=ev.get("id", ""), battery_kwh=ev.get("battery_kwh", 0.0), entities=(ev.get("entities") or {}))
+        # Planner-lärdom 1: målladdning/target eller alltid-100 som
+        # laddnivå läses som okänd tills ägaren bekräftat entiteten
+        # (planner_sanity.wrap_car_driver, drivrutinen rörs inte).
+        import planner_sanity
+        out.append(planner_sanity.wrap_car_driver(
+            driver, (ev.get("entities") or {}).get("soc")))
     return out
 
 
