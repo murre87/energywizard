@@ -121,3 +121,36 @@ def test_docker_github_nere_arligt_404(monkeypatch):
         raise OSError("nätet nere")
     monkeypatch.setitem(latest_version._FETCHERS, "docker", boom)
     assert latest_version.latest_for("docker")[0] == 404
+
+
+def test_notify_flagga_av_som_standard(monkeypatch):
+    monkeypatch.delenv("EW_NOTIFY_HOMEY", raising=False)
+    monkeypatch.setenv("EW_LATEST_VERSION_HOMEY", "0.7.7")
+    status, payload = latest_version.latest_for("homey")
+    assert status == 200
+    assert "notify" not in payload
+
+
+def test_notify_flagga_bara_id_och_typ_aldrig_fritext(monkeypatch):
+    monkeypatch.setenv("EW_LATEST_VERSION_HOMEY", "0.7.7")
+    monkeypatch.setenv("EW_NOTIFY_HOMEY", "knuff-2026-12-23")
+    status, payload = latest_version.latest_for("homey")
+    assert status == 200
+    assert payload["notify"] == {"id": "knuff-2026-12-23", "kind": "next_step"}
+    assert set(payload["notify"]) == {"id", "kind"}
+
+
+def test_notify_felformat_id_arligt_503(monkeypatch):
+    monkeypatch.setenv("EW_LATEST_VERSION_HOMEY", "0.7.7")
+    for bad in ["Köp nu!", "med mellanslag", "-startar-fel", "x" * 65]:
+        monkeypatch.setenv("EW_NOTIFY_HOMEY", bad)
+        status, payload = latest_version.latest_for("homey")
+        assert status == 503, bad
+        assert payload["error"] == "misconfigured"
+
+
+def test_notify_per_plattform(monkeypatch):
+    monkeypatch.setenv("EW_LATEST_VERSION_HOMEY", "0.7.7")
+    monkeypatch.setenv("EW_NOTIFY_ANDROID", "knuff1")
+    monkeypatch.delenv("EW_NOTIFY_HOMEY", raising=False)
+    assert "notify" not in latest_version.latest_for("homey")[1]

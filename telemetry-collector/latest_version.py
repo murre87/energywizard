@@ -33,6 +33,18 @@ det 404 — aldrig ett påhittat versionsnummer.
 Publik läsning, ingen autentisering: svaret innehåller bara
 plattform + versionsnummer, ingenting om hus eller användare.
 Anropet lagras inte.
+
+Serverstyrd notis (Homey 0.7.7, Emil 2026-12-23): svaret kan
+bära en notis-flagga notify={id, kind:"next_step"} när
+EW_NOTIFY_<PLATTFORM>=<id> är satt (t.ex.
+EW_NOTIFY_HOMEY=knuff-2026-12-23). Flaggan bär bara id + typ,
+aldrig fritext — appen visar sin egen lokaliserade
+nästa-steg-text, så den kan per konstruktion inte bli reklam.
+Standard av (ingen miljövariabel = ingen flagga). Felformat id
+svarar 503 misconfigured ärligt i stället för att tyst låtsas.
+Samma id skickas aldrig om till samma hus (appen minns det);
+nytt id krävs för ny knuff. Så knuffar Emil: sätt nytt id i
+collectorns override och återskapa bara collectorn.
 """
 import os
 import re
@@ -53,6 +65,7 @@ DEFAULT_LATEST = {
 
 _VERSION_RE = re.compile(r"^\d{1,4}\.\d{1,4}(\.\d{1,4})?$")
 _PLATFORM_RE = re.compile(r"^[a-z][a-z0-9_-]{0,30}$")
+_NOTIFY_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 ADDON_CONFIG_URL = ("https://raw.githubusercontent.com/murre87/"
                     "energywizard/main/ha-addon/smartbox/config.yaml")
@@ -124,7 +137,15 @@ def latest_for(platform: str):
         return 404, {"error": "no_latest_version", "platform": platform}
     if not _VERSION_RE.match(value):
         return 503, {"error": "misconfigured", "platform": platform}
-    return 200, {"platform": platform, "latest": value}
+    payload = {"platform": platform, "latest": value}
+    notify_id = os.environ.get(
+        "EW_NOTIFY_" + platform.upper().replace("-", "_"), ""
+    ).strip()
+    if notify_id:
+        if not _NOTIFY_ID_RE.match(notify_id):
+            return 503, {"error": "misconfigured", "platform": platform}
+        payload["notify"] = {"id": notify_id, "kind": "next_step"}
+    return 200, payload
 
 
 def register(app):
