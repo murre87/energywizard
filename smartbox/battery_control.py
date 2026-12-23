@@ -281,11 +281,20 @@ def should_apply(new, last, last_change_at, now, min_change_minutes=5.0):
 
 
 def keepalive_allowed(rule, last) -> bool:
-    """Håll-vid-liv får skriva om senaste kommandot. Reservnivån får det bara när det som redan
-    skrivits är håll: då förlängs varken laddning eller urladdning. Övriga säkerhetsregler är av."""
+    """Håll-vid-liv får skriva om senaste kommandot (från larsfrisk/energywizard lokal, AGPL-3.0).
+
+    Ett redan skrivet håll förnyas under alla regler utom gammal data (stale): vid laddtaket
+    (soc_limit) släppte Solis RC håll efter sin timeout och batteriet laddade ur 2-4 kW mot
+    huset. Håll förlänger varken laddning eller urladdning. Laddning/urladdning förnyas aldrig
+    under en säkerhetsregel, med det gamla undantaget nedan: en laddning som redan begränsats
+    av säkringstaket (fuse_cap/fuse) får förnyas på samma begränsade effekt."""
+    if rule == "stale":
+        return False
+    last = last or {}
+    if last.get("intent") == "hold":
+        return True
     if rule == "reserve":
-        last = last or {}
-        return last.get("intent") == "hold"
+        return False
     if rule in ("fuse_cap", "fuse"):
         # Säkringstaket begränsar bara en laddning (eller håller): det som redan är skrivet är då laddning/håll på en effekt som
         # redan tagit hänsyn till säkringen, och det får förnyas. Utan förnyelse går Solis RC ut efter sin timeout och

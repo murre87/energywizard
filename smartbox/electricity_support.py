@@ -19,15 +19,97 @@ COVERED_SHARE = 0.90
 IMPORT_CAP_KWH = 5000
 AREAS = ("SE1", "SE2", "SE3", "SE4")
 
+# Ägarändringsbar regel (del av larsfrisk beea86ec, från larsfrisk/energywizard lokal,
+# AGPL-3.0): förlängs stödet ska tröskel/tak/månader gå att ändra utan ny release.
+# Nuvarande förslag är default. Ogiltiga värden avvisas ärligt - aldrig tyst fallback
+# till default som om regeln gällde. Elstöd är uppskattat stöd, aldrig "stödtjänster".
+DEFAULT_RULE = {"threshold_kr": THRESHOLD, "cap_kwh": IMPORT_CAP_KWH,
+                "months": ["2026-10", "2026-11", "2026-12"],
+                "se4_only_months": ["2026-10"]}
+SETTING_KEY = "electricity_support_rule"
 
-def eligible_area(settings, now):
-    month = now.astimezone(STOCKHOLM).date().replace(day=1)
+
+def validate_rule(raw):
+    """Ren validering: returnerar en städad regel eller höjer ValueError med skälet."""
+    if not isinstance(raw, dict):
+        raise ValueError("Elstödsregeln ska vara ett objekt med tröskel, tak och månader.")
+    unknown = set(raw) - {"threshold_kr", "cap_kwh", "months", "se4_only_months"}
+    if unknown:
+        raise ValueError(f"Okända fält i elstödsregeln: {', '.join(sorted(map(str, unknown)))}.")
+    def _num(key, lo, hi):
+        v = raw.get(key)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+            raise ValueError(f"{key} ska vara ett tal.")
+        v = float(v)
+        if not lo <= v <= hi:
+            raise ValueError(f"{key} ska vara mellan {lo:g} och {hi:g}.")
+        return v
+    def _months(key, required):
+        v = raw.get(key)
+        if (v is None or v == []) and not required:
+            return []
+        if not isinstance(v, list) or not 1 <= len(v) <= 24:
+            raise ValueError(f"{key} ska vara en lista med 1-24 månader (ÅÅÅÅ-MM).")
+        out = []
+        for m in v:
+            if not isinstance(m, str) or len(m) != 7 or m[4] != "-":
+                raise ValueError(f"Månaden {m!r} ska skrivas ÅÅÅÅ-MM.")
+            try:
+                y, mo = int(m[:4]), int(m[5:7])
+                date(y, mo, 1)
+            except ValueError:
+                raise ValueError(f"Månaden {m!r} finns inte.") from None
+            if not 2020 <= y <= 2100:
+                raise ValueError(f"Månaden {m!r} ligger utanför 2020-2100.")
+            out.append(m)
+        return sorted(set(out))
+    months = _months("months", True)
+    se4 = _months("se4_only_months", False)
+    if not set(se4) <= set(months):
+        raise ValueError("se4_only_months måste finnas bland months.")
+    cap = _num("cap_kwh", 1, 100000)
+    return {"threshold_kr": _num("threshold_kr", 0, 10),
+            "cap_kwh": int(cap) if cap == int(cap) else cap,
+            "months": months, "se4_only_months": se4}
+
+
+def active_rule():
+    """Regeln som gäller nu. Saknad inställning = förslaget (default). En sparad men
+    ogiltig regel höjer ValueError: den som räknar ska visa okänt, inte räkna på default.
+    Uppslaget är billigt: ew_settings cachar filen på mtime."""
+    import ew_settings
+    raw = ew_settings.get(SETTING_KEY)
+    if raw is None:
+        return {**DEFAULT_RULE, "months": list(DEFAULT_RULE["months"]),
+                "se4_only_months": list(DEFAULT_RULE["se4_only_months"])}
+    return validate_rule(raw)
+
+
+def rule_or_error():
+    """(regel, feltext) för UI: feltext tom när regeln är giltig, annars skälet och
+    defaultregeln bara som visningsvärde (den räknas inte på)."""
+    try:
+        return active_rule(), ""
+    except Exception as e:
+        return {**DEFAULT_RULE, "months": list(DEFAULT_RULE["months"]),
+                "se4_only_months": list(DEFAULT_RULE["se4_only_months"])}, str(e)
+
+
+def _rule(rule):
+    return validate_rule(rule) if rule is not None else active_rule()
+
+
+def eligible_area(settings, now, rule=None):
+    month = now.astimezone(STOCKHOLM).strftime("%Y-%m")
     area = settings["area"]
     if settings["country"] != "SE" or area not in AREAS:
         return None
-    if (month == date(2026, 10, 1) and area == "SE4") or month in (date(2026, 11, 1), date(2026, 12, 1)):
-        return area
-    return None
+    r = _rule(rule)
+    if month not in r["months"]:
+        return None
+    if month in r["se4_only_months"] and area != "SE4":
+        return None
+    return area
 
 
 def month_to_date(now):
@@ -116,7 +198,7 @@ def grid_import(conn, start, end):
     return float(kwh or 0), min(1.0, float(covered) / expected) if expected else 0
 
 
-def rate_kr_per_kwh(avg):
+def rate_kr_per_kwh(avg, rule=None):
     """Kronor per köpt kWh, utan taket. None när snittet saknas."""
     if avg is None:
         return None
@@ -126,15 +208,16 @@ def rate_kr_per_kwh(avg):
         return None
     if not math.isfinite(avg):
         return None
-    return max(0.0, avg - THRESHOLD) * COVERED_SHARE
+    return max(0.0, avg - _rule(rule)["threshold_kr"]) * COVERED_SHARE
 
 
-def marginal_rate(settings, moment, avg, imported_kwh):
+def marginal_rate(settings, moment, avg, imported_kwh, rule=None):
     """Avdrag på köppriset. 0 när månaden inte kan ge stöd, snittet saknas eller taket redan är nått.
     Säljpriset rörs inte: det som säljs betalas fortfarande till spot."""
-    if eligible_area(settings, moment) is None:
+    r = _rule(rule)
+    if eligible_area(settings, moment, r) is None:
         return 0.0
-    rate = rate_kr_per_kwh(avg)
+    rate = rate_kr_per_kwh(avg, r)
     if not rate:
         return 0.0
     if imported_kwh is not None:
@@ -145,7 +228,7 @@ def marginal_rate(settings, moment, avg, imported_kwh):
         else:
             if not math.isfinite(imported_kwh):
                 imported_kwh = None
-    if imported_kwh is not None and imported_kwh >= IMPORT_CAP_KWH:
+    if imported_kwh is not None and imported_kwh >= r["cap_kwh"]:
         return 0.0
     return rate
 
@@ -206,7 +289,8 @@ def discount_kr_per_kwh(conn, now):
     Köpt el över taket ger också 0."""
     import nordpool
     settings = nordpool.cost_settings()
-    if eligible_area(settings, now) is None:
+    rule = active_rule()
+    if eligible_area(settings, now, rule) is None:
         return 0.0
     start, end = month_to_date(now)
     def _rollback():
@@ -225,7 +309,7 @@ def discount_kr_per_kwh(conn, now):
         _rollback()
     if avg is None:
         avg = spot_average(settings["area"], start, end)
-    if not rate_kr_per_kwh(avg):
+    if not rate_kr_per_kwh(avg, rule):
         return 0.0
     imported = None
     try:
@@ -233,16 +317,17 @@ def discount_kr_per_kwh(conn, now):
     except Exception:
         _rollback()
         imported = None
-    return marginal_rate(settings, now, avg, imported)
+    return marginal_rate(settings, now, avg, imported, rule)
 
 
-def estimate_kr(avg, imported_kwh):
+def estimate_kr(avg, imported_kwh, rule=None):
     if avg is None or imported_kwh is None:
         return None
-    return round(max(0, avg - THRESHOLD) * COVERED_SHARE * min(imported_kwh, IMPORT_CAP_KWH), 2)
+    r = _rule(rule)
+    return round(max(0, avg - r["threshold_kr"]) * COVERED_SHARE * min(imported_kwh, r["cap_kwh"]), 2)
 
 
-def rate_from_average(avg):
+def rate_from_average(avg, rule=None):
     """kr/kWh the support pays on bought electricity. None when the average is unknown.
     Zero when the month is at or under the threshold."""
     if avg is None:
@@ -253,7 +338,7 @@ def rate_from_average(avg):
         return None
     if not math.isfinite(avg):
         return None
-    return max(0.0, avg - THRESHOLD) * COVERED_SHARE
+    return max(0.0, avg - _rule(rule)["threshold_kr"]) * COVERED_SHARE
 
 
 def comfort_setpoint(comfort_c, saving_c, price, rate):
@@ -293,11 +378,12 @@ def cached_rate(settings, now, ttl_s=1800, average=None):
     or the spot series is missing. A known rate is reused for ``ttl_s`` seconds.
     A miss is reused for ten minutes so the control loop does not wait on the
     network every minute."""
-    area = eligible_area(settings, now)
+    rule = active_rule()
+    area = eligible_area(settings, now, rule)
     if area is None:
         return None
     month = now.astimezone(STOCKHOLM).date().replace(day=1)
-    key = (area, month)
+    key = (area, month, rule["threshold_kr"], rule["cap_kwh"], tuple(rule["months"]))
     hit = _rate_cache.get(key)
     now_m = monotonic()
     if hit and now_m - hit[0] < hit[2]:
@@ -307,19 +393,20 @@ def cached_rate(settings, now, ttl_s=1800, average=None):
         avg = (average or spot_average)(area, start, end)
     except Exception:
         avg = None
-    rate = rate_from_average(avg)
+    rate = rate_from_average(avg, rule)
     _rate_cache[key] = (now_m, rate, ttl_s if rate is not None else min(600.0, float(ttl_s)))
     return rate
 
 
-def month_eligible(settings, month):
-    """True for a YYYY-MM where the proposal can apply in this installation's area."""
+def month_eligible(settings, month, rule=None):
+    """True for a YYYY-MM where the support can apply in this installation's area."""
     area = settings.get("area")
     if settings.get("country") != "SE" or area not in AREAS or len(month) != 7:
         return False
-    if month == "2026-10":
-        return area == "SE4"
-    return month in ("2026-11", "2026-12")
+    r = _rule(rule)
+    if month not in r["months"]:
+        return False
+    return area == "SE4" if month in r["se4_only_months"] else True
 
 
 def month_window(month, now):
@@ -332,7 +419,7 @@ def month_window(month, now):
     return start, end
 
 
-def foregone_support_kr(own_kwh, bought_kwh, rate_kr):
+def foregone_support_kr(own_kwh, bought_kwh, rate_kr, rule=None):
     """Kronor som egenanvänd el är värd mindre. Stödet betalas bara för köpt el under taket,
     så egenanvänd el som ryms där under ger inget stöd. Negativt eller noll. None när priset
     eller den köpta volymen saknas."""
@@ -344,7 +431,7 @@ def foregone_support_kr(own_kwh, bought_kwh, rate_kr):
         return None
     if not all(math.isfinite(v) for v in (own, bought, rate)):
         return None
-    displaced = min(max(0.0, own), max(0.0, IMPORT_CAP_KWH - max(0.0, bought)))
+    displaced = min(max(0.0, own), max(0.0, _rule(rule)["cap_kwh"] - max(0.0, bought)))
     return round(-displaced * max(0.0, rate), 2)
 
 
@@ -399,13 +486,13 @@ def _average_from(loaded, start, end):
     return avg if math.isfinite(avg) else None
 
 
-def rates_for(months, settings, now, budget_s=4.0):
+def rates_for(months, settings, now, budget_s=4.0, rule=None):
     """kr/kWh för varje månad där stödet kan gälla. None när spotserien inte är komplett
     inom ``budget_s``. Tom dict när ingen månad är aktuell, och då görs inget nätanrop."""
     area = settings.get("area")
     eligible, seen = [], set()
     for month in months:
-        if month in seen or not month_eligible(settings, month):
+        if month in seen or not month_eligible(settings, month, rule):
             continue
         seen.add(month)
         eligible.append(month)
@@ -426,5 +513,5 @@ def rates_for(months, settings, now, budget_s=4.0):
     out = {}
     for month, (start, end) in windows.items():
         avg = None if end <= start else _average_from(loaded, start, end)
-        out[month] = None if avg is None else max(0.0, avg - THRESHOLD) * COVERED_SHARE
+        out[month] = None if avg is None else max(0.0, avg - _rule(rule)["threshold_kr"]) * COVERED_SHARE
     return out

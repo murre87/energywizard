@@ -17,6 +17,7 @@ import settings  # Hanterar konfigurationsinställningar
 import weather   # Hämtar och cachelagrar väderprognos inkl. solprognos
 import gps_home  # bilens hemkomst ur GPS (approaching)
 import indoor_hold  # håll givarnas innetemp när de glappar en kort stund
+import away_recovery  # hemkomst: latchad start, rampat börvärde, datumstädning
 import electric_heat  # elvärme i skugga (#431): räknar börvärde, skriver inte
 import ev_rules  # per bil: bara sol / maxpris (#427, #429)
 import trip_plan  # appens resplan: engångsmål idag/imorgon
@@ -435,6 +436,12 @@ def _battery_command_surface():
 
 
 def _system_test_apply(intent, power_w):
+    # Från larsfrisk/energywizard lokal, AGPL-3.0: provet skriver över batterikommandot och
+    # lämnar batteriet i auto. Motorns minne av sitt gamla beslut (t.ex. håll) nollställs, så
+    # nästa beslut skickas på nytt i stället för att motorn tror att det gamla fortfarande gäller.
+    # Själva provskrivningen är användarens uttryckliga test (shadow.bypass i system_test.py);
+    # nollställningen skriver ingenting, så skuggläget förblir skrivfritt utanför provet.
+    _battery.update(last=None, at=None, decision_rule=None)
     return battery_commands.apply(_battery_commands, battery_driver, intent, power_w)
 
 
@@ -1119,6 +1126,9 @@ last_pump_offline_notify_time = None
 last_anomaly_notify_time = None
 last_spa_schedule_eval_time = None
 last_away_recovery_notified = None
+_away_latch = away_recovery.Latch()
+_away_ramp_target = None
+_away_home_done_for = None   # hemkomst redan hanterad för detta datum (skugga skriver inget, så minnet stoppar upprepning)
 ha_temp_alert_sent = False
 last_solar_modbus_error_notified = False
 last_house_neg_warn = None
@@ -1766,70 +1776,84 @@ def _run_sponsor_notice(now):
 
 
 def _evaluate_away_recovery(now, cfg, away_mode_enabled, away_return_date, indoor_temp, outdoor_temp, wind_speed):
-    """Beräknar om huset ska börja återhämta värmen inför hemkomst från bortaläge, eller stänga av bortaläget."""
-    global last_away_recovery_notified
-    away_recovering = False
-    if away_mode_enabled and away_return_date:
-        if away_return_date.tzinfo is None:
-            away_return_date = away_return_date.replace(tzinfo=_local_tz())
+    """Beräknar om huset ska börja återhämta värmen inför hemkomst från bortaläge, eller stänga av bortaläget.
 
-        if now < away_return_date:
-            indoor_target = cfg.get("temp_cheap", 21.0)
-            current_indoor = indoor_temp if indoor_temp else 15.0
-            delta_t = max(0.0, indoor_target - current_indoor)
-
-            heating_model = learning.get_house_heating_model()
-            if heating_model is not None:
-                heating_rate = learning.predict_house_heating_rate(
-                    outdoor_temp or 0.0, wind_speed or 2.0, current_indoor, heating_model
-                )
-            else:
-                heating_rate = 0.3
-            t_heat_house = delta_t / heating_rate if heating_rate > 0 else 0
-
-            if heating_model is None and wind_speed and wind_speed > 7.0:
-                t_heat_house *= 1.15
-
-            total_recovery_hours = t_heat_house + 1.0
-            t_start = away_return_date - timedelta(hours=total_recovery_hours)
-
-            t_start_price = (nordpool.forecast_price_at(t_start)[0] or 0.5)
-            best_early_start = t_start
-            best_early_price = t_start_price
-
-            for offset in range(1, 7):
-                check_time = t_start - timedelta(hours=offset)
-                if check_time < now:
-                    break
-                p = nordpool.forecast_price_at(check_time)[0]
-                if p is not None and p < best_early_price:
-                    best_early_price, best_early_start = p, check_time
-
-            if best_early_price <= t_start_price * 0.75:
-                t_start = best_early_start
-
-            if now >= t_start:
-                away_recovering = True
-                if last_away_recovery_notified != away_return_date.date():
-                    notifier.notify_away_recovery_started(t_start, away_return_date)
-                    last_away_recovery_notified = away_return_date.date()
+    Datumstädning: ett gammalt/passerat datum (>24 h) ignoreras, så det inte stänger av nästa
+    bortaläge direkt. Starten är latchad per datum (flip-floppar inte). Börvärdet rampas till
+    högst +1,5 °C över inne (_away_ramp_target till gpm). Skuggläge skriver aldrig DB, tänder
+    aldrig lampor och skickar ingen hemkomstnotis - det simulerar bara lokalt."""
+    global last_away_recovery_notified, _away_ramp_target, _away_home_done_for
+    _away_ramp_target = None
+    if not away_mode_enabled:
+        _away_latch.reset()
+        _away_home_done_for = None
+        return False, away_mode_enabled
+    if away_return_date is not None and getattr(away_return_date, "tzinfo", None) is None:
+        away_return_date = away_return_date.replace(tzinfo=_local_tz())
+    kind = away_recovery.classify(now, away_return_date)
+    if kind in ("none", "stale"):
+        if kind == "stale":
+            print("✈️ Bortaläge: gammalt hemkomstdatum ignoreras (det stänger inte av bortaläget).")
+        _away_latch.reset()
+        return False, away_mode_enabled
+    if kind == "future":
+        _away_home_done_for = None
+        indoor_target = cfg.get("temp_cheap", 21.0)
+        current_indoor = indoor_temp if indoor_temp else 15.0
+        delta_t = max(0.0, indoor_target - current_indoor)
+        heating_model = learning.get_house_heating_model()
+        if heating_model is not None:
+            heating_rate = learning.predict_house_heating_rate(
+                outdoor_temp or 0.0, wind_speed or 2.0, current_indoor, heating_model)
         else:
-            try:
-                with logger.get_db() as conn_main, conn_main.cursor() as cur_main:
-                    cur_main.execute("UPDATE system_settings SET away_mode_enabled = FALSE WHERE id = 1")
-                    conn_main.commit()
-
-                lights_str = cfg.get("away_lights_on_return", "")
-                if lights_str:
-                    light_entities = [l.strip() for l in lights_str.split(",") if l.strip()]
-                    if light_entities:
-                        homeassistant.turn_on_lights(light_entities)
-                        notifier.send_emil("💡 Välkommen hem!", "Bortaläget har avaktiverats och dina utvalda lampor har tänts.")
-            except Exception as e:
-                print(f"Fel vid inaktivering av bortaläge: {e}")
-            away_mode_enabled = False
-    return away_recovering, away_mode_enabled
-
+            heating_rate = 0.3
+        t_heat_house = delta_t / heating_rate if heating_rate > 0 else 0
+        if heating_model is None and wind_speed and wind_speed > 7.0:
+            t_heat_house *= 1.15
+        t_start = away_return_date - timedelta(hours=t_heat_house + 1.0)
+        t_start_price = (nordpool.forecast_price_at(t_start)[0] or 0.5)
+        best_early_start, best_early_price = t_start, t_start_price
+        for offset in range(1, 7):
+            check_time = t_start - timedelta(hours=offset)
+            if check_time < now:
+                break
+            p = nordpool.forecast_price_at(check_time)[0]
+            if p is not None and p < best_early_price:
+                best_early_price, best_early_start = p, check_time
+        if best_early_price <= t_start_price * 0.75:
+            t_start = best_early_start
+        recovering = _away_latch.recovering(away_return_date, now, t_start)
+        if recovering:
+            _away_ramp_target = away_recovery.ramped_target(indoor_temp, indoor_target)
+            if last_away_recovery_notified != away_return_date.date() and not shadow.active():
+                notifier.notify_away_recovery_started(t_start, away_return_date)
+                last_away_recovery_notified = away_return_date.date()
+        return recovering, away_mode_enabled
+    # kind == "due": hemkomst. Skugga: ingen DB-skrivning, inga lampor, ingen notis.
+    _away_latch.reset()
+    key = away_return_date.isoformat()
+    if _away_home_done_for == key:
+        return False, False
+    _away_home_done_for = key
+    if shadow.active():
+        print("🕶️ Skuggläge: hemkomsttiden är nådd - bortaläget hade stängts av och lampor tänts, men skugga skriver/tänder inget.")
+        return False, False
+    try:
+        with logger.get_db() as conn_main, conn_main.cursor() as cur_main:
+            # Datumet rensas också, så nästa bortaläge inte ärver ett passerat datum.
+            cur_main.execute("UPDATE system_settings SET away_mode_enabled = FALSE, away_return_date = NULL WHERE id = 1")
+            conn_main.commit()
+        lights_str = cfg.get("away_lights_on_return", "")
+        if lights_str:
+            light_entities = [l.strip() for l in lights_str.split(",") if l.strip()]
+            if light_entities:
+                homeassistant.turn_on_lights(light_entities)
+                notifier.send_emil("💡 Välkommen hem!", "Bortaläget har avaktiverats och dina utvalda lampor har tänts.")
+    except Exception as e:
+        print(f"Fel vid inaktivering av bortaläge: {e}")
+        _away_home_done_for = None   # försök igen nästa varv, låtsas inte att det lyckades
+        return False, away_mode_enabled
+    return False, False
 
 _hold_was_connected = {}          # bil-id -> var kabeln i förra varvet (Pausa släpps när kabeln dras ur)
 
@@ -3700,7 +3724,7 @@ while True:
                 'spa_bath_note': spa_bath_note,
                 'solar_order': _ew_settings.get("solar_order"),           # #430: ordningen för solöverskottet
                 'spa_should_heat_now': spa_should_heat_now, 'away_mode_active': away_mode_enabled,
-                'hw_probability': max_hw_prob, 'away_recovering': away_recovering,
+                'hw_probability': max_hw_prob, 'away_recovering': away_recovering, 'away_ramp_target': _away_ramp_target,
                 'hw_profile': hw_profile, 'hw_ml': _ew_settings.get('hw_ml'),      # ML-styrt varmvatten (hw_ml.py)
                 'temp_cheap': cfg.get("temp_cheap", 22.0), 'temp_expensive': cfg.get("temp_expensive", 20.0),
                 'support_rate': support_rate,   # kr/kWh, elstöd (#606). Saknas: komfortavvägningen är som förut.
@@ -4002,7 +4026,12 @@ while True:
                             pass
                     # Följer batteriet det vi säger åt det? (battery_follow.py) - visas i appen/webben, notis vid avvikelse
                     _hub_maintenance = getattr(battery_driver, "hub_maintenance_active", lambda: False)()
-                    if _hub_maintenance:
+                    if system_test.active():
+                        # Under system-/batteriprov styr provet batteriet, inte motorn: ingen
+                        # "följer inte"-varning för avvikelser provet själv orsakar.
+                        _battery_follow.step(None, None, None, None, None, time.time())
+                        _st, _txt, _new = None, "", False
+                    elif _hub_maintenance:
                         _battery_follow.step(None, None, None, None, None, time.time())
                         _st, _txt, _new = "maintenance", "", False
                     elif battery_cfg["control"] == "styr" and _battery.get("last"):

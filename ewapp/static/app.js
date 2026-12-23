@@ -333,7 +333,10 @@ function pageHus() {
   const h = H.heat, w = H.water, sp = H.spa, pw = H.power;
   const pct = pw.limit_kw && pw.total_w != null ? Math.min(100, (pw.total_w / 1000 / pw.limit_kw) * 100) : 0;
   return `<div class="page"><div class="grid2">
-  <section class="card tile wide"><h4>Hemma eller borta</h4><div class="note">${awayNote(H)}</div>${seg("away", H.away ? "away" : "home", [["home", "Hemma"], ["away", "Borta"]])}</section>
+  <section class="card tile wide"><h4>Hemma eller borta</h4><div class="note">${awayNote(H)}</div>${seg("away", H.away ? "away" : "home", [["home", "Hemma"], ["away", "Borta"]])}
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><label class="note"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return" value="${esc(H.away_return || "")}" style="max-width:100%"></label>
+  <button class="mini" data-a="awayreturn">Spara hemkomst</button>${H.away_return ? `<button class="mini" data-a="awayreturnclear">Ta bort hemkomst</button>` : ""}</div>
+  <div class="note">Huset värms upp i tid före hemkomsten.</div></section>
   <section class="card tile"><h4>Värme inne <button class="link" data-a="rooms" style="padding:0 0 0 6px;font-size:.8rem">alla rum</button></h4><div class="v">${f1(h.inside)}<small> °C</small></div><div class="note">Mål ${f1(h.target)}° · ute ${f1(h.outside, 0)}° · pump ${h.pump_w != null ? Math.round(h.pump_w) : "–"} W${h.until ? ` · Auto om ${hwLeft(h.until)}` : ""}</div>${auxNote(h.aux)}${seg("heat", h.mode, [["auto", "Auto"], ["on", "Varm"], ["off", "Sänkt"]])}</section>
   <section class="card tile"><h4>Varmvatten</h4><div class="v">${f1(w.temp, 0)}<small> °C</small></div><div class="note">COP ${f1(h.cop)}${w.until ? ` · Auto om ${hwLeft(w.until)}` : ""}</div>${seg("hotwater", w.mode, [["auto", "Auto"], ["on", "Till"], ["off", "Från"]])}</section>
   <section class="card tile wide"><h4>Spabad</h4><div class="v">${f1(sp.temp)}<small> °C</small></div><div class="note">Mål ${f1(sp.target)}° · ${esc(sp.heater || "")}${sp.error && !/^(none|ok|null|unknown|unavailable)$/i.test(String(sp.error).trim()) ? ` · ${esc(sp.error)}` : ""}${sp.eco_actual && !sp.eco_manual ? " · Eco på (automatisk)" : ""}${sp.force_heat_until ? ` · Auto om ${hwLeft(sp.force_heat_until)}` : sp.eco_until ? ` · Auto om ${hwLeft(sp.eco_until)}` : ""}</div>
@@ -452,6 +455,7 @@ function benefitSheet() {
     ${b.solar_suspect ? `<div class="note" style="margin-top:6px;color:var(--bad)">Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.</div>` : ""}
     <div class="note" style="margin-top:6px">Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.</div>
     ${b.support_pending ? `<div class="note" style="margin-top:6px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}
+    ${supportRuleText()}
     <button class="mini" data-a="closesheet">Stäng</button>`);
 }
 function shadowReportCard() {                            // beslutet efter 14 dygn + skugglägesrapport 30/60 (shadow_report.py), bara ägaren via SV
@@ -1037,10 +1041,35 @@ function hotwaterSheet() {
 }
 function awaySheet() {
   sheet(`<h3>Sätt huset i Borta-läge?</h3><div class="note">Borta frostskyddar huset till 15 °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.</div>
+    <label class="note" style="display:block;margin-top:8px"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return-sheet" value="${esc((H && H.away_return) || "")}" style="max-width:100%"></label>
+    <div class="note">Huset värms upp i tid före hemkomsten.</div>
     <button class="mini" data-x="yes" style="width:100%;margin-top:10px">Sätt i Borta-läge</button>
     <button class="mini" data-x="no" style="width:100%;margin-top:8px">Avbryt</button>`);
-  $("#sheet").onclick = async (e) => { const b = e.target.closest("[data-x]"); if (!b) { if (e.target.id === "sheet") closeSheet(); return; } closeSheet(); if (b.dataset.x === "no") return;
-    buzz(); try { const r = await api("home/away", { value: "away" }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } };
+  $("#sheet").onclick = async (e) => { const b = e.target.closest("[data-x]"); if (!b) { if (e.target.id === "sheet") closeSheet(); return; } if (b.dataset.x === "no") return closeSheet();
+    const ret = ($("#away-return-sheet") || {}).value || null;
+    buzz(); try { const r = await api("home/away", { value: "away", return_at: ret }); closeSheet(); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } };
+}
+function supportRuleText() {
+  const r = SV && SV.electricity_support_rule; if (!r) return "";
+  const err = SV.electricity_support_rule_error;
+  return `<div class="note" style="margin-top:6px"><span>Aktiv elstödsregel</span>: <span data-noi18n>${esc(r.threshold_kr)} kr/kWh · ${esc(r.cap_kwh)} kWh · ${esc((r.months || []).join(", "))}</span>${err ? ` <span data-noi18n>${esc(err)}</span>` : ""}</div>
+    <div class="note">Elstöd är uppskattat stöd och betalas ut separat.</div>
+    <button class="mini" data-a="supportrule" style="margin-top:8px">Ändra elstödsregeln</button>`;
+}
+function supportRuleSheet() {
+  const r = (SV && SV.electricity_support_rule) || { threshold_kr: 1.5, cap_kwh: 5000, months: ["2026-10", "2026-11", "2026-12"], se4_only_months: ["2026-10"] };
+  sheet(`<h3>Ändra elstödsregeln</h3>
+    <label class="note" style="display:block;margin-top:8px"><span>Tröskel (kr/kWh)</span> <input type="number" id="sr-threshold" step="0.01" min="0" max="10" value="${esc(r.threshold_kr)}" style="max-width:100%"></label>
+    <label class="note" style="display:block;margin-top:8px"><span>Tak för köpt el (kWh)</span> <input type="number" id="sr-cap" step="1" min="1" max="100000" value="${esc(r.cap_kwh)}" style="max-width:100%"></label>
+    <label class="note" style="display:block;margin-top:8px"><span>Månader (ÅÅÅÅ-MM, kommaseparerade)</span> <input type="text" id="sr-months" value="${esc((r.months || []).join(", "))}" style="width:100%;box-sizing:border-box"></label>
+    <div class="note">Elstöd är uppskattat stöd och betalas ut separat.</div>
+    <button class="mini" data-x="save" style="width:100%;margin-top:10px">Spara</button>
+    <button class="mini" data-x="no" style="width:100%;margin-top:8px">Avbryt</button>`);
+  $("#sheet").onclick = async (e) => { const b = e.target.closest("[data-x]"); if (!b) { if (e.target.id === "sheet") closeSheet(); return; } if (b.dataset.x === "no") return closeSheet();
+    const months = ($("#sr-months").value || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const body = { threshold_kr: parseFloat($("#sr-threshold").value), cap_kwh: parseFloat($("#sr-cap").value), months,
+      se4_only_months: (r.se4_only_months || []).filter((m) => months.includes(m)) };
+    buzz(); try { const res = await api("electricity-support-rule", body); closeSheet(); toast(res.msg); SV = await api("savings"); render(); } catch (er) { toast(er.message); } };
 }
 function tripSheet(key) {                              // Resplan: engångsmål idag/imorgon (trip_plan.py)
   const c = S.cars.find((x) => x.key === key); if (!c) return;
@@ -1526,6 +1555,8 @@ document.addEventListener("click", async (e) => {
   if (a === "trip") return tripSheet(c);
   if (a === "report") return reportSheet();
   if (a === "benefit") return benefitSheet();
+  if (a === "supportrule") return supportRuleSheet();
+  if (a === "awayreturn" || a === "awayreturnclear") { buzz(); try { const ret = a === "awayreturnclear" ? null : (($("#away-return") || {}).value || null); const r = await api("home/away_return", { return_at: ret }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } return; }
   if (a === "shadowreportx") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, dismissed: true, report: null }; render(); api("shadow-report/dismiss", {}).catch(() => {}); return; }
   if (a === "shadowreportextend") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, decision: null }; render(); api("shadow-report/extend", {}).catch(() => {}); return; }
   if (a === "closesheet") return closeSheet();

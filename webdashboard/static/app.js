@@ -2008,12 +2008,19 @@ async function renderEkonomi() {
       ${econSavedTile(t, money)}
     </div>
     ${econComfortCard(d.comfort)}
-    ${d.electricity_support_area ? `<div class="card" style="margin-bottom:16px">
-      <h2><span>Uppskattat elstöd denna månad</span> · <span data-noi18n>${esc(d.electricity_support_area)}</span></h2>
+    ${d.electricity_support_country === "SE" ? `<div class="card" style="margin-bottom:16px">
+      <h2><span>Uppskattat elstöd denna månad</span>${d.electricity_support_area ? ` · <span data-noi18n>${esc(d.electricity_support_area)}</span>` : ""}</h2>
       <div class="note"><span>En uppskattning enligt regeringens förslag. Eventuellt stöd betalas ut separat.</span>
         <span>Spotpriser från</span> <a href="https://www.elprisetjustnu.se/elpris-api" target="_blank" rel="noopener">Elpriset just nu</a>.</div>
+      ${d.electricity_support_rule ? `<div class="note" style="margin-top:6px"><span>Aktiv elstödsregel</span>: <span data-noi18n>${esc(d.electricity_support_rule.threshold_kr)} kr/kWh · ${esc(d.electricity_support_rule.cap_kwh)} kWh · ${esc((d.electricity_support_rule.months || []).join(", "))}</span>${d.electricity_support_rule_error ? ` <span data-noi18n>${esc(d.electricity_support_rule_error)}</span>` : ""}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+        <label class="note"><span>Tröskel (kr/kWh)</span> <input type="number" id="sr-threshold" step="0.01" min="0" max="10" value="${esc(d.electricity_support_rule.threshold_kr)}" style="max-width:110px"></label>
+        <label class="note"><span>Tak för köpt el (kWh)</span> <input type="number" id="sr-cap" step="1" min="1" max="100000" value="${esc(d.electricity_support_rule.cap_kwh)}" style="max-width:110px"></label>
+        <label class="note"><span>Månader (ÅÅÅÅ-MM, kommaseparerade)</span> <input type="text" id="sr-months" value="${esc((d.electricity_support_rule.months || []).join(", "))}" style="max-width:100%"></label>
+        <button class="icobtn" id="sr-save">Ändra elstödsregeln</button></div>
+      <div class="note">Elstöd är uppskattat stöd och betalas ut separat.</div>` : ""}
       <div id="electricity-support-result" aria-live="polite" style="margin-top:8px"></div>
-      <button class="icobtn" id="electricity-support-calculate" style="margin-top:8px">Beräkna elstöd</button>
+      ${d.electricity_support_area ? `<button class="icobtn" id="electricity-support-calculate" style="margin-top:8px">Beräkna elstöd</button>` : ""}
     </div>` : ""}
     <span hidden data-help-key="battery"></span><div class="card" id="arbitrage-card" style="margin-bottom:16px">
       <h2>Batteriarbitrage</h2><div id="arbitrage-preview">Laddar…</div>
@@ -2037,6 +2044,17 @@ async function renderEkonomi() {
     econSupportRetried = true;
     setTimeout(() => { if (document.getElementById("electricity-support-calculate") || document.getElementById("econcostbars")) renderEkonomi(); }, 4000);
   }
+  const srSave = document.getElementById("sr-save");
+  if (srSave) srSave.onclick = async () => {
+    const months = (document.getElementById("sr-months").value || "").split(",").map(x => x.trim()).filter(Boolean);
+    const rule = d.electricity_support_rule || {};
+    try {
+      await postJSON("api/electricity-support-rule", { threshold_kr: parseFloat(document.getElementById("sr-threshold").value),
+        cap_kwh: parseFloat(document.getElementById("sr-cap").value), months,
+        se4_only_months: (rule.se4_only_months || []).filter(m => months.includes(m)) });
+      toast("Elstödsregeln är sparad"); renderEkonomi();
+    } catch (e) { toast(userErr(e)); }
+  };
   const supportButton = document.getElementById("electricity-support-calculate");
   if (supportButton) supportButton.onclick = async () => {
     const result = document.getElementById("electricity-support-result");
@@ -4336,6 +4354,9 @@ async function renderVarmepump() {
         <h3 style="margin:14px 0 4px;font-size:15px">Hemma eller borta</h3>
         <div class="note" style="margin-bottom:8px">${d.away_why === "manual" ? "Pumpen står i manuellt driftläge. Frostskyddet skickas inte till pumpen förrän det är av." : d.away_why === "shadow" ? "Skuggläge är på. Läget sparas, men börvärdena skickas inte." : "Borta frostskyddar huset till 15 °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen."}</div>
         <div class="seg" id="awayseg">${[["home", "Hemma"], ["away", "Borta"]].map(([m, l]) => `<button data-m="${m}" class="${(d.away ? "away" : "home") === m ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><label class="note"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return" value="${esc(d.away_return || "")}" style="max-width:100%"></label>
+        <button class="icobtn" id="away-return-save">Spara hemkomst</button>${d.away_return ? `<button class="icobtn" id="away-return-clear">Ta bort hemkomst</button>` : ""}</div>
+        <div class="note">Huset värms upp i tid före hemkomsten.</div>
       </div>
       <div class="card">
         <h2>🚿 Varmvatten</h2>
@@ -4386,7 +4407,11 @@ async function renderVarmepump() {
         <button class="icobtn" id="hfleadsave">Spara</button></div>
     </div>`;
   document.querySelectorAll("#heatseg button").forEach(b => b.onclick = () => postAction("api/home-action/heat", { value: b.dataset.m }).then(renderVarmepump));
-  document.querySelectorAll("#awayseg button").forEach(b => b.onclick = () => postAction("api/home-action/away", { value: b.dataset.m }).then(renderVarmepump));
+  document.querySelectorAll("#awayseg button").forEach(b => b.onclick = () => postAction("api/home-action/away", b.dataset.m === "away" ? { value: "away", return_at: (document.getElementById("away-return") || {}).value || null } : { value: b.dataset.m }).then(renderVarmepump).catch(e => toast(userErr(e))));
+  const awaySave = document.getElementById("away-return-save");
+  if (awaySave) awaySave.onclick = () => postAction("api/home-action/away_return", { return_at: (document.getElementById("away-return") || {}).value || null }).then(renderVarmepump).catch(e => toast(userErr(e)));
+  const awayClear = document.getElementById("away-return-clear");
+  if (awayClear) awayClear.onclick = () => postAction("api/home-action/away_return", { return_at: null }).then(renderVarmepump).catch(e => toast(userErr(e)));
   document.querySelectorAll("#hotwaterseg button").forEach(b => b.onclick = () => postAction("api/home-action/hotwater", { value: b.dataset.m }).then(renderVarmepump));
   api("api/hw-ml").then((r) => document.querySelectorAll("#hwmlseg button").forEach((b) => b.classList.toggle("on", b.dataset.hw === r.mode))).catch(() => {});
   document.querySelectorAll("#hwmlseg button").forEach((b) => b.onclick = async () => {

@@ -753,7 +753,7 @@ def _support_months(now, since, only_current):
     import electricity_support as es
     today = now.astimezone(es.STOCKHOLM).date()
     current = f"{today.year:04d}-{today.month:02d}"
-    names = [current] if only_current else ["2026-10", "2026-11", "2026-12"]
+    names = [current] if only_current else list(es.active_rule()["months"])
     since_d = None
     if since:
         try:
@@ -856,7 +856,7 @@ def support_estimate(conn, settings, now, since=None, average=None, only_current
             pending = True
         else:
             counted = True
-            kwh_sum += min(max(imported, 0.0), es.IMPORT_CAP_KWH)
+            kwh_sum += min(max(imported, 0.0), es.active_rule()["cap_kwh"])
     known = [v for v in by.values() if v is not None]
     current = now.astimezone(es.STOCKHOLM).strftime("%Y-%m")
     return {
