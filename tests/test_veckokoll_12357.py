@@ -83,7 +83,13 @@ def test_skarp_utan_kommando_24h_flagga():
 
 
 def test_collector_lagrar_bara_vitlistade_flaggor():
-    import app as collector
+    # Ladda collectorn på sökväg: bara "app" kan vara webdashboardens modul
+    # när hela sviten körs i samma process.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "ew_telemetry_collector", os.path.join(ROOT, "telemetry-collector", "app.py"))
+    collector = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(collector)
     cleaned = collector._clean_sanity([
         {"role": "indoor", "flag": "suspect_room"},
         {"role": "indoor", "flag": "sensor.kallare_temp"},   # entitets-ID kastas

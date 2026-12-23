@@ -818,7 +818,7 @@ function autoFoundCard(p) {
     const indoor = p.kind === "attach_indoor_sensor";
     const value = indoor
       ? `${String(p.value_now).replace(".", ",")} °C`
-      : (p.value_now_w != null ? `${Number(p.value_now_w).toLocaleString("sv-SE")} W` : "");
+      : (p.value_now_w != null ? `${Number(p.value_now_w).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} W` : "");
     return `<div class="card autofound-card" data-fingerprint="${esc(p.fingerprint)}"
         style="margin-bottom:16px;border:1.5px solid var(--primary,#1D6FB8)">
       <div style="font-size:1.05rem;font-weight:700">${indoor ? "🌡️" : "🔌"} <span>${indoor ? "Vi hittade en innegivare i Home Assistant" : "Vi hittade din elmätare i Home Assistant"}</span></div>
