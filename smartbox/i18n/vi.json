@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "Không có đồng hồ tải, chúng tôi không thể bảo vệ cầu chì hay đo tiết kiệm. Thêm nó trước — phải sửa để điều khiển an toàn.",
   "Planerad {v1}": "Đã lên kế hoạch {v1}",
   "Laddar nu": "Đang sạc ngay",
-  "Pausad": "Đã tạm dừng"
+  "Pausad": "Đã tạm dừng",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "Sạc được giữ trong giới hạn cầu chì chính (# A) dù có điện mặt trời dư: dòng điện tối đa của bộ sạc không được nêu trong cài đặt, nên lệnh cao hơn không được xác minh là an toàn nếu điều khiển ngừng.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "Sạc được giữ trong giới hạn cầu chì chính (# A) dù có điện mặt trời dư: dòng điện dự phòng của bộ sạc chưa được xác minh.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "Xác minh trong ứng dụng của bộ sạc rằng nó tự giảm xuống tối đa bằng cầu chì khi không có điều khiển và đặt fallback_a và fallback_verified trong cài đặt để sạc nhanh hơn bằng điện mặt trời.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "Sạc được giữ trong giới hạn cầu chì chính (# A) dù có điện mặt trời dư: dòng điện dự phòng của bộ sạc (fallback_a) thiếu trong cài đặt.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Sạc được giữ trong giới hạn cầu chì chính (# A) dù có điện mặt trời dư: dòng điện dự phòng đã nêu của bộ sạc cao hơn cầu chì chính trừ biên an toàn.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Sạc được giữ trong giới hạn cầu chì chính (# A): đồng hồ điện không phản hồi, nên sạc trên cầu chì hiện không được xác minh là an toàn.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Sạc được giữ trong giới hạn cầu chì chính dù có điện mặt trời dư: kích thước cầu chì chính không rõ.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hộp sạc chỉ có thể bật/tắt và khi đó tiêu thụ # A, trên cầu chì chính (# A), nên việc sạc chờ."
 }
