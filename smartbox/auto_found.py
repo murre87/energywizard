@@ -82,7 +82,8 @@ def _profile_summary(text, kind: str):
             "shadow_first": summary["shadow_first"]}
 
 
-def proposals(cfg: dict, discovery_result: dict, dismissed=None) -> list:
+def proposals(cfg: dict, discovery_result: dict, dismissed=None,
+              settings=None) -> list:
     """Förslag ur en läsande HA-sökning, jämförda mot sparad installation."""
     cfg = cfg or {}
     dismissed = set(dismissed or [])
@@ -146,7 +147,80 @@ def proposals(cfg: dict, discovery_result: dict, dismissed=None) -> list:
     battery = _battery_proposal(cfg, discovery_result, dismissed)
     if battery:
         out.append(battery)
+    # Givar-/mätargap (veckokoll punkt 5): indoor:none och saknad elmätare
+    # blir ett-trycksförslag ur samma skanning, med rekommenderat verkligt
+    # värde på kortet. Ingen omskanning, ingenting sparas före trycket.
+    indoor = _indoor_proposal(cfg, discovery_result, dismissed, settings)
+    if indoor:
+        out.append(indoor)
+    meter = _meter_proposal(cfg, discovery_result, dismissed)
+    if meter:
+        out.append(meter)
     return out
+
+
+def _indoor_proposal(cfg: dict, discovery_result: dict, dismissed: set,
+                     settings=None):
+    """Ingen innegivare vald + skanningen hittade en rumsgivare med
+    levande värde -> föreslå den rekommenderade (först i listan)."""
+    settings = settings if isinstance(settings, dict) else {}
+    selected = ((settings.get("sensors") or {}).get("indoor") or [])
+    if selected or cfg.get("indoor"):
+        return None
+    hp_entities = ((cfg.get("heat_pump") or {}).get("entities") or {})
+    if hp_entities.get("indoor_temp"):
+        return None                    # pumpens rumsgivare finns redan
+    candidates = [c for c in (discovery_result or {}).get("indoor_sensors") or []
+                  if isinstance(c, dict) and c.get("entity")
+                  and isinstance(c.get("value"), (int, float))
+                  and 10 <= c["value"] <= 30]
+    if not candidates:
+        return None
+    best = candidates[0]
+    proposal = {
+        "kind": "attach_indoor_sensor", "target_id": "indoor",
+        "target_name": best.get("name") or best["entity"],
+        "found_name": best.get("name") or best["entity"],
+        "entity": best["entity"], "value_now": best["value"],
+        "alternatives": len(candidates) - 1,
+        "maker": None, "model": None, "profile": None,
+        "soc_entity": best["entity"], "soc_now": best["value"],
+        "battery_kwh": None, "charger_id": None, "driver": None,
+    }
+    proposal["fingerprint"] = _fingerprint(
+        "attach_indoor_sensor", "indoor", best["entity"])
+    return None if proposal["fingerprint"] in dismissed else proposal
+
+
+def _meter_proposal(cfg: dict, discovery_result: dict, dismissed: set):
+    """Ingen elmätare sparad + skanningen pekade ut huvudmätaren ->
+    föreslå den med värdet den mäter just nu."""
+    pm = cfg.get("power_meter") if isinstance(cfg.get("power_meter"), dict) else {}
+    if pm.get("entities") or pm.get("entity") or pm.get("driver"):
+        return None
+    found = (discovery_result or {}).get("power_meter")
+    if not isinstance(found, dict) or not (found.get("entities") or {}):
+        return None
+    main_entity = found.get("value_entity") or \
+        (found["entities"].get("power_w") or found["entities"].get("import_w")
+         or next(iter(found["entities"].values()), None))
+    if not main_entity:
+        return None
+    proposal = {
+        "kind": "attach_meter", "target_id": "power_meter",
+        "target_name": found.get("value_name") or main_entity,
+        "found_name": found.get("value_name") or main_entity,
+        "entity": main_entity, "value_now_w": found.get("value_now_w"),
+        "power_meter": {"driver": found.get("driver") or "power_w",
+                        "entities": dict(found["entities"])},
+        "maker": None, "model": None, "profile": None,
+        "soc_entity": main_entity, "soc_now": found.get("value_now_w"),
+        "battery_kwh": None, "charger_id": None,
+        "driver": found.get("driver") or "power_w",
+    }
+    proposal["fingerprint"] = _fingerprint(
+        "attach_meter", "power_meter", main_entity)
+    return None if proposal["fingerprint"] in dismissed else proposal
 
 
 def _battery_soc(found: dict, found_entities: dict):
@@ -248,6 +322,23 @@ def apply(cfg: dict, proposal: dict, battery_kwh=None) -> dict:
     Förslaget ska vara omräknat på servern ur en färsk sökning, aldrig
     klientens kopia. Returnerar bilen som sparades."""
     kind = proposal.get("kind")
+    if kind == "attach_indoor_sensor":
+        # Sparas i inställningarna (sensors.indoor), inte i configen —
+        # webben skriver den delen; här valideras bara förslaget.
+        entity = proposal.get("entity")
+        if not entity or not str(entity).startswith("sensor."):
+            raise ValueError("Ingen innegivare att koppla.")
+        return {"entity": entity, "label": proposal.get("found_name") or entity}
+    if kind == "attach_meter":
+        pm = cfg.get("power_meter") if isinstance(cfg.get("power_meter"), dict) else {}
+        if pm.get("entities") or pm.get("driver"):
+            raise ValueError("Elmätaren är redan sparad.")
+        found = proposal.get("power_meter") or {}
+        if not (found.get("entities") or {}):
+            raise ValueError("Ingen elmätare att koppla.")
+        cfg["power_meter"] = {"driver": found.get("driver") or "power_w",
+                              "entities": dict(found["entities"])}
+        return cfg["power_meter"]
     if kind == "attach_battery_sensors":
         bat = cfg.get("battery") if isinstance(cfg.get("battery"), dict) else None
         if not bat or not bat.get("enabled"):

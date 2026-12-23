@@ -46,6 +46,33 @@ def _ver_tuple(v):
     return tuple(int(p) for p in v.strip().split("."))
 
 
+def versions_behind(running, latest):
+    """Hur många versioner huset ligger efter, eller None om det inte går
+    att räkna (commit-SHA, olika serier). Docker 1.N och tillägg 1.2.N
+    räknas på sista talet inom samma serie."""
+    r, l = _ver_tuple(running), _ver_tuple(latest)
+    if not r or not l or l <= r:
+        return 0 if (r and l) else None
+    if r[:-1] != l[:-1]:
+        return None                    # seriebyte: avståndet är okänt
+    return l[-1] - r[-1]
+
+
+# Uppdateringstryck (veckokoll punkt 2): bannern visas först när huset
+# ligger mer än två versioner efter — en version efter är normalt och
+# ska inte tjata. Okänt avstånd men bevisat äldre = banner (Pavan-fallet).
+BANNER_BEHIND = 2
+
+
+def banner_due(status) -> bool:
+    if not status or not status.get("outdated") or not status.get("latest"):
+        return False
+    behind = status.get("versions_behind")
+    if behind is None:
+        behind = versions_behind(status.get("running"), status.get("latest"))
+    return behind is None or behind > BANNER_BEHIND
+
+
 def _collector_latest(platform: str):
     """Senaste version enligt collectorn, eller None om den inte vet/svarar.
     Okänd senaste = inget påstående, aldrig en gissning. Fel loggas en
@@ -150,6 +177,8 @@ def _refresh():
         else:
             res = _docker_info(os.environ.get("APP_VERSION", "").strip())
         res["checked"] = int(time.time())
+        res["versions_behind"] = versions_behind(res.get("running"), res.get("latest"))
+        res["banner_due"] = banner_due(res)
         res["channel"] = channel()
         res["changelog"] = CHANGELOG_URL
         _state["result"] = res

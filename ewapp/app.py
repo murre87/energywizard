@@ -2046,8 +2046,19 @@ def savings_api(request: Request):
         report = None
     import electricity_support as _es
     _rule, _rule_err = _es.rule_or_error()
+    # Exakt nästa steg (veckokoll punkt 3), samma räkning som webben.
+    next_step = None
+    try:
+        import funnel
+        import onboarding_status
+        next_step = onboarding_status.next_step(
+            HC.load_house_config(HOUSE_CONFIG_PATH), ew_settings.load(),
+            funnel_steps=(funnel._load().get("steps") or {}))
+    except Exception:
+        next_step = None
     return {"ok": True, "today": base.get("today"), "periods": base.get("periods"),
             "money": base.get("money"), "shadow_report": report,
+            "next_step": next_step,
             "electricity_support_rule": _rule, "electricity_support_rule_error": _rule_err,
             "battery_vs_selfuse": battery, "benefit": base.get("benefit")}
 

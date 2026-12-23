@@ -239,6 +239,13 @@ def build_report(month, *, money, timing_kr, counted_days, solar_self_kr=0.0,
     ]
     total_ex_support = steering + solar + (gr or 0.0)
     incomplete = [str(x) for x in (incomplete or []) if str(x).strip()]
+    # Besparingsflagga (veckokoll punkt 7): styrning över 0,75 kr per köpt
+    # kWh visas som intervall tills köpta kWh verifierats.
+    try:
+        import savings as _savings
+        steering_suspect = _savings.steering_interval(steering, bought)
+    except Exception:
+        steering_suspect = None
     return {
         "schema": SCHEMA, "month": month, "label": month_label(month),
         "generated_ts": float(generated_ts if generated_ts is not None else time.time()),
@@ -252,6 +259,7 @@ def build_report(month, *, money, timing_kr, counted_days, solar_self_kr=0.0,
                   "net_kr": _round(net_money)},
         "items": items,
         "steering_kr": _round(steering), "solar_kr": _round(solar),
+        "steering_suspect": steering_suspect,
         "grid_rewards_kr": _round(gr), "grid_rewards_unknown": gr_unknown,
         "support_kr": _round(support), "support_status": support_status,
         "total_ex_support_kr": _round(total_ex_support),
@@ -631,6 +639,18 @@ def _fmt(v, unit="kr"):
     return f"{round(float(v)):,}".replace(",", " ") + f" {unit}"
 
 
+def _steering_text(rep: dict, unit: str) -> str:
+    """Styrningen som exakt siffra, eller intervall med förklaring när
+    besparingsflaggan slagit till (punkt 7)."""
+    suspect = rep.get("steering_suspect") if isinstance(rep, dict) else None
+    if isinstance(suspect, dict) and suspect.get("low_kr") is not None:
+        return (f"{_fmt(suspect.get('low_kr'), unit)}–{_fmt(suspect.get('high_kr'), unit)} "
+                f"(intervall: styrningsnyttan är över 0,75 {unit} per köpt kWh, "
+                "så köpta kWh kan vara undermätta och siffran visas inte som exakt "
+                "förrän mätaren verifierats)")
+    return _fmt(rep.get("steering_kr"), unit)
+
+
 def report_lines(rep: dict) -> list:
     """Kvittot som textrader (mail + PDF delar samma innehåll)."""
     unit = rep.get("unit") or "kr"
@@ -642,7 +662,7 @@ def report_lines(rep: dict) -> list:
                 if rep.get("preliminary") else ""),
              "",
              f"{_fmt(rep.get('total_kr'), unit)} total nytta (styrning + solel + Grid Rewards + elstöd, var för sig nedan)",
-             f"  EnergyWizard styrning: {_fmt(rep.get('steering_kr'), unit)}",
+             f"  EnergyWizard styrning: {_steering_text(rep, unit)}",
              f"  Solel: {_fmt(rep.get('solar_kr'), unit)}"]
     if rep.get("grid_rewards_unknown"):
         lines.append("  Grid Rewards-ersättning: okänd (ingen bekräftad avläsning bokförd)")
@@ -973,7 +993,7 @@ def notification_text(rep: dict):
     msg = ((f"Preliminär total nytta {_fmt(rep.get('total_kr'), unit)} "
             if rep.get("preliminary") else
             f"Total nytta {_fmt(rep.get('total_kr'), unit)} ")
-           + f"(styrning {_fmt(rep.get('steering_kr'), unit)}, solel "
+           + f"(styrning {_steering_text(rep, unit)}, solel "
            f"{_fmt(rep.get('solar_kr'), unit)}"
            + (", Grid Rewards okänd" if rep.get("grid_rewards_unknown")
               else f", Grid Rewards {_fmt(rep.get('grid_rewards_kr'), unit)}")
