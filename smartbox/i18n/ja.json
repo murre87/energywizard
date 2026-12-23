@@ -5603,5 +5603,16 @@
   "total nytta": "総便益",
   "Nu: klar": "現在：準備完了",
   "· 7 dagar": "· 7 日",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "電力メーターには期間の # % のデータがないため、購入と販売はゼロではなく不明と表示されます。"
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "電力メーターには期間の # % のデータがないため、購入と販売はゼロではなく不明と表示されます。",
+  "Hemkomst (valfritt)": "帰宅日時（任意）",
+  "Spara hemkomst": "帰宅日時を保存",
+  "Ta bort hemkomst": "帰宅日時を削除",
+  "Huset värms upp i tid före hemkomsten.": "帰宅前に間に合うよう家を暖めます。",
+  "Aktiv elstödsregel": "有効な電気支援ルール",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "電気支援は推定の支援で、別途支払われます。",
+  "Ändra elstödsregeln": "電気支援ルールを変更",
+  "Tröskel (kr/kWh)": "しきい値 (kr/kWh)",
+  "Tak för köpt el (kWh)": "購入電力の上限 (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "月 (YYYY-MM、カンマ区切り)",
+  "Elstödsregeln är sparad": "電気支援ルールを保存しました"
 }

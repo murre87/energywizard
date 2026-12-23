@@ -248,9 +248,14 @@ def test_reservnivan_fornyas_bara_nar_hall_redan_ar_skrivet():
     assert not keepalive_allowed("reserve", {"intent": "charge", "power_w": 3000, "rule": "plan"})
     assert not keepalive_allowed("reserve", {"intent": "auto", "power_w": None, "rule": "reserve"})
     assert not keepalive_allowed("reserve", None)
-    for rule in ("stale", "fuse", "fuse_cap", "peak", "soc_limit"):
-        assert not keepalive_allowed(rule, hold)
+    # Håll förnyas under alla regler utom gammal data (larsfrisk 12.17): vid laddtaket
+    # släppte Solis RC håll efter timeout och batteriet laddade ur mot huset.
+    for rule in ("fuse", "fuse_cap", "peak", "soc_limit"):
+        assert keepalive_allowed(rule, hold)
         assert not keepalive_allowed(rule, discharge)
+    assert not keepalive_allowed("stale", hold)
+    assert not keepalive_allowed("stale", discharge)
+    assert not keepalive_allowed("soc_limit", {"intent": "charge", "power_w": 3000, "rule": "plan"})
     assert keepalive_allowed("plan", {"intent": "charge", "power_w": 3000, "rule": "plan"})
     assert keepalive_allowed("ev_grid", {"intent": "hold", "power_w": None, "rule": "ev_grid"})
     assert keepalive_allowed(None, None)

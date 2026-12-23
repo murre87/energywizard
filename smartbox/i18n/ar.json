@@ -5603,5 +5603,16 @@
   "total nytta": "الفائدة الإجمالية",
   "Nu: klar": "الآن: جاهز",
   "· 7 dagar": "· 7 أيام",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "لا توجد لدى عداد الكهرباء بيانات عن # % من الفترة، لذا يظهر الشراء والبيع كمجهولين بدلاً من صفر."
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "لا توجد لدى عداد الكهرباء بيانات عن # % من الفترة، لذا يظهر الشراء والبيع كمجهولين بدلاً من صفر.",
+  "Hemkomst (valfritt)": "العودة إلى المنزل (اختياري)",
+  "Spara hemkomst": "حفظ العودة",
+  "Ta bort hemkomst": "إزالة العودة",
+  "Huset värms upp i tid före hemkomsten.": "يتم تدفئة المنزل في الوقت المناسب قبل العودة.",
+  "Aktiv elstödsregel": "قاعدة دعم الكهرباء النشطة",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "دعم الكهرباء هو دعم تقديري ويُدفع بشكل منفصل.",
+  "Ändra elstödsregeln": "تغيير قاعدة دعم الكهرباء",
+  "Tröskel (kr/kWh)": "العتبة (kr/kWh)",
+  "Tak för köpt el (kWh)": "سقف الكهرباء المشتراة (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "الأشهر (YYYY-MM، مفصولة بفواصل)",
+  "Elstödsregeln är sparad": "تم حفظ قاعدة دعم الكهرباء"
 }

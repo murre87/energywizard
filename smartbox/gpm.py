@@ -1573,7 +1573,8 @@ class GlobalPriorityManager:
             
             if state.get('away_recovering'):
                 actions["pump_mode"] = "CHEAP"
-                actions["pump_target_temp"] = state.get('temp_cheap', 22.0)
+                # Rampat börvärde (högst +1,5 °C över inne) när motorn räknat fram det.
+                actions["pump_target_temp"] = state.get('away_ramp_target') or state.get('temp_cheap', 22.0)
                 heat_override = "bortaläget"
                 actions["log"].append("✈️ Prio 5.5 (BORTA): Återgångsfas aktiv! Värmer huset inför hemkomst. Spabad i dvala, varmvatten AV.")
             else:

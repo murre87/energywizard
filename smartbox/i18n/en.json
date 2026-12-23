@@ -5603,5 +5603,16 @@
   "total nytta": "total benefit",
   "Nu: klar": "Now: ready",
   "· 7 dagar": "· 7 days",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "The electricity meter has no data for # % of the period, so bought and sold are shown as unknown instead of zero."
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "The electricity meter has no data for # % of the period, so bought and sold are shown as unknown instead of zero.",
+  "Hemkomst (valfritt)": "Return home (optional)",
+  "Spara hemkomst": "Save return time",
+  "Ta bort hemkomst": "Remove return time",
+  "Huset värms upp i tid före hemkomsten.": "The house is heated up in time before you return.",
+  "Aktiv elstödsregel": "Active electricity support rule",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "Electricity support is estimated support and is paid out separately.",
+  "Ändra elstödsregeln": "Change the electricity support rule",
+  "Tröskel (kr/kWh)": "Threshold (kr/kWh)",
+  "Tak för köpt el (kWh)": "Cap for bought electricity (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "Months (YYYY-MM, comma-separated)",
+  "Elstödsregeln är sparad": "The electricity support rule is saved"
 }

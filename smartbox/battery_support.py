@@ -6,7 +6,7 @@ from time import monotonic
 
 from sqlalchemy import text
 
-from electricity_support import COVERED_SHARE, IMPORT_CAP_KWH, THRESHOLD, eligible_area, grid_import, month_to_date, spot_average
+from electricity_support import COVERED_SHARE, active_rule, eligible_area, grid_import, month_to_date, spot_average
 
 _lock = threading.Lock()
 _loading = False
@@ -20,12 +20,13 @@ def _refresh(engine, area, start, end, key):
     quote = None
     try:
         average = spot_average(area, start, end)
-        if average is not None and average > THRESHOLD:
+        threshold = active_rule()["threshold_kr"]
+        if average is not None and average > threshold:
             with engine.connect() as conn:
                 conn.execute(text("SET LOCAL statement_timeout = '2s'"))
                 imported, coverage = grid_import(conn, start, end)
             if imported is not None and math.isfinite(imported) and 0 < coverage <= 1:
-                quote = (end, (average - THRESHOLD) * COVERED_SHARE, imported, coverage)
+                quote = (end, (average - threshold) * COVERED_SHARE, imported, coverage)
     except Exception:
         pass  # The normal tariff remains available if the estimate fails.
     finally:
@@ -42,7 +43,7 @@ def estimated_quote(engine, tariff, now):
     if area is None:
         return None
     start, end = month_to_date(now)
-    key = (area, start)
+    key = (area, start, active_rule()["threshold_kr"], active_rule()["cap_kwh"])
     with _lock:
         if key != _key:
             _key, _attempted_at, _quote = key, -math.inf, None
@@ -73,7 +74,7 @@ def apply_credit(slots, quote, now, charge_kw, fuse_a):
     unmeasured_kwh = missing_hours * (3 * 253 * fuse_a / 1000)
     # Count all modeled load plus full battery charging in every covered slot, with no solar offset.
     horizon_kwh = sum(max(0, s["load_kw"]) + max(0, s.get("ev_kw", 0)) + charge_kw for s in covered) / 4
-    if imported + unmeasured_kwh + horizon_kwh >= IMPORT_CAP_KWH:
+    if imported + unmeasured_kwh + horizon_kwh >= active_rule()["cap_kwh"]:
         return slots, 0.0
     return [({**s, "buy": s["buy"] - credit} if start <= s["t"] and s["t"] + quarter <= month_end else s)
             for s in slots], credit

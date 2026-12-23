@@ -5603,5 +5603,16 @@
   "total nytta": "beneficio totale",
   "Nu: klar": "Ora: pronto",
   "· 7 dagar": "· 7 giorni",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Il contatore elettrico non ha dati per il # % del periodo, quindi acquisti e vendite sono mostrati come sconosciuti invece di zero."
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Il contatore elettrico non ha dati per il # % del periodo, quindi acquisti e vendite sono mostrati come sconosciuti invece di zero.",
+  "Hemkomst (valfritt)": "Rientro a casa (facoltativo)",
+  "Spara hemkomst": "Salva il rientro",
+  "Ta bort hemkomst": "Rimuovi il rientro",
+  "Huset värms upp i tid före hemkomsten.": "La casa viene riscaldata in tempo prima del rientro.",
+  "Aktiv elstödsregel": "Regola attiva del sostegno elettrico",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "Il sostegno elettrico è un sostegno stimato e viene pagato separatamente.",
+  "Ändra elstödsregeln": "Modifica la regola del sostegno elettrico",
+  "Tröskel (kr/kWh)": "Soglia (kr/kWh)",
+  "Tak för köpt el (kWh)": "Tetto per l'elettricità acquistata (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "Mesi (AAAA-MM, separati da virgola)",
+  "Elstödsregeln är sparad": "La regola del sostegno elettrico è salvata"
 }

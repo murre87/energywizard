@@ -69,7 +69,7 @@ def test_electricity_support_uses_one_window_and_leaves_bill_totals_separate(mon
     engine = MagicMock()
     monkeypatch.setattr(mod, "ENGINE", engine)
     monkeypatch.setattr(electricity_support, "eligible_area", lambda *a: None)
-    assert mod.api_electricity_support() == {"available": False}
+    assert mod.api_electricity_support() == {"available": False, "rule": electricity_support.DEFAULT_RULE}
     engine.connect.assert_not_called()
 
     windows = {}
@@ -88,6 +88,7 @@ def test_electricity_support_uses_one_window_and_leaves_bill_totals_separate(mon
     monkeypatch.setattr(electricity_support, "spot_average", spot_average)
     assert mod.api_electricity_support() == {
         "available": True, "spot_average": 1.75, "imported_kwh": 6000, "coverage": 0.8, "estimate_kr": 1125,
+        "rule": electricity_support.DEFAULT_RULE,
     }
     assert windows["import"] == windows["spot"]
 
