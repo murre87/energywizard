@@ -66,3 +66,45 @@ def missing(cfg: dict | None, settings: dict | None = None,
         out.append({"id": "innetemp", "blocking": False})
 
     return out
+
+
+# Exakt nästa steg (veckokoll punkt 3, 2026-12-23): 19 hus stod skarpa
+# utan ett enda lyckat kommando och ingen yta sade vad som skulle göras.
+# Ett steg i taget, beroende på läge — aldrig en lista att gissa ur.
+NEXT_STEP_IDS = ("approve_equipment", "turn_sharp", "system_test")
+
+
+def next_step(cfg: dict | None, settings: dict | None = None,
+              funnel_steps: dict | None = None, now: float | None = None,
+              has_indoor: bool | None = None) -> dict | None:
+    """{id} för det enda nästa steget, eller None när huset redan styr
+    (första kommandot bekräftat) eller nyss blivit skarpt (<24 h: ge
+    motorn tid att skicka första kommandot innan vi jagar användaren).
+
+    - ingen styrbar utrustning / blockerande saknas: godkänn utrustning
+    - skuggläge med utrustning på plats: slå på skarp styrning
+    - skarp >24 h utan lyckat kommando: kör systemtestet
+    """
+    import time
+    now = time.time() if now is None else now
+    cfg, settings = _d(cfg), _d(settings)
+    steps = _d(funnel_steps)
+    import funnel
+    if not funnel.has_controllable(cfg):
+        return {"id": "approve_equipment"}
+    blocking = [m for m in missing(cfg, settings, has_indoor=has_indoor)
+                if m.get("blocking") and m.get("id") != "utrustning"]
+    mode = funnel.mode(settings, cfg)
+    if mode == "shadow":
+        if blocking:
+            return {"id": "approve_equipment"}
+        return {"id": "turn_sharp"}
+    # Skarpt: bara ett steg kvar att bevisa — att ett kommando landar.
+    if steps.get("first_command_ok"):
+        return None
+    sharp_at = steps.get("sharp")
+    if isinstance(sharp_at, (int, float)) and now - float(sharp_at) <= 24 * 3600:
+        return None
+    # Saknas sharp-tiden (hus före mätningen) men läget är skarpt utan
+    # kvitto på kommando: systemtestet är ändå det exakta nästa steget.
+    return {"id": "system_test"}

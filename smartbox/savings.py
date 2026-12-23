@@ -29,6 +29,32 @@ import row_weight
 # har; en huvudsäkring på 63 A trefas ger ~43 kW.
 NET_POWER_CAP_W = 60000
 
+# Besparingsflagga (veckokoll punkt 7, 2026-12-23): styrningsnytta över
+# 0,75 kr per köpt kWh kräver en prisdiff per kWh som nästan aldrig
+# finns — då är köpta kWh troligen undermätta (fel mätare/skala) och
+# siffran visas som intervall med förklaring, aldrig rakt av som exakt,
+# tills köpta kWh verifierats. Intervallets låga ände är taket 0,75
+# kr/kWh gånger köpta kWh; höga änden är det uträknade värdet.
+STEERING_PER_BOUGHT_KWH_MAX = 0.75
+
+
+def steering_interval(steering_kr, bought_kwh):
+    """None när styrningsnyttan är rimlig per köpt kWh, annars
+    {per_kwh, bought_kwh, low_kr, high_kr} för intervallvisningen."""
+    try:
+        steering = float(steering_kr)
+        bought = float(bought_kwh)
+    except (TypeError, ValueError):
+        return None
+    if bought <= 0 or steering <= 0:
+        return None
+    per_kwh = steering / bought
+    if per_kwh <= STEERING_PER_BOUGHT_KWH_MAX:
+        return None
+    return {"per_kwh": round(per_kwh, 3), "bought_kwh": round(bought, 1),
+            "low_kr": round(STEERING_PER_BOUGHT_KWH_MAX * bought, 0),
+            "high_kr": round(steering, 0)}
+
 # Andel av dygnets förbrukning per timme (00-23) i ett typiskt svenskt småhus utan styrning (vinterhalvår, normerad
 # till 1): lågt på natten, topp 07-09 och 17-21.
 PROFILE = [2.6, 2.3, 2.2, 2.2, 2.3, 2.8, 3.8, 4.8, 4.9, 4.4, 4.1, 4.0, 3.9, 3.8, 3.9, 4.3, 5.1, 6.0, 6.3, 6.0, 5.4, 4.6, 3.8, 3.0]
@@ -498,6 +524,17 @@ def total_benefit(conn, today):
         val["steering_monthly_estimated_kr"] = round(val["steering_kr"] * 30.4375 / eff_days, 0)
     else:
         val["level"] = "collecting"
+    # Besparingsflagga (punkt 7): köpta kWh över samma räknade dygn som
+    # styrningen. Över 0,75 kr/kWh visas styrningen som intervall.
+    val["bought_kwh"] = round(float(timing.get("kwh") or 0), 1)
+    suspect = steering_interval(val["steering_kr"], timing.get("kwh"))
+    if suspect:
+        if eff_days >= 30:
+            suspect["monthly_low_kr"] = round(
+                suspect["low_kr"] * 30.4375 / eff_days, 0)
+            suspect["monthly_high_kr"] = round(
+                suspect["high_kr"] * 30.4375 / eff_days, 0)
+        val["steering_suspect"] = suspect
     _benefit_cache.update(t=now, day=today, val=val)
     return val
 
