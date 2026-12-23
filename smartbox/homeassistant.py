@@ -627,6 +627,14 @@ def post_service(service_path: str, payload: dict, timeout: float = 5):
               f"värdet stämde inte - räknas inte som lyckat")
         _guard_failure(entity_id, service_path, payload, "unverified",
                        "återläst värde stämde inte")
+        if service_path in ("climate/set_temperature",
+                            "water_heater/set_temperature"):
+            # Temperaturattributet släpar efter hos bil/spa (Tesla
+            # vaknar, Gecko uppdaterar långsamt): läget är kvittot,
+            # temperaturen räknas ärligt obekräftad ovan och stoppas
+            # av guarden vid upprepning, men hela kommandot fälls inte
+            # (samma semantik som bilklimatets timeout, #190).
+            return r
         raise ConnectionError(
             f"{service_path} på {entity_id}: skickat men återläst värde "
             f"stämde inte")

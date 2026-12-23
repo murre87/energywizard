@@ -73,7 +73,8 @@ def diagnostics(brand, role, ents):
     prof = brand_control.profile(brand, role)
     if prof["level"] in ("lases", "saknas"):
         return [{"code": "read_only_brand",
-                 "message": f"{brand} är {brand_control.LEVEL_SV[prof['level']]}: {prof['description']}",
+                 # ·-avgränsare: varje del (märke/nivå/beskrivning) översätts för sig i UI:t
+                 "message": f"{brand} · {brand_control.LEVEL_SV[prof['level']]} · {prof['description']}",
                  "action": "Planen räknar runt enheten; ingen styrning föreslås."}]
     matched = match_entities(brand, role, ents)
     keys = [k for k in matched if not k.startswith("_")]
