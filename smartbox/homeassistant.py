@@ -1334,21 +1334,26 @@ def _shadow_active() -> bool:
 
 
 def _entity_offline(entity_id: str) -> bool:
-    """True bara när HA själv säger unavailable/unknown. Saknas entiteten i
-    cachen (första installationen, rensad efter HA-avbrott) hämtas just den
-    en gång; säger cachen offline bekräftas det färskt (högst 1/min) så
-    återupptagandet sker direkt när enheten är tillbaka, inte vid nästa
-    bulk-hämtning. Svarar HA inte alls är det _ha_fail/backoff som gäller,
-    inte offline - då returneras False och anropet får sitt vanliga utfall."""
+    """True bara när HA själv säger unavailable/unknown. Källan är cachen:
+    motorn hämtar alla states (update_states) före kommandona varje cykel,
+    och läs-före-skriv (_already/_ensure_entity_cached) hämtar just den här
+    entiteten för number/select/climate - så även första installationen och
+    rensad cache täcks där. Saknas entiteten helt i cachen vet vi ingenting
+    och anropet går som förut (timeout+backoff skyddar); vi gör ingen extra
+    GET då - den hängde tester och processer utan bulk-cache. Säger cachen
+    offline bekräftas det färskt (högst 1/min) så återupptagandet sker
+    direkt när enheten är tillbaka, inte vid nästa bulk-hämtning."""
     if not entity_id or "." not in str(entity_id):
         return False
     cached = _states_cache.get(entity_id)
-    state = str((cached or {}).get("state") or "").lower()
-    if cached is not None and state not in ("unavailable", "unknown", ""):
+    if cached is None:
+        return False
+    state = str(cached.get("state") or "").lower()
+    if state not in ("unavailable", "unknown", ""):
         _offline_episode.discard(entity_id)
         return False
     now = time.time()
-    if now - _offline_checked_at.get(entity_id, 0) < 60 and cached is not None:
+    if now - _offline_checked_at.get(entity_id, 0) < 60:
         return state in ("unavailable", "unknown")
     if now - _ha_fail.get("at", 0) < 30:
         return state in ("unavailable", "unknown")

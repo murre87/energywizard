@@ -204,3 +204,13 @@ def test_post_service_offline_skickar_inget():
         ha.post_service("easee/set_charger_dynamic_limit", {"charger_id": "EH123", "current": 10}, 5)
         ha.post_service("homeassistant/turn_on", {"entity_id": ["light.a", "light.b"]}, 15)
         assert post.call_count == 2
+
+
+def test_entitet_som_saknas_i_cachen_skickas_som_forut_utan_extra_get():
+    """Okänd för oss != unknown i HA: ingen extra GET (den hängde processer
+    utan bulk-cache), anropet går som förut och backoff skyddar vid timeout."""
+    with patch.object(ha.requests, "get") as get, \
+         patch.object(ha.requests, "post", return_value=_resp(200)) as post:
+        assert ha.set_switch("switch.okand", True) is True
+    assert get.call_count == 0
+    assert post.call_count == 1
