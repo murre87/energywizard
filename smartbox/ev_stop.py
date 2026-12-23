@@ -60,10 +60,20 @@ def drawing(reading):
     return cur >= DRAWING_A
 
 
-def reason_text(ordered_a, reading, car_charging_state=None, ew_reason=None):
+def reason_text(ordered_a, reading, car_charging_state=None, ew_reason=None, shadow=False):
     """(text, källa) för varför bilen inte laddar just nu. Källa: energywizard/charger/car/unknown.
-    Bara rapporterade eller beslutade fakta - annars ärligt okänt."""
+    Bara rapporterade eller beslutade fakta - annars ärligt okänt.
+    Skuggläge sägs först (EW-A2R4B): planen kan pausa, men det avgörande är
+    att inget skickas till laddboxen alls - även Ladda nu i skuggläge."""
     ordered = _num(ordered_a) or 0.0
+    if shadow:
+        why = str(ew_reason or "").strip()
+        base = "Skuggläge: EnergyWizard skickar ingenting till laddboxen, så laddningen startar inte härifrån."
+        if ordered <= 0 and why:
+            return f"{base} {why}", "energywizard"
+        if ordered > 0:
+            return f"{base} Beställningen var {ordered:.0f} A men skickades inte.", "energywizard"
+        return base, "energywizard"
     if ordered <= 0:
         why = str(ew_reason or "").strip()
         return (f"EnergyWizard beställde 0 A. {why}" if why else "EnergyWizard beställde 0 A enligt planen.",
@@ -189,7 +199,7 @@ class StopWatch:
         self._cars = {}
 
     def step(self, car_id, *, connected, reading, ordered_a, car_charging_state=None,
-             ew_reason=None, phase_switch=False, data_age_min=None, now):
+             ew_reason=None, phase_switch=False, data_age_min=None, now, shadow=False):
         st = self._cars.setdefault(car_id, {"charging": False, "stop_since": None, "note": None})
         if phase_switch:
             st["stop_since"] = None
@@ -207,7 +217,7 @@ class StopWatch:
                 return st["note"]
             st["stop_since"] = None
             return None
-        text, source = reason_text(ordered_a, reading, car_charging_state, ew_reason)
+        text, source = reason_text(ordered_a, reading, car_charging_state, ew_reason, shadow=shadow)
         if st["charging"]:
             if st["stop_since"] is None:
                 st["stop_since"] = now

@@ -365,6 +365,28 @@ def charger_set_phases(cid, phases):
         return False
     drv = physical_charger_drivers.get(cid)
     return drv.set_phases(phases) if drv else homeassistant.set_easee_phases(cid, phases)
+
+
+def _release_ocpp_for_shadow():
+    """EW-A2R4B: skuggläge ska släppa OCPP-boxen till egen styrning.
+
+    En gammal 0 A-profil från skarp paus/systemtest ligger annars kvar i
+    boxen och blockerar start fast EnergyWizard inte styr. Att ta bort
+    EnergyWizards egen profil är inte styrning, så det går via
+    shadow.bypass(); drivrutinen gör det en gång per anslutning.
+    Systemtestet äger boxen medan det kör, och Tibber-ägda boxar (#930)
+    rörs aldrig."""
+    if system_test.active():
+        return
+    for cid, drv in physical_charger_drivers.items():
+        release = getattr(drv, "release_for_shadow", None)
+        if not callable(release) or _gr_charger_blocked(cid):
+            continue
+        try:
+            with shadow.bypass():
+                release()
+        except Exception as e:
+            print(f"⚠️ OCPP-släpp i skuggläge ({cid}): {e}")
 battery_cfg = house_config.battery_settings(house_cfg)
 battery_cfg["control"] = control_owners.battery_mode() or battery_cfg["control"]  # wd-valet vinner över yaml
 battery_cfg["control"] = grid_rewards.battery_control_override(battery_cfg["control"], _gr_config(), time.time())  # #930: Tibber-ägt batteri läses bara, ingen-styr = av
@@ -1987,6 +2009,8 @@ while True:
             _clear_shadow_fake_success_caches()
             print("🕶️ Skuggläget av: skickar alla gränser och börvärden på riktigt igen.")
         _shadow_was_active = _shadow_now
+        if _shadow_now:
+            _release_ocpp_for_shadow()  # EW-A2R4B: ingen gammal 0 A-profil kvar i boxen
         now = datetime.now(_local_tz())
         current_minute = now.minute
         current_quarter = now.minute // 15
@@ -4316,7 +4340,8 @@ while True:
                                           ordered_a=ev_amps[car_id], car_charging_state=_car_state,
                                           ew_reason=ev_reason_stop.get(car_id),
                                           phase_switch=ev_phase_switch_active[car_id],
-                                          data_age_min=_charger_data_age_min(car_id, now), now=now)
+                                          data_age_min=_charger_data_age_min(car_id, now), now=now,
+                                          shadow=shadow.active())
                     if _stop:
                         logger.set_override(f"{car_id}_stop_note", json.dumps(_stop, ensure_ascii=False))
                         all_overrides[f"{car_id}_stop_note"] = json.dumps(_stop, ensure_ascii=False)

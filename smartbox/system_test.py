@@ -294,9 +294,11 @@ def run_charger_test(tid, name, read_state, set_limit, connected, record_restore
     prev_a = st.get("limit_a")
     if not isinstance(prev_a, (int, float)) or prev_a != prev_a:
         prev_a = cur_a if st.get("current_is_limit") and isinstance(cur_a, (int, float)) else None
-    if prev_a is not None:
+    if prev_a is not None and not (shadow and prev_a <= 0 and clear_limit is not None):
         restore = int(round(prev_a))
     elif shadow and clear_limit is not None:
+        # EW-A2R4B: tidigare gräns 0 A i skuggläge återställs aldrig som
+        # 0 A-profil - den skulle lämna bilen pausad. Profilen tas bort.
         restore = "clear"
     elif shadow and restore_a:
         restore = int(restore_a)
