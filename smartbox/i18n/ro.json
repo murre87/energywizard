@@ -5600,5 +5600,16 @@
   "total nytta": "beneficiu total",
   "Nu: klar": "Acum: gata",
   "· 7 dagar": "· 7 zile",
-  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Contorul electric nu are date pentru # % din perioadă, așa că cumpăratul și vândutul sunt afișate ca necunoscute în loc de zero."
+  "Elmätaren saknar data för # % av perioden, så köpt och sålt visas som okänt i stället för noll.": "Contorul electric nu are date pentru # % din perioadă, așa că cumpăratul și vândutul sunt afișate ca necunoscute în loc de zero.",
+  "Hemkomst (valfritt)": "Întoarcerea acasă (opțional)",
+  "Spara hemkomst": "Salvează întoarcerea",
+  "Ta bort hemkomst": "Elimină întoarcerea",
+  "Huset värms upp i tid före hemkomsten.": "Casa este încălzită la timp înainte de întoarcere.",
+  "Aktiv elstödsregel": "Regula activă de sprijin pentru electricitate",
+  "Elstöd är uppskattat stöd och betalas ut separat.": "Sprijinul pentru electricitate este un sprijin estimat și se plătește separat.",
+  "Ändra elstödsregeln": "Schimbă regula de sprijin pentru electricitate",
+  "Tröskel (kr/kWh)": "Prag (kr/kWh)",
+  "Tak för köpt el (kWh)": "Plafon pentru electricitatea cumpărată (kWh)",
+  "Månader (ÅÅÅÅ-MM, kommaseparerade)": "Luni (AAAA-LL, separate prin virgulă)",
+  "Elstödsregeln är sparad": "Regula de sprijin pentru electricitate este salvată"
 }
