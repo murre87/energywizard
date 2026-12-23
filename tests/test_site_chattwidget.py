@@ -30,7 +30,8 @@ def test_all_public_pages_load_widget_with_relative_path():
     assert len(pages) >= 80
     for page in pages:
         depth = len(page.relative_to(DOCS).parts) - 1
-        src = "../" * depth + "chat-widget.js"
+        # Versionsparameter mot browser-cache: bumpa vid widgetändring.
+        src = "../" * depth + "chat-widget.js?v=3"
         html = page.read_text(encoding="utf-8")
         assert f'<script src="{src}" defer></script>' in html, page
 
