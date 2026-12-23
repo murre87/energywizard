@@ -211,15 +211,20 @@ body.site .grid.cols-2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .premium-table tbody tr:last-child th, .premium-table tbody tr:last-child td { border-bottom:0; }
 @media (max-width:640px) {
   .premium-table-wrap { padding:8px 10px; }
-  .premium-table { font-size:12.5px; table-layout:fixed; }
-  .premium-table th, .premium-table td { padding:8px 4px; overflow-wrap:anywhere; }
+  .premium-table { font-size:11.5px; table-layout:fixed; }
+  .premium-table th, .premium-table td { padding:8px 4px; overflow-wrap:break-word; hyphens:auto; }
+  .premium-table th:first-child { width:38%; }
   .premium-table thead th { font-size:14px; }
   .premium-table td { white-space:normal; }
 }
 
 /* #1023: compose-generatorn. Radbryts i stället för att scrolla i sidled. */
-body.site .compose-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin:16px 0; }
-body.site .compose-q { border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:0; background:var(--card); }
-body.site .compose-q legend { font-weight:700; padding:0 4px; }
-body.site .compose-q label { display:flex; gap:8px; align-items:center; min-height:44px; cursor:pointer; }
+body.site .compose-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin:22px 0; }
+body.site .compose-q { border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0; background:var(--card); }
+body.site .compose-q legend { float:left; width:100%; font-weight:700; padding:0; margin:0 0 10px; }
+body.site .compose-q label { clear:left; display:flex; gap:8px; align-items:center; min-height:44px; cursor:pointer; }
 body.site .compose-yaml { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; font-size:13px; line-height:1.5; }
+
+/* Tabellrubriker bryts vid ordgrans, belopp haller ihop (Emil skarmtest 2026-12-23) */
+body.site .monthtable th { overflow-wrap:normal; hyphens:auto; }
+body.site .monthtable td { white-space:nowrap; }

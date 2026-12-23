@@ -19,6 +19,8 @@ def test_gutter_tokens():
     site = (DOCS / "site.css").read_text(encoding="utf-8")
     assert "--gut:clamp(24px,7vw,72px);" in site
     assert "padding:6px var(--gut);" in site  # headern följer samma marginal
+    # Kortrubriker (legend) inuti kortet, aldrig pa kantlinjen.
+    assert "body.site .compose-q legend { float:left; width:100%;" in site
     style = (DOCS / "style.css").read_text(encoding="utf-8")
     assert ".wrap { max-width:880px; margin:0 auto; " \
            "padding:0 clamp(24px,7vw,48px); }" in style
