@@ -1,2 +1,0 @@
-- Skuggläge släpper nu OCPP-laddboxen till egen styrning: en gammal 0 A-profil från skarp paus eller systemtest tas bort en gång per anslutning i stället för att blockera laddstart, och systemtestet återställer aldrig 0 A i skuggläge.
-- Bilkortet säger nu ärligt när laddningen inte startar för att EnergyWizard är i skuggläge, tillsammans med planens pausskäl.

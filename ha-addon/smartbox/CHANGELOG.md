@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.414 (2026-12-23)
+- Skuggläge släpper nu OCPP-laddboxen till egen styrning: en gammal 0 A-profil från skarp paus eller systemtest tas bort en gång per anslutning i stället för att blockera laddstart, och systemtestet återställer aldrig 0 A i skuggläge.
+- Bilkortet säger nu ärligt när laddningen inte startar för att EnergyWizard är i skuggläge, tillsammans med planens pausskäl.
+
 ## 1.2.413 (2026-12-23)
 - **Laddaren startade aldrig på enfasig OCPP-box (EW-A2R4B).** Motorn begärde återställning till 3-fas varje minut mot en box vars fasläge aldrig ändras, och varje försök nollade laddgränsen och blockerade starten. Fasbytesförsök mot samma mål får nu växande paus, och laddningen går emellan på boxens verkliga faser.
 - **Godkänn allt i Sök i mitt hem.** Rekommenderade enheter visas nu i ett kort med rekommendation, varför och faktiska värden och godkänns med ett tryck; osäkra enheter får egna val som förut. Bara ägaren får styra varje enhet och skuggläge gäller tills verifieringen är grön.
