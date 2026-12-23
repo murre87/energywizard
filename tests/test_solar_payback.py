@@ -92,7 +92,9 @@ def test_csv_tom_eller_utan_rubriker_och_dubblett():
 def test_inställningar_valideras():
     ok, errs = sp.validate_settings({"investment_kr": "197250", "start_date": "2023-02-14", "tax_credit_ore": "60",
                                      "tax_credit_last_date": "2025-12-31", "natnytta_ore": "2,1"})
-    assert errs == [] and ok["investment_kr"] == 197250 and ok["natnytta_ore"] == 2.1 and ok["tax_credit_last_date"] == "2025-12-31"
+    # Nätnyttan bor i prisinställningarna (ett ställe): solkalkylen
+    # tar inte emot ett eget värde längre.
+    assert errs == [] and ok["investment_kr"] == 197250 and "natnytta_ore" not in ok and ok["tax_credit_last_date"] == "2025-12-31"
     _, errs = sp.validate_settings({"investment_kr": "0", "start_date": "igår", "tax_credit_ore": "900"})
     assert len(errs) == 3
     ok, errs = sp.validate_settings({"investment_kr": "1000", "start_date": "2024-01-01"})

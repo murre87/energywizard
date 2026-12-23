@@ -270,6 +270,12 @@ _benefit_cache = {"t": 0.0, "day": None, "val": None}
 _refresh = {"running": False, "error": None}
 
 
+def invalidate_benefit():
+    """Avtalsbekräftelse (planner-lärdom 3) ska synas direkt: intervallet
+    försvinner vid nästa läsning i stället för efter cachetiden."""
+    _benefit_cache.update(t=0.0, day=None, val=None)
+
+
 def benefit_status():
     """pending|error|ready — API:t ska skilja räknar från fel från klar
     (genomlysning 2026-12-16: benefit null för evigt vid trådfel)."""
@@ -498,6 +504,17 @@ def total_benefit(conn, today):
         val["steering_monthly_estimated_kr"] = round(val["steering_kr"] * 30.4375 / eff_days, 0)
     else:
         val["level"] = "collecting"
+    # Pristillägg per hus (planner-lärdom 3): obekräftade tillägg märks
+    # obekräftat och total nytta får ett intervall i stället för en
+    # exakt siffra. Total nytta märks alltid total nytta, elstöd är
+    # uppskattat stöd som egen post - aldrig omärkt besparing.
+    try:
+        import ew_settings
+        import nordpool as _np
+        import price_contract
+        val = price_contract.attach(val, ew_settings.load(), _np.cost_settings())
+    except Exception:
+        pass
     _benefit_cache.update(t=now, day=today, val=val)
     return val
 

@@ -587,7 +587,7 @@ def generate(conn, month, now=None):
             pass
 
     unit = (nordpool.cost_settings() or {}).get("symbol") or "kr"
-    return build_report(
+    rep = build_report(
         month, money=money, timing_kr=timing_kr, counted_days=len(counted),
         solar_self_kr=solar_self, solar_sold_kr=solar_sold, solar_kwh=solar_kwh,
         spa_eco_kr=spa_eco, neg_export_kr=neg_export,
@@ -595,6 +595,25 @@ def generate(conn, month, now=None):
         support_kr=support_kr, support_status=support_status,
         ev_shadow=simulate_ev_shadow(days_ev), tibber_steered=tibber_steered,
         unit="kr" if unit == "SEK" else unit, incomplete=incomplete)
+    # Pristillägg per hus: obekräftade tillägg märks i rapporten som
+    # obekräftat (status vid genereringen; frysta månader ändras inte
+    # i efterhand). Total nytta är aldrig omärkt besparing och elstöd
+    # är uppskattat stöd som egen post.
+    try:
+        import ew_settings
+        import price_contract
+        rep["price_contract"] = price_contract.status(
+            ew_settings.load(), nordpool.cost_settings())
+        if not rep["price_contract"]["confirmed"]:
+            rep["notes"].append(
+                "Pristilläggen är obekräftade för det här huset: total "
+                "nytta är räknad med tillägg ingen bekräftat mot "
+                "elavtalet. Bekräfta dem under Inställningar -> Elpris "
+                "och avgifter, så blir siffran exakt i stället för "
+                "ett intervall.")
+    except Exception:
+        pass
+    return rep
 
 
 def get_or_generate(conn, month):
@@ -641,7 +660,7 @@ def report_lines(rep: dict) -> list:
                 "Räknas om tills underlaget är komplett."
                 if rep.get("preliminary") else ""),
              "",
-             f"{_fmt(rep.get('total_kr'), unit)} total nytta (styrning + solel + Grid Rewards + elstöd, var för sig nedan)",
+             f"{_fmt(rep.get('total_kr'), unit)} total nytta (styrning + solel + Grid Rewards + uppskattat elstöd, var för sig nedan)",
              f"  EnergyWizard styrning: {_fmt(rep.get('steering_kr'), unit)}",
              f"  Solel: {_fmt(rep.get('solar_kr'), unit)}"]
     if rep.get("grid_rewards_unknown"):

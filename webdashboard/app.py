@@ -691,11 +691,14 @@ async def api_solar_order_save(request: Request):
 
 @app.get("/api/ev-rules")
 async def api_ev_rules():
-    """Per bil: bara sol / maxpris för laddning från nätet (#427, #429)."""
+    """Per bil: bara sol / maxpris för laddning från nätet (#427, #429),
+    avgångstid med källa (ägarens svar eller märkt gissning) och
+    varningar med ett-trycksrättelse (planner-lärdom 4)."""
     import ev_rules
     st = ew_settings.load()
     cars = [c.get("id") for c in (_ev_house_cfg().get("evs") or []) if c.get("id")]
-    return ev_rules.all_rules(cars, st)
+    return {c: {**r, **ev_rules.ready_state(r), "warnings": ev_rules.warnings(r)}
+            for c, r in ev_rules.all_rules(cars, st).items()}
 
 
 @app.post("/api/ev-rules")
@@ -709,13 +712,21 @@ async def api_ev_rules_save(request: Request):
     cars = [c.get("id") for c in (_ev_house_cfg().get("evs") or []) if c.get("id")]
     if car not in cars:
         return JSONResponse({"detail": "Okänd bil"}, status_code=400)
-    rule, err = ev_rules.validate({k: body.get(k) for k in ("grid", "max_price", "open_soc", "max_wait_h", "floor_soc", "solar_soc", "solar_start_kw", "solar_balance_w") if k in body})
+    # Deluppdatering: ett tryck (t.ex. golv-rättelsen eller svaret på
+    # avgångsfrågan) skickar bara sitt fält och ska aldrig nollställa
+    # bilens övriga regler. Fält som skickas tomma rensar som förut.
+    existing = (ew_settings.get("ev_rules") or {}).get(car) or {}
+    merged = {**existing, **{k: body.get(k) for k in
+              ("grid", "max_price", "open_soc", "max_wait_h", "floor_soc", "solar_soc",
+               "solar_start_kw", "solar_balance_w", "ready_by", "ready_asked") if k in body}}
+    rule, err = ev_rules.validate(merged)
     if err:
         return JSONResponse({"detail": err}, status_code=400)
     rules = dict(ew_settings.get("ev_rules") or {})
     rules[car] = rule
     ew_settings.update(ev_rules=rules)
-    return {"ok": True, **rule}
+    return {"ok": True, **rule, **ev_rules.ready_state(rule),
+            "warnings": ev_rules.warnings(rule)}
 
 
 @app.get("/api/hw-ml")
@@ -1823,7 +1834,13 @@ async def price_settings_get():
         countries[c["country"]] = {"name": c["country"], "vat_pct": c["vat_pct"], "currency": c["currency"],
                                    "symbol": c["symbol"], "timezone": c["timezone"],
                                    "areas": [c["area"]] if c["area"] else []}
+    # Pristillägg per hus (planner-lärdom 3): standard/kopierat märks
+    # obekräftat tills ägaren bekräftat sitt eget avtal med ett tryck.
+    import price_contract
+    import grid_operators as _go
+    contract = price_contract.status(ew_settings.load(), c)
     return {"ok": True, **c, "estimated": estimated, "power_high": power_high, "source": nordpool.price_source(),
+            "price_contract": contract, "grid_benefit": _go.grid_benefit_catalogue(),
             "sensor_problem": nordpool.sensor_problem(), "suggest_fixed": question_default is not None,
             "price_question_default": question_default,
             "nordpool_sensor_mismatch": nordpool.nordpool_sensor_mismatch(
@@ -1870,8 +1887,77 @@ async def grid_operators_confirm(request: Request):
     upd = grid_operators.confirm_settings(body.get("operator"), body.get("fuse") or 20)
     if upd is None:
         return JSONResponse({"error": "Okänt nätbolag eller säkring"}, status_code=400)
+    # Prislistan bekräftar köptillägget (planner-lärdom 3) - bara den
+    # delen; nätnyttan bekräftas mot nätbolaget separat.
+    import nordpool
+    import price_contract
+    from datetime import datetime as _dt
+    cost = {**nordpool.cost_settings(), "buy_extra": upd["price_buy_extra"]}
+    upd["price_contract_confirmed"] = price_contract.confirm_record(
+        cost, _dt.now(installation_timezone()).date(), parts=("buy",),
+        existing=ew_settings.get("price_contract_confirmed"))
     ew_settings.update(**upd)
     return {"ok": True, "confirmed": upd["grid_operator"]}
+
+
+@app.post("/api/price-contract/confirm")
+async def price_contract_confirm(request: Request):
+    """Ett tryck bekräftar husets egna pristillägg (planner-lärdom 3).
+
+    Tre tryck, samma väg: "Detta är mitt avtal" (båda delarna som de
+    står), nätbolagets nätnytta (t.ex. Jönköping Energi 1,7 öre,
+    2,7 från 2027-01-01 - skriver prisinställningarnas enda
+    nätnytta-ställe) och flytt av solkalkylens gamla nätnytta dit.
+    Bekräftelsen sparar värdena den gäller; ändras ett värde faller
+    bekräftelsen för det fältet automatiskt."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra elpris och avgifter"}, status_code=403)
+    import nordpool
+    import price_contract
+    from datetime import datetime as _dt
+    body = await request.json()
+    today = _dt.now(installation_timezone()).date()
+    upd = {}
+    if body.get("grid_benefit"):
+        import grid_operators
+        benefit = grid_operators.grid_benefit_confirm_settings(body.get("grid_benefit"), today)
+        if benefit is None:
+            return JSONResponse({"error": "Okänt nätbolag"}, status_code=400)
+        upd.update(benefit)
+        cost = {**nordpool.cost_settings(),
+                "sell_extra_base": benefit["price_sell_extra"],
+                "sell_extra_schedule": benefit["price_sell_extra_schedule"]}
+        parts = ("sell",)
+    elif body.get("legacy_natnytta"):
+        solar = dict(_solar_payback_settings())
+        legacy_ore = solar.get("natnytta_ore")
+        if legacy_ore in (None, ""):
+            return JSONResponse({"error": "Ingen gammal nätnytta att flytta"}, status_code=400)
+        sched = nordpool.parse_sell_extra_schedule(solar.get("natnytta_schedule"))
+        upd.update(price_sell_extra=round(float(legacy_ore) / 100.0, 6),
+                   price_sell_extra_schedule=sched or None)
+        solar.pop("natnytta_ore", None)
+        solar.pop("natnytta_schedule", None)
+        upd["solar_payback"] = solar
+        cost = {**nordpool.cost_settings(),
+                "sell_extra_base": upd["price_sell_extra"],
+                "sell_extra_schedule": sched}
+        parts = ("sell",)
+    else:
+        cost = nordpool.cost_settings()
+        parts = ("buy", "sell")
+    upd["price_contract_confirmed"] = price_contract.confirm_record(
+        cost, today, parts=parts,
+        existing=ew_settings.get("price_contract_confirmed"))
+    ew_settings.update(**upd)
+    try:
+        import savings
+        savings.invalidate_benefit()
+    except Exception:
+        pass
+    return {"ok": True, "price_contract": price_contract.status(
+        ew_settings.load(), nordpool.cost_settings())}
 
 
 @app.get("/api/distribution-schedules")

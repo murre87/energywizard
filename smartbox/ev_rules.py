@@ -18,13 +18,28 @@ Priset jämförs med spotpriset i samma skala som EnergyWizards prisgraf (elpris
   - solar_start_kw: solladdningen startar först vid så stort överskott (kW ut på nätet), lägst 1,4 kW.
   - solar_balance_w: balanspunkt över mätaren under solladdning. 0 = noll export, +300 = tillåt 300 W köp,
     -300 = behåll 300 W export.
+
+Ready-by (planner-lärdom 4, 2026-12-23): avgångstiden är standardfrågan
+för en bil. Utan den gissade planeraren tyst (mål utan klar-tid inom
+max_wait_h, morgongolv kl 06) och ett golv på 100 % gjorde att bilen
+laddade direkt oavsett pris, utan att någon sade det.
+  - ready_by: "TT:MM" ägaren svarat på frågan "När åker bilen oftast?",
+    eller None. ready_asked: frågan har ställts en gång (svarat tid
+    eller "ingen fast tid") - den ställs aldrig igen som tjat.
+  - Utan svar gissar planeraren GUESS_READY_BY och märker det gissning
+    överallt det visas (ready_source="guess"), aldrig som fakta.
+  - Golv 100 % varnas: bilen laddar alltid direkt till fullt före
+    morgonen, maxpris och billiga timmar hinner aldrig verka. Varningen
+    har ett-trycksrättelse (golv 50 %) i UI; värdet ändras aldrig tyst.
 """
 from local_sql import local_sql
 from datetime import timedelta
 
 FLOOR_DEFAULT = 50
+GUESS_READY_BY = "07:00"   # gissning när ägaren inte svarat - märks alltid gissning
 DEFAULT = {"grid": True, "max_price": None, "open_soc": None, "max_wait_h": 36, "floor_soc": FLOOR_DEFAULT,
-           "solar_soc": None, "solar_start_kw": None, "solar_balance_w": 0}
+           "solar_soc": None, "solar_start_kw": None, "solar_balance_w": 0,
+           "ready_by": None, "ready_asked": False}
 
 
 def _clean(rule) -> dict:
@@ -44,6 +59,59 @@ def _clean(rule) -> dict:
         out["solar_soc"] = _num(rule.get("solar_soc"), None, 20, 100)
         out["solar_start_kw"] = _num(rule.get("solar_start_kw"), None, 1.4, 11)
         out["solar_balance_w"] = _num(rule.get("solar_balance_w"), 0, -2000, 2000)
+        out["ready_by"] = _ready_by(rule.get("ready_by"))
+        out["ready_asked"] = bool(rule.get("ready_asked")) or out["ready_by"] is not None
+    return out
+
+
+def _ready_by(v):
+    """'7:05'/'07:05' -> '07:05', annars None. Ingen gissning här:
+    ogiltigt eller tomt är inget svar."""
+    try:
+        h, m = str(v or "").strip().split(":")
+        h, m = int(h), int(m)
+    except (TypeError, ValueError):
+        return None
+    return f"{h:02d}:{m:02d}" if 0 <= h <= 23 and 0 <= m <= 59 else None
+
+
+def ready_state(rule) -> dict:
+    """Avgångstiden planeraren använder, med källa: ägarens svar
+    ("user"), gissning ("guess") och om frågan återstår att ställa
+    en gång ("ask": True bara tills ägaren svarat något)."""
+    r = _clean(rule)
+    if r["ready_by"]:
+        return {"ready_by": r["ready_by"], "ready_source": "user", "ask": False}
+    return {"ready_by": GUESS_READY_BY, "ready_source": "guess",
+            "ask": not r["ready_asked"]}
+
+
+def next_ready_dt(now, rule):
+    """Nästa avgång (datetime) ur ready_state: ägarens tid eller
+    gissningen, i morgon om dagens tid passerat. Returnerar
+    (datetime, source) så anroparen kan märka en gissning som
+    gissning i plan och UI."""
+    from datetime import timedelta
+    state = ready_state(rule)
+    h, m = map(int, state["ready_by"].split(":"))
+    dt = now.replace(hour=h, minute=m, second=0, microsecond=0)
+    if dt <= now:
+        dt += timedelta(days=1)
+    return dt, state["ready_source"]
+
+
+def warnings(rule) -> list:
+    """Varningar med ett-trycksrättelse, aldrig tysta ändringar.
+
+    Golv 100 %: morgongolvet är en säkerhet som undantas maxpriset och
+    planeras klart kl 06 - bilen laddar i praktiken alltid direkt till
+    fullt, och billiga timmar/maxpris hinner aldrig verka. Rättelsen
+    (golv 50 %) föreslås, ägaren trycker."""
+    r = _clean(rule)
+    out = []
+    if r["floor_soc"] is not None and r["floor_soc"] >= 100 and r["grid"]:
+        out.append({"code": "floor_100_charges_directly",
+                    "fix": {"floor_soc": FLOOR_DEFAULT}})
     return out
 
 
@@ -124,4 +192,6 @@ def validate(rule) -> tuple[dict | None, str | None]:
             return None, msg
         if not lo <= v <= hi:
             return None, msg
+    if rule.get("ready_by") not in (None, "") and _ready_by(rule.get("ready_by")) is None:
+        return None, "Avgångstiden ska skrivas TT:MM"
     return _clean(rule), None

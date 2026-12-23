@@ -82,10 +82,12 @@ def test_solar_payback_manadsviktar_mitt_i_manaden():
     # 15 dagar med 1,7 och 16 dagar med 2,7
     assert solar_payback.natnytta_ore_for_month("2027-01", 1.7, sched) == pytest.approx(
         (15 * 1.7 + 16 * 2.7) / 31)
+    # Solkalkylen har ingen egen nätnytta längre (ett ställe:
+    # prisinställningarna); gamla fält tas inte emot där.
     clean, errors = solar_payback.validate_settings(
         {"investment_kr": 100000, "start_date": "2023-01-01", "natnytta_ore": 1.7,
          "natnytta_schedule": SCHEDULE})
-    assert errors == [] and clean["natnytta_schedule"] == SCHEDULE
+    assert errors == [] and "natnytta_schedule" not in clean
 
 
 def test_api_rundtur_och_avvisning(tmp_path, monkeypatch):
