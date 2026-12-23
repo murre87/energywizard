@@ -2775,7 +2775,7 @@ async def overview(request: Request):
         mode = str(row.get("active_mode") or "").upper()
         target_room = shown_indoor_target(_n(row.get("target_room_temp")), _temp_target(c, mode))
         ov = _overrides(c, ("heat", "hotwater", "pump_smart_mode"))
-        cfg = _settings_row(c, ("temp_cheap", "temp_expensive", "indoor_min", "indoor_max", "legionella_days", "legionella_temp", "away_mode_enabled"))
+        cfg = _settings_row(c, ("temp_cheap", "temp_expensive", "indoor_min", "indoor_max", "legionella_days", "legionella_temp", "away_mode_enabled", "away_return_date"))
         leg_last = _legionella_last(c, cfg.get("legionella_temp"))
         duty_today = _pump_duty_today(c)
     is_high_load = _is_high_load_time(row["sthlm_time"])
@@ -2788,7 +2788,7 @@ async def overview(request: Request):
         "ok": True,
         "mode": mode,
         "heat_mode": ov.get("heat", "auto"), "hotwater_mode": ov.get("hotwater", "auto"),
-        "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov),
+        "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov), "away_return": (cfg["away_return_date"].astimezone(installation_timezone()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
         "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1],
         "indoor_min": _comfort_band(cfg)[0], "indoor_max": _comfort_band(cfg)[1],   # #884: bandet som gäller
         "legionella_days": _n(cfg.get("legionella_days")) or 14, "legionella_temp": _n(cfg.get("legionella_temp")) or 60.0,
@@ -3221,11 +3221,24 @@ async def api_economy():
             "price_buy_min": buy["min"], "price_buy_avg": buy["avg"], "price_buy_max": buy["max"],
             "price_24h": price_24h,
             "symbol": settings["symbol"], "money_days": money[-31:],
-            "electricity_support_area": eligible_area(settings, now),
+            "electricity_support_area": _support_area(settings, now), "electricity_support_rule": _support_rule()[0], "electricity_support_rule_error": _support_rule()[1], "electricity_support_country": settings.get("country"),
             "money": savings.money_periods(money, today, everything_money),
             "timing": savings.present_periods(savings.summarize_periods(timing, today, everything), today, settings, now),
             "history": savings.present_history(savings.history_buckets(long_money, long_timing, today), today),
             "comfort": comfort}
+
+
+def _support_rule():
+    import electricity_support
+    return electricity_support.rule_or_error()
+
+
+def _support_area(settings, now):
+    import electricity_support
+    try:
+        return electricity_support.eligible_area(settings, now)
+    except ValueError:
+        return None   # ogiltig regel: felet visas via electricity_support_rule_error, aldrig default
 
 
 @app.get("/api/economy/electricity-support")
@@ -3235,15 +3248,18 @@ def api_electricity_support():
     import nordpool
 
     now = datetime.now(timezone.utc)
-    area = electricity_support.eligible_area(nordpool.cost_settings(), now)
+    rule, rule_err = electricity_support.rule_or_error()
+    if rule_err:
+        return {"available": False, "rule": rule, "rule_error": rule_err}
+    area = electricity_support.eligible_area(nordpool.cost_settings(), now, rule)
     if area is None:
-        return {"available": False}
+        return {"available": False, "rule": rule}
     start, end = electricity_support.month_to_date(now)
     with ENGINE.connect() as conn:
         imported, coverage = electricity_support.grid_import(conn, start, end)
     average = electricity_support.spot_average(area, start, end)
     return {"available": True, "spot_average": average, "imported_kwh": imported,
-            "coverage": coverage, "estimate_kr": electricity_support.estimate_kr(average, imported)}
+            "coverage": coverage, "rule": rule, "estimate_kr": electricity_support.estimate_kr(average, imported, rule)}
 
 
 _ARBITRAGE_MODES = ("standard", "support")
@@ -4708,10 +4724,16 @@ async def proxy_home_action(what: str, request: Request):
     """Spabad-sidan: spa_heat/spa_auto/spa_eco, Värmepump-sidan: heat/hotwater/away - ewapp:s
     /api/home/{what}. Eget pathnamn (inte /api/home/{what}) så det inte krockar med en
     egen framtida webdashboard-endpoint under /api/home."""
-    if what not in ("heat", "hotwater", "spa_heat", "spa_auto", "spa_eco", "spa_ready", "away"):
+    if what not in ("heat", "hotwater", "spa_heat", "spa_auto", "spa_eco", "spa_ready", "away", "away_return"):
         return JSONResponse({"detail": "Okänd åtgärd"}, status_code=404)
     body = await request.json()
     return await _ewapp_proxy(f"/api/home/{what}", body)
+
+
+@app.post("/api/electricity-support-rule")
+async def proxy_electricity_support_rule(request: Request):
+    """Elstödsregeln ändras i ewapp (samma validering/lagring som mobilen)."""
+    return await _ewapp_proxy("/api/electricity-support-rule", await request.json())
 
 
 @app.post("/api/energy-action/{what}")

@@ -64,6 +64,7 @@ def scenarios(seed=SEED, n=N, steps=STEPS):
                 "heat_horizon": rnd.choice([None, (None, None), (0.5, 3.0), (2.0, 4.0), (6.0, 2.0)]),
                 "all_prices_tou": rnd.choice([None, [round(rnd.uniform(0.2, 2.5), 3) for _ in range(24)]]),
                 "away_recovering": fixed["away_mode_active"] and rnd.random() < 0.4,
+                "away_ramp_target": None,   # sätts nedan när återuppvärmning pågår
                 "hw_probability": rnd.choice([0.1, 0.3, 0.6, 0.9]),
                 "spa_measured_w": rnd.choice([None, 2800.0, 3300.0]),
                 "spa_should_heat_now": rnd.random() < 0.3,
@@ -71,6 +72,8 @@ def scenarios(seed=SEED, n=N, steps=STEPS):
                 "ev_load_cap_a": rnd.choice([None, 10, 16, 25]),
                 "grid_net_w": st.get("avg_net_w"),   # #787: verkligt nät = soltillskrivet i facit (ingen batteriexport), besluten oförändrade
             })
+            if st["away_recovering"]:
+                st["away_ramp_target"] = round(min(st.get("temp_cheap", 22.0), temp + 1.5), 1)
             new.append(st)
         out.append(new)
     return out
