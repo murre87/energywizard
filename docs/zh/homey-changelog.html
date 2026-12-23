@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard for Homey — 更新日誌</h1>
 <p class="lead">EnergyWizard for Homey 的所有重要變更都記錄在此，以淺白語言附上日期。相同文字也顯示在 EnergyWizard 網站上。從 0.7.0 起，此檔案由 release-please 依 conventional commits 維護；合併發布 pull request 時會為每個版本建立 GitHub Release。應用程式中的版本號永遠與發布版本一致。</p>
 <p><a href="homey.html">支援內容，誠實說明</a> · <a href="homey-guide.html">逐步安裝</a></p>
+<h2>0.7.6 <span class="date">(2026-12-23)</span></h2>
+<h3>新功能</h3><ul>
+<li>一键进入带計劃的影子模式：核准同時以匿名方式連接規劃器（無需電子郵件）並取得計劃，數值由房屋預填。Homey 通知提醒下一步，每個版本最多一次。真實控制的就緒狀態在背景檢查，啟用包含回讀測試寫入——只有測試通過才啟用。匿名指南遙測。預設影子模式；門鎖、警報和車庫永不觸碰。</li>
+</ul>
 <h2>0.7.5 <span class="date">(2026-12-22)</span></h2>
 <h3>新功能</h3><ul>
 <li>引導式實控啟動：規劃器連接後，應用程式會一次顯示一個步驟——測試一台設備（測試寫入會被讀回並還原），然後以另一次按壓開啟實控，一次一台，直到全部完成。沒有你的按壓，什麼都不會開啟；預設為影子模式，永遠不會觸碰門鎖、警報和車庫門。</li>
