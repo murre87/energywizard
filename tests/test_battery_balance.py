@@ -284,7 +284,7 @@ def test_ferroamp_real_lua_exposes_source_dated_esos_and_explicit_maintenance(mo
     host.unix_ms = lambda: 1000000 + tick[0]
     packets = [{"topic": "extapi/data/eso", "payload": json.dumps({"id": {"val": name},
                "soc": {"val": soc}, "ubat": {"val": 50}, "ibat": {"val": 0}})}
-               for name, soc in (("a", .97), ("b", .99))]
+               for name, soc in (("a", 97), ("b", 99))]  # Ferroamp sends percent (upstream 2.2.1)
     host.mqtt_messages = lambda: driver.L.table_from(packets, recursive=True)
     emitted, _ = driver.poll()
     samples = emitted["battery"]["modules"]

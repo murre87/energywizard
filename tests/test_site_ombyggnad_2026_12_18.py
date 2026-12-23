@@ -23,7 +23,7 @@ def test_plug_and_play_hogt_upp_bada_sprak():
         # plug-and-play före funktionsraderna och utrustningslistan
         assert text.index('id="plugandplay"') < text.index('id="funktioner"')
         assert text.index('id="plugandplay"') < text.index('id="utrustning"')
-    for needle in ("98 drivrutiner provas läsande", "Verifiering före skarp styrning",
+    for needle in ("102 drivrutiner provas läsande", "Verifiering före skarp styrning",
                    "Skuggrapport efter 14 dagar", "Aldrig dubbel styrning"):
         assert needle in sv, needle
     for needle in ("98 drivers probed read-only", "Verification before sharp control",

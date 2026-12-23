@@ -1,8 +1,8 @@
 {
   "drivers": {
     "repo": "murre87/energywizard-drivers",
-    "tag": "v0.3.20",
-    "commit": "1a3f5580c1f782e51390adf580baaa46e4a36aa8",
-    "tree_sha256": "072c157856c35d66b28af17dbd987574c289b2a64f9aee34ad813ae8a7246a57"
+    "tag": "v0.3.21",
+    "commit": "d7abf6c188f00c745740ef68ce91fcde6b031c8e",
+    "tree_sha256": "6d4fc12856731693540656dd6085e21015f8eac410793c07babd1ca0045b4f0a"
   }
 }

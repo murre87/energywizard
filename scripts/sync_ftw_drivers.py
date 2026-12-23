@@ -140,9 +140,9 @@ def patch_ferroamp(src: str) -> str:
 
     text = _replace_once(
         text,
-        "                        last_ehub_soc    = n\n"
+        "                        last_ehub_soc    = n / 100  -- always percent\n"
         "                        last_ehub_soc_ts = now\n",
-        "                        last_ehub_soc    = n\n"
+        "                        last_ehub_soc    = n / 100  -- always percent\n"
         "                        last_ehub_soc_ts = now\n"
         "                        last_ehub_soc_received_at = tonumber(msg.received_at)\n",
         "last_ehub_soc_received_at = tonumber(msg.received_at)",
@@ -240,7 +240,10 @@ def patch_ferroamp(src: str) -> str:
         text,
         '            local soc = tonumber(extract_val(d, "soc"))\n'
         "            if soc then\n"
-        "                if soc > 1 then soc = soc / 100 end\n",
+        "                -- Ferroamp sends percent (External API spec, revision E).\n"
+        "                -- Reading 1 or less as a fraction took a pack at 0.9 %\n"
+        "                -- for one at 90 %.\n"
+        "                soc = soc / 100\n",
         '            local soc = tonumber(extract_val(d, "soc"))\n'
         "            if soc then\n"
         "                local stamp = eso_received_at[id]\n"
@@ -249,7 +252,10 @@ def patch_ferroamp(src: str) -> str:
         "                else\n"
         "                    soc_time_unknown = true\n"
         "                end\n"
-        "                if soc > 1 then soc = soc / 100 end\n"
+        "                -- Ferroamp sends percent (External API spec, revision E).\n"
+        "                -- Reading 1 or less as a fraction took a pack at 0.9 %\n"
+        "                -- for one at 90 %.\n"
+        "                soc = soc / 100\n"
         "                module_socs[tostring(id)] = {\n"
         "                    soc_pct = soc * 100,\n"
         "                    sample_at = (host.unix_ms() - (now - eso_ts_by_id[id])) / 1000,\n"
@@ -309,17 +315,73 @@ def patch_ferroamp(src: str) -> str:
         "battery.soc_sample_at selection",
     )
 
+    # cmd.balance (scheduled maintenance) may pass the normal 95% dispatch
+    # margin. Upstream 2.3.0 moved the limit gate into pack_at_limit() and
+    # queues battery orders, so thread the flag through both paths. Power
+    # scaling/clamps and the hardware BMS remain intact; discharge floor
+    # is not exempted.
     text = _replace_once(
         text,
-        "            if power_w > 0 then capable = last_eso_charge_capable\n"
-        "            else                 capable = last_eso_discharge_capable end\n",
-        "            if power_w > 0 then capable = last_eso_charge_capable\n"
-        "            else                 capable = last_eso_discharge_capable end\n"
-        "            -- Only scheduled maintenance may pass the normal 95% dispatch\n"
-        "            -- margin. Power scaling/clamps and the hardware BMS remain intact.\n"
-        "            if power_w > 0 and cmd and cmd.balance == true then capable = last_eso_count end\n",
-        "if power_w > 0 and cmd and cmd.balance == true",
-        "cmd.balance override",
+        "local function pack_at_limit(power_w, now)\n",
+        "local function pack_at_limit(power_w, now, balance)\n"
+        "    -- EnergyWizard local addition (#343): only scheduled maintenance\n"
+        "    -- may pass the normal 95% dispatch margin.\n"
+        "    if power_w > 0 and balance == true then return false end\n",
+        "pack_at_limit(power_w, now, balance)",
+        "pack_at_limit balance",
+    )
+    text = _replace_once(
+        text,
+        "local function is_stop(power_w, now)\n"
+        "    return power_w == 0 or pack_at_limit(power_w, now)\n",
+        "local function is_stop(power_w, now, balance)\n"
+        "    return power_w == 0 or pack_at_limit(power_w, now, balance)\n",
+        "is_stop(power_w, now, balance)",
+        "is_stop balance",
+    )
+    text = _replace_once(
+        text,
+        "local function send_battery(power_w, now)\n",
+        "local function send_battery(power_w, now, balance)\n",
+        "send_battery(power_w, now, balance)",
+        "send_battery balance",
+    )
+    text = _replace_once(
+        text,
+        "        if pack_at_limit(power_w, now) then\n",
+        "        if pack_at_limit(power_w, now, balance) then\n",
+        "pack_at_limit(power_w, now, balance) then",
+        "send_battery pack_at_limit balance",
+    )
+    text = _replace_once(
+        text,
+        "            first = hub.mode ~= \"idle\" and is_stop(b.power_w, now)\n",
+        "            first = hub.mode ~= \"idle\" and is_stop(b.power_w, now, b.balance)\n",
+        "is_stop(b.power_w, now, b.balance)",
+        "send_waiting is_stop balance",
+    )
+    text = _replace_once(
+        text,
+        "            send_battery(b.power_w, now)\n",
+        "            send_battery(b.power_w, now, b.balance)\n",
+        "send_battery(b.power_w, now, b.balance)",
+        "send_waiting send_battery balance",
+    )
+    text = _replace_once(
+        text,
+        "            hub.next_bat = { power_w = power_w }\n"
+        "            if hub.mode == \"idle\" or not is_stop(power_w, now) then\n",
+        "            hub.next_bat = { power_w = power_w, balance = cmd and cmd.balance == true }\n"
+        "            if hub.mode == \"idle\" or not is_stop(power_w, now, cmd and cmd.balance == true) then\n",
+        "balance = cmd and cmd.balance == true",
+        "driver_command queue balance",
+    )
+    text = _replace_once(
+        text,
+        "        return send_battery(power_w, now)\n",
+        "        return send_battery(power_w, now, cmd and cmd.balance == true)\n",
+        "send_battery(power_w, now, cmd and cmd.balance == true)",
+        "driver_command send_battery balance",
     )
 
     return text
@@ -352,6 +414,7 @@ def update_doc_counts(count: int, date_str: str, check_only: bool) -> list[str]:
             ROOT / "docs" / "batterier-och-vaxelriktare.md",
             [
                 (r"\d+ drivrutiner i `smartbox/ftw_drivers/`", f"{count} drivrutiner i `smartbox/ftw_drivers/`"),
+                (r"\(\d+ st, synkade från Sourceful\)", f"({count} st, synkade från Sourceful)"),
                 (r"Senast genomgången \d{4}-\d{2}-\d{2}\.", f"Senast genomgången {date_str}."),
             ],
         ),
@@ -377,6 +440,13 @@ def update_doc_counts(count: int, date_str: str, check_only: bool) -> list[str]:
             ROOT / "docs" / "index.html",
             [
                 (r"\d+ FTW-drivrutiner ingår", f"{count} FTW-drivrutiner ingår"),
+                (r"\d+ drivrutiner provas läsande", f"{count} drivrutiner provas läsande"),
+            ],
+        ),
+        (
+            ROOT / "docs" / "en" / "supported-hardware.md",
+            [
+                (r"\(\d+ bundled Sourceful FTW drivers\)", f"({count} bundled Sourceful FTW drivers)"),
             ],
         ),
         (

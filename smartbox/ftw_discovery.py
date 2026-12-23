@@ -170,6 +170,10 @@ def parse_driver(name: str, src: str) -> dict:
         # filens deklarerade id efteråt — inget tappas.
         units = [known_unit] + units
     units = list(dict.fromkeys(units))
+    if unit is not None and unit in units:
+        # connection_defaults.unit_id är fabriksvärdet (SMA 3) och
+        # standardvalet; unit_ids är alla id en sökning ska prova.
+        units = [unit] + [u for u in units if u != unit]
     caps = _list_field(src, "capabilities")
     return {
         "driver": name,

@@ -25,7 +25,7 @@ def _meta(driver, **kw):
 
 def test_katalogen_laser_alla_buntade_drivrutiner():
     cat = fd.catalog()
-    assert len(cat) == 98
+    assert len(cat) == 102
     by = {m["driver"]: m for m in cat}
     assert by["sungrow"]["manufacturer"] == "Sungrow"
     assert by["sungrow"]["port"] == 502
@@ -263,7 +263,9 @@ def test_katalogen_deklarerar_verkliga_portar_och_unit():
     assert by["kostal"]["ports"] == [1502, 502]       # Kostals egen port
     assert by["victron"]["unit_id"] == 100            # GX systemaggregat
     assert by["foxess_h3_smart"]["unit_id"] == 247
-    assert by["sma_pv"]["unit_id"] == 3
+    assert by["sma_pv"]["unit_id"] == 3            # fabriksvärdet
+    assert by["sma_pv"]["unit_ids"] == [3, 1]      # installatör kan ha satt 1
+    assert by["sma"]["unit_ids"] == [3, 1]
     declared = {p for m in by.values() if not m["not_testable"]
                 for p in m["ports"]}
     assert {502, 1502, 6607} <= declared

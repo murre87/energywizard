@@ -1,7 +1,8 @@
 """#491: HeishaMon-drivrutinen i FTW skrev safe_offset (0) till Z1_Heat_Request_Temp vid varje
 vakthund och omstart. Den som styr förskjutningen från Home Assistant fick den nollställd.
-Upstream rättade vakthunden (0.8.1: återställer bara efter att FTW själv skrivit). Vår enda ändring ovanpå är
-control: false (helt läsande). Ingen MQTT-anslutning: publiceringen fångas i minnet.
+Upstream 0.9.0 tog bort värmekurveförskjutningen helt: drivrutinen är read-only och skriver aldrig
+till pumpen (FTW styr energi, inte komfort). EnergyWizards egen HeishaMon-drivrutin
+(drivers/heatpump_heishamon.py) är den som styr pumpen hos oss, skuggspärrad. Ingen MQTT-anslutning: publiceringen fångas i minnet.
 Värden nil betyder lyckad publicering, samma kontrakt som FTW:s värd (felsträng vid misslyckande)."""
 import os
 
@@ -44,28 +45,15 @@ def test_vakthund_skriver_inte_innan_drivrutinen_själv_styrt(published):
     assert published == []
 
 
-def test_återställning_efter_egen_skrivning(published):
+def test_upstream_090_skriver_aldrig_offset(published):
+    """0.9.0: inget kommando skriver Z1_Heat_Request_Temp, vakthund/städning heller."""
     d = load()
-    assert d.command("set_heat_curve_offset", 0, {"value": 2}) is True
-    assert published == [(TOPIC, "2")]
+    assert list(d.L.globals().DRIVER.controls) == []
+    assert d.command("set_heat_curve_offset", 0, {"value": 2}) is False
+    assert d.command("set_heat_curve_offset", 0, {"value": 9}) is False
     d.L.globals().driver_default_mode()
     d.L.globals().driver_cleanup()
-    assert published == [(TOPIC, "2"), (TOPIC, "0")]      # återställs en gång; markeringen släpps efter lyckad återställning
-
-
-def test_misslyckad_skrivning_armerar_aterstallning_som_upstream(published, monkeypatch):
-    """Upstream (srcfl/device-drivers#235, 0.8.1) markerar före publiceringen: ett misslyckat publicerat kan ändå ha nått
-    mäklaren, och en onödig återställning är det gamla, säkra beteendet."""
-    def fail(self, topic, payload):
-        published.append((str(topic), str(payload)))
-        return "broker nere"
-
-    monkeypatch.setattr(LuaDriver, "_mqtt_publish", fail)
-    d = load()
-    assert d.command("set_heat_curve_offset", 0, {"offset": 1}) is False
-    published.clear()
-    d.L.globals().driver_default_mode()
-    assert published == [(TOPIC, "0")]
+    assert published == []
 
 
 def test_control_false_skriver_aldrig_men_läser_ändå(published):
@@ -89,9 +77,3 @@ def test_control_som_strängen_false(published):
     d = load({"control": "false"})
     assert d.command("set_heat_curve_offset", 0, {"value": -2}) is False
     assert published == []
-
-
-def test_för_hög_förskjutning_klampas(published):
-    d = load()
-    assert d.command("set_heat_curve_offset", 0, {"value": 9}) is True
-    assert published == [(TOPIC, "3")]

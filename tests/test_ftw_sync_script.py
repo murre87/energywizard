@@ -32,7 +32,8 @@ def test_ferroamp_local_patch_is_present_and_idempotent():
         "battery.modules = module_socs",
         "power_sample_at = not power_time_unknown and power_sample_at or nil",
         "battery.soc_sample_at = last_ehub_soc_received_at",
-        "if power_w > 0 and cmd and cmd.balance == true then capable = last_eso_count end",
+        "if power_w > 0 and balance == true then return false end",
+            "send_battery(power_w, now, cmd and cmd.balance == true)",
     ):
         assert marker in ferroamp, marker
     assert SYNC.patch_ferroamp(ferroamp) == ferroamp

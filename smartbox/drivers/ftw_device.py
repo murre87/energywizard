@@ -239,8 +239,16 @@ class FtwBatteryDriver(BatteryDriver):
         self._last = None
         self._balance = False
 
+    def _calibrating(self) -> bool:
+        info = getattr(getattr(self._dev, "drv", None), "info", {})
+        if not isinstance(info, dict):
+            info = {}
+        fault = info.get("fault") or (False, None)
+        return bool(info.get("calibrating")) or bool(
+            fault[0] and fault[1] and "calibrat" in str(fault[1]).lower())
+
     def read_state(self) -> dict:
-        b = self._dev.emits.get("battery") or {}
+        b = (getattr(self._dev, "emits", {}) or {}).get("battery") or {}
         if not self._dev.fresh():
             return {"soc_pct": None, "power_w": None, "capacity_kwh": self.capacity_kwh, "mode": None,
                     "calibrating": bool((getattr(getattr(self._dev, "drv", None), "info", {}) or {}).get("calibrating"))}
@@ -282,7 +290,7 @@ class FtwBatteryDriver(BatteryDriver):
     def apply_intent(self, intent: str, power_w: float | None = None) -> bool:
         if not self._control:
             return False
-        if self.read_state().get("calibrating") and intent != "auto":
+        if self._calibrating() and intent != "auto":
             # Kalibrerande batteri struntar i gränser (Pixii, FTW
             # v0.205.1): skicka ingenting, säg ärligt nej. Auto
             # (släpp styrningen) är alltid tillåtet.
