@@ -105,7 +105,15 @@
         // översätt det infångade värdet om det självt är en katalogtext, annars
         // står etiketten kvar på svenska mitt i den översatta meningen (Pavan).
         const cap = m[i + 1];
-        params[name] = dict[cap] !== undefined && dict[cap] !== "" ? dict[cap] : cap; });
+        let nested = dict[cap];
+        if (nested === undefined || nested === "") {
+          const m2 = cap.match(/^([^\p{L}\p{N}]+)(.+)$/u);
+          if (m2 && dict[m2[2]] !== undefined && dict[m2[2]] !== "") nested = m2[1] + dict[m2[2]];
+        }
+if ((nested === undefined || nested === "") && cap.length < core.length) {
+          const deep = tr(cap); if (deep !== cap) nested = deep;
+        }
+        params[name] = nested !== undefined && nested !== "" ? nested : cap; });
       if (valid) return value.replace(/\{([a-z][a-z0-9_]*)\}/gi, (_, name) => params[name]);
     }
     return null;
@@ -129,10 +137,6 @@
     if (dict[s] !== undefined && dict[s] !== "") return dict[s]; // exakt katalognyckel, även med avslutande blanksteg
     const complete = lookup(s.trim(), true);
     if (complete !== null) return (s.match(/^\s*/) || [""])[0] + complete + (s.match(/\s*$/) || [""])[0];
-    // Namngiven mall på hela texten: nycklar som börjar med emoji ("🏠 Givare …{v1}")
-    // matchar annars aldrig, eftersom ledande emoji skalas av före uppslaget nedan.
-    const namedWhole = namedLookup(s.trim());
-    if (namedWhole !== null) return (s.match(/^\s*/) || [""])[0] + namedWhole + (s.match(/\s*$/) || [""])[0];
     // Notification bodies contain paragraphs; match each line independently.
     if (/[\r\n]/.test(s)) return s.split(/(\r?\n)/).map((p) => /[\r\n]/.test(p) ? p : tr(p)).join("");
     const lead = (s.match(LEAD) || [""])[0];
@@ -145,6 +149,12 @@
     if (r !== null) return lead + r + (rest.match(/\s*$/) || [""])[0];
     r = lookup(core);
     if (r !== null) return lead + r + trail;
+    // Namngiven mall på hela texten: nycklar som börjar med emoji ("🏠 Givare …{v1}")
+    // matchar annars aldrig, eftersom ledande emoji skalas av före uppslaget ovan.
+    // Efter exakt/kärn-uppslag: annars kapar en mall ("⚡ Tidstariff just nu: {v1}")
+    // den exakta översättningen av hela texten.
+    const namedWhole = namedLookup(s.trim());
+    if (namedWhole !== null) return (s.match(/^\s*/) || [""])[0] + namedWhole + (s.match(/\s*$/) || [""])[0];
     // en avslutande parentes som hör till texten ("Gråzon (1.39 kr).") ska följa med vid uppslaget (samma som i18n_py)
     const need = (core.match(/\(/g) || []).length - (core.match(/\)/g) || []).length;
     if (need > 0 && (trail.match(/\)/g) || []).length >= need) {
