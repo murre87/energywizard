@@ -1,0 +1,1 @@
+- **Mobilappen: "Alla data", "alla rum", "Badtider" och "Effekttoppar denna månad" är inte klippta längre.** Länkarnas extra tryckyta stack ut i sidled och såg ut som avklippt text för den nattliga självkontrollen; den växer nu bara på höjden, så texterna syns hela och kontrollen larmar bara vid äkta klipp.
