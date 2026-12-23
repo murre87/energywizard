@@ -1,9 +1,9 @@
 # FTW-drivrutiner / FTW drivers
 
-**Svenska.** Lua-drivrutinerna här (98 st) kommer från [srcfl/device-drivers](https://github.com/srcfl/device-drivers),
+**Svenska.** Lua-drivrutinerna här (102 st) kommer från [srcfl/device-drivers](https://github.com/srcfl/device-drivers),
 Copyright 2026 Sourceful Labs AB and contributors, commit
-[`5b2a82827bc5`](https://github.com/srcfl/device-drivers/tree/5b2a82827bc59d827e9a844be8ce5a6f460f7f20) (hämtade
-2026-12-11). De används och sprids enligt upstreams licens: **GNU AGPL-3.0 only**, med de villkor och notiser som står i
+[`9a9bd7017b66`](https://github.com/srcfl/device-drivers/tree/9a9bd7017b66a50444e9c6bdfdae2b926ff37cc3) (hämtade
+2026-12-23). De används och sprids enligt upstreams licens: **GNU AGPL-3.0 only**, med de villkor och notiser som står i
 upstreams filer, som följer med här oförändrade:
 
 - [`UPSTREAM-LICENSE`](UPSTREAM-LICENSE) – licenstexten (AGPL-3.0 med Energyplan-undantaget)
@@ -33,8 +33,8 @@ drivrutiner som inte finns i `FTW_CONTROL_VERIFIED` i ftw_device.py, om inte ins
 Rättningar och förbättringar av drivrutinerna skickas i första hand till källan,
 [srcfl/device-drivers](https://github.com/srcfl/device-drivers), och nya versioner hämtas därifrån.
 
-**English.** The Lua drivers here (98) come from [srcfl/device-drivers](https://github.com/srcfl/device-drivers),
-Copyright 2026 Sourceful Labs AB and contributors, commit `5b2a82827bc5` (fetched 2026-12-11). They are used and
+**English.** The Lua drivers here (102) come from [srcfl/device-drivers](https://github.com/srcfl/device-drivers),
+Copyright 2026 Sourceful Labs AB and contributors, commit `9a9bd7017b66` (fetched 2026-12-23). They are used and
 distributed under the upstream license, **GNU AGPL-3.0 only**, with the terms and notices in the upstream files that
 are included here unchanged (`UPSTREAM-LICENSE`, `UPSTREAM-NOTICE`, `UPSTREAM-LICENSING.md`,
 `UPSTREAM-THIRD_PARTY_NOTICES.md`). No separate permission from Sourceful exists or is claimed beyond the license.

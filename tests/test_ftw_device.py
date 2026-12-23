@@ -121,7 +121,7 @@ def test_status_visar_enhet_som_inte_svarar(monkeypatch):
     monkeypatch.setattr(ftw_device, "_instances", {("fronius", "192.168.1.50", 80, 1): D()})
     st = ftw_device.status()
     assert st == [{"driver": "fronius", "host": "192.168.1.50", "port": 80, "ok": False,
-                   "error": "ConnectionError: refused", "has": []}]
+                   "error": "ConnectionError: refused", "calibrating": False, "has": []}]
 
 
 def test_batteridrivrutinen_vidarebefordrar_tillganglig_effekt(monkeypatch):
@@ -139,3 +139,25 @@ def test_batteridrivrutinen_vidarebefordrar_tillganglig_effekt(monkeypatch):
     Dev.emits = {"battery": {"soc": 0.5, "w": 0}}
     st = drv.read_state()
     assert st["available_charge_w"] is None and st["available_discharge_w"] is None
+
+
+def test_pixii_kalibrering_syns_och_sparrar_dispatch():
+    cfg = {"battery": {"enabled": True, "driver": "ftw", "control": "styr",
+                       "control_unverified": True,
+                       "ftw": {"driver": "pixii", "host": "192.0.2.20"}}}
+    bat = house_config.build_battery_driver(cfg)
+    _wait(bat._dev)
+    bat._dev.drv.info = {"calibrating": True}
+    assert bat.read_state()["calibrating"] is True
+    # Inga kommandon under kalibrering — ärligt nej, inget skickat.
+    assert bat.apply_intent("charge", 2000) is False
+    assert bat.apply_intent("discharge", 2000) is False
+    assert bat._dev.drv.cmds == []
+    # Auto (släpp styrningen) är alltid tillåtet.
+    assert bat.apply_intent("auto") is True
+    st = ftw_device.status()
+    assert st and st[0]["calibrating"] is True and st[0]["ok"] is True
+    # Kalibreringen klar: styrningen återgår av sig själv.
+    bat._dev.drv.info = {"calibrating": False}
+    assert bat.read_state()["calibrating"] is False
+    assert bat.apply_intent("charge", 2000) is True

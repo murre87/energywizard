@@ -204,8 +204,14 @@ def status() -> list:
     with _lock:
         devs = list(_instances.values())
     for d in devs:
+        info = getattr(getattr(d, "drv", None), "info", {}) or {}
+        fault = info.get("fault") or (False, None)
         out.append({"driver": d.name, "host": d.host, "port": d.port, "ok": d.fresh(),
                     "error": None if d.fresh() else (d.error or "inget svar än"),
+                    # Pixii-kalibrering: batteriet struntar i gränser,
+                    # notisen ska synas även när enheten svarar fint.
+                    "calibrating": bool(info.get("calibrating"))
+                    or bool(fault[0] and fault[1] and "calibrat" in str(fault[1]).lower()),
                     "has": sorted(k for k in ("pv", "battery", "meter") if (d.emits or {}).get(k))})
     return out
 
@@ -233,10 +239,19 @@ class FtwBatteryDriver(BatteryDriver):
         self._last = None
         self._balance = False
 
+    def _calibrating(self) -> bool:
+        info = getattr(getattr(self._dev, "drv", None), "info", {})
+        if not isinstance(info, dict):
+            info = {}
+        fault = info.get("fault") or (False, None)
+        return bool(info.get("calibrating")) or bool(
+            fault[0] and fault[1] and "calibrat" in str(fault[1]).lower())
+
     def read_state(self) -> dict:
-        b = self._dev.emits.get("battery") or {}
+        b = (getattr(self._dev, "emits", {}) or {}).get("battery") or {}
         if not self._dev.fresh():
-            return {"soc_pct": None, "power_w": None, "capacity_kwh": self.capacity_kwh, "mode": None}
+            return {"soc_pct": None, "power_w": None, "capacity_kwh": self.capacity_kwh, "mode": None,
+                    "calibrating": bool((getattr(getattr(self._dev, "drv", None), "info", {}) or {}).get("calibrating"))}
         soc = b.get("soc")
         frac = b.get("SoC_nom_fract")                        # Sourcefuls datamodell (saj, solax, deye ...): andel 0..1
         if soc is None and isinstance(frac, (int, float)) and not isinstance(frac, bool) and 0.0 <= frac <= 1.0:
@@ -244,7 +259,11 @@ class FtwBatteryDriver(BatteryDriver):
         elif isinstance(soc, (int, float)) and soc <= 1.0 and soc > 0:
             soc = soc * 100.0                                # FTW skickar <= 1 % som andel
         cap = b.get("capacity_wh")
+        _info = getattr(getattr(self._dev, "drv", None), "info", {}) or {}
+        _fault = _info.get("fault") or (False, None)
         return {"soc_pct": soc, "power_w": b.get("w", b.get("W")), "mode": None,
+                "calibrating": bool(_info.get("calibrating"))
+                or bool(_fault[0] and _fault[1] and "calibrat" in str(_fault[1]).lower()),
                 "power_sample_at": b.get("power_sample_at"),
                 "soc_sample_at": b.get("soc_sample_at") if getattr(self, "_name", None) == "ferroamp" else None,
                 "soc_source": "ferroamp_mqtt_received" if getattr(self, "_name", None) == "ferroamp" else None,
@@ -270,6 +289,12 @@ class FtwBatteryDriver(BatteryDriver):
 
     def apply_intent(self, intent: str, power_w: float | None = None) -> bool:
         if not self._control:
+            return False
+        if self._calibrating() and intent != "auto":
+            # Kalibrerande batteri struntar i gränser (Pixii, FTW
+            # v0.205.1): skicka ingenting, säg ärligt nej. Auto
+            # (släpp styrningen) är alltid tillåtet.
+            self._last = None
             return False
         p = abs(float(power_w)) if power_w else self._pmax
         if intent == "auto":

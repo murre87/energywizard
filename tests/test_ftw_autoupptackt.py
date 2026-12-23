@@ -25,7 +25,7 @@ def _meta(driver, **kw):
 
 def test_katalogen_laser_alla_buntade_drivrutiner():
     cat = fd.catalog()
-    assert len(cat) == 98
+    assert len(cat) == 102
     by = {m["driver"]: m for m in cat}
     assert by["sungrow"]["manufacturer"] == "Sungrow"
     assert by["sungrow"]["port"] == 502
@@ -263,7 +263,9 @@ def test_katalogen_deklarerar_verkliga_portar_och_unit():
     assert by["kostal"]["ports"] == [1502, 502]       # Kostals egen port
     assert by["victron"]["unit_id"] == 100            # GX systemaggregat
     assert by["foxess_h3_smart"]["unit_id"] == 247
-    assert by["sma_pv"]["unit_id"] == 3
+    assert by["sma_pv"]["unit_id"] == 3            # fabriksvärdet
+    assert by["sma_pv"]["unit_ids"] == [3, 1]      # installatör kan ha satt 1
+    assert by["sma"]["unit_ids"] == [3, 1]
     declared = {p for m in by.values() if not m["not_testable"]
                 for p in m["ports"]}
     assert {502, 1502, 6607} <= declared
@@ -403,3 +405,107 @@ def test_victron_gx_igenkanns_pa_unit_100():
     assert tried == [("victron", 502, 100)]
     proposal = fd.proposal(result["best"])
     assert proposal["config"]["ftw"]["unit_id"] == 100
+
+
+# ------------------------------------------- FTW v0.205.1: unit_ids/portar
+
+def test_parse_driver_laser_unit_ids_plural_och_filens_portar_vinner():
+    src = ('DRIVER = { name = "SMA", manufacturer = "SMA", '
+           'protocols = { "modbus" }, capabilities = { "pv" }, '
+           'connection_defaults = { ports = {1502}, unit_ids = {1, 3} } }\n'
+           'PROTOCOL = "modbus"')
+    meta = fd.parse_driver("sma", src)
+    assert meta["unit_ids"] == [1, 3] and meta["unit_id"] == 1
+    # Filens deklarerade portar vinner över _KNOWN_PORTS-tabellen:
+    src2 = ('DRIVER = { name = "Huawei", manufacturer = "Huawei", '
+            'protocols = { "modbus" }, capabilities = { "pv" }, '
+            'connection_defaults = { ports = {502}, unit_id = 1 } }\n'
+            'PROTOCOL = "modbus"')
+    assert fd.parse_driver("huawei", src2)["ports"] == [502]
+    # Utan deklaration är tabellen fallback som förut.
+    src3 = ('DRIVER = { name = "Huawei", manufacturer = "Huawei", '
+            'protocols = { "modbus" }, capabilities = { "pv" }, '
+            'connection_defaults = { port = 502, unit_id = 1 } }\n'
+            'PROTOCOL = "modbus"')
+    assert fd.parse_driver("huawei", src3)["ports"] == [502, 6607]
+
+
+def test_kandidater_per_drivrutin_port_och_unit():
+    metas = [_meta("sma_pv", manufacturer="SMA", ports=[502],
+                   unit_ids=[3, 1], unit_id=3)]
+    cands = fd.candidates_for([502], metas)
+    assert [(c["driver"], c["port"], c["unit_id"]) for c in cands] == [
+        ("sma_pv", 502, 3), ("sma_pv", 502, 1)]
+    # SMA satt till unit 1 av installatören hittas av rätt drivrutin.
+    tried = []
+
+    def tester(meta, host):
+        tried.append(meta["unit_id"])
+        if meta["unit_id"] == 1:
+            return {"emits": {"pv": {"w": -2000}}, "info": {}}
+        return {"emits": {}, "info": {}}
+
+    result = fd.probe_host("192.168.1.50", [502], metas, ["SMA"],
+                           time.monotonic() + 30, tester=tester)
+    assert result["best"]["unit_id"] == 1
+    assert fd.proposal(result["best"])["config"]["ftw"]["unit_id"] == 1
+
+
+def test_solaredge_variant_valjs_pa_matarmodellen_i_kedjan():
+    metas = [_meta("solaredge", manufacturer="SolarEdge", ports=[1502]),
+             _meta("solaredge_pv", manufacturer="SolarEdge", ports=[1502]),
+             _meta("solaredge_legacy", manufacturer="SolarEdge",
+                   ports=[1502])]
+
+    def run(identity):
+        tried = []
+
+        def tester(meta, host, wait_s=0):
+            tried.append(meta["driver"])
+            return {"emits": {"pv": {"w": -4000}, "meter": {"w": 300}},
+                    "info": {"make": "SolarEdge"}}
+
+        fd.probe_host("192.168.1.50", [1502], metas, [],
+                      time.monotonic() + 30, tester=tester,
+                      sunspec_reader=lambda *a: identity)
+        return tried
+
+    # Mätarmodell 203 i kedjan: inverter+mätare-varianten först.
+    assert run({"maker": "SolarEdge", "models": [1, 103, 203],
+                "chain_complete": True}) == ["solaredge"]
+    # Komplett kedja utan mätare: PV-varianten först.
+    assert run({"maker": "SolarEdge", "models": [1, 103],
+                "chain_complete": True}) == ["solaredge_pv"]
+    # Avbruten kedja bevisar inte att mätare saknas: vanlig ordning.
+    assert run({"maker": "SolarEdge", "models": [1, 103],
+                "chain_complete": False}) == ["solaredge"]
+
+
+def test_sunspec_identitet_lases_en_gang_och_cachas():
+    metas = [_meta("solaredge", manufacturer="SolarEdge", ports=[1502]),
+             _meta("fronius", manufacturer="Fronius", ports=[1502])]
+    reads = []
+
+    def reader(host, port, unit, timeout):
+        reads.append((host, port, unit))
+        return {"maker": "SolarEdge", "models": [1, 103, 203],
+                "chain_complete": True}
+
+    cache = {}
+    ordered, makers = fd._sunspec_order(
+        fd.candidates_for([1502], metas), "192.168.1.50",
+        time.monotonic() + 30, reader, cache)
+    ordered2, _ = fd._sunspec_order(
+        fd.candidates_for([1502], metas), "192.168.1.50",
+        time.monotonic() + 30, reader, cache)
+    assert reads == [("192.168.1.50", 1502, 1)]   # en läsning, sedan cache
+    assert [m["driver"] for m in ordered] == ["solaredge"]
+    assert ordered2[0]["driver"] == "solaredge"
+
+
+def test_sunspec_matarmodeller_kanns_igen():
+    import sunspec
+    assert sunspec.meter_model([1, 103, 203]) == 203
+    assert sunspec.meter_model([1, 103]) is None
+    assert sunspec.KNOWN_MODELS[201] == "meter_1ph"
+    assert sunspec.KNOWN_MODELS[204] == "meter_3ph_delta"

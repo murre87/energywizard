@@ -799,7 +799,8 @@ def _publish_ftw_status():
     try:
         from drivers import ftw_device
         st = ftw_device.status()
-        sig = str([(s["driver"], s["ok"], s["has"], (s["error"] or "").split(":")[0]) for s in st])
+        sig = str([(s["driver"], s["ok"], s["has"], (s["error"] or "").split(":")[0],
+                    bool(s.get("calibrating"))) for s in st])
         if sig != _ftw_sig:
             _ftw_sig = sig
             _ew_settings.update(ftw_status=st or None)
@@ -1591,6 +1592,7 @@ def update_soc_tracker(car_id, car_data, charger_data, now, schedule):
 
 fast_net  = []
 fast_hl1, fast_hl2, fast_hl3 = [], [], []
+last_net_w = None   # senaste ögonblicksnetto (samma tidpunkt som batterieffekten, ramp-dimensionering)
 slow_net = []   # långsam mätare (molnpollad): bara historik, aldrig styrning/säkring
 
 # Termisk säkringsmodell (fuse_guard.py): matas var 10:e sekund med Tibbers fasströmmar.
@@ -2195,6 +2197,7 @@ while True:
             avg_hl1 = round(sum(fast_hl1) / len(fast_hl1), 1) if fast_hl1 else None
             avg_hl2 = round(sum(fast_hl2) / len(fast_hl2), 1) if fast_hl2 else None
             avg_hl3 = round(sum(fast_hl3) / len(fast_hl3), 1) if fast_hl3 else None
+            last_net_w = fast_net[-1] if fast_net else None
             fast_net.clear(); fast_hl1.clear(); fast_hl2.clear(); fast_hl3.clear()
 
             consumed_kwh = 0.0
@@ -3909,6 +3912,7 @@ while True:
                         _tu_t = 0
                     _bstate = {
                         "soc": battery_state.get("soc_pct"), "price": current_price, "avg_net_w": avg_net,
+                        "net_w": last_net_w, "battery_calibrating": bool(battery_state.get("calibrating")),
                         "currency_symbol": nordpool.cost_settings()["symbol"],
                         "battery_w": battery_state.get("power_w"),
                         "meter_fresh": _meter_ok_at["t"] is not None and time.time() - _meter_ok_at["t"] < 120,
@@ -4002,7 +4006,7 @@ while True:
                             pass
                     # Följer batteriet det vi säger åt det? (battery_follow.py) - visas i appen/webben, notis vid avvikelse
                     _hub_maintenance = getattr(battery_driver, "hub_maintenance_active", lambda: False)()
-                    if _hub_maintenance:
+                    if _hub_maintenance or battery_state.get("calibrating"):
                         _battery_follow.step(None, None, None, None, None, time.time())
                         _st, _txt, _new = "maintenance", "", False
                     elif battery_cfg["control"] == "styr" and _battery.get("last"):

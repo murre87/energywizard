@@ -1,13 +1,13 @@
 # Batterier och växelriktare – vad EnergyWizard kan läsa och styra
 
-Senast genomgången 2026-12-11. De 20 vanligaste husbatterierna och hybridväxelriktarna i Sverige och Norden, och hur
+Senast genomgången 2026-12-23. De 20 vanligaste husbatterierna och hybridväxelriktarna i Sverige och Norden, och hur
 EnergyWizard pratar med var och en. Det finns tre vägar:
 
 - **HA-förinställning**: Home Assistant-integrationen finns redan hos användaren. Installationsguiden känner igen den
   och fyller i styrningen själv (`smartbox/discovery.py`, `_battery_control_preset`). Lägesnamnen är integrationens
   egna och lästa i dess källkod, inte gissade.
 - **FTW-drivrutin**: Sourcefuls Lua-drivrutin körs direkt mot enheten (Modbus TCP/HTTP/MQTT) utan HA-integration
-  (`driver: ftw`, `smartbox/drivers/ftw_device.py`, 98 drivrutiner i `smartbox/ftw_drivers/`). Alltid läsande; styrning
+  (`driver: ftw`, `smartbox/drivers/ftw_device.py`, 102 drivrutiner i `smartbox/ftw_drivers/`). Alltid läsande; styrning
   bara för verifierade drivrutiner eller med `control_unverified: true`.
 - **Egen drivrutin**: skriven i EnergyWizard (Ferroamp).
 
@@ -92,7 +92,7 @@ den ena transportens verifiering gäller aldrig den andra. En befintlig
 `ferroamp_modbus`-konfiguration i filen skrivs inte över av guidens
 generiska/avstängda generering vid Spara.
 
-## Övriga drivrutiner i `smartbox/ftw_drivers/` (98 st, synkade från Sourceful)
+## Övriga drivrutiner i `smartbox/ftw_drivers/` (102 st, synkade från Sourceful)
 
 `smartbox/ftw_drivers/` hålls automatiskt synkad mot [`srcfl/device-drivers`](https://github.com/srcfl/device-drivers) varje vecka (`.github/workflows/ftw-sync.yml`). Utöver hybridväxelriktarna ovan ingår även FTW-drivrutiner för:
 

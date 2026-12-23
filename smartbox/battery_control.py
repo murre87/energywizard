@@ -88,6 +88,13 @@ def decide(s, cfg, supported=frozenset({"auto"})):
     soc = s.get("soc")
     if control == "av":
         return {"intent": None, "power_w": None, "rule": "av", "reason": "Batteristyrningen är avstängd."}
+    if s.get("battery_calibrating"):
+        # Pixii-kalibrering (FTW v0.205.1): batteriet struntar i alla
+        # gränser inklusive max laddning tills kalibreringen är klar.
+        # Inga kommandon skickas under tiden — ärligt, aldrig låtsas
+        # att planen följs.
+        return {"intent": None, "power_w": None, "rule": "calibrating",
+                "reason": "Batteriet kalibrerar just nu och struntar i effektgränser tills det är klart. EnergyWizard skickar inga kommandon under tiden."}
     if control == "samarbete":
         txt = "Samarbete: batteriet styrs av ett annat system (t.ex. växelriktarens BESS eller Predbat)."
         if soc is not None:
@@ -103,6 +110,16 @@ def decide(s, cfg, supported=frozenset({"auto"})):
     pmax = cfg.get("max_power_w", 5000.0)
     above_reserve = soc is not None and soc > reserve
 
+    # Ramp (FTW v0.205.2-klassen): avg_net_w är minutsnitt, battery_w
+    # är ögonblicksvärde. Blandas de under en rampminut (batteriet
+    # började ladda ur mitt i minuten) räknas husets last fel och
+    # urladdningen dimensioneras för stor -> export. Finns
+    # ögonblicksnetto (net_w, samma tidpunkt som battery_w) används
+    # det för dimensionering; minutsnittet behålls som grind/hysteres.
+    net_now_w = s.get("net_w")
+    if net_now_w is None:
+        net_now_w = s.get("avg_net_w")
+
     def no_export(intent, power, reason):
         """Ensidigt exportskydd (FTW-lärdom 2026-11-04): när export inte är tillåten får urladdningen aldrig bli större
         än det huset köper just nu - sikta på ~50 W import, aldrig export. Batteriets nuvarande urladdning räknas in
@@ -110,7 +127,7 @@ def decide(s, cfg, supported=frozenset({"auto"})):
         if intent != "discharge" or cfg.get("allow_export", True) or power is None:
             return power, reason
         now_dis = max(0.0, -(s.get("battery_w") or 0.0))
-        cap = (s.get("avg_net_w") or 0.0) + now_dis - EXPORT_MARGIN_W
+        cap = (net_now_w or 0.0) + now_dis - EXPORT_MARGIN_W
         if cap < power:
             return max(0.0, cap), reason + f" Urladdningen begränsas till husets behov ({max(0.0, cap):.0f} W) - ingen export."
         return power, reason
@@ -138,7 +155,7 @@ def decide(s, cfg, supported=frozenset({"auto"})):
         if standby and (type(reference) not in (int,float) or not math.isfinite(reference) or not 0 < reference <= 50):
             raise ValueError('Explicit bounded standby reference required')
         export_ok = (cfg.get('allow_export', True) or
-                     (s.get('avg_net_w') or 0) + max(0.0, -(s.get('battery_w') or 0)) >= reference + EXPORT_MARGIN_W)
+                     (net_now_w or 0) + max(0.0, -(s.get('battery_w') or 0)) >= reference + EXPORT_MARGIN_W)
         if standby and 'standby' in supported and soc is not None and soc > cfg['reserve_soc'] and export_ok:
             return {'intent':'standby', 'power_w':reference, 'rule':rule,
                     'reason':reason + " Konfigurerad standby använder en liten urladdning och stoppar även solladdning."}
@@ -191,7 +208,7 @@ def decide(s, cfg, supported=frozenset({"auto"})):
         # släpps igenom till planen som förut. Okänd batterieffekt: gammalt beteende
         # (avg_net-grind, full effekt), eftersom husnettot då inte går att räkna ut.
         battery_w = s.get("battery_w")
-        house_net_w = (s.get("avg_net_w") or 0) - (battery_w or 0)
+        house_net_w = (net_now_w or 0) - (battery_w or 0)
         if house_net_w > PEAK_IMPORT_W:
             if battery_w is None:
                 return out("discharge", "peak", f"Effekttaket är nått - batteriet täcker toppen ({soc:.0f} %).", pmax)
