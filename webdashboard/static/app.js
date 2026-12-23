@@ -1015,7 +1015,7 @@ async function renderOversikt() {
     const fill = (id, html) => { const slot = document.getElementById(id); if (!slot || slot.dataset.filled || !html) return false; slot.dataset.filled = "1"; slot.innerHTML = html; return true; };
     storageWarningCard(fill);
     progressiveCard(fill, d.progressive);
-    connectionCard(fill);
+    connectionCard(fill, true);
     if (localStorage.getItem("ew_history_import_dismissed") !== "1") importedHistoryCard(fill);
     return;
   }
@@ -1182,7 +1182,7 @@ async function renderOversikt() {
   storageWarningCard(fillBanner);
   haTokenCard(fillBanner);
   progressiveCard(fillBanner, d.progressive);
-  connectionCard(fillBanner);
+  connectionCard(fillBanner, true);
   if (d.planner_cloud && d.planner_cloud.active === false && (!d.planner_cloud.status || d.planner_cloud.status === "inactive") && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") { // inte "aktivera" till den som redan är registrerad (payment_required/shadow)
     if (fillBanner("plannerslot", `<div class="card" id="plannercloudbanner" style="margin-bottom:16px;border-color:var(--acc,#10b981)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -4523,7 +4523,9 @@ async function renderSystem() {
   if (currentPage !== "system") return;
   const root = document.getElementById("main");
   if (!root || document.getElementById("snapshotstatuscard")) return;
-  root.insertAdjacentHTML("beforeend", houseStatusCardsHtml());
+  root.insertAdjacentHTML("beforeend", `<div id="connectionslot"></div>` + houseStatusCardsHtml());
+  const fillConn = (id, html) => { const slot = document.getElementById(id); if (!slot || slot.dataset.filled || !html) return false; slot.dataset.filled = "1"; slot.innerHTML = html; return true; };
+  connectionCard(fillConn, false);
   mountHouseStatus();
 }
 
@@ -4898,12 +4900,15 @@ function progressiveCard(fillBanner, prog) {
 // #1021: kvitto per koppling. Samma vakt som larmar i motorn, synlig här:
 // svarar elmätare/bil/laddbox/sol just nu? Okänt läge när hela Home
 // Assistant är borta - då skylls det inte på enheten.
-async function connectionCard(fillBanner) {
+// Emil 2026-12-21: kortet hör hemma under System. På Översikt visas det
+// bara vid fel (onlyFault), aldrig som grönt ✅-kort överst.
+async function connectionCard(fillBanner, onlyFault) {
   let h;
   try { h = await api("api/connection-health"); } catch (e) { return; }
   const rows = (h && h.connections) || [];
   if (!h || !h.ok || !rows.length) return;
   const bad = rows.some((r) => r.state !== "ok");
+  if (onlyFault && !bad) return;
   const line = (r) => {
     const mark = r.state === "ok" ? "✅" : r.state === "silent" ? "📡" : "❔";
     const word = r.state === "ok" ? "svarar" : r.state === "silent" ? "svarar inte" : "okänt läge";
