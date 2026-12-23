@@ -39,7 +39,7 @@
   }
 
   function renderReceipt(rec, items) {
-    var when = rec && rec.ts ? new Date(rec.ts * 1000).toLocaleString("sv-SE") : "";
+    var when = rec && rec.ts ? new Date(rec.ts * 1000).toLocaleString(((window.I18N ? I18N.locale : "sv-SE"))) : "";
     var rows = items.map(function (i) {
       return "<div><span>" + esc(tr(i.confirmed_as)) + "</span><b>✓</b></div>";
     }).join("");
@@ -104,7 +104,11 @@
   function comfortCarsHtml() {
     var cars = ((state.data && state.data.comfort) || {}).cars || [];
     if (!cars.length) return "";
-    var days = ["mån", "tis", "ons", "tor", "fre", "lör", "sön"];
+    // Veckodagar på valt språk (2024-01-01 var en måndag), aldrig hårdkodad svenska.
+    var days = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+      return new Intl.DateTimeFormat((window.I18N ? I18N.locale : "sv-SE"),
+        { weekday: "short" }).format(new Date(2024, 0, 1 + i));
+    });
     var rows = cars.map(function (car) {
       var sched = car.schedule || [];
       if (!sched.length) {

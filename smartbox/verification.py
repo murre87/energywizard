@@ -684,9 +684,12 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
         "verifieringen och i skuggläge.",
         warn=not fuse_chosen,
         warn_note="" if fuse_chosen else
-        f"Storleken {fuse_txt or ''} är ett standardvärde som ingen valt för ert "
-        "hus. Välj storleken som sitter i elcentralen — fel storlek ger fel "
-        "skydd. Det här blockerar skarp styrning.",
+        (f"Storleken {fuse_txt} är ett standardvärde som ingen valt för ert "
+         "hus. Välj storleken som sitter i elcentralen — fel storlek ger fel "
+         "skydd. Det här blockerar skarp styrning." if fuse_txt else
+         "Storleken är ett standardvärde som ingen valt för ert hus. Välj "
+         "storleken som sitter i elcentralen — fel storlek ger fel skydd. "
+         "Det här blockerar skarp styrning."),
         no="Fel storlek" if fuse_chosen else "Välj storlek",
         confirmed=f"Huvudsäkring {fuse_txt or 'okänd'}, skydd alltid på",
         fix="Viktigt att den stämmer. Välj storleken i kortet så kör vi "

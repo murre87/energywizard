@@ -99,7 +99,7 @@ async function mountHaSupportCard() {
   try { d = await api("api/ha-support"); } catch (e) { card.remove(); return; }
   if (!d.ha_configured) { card.remove(); return; }
   const paintDone = (st, mailSent) => {
-    const until = st.until ? new Date(st.until).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const until = st.until ? new Date(st.until).toLocaleString((window.I18N ? I18N.locale : "sv-SE"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
     body.innerHTML =
       `<div><span>Din supportkod:</span> <b style="font-size:1.2rem">${esc(st.case_ref || st.ref || "")}</b></div>
        <div class="note" style="margin-top:4px;line-height:1.5">` +
@@ -204,9 +204,9 @@ function benefitRowsHtml(b) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
   const col = (v) => (v >= 0 ? "var(--acc)" : "var(--bad)");
   const rows = b.items.map((it) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line)">
-    <div><div>${BENEFIT_LABELS[it.key] ? BENEFIT_LABELS[it.key][0] : it.key}</div><div class="note">${BENEFIT_LABELS[it.key] ? BENEFIT_LABELS[it.key][1] : ""}${it.kwh ? " · " + it.kwh.toLocaleString("sv-SE") + " kWh" : ""}</div></div>
-    <b style="color:${col(it.kr)};white-space:nowrap;font-variant-numeric:tabular-nums">${sgn(it.kr)}${Math.abs(it.kr).toLocaleString("sv-SE")} ${moneyUnit()}</b></div>`).join("");
-  const flex = b.flexible ? `<div class="note" style="margin-top:4px">Varav sol som gick till elbil och spabad: ${b.flexible.kr.toLocaleString("sv-SE")} ${moneyUnit()} (${b.flexible.ev_kwh.toLocaleString("sv-SE")} kWh elbil, ${b.flexible.spa_kwh.toLocaleString("sv-SE")} kWh spabad).</div>` : "";
+    <div><div>${BENEFIT_LABELS[it.key] ? BENEFIT_LABELS[it.key][0] : it.key}</div><div class="note">${BENEFIT_LABELS[it.key] ? BENEFIT_LABELS[it.key][1] : ""}${it.kwh ? " · " + it.kwh.toLocaleString((window.I18N ? I18N.locale : "sv-SE")) + " kWh" : ""}</div></div>
+    <b style="color:${col(it.kr)};white-space:nowrap;font-variant-numeric:tabular-nums">${sgn(it.kr)}${Math.abs(it.kr).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()}</b></div>`).join("");
+  const flex = b.flexible ? `<div class="note" style="margin-top:4px">Varav sol som gick till elbil och spabad: ${b.flexible.kr.toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()} (${b.flexible.ev_kwh.toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} kWh elbil, ${b.flexible.spa_kwh.toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} kWh spabad).</div>` : "";
   const solarWarn = b.solar_suspect ? `<div class="note" style="margin-top:4px;color:var(--bad)">Solgivaren verkar visa fel (produktion på natten eller orimligt höga värden), så orimliga dygn räknas inte in i solposten. Kontrollera att effektgivaren visar watt, inte ackumulerad energi i kWh.${sendLogBtn()}</div>` : "";
   return `<div style="margin-top:6px">${rows}</div>${flex}${solarWarn}
     <div class="note" style="margin-top:4px">Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.</div>
@@ -245,7 +245,7 @@ function savAvgPillsHtml(b) {
   // (samlar data), 30–59 dygn uppskattad med dygnsantal, 60+ dygn fast värde.
   if (!b || !b.days) return "";
   const u = moneyUnit();
-  const fmt = (v) => Math.round(v).toLocaleString("sv-SE");
+  const fmt = (v) => Math.round(v).toLocaleString((window.I18N ? I18N.locale : "sv-SE"));
   const level = b.level || (b.days >= 60 ? "fixed" : b.days >= 30 ? "estimated" : "collecting");
   if (level === "collecting") {
     return `<div class="w2-sav-pills"><span class="w2-sav-pill mut">samlar data, ${b.days} av 30 dygn</span></div>`;
@@ -269,14 +269,14 @@ function savingsSinceStart(d) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
   const col = (v) => (v >= 0 ? "var(--acc)" : "var(--bad)");
   if (b && b.items && (b.items.length > 1 || b.solar_suspect)) {
-    const valTxt = `${sgn(b.total_kr)}${Math.abs(Math.round(b.total_kr)).toLocaleString("sv-SE")} ${moneyUnit()}`;
+    const valTxt = `${sgn(b.total_kr)}${Math.abs(Math.round(b.total_kr)).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()}`;
     const hasSupport = b.items.some((it) => it.key === "support");
     return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><span class="note">${hasSupport ? "Total nytta inkl. solel och elstöd sedan start" : "Total nytta inkl. solel sedan start"}${b.since ? " (" + b.since + ")" : ""}</span>
       <div style="font-size:1.5rem;font-weight:800;color:${col(b.total_kr)};font-variant-numeric:tabular-nums"><span id="savnum2" data-val="${valTxt}" data-noi18n>${valTxt}</span></div>
       ${savAvgPillsHtml(b)}${benefitRowsHtml(b)}</div>`;
   }
   if (!a || !a.days) return "";
-  const valTxt = `${sgn(a.saved_kr)}${Math.abs(Math.round(a.saved_kr)).toLocaleString("sv-SE")} ${moneyUnit()}`;
+  const valTxt = `${sgn(a.saved_kr)}${Math.abs(Math.round(a.saved_kr)).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()}`;
   return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><span class="note">Sparat sedan start${a.since ? " (" + a.since + ")" : ""}</span>
     <div style="font-size:1.4rem;font-weight:800;color:${col(a.saved_kr)};font-variant-numeric:tabular-nums"><span id="savnum2" data-val="${valTxt}" data-noi18n>${valTxt}</span></div>
     <div class="note">${a.days} dagar med data${a.pct != null ? ` · ${pctText(a.pct)} än ett vanligt hushåll` : ""}</div></div>`;
@@ -290,7 +290,7 @@ function savingsCardHtml(d) {
   const shown = useBenefitHero ? b.total_kr : (p.saved_kr == null ? 0 : p.saved_kr);
   const pos = shown >= 0;
   const sign = shown > 0 ? "+" : shown < 0 ? "−" : "";
-  const kr = `${sign}${Math.abs(Math.round(shown)).toLocaleString("sv-SE")} ${moneyUnit()}`;
+  const kr = `${sign}${Math.abs(Math.round(shown)).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()}`;
   const pct = !useBenefitHero && p.pct != null ? ` <span style="font-size:1rem;font-weight:700;opacity:.8">(${p.pct > 0 ? "+" : ""}${p.pct.toFixed(0)} %)</span>` : "";
   const hasBenefitSupport = Boolean(b && b.items && b.items.some((it) => it.key === "support"));
   const sub = useBenefitHero
@@ -371,10 +371,10 @@ const kr = (v) => fmt(v, 2, "");
 function legLast(iso) {
   if (!iso) return "Inte uppnådd de senaste 90 dygnen.";
   const t = new Date(iso), days = Math.floor((Date.now() - t.getTime()) / 86400000);
-  const when = t.toLocaleString("sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+  const when = t.toLocaleString((window.I18N ? I18N.locale : "sv-SE"), { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
   return days >= 1 ? `Senast uppnådd ${when}, ${days} dygn sedan.` : `Senast uppnådd ${when}.`;
 }
-const hhmm = (t) => new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+const hhmm = (t) => new Date(t).toLocaleTimeString((window.I18N ? I18N.locale : "sv-SE"), { hour: "2-digit", minute: "2-digit" });
 
 function priceColor(p, lo, hi) {
   if (hi - lo < 1e-6) return CLOCK_COL.mid;
@@ -517,9 +517,9 @@ function premiumTimeHtml(iso, label) {
   if (!iso) return "";
   const t = new Date(iso);
   if (!Number.isFinite(+t)) return "";
-  const hhmm = new Intl.DateTimeFormat("sv-SE", { timeZone: houseTz(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t);
+  const hhmm = new Intl.DateTimeFormat((window.I18N ? I18N.locale : "sv-SE"), { timeZone: houseTz(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t);
   const sameDay = new Intl.DateTimeFormat("en-CA", { timeZone: houseTz() }).format(t) === houseToday();
-  const day = sameDay ? "" : new Intl.DateTimeFormat("sv-SE", { timeZone: houseTz(), day: "numeric", month: "short" }).format(t) + " ";
+  const day = sameDay ? "" : new Intl.DateTimeFormat((window.I18N ? I18N.locale : "sv-SE"), { timeZone: houseTz(), day: "numeric", month: "short" }).format(t) + " ";
   return `<span>${label.replace("{tid}", esc(day + hhmm))}</span>`;
 }
 function premiumStripHtml(planner, items) {
@@ -605,7 +605,7 @@ let flowTimer = null;
 
 function batteryUpcomingHtml(items) {
   return (items || []).map((item) => {
-    const dates = new Intl.DateTimeFormat(({sv:"sv-SE", en:"en-GB", cs:"cs-CZ"})[window.I18N?.lang] || "sv-SE", {
+    const dates = new Intl.DateTimeFormat(({sv:(window.I18N ? I18N.locale : "sv-SE"), en:"en-GB", cs:"cs-CZ"})[window.I18N?.lang] || (window.I18N ? I18N.locale : "sv-SE"), {
       timeZone: typeof houseTz === "function" ? houseTz() : "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     });
     const start = new Date(item.start), end = new Date(item.end);
@@ -1313,7 +1313,7 @@ function goalText(g) {
 }
 
 // #605: Easees egen månadshistorik. Lösenordet skickas bara vid sparning och kommer aldrig tillbaka.
-const EE_KWH = (v) => v == null ? "–" : v.toLocaleString("sv-SE", { maximumFractionDigits: 0 }) + " kWh";
+const EE_KWH = (v) => v == null ? "–" : v.toLocaleString((window.I18N ? I18N.locale : "sv-SE"), { maximumFractionDigits: 0 }) + " kWh";
 // #988: månaderna ur Home Assistant. Koderna översätts här, inte i svaret.
 const METER_NOTE = {
   no_sensor: "Laddboxen har ingen energimätare med långtidsstatistik i Home Assistant.",
@@ -1377,7 +1377,7 @@ async function renderEaseeHistory(preset, complement) {
       <div class="note" style="margin-top:6px"><span>Lösenordet sparas på samma ställe som nyckeln till Home Assistant och visas aldrig igen.</span></div></div>`;
   const chargers = (d.chargers || []).map((ch) => {
     const cmp = ch.compare;
-    const years = (ch.years || []).slice().reverse().map((y) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span data-noi18n>${esc(y.year)}</span><b data-noi18n>${EE_KWH(y.kwh)}${y.cost != null ? " · " + Math.round(y.cost).toLocaleString("sv-SE") + " " + esc(y.currency || "kr") : ""}</b></div>`).join("");
+    const years = (ch.years || []).slice().reverse().map((y) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span data-noi18n>${esc(y.year)}</span><b data-noi18n>${EE_KWH(y.kwh)}${y.cost != null ? " · " + Math.round(y.cost).toLocaleString((window.I18N ? I18N.locale : "sv-SE")) + " " + esc(y.currency || "kr") : ""}</b></div>`).join("");
     return `<div style="margin-top:12px"><div style="font-weight:700"><span data-noi18n>${esc(ch.name || ch.id)}</span></div>
       ${cmp ? `<div class="note"><span>Hittills i år</span> <span data-noi18n>${EE_KWH(cmp.this_kwh)}</span> <span>mot</span> <span data-noi18n>${EE_KWH(cmp.last_kwh)}</span> <span>samma månader</span> <span data-noi18n>${esc(cmp.last_year)}</span></div>` : ""}
       ${years || `<div class="note"><span>Inga månader från laddboxen än.</span></div>`}</div>`;
@@ -1717,8 +1717,8 @@ function natnyttaScheduleWire(root, prefix) {
 }
 
 // #599, #602: solcellernas nytta och återbetalning, månad för månad, år för år och totalt (smartbox/solar_payback.py)
-const SPB_KR = (v) => v == null ? "–" : Math.round(v).toLocaleString("sv-SE") + " " + moneyUnit();
-const SPB_N = (v, d) => v == null ? "–" : v.toLocaleString("sv-SE", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+const SPB_KR = (v) => v == null ? "–" : Math.round(v).toLocaleString((window.I18N ? I18N.locale : "sv-SE")) + " " + moneyUnit();
+const SPB_N = (v, d) => v == null ? "–" : v.toLocaleString((window.I18N ? I18N.locale : "sv-SE"), { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
 async function renderSolarPayback() {
   const box = document.getElementById("solarpayback"); if (!box) return;
   let d; try { d = await api("api/solar-payback"); } catch (e) { if (box.isConnected) box.innerHTML = `<h2>💰 Återbetalning</h2><div class="note">${esc(userErr(e))}</div>`; return; }
@@ -1781,7 +1781,7 @@ async function renderSolarPayback() {
       const closed = sm.series;
       chart.setOption({
         grid: { left: 48, right: 56, top: 28, bottom: 30 }, legend: { top: 0, textStyle: { color: "#93a0b8" }, data: ["Nytta per månad", "Hittills"] },
-        tooltip: { trigger: "axis", valueFormatter: (v) => Math.round(v).toLocaleString("sv-SE") + " " + moneyUnit() },
+        tooltip: { trigger: "axis", valueFormatter: (v) => Math.round(v).toLocaleString((window.I18N ? I18N.locale : "sv-SE")) + " " + moneyUnit() },
         xAxis: { type: "category", data: closed.map((r) => r.month), axisLabel: { color: "#93a0b8" } },
         yAxis: [{ type: "value", axisLabel: { color: "#93a0b8" }, splitLine: { lineStyle: { color: "rgba(255,255,255,.08)" } } }, { type: "value", max: Math.ceil(sm.investment_kr * 1.05), axisLabel: { color: "#93a0b8" }, splitLine: { show: false } }],
         series: [{ name: "Nytta per månad", type: "bar", data: closed.map((r) => r.benefit_kr), itemStyle: { color: good, borderRadius: [3, 3, 0, 0] }, barMaxWidth: 14 },
@@ -1912,8 +1912,8 @@ function econComfortCard(c) {
   const price = (v) => v == null ? "–" : fmtKrOre(v);
   const pct = (v) => fmt(v, 1, " %");
   const hours = (v) => fmt(v, 1, " h");
-  const signedKr = (v) => v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v)).toLocaleString("sv-SE")} ${moneyUnit()}`;
-  const auxCost = (v) => v == null ? "–" : (v > 0 ? `−${Math.round(v).toLocaleString("sv-SE")} ${moneyUnit()}` : `0 ${moneyUnit()}`);
+  const signedKr = (v) => v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v)).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()}`;
+  const auxCost = (v) => v == null ? "–" : (v > 0 ? `−${Math.round(v).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()}` : `0 ${moneyUnit()}`);
   const rows = [
     ["Betalt snittpris", (p) => price(p.paid_avg)],
     ["Dygnsmedel", (p) => price(p.flat_avg)],
@@ -1950,7 +1950,7 @@ function electricitySupportHtml(d) {
 
 function arbitragePairHtml(pair) {
   if (!pair) return '<div class="note">Inget prispar hittades för de kommande 24 timmarna.</div>';
-  const when = value => new Date(value).toLocaleString(({sv:"sv-SE", en:"en-GB", cs:"cs-CZ"})[window.I18N?.lang] || "sv-SE", {
+  const when = value => new Date(value).toLocaleString(({sv:(window.I18N ? I18N.locale : "sv-SE"), en:"en-GB", cs:"cs-CZ"})[window.I18N?.lang] || (window.I18N ? I18N.locale : "sv-SE"), {
     timeZone: houseTz(), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   });
   return `<div><span>Köp</span> <b data-noi18n>${esc(when(pair.buy_start))}</b> · <span data-noi18n>${fmt(pair.buy_spot, 2, " " + moneyUnit() + "/kWh")}</span>
@@ -2173,11 +2173,11 @@ async function renderLogg() {
     let d; try { d = await api("api/journal?" + qs); } catch (e) { document.getElementById("lgrows").textContent = userErr(e); return; }
     const box = document.getElementById("lgrows");
     if (!box) return;                                  // fliken lämnad medan hämtningen pågick
-    const ts = document.getElementById("lgts"); if (ts) ts.textContent = "Uppdaterad " + new Date().toLocaleTimeString("sv-SE");
+    const ts = document.getElementById("lgts"); if (ts) ts.textContent = "Uppdaterad " + new Date().toLocaleTimeString((window.I18N ? I18N.locale : "sv-SE"));
     if (!d.rows.length) { box.innerHTML = `<div class="note">Inget i loggen för det urvalet.</div>`; return; }
     box.classList.remove("note");
     box.innerHTML = d.rows.map((r) => `<div style="display:flex;flex-wrap:wrap;column-gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:.85rem">
-        <span style="flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--mut)">${esc(new Date(r.ts).toLocaleString("sv-SE", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }))}</span>
+        <span style="flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--mut)">${esc(new Date(r.ts).toLocaleString((window.I18N ? I18N.locale : "sv-SE"), { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }))}</span>
         <span style="flex:0 0 auto;color:${LVL_COL[r.lvl] || "var(--mut)"};font-weight:600">${esc(r.lvl)}</span>
         <span style="flex:0 0 auto;color:var(--mut)">${esc(r.src)} · ${esc(r.mod)}</span>
         <span style="flex:1 1 100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.msg)}</span></div>`).join("")
@@ -2202,7 +2202,7 @@ async function renderLogg() {
     if (currentPage !== "logg" || !log || !log.ok) return;
     const main = document.getElementById("main");
     if (!main || document.getElementById("histlog")) return;
-    const rows = (log.entries || []).map(e => `<div class="logrow"><div class="t">${new Date(e.ts).toLocaleString("sv-SE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div><div>${e.user ? `<b>${esc(e.user)}:</b> ` : ""}${esc(e.text || "")}</div></div>`).join("");
+    const rows = (log.entries || []).map(e => `<div class="logrow"><div class="t">${new Date(e.ts).toLocaleString((window.I18N ? I18N.locale : "sv-SE"), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div><div>${e.user ? `<b>${esc(e.user)}:</b> ` : ""}${esc(e.text || "")}</div></div>`).join("");
     main.insertAdjacentHTML("beforeend", `<div class="card" id="histlog" style="margin-top:16px"><h2>📜 Händelser</h2>
       <div class="note">Det som skrivits i husets logg.</div>
       <div class="loglist">${rows || `<div class="note">Inget loggat än.</div>`}</div></div>`);
@@ -2585,7 +2585,7 @@ function historyHtml(d) {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">📈 Effekt över tid</h2>${seg("histrange", histRange, [["24h", "24 h"], ["7d", "7 d"], ["30d", "30 d"], ["1y", "1 år"]])}</div>
       <div id="histchart" style="height:300px;margin-top:10px"></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-top:12px">${latest}</div>
-      <div class="note" style="margin-top:8px">Uppåt = in i huset (köpt), nedåt = ut (sålt, solproduktion). Senast mätt ${L.ts ? new Date(L.ts).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) : "–"}.</div>
+      <div class="note" style="margin-top:8px">Uppåt = in i huset (köpt), nedåt = ut (sålt, solproduktion). Senast mätt ${L.ts ? new Date(L.ts).toLocaleTimeString((window.I18N ? I18N.locale : "sv-SE"), { hour: "2-digit", minute: "2-digit" }) : "–"}.</div>
     </div>`;
 }
 
@@ -2612,11 +2612,11 @@ function historyChart(sr) {
 
 // ---------- Månadsrapporter (#954 Kvittot): fryst arkiv, en rapport per månad ----------
 let mrOpenMonth = null;
-function mrKr(v) { return v == null ? "okänt" : `${Math.round(v).toLocaleString("sv-SE")} ${moneyUnit()}`; }
+function mrKr(v) { return v == null ? "okänt" : `${Math.round(v).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()}`; }
 function mrScenarioRow(s, label, maxNet) {
   if (!s) return `<div style="margin:8px 0"><b>${label}</b><div class="note">Uteblir för den här månaden (se texten nedan).</div></div>`;
   const w = maxNet > 0 ? Math.max(2, Math.min(100, 100 * s.net_kr / maxNet)) : 2;
-  const unc = s.uncertainty_kr ? ` ±${Math.round(s.uncertainty_kr).toLocaleString("sv-SE")} ${moneyUnit()}` : "";
+  const unc = s.uncertainty_kr ? ` ±${Math.round(s.uncertainty_kr).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()}` : "";
   const avg = s.avg_kr_per_kwh == null ? "–" : fmt(s.avg_kr_per_kwh, 3, "");
   return `<div style="margin:8px 0">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>${label}</b></span>
@@ -2748,7 +2748,7 @@ async function mrWire() {
 function hiddenLoadsHtml(d) {
   const tr = text => window.I18N ? I18N.tr(text) : text;
   const num = (v, digits) => Number.isFinite(v)
-    ? v.toLocaleString((window.I18N && I18N.lang) || "sv-SE", {maximumFractionDigits: digits}) : "–";
+    ? v.toLocaleString((window.I18N && I18N.lang) || (window.I18N ? I18N.locale : "sv-SE"), {maximumFractionDigits: digits}) : "–";
   // Siffror inne i översatta meningar utan tusentalsavgränsare: "1 100" skulle
   // bli två tal i i18n-uppslaget och missa nyckeln.
   const plain = (v, digits) => Number.isFinite(v) ? v.toFixed(digits).replace(".", ",") : "–";
@@ -3125,7 +3125,7 @@ const BAT_STYLES = {
 function snapshotStatusHtml(status) {
   const labels = {disabled:"Avstängd",waiting:"Väntar på första ögonblicksbilden",queued:"I kö",
     saving:"Sparar",failed:"Sparning misslyckades eller tappades",saved:"Sparad",unknown:"Okänd eller inaktuell status"};
-  const stamp = value => value == null ? "–" : new Date(value * 1000).toLocaleString("sv-SE");
+  const stamp = value => value == null ? "–" : new Date(value * 1000).toLocaleString((window.I18N ? I18N.locale : "sv-SE"));
   const state = status && status.fresh ? status.state : "unknown";
   return `<div><b>${state === "saved" ? "✅" : state === "failed" ? "❌" : state === "unknown" ? "⚠️" : "⏳"} ${labels[state] || labels.unknown}</b></div>
     ${status && status.fresh ? `<div class="note"><span>Senast sparad</span>: ${esc(stamp(status.last_saved_at))}<br>
@@ -3161,13 +3161,13 @@ function hotWaterStatusHtml(status) {
   const state = fresh && Object.hasOwn(labels, status.state) ? status.state : "unknown";
   const date = value => {
     const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? "–" : d.toLocaleString("sv-SE");
+    return Number.isNaN(d.getTime()) ? "–" : d.toLocaleString((window.I18N ? I18N.locale : "sv-SE"));
   };
   return `<div><b>${esc(tr(labels[state]))}</b></div>
     ${state === "proposed" ? `<div class="note"><span>${esc(tr("Föreslagen start"))}</span>: ${esc(date(status.start))}<br>
     <span>${esc(tr("Föreslaget slut"))}</span>: ${esc(date(status.end))}<br>
     <span>${esc(tr("Senast klart"))}</span>: ${esc(date(status.deadline))}<br>
-    <span>${esc(tr("Beräknad elenergi"))}</span>: ${esc(Number.isFinite(status.energy_kwh) ? status.energy_kwh.toLocaleString((window.I18N && I18N.lang) || "sv-SE", {maximumFractionDigits:2}) : "–")} kWh</div>` : ""}
+    <span>${esc(tr("Beräknad elenergi"))}</span>: ${esc(Number.isFinite(status.energy_kwh) ? status.energy_kwh.toLocaleString((window.I18N && I18N.lang) || (window.I18N ? I18N.locale : "sv-SE"), {maximumFractionDigits:2}) : "–")} kWh</div>` : ""}
     <div class="note">${esc(tr("Endast ett förslag. Värmepumpen styrs inte och ingen batterireservation har lagts till."))}</div>`;
 }
 
@@ -3214,7 +3214,7 @@ function hotWaterControlHtml(status) {
   const age = status ? Date.now()/1000 - status.reported_at : NaN;
   const fresh = status && status.fresh === true && Number.isFinite(age) && age >= 0 && age <= 90;
   const state = fresh && Object.hasOwn(labels, status.state) ? status.state : "unknown";
-  const date = value => Number.isFinite(value) ? new Date(value * 1000).toLocaleString("sv-SE") : "–";
+  const date = value => Number.isFinite(value) ? new Date(value * 1000).toLocaleString((window.I18N ? I18N.locale : "sv-SE")) : "–";
   const windowHtml = ["planned","active","start_pending","release_pending"].includes(state) ?
     `<div class="note">${esc(tr("Planerad start"))}: ${esc(date(status.start))}<br>${esc(tr("Senast klart"))}: ${esc(date(status.end))}</div>` : "";
   return `<div><b>${state === "unknown" || state === "unavailable" ? "⚠️" : state === "active" || state === "complete" ? "✅" : "ℹ️"} ${esc(tr(labels[state]))}</b></div>${windowHtml}
@@ -3243,7 +3243,7 @@ async function mountHotWaterControl() {
 function smartPlugStatusHtml(status, history) {
   const tr = text => window.I18N ? I18N.tr(text) : text;
   const num = (v, digits) => Number.isFinite(v)
-    ? v.toLocaleString((window.I18N && I18N.lang) || "sv-SE", {maximumFractionDigits: digits}) : "–";
+    ? v.toLocaleString((window.I18N && I18N.lang) || (window.I18N ? I18N.locale : "sv-SE"), {maximumFractionDigits: digits}) : "–";
   const amount = r => `${esc(num(r && r.avoided_kwh, 2))} kWh · ${esc(num(r && r.avoided_money, 2))} ${esc(moneyUnit())}`;
   const historyHtml = (() => {
     if (!history || history.available !== true || !history.first_day)
@@ -3556,7 +3556,7 @@ async function mountHaSupport() {
       body.innerHTML = `<div class="note">Home Assistant är inte kopplat än.</div>`;
       return;
     }
-    const until = st.active && st.until ? new Date(st.until).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const until = st.active && st.until ? new Date(st.until).toLocaleString((window.I18N ? I18N.locale : "sv-SE"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
     const last = st.last_ref ? `<div class="note" style="margin-top:6px">Senaste ögonblicksbild: ${esc(st.last_ref)}</div>` : "";
     body.innerHTML =
       (st.active
@@ -4352,16 +4352,16 @@ async function loadPumpModes() {
     for (let t = t0; t <= t1; t += step) {
       const s = byT[t], m = s ? s.m : null, def = m ? PUMP_MODES[m] : null;
       if (m) secs[m] = (secs[m] || 0) + step;
-      const hh = new Date(t * 1000).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+      const hh = new Date(t * 1000).toLocaleTimeString((window.I18N ? I18N.locale : "sv-SE"), { hour: "2-digit", minute: "2-digit" });
       cells += `<span title="${hh} ${def ? def[0] + (s.pct != null ? " " + Math.round(s.pct) + " %" : "") : "ingen data"}" style="flex:1 1 0;min-width:1px;background:${def ? def[1] : "transparent"}"></span>`;
     }
-    const lab = (t) => new Date(t * 1000).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+    const lab = (t) => new Date(t * 1000).toLocaleTimeString((window.I18N ? I18N.locale : "sv-SE"), { hour: "2-digit", minute: "2-digit" });
     const dur = (s) => (s >= 3600 ? Math.floor(s / 3600) + " h " : "") + Math.round((s % 3600) / 60) + " min";
     const legend = Object.keys(PUMP_MODES).filter((k) => (k !== "aux2" || d.has_aux) && (k !== "hgw" || d.has_hgw) && (k !== "other" || secs[k])).map((k) =>
       `<span style="white-space:nowrap;margin-right:12px"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${PUMP_MODES[k][1]};margin-right:4px"></span><span>${PUMP_MODES[k][0]}</span>${secs[k] ? " " + dur(secs[k]) : ""}</span>`).join("");
     const aw = d.aux_week, awh = aw ? (aw.minutes >= 60 ? Math.floor(aw.minutes / 60) + " h " : "") + (aw.minutes % 60) + " min" : "";
     const auxLine = aw ? `<div style="margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:${aw.minutes ? "rgba(239,68,68,.12)" : "rgba(34,197,94,.12)"}">
-      <b>Tillsats senaste 7 dagarna: ${aw.minutes ? awh : "ingen"}</b>${aw.minutes ? ` <span class="note">· ca ${aw.kwh.toLocaleString("sv-SE")} kWh · ca ${aw.cost.toLocaleString("sv-SE")} ${moneyUnit()} (uppskattat)</span>` : ""}
+      <b>Tillsats senaste 7 dagarna: ${aw.minutes ? awh : "ingen"}</b>${aw.minutes ? ` <span class="note">· ca ${aw.kwh.toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} kWh · ca ${aw.cost.toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${moneyUnit()} (uppskattat)</span>` : ""}
       <div class="note">Mätt sedan ${aw.since.slice(0, 10)}.</div></div>` : "";
     el.innerHTML = `<h2>🔥 Driftläge, senaste 24 timmarna</h2>${auxLine}
       <div style="display:flex;height:34px;border-radius:6px;overflow:hidden;background:var(--card-2,#eee);margin-top:8px">${cells}</div>
@@ -4611,7 +4611,7 @@ async function renderInstalls() {
   };
   // Besparing per hus (total nytta + smartstyrning i snitt/mån), avrundad till tiotal i husets valuta
   const CUR = { SEK: "kr", NOK: "NOK", DKK: "DKK", EUR: "€" };
-  const money = (v, cur) => `${Math.round(v).toLocaleString("sv-SE")} ${CUR[cur] || cur || "kr"}`;
+  const money = (v, cur) => `${Math.round(v).toLocaleString((window.I18N ? I18N.locale : "sv-SE"))} ${CUR[cur] || cur || "kr"}`;
   const savedShort = (h) => { const s = h.savings; if (!s) return "";
     if (h.savings_suspect) return `⚠️ sensorfel?`;
     if (savLevel(s) === "collecting") return s.days != null ? `💰 samlar data, ${s.days} av 30 dygn` : "";
@@ -4790,7 +4790,7 @@ async function loadImageUpdates(force) {
     const ver = us && ((us.status && us.status.running) || us.version);
     const labels = {checking: "Kontrollerar uppdateringar…", up_to_date: "Du kör senaste versionen", update_available: "Ny version tillgänglig",
       error: "Kunde inte kontrollera uppdateringar", not_configured: "Versionskontroll är inte konfigurerad"};
-    const when = d.last_success_at ? new Date(d.last_success_at * 1000).toLocaleString("sv-SE") : "–";
+    const when = d.last_success_at ? new Date(d.last_success_at * 1000).toLocaleString((window.I18N ? I18N.locale : "sv-SE")) : "–";
     panel.innerHTML = `<div class="card" style="margin-bottom:16px">
       <h2>EnergyWizard – uppdateringar</h2>${ver && ver !== "dev" && ver !== "local" ? `<div style="font-size:1.4rem;font-weight:800;margin:6px 0"><span>Version</span> ${esc(ver)}</div>` : ""}<b>${esc(labels[d.status] || labels.error)}</b>
       <div class="note"><span>Senast kontrollerad utan fel</span>: ${esc(when)}</div>
@@ -4825,7 +4825,7 @@ async function loadWatchtowerUpdates(force) {
       : "EnergyWizard uppdateras genom att hämta de nya bilderna (docker compose pull && docker compose up -d), eller automatiskt med Watchtower."}</div>`;
     return;
   }
-  const when = d.checked_at ? new Date(d.checked_at * 1000).toLocaleString("sv-SE") : "–";
+  const when = d.checked_at ? new Date(d.checked_at * 1000).toLocaleString((window.I18N ? I18N.locale : "sv-SE")) : "–";
   const pending = d.pending || [];
   const rows = pending.length
     ? pending.map(n => `<div class="card" style="margin-bottom:8px">🆕 <b>${esc(n)}</b> <span class="note">har en nyare version - Watchtower uppdaterar den vid nästa schemalagda körning</span></div>`).join("")
@@ -5805,7 +5805,7 @@ function renderGridRewards() {
     return `<div class="note">${esc(r.label)}: ${r.owner === "tibber" ? "Tibber styr" : r.owner === "manual" ? "du styr tillfälligt" : "EnergyWizard styr"}${det}${ha}${r.warning ? `<br><span style="color:var(--bad)">${esc(r.warning)}</span>` : ""}</div>`;
   }).join("");
   const events = (d.events || []).slice(-8).reverse().map((e) =>
-    `<div class="note">${esc(new Date(e.ts * 1000).toLocaleString("sv-SE"))} · ${esc(e.text)}</div>`).join("");
+    `<div class="note">${esc(new Date(e.ts * 1000).toLocaleString((window.I18N ? I18N.locale : "sv-SE")))} · ${esc(e.text)}</div>`).join("");
   const autoMode = (cfg.auto_booking || "shadow");
   const autoDevs = Object.entries(((d.status || {}).auto_booking || {}).devices || {}).map(([id, a]) => {
     const what = a.action === "shadow" ? `skulle bokföras: ${a.would_book_kr ?? 0} ${moneyUnit()} · ${a.period || ""} (skuggläge — påverkar inte total nytta)`
@@ -6681,7 +6681,7 @@ async function renderInstallningar() {
     const slot = document.getElementById("lastscan");
     if (!slot || !last || !last.ok) return;
     const when = last.scanned_at
-      ? new Date(last.scanned_at * 1000).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }) : "";
+      ? new Date(last.scanned_at * 1000).toLocaleDateString((window.I18N ? I18N.locale : "sv-SE"), { day: "numeric", month: "short" }) : "";
     slot.innerHTML = `<button class="icobtn" id="lastscanbtn">Senaste skanning${when ? " " + esc(when) : ""} ▸</button>`;
     document.getElementById("lastscanbtn").onclick = async () => {
       slot.innerHTML = "";
@@ -6694,7 +6694,7 @@ async function renderInstallningar() {
   api("api/modbus-current").then((d) => { const el = document.getElementById("modbuscurrent"); if (!el || !d) return;
     if (d.host) {
       // Pumpen är redan ansluten: en rad, sökknappen under pilen.
-      el.innerHTML = `✅ <b>Värmepump:</b> ${esc(d.driver || "värmepump")} på ${esc(d.host)}:${esc(d.port)}`;
+      el.innerHTML = `✅ <b>Värmepump:</b> ${esc(d.driver || "värmepump")} · ${esc(d.host)}:${esc(d.port)}`;
       const btn = document.getElementById("scanmodbusbtn");
       const note = document.getElementById("modbusnote");
       if (note) note.hidden = true;
@@ -7518,7 +7518,7 @@ async function runDiscovery(ev, cached) {
 
   let html = guidePlaceCard(d);
 
-  const scannedAt = d.scanned_at ? new Date(d.scanned_at * 1000).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const scannedAt = d.scanned_at ? new Date(d.scanned_at * 1000).toLocaleString((window.I18N ? I18N.locale : "sv-SE"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
   html += `<div class="card" data-guide-step="bil_laddare" style="margin-bottom:16px"><h2>🚗 <span>${cached ? "Bilar i senaste skanningen" : "Bilar hittade i Home Assistant"}</span> (${d.cars.length})${helpBtn("cars")}</h2>
     <div class="note"><span>${cached ? "Sparat skanningsresultat" : "Ny skanning"}</span>${scannedAt ? ` · ${esc(scannedAt)}` : ""}. <span>EnergyWizard använder bilarnas givare från house_config.yaml.</span></div>
     <button type="button" class="icobtn" id="rescanbtn" style="margin-top:8px">Skanna mitt Home Assistant</button>`;
