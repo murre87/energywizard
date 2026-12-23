@@ -3048,6 +3048,75 @@ def _onboarding_missing(has_indoor=None):
         return None
 
 
+@app.get("/api/onboarding-reminder")
+async def api_onboarding_reminder(request: Request):
+    """Påminnelse efter 1 dygn utan mål + auto-skanning ska köra eller ej.
+
+    auto_scan: ingen utrustning sparad och ingen skanning körd än — då
+    kör webben HA-skanningen själv vid öppning (läsande, ingen LAN-probe)
+    i stället för att vänta på ett tryck som aldrig kommer.
+    """
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    try:
+        import funnel
+        import onboarding_reminder
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        st = onboarding_reminder.status(cfg)
+        scan = (funnel._load() or {}).get("last_scan")
+        st["auto_scan"] = ("utrustning" in st["missing"]
+                           and not (isinstance(scan, dict) and scan.get("at")))
+        return {"ok": True, **st}
+    except Exception:
+        return {"ok": False, "due": False, "auto_scan": False}
+
+
+@app.post("/api/onboarding-reminder/dismiss")
+async def api_onboarding_reminder_dismiss(request: Request):
+    """Ägaren avstår medvetet (t.ex. vill köra skuggläge): aldrig mer."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import onboarding_reminder
+    onboarding_reminder.dismiss()
+    return {"ok": True}
+
+
+@app.post("/api/onboarding-reminder/reply")
+async def api_onboarding_reminder_reply(request: Request):
+    """Svarsrutan: användaren skriver sin utrustning/fråga, svaret går
+    till Emil via befintlig supportväg med husreferens. Bara texten
+    användaren själv skrev, sanerad som övriga supportmeddelanden,
+    ingen logg bifogas."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import onboarding_reminder
+    import telemetry
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    message = str((body or {}).get("message") or "").strip()[:2000]
+    if not message:
+        return JSONResponse({"error": "Skriv något först"}, status_code=400)
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    try:
+        st = onboarding_reminder.status(cfg)
+        ref = telemetry.send_support_bundle(
+            "", cfg, message=message,
+            contact=str((body or {}).get("contact") or "")[:200],
+            context=f"onboarding-reminder reason={st.get('reason') or '-'} "
+                    f"missing={','.join(st.get('missing') or []) or '-'}",
+            source="wd")
+    except Exception:
+        return JSONResponse({"error": "Kunde inte skicka svaret"},
+                            status_code=502)
+    onboarding_reminder.mark_sent()
+    return {"ok": True, "ref": ref}
+
+
 def _has_power_meter():
     try:
         pm = (house_config.load_house_config(HOUSE_CONFIG_FILE) or {}).get("power_meter") or {}
@@ -5284,7 +5353,7 @@ def _ha_ws_result(msg_type: str, payload: dict | None = None):
         return None
 
 
-def _run_home_search() -> dict:
+def _run_home_search(ha_only: bool = False) -> dict:
     """Sök i mitt hem A: HA + MQTT + Modbus + LAN parallellt i trådar.
 
     Bara läsning överallt. Modbus probas bara med känd registersignatur
@@ -5323,16 +5392,22 @@ def _run_home_search() -> dict:
         except Exception:
             return []
 
+    # ha_only (auto-skanning vid första öppning): bara Home Assistant som
+    # redan är anslutet, läsande. Inga LAN-prober, så inget samtycke krävs
+    # och inget på nätverket rörs. Full sökning kräver fortfarande consent.
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         futures = {
             "ha": pool.submit(ha_leg),
-            "mqtt": pool.submit(mqtt_leg),
-            "modbus": pool.submit(modbus_leg),
-            "ssdp": pool.submit(home_search.probe_ssdp),
-            "mdns": pool.submit(home_search.probe_mdns),
             "energy": pool.submit(_ha_ws_result, "energy/get_prefs"),
             "ha_config": pool.submit(_ha_ws_result, "get_config"),
         }
+        if not ha_only:
+            futures.update({
+                "mqtt": pool.submit(mqtt_leg),
+                "modbus": pool.submit(modbus_leg),
+                "ssdp": pool.submit(home_search.probe_ssdp),
+                "mdns": pool.submit(home_search.probe_mdns),
+            })
         done = {}
         for name, future in futures.items():
             try:
@@ -5368,7 +5443,7 @@ def _run_home_search() -> dict:
                     "why": "FTW-autoupptäckten kunde inte köras här."}
 
     try:
-        ftw_result = ftw_leg()
+        ftw_result = ({'ok': False, 'proposals': [], 'why': ''} if ha_only else ftw_leg())
     except Exception:
         ftw_result = {"ok": False, "proposals": [], "why": ""}
     checks = {
@@ -5539,13 +5614,14 @@ async def api_home_search(request: Request):
     if not _home_search_owner(request):
         return JSONResponse({"error": "Bara ägaren"}, status_code=403)
     body = await request.json()
-    if not isinstance(body, dict) or body.get("consent") is not True:
+    ha_only = isinstance(body, dict) and body.get("ha_only") is True
+    if not ha_only and (not isinstance(body, dict) or body.get("consent") is not True):
         return JSONResponse(
             {"ok": False,
              "error": "Sökningen letar i ditt lokala nätverk och läser "
                       "bara. Bekräfta för att starta."},
             status_code=400)
-    result = await asyncio.to_thread(_run_home_search)
+    result = await asyncio.to_thread(_run_home_search, ha_only)
     try:
         import funnel
         _ha = next((c for c in result.get("precheck") or []

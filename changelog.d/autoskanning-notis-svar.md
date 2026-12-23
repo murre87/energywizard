@@ -1,0 +1,2 @@
+- **Skanningen kör sig själv vid första öppning.** Saknas utrustning och ingen skanning har körts letar EnergyWizard automatiskt i Home Assistant (bara läsning, ingen nätverkssökning) och visar godkänn-alla-kortet direkt, i stället för att vänta på ett tryck.
+- **En påminnelse efter ett dygn utan mål, med svarsruta.** Den som inte kommit i mål får en enda påminnelse i EnergyWizard och Home Assistant som säger exakt vad som saknas, med en ruta att skriva sin utrustning i så vi kan hjälpa vidare. Den som avstår påminns aldrig igen.

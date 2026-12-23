@@ -2265,6 +2265,11 @@ while True:
             except Exception:
                 pass
             try:
+                import onboarding_reminder
+                onboarding_reminder.maybe_notify(house_cfg)  # en påminnelse efter 1 dygn utan mål
+            except Exception:
+                pass
+            try:
                 shadow.maybe_nudge(house_cfg)               # #862: påminn hushåll i skuggläge efter 3 dygn
             except Exception:
                 pass
