@@ -319,6 +319,8 @@ select.meterpick option { white-space:normal; overflow-wrap:anywhere; }
 .hs-source { border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 12px; background:var(--soft); }
 .hs-source .note { display:block; margin-top:2px; }
 .hs-device { border:1px solid var(--line); border-radius:var(--r); padding:14px; margin-top:12px; background:var(--card); }
+.hs-approve { border-color:var(--acc); }
+.hs-approve-row { padding:8px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
 .hs-device-head { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .hs-why { margin:8px 0; font-weight:600; color:var(--deep); }
 .hs-path { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line);

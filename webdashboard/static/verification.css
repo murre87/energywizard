@@ -9,6 +9,7 @@
 #sharpbtn { font-weight:700; white-space:nowrap; flex:none;
   background:#1D6FB8; border:1px solid #1D6FB8; color:#fff; }
 #sharpbtn.shadow { background:#e8edf3; border-color:#c4cfdb; color:#5b6b7f; }
+#sharpbtn.shadow.ready { background:#1D6FB8; border-color:#1D6FB8; color:#fff; }
 #sharpbtn:hover { border-color:#0F4C81; }
 .topbar .brand-block { margin-right:4px; }
 /* Mobil toppbar A (Emil 2026-12-18): Skarp-knappen visar kort etikett

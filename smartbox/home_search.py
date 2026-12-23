@@ -842,6 +842,116 @@ def apply_owner(device: dict, owner: str) -> dict:
     return {"ok": True, "recommendation": rec}
 
 
+# ------------------------------------------------- godkänn allt (topp 3)
+# Emil 2026-12-23: ett godkänn-allt-kort med rekommendation + varför i
+# stället för ett kort per enhet. Bara enheter systemet är säker på
+# rekommenderas för ett tryck; osäkra får egna val som förut. Ett tryck
+# sparar ägarvalet (exakt en skrivare per enhet) — det slår aldrig på
+# skarp styrning, skuggläge gäller tills verifieringen är grön.
+_SINGLE_KINDS = ("meter", "heat_pump", "battery", "spa")
+_KIND_SV = {"meter": "elmätare", "heat_pump": "värmepumpar",
+            "battery": "hembatterier", "spa": "spabad"}
+
+
+def _approval_row(device: dict, reasons: list) -> dict:
+    rec = device.get("recommendation") or {}
+    owner = next((p for p in device.get("paths") or []
+                  if p.get("source") == rec.get("owner")), None)
+    profile = device.get("profile") or {}
+    return {
+        "id": device.get("id"), "kind": device.get("kind"),
+        "name": device.get("name"),
+        "maker": device.get("maker"), "model": device.get("model"),
+        "area": device.get("area"),
+        "owner": rec.get("owner"),
+        "owner_name": (owner or {}).get("source_name"),
+        "reserve": list(rec.get("reserve") or []),
+        "sources": [p.get("source") for p in device.get("paths") or []],
+        "why": rec.get("why") or "",
+        "can_control": bool((owner or {}).get("can_control")),
+        "local": bool((owner or {}).get("local")
+                      and not (owner or {}).get("cloud")),
+        "cloud": bool((owner or {}).get("cloud")),
+        "interval_s": (owner or {}).get("interval_s"),
+        # Faktiska värden, aldrig påhittade: det sökningen läste just nu.
+        "live_value": (owner or {}).get("live_value"),
+        "unit": (owner or {}).get("unit"),
+        "entities": list((owner or {}).get("entities") or []),
+        "level": profile.get("level"),
+        "level_sv": profile.get("level_sv"),
+        "verified_houses": profile.get("verified_houses"),
+        "shadow_first": bool(rec.get("shadow_first")),
+        "reasons": reasons,
+    }
+
+
+def approval_plan(devices: list) -> dict:
+    """Dela sökresultatet i rekommenderade (ett tryck) och osäkra (egna val).
+
+    Osäker = systemet kan inte ärligt rekommendera den utan användarens
+    ögon: osäker sammanslagning, okänt märke som kan styras, märke utan
+    stöd, saknade värden, inget aktuellt värde, vägen svarar inte, eller
+    flera enheter av en sort där bara en kan gälla (dubbelstyrning/
+    fel mätare). Okända enheter som varken känns igen eller kan styras
+    är brus och ingår inte alls (de visas ihopfällda som förut).
+    """
+    recommended, uncertain, skipped_unknown = [], [], 0
+    for device in devices or []:
+        if not isinstance(device, dict):
+            continue
+        paths = device.get("paths") or []
+        profile = device.get("profile")
+        if not profile and not any(p.get("can_control") for p in paths):
+            skipped_unknown += 1
+            continue
+        rec = device.get("recommendation") or recommend(device)
+        owner = next((p for p in paths
+                      if p.get("source") == rec.get("owner")), None)
+        reasons = []
+        if device.get("uncertain"):
+            reasons.append("Osäkert om vägarna är samma enhet — "
+                           "bekräfta att det är en enhet.")
+        if not profile:
+            reasons.append("Okänd enhet — vi känner inte igen märket än, "
+                           "så styrningen är inte provad.")
+        elif (profile or {}).get("level") == "saknas":
+            reasons.append("Märket saknar stöd ännu — EnergyWizard kan "
+                           "varken läsa eller styra den här vägen.")
+        if owner is None:
+            reasons.append("Ingen väg hittades ännu.")
+        else:
+            if owner.get("missing"):
+                reasons.append("Saknar värden som styrningen behöver.")
+                reasons.append(", ".join(str(m) for m in owner["missing"]))
+            if owner.get("availability") is False:
+                reasons.append("Vägen svarar inte just nu.")
+            if owner.get("live_value") is None:
+                reasons.append("Inget aktuellt värde syns ännu — vi kan "
+                               "inte se att det är rätt enhet.")
+        row = _approval_row({**device, "recommendation": rec}, reasons)
+        (uncertain if reasons else recommended).append(row)
+    # Flera av en sort där bara en kan gälla: ingen av dem rekommenderas
+    # tyst — fel huvudmätare/pump/batteri är värre än ett extra val.
+    for kind in _SINGLE_KINDS:
+        same = [r for r in recommended if r["kind"] == kind]
+        if len(same) > 1:
+            for row in same:
+                row["reasons"] = [
+                    f"Flera {_KIND_SV[kind]} hittades — välj vilken "
+                    "som gäller, så styr vi aldrig fel enhet."]
+                recommended.remove(row)
+                uncertain.append(row)
+    return {
+        "recommended": recommended,
+        "uncertain": uncertain,
+        "skipped_unknown": skipped_unknown,
+        "why": "Ett tryck godkänner de rekommenderade. Bara ägaren får "
+               "styra varje enhet, övriga vägar är läsning och reserv. "
+               "Skuggläge gäller som förut — inget styrs skarpt förrän "
+               "verifieringen är grön.",
+    }
+
+
 # ------------------------------------------------------------- HA-vägen
 _KIND_BY_KEY = {"heat_pump": "heat_pump", "solar": "solar",
                 "battery": "battery", "spa": "spa", "power_meter": "meter"}
@@ -1637,6 +1747,7 @@ def demo_house() -> dict:
                     "local": True, "live_value": 1840, "unit": "W"}]},
     ])
     return {"demo": True, "devices": devices,
+            "approval": approval_plan(devices),
             "why": "Exempeldata. Inget i ditt riktiga hus rörs."}
 
 
@@ -1671,6 +1782,7 @@ def search_home(ha_devices=None, mqtt_result=None, modbus_found=None,
     devices = dedupe(candidates)
     return {
         "devices": devices,
+        "approval": approval_plan(devices),
         "sources": sources,
         "energy_panel": energy_panel_suggestions(energy_prefs),
         "precheck": precheck(checks or {}),

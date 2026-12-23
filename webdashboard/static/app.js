@@ -6828,10 +6828,6 @@ function renderHomeSearch(d) {
   const isNoise = (device) => !device.profile && !(device.paths || []).some(p => p.can_control);
   const shown = devices.filter(device => !isNoise(device));
   const unknown = devices.filter(isNoise);
-  // Samma motivering på flera kort sägs en gång överst, inte per kort.
-  const whyCount = {};
-  devices.forEach(device => { const w = (device.recommendation || {}).why; if (w) whyCount[w] = (whyCount[w] || 0) + 1; });
-  const commonWhy = Object.keys(whyCount).filter(w => whyCount[w] > 1);
   const cardHtml = (device) => {
     const rec = device.recommendation || {};
     // #1018: igenkänt märke med ärlig nivå (provad/skuggläge/läses/
@@ -6863,7 +6859,7 @@ function renderHomeSearch(d) {
       <div class="hs-device-head"><b>${esc(device.name)}</b> ${profile}
         ${device.uncertain ? `<span class="hs-badge hs-warn-badge">Troligen samma enhet, bekräfta</span>` : ""}</div>
       <div class="note">${esc([device.maker, device.model, device.area].filter(Boolean).join(" · "))}</div>
-      ${rec.why && !commonWhy.includes(rec.why) ? `<div class="hs-why">${esc(rec.why)}</div>` : ""}
+      ${rec.why ? `<div class="hs-why">${esc(rec.why)}</div>` : ""}
       ${paths.map(p => homeSearchPathRow(device, p)).join("")}
       ${mapping}
       ${diagnostics}
@@ -6872,8 +6868,54 @@ function renderHomeSearch(d) {
       ${confirm}
     </div>`;
   };
-  const cards = commonWhy.map(w => `<div class="hs-why" style="margin-top:10px">${esc(w)}</div>`).join("")
-    + shown.map(cardHtml).join("")
+  // Topp 3 punkt 2: ETT godkänn-allt-kort med rekommendation + varför
+  // och faktiska värden i stället för ett kort per enhet. Osäkra
+  // enheter får egna kort/val som förut; de rekommenderades fulla kort
+  // finns kvar ihopfällda så inget döljs. Ett tryck sparar ägarvalen —
+  // skuggläge gäller, inget styrs skarpt förrän verifieringen är grön.
+  const plan = d.approval || { recommended: [], uncertain: [] };
+  const recIds = new Set((plan.recommended || []).map(r => r.id));
+  const uncReasons = {};
+  (plan.uncertain || []).forEach(r => { uncReasons[r.id] = r.reasons || []; });
+  const recommended = shown.filter(device => recIds.has(device.id));
+  const uncertain = shown.filter(device => !recIds.has(device.id));
+  const approvalRow = (device) => {
+    const rec = device.recommendation || {};
+    const owner = (device.paths || []).find(x => x.source === rec.owner) || {};
+    const live = owner.live_value != null
+      ? `${esc(owner.live_value)} ${esc(owner.unit || "")}` : I18N.tr("inget värde ännu");
+    const bits = [owner.local && !owner.cloud ? I18N.tr("lokalt") : I18N.tr("moln"),
+      owner.can_control ? I18N.tr("kan styra") : I18N.tr("bara läsa"),
+      owner.interval_s ? `${I18N.tr("var # s").replace("#", owner.interval_s)}` : null,
+      rec.shadow_first ? I18N.tr("overifierad, skuggläge först") : null]
+      .filter(Boolean).join(" · ");
+    return `<div class="hs-approve-row">
+      <div><b>${esc(device.name)}</b> <span class="hs-badge">${esc(I18N.tr("Ägare, får styra"))}: ${esc(owner.source_name || "")}</span>
+      <span class="note">${esc(live)} · ${esc(bits)}</span></div>
+      <div class="note">${esc(I18N.tr(rec.why || ""))}</div></div>`;
+  };
+  const approveCard = recommended.length ? `<div class="hs-device hs-approve">
+      <div class="hs-device-head"><b>${esc(I18N.tr("Rekommenderat för ditt hem"))}</b>
+        <span class="hs-badge">${esc(I18N.tr("# enheter").replace("#", recommended.length))}</span></div>
+      <div class="note">${esc(I18N.tr("Ett tryck godkänner alla rekommenderade. Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv — aldrig dubbelstyrning. Skuggläge gäller som förut."))}</div>
+      ${recommended.map(approvalRow).join("")}
+      ${d.demo
+        ? `<div class="note">${esc(I18N.tr("Demohus. Exempeldata, inget i ditt riktiga hus rörs."))}</div>`
+        : d._approved
+        ? `<div class="hs-why">✓ ${esc(I18N.tr("Godkänt. Skuggläge gäller — inget styrs skarpt förrän verifieringen är grön."))}</div>`
+        : `<button class="icobtn" id="hsapproveall" style="font-weight:700;margin-top:10px">${esc(I18N.tr("Godkänn alla rekommenderade"))}</button>
+           <div class="note" id="hsapproveerr" style="margin-top:6px"></div>`}
+      <details style="margin-top:10px"><summary style="font-weight:700;cursor:pointer;min-height:44px">${esc(I18N.tr("Visa varje enhet och ändra ägare"))} ▸</summary>
+        ${recommended.map(cardHtml).join("")}</details>
+    </div>` : "";
+  const uncertainCards = uncertain.length ? `<div class="hs-why" style="margin-top:14px">${esc(I18N.tr("Osäkra enheter — välj själv"))}</div>
+    <div class="note">${esc(I18N.tr("De här rekommenderar vi inte utan dina ögon. Välj ägare per enhet, eller lämna dem — de styrs inte förrän du valt."))}</div>`
+    + uncertain.map(device => {
+        const reasons = (uncReasons[device.id] || []).map(r =>
+          `<div class="hs-warn">${esc(I18N.tr(r))}</div>`).join("");
+        return reasons + cardHtml(device);
+      }).join("") : "";
+  const cards = approveCard + uncertainCards
     + (unknown.length ? `<details class="pp-unknown"><summary>${unknown.length} enheter vi inte känner igen än ▸</summary>
         <div class="note">${unknown.map(device => esc([device.name, device.maker, device.model].filter(Boolean).join(" · "))).join("<br>")}</div>
         ${unknown.map(cardHtml).join("")}</details>` : "");
@@ -6887,6 +6929,25 @@ function renderHomeSearch(d) {
     ${pre}
     ${panel ? `<div style="margin-top:10px"><b>Redan valt i energipanelen</b>${panel}</div>` : ""}
     ${cards || `<div class="note">Inga enheter hittades ännu. Det betyder inte att de saknas: kontrollera förkontrollen ovan och sök igen.</div>`}`;
+  const approveBtn = box.querySelector("#hsapproveall");
+  if (approveBtn) approveBtn.onclick = async () => {
+    approveBtn.disabled = true;
+    const rows = recommended.map(device => ({
+      id: device.id, owner: (device.recommendation || {}).owner,
+      sources: (device.paths || []).map(x => x.source),
+      kind: device.kind, name: device.name }));
+    try {
+      const r = await postJSON("api/home-search/approve-all", { devices: rows });
+      _homeSearch._approved = true;
+      toast(r.why || I18N.tr("Godkänt"));
+      renderHomeSearch(_homeSearch);
+    } catch (e) {
+      approveBtn.disabled = false;
+      const err = box.querySelector("#hsapproveerr");
+      if (err) err.textContent = userErr(e);
+      toast(userErr(e));
+    }
+  };
   box.querySelectorAll(".hs-confirm").forEach(btn => {
     btn.onclick = async () => {
       const picked = box.querySelector(`input[name="hs-${btn.dataset.id}"]:checked`);
@@ -6917,6 +6978,7 @@ function renderHomeSearch(d) {
     radio.onchange = () => {
       const device = (_homeSearch.devices || []).find(x => x.id === radio.name.slice(3));
       if (device) {
+        _homeSearch._approved = false;
         device.recommendation.owner = radio.value;
         device.recommendation.reserve = device.paths.map(p => p.source).filter(s => s !== radio.value);
         renderHomeSearch(_homeSearch);
