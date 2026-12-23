@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "Án álagsmælis getum við hvorki varið öryggið né mælt sparnað. Bætið honum við fyrst — þetta verður að laga svo stýringin sé örugg.",
   "Planerad {v1}": "Skipulagt {v1}",
   "Laddar nu": "Hleður núna",
-  "Pausad": "Í pásu"
+  "Pausad": "Í pásu",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "Hleðslan er haldið innan aðalöryggisins (# A) þrátt fyrir sólarafgang: hámarksstraumur hleðslutækisins er ekki tilgreindur í uppsetningunni, svo hærri skipun er ekki sannreynt örugg ef stjórnunin deyr.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "Hleðslan er haldið innan aðalöryggisins (# A) þrátt fyrir sólarafgang: varastrautur hleðslutækisins er ekki sannreyndur.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "Sannreyndu í appi hleðslutækisins að það falli sjálft niður í mest öryggið án stjórnunar og stilltu fallback_a og fallback_verified í uppsetningunni til að hlaða hraðar á sól.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "Hleðslan er haldið innan aðalöryggisins (# A) þrátt fyrir sólarafgang: varastrautur hleðslutækisins (fallback_a) vantar í uppsetninguna.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Hleðslan er haldið innan aðalöryggisins (# A) þrátt fyrir sólarafgang: tilgreindur varastrautur hleðslutækisins er yfir aðalörygginu mínus öryggismörk.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Hleðslan er haldið innan aðalöryggisins (# A): rafmagnsmælirinn svarar ekki, svo hleðsla yfir örygginu er ekki sannreynt örugg núna.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Hleðslan er haldið innan aðalöryggisins þrátt fyrir sólarafgang: stærð aðalöryggisins er óþekkt.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hleðslustöðina er aðeins hægt að kveikja/slökkva á og hún dregur þá # A, yfir aðalörygginu (# A), svo hleðslan bíður."
 }
