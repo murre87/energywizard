@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard för Homey — ändringslogg</h1>
 <p class="lead">Alla viktiga förändringar i EnergyWizard för Homey dokumenteras här, i klarspråk, med datum. Samma text visas på EnergyWizards webbplats. Från 0.7.0 underhålls filen av release-please utifrån conventional commits; en GitHub Release skapas per version när release-PR:n mergas. Versionsnumret i appen matchar alltid releaseversionen.</p>
 <p><a href="homey.html">Vad som stöds, ärligt</a> · <a href="homey-guide.html">Installera steg för steg</a></p>
+<h2>0.7.7 <span class="date">(2026-12-23)</span></h2>
+<h3>Nytt</h3><ul>
+<li>Tidslinjenotisen kan nu också utlösas från EnergyWizards server när ett steg återstår — samma nästa-steg-text som förut, högst en gång per påminnelse och minst sju dygn mellan notiser, aldrig när något kör skarpt och aldrig reklam. Anonym telemetri visar nu också om en notis faktiskt skickats (en ja-tagg, inga id:n eller värden); stänger du av telemetrin rensas och stoppas den. Skuggläge som standard, lås, larm och garageportar rörs aldrig. Versionshistoriken med datum finns på EnergyWizards sajt. Dessutom: utrustningen skannas automatiskt vid första öppningen och sparas — ingen omskanning varje öppning (knappen söker igen), en påminnelse efter ett dygn säger exakt nästa tryck om steget återstår, och du kan svara Emil direkt i appen.</li>
+</ul>
 <h2>0.7.6 <span class="date">(2026-12-23)</span></h2>
 <h3>Nytt</h3><ul>
 <li>Ett tryck till skuggläge med plan: godkänn-trycket kopplar nu också planeraren anonymt utan e-post och hämtar planen, med värden ifyllda från huset. En tidslinjenotis i Homey påminner om nästa steg, högst en per version. Beredskap för skarp styrning kontrolleras i bakgrunden, och skarp-trycket innehåller provskrivning med återläsning — skarpt slås bara på vid grönt prov. Anonym telemetri visar om guiden visats/provats. Skuggläge som standard, lås, larm och garage rörs aldrig.</li>
