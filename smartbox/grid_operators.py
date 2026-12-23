@@ -257,3 +257,56 @@ def catalogue():
     """Bolagen användaren kan välja mellan, utan avgifter (de hämtas per
     säkring i förslaget)."""
     return [{"id": op["id"], "name": op["name"], "area": op["area"]} for op in OPERATORS]
+
+
+# ---- Nätnytta (ersättning för såld el) per nätbolag -------------------------
+# Nätnyttan bor på ETT ställe i inställningarna: prisinställningarnas
+# ersättning vid försäljning (price_sell_extra + datumlista, #965).
+# Solåterbetalningen har ingen egen nätnytta längre - två ställen gav
+# ett värde som var varken det ena eller det andra (planner-lärdom 3).
+# Katalogen här är bara förslag användaren bekräftar med ett tryck;
+# bekräftelsen skriver prisinställningarna och märker säljdelen
+# bekräftad (price_contract). Värdena är husets nätbolags, aldrig
+# kopierade från ett annat hus.
+GRID_BENEFIT = [
+    {
+        "id": "jonkoping-energi",
+        "name": "Jönköping Energi",
+        "orter": ["jönköping", "bankeryd", "huskvarna", "norrahammar"],
+        # 1,7 öre/kWh t.o.m. 2026-12-31, 2,7 öre/kWh från 2027-01-01
+        # (Emil 2026-12-23). Datumlistan gör att bytet sker automatiskt
+        # på rätt dag i styrning, besparing och solkalkyl.
+        "sell_extra_ore": 1.7,
+        "sell_extra_schedule": [{"from": "2027-01-01", "ore": 2.7}],
+    },
+]
+
+_BENEFIT_BY_ID = {op["id"]: op for op in GRID_BENEFIT}
+
+
+def grid_benefit_catalogue():
+    """Nätnytta-förslagen användaren kan bekräfta med ett tryck."""
+    return [{"id": op["id"], "name": op["name"],
+             "sell_extra_ore": op["sell_extra_ore"],
+             "sell_extra_schedule": list(op["sell_extra_schedule"])}
+            for op in GRID_BENEFIT]
+
+
+def grid_benefit_confirm_settings(operator_id, on_date=None):
+    """Inställningarna en nätnytta-bekräftelse skriver, eller None.
+
+    Skriver bara försäljningsdelen (det enda stället nätnyttan bor) och
+    märker den bekräftad med värdena den gäller. Köptillägget rörs inte:
+    det bekräftas mot nätbolagets prislista eller elavtalet separat."""
+    op = _BENEFIT_BY_ID.get(str(operator_id or ""))
+    if op is None:
+        return None
+    day = _day(on_date)
+    return {
+        "price_sell_extra": round(op["sell_extra_ore"] / 100.0, 6),
+        "price_sell_extra_schedule": list(op["sell_extra_schedule"]),
+        "grid_benefit": {"operator_id": op["id"], "name": op["name"],
+                         "sell_extra_ore": op["sell_extra_ore"],
+                         "sell_extra_schedule": list(op["sell_extra_schedule"]),
+                         "confirmed_at": day.isoformat()},
+    }
