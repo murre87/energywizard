@@ -17,6 +17,16 @@ def _clean_cache():
     ha._states_cache.update(saved)
 
 
+def _readback(state="1", **attrs):
+    """Återläsningssvar: entiteten står på värdet efter skrivningen
+    (planner-lärdom 2: bara återläst värde räknas som lyckat)."""
+    from unittest.mock import MagicMock
+    r = MagicMock()
+    r.status_code = 200
+    r.json.return_value = {"entity_id": "x.y", "state": state, "attributes": attrs}
+    return r
+
+
 def _with_state(entity_id, **attrs):
     ha._states_cache[entity_id] = {"entity_id": entity_id, "state": "1", "attributes": attrs}
 
@@ -35,7 +45,9 @@ def test_number_outside_min_max_is_not_sent(capsys):
 def test_number_inside_range_and_unknown_bounds_are_sent():
     _with_state("number.charge_current", min=6, max=16)
     _with_state("number.no_bounds")
-    with patch.object(ha.requests, "post") as post:
+    gets = [_readback(state="16"), _readback(state="999")]
+    with patch.object(ha.requests, "post") as post, \
+         patch.object(ha.requests, "get", side_effect=gets):
         post.return_value.raise_for_status.return_value = None
         assert ha.set_number("number.charge_current", 16, force=True) is True
         assert ha.set_number("number.no_bounds", 999, force=True) is True
@@ -45,7 +57,8 @@ def test_number_inside_range_and_unknown_bounds_are_sent():
 
 def test_select_option_that_does_not_exist_is_not_sent(capsys):
     _with_state("select.battery_mode", options=["Auto", "Charge"])
-    with patch.object(ha.requests, "post") as post:
+    with patch.object(ha.requests, "post") as post, \
+         patch.object(ha.requests, "get", return_value=_readback(state="Charge")):
         post.return_value.raise_for_status.return_value = None
         assert ha.set_select("select.battery_mode", "Discharge", force=True) is False
         assert ha.set_select("select.battery_mode", "Charge", force=True) is True
@@ -131,7 +144,8 @@ def test_select_case_mismatch_is_corrected_to_ha_spelling():
     """Telemetri 16-17 dec 2026: "Low" gav 400, alternativen är low/high.
     Exakt en skiftlägesmatchning skickas med HA:s egen stavning."""
     _with_state("select.range", options=["low", "high"])
-    with patch.object(ha.requests, "post") as post:
+    with patch.object(ha.requests, "post") as post, \
+         patch.object(ha.requests, "get", return_value=_readback(state="low")):
         post.return_value.raise_for_status.return_value = None
         assert ha.set_select("select.range", "Low", force=True) is True
     assert post.call_args.kwargs["json"]["option"] == "low"
@@ -171,10 +185,14 @@ def test_no_entity_fetch_when_ha_just_failed(monkeypatch):
     saved = dict(ha._ha_fail)
     ha._ha_fail.clear(); ha._ha_fail["n"] = 5; ha._ha_fail["at"] = ha.time.time()
     try:
-        with patch.object(ha.requests, "get") as get, \
+        # Ingen valideringshämtning före skrivningen; den enda hämtningen
+        # är återläsningen efteråt (kommandokvittot, planner-lärdom 2).
+        with patch.object(ha.requests, "get",
+                          return_value=_readback(state="heat", temperature=38)) as get, \
              patch.object(ha.requests, "post") as post:
             post.return_value.raise_for_status.return_value = None
             assert ha.set_climate_temperature("climate.spa", 38) is True
-        get.assert_not_called()
+        assert get.call_count == 1
+        assert post.call_count == 1
     finally:
         ha._ha_fail.clear(); ha._ha_fail.update(saved)

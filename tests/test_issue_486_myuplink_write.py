@@ -32,11 +32,19 @@ def _no_states():
     return _read_timeout()
 
 
+def _get_then_readback(state):
+    """Första GET (läs-före-skriv/validering) svarar inte; återläsningen
+    efter skrivningen visar värdet (kommandokvittot, planner-lärdom 2)."""
+    return chain([_no_states(), _no_states()],
+                 repeat(_resp(200, {"entity_id": "x.y", "state": state,
+                                    "attributes": {}})))
+
+
 # ---------- set_number ----------
 
 def test_timeout_forsta_gangen_forsoker_igen_och_lyckas():
     """Det exakta felfallet i #486: read-timeout mot supervisor, lyckas vid omprövningen."""
-    with patch("homeassistant.requests.get", side_effect=_no_states()), \
+    with patch("homeassistant.requests.get", side_effect=_get_then_readback("2")), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep") as mock_sleep:
         mock_post.side_effect = [_read_timeout(), _resp()]
@@ -58,7 +66,7 @@ def test_timeout_ba_omgangar_ger_false():
 
 
 def test_502_fr_supervisor_forsoker_igen():
-    with patch("homeassistant.requests.get", side_effect=_no_states()), \
+    with patch("homeassistant.requests.get", side_effect=_get_then_readback("-1")), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep"):
         mock_post.side_effect = [_resp(status_code=502), _resp()]
@@ -77,7 +85,7 @@ def test_riktigt_fel_404_forsoker_ingen_ggr():
 
 
 def test_lyckad_skrivning_ingen_extra_anrop():
-    with patch("homeassistant.requests.get", side_effect=_no_states()), \
+    with patch("homeassistant.requests.get", side_effect=_get_then_readback("0")), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep") as mock_sleep:
         mock_post.return_value = _resp()
@@ -90,7 +98,7 @@ def test_lyckad_skrivning_ingen_extra_anrop():
 # ---------- set_select (samma klass fel, samma fix) ----------
 
 def test_set_select_timeout_forsoker_igen_och_lyckas():
-    with patch("homeassistant.requests.get", side_effect=_no_states()), \
+    with patch("homeassistant.requests.get", side_effect=_get_then_readback("ladda")), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep"):
         mock_post.side_effect = [_read_timeout(), _resp()]
@@ -100,7 +108,7 @@ def test_set_select_timeout_forsoker_igen_och_lyckas():
 
 
 def test_set_select_504_och_dar_efter_lyckad():
-    with patch("homeassistant.requests.get", side_effect=_no_states()), \
+    with patch("homeassistant.requests.get", side_effect=_get_then_readback("auto")), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep"):
         mock_post.side_effect = [_resp(status_code=504), _resp()]

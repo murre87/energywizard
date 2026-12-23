@@ -46,7 +46,12 @@ def test_reads_and_writes_follow_the_alias(monkeypatch):
     cache = {"switch.new": {"entity_id": "switch.new", "state": "on"}}
     ha._apply_aliases(cache)
     assert cache["switch.old"]["state"] == "on"
-    with patch.object(ha.requests, "post") as post:
+    from unittest.mock import MagicMock
+    readback = MagicMock(status_code=200)
+    readback.json.return_value = {"entity_id": "switch.new", "state": "on",
+                                  "attributes": {}}
+    with patch.object(ha.requests, "post") as post, \
+         patch.object(ha.requests, "get", return_value=readback):
         post.return_value.raise_for_status.return_value = None
         assert ha._call_service("switch.old", "switch/turn_on", {"entity_id": "switch.old"}) is True
     assert post.call_args.kwargs["json"]["entity_id"] == "switch.new"
