@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "Sem medidor de carga não podemos proteger o fusível nem medir a poupança. Adicione-o primeiro — isto deve ser corrigido para o controlo ser seguro.",
   "Planerad {v1}": "Planeado {v1}",
   "Laddar nu": "A carregar agora",
-  "Pausad": "Pausado"
+  "Pausad": "Pausado",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "O carregamento é mantido dentro do fusível principal (# A) apesar do excedente solar: a corrente máxima do carregador não está indicada na instalação, pelo que uma ordem mais alta não é verificadamente segura se o controlo falhar.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "O carregamento é mantido dentro do fusível principal (# A) apesar do excedente solar: a corrente de fallback do carregador não está verificada.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "Verifique na aplicação do carregador que ele recua sozinho até no máximo o fusível sem controlo e defina fallback_a e fallback_verified na instalação para carregar mais rápido com solar.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "O carregamento é mantido dentro do fusível principal (# A) apesar do excedente solar: a corrente de fallback do carregador (fallback_a) falta na instalação.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "O carregamento é mantido dentro do fusível principal (# A) apesar do excedente solar: a corrente de fallback indicada do carregador está acima do fusível principal menos a margem de segurança.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "O carregamento é mantido dentro do fusível principal (# A): o contador de eletricidade não responde, pelo que carregar acima do fusível não é verificadamente seguro neste momento.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "O carregamento é mantido dentro do fusível principal apesar do excedente solar: o tamanho do fusível principal é desconhecido.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "A wallbox só pode ser ligada/desligada e consome então # A, acima do fusível principal (# A), pelo que o carregamento espera."
 }
