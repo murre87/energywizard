@@ -1,5 +1,6 @@
 {
   "Batterikalibreringen väntar på mer bevis innan uppmätta värden används.": "Kalibrace baterie čeká na další důkazy, než se použijí naměřené hodnoty.",
+  "Beställningen var # A men skickades inte.": "Objednávka byla # A, ale nebyla odeslána.",
   "Föreslagen koppling": "Navržené připojení",
   "Husbild:": "Zobrazení domu:",
   "E Energibalans": "E Energetická bilance",
@@ -2474,6 +2475,7 @@
   "Skriv lösenordet till Easee-kontot": "Zadejte heslo k účtu Easee",
   "Skugga": "Stín",
   "Skuggläge": "Stínový režim",
+  "Skuggläge: EnergyWizard skickar ingenting till laddboxen, så laddningen startar inte härifrån.": "Režim stínu: EnergyWizard neposílá do nabíječky nic, takže nabíjení odtud nezačne.",
   "Skuggläge av - EnergyWizard styr igen": "Stínový režim vypnut – EnergyWizard opět ovládá zařízení",
   "Skuggläge gäller övriga enheter. Separat godkända lokala styrenheter kan skriva.": "Stínový režim platí pro ostatní zařízení. Samostatně schválené místní řízení může odesílat příkazy.",
   "Skuggläge låter dig prova planeringen utan enhetskommandon. Separat godkända lokala styrundantag visas nedan.": "Stínový režim umožňuje vyzkoušet plánování bez příkazů zařízením. Samostatně schválené výjimky místního řízení jsou uvedeny níže.",

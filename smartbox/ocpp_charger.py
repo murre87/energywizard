@@ -94,6 +94,8 @@ class OcppChargerDriver(ChargerDriver):
         self._registry = registry or ocpp_server.REGISTRY
         self._registry.mark_configured(self.id)
         self._last_write = {"amps": None, "t": 0.0, "generation": None}
+        self._shadow_released_generation = None  # EW-A2R4B: profilsläpp en gång per anslutning
+        self._shadow_release_attempt = (None, 0.0)  # (generation, monotonic)
 
     @property
     def has_current_limit(self) -> bool:
@@ -248,6 +250,32 @@ class OcppChargerDriver(ChargerDriver):
         else:
             print(f"⚠️ OCPP-laddbox {self.id}: kunde inte ta bort laddprofilen ({reply})")
         return ok
+
+    def release_for_shadow(self) -> bool:
+        """Skuggläge ska släppa boxen till egen styrning (EW-A2R4B).
+
+        En ChargePointMaxProfile på 0 A från en skarp paus (eller ett
+        systemtest) ligger kvar i boxen över omstarter och blockerar start
+        även när EnergyWizard gått tillbaka till skuggläge - skuggspärren
+        blockerar ju även clear_limit. Motorn anropar detta under
+        shadow.bypass() när skuggläget är på: ClearChargingProfile en gång
+        per anslutning (generation), aldrig varje minut. Offline markeras
+        inte som klart; avvisad rensning provas igen efter 15 min.
+        Returnerar True bara när profilen faktiskt rensades nu."""
+        st = self._station()
+        if st is None or not st.connected or st._conn is None:
+            return False
+        if self._shadow_released_generation == st.generation:
+            return False
+        now = time.monotonic()
+        gen, at = self._shadow_release_attempt
+        if gen == st.generation and now - at < 900:
+            return False
+        self._shadow_release_attempt = (st.generation, now)
+        if self.clear_limit():
+            self._shadow_released_generation = st.generation
+            return True
+        return False
 
     def set_phases(self, phases: int) -> None:
         # Fasbyte via OCPP är numberPhases i profilen; motorn sätter det via
