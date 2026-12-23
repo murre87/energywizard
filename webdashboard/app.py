@@ -2813,7 +2813,8 @@ async def overview(request: Request):
         # Visas bara för den som har en effekt- eller tidstariff inställd (#180: alla såg Jönköpings tider)
         "high_load_source": high_load_source,
         # FTW-enheter som inte svarar eller inte ger sol/batteri (#184-#186: tomma flikar utan förklaring)
-        "ftw_problems": [s for s in (ew_settings.get("ftw_status") or []) if isinstance(s, dict) and not s.get("ok")],
+        "ftw_problems": [s for s in (ew_settings.get("ftw_status") or [])
+                         if isinstance(s, dict) and (not s.get("ok") or s.get("calibrating"))],
         "has_meter": _has_power_meter(),
         "has_heat_pump": _has_heat_pump(),
         "progressive": progressive.assess(
