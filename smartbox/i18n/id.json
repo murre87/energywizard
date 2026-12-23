@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "Tanpa meter beban kami tidak dapat melindungi sekering maupun mengukur penghematan. Tambahkan dulu — ini harus diperbaiki agar pengendalian aman.",
   "Planerad {v1}": "Direncanakan {v1}",
   "Laddar nu": "Mengisi sekarang",
-  "Pausad": "Dijeda"
+  "Pausad": "Dijeda",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "Pengisian dijaga dalam batas sekering utama (# A) meskipun ada surplus surya: arus maksimum pengisi daya tidak dinyatakan dalam instalasi, jadi perintah yang lebih tinggi tidak terverifikasi aman jika kontrol mati.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "Pengisian dijaga dalam batas sekering utama (# A) meskipun ada surplus surya: arus fallback pengisi daya belum terverifikasi.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "Verifikasi di aplikasi pengisi daya bahwa ia turun sendiri hingga paling tinggi sekering tanpa kontrol dan atur fallback_a dan fallback_verified dalam instalasi untuk mengisi lebih cepat dengan surya.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "Pengisian dijaga dalam batas sekering utama (# A) meskipun ada surplus surya: arus fallback pengisi daya (fallback_a) hilang dalam instalasi.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Pengisian dijaga dalam batas sekering utama (# A) meskipun ada surplus surya: arus fallback pengisi daya yang dinyatakan berada di atas sekering utama dikurangi margin keamanan.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Pengisian dijaga dalam batas sekering utama (# A): meteran listrik tidak merespons, jadi pengisian di atas sekering saat ini tidak terverifikasi aman.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Pengisian dijaga dalam batas sekering utama meskipun ada surplus surya: ukuran sekering utama tidak diketahui.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Kotak pengisi daya hanya bisa dinyalakan/dimatikan dan kemudian menarik # A, di atas sekering utama (# A), jadi pengisian menunggu."
 }

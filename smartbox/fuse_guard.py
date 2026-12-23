@@ -300,7 +300,8 @@ def merge_trip_limits(*trips):
 
 # ---------- switch-only-laddare (#876) ----------
 
-def switch_only_decision(full_a, cap_a, own_load_balancing=False, grid_limit_a=None, fuse_a=None):
+def switch_only_decision(full_a, cap_a, own_load_balancing=False, grid_limit_a=None, fuse_a=None,
+                         over_fuse_allowed=False):
     """Får en laddare som bara kan slås på/av (ingen strömgräns att strypa med) startas?
 
     En sådan laddare drar sin fulla ström (full_a, laddboxens/bilens max) så fort den slås på.
@@ -316,7 +317,15 @@ def switch_only_decision(full_a, cap_a, own_load_balancing=False, grid_limit_a=N
         return (False, "unknown_full_current")
     if full <= 0:
         return (False, "unknown_full_current")
-    if cap_a is not None and full <= float(cap_a):
+    # Full ström ÖVER huvudsäkringen (t.ex. 32 A box på 21 A säkring) får
+    # bara starta med grinden uppfylld (verifierad fallback, over_fuse_gate)
+    # eller egen lastbalansering nedan - nettotaket just nu räcker inte,
+    # för ordern ligger kvar om styrningen dör (FTW #2545).
+    try:
+        _over_fuse = fuse_a is not None and full > float(fuse_a)
+    except (TypeError, ValueError):
+        _over_fuse = False
+    if cap_a is not None and full <= float(cap_a) and (not _over_fuse or over_fuse_allowed):
         return (True, "fits")
     if own_load_balancing:
         try:
@@ -327,4 +336,118 @@ def switch_only_decision(full_a, cap_a, own_load_balancing=False, grid_limit_a=N
         if 0 < grid <= fuse - 1.0:
             return (True, "own_load_balancing")
         return (False, "own_load_balancing_invalid")
+    if _over_fuse and not over_fuse_allowed:
+        return (False, "over_fuse_gate")
     return (False, "full_current_exceeds_cap")
+
+
+# ---------- laddning över huvudsäkringen (FTW srcfl/ftw#2545-mönstret) ----------
+# Nettotaket ovan (ev_cap_a) räknar redan fasvis vid huvudsäkringen inkl.
+# sol/batteri: 21 A säkring och -11 A export/fas ger starttak 32 A. Men en
+# order över säkringen är bara säker om laddaren SJÄLV faller tillbaka till
+# en ström säkringen tål när EnergyWizard dör eller tappar kontakten -
+# annars ligger 32 A-ordern kvar och säkringen kan gå när solen försvinner
+# (FTW:s simulering: ~14 min). EW har ingen egen fallback/expiry att sätta i
+# laddaren (OCPP via HA, ingen TxDefaultProfile-validTo), så över-säkring
+# kräver ALLT av:
+#   1. charger.max_a explicit i installationen (inte default 16/inlärt),
+#   2. charger.fallback_verified: true - ägaren har verifierat i laddarens
+#      egen app/inställningar att den faller tillbaka utan styrning,
+#   3. charger.fallback_a <= säkring - säkerhetsmarginal,
+#   4. färsk fasvis mätdata (ev_cap_a är inte None) vid ordern.
+# Saknas något gäller exakt de gamla bruttotaken (plan/sol/slutklamp), och
+# orsaken ska sägas ärligt där taket binder. own_load_balancing täcker INTE
+# detta: den är switch-only-laddarens egen lastbalansering med strömtång
+# (laddaren stryper själv mot nätet), inte en verifierad fallback-ström för
+# en strömstyrd laddare som tappat sin styrning.
+
+def over_fuse_gate(spec, fuse_a, margin_a=0.0, meter_fresh=True):
+    """(tillåten, orsakskod) för att beordra EN bil över huvudsäkringen.
+    spec = bilens car_specs-post (house_config.car_specs). meter_fresh=False
+    vid stale mätare; planeringen (decisions.py) frågar utan den eftersom
+    planen gäller framtiden - slutklampen i main.py avgör med färsk data."""
+    spec = spec or {}
+    try:
+        fuse = float(fuse_a)
+        margin = max(0.0, float(margin_a or 0.0))
+    except (TypeError, ValueError):
+        return (False, "fuse_unknown")
+    if not spec.get("max_a_explicit"):
+        return (False, "max_a_not_explicit")
+    if not spec.get("fallback_verified"):
+        return (False, "fallback_not_verified")
+    try:
+        fallback = float(spec.get("fallback_a"))
+    except (TypeError, ValueError):
+        return (False, "fallback_missing")
+    if fallback < 0 or fallback > fuse - margin:
+        return (False, "fallback_over_fuse")
+    if not meter_fresh:
+        return (False, "meter_stale")
+    return (True, "ok")
+
+
+def per_car_ceiling_a(spec, fuse_a, margin_a=0.0, meter_fresh=True):
+    """Bruttotak per bil (A): laddarens max_a när grinden är uppfylld, annars
+    högst huvudsäkringen - exakt dagens tak. Nettotaket (ev_cap_a) och
+    lastsidans tak gäller alltid ovanpå detta."""
+    spec = spec or {}
+    try:
+        max_a = int(spec.get("max_a") or 16)
+    except (TypeError, ValueError):
+        max_a = 16
+    allowed, _why = over_fuse_gate(spec, fuse_a, margin_a, meter_fresh)
+    if allowed:
+        return max_a
+    try:
+        return max(0, min(max_a, int(float(fuse_a))))
+    except (TypeError, ValueError):
+        return max_a
+
+
+def clamp_ev_limits_gated(limits, cap_a, ceilings, min_charge_a=6):
+    """Slutklampen: först per bil mot sitt bruttotak (ceilings, se
+    per_car_ceiling_a), sedan summan mot nettotaket cap_a. Gäller alla
+    vägar - plan, force, sol, Grid Rewards, gäst, switch-only - så ingen
+    av dem kan beordra en bil över säkringen utan grinden, och summan
+    aldrig över det fasvisa nettotaket. cap_a None ändrar inte summan
+    (okänt påstås inte vara 0), men bruttotaket per bil gäller ändå."""
+    out = {}
+    for k, v in (limits or {}).items():
+        a = max(0, int(v or 0))
+        ceil = (ceilings or {}).get(k)
+        if ceil is not None:
+            a = min(a, max(0, int(ceil)))
+        out[k] = a
+    return clamp_ev_limits(out, cap_a, min_charge_a=min_charge_a)
+
+
+# Ärlig förklaring där bruttotaket binder (logg + appens limit_note).
+# Siffrorna blir # i i18n-nycklarna; texterna finns på alla 15 språk.
+OVER_FUSE_WHY = {
+    "max_a_not_explicit": "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.",
+    "fallback_not_verified": "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad. Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.",
+    "fallback_missing": "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.",
+    "fallback_over_fuse": "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.",
+    "meter_stale": "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.",
+    "fuse_unknown": "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.",
+}
+
+
+def over_fuse_explanation(spec, fuse_a, margin_a=0.0, meter_fresh=True):
+    """Förklaringstext när bilen KUNDE ha laddat över säkringen (max_a över
+    säkringen) men grinden stoppar det; annars "". Bara då taket binder -
+    en vanlig 16 A-box på 25 A säkring ska inte få en varning den inte bett om."""
+    spec = spec or {}
+    try:
+        max_a = int(spec.get("max_a") or 16)
+        fuse = float(fuse_a)
+    except (TypeError, ValueError):
+        return ""
+    if max_a <= fuse:
+        return ""
+    allowed, why = over_fuse_gate(spec, fuse_a, margin_a, meter_fresh)
+    if allowed:
+        return ""
+    text = OVER_FUSE_WHY.get(why, "")
+    return text.replace("#", f"{fuse:g}", 1) if text else ""

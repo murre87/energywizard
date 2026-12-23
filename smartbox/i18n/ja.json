@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "負荷メーターなしではヒューズ保護も節約測定もできません。まず追加してください。安全な制御のため修正が必要です。",
   "Planerad {v1}": "計画 {v1}",
   "Laddar nu": "充電中",
-  "Pausad": "一時停止"
+  "Pausad": "一時停止",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "太陽光の余剰があっても充電は主ヒューズ（# A）以内に保たれます。充電器の最大電流が設置に明記されていないため、制御が止まった場合にそれより高い指令が安全とは確認できません。",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "太陽光の余剰があっても充電は主ヒューズ（# A）以内に保たれます。充電器のフォールバック電流が確認されていません。",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "充電器のアプリで、制御なしでも自ら最大でヒューズまで下がることを確認し、太陽光で速く充電するために設置に fallback_a と fallback_verified を設定してください。",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "太陽光の余剰があっても充電は主ヒューズ（# A）以内に保たれます。充電器のフォールバック電流（fallback_a）が設置にありません。",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "太陽光の余剰があっても充電は主ヒューズ（# A）以内に保たれます。充電器に明記されたフォールバック電流が、主ヒューズから安全マージンを引いた値を超えています。",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充電は主ヒューズ（# A）以内に保たれます。電力メーターが応答しないため、ヒューズを超える充電が現在安全とは確認できません。",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "太陽光の余剰があっても充電は主ヒューズ以内に保たれます。主ヒューズの大きさが不明です。",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。"
 }

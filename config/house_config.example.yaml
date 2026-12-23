@@ -31,6 +31,17 @@ evs: []
 #                                                  # och då gäller det i stället för bilen boxen ligger under.
 #                                                  # Tomt = ingen känd bil, ingen gissning.
 #       phases: 1                    # 1, 3, eller "auto" om laddaren kan fasväxla
+#       max_a: 16                    # laddarens/bilens maxström (standard 16 om den utelämnas)
+#       # Ladda SNABBARE än huvudsäkringen på sol/batteri (t.ex. 32 A laddare på
+#       # 21 A säkring med stor solanläggning) tillåts bara med verifierad
+#       # fallback: om EnergyWizard dör eller tappar kontakten ligger den
+#       # senaste ordern kvar i laddaren, så laddaren måste SJÄLV falla
+#       # tillbaka till en ström säkringen tål. Verifiera det i laddarens egen
+#       # app/inställningar (fallback-/failsafe-ström) och ange sedan:
+#       # fallback_a: 16             # strömmen laddaren själv faller tillbaka till (högst säkringen minus säkerhetsmarginal)
+#       # fallback_verified: true    # du har själv verifierat fallbacken i laddaren
+#       # Utan alla tre (explicit max_a + fallback_a + fallback_verified) hålls
+#       # laddningen inom huvudsäkringen som förut, och appen/loggen säger varför.
 #       entities:
 #         status: sensor.min_laddare_status
 #         current_a: sensor.min_laddare_strom

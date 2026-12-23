@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "Ohne Lastzähler können wir weder die Sicherung schützen noch Ersparnis messen. Fügen Sie ihn zuerst hinzu — das muss korrigiert werden, damit die Steuerung sicher ist.",
   "Planerad {v1}": "Geplant {v1}",
   "Laddar nu": "Lädt jetzt",
-  "Pausad": "Pausiert"
+  "Pausad": "Pausiert",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "Das Laden bleibt trotz Solarüberschuss innerhalb der Hauptsicherung (# A): Der maximale Strom des Ladegeräts ist in der Installation nicht angegeben, sodass ein höherer Befehl nicht verifiziert sicher ist, wenn die Steuerung ausfällt.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "Das Laden bleibt trotz Solarüberschuss innerhalb der Hauptsicherung (# A): Der Fallback-Strom des Ladegeräts ist nicht verifiziert.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "Prüfen Sie in der App des Ladegeräts, dass es ohne Steuerung von selbst auf höchstens die Sicherung zurückfällt, und setzen Sie fallback_a und fallback_verified in der Installation, um mit Solar schneller zu laden.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "Das Laden bleibt trotz Solarüberschuss innerhalb der Hauptsicherung (# A): Der Fallback-Strom des Ladegeräts (fallback_a) fehlt in der Installation.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Das Laden bleibt trotz Solarüberschuss innerhalb der Hauptsicherung (# A): Der angegebene Fallback-Strom des Ladegeräts liegt über der Hauptsicherung minus Sicherheitsmarge.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Das Laden bleibt innerhalb der Hauptsicherung (# A): Der Stromzähler antwortet nicht, sodass Laden über der Sicherung derzeit nicht verifiziert sicher ist.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Das Laden bleibt trotz Solarüberschuss innerhalb der Hauptsicherung: Die Größe der Hauptsicherung ist unbekannt.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Die Ladebox kann nur ein-/ausgeschaltet werden und zieht dann # A, über der Hauptsicherung (# A), sodass das Laden wartet."
 }

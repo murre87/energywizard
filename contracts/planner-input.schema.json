@@ -102,6 +102,24 @@
    "description": "Säkringens lediga utrymme för elbil, A (null = okänt).",
    "x-covered-by-scenarios": true
   },
+  "ev_fuse_cap_fresh": {
+   "type": [
+    "boolean",
+    "null"
+   ],
+   "x-evidence": "golden",
+   "description": "Färsk fasvis mätdata bakom ev_fuse_cap_a (grinden för laddning över huvudsäkringen, FTW #2545).",
+   "x-covered-by-scenarios": true
+  },
+  "fuse_safety_margin_a": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "x-evidence": "golden",
+   "description": "Säkerhetsmarginal mot huvudsäkringen, A (fallback_a måste ligga under säkring minus marginal).",
+   "x-covered-by-scenarios": true
+  },
   "max_fuse_a": {
    "type": [
     "number",

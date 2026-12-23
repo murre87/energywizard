@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "بدون عداد حمل لا يمكننا حماية المصهر أو قياس التوفير. أضفه أولًا — يجب تصحيح هذا ليكون التحكم آمنًا.",
   "Planerad {v1}": "مخطط {v1}",
   "Laddar nu": "يشحن الآن",
-  "Pausad": "متوقف مؤقتًا"
+  "Pausad": "متوقف مؤقتًا",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A) رغم فائض الطاقة الشمسية: التيار الأقصى للشاحن غير مذكور في التثبيت، لذا فإن أمرًا أعلى غير مُتحقق من سلامته إذا توقف التحكم.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A) رغم فائض الطاقة الشمسية: تيار الرجوع الاحتياطي للشاحن غير مُتحقق منه.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "تحقق في تطبيق الشاحن من أنه يرجع بنفسه إلى المصهر كحد أقصى دون تحكم واضبط fallback_a وfallback_verified في التثبيت للشحن أسرع بالطاقة الشمسية.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A) رغم فائض الطاقة الشمسية: تيار الرجوع الاحتياطي للشاحن (fallback_a) مفقود في التثبيت.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A) رغم فائض الطاقة الشمسية: تيار الرجوع الاحتياطي المذكور للشاحن أعلى من المصهر الرئيسي ناقص هامش الأمان.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A): عداد الكهرباء لا يستجيب، لذا فإن الشحن فوق المصهر غير مُتحقق من سلامته الآن.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "يُحافَظ على الشحن داخل المصهر الرئيسي رغم فائض الطاقة الشمسية: حجم المصهر الرئيسي غير معروف.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "لا يمكن إلا تشغيل/إيقاف صندوق الشحن ويسحب عندها # A، فوق المصهر الرئيسي (# A)، لذا ينتظر الشحن."
 }

@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "בלי מונה עומס איננו יכולים להגן על הנתיך או למדוד חיסכון. הוסיפו אותו תחילה — יש לתקן זאת כדי שהבקרה תהיה בטוחה.",
   "Planerad {v1}": "מתוכנן {v1}",
   "Laddar nu": "טוען עכשיו",
-  "Pausad": "מושהה"
+  "Pausad": "מושהה",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "הטעינה נשמרת בתוך הנתיך הראשי (# A) למרות עודף סולארי: הזרם המרבי של המטען אינו מצוין בהתקנה, ולכן פקודה גבוהה יותר אינה בטוחה מאומתת אם הבקרה נופלת.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "הטעינה נשמרת בתוך הנתיך הראשי (# A) למרות עודף סולארי: זרם הגיבוי של המטען אינו מאומת.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "ודא באפליקציית המטען שהוא חוזר בעצמו לכל היותר לנתיך ללא בקרה והגדר fallback_a ו-fallback_verified בהתקנה כדי לטעון מהר יותר על שמש.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "הטעינה נשמרת בתוך הנתיך הראשי (# A) למרות עודף סולארי: זרם הגיבוי של המטען (fallback_a) חסר בהתקנה.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "הטעינה נשמרת בתוך הנתיך הראשי (# A) למרות עודף סולארי: זרם הגיבוי המצוין של המטען גבוה מהנתיך הראשי פחות מרווח הבטיחות.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "הטעינה נשמרת בתוך הנתיך הראשי (# A): מונה החשמל אינו מגיב, ולכן טעינה מעל הנתיך אינה בטוחה מאומתת כרגע.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "הטעינה נשמרת בתוך הנתיך הראשי למרות עודף סולארי: גודל הנתיך הראשי אינו ידוע.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "ניתן רק להדליק/לכבות את עמדת הטעינה והיא צורכת אז # A, מעל הנתיך הראשי (# A), ולכן הטעינה ממתינה."
 }

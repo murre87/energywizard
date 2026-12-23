@@ -32,7 +32,8 @@
   "house_solar_since": {},
   "last_price_mode": {},
   "fb_ramp_sp": {},
-  "fb_ramp_at": {}
+  "fb_ramp_at": {},
+  "_over_fuse_note": {}
  },
  "additionalProperties": false
 }

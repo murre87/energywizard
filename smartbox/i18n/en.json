@@ -6072,5 +6072,13 @@
   "Utan lastmätare kan vi varken skydda säkringen eller mäta besparingen. Lägg till den först — det här måste rättas för att styrningen ska vara säker.": "Without a load meter we can neither protect the fuse nor measure savings. Add it first — this must be fixed for control to be safe.",
   "Planerad {v1}": "Planned {v1}",
   "Laddar nu": "Charging now",
-  "Pausad": "Paused"
+  "Pausad": "Paused",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens maxström är inte angiven i installationen, så en högre order är inte verifierat säker om styrningen dör.": "Charging is kept within the main fuse (# A) despite solar surplus: the charger's maximum current is not stated in the installation, so a higher order is not verified safe if control dies.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström är inte verifierad.": "Charging is kept within the main fuse (# A) despite solar surplus: the charger's fallback current is not verified.",
+  "Verifiera i laddarens app att den själv faller tillbaka till högst säkringen utan styrning och sätt fallback_a och fallback_verified i installationen för att ladda snabbare på sol.": "Verify in the charger's app that it falls back by itself to at most the fuse rating without control, and set fallback_a and fallback_verified in the installation to charge faster on solar.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens fallback-ström (fallback_a) saknas i installationen.": "Charging is kept within the main fuse (# A) despite solar surplus: the charger's fallback current (fallback_a) is missing in the installation.",
+  "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Charging is kept within the main fuse (# A) despite solar surplus: the charger's stated fallback current is above the main fuse minus the safety margin.",
+  "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Charging is kept within the main fuse (# A): the electricity meter is not responding, so charging above the fuse is not verified safe right now.",
+  "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Charging is kept within the main fuse despite solar surplus: the main fuse size is unknown.",
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "The charger can only be switched on/off and then draws # A, above the main fuse (# A), so charging waits."
 }
