@@ -105,7 +105,10 @@
         // översätt det infångade värdet om det självt är en katalogtext, annars
         // står etiketten kvar på svenska mitt i den översatta meningen (Pavan).
         const cap = m[i + 1];
-        params[name] = dict[cap] !== undefined && dict[cap] !== "" ? dict[cap] : cap; });
+        // Hela meningar som fångas av en allmän {v1}-mall översätts
+        // själva (siffror via #-nyckel), annars står svenskan kvar
+        // mitt i den översatta texten.
+        params[name] = dict[cap] !== undefined && dict[cap] !== "" ? dict[cap] : tr(cap); });
       if (valid) return value.replace(/\{([a-z][a-z0-9_]*)\}/gi, (_, name) => params[name]);
     }
     return null;
@@ -129,6 +132,14 @@
     if (dict[s] !== undefined && dict[s] !== "") return dict[s]; // exakt katalognyckel, även med avslutande blanksteg
     const complete = lookup(s.trim(), true);
     if (complete !== null) return (s.match(/^\s*/) || [""])[0] + complete + (s.match(/\s*$/) || [""])[0];
+    // Exakt nyckel utan ledande emoji går före en allmän emoji-mall
+    // ("⚡ Tidstariff just nu: {v1}" får inte skugga den exakta
+    // "Tidstariff just nu: 🟢 Låglast").
+    const lead0 = (s.match(LEAD) || [""])[0];
+    if (lead0) {
+      const stripped = lookup(s.slice(lead0.length).trim(), true);
+      if (stripped !== null) return lead0 + stripped + (s.match(/\s*$/) || [""])[0];
+    }
     // Namngiven mall på hela texten: nycklar som börjar med emoji ("🏠 Givare …{v1}")
     // matchar annars aldrig, eftersom ledande emoji skalas av före uppslaget nedan.
     const namedWhole = namedLookup(s.trim());

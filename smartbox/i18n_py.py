@@ -148,7 +148,7 @@ NAMED = re.compile(r"\{([a-z][a-z0-9_]*)\}", re.I)
 _named_caches: dict = {}
 
 
-def _named_lookup(core, d):
+def _named_lookup(core, d, lang=None):
     _named_cache = _named_caches.setdefault(id(d), {"dict": None, "templates": []})
     if _named_cache["dict"] is not d:
         templates = []
@@ -183,13 +183,13 @@ def _named_lookup(core, d):
                 valid = False
             # Nästlad etikett ("Lastmätare: {v1}" + "Pulse i elmätaren") översätts
             # om den självt är katalogtext (samma som i18n.js, Pavan 2026-12-23).
-            params[name] = d.get(captured) or captured
+            params[name] = d.get(captured) or (tr(captured, lang) if lang else captured)
         if valid:
             return NAMED.sub(lambda m: params[m[1]], value)
     return None
 
 
-def _lookup(core, d, catalog_only=False):
+def _lookup(core, d, catalog_only=False, lang=None):
     if core in d:
         return d[core]
     nums = NUM.findall(core)
@@ -198,7 +198,7 @@ def _lookup(core, d, catalog_only=False):
         return _fill(d[key], nums)
     if catalog_only:
         return None
-    return _named_lookup(core, d)
+    return _named_lookup(core, d, lang)
 
 
 def tr(s: str, lang: str | None = None) -> str:
@@ -213,7 +213,12 @@ def tr(s: str, lang: str | None = None) -> str:
         return s[:len(s) - len(s.lstrip())] + complete + s[len(s.rstrip()):]
     # Namngiven mall på hela texten: nycklar som börjar med emoji matchar annars
     # aldrig, eftersom ledande emoji skalas av före uppslaget nedan (som i18n.js).
-    named_whole = _named_lookup(s.strip(), d)
+    n0 = _lead_len(s)
+    if n0:
+        stripped = _lookup(s[n0:].strip(), d, catalog_only=True)
+        if stripped is not None:
+            return s[:n0] + stripped + s[len(s.rstrip()):]
+    named_whole = _named_lookup(s.strip(), d, lang)
     if named_whole is not None:
         return s[:len(s) - len(s.lstrip())] + named_whole + s[len(s.rstrip()):]
     if '\n' in s or '\r' in s:
@@ -226,10 +231,10 @@ def tr(s: str, lang: str | None = None) -> str:
     core = rest[:len(rest) - len(trail)]
     if not core:
         return s
-    r = _lookup(rest.strip(), d)
+    r = _lookup(rest.strip(), d, lang=lang)
     if r is not None:
         return lead + r + rest[len(rest.rstrip()):]
-    r = _lookup(core, d)
+    r = _lookup(core, d, lang=lang)
     if r is not None:
         return lead + r + trail
     # En avslutande parentes som hör till texten ("Gråzon (1.39 kr).") ska följa med vid uppslaget
@@ -238,7 +243,7 @@ def tr(s: str, lang: str | None = None) -> str:
         cut = 0
         for _ in range(need):
             cut = trail.index(")", cut) + 1
-        r = _lookup(core + trail[:cut].replace(" ", ""), d)
+        r = _lookup(core + trail[:cut].replace(" ", ""), d, lang=lang)
         if r is not None:
             return lead + r + trail[cut:]
     if lang == "en":
