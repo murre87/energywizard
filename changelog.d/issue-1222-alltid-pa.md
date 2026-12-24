@@ -1,0 +1,1 @@
+- **Alltid på / standby räknar inte längre med vinterns uppvärmning (#1222).** När värmepumpens elmätare saknas följde nattminimum utetemperaturen, så 2,4 kW en kall natt blev över 21 000 kWh per år. Uppvärmning som följer utetempen räknas nu bort, och kvar blir husets standby.

@@ -21,7 +21,7 @@ vm.runInContext(source.slice(start, source.indexOf('let hiddenLoadsCache', start
 const data = {state:'ok', coverage:{days:240, span_days:240},
   step:{threshold_c:-1, step_w:1100, uncertainty_w:90, est_kwh_per_year:3600,
         est_money_per_year:4000, name:'<script>x</script>', dismissed:false},
-  always_on:{w:300, kwh_per_year:2628, money_per_year:2900, nights:30,
+  always_on:{w:300, kwh_per_year:2628, money_per_year:2900, nights:30, heating_separated:true,
              rising:true, earlier_w:250, recent_w:430, name:'', dismissed:false}};
 for (const lang of ['en','cs','de']) {
   const dict = JSON.parse(fs.readFileSync('smartbox/i18n/'+lang+'.json', 'utf8'));
