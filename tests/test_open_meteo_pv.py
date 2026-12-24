@@ -154,7 +154,8 @@ def test_real_candidate_uses_pv_periods_keeps_gaps_and_rejects_active_override(d
         with pytest.raises(ValueError):battery_plan.plan_from_db(engine,now,50,settings,{}, {'auto'},pv_forecast=forecast)
         result=battery_plan.plan_from_db(engine,now,50,settings,{}, {'auto'},comparison=True,pv_forecast=forecast,
                                         **({'tariff_model':model} if explicit_tariff else {}))
-        assert [s['solar_kw'] for s in snapshots[0]['inputs']['slots']]==[2]*4+[.5]*4
+        # Standardstilen är försiktig (sol x0,80): 2 kW prognos planeras som 1,6, reserven 0,5 som 0,4.
+        assert [s['solar_kw'] for s in snapshots[0]['inputs']['slots']]==[1.6]*4+[.4]*4
         assert [s['spot'] for s in snapshots[0]['inputs']['slots']]==[1]*8
         assert result['input_quality']['pv_model']['coverage']==.5
         assert result['input_quality']['solar']=={'source':'mixed','coverage':.5}

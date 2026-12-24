@@ -54,7 +54,10 @@ PLAN_STYLES = {
     "bold":         (1.00, 1.00, 15),
     "very_bold":    (1.05, 0.95, 5),
 }
-DEFAULT_STYLE = "balanced"
+# Standard för nya hus och hus utan aktivt val (Emil 2026-12-24): prognoser slår fel åt
+# båda håll, så planen räknar med lite mindre sol (x0,80) och lite mer last (x1,10).
+# Ett aktivt val i webben (battery_plan_style) eller yaml (plan_style) rörs aldrig.
+DEFAULT_STYLE = "careful"
 
 
 def style_params(style):

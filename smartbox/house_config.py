@@ -825,6 +825,10 @@ def battery_settings(cfg: dict) -> dict:
             raise ValueError("Configure both battery directional efficiencies in (0, 1]") from None
     # #984: bara enabled:true utan drivrutin/kapacitet/entiteter är ett tomt
     # skal (Growatts tomma batterifält) — inget batteri, inga inställningar.
+    # Planeringsstil: tomt/ogiltigt = inget aktivt val, då gäller
+    # battery_plan.DEFAULT_STYLE (careful). Uttryckligt yaml-värde behålls.
+    _style = str(bat.get("plan_style") or "").strip().lower()
+    plan_style = _style if _style in ("very_careful", "careful", "balanced", "bold", "very_bold") else ""
     has_battery = bool(bat.get("enabled")) and bool(
         bat.get("driver") or bat.get("capacity_kwh") or bat.get("entities") or bat.get("host") or bat.get("control"))
     return {**directional, "control": control if has_battery else "av", "reserve_soc": f("reserve_soc", 20.0),
@@ -865,7 +869,7 @@ def battery_settings(cfg: dict) -> dict:
             "plan": str(bat.get("plan", True)).lower() not in ("false", "0", "nej", "no"),
             # planeringsstil (very_careful/careful/balanced/bold/very_bold) och om batteriet får
             # sälja till nätet - kan också ändras i webben (sparas då i /data/energywizard.json)
-            "plan_style": str(bat.get("plan_style", "balanced")),
+            "plan_style": plan_style,
             "allow_export": str(bat.get("allow_export", True)).lower() not in ("false", "0", "nej", "no"),
             "has_solar": has_solar(cfg),   # batteriplanen räknar ingen solel utan solceller (#734)
             "balance": battery_balance.settings(bat)}

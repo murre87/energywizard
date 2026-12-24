@@ -6295,5 +6295,7 @@
   "Fel ort ger fel värmeplan.": "Rangur staður gefur ranga hitunaráætlun.",
   "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (heimsvæði Home Assistant {v2}, {v3}, staður í gegnum © OpenStreetMap)",
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (stillt staðsetning {v2}, {v3}, staður í gegnum © OpenStreetMap)",
-  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vara - engin staðsetning fannst {v2}, {v3}, staður í gegnum © OpenStreetMap)"
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vara - engin staðsetning fannst {v2}, {v3}, staður í gegnum © OpenStreetMap)",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Sjálfgefið. Spár skjátlast í báðar áttir, svo áætlunin reiknar með aðeins minni sól og aðeins meiri notkun en spáin. Færri óvænt atvik og heiðarlegri sparnaður.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Skipuleggur eftir spánni og geymir hluta í rafhlöðunni til síðar."
 }

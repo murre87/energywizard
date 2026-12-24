@@ -6295,5 +6295,7 @@
   "Fel ort ger fel värmeplan.": "מקום שגוי נותן תוכנית חימום שגויה.",
   "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (אזור הבית של Home Assistant {v2}, {v3}, מקום דרך © OpenStreetMap)",
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (מיקום מוגדר {v2}, {v3}, מקום דרך © OpenStreetMap)",
-  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (גיבוי - לא נמצא מיקום {v2}, {v3}, מקום דרך © OpenStreetMap)"
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (גיבוי - לא נמצא מיקום {v2}, {v3}, מקום דרך © OpenStreetMap)",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "ברירת מחדל. התחזיות טועות לשני הכיוונים, ולכן התוכנית מחשבת קצת פחות שמש וקצת יותר צריכה מהתחזית. פחות הפתעות וחיסכון כן יותר.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "מתכנן לפי התחזית ושומר חלק בסוללה למאוחר יותר."
 }

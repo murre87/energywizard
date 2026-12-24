@@ -6295,5 +6295,7 @@
   "Fel ort ger fel värmeplan.": "Locul greșit dă planul de încălzire greșit.",
   "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (zona de acasă Home Assistant {v2}, {v3}, loc prin © OpenStreetMap)",
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (poziție setată {v2}, {v3}, loc prin © OpenStreetMap)",
-  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (rezervă - nicio poziție găsită {v2}, {v3}, loc prin © OpenStreetMap)"
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (rezervă - nicio poziție găsită {v2}, {v3}, loc prin © OpenStreetMap)",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Implicit. Prognozele greșesc în ambele sensuri, așa că planul contează pe puțin mai puțin soare și puțin mai mult consum decât prognoza. Mai puține surprize și economii mai oneste.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Planifică după prognoză și păstrează o parte în baterie pentru mai târziu."
 }

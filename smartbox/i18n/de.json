@@ -6295,5 +6295,7 @@
   "Fel ort ger fel värmeplan.": "Der falsche Ort gibt den falschen Heizplan.",
   "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Home-Zone von Home Assistant {v2}, {v3}, Ort über © OpenStreetMap)",
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (eingestellte Position {v2}, {v3}, Ort über © OpenStreetMap)",
-  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Ersatz - keine Position gefunden {v2}, {v3}, Ort über © OpenStreetMap)"
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Ersatz - keine Position gefunden {v2}, {v3}, Ort über © OpenStreetMap)",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Standard. Prognosen liegen in beide Richtungen daneben, daher rechnet der Plan mit etwas weniger Sonne und etwas mehr Verbrauch als die Prognose. Weniger Überraschungen und ehrlichere Einsparungen.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Plant nach der Prognose und behält einen Teil im Akku für später."
 }

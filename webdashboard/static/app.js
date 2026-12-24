@@ -3408,8 +3408,8 @@ async function showSponsorBanner() {
 
 const BAT_STYLES = {
   very_careful: ["Mycket försiktig", "Planerar för en dålig dag: mycket mindre sol och mer förbrukning än prognosen. Sparar mest i batteriet."],
-  careful: ["Försiktig", "Räknar med lite mindre sol och lite mer förbrukning än prognosen."],
-  balanced: ["Balanserad", "Planerar på prognosen och sparar en del i batteriet till senare. Standard."],
+  careful: ["Försiktig", "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing."],
+  balanced: ["Balanserad", "Planerar på prognosen och sparar en del i batteriet till senare."],
   bold: ["Djärv", "Planerar nära prognosen och använder batteriet mer."],
   very_bold: ["Mycket djärv", "Planerar på prognosen som den är. Tjänar mest när den stämmer och kostar mer när den slår fel."],
 };

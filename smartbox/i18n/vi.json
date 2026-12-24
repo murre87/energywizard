@@ -6295,5 +6295,7 @@
   "Fel ort ger fel värmeplan.": "Địa điểm sai cho kế hoạch sưởi sai.",
   "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vùng nhà Home Assistant {v2}, {v3}, địa điểm qua © OpenStreetMap)",
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vị trí đã đặt {v2}, {v3}, địa điểm qua © OpenStreetMap)",
-  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (dự phòng - không tìm thấy vị trí {v2}, {v3}, địa điểm qua © OpenStreetMap)"
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (dự phòng - không tìm thấy vị trí {v2}, {v3}, địa điểm qua © OpenStreetMap)",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Mặc định. Dự báo sai theo cả hai hướng, nên kế hoạch tính ít nắng hơn một chút và dùng nhiều hơn một chút so với dự báo. Ít bất ngờ hơn và tiết kiệm trung thực hơn.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Lập kế hoạch theo dự báo và giữ một phần trong pin cho sau này."
 }

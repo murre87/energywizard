@@ -6295,5 +6295,7 @@
   "Fel ort ger fel värmeplan.": "Špatné místo dá špatný plán topení.",
   "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (domácí zóna Home Assistant {v2}, {v3}, místo přes © OpenStreetMap)",
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (nastavená pozice {v2}, {v3}, místo přes © OpenStreetMap)",
-  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (záloha - poloha nenalezena {v2}, {v3}, místo přes © OpenStreetMap)"
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (záloha - poloha nenalezena {v2}, {v3}, místo přes © OpenStreetMap)",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Výchozí. Předpovědi se mýlí oběma směry, takže plán počítá s o něco menším sluncem a o něco vyšší spotřebou, než říká předpověď. Méně překvapení a poctivější úspory.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Plánuje podle předpovědi a část nechává v baterii na později."
 }
