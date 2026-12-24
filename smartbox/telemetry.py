@@ -288,6 +288,82 @@ def note_state(indoor=None, outdoor=None, indoor_source=None, indoor_sensors=0, 
                   indoor_entities=list(indoor_entities or [])[:6])
 
 
+_car_soc_last_sample = {"at": 0.0}
+
+
+def note_car_socs(socs, targets=None, now=None) -> None:
+    """Bilarnas laddnivå, ett prov per timme lokalt (sanity_flags.py):
+    veckokollen ska kunna bevisa "alltid 100 %/målladdning" i stället för
+    att gissa. Proven stannar i huset (inställningsfilen); bara flaggan
+    skickas. Fail-safe: mätning stör aldrig huvudloopen."""
+    try:
+        import time as _time
+        now = _time.time() if now is None else now
+        if now - _car_soc_last_sample["at"] < 3600:
+            return
+        rows = {str(car): float(soc) for car, soc in (socs or {}).items()
+                if isinstance(soc, (int, float)) and 0 <= soc <= 100}
+        if not rows:
+            return
+        _car_soc_last_sample["at"] = now
+        import ew_settings
+        saved = ew_settings.get("sanity_car_soc") or {}
+        samples = saved.get("samples") if isinstance(saved, dict) else {}
+        samples = dict(samples) if isinstance(samples, dict) else {}
+        for car, soc in rows.items():
+            hist = [r for r in (samples.get(car) or [])
+                    if isinstance(r, (list, tuple)) and len(r) == 2
+                    and isinstance(r[0], (int, float)) and now - r[0] <= 14 * 86400]
+            hist.append([int(now), round(soc, 1)])
+            samples[car] = hist[-200:]
+        clean_targets = {str(car): float(t) for car, t in (targets or {}).items()
+                         if isinstance(t, (int, float)) and 0 < t < 100}
+        ew_settings.update(sanity_car_soc={"samples": samples,
+                                           "targets": clean_targets})
+    except Exception:
+        pass
+
+
+def _sanity_flags(cfg: dict) -> list[dict]:
+    """Rimlighetsflaggor för veckokollen (sanity_flags.py): bara roll +
+    flagga ur fasta listor, inga entitets-ID:n, namn eller värden."""
+    try:
+        import ew_settings
+        import sanity_flags
+        settings = ew_settings.load()
+        labels = []
+        try:
+            import homeassistant
+            for s in (homeassistant.sensor_config().get("indoor") or []):
+                if isinstance(s, dict):
+                    labels += [s.get("label"), s.get("entity")]
+        except Exception:
+            pass
+        for s in (cfg.get("indoor") or []):
+            if isinstance(s, dict):
+                labels += [s.get("label"), s.get("entity")]
+        saved = settings.get("sanity_car_soc") or {}
+        cost = {}
+        try:
+            import nordpool
+            cost = nordpool.cost_settings()
+        except Exception:
+            pass
+        steps = {}
+        try:
+            import funnel
+            steps = funnel._load().get("steps") or {}
+        except Exception:
+            pass
+        return sanity_flags.collect(
+            indoor_labels=labels,
+            car_samples=saved.get("samples") if isinstance(saved, dict) else None,
+            car_targets=saved.get("targets") if isinstance(saved, dict) else None,
+            settings=settings, cost=cost, funnel_steps=steps)
+    except Exception:
+        return []
+
+
 def _state_summary(maker_fn=None) -> list[str]:
     out = []
     src = _state.get("indoor_source")
@@ -819,6 +895,11 @@ def send_driver_snapshot(cfg: dict, with_savings: bool = False) -> None:
             funnel.note_version(payload["version"])
         except Exception:
             pass
+        # Rimlighetsflaggor (veckokoll punkt 1+3): roll + flagga ur fasta
+        # listor, så collectorn kan lista husen utan att gissa.
+        sanity = _sanity_flags(cfg)
+        if sanity:
+            payload["sanity"] = sanity
         if with_savings:
             sv = _savings_summary()
             if sv:

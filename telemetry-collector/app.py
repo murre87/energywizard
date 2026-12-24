@@ -391,6 +391,11 @@ def _db():
             cols = {r[1] for r in conn.execute("PRAGMA table_info(driver_snapshots)").fetchall()}
             if "savings" not in cols:
                 conn.execute("ALTER TABLE driver_snapshots ADD COLUMN savings TEXT")
+            # 2026-12-23 veckokoll punkt 1+3: rimlighetsflaggor (roll +
+            # flagga ur fasta listor) som JSON. Äldre hus utan fältet
+            # lagrar NULL och läses som inga flaggor — aldrig krasch.
+            if "sanity" not in cols:
+                conn.execute("ALTER TABLE driver_snapshots ADD COLUMN sanity TEXT")
         except Exception:
             pass
         yield conn
@@ -496,6 +501,53 @@ def _clean_entity_health_tag(tag: str) -> str | None:
             and parts[2] in _ENTITY_HEALTH_CODES:
         return tag
     return None
+
+
+# Rimlighetsflaggor för veckokollen (2026-12-23, smartbox/sanity_flags.py):
+# bara roll + flagga ur de fasta listorna lagras. Entitets-ID, namn eller
+# värden i fältet kastas alltid. Äldre hus utan fältet = inga flaggor.
+SANITY_ROLE_FLAGS = {
+    "indoor": ("suspect_room",),
+    "car": ("soc_always_100", "soc_always_target"),
+    "price": ("extra_unconfirmed",),
+    "control": ("sharp_no_first_command_24h",),
+}
+SANITY_LABELS = {
+    "suspect_room": "Innegivare i källare/tvättstuga (namnheuristik)",
+    "soc_always_100": "Bil-SOC alltid 100 %",
+    "soc_always_target": "Bil-SOC alltid exakt målladdning",
+    "extra_unconfirmed": "Pristillägg obekräftat/kopierat",
+    "sharp_no_first_command_24h": "Skarp utan första lyckade kommando på 24 h",
+}
+
+
+def _clean_sanity(v) -> list[dict]:
+    if not isinstance(v, list):
+        return []
+    out, seen = [], set()
+    for row in v[:16]:
+        if not isinstance(row, dict):
+            continue
+        role, flag = row.get("role"), row.get("flag")
+        if flag in SANITY_ROLE_FLAGS.get(role, ()) and (role, flag) not in seen:
+            seen.add((role, flag))
+            out.append({"role": role, "flag": flag})
+    return out
+
+
+def _sanity_json(v) -> str | None:
+    cleaned = _clean_sanity(v)
+    return json.dumps(cleaned) if cleaned else None
+
+
+def _parse_sanity(raw) -> list[dict]:
+    """Lagrad sanity-JSON -> flaggor. NULL/trasig/gammal = inga flaggor."""
+    if not raw:
+        return []
+    try:
+        return _clean_sanity(json.loads(raw))
+    except (ValueError, TypeError):
+        return []
 # Funnelns fasta listor — samma som smartbox/funnel.py, håll i synk. Allt annat kastas.
 FUNNEL_STEPS = ("installed", "scan_done", "equipment_saved", "meter_selected", "indoor_selected",
                 "verification_opened", "verification_approved", "shadow", "sharp",
@@ -1327,7 +1379,7 @@ async def ingest_drivers(request: Request):
                 if "mode:shadow" in prev_tags and "mode:shadow" not in now_tags:
                     switched_to_live = True
         c.execute(
-            "INSERT INTO driver_snapshots (received_at, house, version, drivers, ts, savings) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO driver_snapshots (received_at, house, version, drivers, ts, savings, sanity) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 datetime.now(timezone.utc).isoformat(),
                 house,
@@ -1336,6 +1388,7 @@ async def ingest_drivers(request: Request):
                 drivers_str,
                 _str_field(body, "ts", 64),
                 _clean_savings(body.get("savings")),
+                None if is_ping else _sanity_json(body.get("sanity")),
             ),
         )
         if house and not is_ping:
@@ -1851,10 +1904,11 @@ async def funnel_api(request: Request):
                 continue
         # Senaste snapshot per hus (alla tider): aktivitet, version, läge ur taggarna
         latest = {}
-        for house, version, drivers, received in c.execute(
-                "SELECT house, version, drivers, received_at FROM driver_snapshots ORDER BY id"):
+        for house, version, drivers, received, sanity in c.execute(
+                "SELECT house, version, drivers, received_at, sanity FROM driver_snapshots ORDER BY id"):
             if _is_real_house(house) and drivers != PING_MARK:
-                latest[house] = {"version": version, "drivers": drivers or "", "last_seen": received}
+                latest[house] = {"version": version, "drivers": drivers or "", "last_seen": received,
+                                 "sanity": _parse_sanity(sanity)}
         first = {h: t for h, t in c.execute("SELECT house, first_seen FROM known_houses") if _is_real_house(h)}
         vfirst = {v: t for v, t in c.execute(
             "SELECT version, min(received_at) FROM driver_snapshots WHERE version IS NOT NULL GROUP BY version")}
@@ -1960,6 +2014,24 @@ async def funnel_api(request: Request):
                 "version": ver or None,
             })
     silent.sort(key=lambda x: -x["silent_days"])
+    # Veckolistan (punkt 1+3): hus vars senaste snapshot bär en
+    # rimlighetsflagga. Bara husprefix + flaggetiketter, som tysta hus.
+    weekly_attention = []
+    sanity_counts = {}
+    for house, info in latest.items():
+        flags = info.get("sanity") or []
+        if not flags:
+            continue
+        for row in flags:
+            sanity_counts[row["flag"]] = sanity_counts.get(row["flag"], 0) + 1
+        weekly_attention.append({
+            "house": house[:8], "version": info["version"] or None,
+            "last_seen": info["last_seen"],
+            "flags": [{"role": r["role"], "flag": r["flag"],
+                       "label": SANITY_LABELS.get(r["flag"], r["flag"])}
+                      for r in flags],
+        })
+    weekly_attention.sort(key=lambda x: x["last_seen"] or "", reverse=True)
     return {
         "measured_houses": measured,
         "total_houses": len(latest),
@@ -1983,6 +2055,8 @@ async def funnel_api(request: Request):
                 if (r.get("approve") or {}).get("uncertain_shown")),
         },
         "silent_houses": silent[:100],
+        "weekly_attention": weekly_attention[:200],
+        "sanity_counts": sanity_counts,
         "versions_active": versions,
         "unknown_version_active": unknown_version,
         "old_version_active_14d": old_version_active,
@@ -2002,7 +2076,7 @@ async def stats(request: Request, me: str = ""):
     with _db() as c:
         known = [r[0] for r in c.execute("SELECT house FROM known_houses")]
         rows = c.execute(
-            "SELECT house, version, drivers, received_at, savings FROM driver_snapshots WHERE received_at >= ? ORDER BY id", (since,)).fetchall()
+            "SELECT house, version, drivers, received_at, savings, sanity FROM driver_snapshots WHERE received_at >= ? ORDER BY id", (since,)).fetchall()
         first = {r[0]: r[1] for r in c.execute("SELECT house, first_seen FROM known_houses")}
         errs = {}
         # Bara fel som fortfarande uppstår: motorn rapporterar ett kvarstående fel en gång i timmen
@@ -2012,8 +2086,8 @@ async def stats(request: Request, me: str = ""):
             if et in ENV_ERROR_TYPES:                      # användarens miljö, inte ett fel hos oss
                 continue
             errs.setdefault(h, []).append((ver, f"{mod}: {et}"))
-    latest, last_seen, saved = {}, {}, {}
-    for house, version, drivers, at, sv in rows:
+    latest, last_seen, saved, sanity_by_house = {}, {}, {}, {}
+    for house, version, drivers, at, sv, sanity_raw in rows:
         if _is_real_house(house) and sv:                # senaste kända besparing: startrapporten saknar den
             try:
                 saved[house] = json.loads(sv)
@@ -2023,6 +2097,8 @@ async def stats(request: Request, me: str = ""):
             latest[house] = (version, [_scrub_driver_tag(d) for d in (drivers or "").split(",") if d and d != PING_MARK],
                              drivers == PING_MARK)
             last_seen[house] = at
+            if drivers != PING_MARK:
+                sanity_by_house[house] = _parse_sanity(sanity_raw)
     trials = [h for h in latest if _is_trial(first.get(h) or "", last_seen.get(h) or "")]
     for h in trials:                                    # kortlivade testkörningar räknas inte som hus
         latest.pop(h)
@@ -2110,6 +2186,8 @@ async def stats(request: Request, me: str = ""):
                                  and "mode:sharp" in latest[h][1]
                                  else False if "mode:sharp" in latest[h][1] else None,
                        "ping_only": latest[h][2],     # bara anonymt livstecken (telemetrin av): ID + version
+                       # Rimlighetsflaggor för veckokollen (roll+flagga, äldre hus = tom lista)
+                       "sanity": sanity_by_house.get(h) or [],
                        # Bara fel från husets nuvarande version: ett fel som rättats i en senare version försvinner
                        # när huset uppdaterats, i stället för att ligga kvar ett dygn
                        "version": latest[h][0], "errors": sorted({e for v, e in errs.get(h, []) if v == latest[h][0]}),

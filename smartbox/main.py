@@ -2988,6 +2988,12 @@ while True:
                     indoor_sensors=len(temps_to_avg),
                     indoor_entities=[x["entity"] for x in _indoor_sensors
                                      if x.get("entity") and isinstance(ha_temps.get(x["key"]), (int, float)) and ha_temps.get(x["key"]) > 0])
+                # Bil-SOC timvis lokalt för veckokollens rimlighetsflagga
+                # (alltid 100 %/målladdning); bara flaggan lämnar huset.
+                _cdp_soc = globals().get("car_data_for_plan") or {}
+                telemetry.note_car_socs(
+                    car_soc,
+                    {c: _cdp_soc.get(f"{c}_ready_soc") for c in car_soc})
             except Exception:
                 pass
             # Pumpen lever om den svarar med något mätvärde - inte bara utetemperatur (#204: en climate-pump utan utegivare
