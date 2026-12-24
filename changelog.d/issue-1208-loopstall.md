@@ -1,1 +1,0 @@
-- **Huvudloopens paus döljer inte längre vilket steg som tog tiden (#1208).** När vakten ser stillestånd i den korta pausen efter varvet skriver loggen vilket steg som var långsammast. Veckans självtest av planeringen startar inte om databasen inte kan säga hur gammalt det förra är, och åldern frågas inte om varje minut.

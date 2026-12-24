@@ -17,7 +17,7 @@ import learning
 import logger as sm_logger
 import nordpool
 
-# #1208: åldern frågas inte varje 10-sekundersvarv, och ett databasfel räknas
+# #1208: åldern frågas inte varje minutvarv, och ett databasfel räknas
 # inte som "ingen backtest finns" - det startade 30 dygns självtest om igen.
 _AGE_TTL_S = 600.0
 _age_cache = {"t": 0.0, "age": None, "known": False}
@@ -216,7 +216,7 @@ def last_backtest_age_days():
     """Ålder (dygn) på senaste lagrade backtest, eller None om ingen finns/tabell saknas.
 
     Databasfel höjer undantag i stället för att se ut som "aldrig körd" (#1208).
-    Svaret återanvänds i tio minuter så 10-sekundersloopen inte frågar varje varv."""
+    Svaret återanvänds i tio minuter så minutvarvet inte frågar varje gång."""
     now = time.monotonic()
     if _age_cache["known"] and now - _age_cache["t"] < _AGE_TTL_S:
         return _age_cache["age"]
