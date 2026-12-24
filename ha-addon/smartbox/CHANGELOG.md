@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.420 (2026-12-24)
+- **Godkänn-kortet sparar på riktigt.** Ett tryck på ”Ett tryck sparar allt och startar i skuggläge” sparar nu den rekommenderade utrustningen i house_config.yaml med ångra, i stället för att bara spara ett ägarval som ingen läste. Kortet visas direkt på Översikt vid första öppning (och i appen), osäkra enheter har alltid en ”Spara ändå i skuggläge”-knapp, och vid flera enheter av samma sort rekommenderas den troligaste medan övriga blir reserv.
+
 ## 1.2.419 (2026-12-24)
 - **Pristillägg per hus och avgångstid för bilen.** Pristillägg som ingen bekräftat mot det egna elavtalet märks obekräftade, och total nytta visas som intervall tills avtalet bekräftats med ett tryck. Nätnyttan ställs in på ett ställe, datumstyrd (Jönköping Energi 1,7 öre/kWh, 2,7 från 2027-01-01 kan bekräftas med ett tryck), och solkalkylens gamla nätnytta räknas inte längre dubbelt. Bilen frågar en gång när den oftast åker; utan svar märks avgångstiden som gissning, och ett morgongolv på 100 % varnas eftersom bilen då laddar alltid direkt, med ett tryck för att sänka golvet till 50 %.
 - **Givare och laddnivå som ljuger fångas, motsägelser blir frågor.** Innegivare i källare/tvättstuga räknas inte in i innetemperaturen förrän ägaren bekräftat dem, och en bilentitet som heter målladdning/target — eller stått på 100 % i minst en vecka — läses som okänd laddnivå i stället för full bil. Verifieringen frågar med ett tryck att byta till rätt givare/entitet ur skanningen eller bekräfta valet. Inställningar som säger emot varandra (effektvakt av med höglastfönster på, spa i inga-bad-läge med badtider, effekttak utan effektavgift) ändras aldrig tyst utan blir en fråga med ett tryck att rätta åt valt håll.
