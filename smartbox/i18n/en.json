@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Charging is kept within the main fuse (# A) despite solar surplus: the charger's stated fallback current is above the main fuse minus the safety margin.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Charging is kept within the main fuse (# A): the electricity meter is not responding, so charging above the fuse is not verified safe right now.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Charging is kept within the main fuse despite solar surplus: the main fuse size is unknown.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "The charger can only be switched on/off and then draws # A, above the main fuse (# A), so charging waits."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "The charger can only be switched on/off and then draws # A, above the main fuse (# A), so charging waits.",
+  "Home Assistants hemzon": "Home Assistant's home zone",
+  "ort via © OpenStreetMap": "place via © OpenStreetMap",
+  "reservläge - ingen position hittad": "fallback - no position found",
+  "Temperaturen är {v1} °C just nu": "The temperature is {v1} °C right now",
+  "Utegivaren visar {v1} °C": "The outdoor sensor shows {v1} °C",
+  "Stämmer det med vädret hos er?": "Does that match your weather?",
+  "Fel ort ger fel värmeplan.": "The wrong place gives the wrong heating plan.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Home Assistant's home zone {v2}, {v3}, place via © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (set position {v2}, {v3}, place via © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (fallback - no position found {v2}, {v3}, place via © OpenStreetMap)"
 }

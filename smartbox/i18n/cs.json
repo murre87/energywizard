@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky (# A): uvedený záložní proud nabíječky je nad hlavní pojistkou minus bezpečnostní rezerva.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Nabíjení je drženo v rámci hlavní pojistky (# A): elektroměr neodpovídá, takže nabíjení nad pojistkou nyní není ověřeně bezpečné.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky: velikost hlavní pojistky je neznámá.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Nabíjecí box lze jen zapnout/vypnout a pak odebírá # A, nad hlavní pojistkou (# A), takže nabíjení čeká."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Nabíjecí box lze jen zapnout/vypnout a pak odebírá # A, nad hlavní pojistkou (# A), takže nabíjení čeká.",
+  "Home Assistants hemzon": "domácí zóna Home Assistant",
+  "ort via © OpenStreetMap": "místo přes © OpenStreetMap",
+  "reservläge - ingen position hittad": "záloha - poloha nenalezena",
+  "Temperaturen är {v1} °C just nu": "Teplota je právě {v1} °C",
+  "Utegivaren visar {v1} °C": "Venkovní čidlo ukazuje {v1} °C",
+  "Stämmer det med vädret hos er?": "Odpovídá to vašemu počasí?",
+  "Fel ort ger fel värmeplan.": "Špatné místo dá špatný plán topení.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (domácí zóna Home Assistant {v2}, {v3}, místo přes © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (nastavená pozice {v2}, {v3}, místo přes © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (záloha - poloha nenalezena {v2}, {v3}, místo přes © OpenStreetMap)"
 }
