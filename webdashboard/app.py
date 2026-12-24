@@ -691,11 +691,14 @@ async def api_solar_order_save(request: Request):
 
 @app.get("/api/ev-rules")
 async def api_ev_rules():
-    """Per bil: bara sol / maxpris för laddning från nätet (#427, #429)."""
+    """Per bil: bara sol / maxpris för laddning från nätet (#427, #429),
+    avgångstid med källa (ägarens svar eller märkt gissning) och
+    varningar med ett-trycksrättelse (planner-lärdom 4)."""
     import ev_rules
     st = ew_settings.load()
     cars = [c.get("id") for c in (_ev_house_cfg().get("evs") or []) if c.get("id")]
-    return ev_rules.all_rules(cars, st)
+    return {c: {**r, **ev_rules.ready_state(r), "warnings": ev_rules.warnings(r)}
+            for c, r in ev_rules.all_rules(cars, st).items()}
 
 
 @app.post("/api/ev-rules")
@@ -709,13 +712,21 @@ async def api_ev_rules_save(request: Request):
     cars = [c.get("id") for c in (_ev_house_cfg().get("evs") or []) if c.get("id")]
     if car not in cars:
         return JSONResponse({"detail": "Okänd bil"}, status_code=400)
-    rule, err = ev_rules.validate({k: body.get(k) for k in ("grid", "max_price", "open_soc", "max_wait_h", "floor_soc", "solar_soc", "solar_start_kw", "solar_balance_w") if k in body})
+    # Deluppdatering: ett tryck (t.ex. golv-rättelsen eller svaret på
+    # avgångsfrågan) skickar bara sitt fält och ska aldrig nollställa
+    # bilens övriga regler. Fält som skickas tomma rensar som förut.
+    existing = (ew_settings.get("ev_rules") or {}).get(car) or {}
+    merged = {**existing, **{k: body.get(k) for k in
+              ("grid", "max_price", "open_soc", "max_wait_h", "floor_soc", "solar_soc",
+               "solar_start_kw", "solar_balance_w", "ready_by", "ready_asked") if k in body}}
+    rule, err = ev_rules.validate(merged)
     if err:
         return JSONResponse({"detail": err}, status_code=400)
     rules = dict(ew_settings.get("ev_rules") or {})
     rules[car] = rule
     ew_settings.update(ev_rules=rules)
-    return {"ok": True, **rule}
+    return {"ok": True, **rule, **ev_rules.ready_state(rule),
+            "warnings": ev_rules.warnings(rule)}
 
 
 @app.get("/api/hw-ml")
@@ -1160,8 +1171,16 @@ def _verification_state():
         gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
     except Exception:
         gr = None
+    try:
+        with ENGINE.connect() as c:
+            db = _settings_row(c, ("peak_shaving_enabled",
+                                   "power_limit_kw_hog",
+                                   "power_limit_kw_bas"))
+    except Exception:
+        db = None
     items = verification.build_items(cfg, ew_settings.load(), indoor_labels=labels,
-                                     grid_rewards=gr, facts=verification.collect_facts(cfg))
+                                     grid_rewards=gr, facts=verification.collect_facts(cfg),
+                                     db_settings=db)
     saved = ew_settings.get("sharp_verification")
     return items, saved, verification.receipt_valid(saved, items)
 
@@ -1475,6 +1494,131 @@ async def verification_fuse(request: Request):
         return JSONResponse({"error": "Ogiltig säkringsstorlek"}, status_code=400)
     ew_settings.update(fuse_choice={"a": amps, "user": user, "ts": int(time.time())})
     return {"ok": True, "fuse": {"a": amps, "chosen": True}}
+
+
+@app.post("/api/verification/sanity")
+async def verification_sanity(request: Request):
+    """Planner-lärdom 1+5: ägarens svar på en sanity-fråga i
+    verifieringen. Frågan räknas om på servern ur aktuell config och
+    inställningar — klienten skickar bara fråge-id och vald åtgärd,
+    aldrig värden. Bekräfta sparar fingeravtrycket så frågan tystnar
+    för exakt den givaren/entiteten/inställningen; rätta utför bara
+    den åtgärd ägaren tryckte på. Ingenting ändras tyst."""
+    role, _user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan svara på frågan"},
+                            status_code=403)
+    body = await request.json() or {}
+    item_id, action = str(body.get("id") or ""), str(body.get("action") or "")
+    items, _saved, _valid = _verification_state()
+    item = next((i for i in items if i["id"] == item_id
+                 and i.get("sanity_code")), None)
+    if item is None:
+        return JSONResponse(
+            {"error": "Frågan gäller inte längre. Ladda om verifieringen."},
+            status_code=409)
+    allowed = {a["id"] for a in item.get("fix_actions") or []}
+    if action != "confirm" and action not in allowed:
+        return JSONResponse({"error": "Okänd åtgärd"}, status_code=400)
+    import planner_sanity
+    if action == "confirm":
+        confirmed = list(ew_settings.get(planner_sanity.CONFIRMED_KEY) or [])
+        if item["sanity_fingerprint"] not in confirmed:
+            ew_settings.update(**{planner_sanity.CONFIRMED_KEY:
+                                  (confirmed + [item["sanity_fingerprint"]])[-50:]})
+        return {"ok": True, "message": "Bekräftat. Frågan kommer inte tillbaka för det här valet."}
+    try:
+        if action == "peak_on":
+            with ENGINE.begin() as c:
+                c.execute(text("UPDATE system_settings "
+                               "SET peak_shaving_enabled = TRUE WHERE id = 1"))
+            message = "Effektvakten är påslagen."
+        elif action == "high_off":
+            ew_settings.update(power_high_enabled=False)
+            message = "Höglastfönstret är avstängt."
+        elif action == "spa_bath_mode":
+            ew_settings.update(spa_bath_mode="bath")
+            message = "Tiderna är nu badtider. Badet värms inför dem."
+        elif action == "spa_clear_windows":
+            ew_settings.update(spa_bath_mode="bath", spa_bath_windows=None)
+            message = "Badtiderna är borttagna. Badet hålls varmt som förut."
+        elif action == "cap_off":
+            cap = dict(ew_settings.get("capacity_tariff") or {})
+            cap.pop("target_kw", None)
+            cap.pop("kw_limit", None)
+            if cap:
+                ew_settings.update(capacity_tariff=cap)
+            with ENGINE.begin() as c:
+                cols = {r[0] for r in c.execute(text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'system_settings'")).fetchall()}
+                for col in ("power_limit_kw_hog", "power_limit_kw_bas"):
+                    if col in cols:
+                        c.execute(text(f"UPDATE system_settings SET {col} = 0 "
+                                       "WHERE id = 1"))
+            message = "Effekttaket är borttaget. Effektavgiften förblir av."
+        elif action == "replace_indoor_from_scan":
+            entities = await asyncio.to_thread(discovery.read_all_entities)
+            sensors = dict(ew_settings.get("sensors") or {})
+            indoor = [s for s in (sensors.get("indoor") or [])
+                      if isinstance(s, dict)]
+            cold = [s for s in indoor if planner_sanity.is_cold_room_sensor(
+                s.get("entity"), s.get("label"))]
+            candidate = planner_sanity.indoor_candidate(
+                entities, exclude={s.get("entity") for s in indoor})
+            if candidate is None:
+                return JSONResponse(
+                    {"error": "Ingen givare i ett vistelserum hittades i skanningen. Välj givare under Inställningar, Givare."},
+                    status_code=409)
+            kept = [s for s in indoor if s not in cold]
+            key = (cold[0].get("key") if cold else None) or "in_1"
+            kept.append({"key": key, "entity": candidate["entity"],
+                         "label": candidate["name"]})
+            ew_settings.update(sensors={**sensors, "indoor": kept})
+            message = "Innegivaren är bytt till {namn} ({varde} °C).".replace(
+                "{namn}", candidate["name"]).replace(
+                "{varde}", str(candidate["value"]).replace(".", ","))
+        elif action == "replace_car_soc_from_scan":
+            identity = json.loads(item.get("identity") or "{}")
+            car_id = identity.get("car")
+            if not _config_writable():
+                return JSONResponse(
+                    {"error": "Den här installationen sparar inte från webben. Välj laddnivå under Inställningar, Bilar."},
+                    status_code=409)
+            cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+            car = next((c for c in (cfg.get("evs") or [])
+                        if isinstance(c, dict) and c.get("id") == car_id), None)
+            current = (car.get("entities") or {}).get("soc") if car else None
+            entities = await asyncio.to_thread(discovery.read_all_entities)
+            candidate = planner_sanity.soc_candidate(
+                discovery.soc_options(entities, current), current=current)
+            if candidate is None:
+                return JSONResponse(
+                    {"error": "Ingen riktig laddnivåentitet hittades i skanningen. Välj laddnivå under Inställningar, Bilar."},
+                    status_code=409)
+            with open(HOUSE_CONFIG_FILE, encoding="utf-8") as f:
+                original = f.read()
+            updated = house_config.replace_car_soc(
+                original, car_id, candidate["entity"])
+            import tempfile
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml",
+                                             encoding="utf-8") as tmp:
+                tmp.write(updated)
+                tmp.flush()
+                house_config.build_car_drivers(
+                    house_config.load_house_config(tmp.name))
+            with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+                f.write(updated)
+            message = "Laddnivån hämtas nu från {entitet} ({varde} %).".replace(
+                "{entitet}", candidate["entity"]).replace(
+                "{varde}", f"{candidate['state']:g}")
+        else:  # pragma: no cover - allowed-kollen ovan täcker
+            return JSONResponse({"error": "Okänd åtgärd"}, status_code=400)
+    except Exception:
+        return JSONResponse(
+            {"error": "Det gick inte att spara. Ingenting har ändrats — försök igen."},
+            status_code=409)
+    return {"ok": True, "message": message}
 
 
 @app.post("/api/verification/draft")
@@ -1823,7 +1967,13 @@ async def price_settings_get():
         countries[c["country"]] = {"name": c["country"], "vat_pct": c["vat_pct"], "currency": c["currency"],
                                    "symbol": c["symbol"], "timezone": c["timezone"],
                                    "areas": [c["area"]] if c["area"] else []}
+    # Pristillägg per hus (planner-lärdom 3): standard/kopierat märks
+    # obekräftat tills ägaren bekräftat sitt eget avtal med ett tryck.
+    import price_contract
+    import grid_operators as _go
+    contract = price_contract.status(ew_settings.load(), c)
     return {"ok": True, **c, "estimated": estimated, "power_high": power_high, "source": nordpool.price_source(),
+            "price_contract": contract, "grid_benefit": _go.grid_benefit_catalogue(),
             "sensor_problem": nordpool.sensor_problem(), "suggest_fixed": question_default is not None,
             "price_question_default": question_default,
             "nordpool_sensor_mismatch": nordpool.nordpool_sensor_mismatch(
@@ -1870,8 +2020,77 @@ async def grid_operators_confirm(request: Request):
     upd = grid_operators.confirm_settings(body.get("operator"), body.get("fuse") or 20)
     if upd is None:
         return JSONResponse({"error": "Okänt nätbolag eller säkring"}, status_code=400)
+    # Prislistan bekräftar köptillägget (planner-lärdom 3) - bara den
+    # delen; nätnyttan bekräftas mot nätbolaget separat.
+    import nordpool
+    import price_contract
+    from datetime import datetime as _dt
+    cost = {**nordpool.cost_settings(), "buy_extra": upd["price_buy_extra"]}
+    upd["price_contract_confirmed"] = price_contract.confirm_record(
+        cost, _dt.now(installation_timezone()).date(), parts=("buy",),
+        existing=ew_settings.get("price_contract_confirmed"))
     ew_settings.update(**upd)
     return {"ok": True, "confirmed": upd["grid_operator"]}
+
+
+@app.post("/api/price-contract/confirm")
+async def price_contract_confirm(request: Request):
+    """Ett tryck bekräftar husets egna pristillägg (planner-lärdom 3).
+
+    Tre tryck, samma väg: "Detta är mitt avtal" (båda delarna som de
+    står), nätbolagets nätnytta (t.ex. Jönköping Energi 1,7 öre,
+    2,7 från 2027-01-01 - skriver prisinställningarnas enda
+    nätnytta-ställe) och flytt av solkalkylens gamla nätnytta dit.
+    Bekräftelsen sparar värdena den gäller; ändras ett värde faller
+    bekräftelsen för det fältet automatiskt."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra elpris och avgifter"}, status_code=403)
+    import nordpool
+    import price_contract
+    from datetime import datetime as _dt
+    body = await request.json()
+    today = _dt.now(installation_timezone()).date()
+    upd = {}
+    if body.get("grid_benefit"):
+        import grid_operators
+        benefit = grid_operators.grid_benefit_confirm_settings(body.get("grid_benefit"), today)
+        if benefit is None:
+            return JSONResponse({"error": "Okänt nätbolag"}, status_code=400)
+        upd.update(benefit)
+        cost = {**nordpool.cost_settings(),
+                "sell_extra_base": benefit["price_sell_extra"],
+                "sell_extra_schedule": benefit["price_sell_extra_schedule"]}
+        parts = ("sell",)
+    elif body.get("legacy_natnytta"):
+        solar = dict(_solar_payback_settings())
+        legacy_ore = solar.get("natnytta_ore")
+        if legacy_ore in (None, ""):
+            return JSONResponse({"error": "Ingen gammal nätnytta att flytta"}, status_code=400)
+        sched = nordpool.parse_sell_extra_schedule(solar.get("natnytta_schedule"))
+        upd.update(price_sell_extra=round(float(legacy_ore) / 100.0, 6),
+                   price_sell_extra_schedule=sched or None)
+        solar.pop("natnytta_ore", None)
+        solar.pop("natnytta_schedule", None)
+        upd["solar_payback"] = solar
+        cost = {**nordpool.cost_settings(),
+                "sell_extra_base": upd["price_sell_extra"],
+                "sell_extra_schedule": sched}
+        parts = ("sell",)
+    else:
+        cost = nordpool.cost_settings()
+        parts = ("buy", "sell")
+    upd["price_contract_confirmed"] = price_contract.confirm_record(
+        cost, today, parts=parts,
+        existing=ew_settings.get("price_contract_confirmed"))
+    ew_settings.update(**upd)
+    try:
+        import savings
+        savings.invalidate_benefit()
+    except Exception:
+        pass
+    return {"ok": True, "price_contract": price_contract.status(
+        ew_settings.load(), nordpool.cost_settings())}
 
 
 @app.get("/api/distribution-schedules")

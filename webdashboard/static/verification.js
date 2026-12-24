@@ -283,6 +283,11 @@
               ? '<button type="button" class="vbtn no" data-v="settings">' +
                 esc(tr("Byt entitet")) + "</button>"
               : "") +
+            (item.fix_actions || []).map(function (a) {
+              return '<button type="button" class="vbtn yes" data-v="sanity" data-id="' +
+                esc(item.id) + '" data-action="' + esc(a.id) + '">' +
+                esc(tr(a.label)) + "</button>";
+            }).join("") +
             '<button type="button" class="vbtn no" data-v="no" data-id="' + esc(item.id) + '">' +
             esc(tr(item.no_label)) + "</button></div>") +
         "</div>";
@@ -340,7 +345,45 @@
   function act(action, id, btn) {
     if (action === "close") return close();
     if (!state) return;
-    if (action === "yes") {
+    if (action === "sanity") {
+      // Ett tryck rättar: servern räknar om frågan och utför bara den
+      // valda åtgärden. Sedan laddas listan om så kortet visar det nya.
+      btn.disabled = true;
+      fetch("api/verification/sanity", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id, action: btn.dataset.action })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+          return j;
+        });
+      }).then(function (j) {
+        if (window.toast) window.toast(tr(j.message || "Klart."));
+        open();
+      }).catch(function (e) {
+        btn.disabled = false;
+        if (window.toast) window.toast(tr(e.message));
+      });
+    }
+    else if (action === "yes") {
+      var sanityItem = state.items.filter(function (i) { return i.id === id; })[0];
+      if (sanityItem && sanityItem.sanity_code && !sanityItem.sanity_confirmed) {
+        // Bekräftelsen sparas server-side så givaren/entiteten får
+        // användas igen och frågan inte tjatar. Misslyckas det sägs
+        // det rakt ut och svaret räknas inte.
+        fetch("api/verification/sanity", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: id, action: "confirm" })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          sanityItem.sanity_confirmed = true;
+        }).catch(function () {
+          delete state.answers[id]; render();
+          if (window.toast) window.toast(tr("Bekräftelsen kunde inte sparas på servern just nu - den gäller bara på den här skärmen tills du försöker igen."));
+        });
+      }
       state.answers[id] = "yes"; state.paused = null; render();
       // Spara direkt server-side: valen ska kommas ihåg om man går ut och in igen.
       fetch("api/verification/draft", {

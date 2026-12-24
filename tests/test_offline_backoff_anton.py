@@ -60,11 +60,17 @@ def test_offline_entitet_skickar_inget_och_raknas_en_gang():
 
 def test_aterupptar_nar_entiteten_svarar_igen():
     """Offline -> online: nästa kommando skickas direkt, ingen paus kvar."""
-    state = {"v": "unavailable"}
+    state = {"v": "unavailable", "posted": False}
     def get(url, **kw):
-        return _state(SPA_RANGE, state["v"], {"options": ["low", "high"]})
+        # Efter POST visar återläsningen (kommandokvittot, planner-lärdom 2)
+        # det nya värdet; före POST står entiteten på state["v"].
+        v = "low" if state["posted"] else state["v"]
+        return _state(SPA_RANGE, v, {"options": ["low", "high"]})
+    def post_ok(*a, **kw):
+        state["posted"] = True
+        return _resp(200)
     with patch.object(ha.requests, "get", side_effect=get), \
-         patch.object(ha.requests, "post", return_value=_resp(200)) as post:
+         patch.object(ha.requests, "post", side_effect=post_ok) as post:
         assert ha.set_select(SPA_RANGE, "low") is False
         assert post.call_count == 0
         state["v"] = "high"                      # boxen tillbaka
@@ -101,7 +107,9 @@ def test_timeout_ger_backoff_15_30_60_och_ingen_direkt_retry():
 def test_lyckat_anrop_nollstaller_backoff():
     ha._states_cache["switch.spa_plug"] = {"entity_id": "switch.spa_plug", "state": "off",
                                            "attributes": {}}
-    with patch.object(ha.requests, "post",
+    with patch.object(ha.requests, "get",
+                      return_value=_state("switch.spa_plug", "on")), \
+         patch.object(ha.requests, "post",
                       side_effect=[requests.ReadTimeout("hänger"), _resp(200)]) as post, \
          patch.object(ha.time, "sleep"):
         assert ha.set_switch("switch.spa_plug", True) is False
@@ -120,9 +128,15 @@ def test_skiftlage_low_rattas_och_redan_ratt_skickas_inte():
         assert ha.set_select(SPA_RANGE, "Low") is True
     assert post.call_count == 0
     ha._states_cache.clear()
-    with patch.object(ha.requests, "get", return_value=_state(SPA_RANGE, "high",
-                                                               {"options": ["low", "high"]})), \
-         patch.object(ha.requests, "post", return_value=_resp(200)) as post:
+    posted = {"v": False}
+    def get2(url, **kw):
+        v = "low" if posted["v"] else "high"   # återläsningen efter POST
+        return _state(SPA_RANGE, v, {"options": ["low", "high"]})
+    def post_ok2(*a, **kw):
+        posted["v"] = True
+        return _resp(200)
+    with patch.object(ha.requests, "get", side_effect=get2), \
+         patch.object(ha.requests, "post", side_effect=post_ok2) as post:
         assert ha.set_select(SPA_RANGE, "Low") is True
     assert post.call_args.kwargs["json"]["option"] == "low"
 
@@ -156,9 +170,15 @@ def test_ogiltigt_varde_raknas_en_gang_per_timme():
     """Samma avvisade värde cykel efter cykel: ett rejected-kvitto, sedan tystnad.
     Ändrat (giltigt) värde går igenom direkt."""
     receipts = []
-    with patch.object(ha.requests, "get", return_value=_state(SPA_RANGE, "high",
-                                                               {"options": ["low", "high"]})), \
-         patch.object(ha.requests, "post", return_value=_resp(200)) as post, \
+    posted = {"v": False}
+    def get3(url, **kw):
+        v = "low" if posted["v"] else "high"   # återläsningen efter POST
+        return _state(SPA_RANGE, v, {"options": ["low", "high"]})
+    def post_ok3(*a, **kw):
+        posted["v"] = True
+        return _resp(200)
+    with patch.object(ha.requests, "get", side_effect=get3), \
+         patch.object(ha.requests, "post", side_effect=post_ok3) as post, \
          patch.object(ha, "_receipt", side_effect=lambda s, o: receipts.append(o)):
         for _ in range(4):
             assert ha.set_select(SPA_RANGE, "medium") is False
@@ -207,10 +227,13 @@ def test_post_service_offline_skickar_inget():
 
 
 def test_entitet_som_saknas_i_cachen_skickas_som_forut_utan_extra_get():
-    """Okänd för oss != unknown i HA: ingen extra GET (den hängde processer
-    utan bulk-cache), anropet går som förut och backoff skyddar vid timeout."""
-    with patch.object(ha.requests, "get") as get, \
+    """Okänd för oss != unknown i HA: ingen extra GET före POST (den hängde
+    processer utan bulk-cache), anropet går som förut och backoff skyddar
+    vid timeout. Den enda GET:en är återläsningen efteråt (kommandokvittot,
+    planner-lärdom 2)."""
+    with patch.object(ha.requests, "get",
+                      return_value=_state("switch.okand", "on")) as get, \
          patch.object(ha.requests, "post", return_value=_resp(200)) as post:
         assert ha.set_switch("switch.okand", True) is True
-    assert get.call_count == 0
+    assert get.call_count == 1   # bara återläsningen, ingen före POST
     assert post.call_count == 1

@@ -347,7 +347,60 @@ def collect_facts(cfg=None) -> dict:
             fuse_peak_a=None if facts["fuse_chosen_a"] else peak_phase_current_a())
     except Exception:
         pass
+    # Planner-lärdom 1: laddnivå som stått på 100 % i minst en vecka
+    # (sensor_log, bilens egen kolumn) blir en fråga i verifieringen.
+    try:
+        history = car_soc_history(cfg)
+        if history:
+            facts["car_soc_history"] = history
+    except Exception:
+        pass
     return facts
+
+
+def car_soc_history(cfg, days: int = 21) -> dict:
+    """{bil_id: {samples, days, min}} ur sensor_log för bilar med
+    laddnivåentitet. Bara läsning, kort timeout; fel ger tomt (ingen
+    fråga gissas fram). Kolumnnamnet byggs bara av saniterat bil-id
+    och kontrolleras mot information_schema först."""
+    import re
+
+    import logger
+    cars = []
+    for car in _d(cfg).get("evs") or []:
+        if not isinstance(car, dict) or car.get("driver") == "manual":
+            continue
+        car_id = str(car.get("id") or "")
+        if re.fullmatch(r"[a-z0-9_]{1,40}", car_id) \
+                and _d(car.get("entities")).get("soc"):
+            cars.append(car_id)
+    if not cars:
+        return {}
+    out = {}
+    with logger.get_db() as conn, conn.cursor() as cur:
+        cur.execute("SET LOCAL statement_timeout = '5s'")
+        cur.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_name = 'sensor_log'")
+        columns = {row[0] for row in cur.fetchall()}
+        for car_id in cars:
+            column = f"{car_id}_soc"
+            if column not in columns:
+                continue
+            cur.execute(
+                f"SELECT count({column}), min({column}), "
+                f"extract(epoch FROM max(timestamp) - min(timestamp)) "
+                f"FROM sensor_log WHERE {column} IS NOT NULL "
+                "AND timestamp > now() - make_interval(days => %s)",
+                (int(days),))
+            row = cur.fetchone()
+            if row and row[0]:
+                out[car_id] = {
+                    "samples": int(row[0]),
+                    "min": float(row[1]) if row[1] is not None else None,
+                    "days": float(row[2] or 0) / 86400,
+                }
+    return out
 
 
 def peak_phase_current_a(days: int = 30):
@@ -366,7 +419,8 @@ def peak_phase_current_a(days: int = 30):
         return None
 
 
-def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts=None) -> list:
+def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts=None,
+                db_settings=None) -> list:
     """De 14 posterna för det här huset, i förslagets ordning."""
     cfg, settings, facts = _d(cfg), _d(settings), _d(facts)
     items = []
@@ -792,6 +846,35 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
                                           ensure_ascii=False, sort_keys=True,
                                           default=str)
 
+    # Planner-lärdom 1+5 (Emil 2026-12-23): givare/SOC som ljuger och
+    # inställningar som säger emot varandra blir egna frågekort sist i
+    # Skydd & avtal — bara när de faktiskt gäller huset, så ett rent hus
+    # ser exakt de vanliga posterna. Obekräftad fråga varnar (bakgrunds-
+    # verifieringen blir inte grön, försiktigt läge i motorn);
+    # bekräftad fråga står kvar utan varning med samma fingeravtryck,
+    # så kvittot inte ogiltigförklaras av själva svaret. Ett tryck
+    # rättar (fix_actions, servern räknar om frågan vid trycket).
+    try:
+        import planner_sanity
+        sanity = planner_sanity.questions(
+            cfg, settings, db_settings=db_settings,
+            indoor_labels=labels, facts=facts)
+    except Exception:
+        sanity = []
+    for q in sanity:
+        item = _item(
+            q["id"], "Skydd & avtal", q["title"], q["desc"],
+            warn=not q["confirmed"], warn_note=q["warn_note"],
+            yes=q["yes_label"], no="Rätta",
+            confirmed=q["confirmed_as"], fix=q["fix_text"])
+        item["identity"] = json.dumps(q["identity"], ensure_ascii=False,
+                                      sort_keys=True, default=str)
+        item["sanity_code"] = q["code"]
+        item["sanity_fingerprint"] = q["fingerprint"]
+        item["sanity_confirmed"] = q["confirmed"]
+        item["fix_actions"] = q["fix_actions"]
+        items.append(item)
+
     # Entitetshälsa A: hälsoraderna bor på sina befintliga kort (ingen
     # parallell verifiering). Varning färgar kortet gult med klartexten;
     # blockerande hälsa (död elmätare, ovald säkring) blockerar kortet och
@@ -1125,8 +1208,14 @@ def current_state(house_config_path=None):
         gr = grid_rewards.load_with_fallback(house_config.grid_rewards_config(cfg))
     except Exception:
         gr = None
+    try:
+        import settings as _db_settings
+        db = _db_settings.get_settings()
+    except Exception:
+        db = None
     items = build_items(cfg, ew_settings.load(), indoor_labels=labels,
-                        grid_rewards=gr, facts=collect_facts(cfg))
+                        grid_rewards=gr, facts=collect_facts(cfg),
+                        db_settings=db)
     saved = ew_settings.get("sharp_verification")
     return items, saved, receipt_valid(saved, items)
 

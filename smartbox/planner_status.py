@@ -30,8 +30,18 @@ _WHY_CATEGORIES = (
     ("prenumeration", "payment"),
     ("startar", "starting"),
     ("ogiltigt", "invalid"),
+    ("timeout", "timeout"),
+    ("timed out", "timeout"),
+    ("urlerror", "unreachable"),
+    ("connection", "unreachable"),
+    ("refused", "unreachable"),
     ("http", "http"),
 )
+
+# En fallback ska synas i appen med orsak även när planeraren hunnit
+# återhämta sig (Emil 2026-12-23: fallback 00:42 var osynlig). Ett dygn
+# bakåt visas senaste avbrottet; äldre än så är det historia, inte läge.
+FALLBACK_VISIBLE_S = 86400
 
 
 def _parse(value):
@@ -46,7 +56,8 @@ def _parse(value):
 
 def _why_category(why):
     text = str(why or "").strip().lower()
-    if text in ("payment", "starting", "invalid", "http", "error"):
+    if text in ("payment", "starting", "invalid", "http", "timeout",
+                "unreachable", "error"):
         return text                      # redan en sparad kategori
     for needle, category in _WHY_CATEGORIES:
         if needle in text:
@@ -135,10 +146,18 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             "last_ok_at": last_ok.isoformat() if last_ok else None,
             "last_fallback_at": last_bad.isoformat() if last_bad else None,
             "last_fallback_why": why,
+            # Synlig i appen med orsak, även efter återhämtning: det var
+            # just återhämtningen som gjorde 00:42-fallbacken osynlig.
+            "fallback_recent": bool(
+                last_bad and 0 <= (now - last_bad).total_seconds()
+                <= FALLBACK_VISIBLE_S),
+            "fallback_active": bool(
+                last_bad and (not last_ok or last_bad > last_ok)),
             "shadow_house": bool(shadow_house),
         }
     except Exception:
         return {"active": False, "status": "inactive", "mode": "local", "email": None,
                 "registered": False, "state": "inactive", "last_ok_at": None,
                 "last_fallback_at": None, "last_fallback_why": None,
+                "fallback_recent": False, "fallback_active": False,
                 "shadow_house": bool(shadow_house)}
