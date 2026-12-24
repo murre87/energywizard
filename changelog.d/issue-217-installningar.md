@@ -1,0 +1,1 @@
+- **Smarta kontakter skrivs in i Inställningar (#217).** Under Styrning kan ägaren slå på policyn och skriva in kontakter med prisgränser, standby och frånvaro. Lås, larm och garage avvisas. Skuggläget styr fortfarande inga kontakter.

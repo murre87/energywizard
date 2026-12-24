@@ -126,14 +126,19 @@ This is a price-policy milestone, not the complete #217 feature. It does not lea
 standby power, coordinate fuse/phase restoration budgets, or provide setup
 dashboard controls. No runtime device has been tested or enrolled by this change.
 
-The owner web dashboard (Settings) shows a read-only status and savings card
+The owner web dashboard (Settings → Styrning) can enroll plugs: enable the
+policy, add a `switch`, confirm the plug is nonessential, and set price,
+standby and presence limits. Locks, alarms and garage doors are rejected.
+Saving writes only `smart_plugs` in `house_config.yaml`. Shadow mode still
+sends no plug calls. YAML enrollment remains valid.
+
+The same dashboard (System) shows a read-only status and savings card
 while plugs are enrolled: each plug's observed state, whether EnergyWizard is
 holding it off and why (price, standby or presence), standby/presence notes,
 the configured thresholds, and the avoided-energy estimate per plug and in
 total since engine start. The engine publishes a bounded, sanitized snapshot
-once a minute; a missing or stale report shows as unknown. The card never
-switches a plug and offers no setup controls — enrollment stays in
-`house_config.yaml`. The since-engine-start estimate resets on engine restart.
+once a minute; a missing or stale report shows as unknown. The status card
+never switches a plug. The since-engine-start estimate resets on engine restart.
 
 The same publication also books each report's savings delta into a daily
 ledger (`smart_plug_savings_daily`, one row per local day, plug and reason),

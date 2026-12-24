@@ -2360,6 +2360,63 @@ def api_smart_plug_status(request: Request):
         return {"ok": True, "enabled": True, "status": unknown, "history": no_history}
 
 
+@app.get("/api/smart-plug-policy")
+def api_smart_plug_policy(request: Request):
+    """#217: läs smartkontakt-policyn. Bara ägaren. Styr ingen kontakt."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Forbidden"}, status_code=403)
+    import smart_plug_policy
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE).get("smart_plugs")
+    except Exception:
+        cfg = None
+    policy = smart_plug_policy.public_policy(cfg)
+    problem = None
+    if isinstance(cfg, dict) and cfg.get("enabled") is True:
+        try:
+            smart_plug_policy.normalize(policy)
+        except ValueError as exc:
+            problem = str(exc)
+    return {"ok": True, "writable": _config_writable(), "policy": policy, "problem": problem}
+
+
+@app.post("/api/smart-plug-policy")
+async def api_save_smart_plug_policy(request: Request):
+    """#217: spara smartkontakt-policyn i house_config.yaml. Bara ägaren.
+
+    Skriver bara smart_plugs. Lås, larm och garage avvisas. Skuggläget
+    gäller som förut: motorn skickar inga kontaktkommandon där.
+    """
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren kan spara"}, status_code=403)
+    if not _config_writable():
+        return JSONResponse({"error": "Den här installationen sparar inte från webben. Skriv smart_plugs i house_config.yaml."}, status_code=409)
+    import smart_plug_policy
+    import yaml as _yaml
+    body = await request.json()
+    try:
+        policy = smart_plug_policy.normalize(body.get("policy") if isinstance(body, dict) and "policy" in body else body)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        return JSONResponse({"error": "Husfilen kunde inte läsas."}, status_code=500)
+    if not isinstance(cfg, dict):
+        cfg = {}
+    cfg["smart_plugs"] = policy
+    with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+        _yaml.safe_dump(cfg, f, allow_unicode=True, sort_keys=False)
+    enrolled = sum(1 for d in policy.get("devices") or [] if d.get("enabled") and d.get("nonessential") and not d.get("always_on"))
+    if policy.get("enabled") and enrolled:
+        message = "Sparat. Motorn läser in kontakterna inom en minut. Skuggläget gäller som förut."
+    elif policy.get("enabled"):
+        message = "Sparat. Policyn är på men ingen kontakt är inskriven än."
+    else:
+        message = "Sparat. Smartkontakt-policyn är av. Ingen kontakt styrs."
+    return {"ok": True, "policy": smart_plug_policy.public_policy(policy), "message": message}
+
+
 @app.get("/api/control-journal")
 def api_control_journal(back: int = 1):
     """Höll vi planen? Per enhet för ett dygn (0 = idag, 1 = igår), smartbox/control_journal.py - samma i appen och webben."""
