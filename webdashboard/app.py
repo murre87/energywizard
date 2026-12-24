@@ -5701,6 +5701,12 @@ def _run_home_search(ha_only: bool = False) -> dict:
         result["docker_bridge"] = bridge
     # #1016: bas för djup-länkar i förkontrollen. Som tillägg (Ingress) ligger HA på samma origin.
     result["ha_ui"] = "" if homeassistant.SUPERVISOR_TOKEN else ((homeassistant.HA_URL or "").rstrip("/") or None)
+    # Godkänn/spara (Emil 2026-12-24 punkt 1): discovery-resultatet är
+    # det guiden sparar ur (entiteter, drivrutiner, presets). Det cachas
+    # på servern bredvid sökresultatet så ett tryck på godkänn-kortet
+    # kan spara riktig utrustning i house_config — förut sparades bara
+    # ägarval som ingen läste (fake-success, Tumba c01fceaf).
+    _cache_home_search(result, _discovery)
     return result
 
 
@@ -5826,6 +5832,350 @@ def _disk_free_ok() -> bool:
         return True
 
 
+# ------------------------------------------------ godkänn/spara (2026-12-24)
+# Emil punkterna 1,2,3,5,6: ett tryck sparar rekommenderade enheter i
+# house_config (samma sparflöde som guiden), snapshot/ångra, skuggläge
+# på för hus utan skarp-kvitto, equipment_saved sant först när configen
+# verkligen innehåller utrustningen — aldrig fake-success. Rotorsaken
+# var att approve-all bara skrev home_search_owners som ingen läste.
+
+def _last_home_search_path() -> str:
+    return os.path.join(os.path.dirname(ew_settings.PATH) or ".",
+                        "last_home_search.json")
+
+
+def _cache_home_search(result: dict, discovery: dict | None) -> None:
+    try:
+        import json as _json
+        tmp = _last_home_search_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            _json.dump({"at": time.time(), "result": result,
+                        "discovery": discovery or {}}, f,
+                       ensure_ascii=False)
+        os.replace(tmp, _last_home_search_path())
+    except Exception:
+        pass          # cachen är hjälp; sökningen gäller ändå
+
+
+def _cached_home_search() -> dict | None:
+    try:
+        import json as _json
+        with open(_last_home_search_path(), encoding="utf-8") as f:
+            data = _json.load(f)
+        return data if isinstance(data, dict) and data.get("result") else None
+    except Exception:
+        return None
+
+
+def _record_approve_shown(result: dict, scan_at) -> None:
+    try:
+        import funnel
+        plan = (result or {}).get("approval") or {}
+        funnel.record_approve_shown(len(plan.get("recommended") or []),
+                                    len(plan.get("uncertain") or []),
+                                    scan_at=scan_at)
+    except Exception:
+        pass
+
+
+# Discovery-nyckel per enhetskind (samma som home_search._KIND_BY_KEY,
+# omvänd) — sel-formen _build_house_config_yaml förväntar sig.
+_SEL_KEY_BY_KIND = {"heat_pump": "heat_pump", "solar": "solar",
+                    "battery": "battery", "spa": "spa",
+                    "meter": "power_meter"}
+
+
+def _discovery_item_for(device: dict, discovery: dict):
+    """Discovery-posten bakom ett sök-kort, matchad på kind + delade
+    entiteter (starkast) eller namn. None när kortet inte kommer ur
+    HA-skanningen (då avgör vägen om det går att spara)."""
+    import home_search
+    kind = device.get("kind")
+    ha_path = next((p for p in device.get("paths") or []
+                    if p.get("source") == "ha"), None)
+    if ha_path is None:
+        return None, None
+    entities = set(ha_path.get("entities") or [])
+    candidates = []
+    for cand in home_search.ha_candidates(discovery or {}):
+        if cand.get("kind") != kind:
+            continue
+        cand_entities = set()
+        for path in cand.get("paths") or []:
+            cand_entities.update(path.get("entities") or [])
+        overlap = len(entities & cand_entities)
+        name_match = bool(device.get("name")
+                          and cand.get("name") == device.get("name"))
+        candidates.append((overlap, name_match, cand))
+    if not candidates:
+        return None, None
+    candidates.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    overlap, name_match, cand = candidates[0]
+    if not overlap and not name_match and len(candidates) > 1:
+        return None, None        # tvetydigt: gissa aldrig vilken enhet
+    # Råposten ur discovery (sel-form), inte kandidat-kortet.
+    if kind in _SEL_KEY_BY_KIND:
+        item = (discovery or {}).get(_SEL_KEY_BY_KIND[kind])
+        return (_SEL_KEY_BY_KIND[kind],
+                item if isinstance(item, dict) and item else None)
+    if kind in ("car", "charger"):
+        key = "cars" if kind == "car" else "chargers"
+        rows = [r for r in (discovery or {}).get(key) or []
+                if isinstance(r, dict)]
+        # Matcha raden vars entiteter överlappar kortets mest.
+        def row_entities(row):
+            ents = set()
+            for value in (row.get("entities") or {}).values():
+                if isinstance(value, str):
+                    ents.add(value)
+            for field in ("soc_entity", "status_entity", "climate_entity",
+                          "plugged_in_entity", "power_entity", "entity"):
+                if isinstance(row.get(field), str):
+                    ents.add(row[field])
+            return ents
+        ranked = sorted(rows, key=lambda r: len(entities & row_entities(r)),
+                        reverse=True)
+        if ranked and (entities & row_entities(ranked[0])
+                       or len(ranked) == 1):
+            return key, ranked[0]
+    return None, None
+
+
+def _approve_sel(rows: list, cached: dict):
+    """Bygg guidens sel ur godkända kort + cachad discovery.
+
+    Returnerar (sel, saved_kinds, not_saved) där not_saved är ärliga
+    rader {name, why} för enheter som inte kan sparas i house_config
+    via den valda vägen — de räknas aldrig som sparade."""
+    devices = {d.get("id"): d
+               for d in (cached.get("result") or {}).get("devices") or []
+               if isinstance(d, dict)}
+    discovery = cached.get("discovery") or {}
+    sel = {"cars": [], "chargers": []}
+    saved_kinds, not_saved = [], []
+    for device_id, owner, _sources, row in rows:
+        device = devices.get(device_id)
+        name = (device or {}).get("name") or row.get("name") or "Enhet"
+        kind = (device or {}).get("kind") or row.get("kind")
+        if device is None:
+            not_saved.append({"id": device_id, "name": name, "kind": kind,
+                              "why": "Enheten finns inte i senaste "
+                                     "sökningen. Sök igen och godkänn "
+                                     "på nytt."})
+            continue
+        path = next((p for p in device.get("paths") or []
+                     if p.get("source") == owner), None)
+        if path is None:
+            not_saved.append({"id": device_id, "name": name, "kind": kind,
+                              "why": "Den vägen hittades inte för enheten."})
+            continue
+        if owner == "ha":
+            key, item = _discovery_item_for(device, discovery)
+            if not key or not item:
+                not_saved.append(
+                    {"id": device_id, "name": name, "kind": kind,
+                     "why": "Vi hittade ingen koppling att spara för den "
+                            "här enheten. Öppna guiden under Inställningar "
+                            "→ Utrustning och välj den där."})
+                continue
+            if key in ("cars", "chargers"):
+                if item not in sel[key]:
+                    sel[key].append(item)
+            elif key in sel and sel[key] is not item:
+                not_saved.append(
+                    {"id": device_id, "name": name, "kind": kind,
+                     "why": "En annan enhet av samma sort sparades redan "
+                            "i det här trycket. Den här är reserv och "
+                            "sparas inte samtidigt — aldrig dubbelstyrning."})
+                continue
+            else:
+                sel[key] = item
+            saved_kinds.append(kind)
+        elif owner == "modbus" and kind == "heat_pump" and device.get("ip"):
+            sel["_husdata_ip"] = device["ip"]
+            saved_kinds.append(kind)
+        elif owner == "ftw" and isinstance(path.get("ftw"), dict) \
+                and kind in ("battery", "solar"):
+            ftw = dict(path["ftw"])
+            ftw["battery"] = kind == "battery"
+            ftw["solar"] = kind == "solar"
+            ftw["control"] = False       # overifierad: läs/skugga först
+            sel["ftw"] = ftw
+            saved_kinds.append(kind)
+        else:
+            not_saved.append(
+                {"id": device_id, "name": name, "kind": kind,
+                 "why": "Den här vägen kan EnergyWizard ännu inte spara "
+                        "som styrning. Enheten är inte sparad — välj den "
+                        "i guiden under Inställningar → Utrustning om den "
+                        "finns där, annars lämna den osparad."})
+    # Laddbox + bil i samma tryck: para dem som guiden gör (laddaren
+    # under bilen) i stället för lös laddare + bil utan laddare.
+    if sel["cars"] and sel["chargers"]:
+        for car, charger in zip(sel["cars"], sel["chargers"]):
+            car.setdefault("charger", charger)
+        sel["chargers"] = sel["chargers"][len(sel["cars"]):]
+    return sel, saved_kinds, not_saved
+
+
+def _section_present(cfg: dict, kind: str) -> bool:
+    cfg = cfg or {}
+    if kind in ("heat_pump", "solar", "spa", "battery"):
+        sec = cfg.get(kind) or {}
+        return bool(isinstance(sec, dict) and sec.get("enabled"))
+    if kind == "meter":
+        pm = cfg.get("power_meter") or {}
+        return bool(isinstance(pm, dict)
+                    and (pm.get("entities") or pm.get("driver")))
+    if kind == "car":
+        return bool(cfg.get("evs"))
+    if kind == "charger":
+        return bool(cfg.get("chargers") or any(
+            isinstance(car, dict) and car.get("charger")
+            for car in cfg.get("evs") or []))
+    return False
+
+
+def _save_approved(rows: list, via: str):
+    """Samma sparflöde som guiden: bygg YAML ur sel, slå ihop med
+    befintlig config utan att röra sektioner som inte godkänts,
+    validera hela configen, skriv på plats, läs tillbaka och bevisa
+    att utrustningen finns. Returnerar (status, payload)."""
+    import funnel
+    cached = _cached_home_search()
+    if not cached:
+        return 409, {"ok": False,
+                     "error": "Ingen sökning att godkänna. Tryck Sök i "
+                              "mitt hem först, så sparar vi det vi hittar."}
+    if not _config_writable():
+        return 409, {"ok": False,
+                     "error": "Den här installationen sparar inte från "
+                              "webben, så ingenting är sparat. Ladda ner "
+                              "house_config.yaml i guiden under "
+                              "Inställningar → Utrustning i stället."}
+    sel, saved_kinds, not_saved = _approve_sel(rows, cached)
+    if not saved_kinds:
+        why = " ".join(r["why"] for r in not_saved) or \
+            "Inga enheter kunde sparas."
+        return 409, {"ok": False, "error": why, "not_saved": not_saved}
+    import yaml as _yaml
+    try:
+        with open(HOUSE_CONFIG_FILE, encoding="utf-8") as f:
+            before_text = f.read()
+        existing = _yaml.safe_load(before_text) or {}
+        if not isinstance(existing, dict):
+            raise ValueError("config is not a mapping")
+    except FileNotFoundError:
+        before_text, existing = "", {}
+    except Exception:
+        return 409, {"ok": False,
+                     "error": "Den befintliga house_config.yaml kunde "
+                              "inte läsas, så ingenting ändrades."}
+    husdata_ip = sel.pop("_husdata_ip", None)
+    generated = _yaml.safe_load(_build_house_config_yaml(sel)) or {}
+    # Bara godkända sektioner ur genereringen; resten av huset orört.
+    # Guidens generering skriver enabled:false för ovalda sektioner —
+    # det får aldrig stänga av utrustning som redan finns.
+    keep = {}
+    for kind in saved_kinds:
+        key = _SEL_KEY_BY_KIND.get(kind)
+        if key and isinstance(generated.get(key), dict):
+            keep[key] = generated[key]
+    keep["evs"] = generated.get("evs") or [] if "car" in saved_kinds else []
+    if "charger" in saved_kinds or "car" in saved_kinds:
+        keep["chargers"] = generated.get("chargers") or []
+    merged = house_config.merge_setup_config(existing, keep)
+    if husdata_ip:
+        import husdata_adopt
+        try:
+            merged, _msg = husdata_adopt.apply(merged, husdata_ip)
+        except ValueError:
+            return 409, {"ok": False,
+                         "error": "En annan värmepump styrs redan. "
+                                  "EnergyWizard tar inte över den, så "
+                                  "ingenting sparades."}
+    merged.pop("_fuse_in_file", None)
+    yaml_text = _yaml.safe_dump(merged, allow_unicode=True,
+                                sort_keys=False)
+    # Validera exakt det som ska skrivas (samma grind som guiden).
+    import tempfile
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml",
+                                         encoding="utf-8") as candidate:
+            candidate.write(yaml_text)
+            candidate.flush()
+            cfg = house_config.load_house_config(candidate.name)
+            for build in (house_config.build_car_drivers,
+                          house_config.build_heat_pump_driver,
+                          house_config.build_solar_driver,
+                          house_config.build_spa_driver,
+                          house_config.build_battery_driver):
+                build(cfg)
+    except Exception:
+        return 409, {"ok": False,
+                     "error": "Konfigurationen kunde inte uppdateras. "
+                              "Den befintliga filen har inte ändrats."}
+    # Snapshot före (owners + hela configen + skuggläge) så Ångra
+    # återställer exakt läget före trycket.
+    owners_before = ew_settings.get("home_search_owners") or {}
+    snapshot = {"label": "före godkänn/spara", "at": int(time.time()),
+                "config": {"home_search_owners": owners_before},
+                "house_config": before_text,
+                "shadow_mode": ew_settings.get("shadow_mode")}
+    owners = dict(owners_before)
+    for device_id, owner, sources, row in rows:
+        if any(r.get("id") == device_id for r in not_saved):
+            continue          # osparad enhet får ingen ägare heller
+        owners[device_id] = {
+            "owner": owner,
+            "reserve": [x for x in sources if x != owner],
+            "kind": str(row.get("kind") or "")[:32],
+            "name": str(row.get("name") or "")[:80],
+            "at": int(time.time()), "via": via}
+    # Skuggläge på för hus utan skarp-kvitto: godkänt är aldrig skarpt
+    # utan eget tryck i verifieringen. Redan skarpt hus rörs inte.
+    shadow_on = bool(ew_settings.get("shadow_mode"))
+    if not ew_settings.get("sharp_verification") and not shadow_on:
+        ew_settings.update(shadow_mode=True)
+        shadow_on = True
+    with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+        f.write(yaml_text)
+    # Bevis: läs tillbaka filen motorn läser. Saknas en godkänd
+    # sektion är det inte sparat — rulla tillbaka och säg det rakt.
+    try:
+        written = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        written = {}
+    missing = [k for k in saved_kinds if not _section_present(written, k)]
+    if missing:
+        with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+            f.write(before_text)
+        return 500, {"ok": False,
+                     "error": "Sparandet kunde inte bevisas i "
+                              "house_config.yaml, så ändringen rullades "
+                              "tillbaka. Ingenting är sparat."}
+    ew_settings.update(home_search_owners=owners,
+                       home_search_snapshot=snapshot)
+    equipment_saved = funnel.has_equipment(written)
+    if equipment_saved:
+        funnel.record_step("equipment_saved")
+    if _section_present(written, "meter"):
+        funnel.record_step("meter_selected")
+    if shadow_on:
+        funnel.record_step("shadow")
+    funnel.derive_steps(written, ew_settings.load())
+    return 200, {
+        "ok": True, "owners": owners, "approved": len(saved_kinds),
+        "saved_kinds": saved_kinds, "not_saved": not_saved,
+        "equipment_saved": equipment_saved,
+        "shadow": shadow_on,
+        "onboarding_missing": _onboarding_missing(),
+        "why": "Sparat i house_config.yaml och bevisat genom att läsa "
+               "tillbaka filen. Skuggläge gäller — inget styrs skarpt "
+               "förrän du själv slår på det i verifieringen. "
+               "Ångra återställer läget före trycket."}
+
+
 @app.post("/api/home-search")
 async def api_home_search(request: Request):
     """En knapp: Sök i mitt hem. Kräver uttryckligt samtycke i kroppen,
@@ -5850,6 +6200,7 @@ async def api_home_search(request: Request):
                            unknown=funnel.unknown_roles_from_home_search(result))
     except Exception:
         pass
+    _record_approve_shown(result, (_cached_home_search() or {}).get("at"))
     return {"ok": True, **result}
 
 
@@ -5861,13 +6212,29 @@ async def api_home_search_demo(request: Request):
     return {"ok": True, **home_search.demo_house()}
 
 
-@app.post("/api/home-search/owner")
-async def api_home_search_owner_choice(request: Request):
-    """Ägarvalet sparas med snapshot före ändringen (#1016). Bara ägaren
-    får styra; övriga vägar förblir läsning/reserv."""
+@app.get("/api/home-search/last")
+async def api_home_search_last(request: Request):
+    """Senaste sökningen med godkänn-plan, utan ny skanning (punkt 2):
+    Översikt och ewapp visar samma kort igen tills utrustningen är
+    sparad — ett hus som skannat men inte sparat (Tumba) fastnar
+    aldrig bakom en engångs-flagga."""
     if not _home_search_owner(request):
         return JSONResponse({"error": "Bara ägaren"}, status_code=403)
-    import ew_settings
+    cached = _cached_home_search()
+    if not cached:
+        return {"ok": False}
+    result = cached.get("result") or {}
+    _record_approve_shown(result, cached.get("at"))
+    return {"ok": True, "scanned_at": cached.get("at"), **result}
+
+
+@app.post("/api/home-search/owner")
+async def api_home_search_owner_choice(request: Request):
+    """En enhets ägarval = spara den enheten i house_config (punkt 3:
+    osäker enhet har alltid "Spara ändå i skuggläge"). Samma sparflöde,
+    snapshot/ångra och bevis som godkänn-allt — aldrig bara ägarval."""
+    if not _home_search_owner(request):
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
     import home_search
     body = await request.json()
     if not isinstance(body, dict):
@@ -5881,32 +6248,31 @@ async def api_home_search_owner_choice(request: Request):
             {"ok": False,
              "error": "Den vägen hittades inte för enheten."},
             status_code=400)
-    owners = ew_settings.get("home_search_owners") or {}
-    snapshot = home_search.config_snapshot(
-        {"home_search_owners": owners}, label="före ägarval")
-    owners = {**owners, device_id: {
-        "owner": owner,
-        "reserve": [s for s in sources if s != owner],
-        "kind": str(body.get("kind") or "")[:32],
-        "name": str(body.get("name") or "")[:80],
-        "at": int(time.time())}}
-    ew_settings.update(home_search_owners=owners,
-                       home_search_snapshot=snapshot)
-    return {"ok": True, "owners": owners,
-            "why": "Sparat. Bara ägaren får styra, övriga vägar är "
-                   "läsning och reserv. Skuggläge gäller som förut."}
+    try:
+        import funnel
+        funnel.record_approve_clicked(0, 1)
+    except Exception:
+        pass
+    row = {"id": device_id, "owner": owner, "sources": sources,
+           "kind": body.get("kind"), "name": body.get("name")}
+    status, payload = _save_approved(
+        [(device_id, owner, sources, row)], via="owner_choice")
+    if status != 200:
+        return JSONResponse(payload, status_code=status)
+    return payload
 
 
 @app.post("/api/home-search/approve-all")
 async def api_home_search_approve_all(request: Request):
-    """Godkänn-allt (topp 3 punkt 2): ett tryck sparar ägarvalet för alla
-    rekommenderade enheter på en gång, med en snapshot före så allt kan
-    ångras. Osäkra enheter ingår aldrig här — de väljs var för sig.
-    Exakt en ägare per enhet (aldrig dubbelstyrning) och skuggläget
-    rörs inte: godkänt är inte skarpt."""
+    """Godkänn-allt (Emil 2026-12-24 punkt 1): ett tryck sparar de
+    rekommenderade enheterna i house_config med snapshot/ångra,
+    skuggläge på för hus utan skarp-kvitto, och ok först när filen
+    lästs tillbaka med utrustningen i. Osäkra enheter ingår aldrig
+    här — de sparas var för sig med "Spara ändå i skuggläge".
+    Exakt en ägare per enhet, aldrig dubbelstyrning, aldrig skarpt
+    utan eget tryck i verifieringen."""
     if not _home_search_owner(request):
         return JSONResponse({"error": "Bara ägaren"}, status_code=403)
-    import ew_settings
     import home_search
     body = await request.json()
     rows = body.get("devices") if isinstance(body, dict) else None
@@ -5930,40 +6296,63 @@ async def api_home_search_approve_all(request: Request):
                 status_code=400)
         seen.add(device_id)
         cleaned.append((device_id, owner, sources, row))
-    owners = ew_settings.get("home_search_owners") or {}
-    snapshot = home_search.config_snapshot(
-        {"home_search_owners": owners}, label="före godkänn-allt")
-    owners = dict(owners)
-    for device_id, owner, sources, row in cleaned:
-        owners[device_id] = {
-            "owner": owner,
-            "reserve": [x for x in sources if x != owner],
-            "kind": str(row.get("kind") or "")[:32],
-            "name": str(row.get("name") or "")[:80],
-            "at": int(time.time()), "via": "approve_all"}
-    ew_settings.update(home_search_owners=owners,
-                       home_search_snapshot=snapshot)
-    return {"ok": True, "owners": owners, "approved": len(cleaned),
-            "why": "Godkänt. Bara ägaren får styra varje enhet, övriga "
-                   "vägar är läsning och reserv. Skuggläge gäller som "
-                   "förut — inget styrs skarpt förrän verifieringen "
-                   "är grön."}
+    try:
+        import funnel
+        plan = ((_cached_home_search() or {}).get("result") or {}) \
+            .get("approval") or {}
+        funnel.record_approve_clicked(
+            len(plan.get("recommended") or cleaned),
+            len(plan.get("uncertain") or []))
+    except Exception:
+        pass
+    status, payload = _save_approved(cleaned, via="approve_all")
+    if status != 200:
+        return JSONResponse(payload, status_code=status)
+    return payload
 
 
 @app.post("/api/home-search/restore")
 async def api_home_search_restore(request: Request):
+    """Ångra: återställ house_config, ägarval och skuggläge till
+    snapshoten före godkänn/spara-trycket."""
     if not _home_search_owner(request):
         return JSONResponse({"error": "Bara ägaren"}, status_code=403)
-    import ew_settings
     snapshot = ew_settings.get("home_search_snapshot") or {}
     config = snapshot.get("config") or {}
     if "home_search_owners" not in config:
         return JSONResponse({"ok": False,
                              "error": "Ingen snapshot att återställa."},
                             status_code=404)
-    ew_settings.update(
-        home_search_owners=config.get("home_search_owners") or {})
-    return {"ok": True, "why": "Återställt till läget före ändringen."}
+    before_text = snapshot.get("house_config")
+    if isinstance(before_text, str):
+        if not _config_writable():
+            return JSONResponse(
+                {"ok": False,
+                 "error": "Den här installationen sparar inte från "
+                          "webben, så house_config.yaml kan inte "
+                          "återställas härifrån. Ingenting ändrades."},
+                status_code=409)
+        with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
+            f.write(before_text)
+        try:
+            written = open(HOUSE_CONFIG_FILE, encoding="utf-8").read()
+        except OSError:
+            written = None
+        if written != before_text:
+            return JSONResponse(
+                {"ok": False,
+                 "error": "Återställningen kunde inte bevisas i "
+                          "house_config.yaml."},
+                status_code=500)
+    updates = {"home_search_owners":
+               config.get("home_search_owners") or {}}
+    if "shadow_mode" in snapshot:
+        updates["shadow_mode"] = snapshot.get("shadow_mode") or None
+    ew_settings.update(**updates)
+    return {"ok": True,
+            "why": "Återställt till läget före ändringen.",
+            "onboarding_missing": _onboarding_missing()}
+
 
 
 @app.post("/api/home-search/support-package")

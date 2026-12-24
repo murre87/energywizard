@@ -57,15 +57,18 @@ def test_saknat_varde_och_tyst_vag_ar_osakert():
     assert "Inget aktuellt värde" in plan["uncertain"][0]["reasons"][0]
 
 
-def test_tva_matare_rekommenderas_aldrig_tyst():
+def test_tva_matare_troligaste_rekommenderas_ovriga_reserv():
+    # Emil 2026-12-24 punkt 3 ersätter topp-3-regeln: troligaste
+    # rekommenderas, övriga reserv med Spara ändå-knapp — aldrig båda
+    # i godkänn-allt, aldrig återvändsgränd.
     pulse = _device()
     shelly = _device(name="Shelly EM", maker="Shelly")
     shelly["paths"][0]["live_value"] = 900
     plan = hs.approval_plan(hs.dedupe([pulse, shelly]))
-    assert not plan["recommended"]
-    assert len(plan["uncertain"]) == 2
-    assert all("Flera elmätare" in row["reasons"][0]
-               for row in plan["uncertain"])
+    assert [r["name"] for r in plan["recommended"]] == ["Tibber Pulse"]
+    assert len(plan["uncertain"]) == 1
+    assert plan["uncertain"][0]["reserve_device"] is True
+    assert "Reserv" in plan["uncertain"][0]["reasons"][0]
 
 
 def test_okant_brus_ingar_inte_i_planen():
@@ -180,11 +183,17 @@ def test_api_och_ui_haller_flodena():
     root = os.path.join(os.path.dirname(__file__), "..")
     app = open(os.path.join(root, "webdashboard", "app.py"),
                encoding="utf-8").read()
-    # Godkänn-allt: bara ägaren, snapshot före, skuggläget rörs inte.
+    # Godkänn-allt (Emil 2026-12-24 punkt 1): bara ägaren, sparar i
+    # house_config via _save_approved med snapshot/ångra och skuggläge
+    # på — aldrig bara ägarval (fake-successen). Bevis i
+    # tests/test_godkann_spara.py.
     approve = app.split("/api/home-search/approve-all", 1)[1] \
         .split("/api/home-search/restore", 1)[0]
     assert "_home_search_owner" in approve
-    assert "config_snapshot" in approve and "shadow" not in approve
+    assert "_save_approved" in approve
+    save = app.split("def _save_approved", 1)[1].split("def _disk_free_ok", 1)[0]
+    assert "house_config" in save and "snapshot" in save
+    assert "shadow_mode=True" in save and "equipment_saved" in save
     # Skarpt-trycket begär provet före pending och aktiverar först vid
     # grön dom; misslyckat prov lämnar pending rensad och skuggan på.
     activate = app.split("/api/verification/activate", 1)[1] \
