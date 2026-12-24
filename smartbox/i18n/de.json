@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", dann öffnen",
   "Hämta den nya bilden (": "Das neue Image holen (",
   "och starta om) eller låt Watchtower göra det.": "und neu starten) oder Watchtower machen lassen.",
-  "solel": "Solarstrom"
+  "solel": "Solarstrom",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Standard. Prognosen liegen in beide Richtungen daneben, daher rechnet der Plan mit etwas weniger Sonne und etwas mehr Verbrauch als die Prognose. Weniger Überraschungen und ehrlichere Einsparungen.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Plant nach der Prognose und behält einen Teil im Akku für später."
 }

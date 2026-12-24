@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", then open",
   "Hämta den nya bilden (": "Fetch the new image (",
   "och starta om) eller låt Watchtower göra det.": "and restart) or let Watchtower do it.",
-  "solel": "solar power"
+  "solel": "solar power",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Default. Forecasts are wrong in both directions, so the plan counts on a little less solar and a little more use than the forecast. Fewer surprises and more honest savings.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Plans on the forecast and keeps some in the battery for later."
 }
