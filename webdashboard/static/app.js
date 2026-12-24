@@ -575,7 +575,7 @@ function premiumFallbackNoteHtml(planner) {
 }
 function premiumStripHtml(planner, items) {
   if (!planner || !planner.state) return "";
-  const st = planner.state;
+  const st = planner.entitled && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
   const next = (items || []).find((i) => !i.active) || (items || [])[0];
   const nextHtml = next && (st === "working" || st === "shadow_working")
     ? `<div style="margin-top:6px"><span>Härnäst i planen:</span> <b>${esc(next.title)}</b> <span class="note">${esc(next.when)}${next.detail ? " · " + String(next.detail).split(" · ").map((part) => `<span>${esc(part)}</span>`).join(" · ") : ""}</span></div>` : "";
@@ -4627,7 +4627,8 @@ function pumpCardHtml(p) {
   const tile = (label, value) => tiles.push(`<div><div class="note">${label}</div><div style="font-size:1.25rem;font-weight:700">${value}</div></div>`);
   const dutyName = { heat: "Värme", hot_water: "Varmvatten", other: "Övrigt" };
   if (p.compressor_running != null) tile("Kompressor", Number(p.compressor_running) ? "Går" : "Vilar");
-  if (p.duty && dutyName[p.duty]) tile("Drift", dutyName[p.duty]);
+  if (Number(p.hgw_running)) tile("Drift", p.hgw_estimated ? "HGW (beräknad)" : "HGW");
+  else if (p.duty && dutyName[p.duty]) tile("Drift", dutyName[p.duty]);
   if (p.hgw_running != null) tile(p.hgw_estimated ? "HGW (beräknad)" : "HGW", Number(p.hgw_running) ? "Körs" : "Ej sedd");
   if (p.compressor_frequency_hz != null) tile("Frekvens", `${fmt(p.compressor_frequency_hz, 0, "")} Hz`);
   if (p.compressor_power_w != null) tile("El in", `${fmt(p.compressor_power_w, 0, "")} W${p.compressor_power_source ? ` <span class="note">(${esc(p.compressor_power_source)})</span>` : ""}`);
