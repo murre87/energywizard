@@ -91,6 +91,14 @@ def proposals(cfg: dict, discovery_result: dict, dismissed=None) -> list:
     manuals = [c for c in cars if c.get("driver") == "manual"]
     without_soc = [c for c in cars if c.get("driver") != "manual"
                    and not (c.get("entities") or {}).get("soc")]
+    # Planner-lärdom 1: bil vars laddnivåentitet är målladdning/target
+    # (Anton Kia PHEV, alltid 100 %) har ingen riktig laddnivå. Den
+    # riktiga entiteten ur skanningen föreslås som byte med ett tryck,
+    # aldrig som en ny bil bredvid den gamla.
+    import planner_sanity
+    target_soc = [c for c in cars if c.get("driver") != "manual"
+                  and planner_sanity.is_target_soc(
+                      (c.get("entities") or {}).get("soc"))]
     unassigned = [ch for ch in (cfg.get("chargers") or [])
                   if isinstance(ch, dict) and ch.get("id")]
     out = []
@@ -99,7 +107,8 @@ def proposals(cfg: dict, discovery_result: dict, dismissed=None) -> list:
             continue
         soc_entity = found.get("soc_entity")
         soc = _live_soc(found)
-        if not soc_entity or soc is None or soc_entity in owned:
+        if not soc_entity or soc is None or soc_entity in owned \
+                or planner_sanity.is_target_soc(soc_entity):
             continue
         base = {
             "found_name": found.get("device_name") or found.get("maker") or "Bil",
@@ -123,7 +132,14 @@ def proposals(cfg: dict, discovery_result: dict, dismissed=None) -> list:
                         "target_name": target.get("name") or target.get("id"),
                         "battery_kwh": target.get("battery_kwh"),
                         "charger_id": _charger_id(target)}
-        elif manuals or without_soc:
+        elif len(target_soc) == 1 and not manuals and not without_soc:
+            target = target_soc[0]
+            kind = "replace_soc"
+            proposal = {**base, "kind": kind, "target_id": target.get("id"),
+                        "target_name": target.get("name") or target.get("id"),
+                        "battery_kwh": target.get("battery_kwh"),
+                        "charger_id": _charger_id(target)}
+        elif manuals or without_soc or target_soc:
             # Flera möjliga mål: gissa aldrig vilken bil sensorn tillhör.
             # Den manuella skanningen i Inställningar finns kvar för det.
             continue
@@ -266,12 +282,16 @@ def apply(cfg: dict, proposal: dict, battery_kwh=None) -> dict:
         entities["plugged_in"] = proposal["plugged_in_entity"]
     if proposal.get("climate_entity"):
         entities["climate"] = proposal["climate_entity"]
-    if kind in ("upgrade_manual", "attach_soc"):
+    if kind in ("upgrade_manual", "attach_soc", "replace_soc"):
         target = next((c for c in _cars(cfg) if c.get("id") == proposal.get("target_id")), None)
         if target is None:
             raise ValueError("Bilen finns inte längre i installationen.")
         if kind == "upgrade_manual" and target.get("driver") != "manual":
             raise ValueError("Bilen är redan kopplad till Home Assistant.")
+        if kind == "replace_soc":
+            # Bara laddnivån byts: bil, laddbox och övriga entiteter
+            # behålls exakt som de är.
+            entities = {"soc": proposal["soc_entity"]}
         target["entities"] = {**(target.get("entities") or {}), **entities}
         if kind == "upgrade_manual":
             target["driver"] = proposal.get("driver") or "generic_ev"

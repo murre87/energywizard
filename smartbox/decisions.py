@@ -233,7 +233,7 @@ UNKNOWN_SOC_ASSUMED = 20   # #204: bilen saknar batterinivå i HA (t.ex. Zeekr) 
 
 
 def get_car_plan_details(now, car_id, schedule, current_soc, battery_kwh, ready_by=None, ready_soc=None,
-                         floor_soc=None, open_goal=None):
+                         floor_soc=None, open_goal=None, ready_time=None):
     """Hjälpfunktion som beräknar nästa mål och energibehov för en bil. ready_by/ready_soc (#200): "klar senast" ur en
     HA-entitet - går före veckoschemat när den ligger framåt i tiden.
     Okänd batterinivå (#204): med ett påslaget schema eller "klar senast" planeras laddningen som om bilen stod på
@@ -241,6 +241,10 @@ def get_car_plan_details(now, car_id, schedule, current_soc, battery_kwh, ready_
     EnergyWizard pausade laddboxen. Utan schema: som förut, ingen tvingad laddning."""
     # floor_soc: bilens morgongolv (#426, standard MORNING_MIN_SOC, 0 = av). open_goal = (mål %, planera t.o.m.):
     # laddmål utan klar-tid, gäller bara när veckoschemat inte har något påslaget mål.
+    # ready_time = (avgång datetime, "user"/"guess") ur ev_rules (planner-lärdom 4): ägarens svar på
+    # standardfrågan "När åker bilen oftast?" sätter deadline för öppet mål och golv. En gissning märks
+    # gissning och flyttar aldrig laddning - den varken förstör mål-utan-klar-tid eller skjuter golvet
+    # senare än säkerheten kl 06.
     floor = MORNING_MIN_SOC if floor_soc is None else float(floor_soc)
     target_dt, target_soc, panic_mode = None, 100, False
     if ready_by is not None and ready_by > now and current_soc is None:
@@ -277,15 +281,22 @@ def get_car_plan_details(now, car_id, schedule, current_soc, battery_kwh, ready_
     # (avstängt/inget) gäller ändå nästa morgon kl MORNING_HOUR som deadline.
     if target_dt is not None and current_soc is None:
         current_soc = UNKNOWN_SOC_ASSUMED
+    user_ready = ready_time[0] if ready_time and ready_time[1] == "user" and ready_time[0] > now else None
     if target_dt is None and open_goal and open_goal[0] and open_goal[1] and open_goal[1] > now:
-        target_dt, target_soc = open_goal[1], max(float(open_goal[0]), floor)      # #426: mål utan klar-tid
+        # #426: mål utan klar-tid. Ägarens avgångstid är klar-tiden målet
+        # saknade: billigaste kvartarna före avgång, högst max väntan.
+        target_dt = min(open_goal[1], user_ready) if user_ready else open_goal[1]
+        target_soc = max(float(open_goal[0]), floor)
     elif target_dt is None:
         if floor <= 0:
             return None, 0, 0, False                                            # golvet avstängt och inget mål
         morning_dt = now.replace(hour=MORNING_HOUR, minute=0, second=0, microsecond=0)
         if morning_dt <= now:
             morning_dt += timedelta(days=1)
-        target_dt, target_soc = morning_dt, floor
+        # Golvet ska vara nått före avgång om ägaren åker före kl 06 -
+        # aldrig senare än kl 06-säkerheten på en gissning.
+        target_dt = min(morning_dt, user_ready) if user_ready else morning_dt
+        target_soc = floor
     else:
         target_soc = max(target_soc, floor)
 
@@ -356,10 +367,31 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
         soc = car_data.get(f'{cid}_soc')
         bkwh = float(sp.get('battery_kwh') or DEFAULT_BATTERY_KWH)
         _open = (car_data.get(f'{cid}_open_soc'), car_data.get(f'{cid}_open_until'))
+        # Ready-by (planner-lärdom 4): ägarens svar eller märkt gissning
+        # ur ev_rules. car_data-fält går före (tester/framtida main-wiring),
+        # annars läses husets inställningar direkt så svaret gäller från
+        # nästa plan utan omstart.
+        _rule = car_data.get(f'{cid}_ev_rule')
+        if not isinstance(_rule, dict):
+            try:
+                import ev_rules as _evr
+                _rule = _evr.get(cid)
+            except Exception:
+                _rule = {}
+        if car_data.get(f'{cid}_floor_soc') is not None:
+            _rule = {**_rule, "floor_soc": car_data.get(f'{cid}_floor_soc')}
+        try:
+            import ev_rules as _evr
+            _ready_time = _evr.next_ready_dt(now, _rule)
+            _ready_state = _evr.ready_state(_rule)
+            _ev_warnings = _evr.warnings(_rule)
+        except Exception:
+            _ready_time, _ready_state, _ev_warnings = None, {}, []
         t_dt, t_soc, kwh, panic = get_car_plan_details(now, cid, ev_schedule, soc, bkwh,
                                                        car_data.get(f'{cid}_ready_by'), car_data.get(f'{cid}_ready_soc'),
                                                        floor_soc=car_data.get(f'{cid}_floor_soc'),
-                                                       open_goal=_open if _open[0] else None)
+                                                       open_goal=_open if _open[0] else None,
+                                                       ready_time=_ready_time)
         if car_data.get(f'{cid}_completed'):
             kwh = 0   # laddboxen/bilen säger klar — planera inte om full bil
         cars[cid] = {"soc": soc, "plugged": car_data.get(f'{cid}_plugged_in', False), "phases": _phases(cid),
@@ -374,7 +406,13 @@ def calculate_ev_charge_plan(now, ev_schedule, car_data, cfg):
                      "single_block": str(sp.get('charge_block', 'split')).lower() == 'single',
                      # #427/#429: bara sol (ingen planerad nätladdning) och maxpris, ur ev_rules via main
                      "grid": car_data.get(f'{cid}_grid_allowed', True) is not False,
-                     "max_price": car_data.get(f'{cid}_max_price'), "floor_soc": car_data.get(f'{cid}_floor_soc')}
+                     "max_price": car_data.get(f'{cid}_max_price'), "floor_soc": car_data.get(f'{cid}_floor_soc'),
+                     # Avgångstiden med källa: "user" är ägarens svar,
+                     # "guess" är en gissning och märks så överallt.
+                     "ready_by": _ready_state.get("ready_by"),
+                     "ready_source": _ready_state.get("ready_source"),
+                     "ready_ask": _ready_state.get("ask", False),
+                     "warnings": _ev_warnings}
 
     max_dt = now
     for c in cars.values():
