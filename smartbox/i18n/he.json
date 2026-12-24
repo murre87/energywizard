@@ -6191,5 +6191,6 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "הטעינה נשמרת בתוך הנתיך הראשי (# A) למרות עודף סולארי: זרם הגיבוי המצוין של המטען גבוה מהנתיך הראשי פחות מרווח הבטיחות.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "הטעינה נשמרת בתוך הנתיך הראשי (# A): מונה החשמל אינו מגיב, ולכן טעינה מעל הנתיך אינה בטוחה מאומתת כרגע.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "הטעינה נשמרת בתוך הנתיך הראשי למרות עודף סולארי: גודל הנתיך הראשי אינו ידוע.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "ניתן רק להדליק/לכבות את עמדת הטעינה והיא צורכת אז # A, מעל הנתיך הראשי (# A), ולכן הטעינה ממתינה."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "ניתן רק להדליק/לכבות את עמדת הטעינה והיא צורכת אז # A, מעל הנתיך הראשי (# A), ולכן הטעינה ממתינה.",
+  "Alltid på går inte att räkna ännu: värmen går inte att skilja från standby de här nätterna. Siffran visas när värmepumpens effekt finns, eller när pumpen stått still på natten.": "אי אפשר עדיין לחשב צריכה קבועה: בלילות האלה אי אפשר להבדיל בין חימום לבין המתנה. המספר יופיע כשהספק משאבת החום ידוע, או כשהמשאבה עמדה בלילה."
 }

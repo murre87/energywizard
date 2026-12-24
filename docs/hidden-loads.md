@@ -16,6 +16,10 @@ någon enhet och stänger aldrig av något.
 2. **Alltid-på-last / standby.** Lägsta stadiga nattförbrukning (nattminimum
    00–04 per natt, median över senaste 30 nätterna), med varning om den stigit
    minst 50 W och 20 % mot föregående period (trasig kyl, glömd värmare).
+   Värmepumpens el dras bort från `compressor_power_w` eller, när den saknas,
+   från lastnedbrytningens `pump_w`. Går pumpen utan känd effekt, eller är
+   nattlasten fortfarande värme mot utetemperaturen, visas ingen standbysiffra
+   i stället för husets vinterlast (#1222).
 
 Årskostnaden räknas med husets verkliga köpkostnad per kWh
 (`nordpool.full_buy_cost`: spot + moms + nätöverföring + skatt + tidstariff)

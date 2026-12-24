@@ -6191,5 +6191,6 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Sạc được giữ trong giới hạn cầu chì chính (# A) dù có điện mặt trời dư: dòng điện dự phòng đã nêu của bộ sạc cao hơn cầu chì chính trừ biên an toàn.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Sạc được giữ trong giới hạn cầu chì chính (# A): đồng hồ điện không phản hồi, nên sạc trên cầu chì hiện không được xác minh là an toàn.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Sạc được giữ trong giới hạn cầu chì chính dù có điện mặt trời dư: kích thước cầu chì chính không rõ.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hộp sạc chỉ có thể bật/tắt và khi đó tiêu thụ # A, trên cầu chì chính (# A), nên việc sạc chờ."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hộp sạc chỉ có thể bật/tắt và khi đó tiêu thụ # A, trên cầu chì chính (# A), nên việc sạc chờ.",
+  "Alltid på går inte att räkna ännu: värmen går inte att skilja från standby de här nätterna. Siffran visas när värmepumpens effekt finns, eller när pumpen stått still på natten.": "Chưa tính được tải luôn bật: những đêm này không tách được sưởi khỏi chế độ chờ. Con số hiện khi đã biết công suất bơm nhiệt, hoặc khi bơm đứng yên ban đêm."
 }

@@ -6191,5 +6191,6 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A) رغم فائض الطاقة الشمسية: تيار الرجوع الاحتياطي المذكور للشاحن أعلى من المصهر الرئيسي ناقص هامش الأمان.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A): عداد الكهرباء لا يستجيب، لذا فإن الشحن فوق المصهر غير مُتحقق من سلامته الآن.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "يُحافَظ على الشحن داخل المصهر الرئيسي رغم فائض الطاقة الشمسية: حجم المصهر الرئيسي غير معروف.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "لا يمكن إلا تشغيل/إيقاف صندوق الشحن ويسحب عندها # A، فوق المصهر الرئيسي (# A)، لذا ينتظر الشحن."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "لا يمكن إلا تشغيل/إيقاف صندوق الشحن ويسحب عندها # A، فوق المصهر الرئيسي (# A)، لذا ينتظر الشحن.",
+  "Alltid på går inte att räkna ännu: värmen går inte att skilja från standby de här nätterna. Siffran visas när värmepumpens effekt finns, eller när pumpen stått still på natten.": "لا يمكن حساب الحمل الدائم بعد: في هذه الليالي لا يمكن تمييز التدفئة عن وضع الاستعداد. يظهر الرقم عندما تكون قدرة المضخة الحرارية معروفة، أو عندما تكون المضخة متوقفة ليلاً."
 }

@@ -6191,5 +6191,6 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "尽管有太阳能盈余，充电仍保持在主保险丝（# A）以内：充电器注明的回退电流高于主保险丝减去安全裕量。",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充电保持在主保险丝（# A）以内：电表无响应，因此现在超过保险丝充电未经验证是安全的。",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "尽管有太阳能盈余，充电仍保持在主保险丝以内：主保险丝大小未知。",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充电盒只能开关，此时消耗 # A，超过主保险丝（# A），因此充电等待。"
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充电盒只能开关，此时消耗 # A，超过主保险丝（# A），因此充电等待。",
+  "Alltid på går inte att räkna ännu: värmen går inte att skilja från standby de här nätterna. Siffran visas när värmepumpens effekt finns, eller när pumpen stått still på natten.": "尚無法計算常時負載：這些夜晚無法把暖氣與待機分開。當熱泵功率已知，或泵在夜間停轉時，才會顯示數字。"
 }
