@@ -7,8 +7,11 @@ HA_IP, HA_TOKEN) går alltid före, så befintliga installationer fungerar som f
 import json
 import os
 import tempfile
+import time
 
 PATH = os.environ.get("EW_SETTINGS_PATH", "/data/energywizard.json")
+# Huvudloopen skriver hit. Låset väntade utan tidsgräns (#1231).
+LOCK_WAIT_S = 5.0
 
 _cache = {"mtime": None, "data": {}}
 _failed_cache = {"mtime": None, "failed": False}
@@ -66,40 +69,86 @@ def _read_fresh() -> dict:
         return {}
 
 
+def _lock_exclusive(lock) -> None:
+    """Väntar på fillåset, men inte längre än LOCK_WAIT_S.
+
+    BlockingIOError är ett OSError. Fångas det som förr tillsammans med
+    ImportError hoppar vi över låset och två processer kan skriva samtidigt."""
+    try:
+        import fcntl
+    except ImportError:
+        return
+    deadline = time.monotonic() + LOCK_WAIT_S
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("inställningsfilen är upptagen")
+            time.sleep(0.05)
+        except OSError:
+            return
+
+
+def _merged(data: dict, values: dict) -> dict:
+    out = dict(data)
+    for k, v in values.items():
+        if v is None:
+            out.pop(k, None)
+        else:
+            out[k] = v
+    return out
+
+
+def _remember(data: dict) -> dict:
+    """Cachen efter en lyckad läsning eller skrivning, utan en extra diskläsning."""
+    stored = dict(data)
+    try:
+        mtime = os.stat(PATH).st_mtime_ns
+    except OSError:
+        _cache.update(mtime=None, data=stored)
+        return dict(stored)
+    _cache.update(mtime=mtime, data=stored)
+    _failed_cache.update(mtime=mtime, failed=False)
+    return dict(stored)
+
+
 def update(**values) -> dict:
     """Sparar nya värden (None tar bort ett värde). Skrivs atomiskt och bara läsbart för ägaren.
 
     Låst och läst färskt från disk (2026-11-06): motorn, webben och appen skriver alla i samma fil. Utan lås kunde
     en process läsa, en annan spara telemetry_id, och den första sedan skriva tillbaka sin gamla bild - då försvann
-    ID:t och installationen dök upp som ett nytt hus på Installationer."""
+    ID:t och installationen dök upp som ett nytt hus på Installationer.
+
+    Låset väntar högst LOCK_WAIT_S (#1231). Oförändrade värden skrivs inte om."""
     folder = os.path.dirname(PATH) or "."
     os.makedirs(folder, exist_ok=True)
     lock = open(os.path.join(folder, ".energywizard.lock"), "a")
     try:
-        try:
-            import fcntl
-            fcntl.flock(lock, fcntl.LOCK_EX)
-        except (ImportError, OSError):
-            pass
+        _lock_exclusive(lock)
+        disk_ok = True
         try:
             data = _read_fresh()
         except (OSError, ValueError):
             data = load()
-        return _write(data, values, folder)
+            disk_ok = False
+        return _write(data, values, folder, disk_ok=disk_ok)
     finally:
         lock.close()
 
 
-def _write(data: dict, values: dict, folder: str) -> dict:
-    for k, v in values.items():
-        if v is None:
-            data.pop(k, None)
-        else:
-            data[k] = v
+def _write(data: dict, values: dict, folder: str, disk_ok: bool = True) -> dict:
+    merged = _merged(data, values)
+    # Hoppa bara över skrivningen när disken gick att läsa. En trasig fil
+    # ska fortfarande skrivas om, även om cachen råkar se likadan ut.
+    if disk_ok and merged == data and os.path.isfile(PATH):
+        return _remember(merged)
     fd, tmp = tempfile.mkstemp(dir=folder, prefix=".energywizard.", suffix=".json")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+            json.dump(merged, f, ensure_ascii=False, indent=2)
+            f.flush()
         os.chmod(tmp, 0o600)
         os.replace(tmp, PATH)
     except Exception:
@@ -108,5 +157,4 @@ def _write(data: dict, values: dict, folder: str) -> dict:
         except OSError:
             pass
         raise
-    _cache.update(mtime=None)
-    return load()
+    return _remember(merged)

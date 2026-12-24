@@ -1,0 +1,1 @@
+- **Huvudloopen väntar inte längre i det oändliga på inställningsfilen (#1231).** När webben eller appen höll filen, eller disken var långsam, kunde motorn stå still i skrivningen. Låset ger upp efter några sekunder, och oförändrade värden skrivs inte om.
