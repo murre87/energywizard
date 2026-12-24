@@ -6191,5 +6191,7 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "太陽光の余剰があっても充電は主ヒューズ（# A）以内に保たれます。充電器に明記されたフォールバック電流が、主ヒューズから安全マージンを引いた値を超えています。",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充電は主ヒューズ（# A）以内に保たれます。電力メーターが応答しないため、ヒューズを超える充電が現在安全とは確認できません。",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "太陽光の余剰があっても充電は主ヒューズ以内に保たれます。主ヒューズの大きさが不明です。",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。"
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "標準。予報は両方向に外れるため、計画では予報より太陽光を少し少なく、消費を少し多く見積もります。驚きが減り、節約の見積もりが正直になります。",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "予報どおりに計画し、一部をバッテリーに残します。"
 }
