@@ -3245,6 +3245,7 @@ async def overview(request: Request):
         "has_indoor_sensor": row.get("indoor_temp") is not None,
         "onboarding_missing": _onboarding_missing(
             has_indoor=row.get("indoor_temp") is not None),
+        "next_step": _next_step(has_indoor=row.get("indoor_temp") is not None),
         "planner_cloud": _planner_cloud_status(),
         "sthlm_time": str(row["sthlm_time"]),
         "price_24h": [{"t": r[0].isoformat(), "p": float(r[1])} for r in price_hist],
@@ -3334,6 +3335,21 @@ async def api_onboarding_reminder_reply(request: Request):
                             status_code=502)
     onboarding_reminder.mark_sent()
     return {"ok": True, "ref": ref}
+
+
+def _next_step(has_indoor=None):
+    """Exakt nästa steg (veckokoll punkt 3): godkänn utrustning / slå på
+    skarp / kör systemtest, räknat live. Fel ger None, aldrig ett gissat steg."""
+    try:
+        import funnel
+        import onboarding_status
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        return onboarding_status.next_step(
+            cfg, ew_settings.load(),
+            funnel_steps=(funnel._load().get("steps") or {}),
+            has_indoor=has_indoor)
+    except Exception:
+        return None
 
 
 def _has_power_meter():
@@ -5695,6 +5711,23 @@ def _run_home_search(ha_only: bool = False) -> dict:
         lan_results=[done.get("ssdp") or {}, done.get("mdns") or {}],
         energy_prefs=done.get("energy"),
         checks=checks, ftw_result=ftw_result)
+    # Givar-/mätargap som guide-steg (veckokoll punkt 5): samma skannings
+    # innegivar-/mätarförslag med verkligt värde, ett tryck sparar via
+    # auto-found-vägen. Ingen omskanning för att fylla gapet.
+    try:
+        import auto_found as _af
+        _cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        _cfg = {}
+    try:
+        result["gap_proposals"] = [
+            p for p in _af.proposals(
+                _cfg, _discovery,
+                dismissed=ew_settings.get("auto_found_dismissed") or [],
+                settings=ew_settings.load())
+            if p.get("kind") in ("attach_indoor_sensor", "attach_meter")]
+    except Exception:
+        result["gap_proposals"] = []
     result["known_facts"] = home_search.known_house_facts(
         done.get("ha_config"), _install_guide({}).get("known"))
     if bridge:
@@ -7312,7 +7345,8 @@ def _auto_found_proposals(fresh: bool = False) -> list:
         cfg = {}
     return auto_found.proposals(
         cfg, _auto_found_cache["result"],
-        dismissed=ew_settings.get("auto_found_dismissed") or [])
+        dismissed=ew_settings.get("auto_found_dismissed") or [],
+        settings=ew_settings.load())
 
 
 @app.get("/api/auto-found")
@@ -7345,8 +7379,22 @@ async def api_auto_found_accept(request: Request):
         return JSONResponse({"error": "Det hittades inte längre i Home Assistant. Öppna enhetens app så laddnivån visas där, och försök igen."},
                             status_code=409)
     import auto_found
+    if proposal.get("kind") == "attach_indoor_sensor":
+        if AUTH.session(request)[0] != "owner":
+            return JSONResponse({"error": "Bara ägaren kan spara"}, status_code=403)
+        chosen = auto_found.apply({}, proposal)
+        sensors = dict(ew_settings.get("sensors") or {})
+        if sensors.get("indoor"):
+            return JSONResponse({"error": "Innegivare är redan vald."}, status_code=409)
+        sensors["indoor"] = [{"key": "in_1", "entity": chosen["entity"],
+                              "label": str(chosen["label"])[:60]}]
+        ew_settings.update(sensors=sensors)
+        _auto_found_cache["result"] = None
+        return {"ok": True, "message": "Klart. Innetemperaturen läses nu från givaren. Motorn använder den från nästa varv."}
     def mutate(cfg):
         car = auto_found.apply(cfg, proposal, battery_kwh=body.get("battery_kwh"))
+        if proposal.get("kind") == "attach_meter":
+            return {"ok": True, "message": "Klart. Elmätaren är sparad. Motorn läser in den inom en minut."}
         return {"ok": True, "car": {"id": car.get("id"), "name": car.get("name")},
                 "message": "Klart. Laddnivån hämtas nu automatiskt från Home Assistant. Motorn läser in det inom en minut."}
     result = _manual_car_save(request, mutate)

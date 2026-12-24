@@ -108,7 +108,12 @@ def test_driver_snapshot_skickar_bara_tillatna_falt(monkeypatch, tmp_path):
     assert url == "https://energywizzard.profitalgos.com/telemetry/ingest/drivers"
     payload = kwargs["json"]
     # funnel (2026-12-17): steg/kommandotyper ur fasta listor, se funnel.py + README "Telemetri"
-    assert set(payload.keys()) == {"house", "version", "drivers", "ts", "funnel"}
+    # sanity (2026-12-23 veckokoll): roll + flagga ur fasta listor, inget annat
+    assert set(payload.keys()) == {"house", "version", "drivers", "ts", "funnel", "sanity"}
+    import sanity_flags
+    assert all(r["flag"] in sanity_flags.ROLE_FLAGS[r["role"]]
+               for r in payload["sanity"])
+    assert set(payload["sanity"][0]) == {"role", "flag"}
     assert set(payload["funnel"]["steps"]) <= {"installed", "equipment_saved"}
     assert payload["funnel"]["mode"] in ("shadow", "sharp")
     assert "mode:shadow" in payload["drivers"] or "mode:sharp" in payload["drivers"]

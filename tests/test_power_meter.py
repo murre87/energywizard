@@ -182,4 +182,8 @@ def test_entitetsvaljaren_foreslar_pulse_och_annars_effektsensor():
     p1 = [{"e": "sensor.p1_power", "n": "P1 Power meter", "a": None, "d": "dev_han", "dn": "HAN", "m": "Easee", "mo": "Equalizer",
            "dc": "power", "u": "W", "st": "900"}]
     r2 = discover_house(p1)
-    assert r2["power_meter"] == {"driver": "power_w", "entities": {"power_w": "sensor.p1_power"}}
+    assert r2["power_meter"]["driver"] == "power_w"
+    assert r2["power_meter"]["entities"] == {"power_w": "sensor.p1_power"}
+    # Veckokoll 5: verkligt värde följer med förslaget (ett tryck, ingen omskanning).
+    assert r2["power_meter"]["value_now_w"] == 900
+    assert r2["power_meter"]["value_entity"] == "sensor.p1_power"
