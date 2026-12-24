@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "太陽光の余剰があっても充電は主ヒューズ（# A）以内に保たれます。充電器に明記されたフォールバック電流が、主ヒューズから安全マージンを引いた値を超えています。",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充電は主ヒューズ（# A）以内に保たれます。電力メーターが応答しないため、ヒューズを超える充電が現在安全とは確認できません。",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "太陽光の余剰があっても充電は主ヒューズ以内に保たれます。主ヒューズの大きさが不明です。",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。"
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。",
+  "Home Assistants hemzon": "Home Assistantのホームゾーン",
+  "ort via © OpenStreetMap": "場所は© OpenStreetMap経由",
+  "reservläge - ingen position hittad": "フォールバック - 位置が見つかりません",
+  "Temperaturen är {v1} °C just nu": "現在の気温は{v1} °Cです",
+  "Utegivaren visar {v1} °C": "屋外センサーは{v1} °Cを示しています",
+  "Stämmer det med vädret hos er?": "お住まいの天気と合っていますか？",
+  "Fel ort ger fel värmeplan.": "場所が違うと暖房計画も間違います。",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Home Assistantのホームゾーン {v2}, {v3}, 場所は© OpenStreetMap経由)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (設定位置 {v2}, {v3}, 場所は© OpenStreetMap経由)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (フォールバック - 位置が見つかりません {v2}, {v3}, 場所は© OpenStreetMap経由)"
 }

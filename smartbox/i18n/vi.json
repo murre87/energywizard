@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Sạc được giữ trong giới hạn cầu chì chính (# A) dù có điện mặt trời dư: dòng điện dự phòng đã nêu của bộ sạc cao hơn cầu chì chính trừ biên an toàn.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Sạc được giữ trong giới hạn cầu chì chính (# A): đồng hồ điện không phản hồi, nên sạc trên cầu chì hiện không được xác minh là an toàn.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Sạc được giữ trong giới hạn cầu chì chính dù có điện mặt trời dư: kích thước cầu chì chính không rõ.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hộp sạc chỉ có thể bật/tắt và khi đó tiêu thụ # A, trên cầu chì chính (# A), nên việc sạc chờ."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hộp sạc chỉ có thể bật/tắt và khi đó tiêu thụ # A, trên cầu chì chính (# A), nên việc sạc chờ.",
+  "Home Assistants hemzon": "vùng nhà Home Assistant",
+  "ort via © OpenStreetMap": "địa điểm qua © OpenStreetMap",
+  "reservläge - ingen position hittad": "dự phòng - không tìm thấy vị trí",
+  "Temperaturen är {v1} °C just nu": "Nhiệt độ hiện tại là {v1} °C",
+  "Utegivaren visar {v1} °C": "Cảm biến ngoài trời hiển thị {v1} °C",
+  "Stämmer det med vädret hos er?": "Có khớp với thời tiết của bạn không?",
+  "Fel ort ger fel värmeplan.": "Địa điểm sai cho kế hoạch sưởi sai.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vùng nhà Home Assistant {v2}, {v3}, địa điểm qua © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vị trí đã đặt {v2}, {v3}, địa điểm qua © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (dự phòng - không tìm thấy vị trí {v2}, {v3}, địa điểm qua © OpenStreetMap)"
 }

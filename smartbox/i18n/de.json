@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Das Laden bleibt trotz Solarüberschuss innerhalb der Hauptsicherung (# A): Der angegebene Fallback-Strom des Ladegeräts liegt über der Hauptsicherung minus Sicherheitsmarge.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Das Laden bleibt innerhalb der Hauptsicherung (# A): Der Stromzähler antwortet nicht, sodass Laden über der Sicherung derzeit nicht verifiziert sicher ist.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Das Laden bleibt trotz Solarüberschuss innerhalb der Hauptsicherung: Die Größe der Hauptsicherung ist unbekannt.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Die Ladebox kann nur ein-/ausgeschaltet werden und zieht dann # A, über der Hauptsicherung (# A), sodass das Laden wartet."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Die Ladebox kann nur ein-/ausgeschaltet werden und zieht dann # A, über der Hauptsicherung (# A), sodass das Laden wartet.",
+  "Home Assistants hemzon": "Home-Zone von Home Assistant",
+  "ort via © OpenStreetMap": "Ort über © OpenStreetMap",
+  "reservläge - ingen position hittad": "Ersatz - keine Position gefunden",
+  "Temperaturen är {v1} °C just nu": "Die Temperatur beträgt gerade {v1} °C",
+  "Utegivaren visar {v1} °C": "Der Außensensor zeigt {v1} °C",
+  "Stämmer det med vädret hos er?": "Stimmt das mit eurem Wetter überein?",
+  "Fel ort ger fel värmeplan.": "Der falsche Ort gibt den falschen Heizplan.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Home-Zone von Home Assistant {v2}, {v3}, Ort über © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (eingestellte Position {v2}, {v3}, Ort über © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Ersatz - keine Position gefunden {v2}, {v3}, Ort über © OpenStreetMap)"
 }

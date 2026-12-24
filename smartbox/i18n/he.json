@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "הטעינה נשמרת בתוך הנתיך הראשי (# A) למרות עודף סולארי: זרם הגיבוי המצוין של המטען גבוה מהנתיך הראשי פחות מרווח הבטיחות.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "הטעינה נשמרת בתוך הנתיך הראשי (# A): מונה החשמל אינו מגיב, ולכן טעינה מעל הנתיך אינה בטוחה מאומתת כרגע.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "הטעינה נשמרת בתוך הנתיך הראשי למרות עודף סולארי: גודל הנתיך הראשי אינו ידוע.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "ניתן רק להדליק/לכבות את עמדת הטעינה והיא צורכת אז # A, מעל הנתיך הראשי (# A), ולכן הטעינה ממתינה."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "ניתן רק להדליק/לכבות את עמדת הטעינה והיא צורכת אז # A, מעל הנתיך הראשי (# A), ולכן הטעינה ממתינה.",
+  "Home Assistants hemzon": "אזור הבית של Home Assistant",
+  "ort via © OpenStreetMap": "מקום דרך © OpenStreetMap",
+  "reservläge - ingen position hittad": "גיבוי - לא נמצא מיקום",
+  "Temperaturen är {v1} °C just nu": "הטמפרטורה היא {v1} °C כרגע",
+  "Utegivaren visar {v1} °C": "חיישן החוץ מראה {v1} °C",
+  "Stämmer det med vädret hos er?": "האם זה מתאים למזג האוויר שלכם?",
+  "Fel ort ger fel värmeplan.": "מקום שגוי נותן תוכנית חימום שגויה.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (אזור הבית של Home Assistant {v2}, {v3}, מקום דרך © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (מיקום מוגדר {v2}, {v3}, מקום דרך © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (גיבוי - לא נמצא מיקום {v2}, {v3}, מקום דרך © OpenStreetMap)"
 }

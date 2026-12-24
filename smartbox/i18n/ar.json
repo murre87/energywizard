@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A) رغم فائض الطاقة الشمسية: تيار الرجوع الاحتياطي المذكور للشاحن أعلى من المصهر الرئيسي ناقص هامش الأمان.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A): عداد الكهرباء لا يستجيب، لذا فإن الشحن فوق المصهر غير مُتحقق من سلامته الآن.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "يُحافَظ على الشحن داخل المصهر الرئيسي رغم فائض الطاقة الشمسية: حجم المصهر الرئيسي غير معروف.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "لا يمكن إلا تشغيل/إيقاف صندوق الشحن ويسحب عندها # A، فوق المصهر الرئيسي (# A)، لذا ينتظر الشحن."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "لا يمكن إلا تشغيل/إيقاف صندوق الشحن ويسحب عندها # A، فوق المصهر الرئيسي (# A)، لذا ينتظر الشحن.",
+  "Home Assistants hemzon": "منطقة المنزل في Home Assistant",
+  "ort via © OpenStreetMap": "المكان عبر © OpenStreetMap",
+  "reservläge - ingen position hittad": "احتياطي - لم يتم العثور على موقع",
+  "Temperaturen är {v1} °C just nu": "درجة الحرارة {v1} °C الآن",
+  "Utegivaren visar {v1} °C": "يُظهر مستشعر الخارج {v1} °C",
+  "Stämmer det med vädret hos er?": "هل يطابق ذلك طقسك؟",
+  "Fel ort ger fel värmeplan.": "المكان الخاطئ يعطي خطة تدفئة خاطئة.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (منطقة المنزل في Home Assistant {v2}, {v3}, المكان عبر © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (موضع مضبوط {v2}, {v3}, المكان عبر © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (احتياطي - لم يتم العثور على موقع {v2}, {v3}, المكان عبر © OpenStreetMap)"
 }
