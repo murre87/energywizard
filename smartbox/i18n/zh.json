@@ -6244,5 +6244,7 @@
   "Reserv: flera hembatterier hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "备用：找到了多个家用电池，推荐的是另一个。如果改为保存这个，它将以影子模式生效——绝不同时两者。",
   "Flera hembatterier hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "找到了多个家用电池，没有一个明显最有可能——请选择哪个生效，这样我们绝不会控制错误的设备。",
   "Reserv: flera spabad hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "备用：找到了多个水疗池，推荐的是另一个。如果改为保存这个，它将以影子模式生效——绝不同时两者。",
-  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "找到了多个水疗池，没有一个明显最有可能——请选择哪个生效，这样我们绝不会控制错误的设备。"
+  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "找到了多个水疗池，没有一个明显最有可能——请选择哪个生效，这样我们绝不会控制错误的设备。",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "預設。預測兩個方向都會出錯，因此計劃會按比預測稍少的太陽能和稍多的用電來計算。意外更少，節省估算更誠實。",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "按預測計劃，並在電池中保留一部分供稍後使用。"
 }
