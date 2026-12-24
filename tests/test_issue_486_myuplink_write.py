@@ -34,17 +34,20 @@ def _no_states():
 
 # ---------- set_number ----------
 
-def test_timeout_forsta_gangen_forsoker_igen_och_lyckas():
-    """Det exakta felfallet i #486: read-timeout mot supervisor, lyckas vid omprövningen."""
+def test_timeout_ingen_direkt_omprovning_men_backoff():
+    """#486-fallet med Anton-fixens semantik (2026-12-23): read-timeout omprövas
+    inte direkt (hängande integration fördubblar bara blockeringen), värdet
+    återläses (_landed) och nästa prov sker efter backoff-pausen. Snabba
+    avbrott (502 nedan) omprövas fortfarande direkt."""
     with patch("homeassistant.requests.get", side_effect=_no_states()), \
          patch("homeassistant.requests.post") as mock_post, \
-         patch("homeassistant.time.sleep") as mock_sleep:
-        mock_post.side_effect = [_read_timeout(), _resp()]
-        assert homeassistant.set_number("number.offset_47011", 2) is True
-    assert mock_post.call_count == 2
-    mock_sleep.assert_called_once_with(2)
-    # längre timeout än läsningar (20 s sedan #568) och samma payload som innan
-    assert mock_post.call_args.kwargs["timeout"] == homeassistant._SERVICE_TIMEOUT_S == 20
+         patch("homeassistant.time.sleep"):
+        mock_post.side_effect = [_read_timeout()]
+        assert homeassistant.set_number("number.offset_47011", 2) is False
+    assert mock_post.call_count == 1
+    assert ("number.offset_47011", "number/set_value") in homeassistant._cmd_backoff
+    # längre timeout än läsningar ((connect, read) sedan Anton-fixen) och samma payload
+    assert mock_post.call_args.kwargs["timeout"] == homeassistant._SERVICE_TIMEOUT_S == (5, 15)
     assert mock_post.call_args.kwargs["json"] == {"entity_id": "number.offset_47011", "value": "2"}
 
 
@@ -52,9 +55,9 @@ def test_timeout_ba_omgangar_ger_false():
     with patch("homeassistant.requests.get", side_effect=_no_states()), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep"):
-        mock_post.side_effect = [_read_timeout(), _read_timeout()]
+        mock_post.side_effect = [_read_timeout()]
         assert homeassistant.set_number("number.offset_47011", 2) is False
-    assert mock_post.call_count == 2   # en omprövning, inte mer
+    assert mock_post.call_count == 1   # ingen direkt omprövning på read-timeout
 
 
 def test_502_fr_supervisor_forsoker_igen():
@@ -89,13 +92,13 @@ def test_lyckad_skrivning_ingen_extra_anrop():
 
 # ---------- set_select (samma klass fel, samma fix) ----------
 
-def test_set_select_timeout_forsoker_igen_och_lyckas():
+def test_set_select_timeout_ingen_direkt_omprovning():
     with patch("homeassistant.requests.get", side_effect=_no_states()), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep"):
-        mock_post.side_effect = [_read_timeout(), _resp()]
-        assert homeassistant.set_select("select.batteriläge", "ladda") is True
-    assert mock_post.call_count == 2
+        mock_post.side_effect = [_read_timeout()]
+        assert homeassistant.set_select("select.batteriläge", "ladda") is False
+    assert mock_post.call_count == 1
     assert mock_post.call_args.kwargs["json"] == {"entity_id": "select.batteriläge", "option": "ladda"}
 
 
@@ -128,9 +131,9 @@ def test_568_timeout_men_vardet_gick_igenom_ar_inget_fel():
     with patch("homeassistant.requests.get", side_effect=chain([_no_states()], repeat(seen))), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep"):
-        mock_post.side_effect = [_read_timeout(), _read_timeout()]
+        mock_post.side_effect = [_read_timeout()]
         assert homeassistant.set_number("number.tesla_charging_amps", 11) is True
-    assert mock_post.call_count == 2
+    assert mock_post.call_count == 1   # _landed återläser direkt, ingen andra POST
 
 
 def test_568_timeout_och_fel_varde_ar_fortfarande_ett_fel():
@@ -138,5 +141,5 @@ def test_568_timeout_och_fel_varde_ar_fortfarande_ett_fel():
     with patch("homeassistant.requests.get", side_effect=chain([_no_states()], repeat(other))), \
          patch("homeassistant.requests.post") as mock_post, \
          patch("homeassistant.time.sleep"):
-        mock_post.side_effect = [_read_timeout(), _read_timeout()]
+        mock_post.side_effect = [_read_timeout()]
         assert homeassistant.set_number("number.tesla_charging_amps", 11) is False
