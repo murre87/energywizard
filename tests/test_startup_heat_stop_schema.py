@@ -42,11 +42,12 @@ def fresh_schema(db, monkeypatch):
     db.execute(f'SET search_path TO {schema}')
 
     @contextmanager
-    def connection():
+    def connection(timeout=None):
         yield db
 
     for module in (logger, nordpool, settings, weather):
         monkeypatch.setattr(module, 'get_db', connection)
+    logger._load_breakdown_schema_ok = False
     engine = create_engine('postgresql+psycopg://', creator=lambda: psycopg.connect(
         db.info.dsn, password=os.environ['POSTGRES_PASSWORD'], options=f'-c search_path={schema}'))
     monkeypatch.setattr(ha_publisher, 'engine', engine)
