@@ -11,6 +11,7 @@ import requests
 import zoneinfo
 import nordpool  # Hämtar elpriser från Nordpool
 import heartbeat   # livstecken till containerns HEALTHCHECK (heartbeat.py)
+import loop_pace   # varvtid och långsammaste steg (#1208)
 import pump      # Styr värmepumpen och läser dess sensorer
 import logger    # Sparar logg till databas (varje minut)
 import settings  # Hanterar konfigurationsinställningar
@@ -1688,6 +1689,12 @@ def _on_loop_stall(info):
     for _l in info["stack"]:
         print(f"    {_l}")
     try:
+        _pace = loop_pace.stall_note()
+        if _pace:
+            print(_pace)
+    except Exception:
+        pass
+    try:
         telemetry.report_error(house_cfg, "main_loop_stall@" + (info["where"] or "okant"), "LoopStall")
     except Exception:
         pass
@@ -1998,8 +2005,7 @@ def _run_load_breakdown_and_alerts(now, _charger_list, car_charger_data, avg_tot
 def _run_weekly_mpc_backtest():
     """Veckovis MPC-skugg-backtest (systemets självvalidering). Körs bara om senaste är >7 dygn gammal."""
     try:
-        _mpc_age = mpc.last_backtest_age_days()
-        if _mpc_age is None or _mpc_age >= 7.0:
+        if mpc.weekly_backtest_due():
             print("🔮 Kör veckovis MPC-backtest (skuggläge, självvalidering)...")
             with heartbeat.long_task("mpc_backtest", 3600):     # tung och med flit lång: inget falsklarm
                 mpc.run_and_store_backtest(days=30)
@@ -2010,6 +2016,8 @@ def _run_weekly_mpc_backtest():
 while True:
     try:
         heartbeat.beat()                # en motor som hänger sig syns som ohälsosam (docker ps)
+        loop_pace.begin()
+        loop_pace.mark("start")
         _shadow_now = shadow.active()
         if _shadow_was_active and not _shadow_now:
             _clear_shadow_fake_success_caches()
@@ -2021,11 +2029,13 @@ while True:
         current_minute = now.minute
         current_quarter = now.minute // 15
 
+        loop_pace.mark("snabb")
         _run_fast_tick(now)
 
         # ============================================================
         # 📝 1-MINUTS-TASK – Samla och Spara data
         # ============================================================
+        loop_pace.mark("minut")
         if current_minute != last_minute:
             if current_minute == 7:      # en gång i timmen: månadens sponsornotis i HA (om den är på och inte skickad)
                 _run_sponsor_notice(now)
@@ -4854,6 +4864,7 @@ while True:
                     print(f'NIBE space heating: {_space_report}')
                     _space_heat.last_report = _space_report
 
+            loop_pace.mark("kvart")
             if current_quarter != last_quarter:
                 if pump_operating_mode_from_pump == 0 and last_sent_operating_mode is not None and last_sent_operating_mode != 0:
                     warning_msg = f"🚨 VARNING: Pumpens driftläge är 0 (All off) men förväntade {last_sent_operating_mode}."
@@ -5019,13 +5030,18 @@ while True:
                     print(f"Nattladdning hoppade över: {_nce}")
 
             # ── LAST-NEDBRYTNING & MPC-SKUGG-BACKTEST ─────────────────────────────────────
+            loop_pace.mark("last")
             _run_load_breakdown_and_alerts(
                 now, _charger_list, car_charger_data, avg_tot, spa_power_w,
                 house_consumption_w, solar_prod_w, avg_net, avg_hl1, avg_hl2, avg_hl3,
             )
+            loop_pace.mark("mpc")
             _run_weekly_mpc_backtest()
 
+        loop_pace.end()
+        loop_pace.sleeping(True)
         time.sleep(10)
+        loop_pace.sleeping(False)
     except Exception as e:
         print(f"🔥 KRITISKT FEL I HUVUDLOOPEN: {e}")
         import traceback
@@ -5033,4 +5049,10 @@ while True:
         # Kodplatsen (fil:rad i EnergyWizards egen kod), aldrig feltexten - så att felet går att hitta (2026-11-08: Hus 33
         # rapporterade bara "main_loop: TypeError")
         telemetry.report_error(house_cfg, "main_loop@" + telemetry.code_location(e.__traceback__), type(e).__name__)
+        try:
+            loop_pace.end()
+        except Exception:
+            pass
+        loop_pace.sleeping(True)
         time.sleep(10)
+        loop_pace.sleeping(False)

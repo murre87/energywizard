@@ -12,9 +12,15 @@ och uppskattar besparingen — den styr INGET live förrän den validerats.
 
 from local_sql import local_sql
 from datetime import datetime, timedelta
+import time
 import learning
 import logger as sm_logger
 import nordpool
+
+# #1208: åldern frågas inte varje 10-sekundersvarv, och ett databasfel räknas
+# inte som "ingen backtest finns" - det startade 30 dygns självtest om igen.
+_AGE_TTL_S = 600.0
+_age_cache = {"t": 0.0, "age": None, "known": False}
 
 # Hur många timmar husets värmetröghet realistiskt kan "coasta" på förvärmd värme.
 MAX_COAST_HOURS = 6
@@ -196,17 +202,45 @@ def run_and_store_backtest(days=30):
             conn.commit()
         print(f"🔮 MPC-backtest lagrad: {r.get('saving_pct', 0)}% ({r.get('days',0)} dygn, "
               f"värme_aktiv={heating_active}, modeller_tränade={models_trained}).")
+        invalidate_backtest_age_cache()
     except Exception as e:
         print(f"❌ mpc.run_and_store_backtest: {e}")
     return r
 
 
+def invalidate_backtest_age_cache():
+    _age_cache.update(t=0.0, age=None, known=False)
+
+
 def last_backtest_age_days():
-    """Ålder (dygn) på senaste lagrade backtest, eller None om ingen finns/tabell saknas."""
+    """Ålder (dygn) på senaste lagrade backtest, eller None om ingen finns/tabell saknas.
+
+    Databasfel höjer undantag i stället för att se ut som "aldrig körd" (#1208).
+    Svaret återanvänds i tio minuter så 10-sekundersloopen inte frågar varje varv."""
+    now = time.monotonic()
+    if _age_cache["known"] and now - _age_cache["t"] < _AGE_TTL_S:
+        return _age_cache["age"]
     try:
-        with sm_logger.get_db() as conn, conn.cursor() as cur:
+        with sm_logger.get_db(timeout=2) as conn, conn.cursor() as cur:
+            cur.execute("SET LOCAL statement_timeout = '2s'")
+            cur.execute("SET LOCAL lock_timeout = '1s'")
             cur.execute("SELECT EXTRACT(EPOCH FROM (NOW() - MAX(timestamp)))/86400.0 FROM mpc_backtest")
             row = cur.fetchone()
-            return float(row[0]) if row and row[0] is not None else None
-    except Exception:
-        return None
+            age = float(row[0]) if row and row[0] is not None else None
+    except Exception as e:
+        if e.__class__.__name__ == "UndefinedTable" or getattr(e, "sqlstate", None) == "42P01":
+            age = None
+        else:
+            raise
+    _age_cache.update(t=now, age=age, known=True)
+    return age
+
+
+def weekly_backtest_due():
+    """True bara när vi vet att självtestet saknas eller är minst 7 dygn. Databasfel startar inget."""
+    try:
+        age = last_backtest_age_days()
+    except Exception as e:
+        print(f"⚠️ MPC-backtest: kunde inte läsa åldern ({e.__class__.__name__}), hoppar över.")
+        return False
+    return age is None or age >= 7.0
