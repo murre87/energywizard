@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.421 (2026-12-24)
+- **Veckokoll: exakt nästa steg, uppdateringstryck och ärligare siffror.** Översikt och appen visar det enda nästa steget (godkänn utrustning, slå på skarp styrning eller kör systemtestet) i stället för att lämna dig att gissa. Uppdateringsbannern visas först när huset ligger mer än två versioner efter, med ett tryck till uppdateringen och möjlighet att stänga den för versionen. Saknad innegivare eller elmätare föreslås med verkligt värde ur skanningen och sparas med ett tryck, utan omskanning. Styrningsnytta över 0,75 kr per köpt kWh visas som intervall med förklaring tills mätaren verifierats, även i månadsrapporten.
+
 ## 1.2.420 (2026-12-24)
 - **Godkänn-kortet sparar på riktigt.** Ett tryck på ”Ett tryck sparar allt och startar i skuggläge” sparar nu den rekommenderade utrustningen i house_config.yaml med ångra, i stället för att bara spara ett ägarval som ingen läste. Kortet visas direkt på Översikt vid första öppning (och i appen), osäkra enheter har alltid en ”Spara ändå i skuggläge”-knapp, och vid flera enheter av samma sort rekommenderas den troligaste medan övriga blir reserv.
 
