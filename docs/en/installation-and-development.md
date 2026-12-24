@@ -49,7 +49,9 @@ yourself: remove the `watchtower` service and the
 update with `docker compose pull && docker compose up -d`, or pin a version in
 the image line (e.g. `ghcr.io/murre87/energywizard:1.2.355`) so you can go
 back. The website generates a compose file where automatic updates are an
-explicit choice (default: no).
+explicit choice (default: no). The same page also writes templates for Unraid,
+TrueNAS SCALE, Portainer and a Proxmox LXC script. Those templates have not
+been run against real installations of those platforms.
 
 🕶️ **Want to try it safely first?** Turn on **Shadow mode** under Settings. EnergyWizard then calculates and plans as usual
 next to your current system, but sends nothing to your devices, and shows a list of what it *would* have done.
