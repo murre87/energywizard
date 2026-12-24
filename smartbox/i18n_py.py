@@ -195,6 +195,12 @@ def _named_lookup(core, d):
                     if deep != captured:
                         nested = deep
             params[name] = nested or captured
+        # Generisk mall får aldrig svälja en hel mening med svensk rest
+        # (Pavan 2026-12-23). Avvisa mallen så meningsuppdelningen i
+        # tr() får översätta varje mening för sig.
+        if valid and any(". " in str(params[n]) and LOOKS_SV.search(str(params[n]))
+                         for n in names):
+            valid = False
         if valid:
             return NAMED.sub(lambda m: params[m[1]], value)
     return None
