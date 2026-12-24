@@ -14,11 +14,16 @@ pausas automatiskt):
    (trasig kyl, glömd värmare). Det är den säkra standby-insikten ur #217:
    visa och varna, aldrig stänga av okända laster, aldrig lås/larm/garage.
 
-Kända laster (kompressor, spa, elbil) dras bort när de mäts. Husbatteriet dras
+Kända laster (kompressor, spa, elbil) dras bort när effekten är känd.
+Värmepumpens el tas från compressor_power_w när den mäts, annars från
+lastnedbrytningens pump_w (samma siffra som Just nu). Saknas båda och
+pumpen går, räknas timmen inte som standby - annars blev nattminimum
+uppvärmningen (#1222: 2 404 W och 21 055 kWh/år). Husbatteriet dras
 INTE bort här: husförbrukningen är redan sol + nät - batteri (#1188), så
 batteriladdning är redan utanför huset och ett andra avdrag gav falskt låg
 (negativ) nattlast på hus som laddar batteriet på natten.
-så klivet inte bara är värmepumpen. Årskostnad räknas med husets verkliga
+Kända laster dras bort så klivet inte bara är värmepumpen. Årskostnad
+räknas med husets verkliga
 köpkostnad per kWh (full_buy_cost via pris_fn) under de timmar klivet är på;
 saknas pris för merparten visas kWh utan pengar - aldrig en gissad siffra.
 Täckning (dygn, timmar, andel med pris) följer alltid med siffrorna.
@@ -38,6 +43,8 @@ MIN_STEP_W = 150.0
 MIN_SIDE_HOURS = 40
 MIN_SIDE_DAYS = 10
 MAX_HISTORY_DAYS = 400
+PUMP_IDLE_W = 50.0
+PUMP_IDLE_HEAT_KW = 0.1
 
 
 def _fin(v):
@@ -171,14 +178,58 @@ def detect_step(hours):
     return best
 
 
+def _pump_electrical_w(comp_w, breakdown_pump_w):
+    """Värmepumpens el i W, eller None om den här timmen saknar siffra.
+
+    Uppmätt compressor_power_w går före. Annars lastnedbrytningens pump_w
+    när den är över tomgång - 0 där betyder både avstängd pump och okänd
+    effekt, så noll räcker inte som bevis."""
+    measured = _fin(comp_w)
+    if measured is not None:
+        return max(0.0, measured)
+    estimated = _fin(breakdown_pump_w)
+    if estimated is not None and estimated > PUMP_IDLE_W:
+        return estimated
+    return None
+
+
+def _pump_idle(comp_w, running, heat_kw):
+    """True när pumpen den här timmen är känd av eller i tomgång."""
+    measured = _fin(comp_w)
+    if measured is not None and measured <= PUMP_IDLE_W:
+        return True
+    run = _fin(running)
+    if run is not None and run < 0.5:
+        return True
+    heat = _fin(heat_kw)
+    if heat is not None and heat <= PUMP_IDLE_HEAT_KW:
+        return True
+    return False
+
+
+def _pump_active(running, heat_kw, pump_w):
+    if pump_w is not None and pump_w > PUMP_IDLE_W:
+        return True
+    run = _fin(running)
+    if run is not None and run >= 0.5:
+        return True
+    heat = _fin(heat_kw)
+    if heat is not None and heat > PUMP_IDLE_HEAT_KW:
+        return True
+    return False
+
+
 def always_on(hours):
     """Alltid-på-last ur nattminimum, eller None om för få nätter.
 
     Per natt (00-04 lokal tid) 20:e percentilen av residualen, median över
     senaste 30 nätterna. Stigande-varning: median senaste 14 nätterna mot
-    14 nätterna före, minst +50 W och +20 %."""
+    14 nätterna före, minst +50 W och +20 %. Timmar där värmepumpen går
+    utan känd eleffekt hoppas över (#1222)."""
     nights = {}
     for h in hours:
+        if h.get("pump_unknown"):
+            continue
         t, y = h.get("t"), _fin(h.get("residual_w"))
         if t is None or y is None or t.hour not in FLOOR_HOURS or not (-500 <= y <= 30000):
             continue
@@ -236,7 +287,9 @@ def analyze(hours, now=None):
     Returnerar alltid en ärlig struktur, även utan historik (state)."""
     hours = [h for h in hours if h.get("t") is not None]
     hours.sort(key=lambda h: h["t"])
-    usable = [h for h in hours if _fin(h.get("residual_w")) is not None]
+    usable = [h for h in hours if _fin(h.get("residual_w")) is not None
+              and not h.get("pump_unknown")]
+    unknown_pump_hours = sum(1 for h in hours if h.get("pump_unknown"))
     days = len({h["t"].date() for h in usable})
     span_days = ((usable[-1]["t"] - usable[0]["t"]).days + 1) if usable else 0
     out = {"state": "ok" if usable else "no_data",
@@ -244,7 +297,11 @@ def analyze(hours, now=None):
                         "from": usable[0]["t"].isoformat() if usable else None,
                         "to": usable[-1]["t"].isoformat() if usable else None},
            "step": None, "always_on": None}
+    if unknown_pump_hours:
+        out["always_on_reason"] = "pump_unknown"
     if not usable:
+        if unknown_pump_hours:
+            out["state"] = "collecting"
         return out
 
     step = detect_step(usable)
@@ -286,6 +343,9 @@ def analyze(hours, now=None):
                    "recent_w": round(ao["recent_w"]) if ao["recent_w"] is not None else None,
                    "earlier_w": round(ao["earlier_w"]) if ao["earlier_w"] is not None else None})
         out["always_on"] = ao
+        out.pop("always_on_reason", None)
+    elif unknown_pump_hours:
+        out["always_on_reason"] = "pump_unknown"
     if out["step"] is None and out["always_on"] is None:
         out["state"] = "collecting"
     return out
@@ -347,35 +407,89 @@ _HOUSE = ("COALESCE(house_consumption_w, net_power + COALESCE(pv_power_w, 0)"
           " - COALESCE(battery_power_w, 0))")
 
 
-def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
-    """Timmedelvärden ur sensor_log. price_fn(spot, t) -> verklig köpkostnad/kWh.
-
-    Residual = hus minus kända laster som mäts den timmen (kompressor, spa,
-    elbil). Batteriet ingår inte: _HOUSE är sol + nät - batteri, så laddning
-    och urladdning är redan utanför husförbrukningen (#1188). Saknas en
-    mätning dras den inte bort - robusta
-    passningen och nattimmarna bär resten, och täckningen redovisas."""
-    from sqlalchemy import text
-    now = now or datetime.now().astimezone()
-    rows = conn.execute(text(f"""
+_HOUR_SELECT = f"""
         SELECT date_bin('1 hour', timestamp, TIMESTAMPTZ '2000-01-01') AS h,
                avg({_HOUSE}), avg(outdoor_temp), avg(price),
                avg(compressor_power_w), avg(spa_power_w),
                avg(COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)),
-               count(*)
+               count(*),
+               avg(compressor_running), avg(compressor_power_kw)
         FROM sensor_log
         WHERE timestamp >= :start AND timestamp <= :now
           AND ({_HOUSE}) IS NOT NULL
-        GROUP BY 1 ORDER BY 1"""),
-        {"start": now - timedelta(days=days), "now": now}).fetchall()
-    hours = []
-    for h, house, outdoor, spot, comp, spa, ev_kw, _n in rows:
+        GROUP BY 1"""
+
+
+def _load_hour_rows(conn, start, now):
+    """Timrader, med lastnedbrytningens pump_w när tabellen finns."""
+    from sqlalchemy import text
+    params = {"start": start, "now": now}
+    # to_regclass misslyckas inte, så en saknad tabell rullar inte tillbaka
+    # anroparens transaktion (temp-tabeller i testerna).
+    has_breakdown = conn.execute(text("SELECT to_regclass('load_breakdown')")).scalar()
+    if has_breakdown:
+        return conn.execute(text(f"""
+            WITH hours AS ({_HOUR_SELECT}),
+            brk AS (
+                SELECT date_bin('1 hour', timestamp, TIMESTAMPTZ '2000-01-01') AS h,
+                       avg(pump_w) AS pump_w
+                FROM load_breakdown
+                WHERE timestamp >= :start AND timestamp <= :now
+                GROUP BY 1
+            )
+            SELECT hours.*, brk.pump_w
+            FROM hours LEFT JOIN brk USING (h)
+            ORDER BY 1"""), params).fetchall()
+    return conn.execute(text(_HOUR_SELECT + " ORDER BY 1"), params).fetchall()
+
+
+def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
+    """Timmedelvärden ur sensor_log. price_fn(spot, t) -> verklig köpkostnad/kWh.
+
+    Residual = hus minus kända laster den timmen (värmepumpens el, spa,
+    elbil). Värmepumpen tas från compressor_power_w, annars från
+    lastnedbrytningens pump_w. Går pumpen utan känd eleffekt märks timmen
+    pump_unknown så nattminimum inte blir uppvärmningen (#1222). Batteriet
+    ingår inte: _HOUSE är sol + nät - batteri, så laddning och urladdning
+    är redan utanför husförbrukningen (#1188). Saknas en mätning av spa
+    eller elbil dras den inte bort - robusta passningen och nattimmarna
+    bär resten, och täckningen redovisas."""
+    now = now or datetime.now().astimezone()
+    rows = _load_hour_rows(conn, now - timedelta(days=days), now)
+    parsed = []
+    pump_seen = False
+    for row in rows:
+        h, house, outdoor, spot, comp, spa, ev_kw, _n = row[:8]
+        running = row[8] if len(row) > 8 else None
+        heat_kw = row[9] if len(row) > 9 else None
+        brk_pump = row[10] if len(row) > 10 else None
         house_w = _fin(house)
         if house_w is None:
             continue
-        known = sum(v for v in (_fin(comp), _fin(spa),
-                                (_fin(ev_kw) or 0) * 1000 if _fin(ev_kw) else None)
-                    if v is not None and v > 0)
+        pump_w = _pump_electrical_w(comp, brk_pump)
+        if (pump_w is not None or _fin(comp) is not None
+                or _fin(running) is not None or _fin(heat_kw) is not None
+                or (_fin(brk_pump) is not None and _fin(brk_pump) > 0)):
+            pump_seen = True
+        parsed.append((h, house_w, outdoor, spot, spa, ev_kw, pump_w,
+                       comp, running, heat_kw, brk_pump))
+    hours = []
+    for h, house_w, outdoor, spot, spa, ev_kw, pump_w, comp, running, heat_kw, brk_pump in parsed:
+        pump_unknown = False
+        if pump_w is None:
+            if _pump_idle(comp, running, heat_kw):
+                pump_w = 0.0
+            elif pump_seen and (_pump_active(running, heat_kw, _fin(brk_pump))
+                                or (_fin(running) is None and _fin(heat_kw) is None
+                                    and _fin(comp) is None)):
+                pump_unknown = True
+                pump_w = 0.0
+            else:
+                pump_w = 0.0
+        known = pump_w if pump_w > 0 else 0.0
+        known += sum(v for v in (_fin(spa),
+                                 (_fin(ev_kw) or 0) * 1000 if _fin(ev_kw) else None)
+                     if v is not None and v > 0)
         price = None
         if price_fn is not None and _fin(spot) is not None:
             try:
@@ -383,7 +497,8 @@ def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
             except Exception:
                 price = None
         hours.append({"t": h, "house_w": house_w, "residual_w": house_w - known,
-                      "outdoor_c": _fin(outdoor), "price": price})
+                      "outdoor_c": _fin(outdoor), "price": price,
+                      "pump_unknown": pump_unknown})
     return hours
 
 

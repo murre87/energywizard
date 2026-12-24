@@ -161,7 +161,8 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
             timestamp TIMESTAMPTZ, house_consumption_w NUMERIC, net_power NUMERIC,
             pv_power_w NUMERIC, battery_power_w NUMERIC, outdoor_temp NUMERIC,
             price NUMERIC, compressor_power_w NUMERIC, spa_power_w NUMERIC,
-            ev_power_kw NUMERIC, ev_carport_power_kw NUMERIC)"""))
+            ev_power_kw NUMERIC, ev_carport_power_kw NUMERIC,
+            compressor_running NUMERIC, compressor_power_kw NUMERIC)"""))
         conn.execute(text("""CREATE TEMP TABLE overrides (
             device TEXT PRIMARY KEY, mode TEXT, updated_at TIMESTAMPTZ)"""))
         start = datetime(2026, 11, 1, tzinfo=TZ)
@@ -175,7 +176,10 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
                 rows.append({"t": start + timedelta(days=d, hours=hour),
                              "temp": temp, "battery": battery, "net": house + battery,
                              "stored_house": house if d % 2 == 0 else None})
-        conn.execute(text("""INSERT INTO sensor_log VALUES
+        conn.execute(text("""INSERT INTO sensor_log
+            (timestamp, house_consumption_w, net_power, pv_power_w, battery_power_w,
+             outdoor_temp, price, compressor_power_w, spa_power_w, ev_power_kw, ev_carport_power_kw)
+            VALUES
             (:t, :stored_house, :net, 0, :battery, :temp, 1.0, 800, 200, 3.0, 0)"""), rows)
         now = start + timedelta(days=61)
         hours = hl.load_hours(conn, now=now)
@@ -193,11 +197,57 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
         conn.rollback()
 
 
+def test_db_lastnedbrytningens_pump_w_dras_bort_utan_kompressorgivare_1222(db):
+    """Samma SQL som i drift: saknad compressor_power_w, pump_w i lastnedbrytningen."""
+    import psycopg
+    from sqlalchemy import create_engine, text
+    params = dict(db.info.get_parameters())
+    params["password"] = os.environ["POSTGRES_PASSWORD"]
+    engine = create_engine("postgresql+psycopg://", creator=lambda: psycopg.connect(**params))
+    with engine.connect() as conn:
+        conn.execute(text("""CREATE TEMP TABLE sensor_log (
+            timestamp TIMESTAMPTZ, house_consumption_w NUMERIC, net_power NUMERIC,
+            pv_power_w NUMERIC, battery_power_w NUMERIC, outdoor_temp NUMERIC,
+            price NUMERIC, compressor_power_w NUMERIC, spa_power_w NUMERIC,
+            ev_power_kw NUMERIC, ev_carport_power_kw NUMERIC,
+            compressor_running NUMERIC, compressor_power_kw NUMERIC)"""))
+        conn.execute(text("""CREATE TEMP TABLE load_breakdown (
+            timestamp TIMESTAMPTZ, pump_w REAL)"""))
+        start = datetime(2026, 11, 1, tzinfo=TZ)
+        sensor_rows, breakdown_rows = [], []
+        for d in range(40):
+            for hour in range(24):
+                t = start + timedelta(days=d, hours=hour)
+                sensor_rows.append({"t": t})
+                breakdown_rows.append({"t": t})
+        conn.execute(text("""INSERT INTO sensor_log
+            (timestamp, house_consumption_w, net_power, pv_power_w, battery_power_w,
+             outdoor_temp, price, compressor_power_w, spa_power_w, ev_power_kw,
+             ev_carport_power_kw, compressor_running, compressor_power_kw)
+            VALUES (:t, 2400, 2400, 0, 0, -4, 1.0, NULL, NULL, 0, 0, 1, 8)"""),
+                     sensor_rows)
+        conn.execute(text("INSERT INTO load_breakdown (timestamp, pump_w) VALUES (:t, 2000)"),
+                     breakdown_rows)
+        now = start + timedelta(days=41)
+        hours = hl.load_hours(conn, now=now)
+        assert hours and all(abs(h["residual_w"] - 400) < 1 for h in hours)
+        result = hl.analyze(hours)
+        assert result["always_on"] is not None
+        assert abs(result["always_on"]["w"] - 400) <= 20
+        assert result["always_on"]["kwh_per_year"] < 5000
+        conn.rollback()
+
+
 class _FakeConn:
     """load_hours SQL-svar utan databas: (h, hus, ute, spot, komp, spa, ev_kw, n)."""
-    def __init__(self, rows):
+    def __init__(self, rows, breakdown=False):
         self._rows = rows
-    def execute(self, *a, **k):
+        self._breakdown = breakdown
+    def execute(self, statement, *a, **k):
+        sql = str(statement)
+        if "to_regclass" in sql:
+            present = "load_breakdown" if self._breakdown else None
+            return type("R", (), {"scalar": lambda self, v=present: v})()
         rows = self._rows
         return type("R", (), {"fetchall": lambda self: rows})()
 
@@ -235,3 +285,43 @@ def test_kliv_hittas_aven_nar_batteriet_laddar_kalla_natter_1188():
     assert r["step"] is not None
     assert abs(r["step"]["step_w"] - 1100) <= 150
     assert r["always_on"] is not None and r["always_on"]["rising"] is False
+
+
+def _pump_night_rows(days=40, house_w=2400.0, pump_w=2000.0, running=1.0,
+                     measured=None, breakdown=True):
+    """Decembernätter: huset drar house_w, pumpen går. measured =
+    compressor_power_w (None = saknas). breakdown lägger pump_w sist."""
+    start = datetime(2026, 11, 1, tzinfo=TZ)
+    rows = []
+    for d in range(days):
+        for hour in range(24):
+            row = [start + timedelta(days=d, hours=hour), float(house_w),
+                   -4.0, 1.0, measured, None, 0.0, 60, running, 8.0]
+            if breakdown:
+                row.append(pump_w)
+            rows.append(tuple(row))
+    return rows, start
+
+
+def test_uppskattad_pumpeffekt_dras_bort_sa_standby_inte_blir_varmen_1222():
+    # Rapporten: 2 404 W nattminimum och 21 055 kWh/år. Här 2 400 W hus
+    # varav 2 000 W pump i lastnedbrytningen, utan compressor_power_w.
+    rows, start = _pump_night_rows()
+    hours = hl.load_hours(_FakeConn(rows, breakdown=True), now=start + timedelta(days=41))
+    assert all(abs(h["residual_w"] - 400) < 1 for h in hours)
+    assert not any(h["pump_unknown"] for h in hours)
+    r = hl.analyze(hours)
+    assert r["always_on"] is not None
+    assert abs(r["always_on"]["w"] - 400) <= 20
+    assert r["always_on"]["kwh_per_year"] < 5000
+    assert r.get("always_on_reason") is None
+
+
+def test_pump_utan_eleffekt_raknas_inte_som_standby_1222():
+    rows, start = _pump_night_rows(pump_w=0.0, breakdown=True)
+    hours = hl.load_hours(_FakeConn(rows, breakdown=True), now=start + timedelta(days=41))
+    assert all(h["pump_unknown"] for h in hours)
+    r = hl.analyze(hours)
+    assert r["always_on"] is None
+    assert r["always_on_reason"] == "pump_unknown"
+    assert r["state"] == "collecting"

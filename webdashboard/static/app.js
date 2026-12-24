@@ -2848,7 +2848,7 @@ function hiddenLoadsHtml(d) {
   if (!d || d.state === "unavailable")
     return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
       <div class="note">${esc(tr("Historiken kunde inte läsas just nu, så inga siffror visas. Försök igen om en stund."))}</div></div>`;
-  if (d.state === "no_data" || (!d.step && !d.always_on))
+  if (d.state === "no_data" || (!d.step && !d.always_on && d.always_on_reason !== "pump_unknown"))
     return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
       <div class="note">${esc(tr("Inte tillräckligt med historik ännu för att hitta dolda laster. EnergyWizard samlar förbrukning och utetemperatur och visar insikter här när det finns tillräckligt att jämföra - det fungerar även i skuggläge."))}</div>
       <div class="note" style="margin-top:6px">${esc(tr(`Historik hittills: ${cov.days || 0} dygn.`))}</div></div>`;
@@ -2881,8 +2881,12 @@ function hiddenLoadsHtml(d) {
       <div style="font-size:1.05rem"><b>${esc(ao.name || tr("Alltid på / standby"))}</b></div>
       <div style="margin-top:4px">${esc(tr(`Husets lägsta stadiga nattförbrukning är ungefär ${plain(ao.w, 0)} W. Det motsvarar ungefär ${plain(ao.kwh_per_year, 0)} kWh per år${cost ? `, ungefär ${cost} per år` : ""} med husets verkliga elpris.`))}</div>
       ${ao.rising ? `<div style="margin-top:4px;color:var(--warn)"><b>${esc(tr(`Varning: nattminimum har stigit från ungefär ${plain(ao.earlier_w, 0)} W till ${plain(ao.recent_w, 0)} W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.`))}</b></div>` : ""}
-      <div class="note" style="margin-top:4px">${esc(tr(`Mätt som nattminimum under ${ao.nights} nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.`))}</div>
+      <div class="note" style="margin-top:4px">${esc(tr(`Mätt som nattminimum under ${ao.nights} nätter, kända laster som värmepump, spa och elbil borträknade där effekten är känd. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.`))}</div>
       ${markRow("always_on", ao)}</div>`;
+  } else if (d.always_on_reason === "pump_unknown") {
+    body += `<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
+      <div style="font-size:1.05rem"><b>${esc(tr("Alltid på / standby"))}</b></div>
+      <div class="note" style="margin-top:4px">${esc(tr("Alltid-på-lasten visas inte, eftersom värmepumpens eleffekt saknas de flesta nätter. Annars skulle uppvärmningen räknas som standby."))}</div></div>`;
   }
   return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
     <div class="note" style="margin-bottom:6px">${esc(tr("Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras."))}</div>

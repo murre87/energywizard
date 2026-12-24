@@ -45,6 +45,10 @@ for (const lang of ['en','cs','de']) {
   assert(dismissed.includes(dict['Visa igen']));
   const unavailable = context.hiddenLoadsHtml({state:'unavailable', coverage:{}, step:null, always_on:null});
   assert(!unavailable.includes('1100'));
+  const blocked = context.hiddenLoadsHtml({state:'collecting', coverage:{days:30},
+    step:null, always_on:null, always_on_reason:'pump_unknown'});
+  assert(blocked.includes(dict['Alltid-på-lasten visas inte, eftersom värmepumpens eleffekt saknas de flesta nätter. Annars skulle uppvärmningen räknas som standby.']));
+  assert(!blocked.includes('2404'));
 }
 '''
     result = subprocess.run(['node', '-e', script], cwd=Path(__file__).resolve().parents[1],

@@ -1,0 +1,1 @@
+- **Alltid på / standby räknar inte värmepumpen (#1222).** Nattminimum drog bara bort värmepumpens el när `compressor_power_w` fanns, så hus utan den givaren fick uppvärmningen som standby — 2 404 W och 21 055 kWh per år i en rapport. Pumpens el tas nu också från lastnedbrytningen, och saknas effekten medan pumpen går visas ingen alltid-på-siffra.

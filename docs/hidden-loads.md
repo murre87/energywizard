@@ -8,14 +8,18 @@ någon enhet och stänger aldrig av något.
 
 1. **Kliv mot utetemperatur.** Nattimmarnas förbrukning (22–05) passas mot
    modellen `effekt = a + b·utetemperatur + kliv·(temp < tröskel)`, så en jämn
-   uppvärmningslutning inte misstas för ett kliv. Kända laster som mäts
-   (kompressor, spa, elbil, batteriladdning) dras bort först. Ett kliv visas
+   uppvärmningslutning inte misstas för ett kliv. Kända laster
+   (värmepumpens el, spa, elbil) dras bort först. Batteriet är redan utanför
+   husförbrukningen. Ett kliv visas
    bara om det är minst 150 W, har minst 40 timmar och 10 dygn på varje sida
    om tröskeln och är minst fyra gånger sin osäkerhet. Exempel: en värmekabel
    som drar ~1,1 kW under −1 °C.
 2. **Alltid-på-last / standby.** Lägsta stadiga nattförbrukning (nattminimum
    00–04 per natt, median över senaste 30 nätterna), med varning om den stigit
    minst 50 W och 20 % mot föregående period (trasig kyl, glömd värmare).
+   Värmepumpens el dras bort från `compressor_power_w` när den mäts, annars
+   från lastnedbrytningens `pump_w`. Saknas båda medan pumpen går visas
+   ingen alltid-på-siffra — nattminimum skulle annars bli uppvärmningen.
 
 Årskostnaden räknas med husets verkliga köpkostnad per kWh
 (`nordpool.full_buy_cost`: spot + moms + nätöverföring + skatt + tidstariff)

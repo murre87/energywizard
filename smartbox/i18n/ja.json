@@ -5354,7 +5354,6 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år, ungefär # kr per år med husets verkliga elpris.": "家の最も低い安定した夜間消費量は約 # W です。これは年間約 # kWh、実際の電気料金で約 # kr/年に相当します。",
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "家の最も低い安定した夜間消費量は約 # W です。これは年間約 # kWh、実際の電気料金に相当します。",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "警告：夜間最小値が約 # W から # W に上昇しました。何かが故障したか、つけっぱなしになっている可能性があります（常時稼働する冷蔵庫やヒーターなど）。",
-  "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "# 晩の夜間最小値として測定。ヒートポンプ、スパ、電気自動車などの既知の負荷は測定されている場合に差し引かれます。EnergyWizard はこれを表示するだけです。不明な負荷が自動で切れることは決してありません。",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "家自身の履歴から見つかりました。単なる気づきです。変更するかどうかはあなたが決めてください。",
   "Sungrow (mkaiser): bara slave-växelriktaren syns. Batteriet läses, men EnergyWizard styr det inte förrän master-växelriktarens entiteter också finns i Home Assistant.": "Sungrow (mkaiser)：slaveインバーターのみが見えています。バッテリーは読み取られますが、masterインバーターのエンティティもHome Assistantに存在するまで、EnergyWizardは制御しません。",
   "Master/slave: laddnivå och effekt räknas ihop från båda, men bara master styrs - slave skrivs aldrig.": "Master/slave：充電レベルと電力は両方から合計されますが、制御されるのはmasterのみです。slaveには決して書き込みません。",
@@ -6191,5 +6190,7 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "太陽光の余剰があっても充電は主ヒューズ（# A）以内に保たれます。充電器に明記されたフォールバック電流が、主ヒューズから安全マージンを引いた値を超えています。",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充電は主ヒューズ（# A）以内に保たれます。電力メーターが応答しないため、ヒューズを超える充電が現在安全とは確認できません。",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "太陽光の余剰があっても充電は主ヒューズ以内に保たれます。主ヒューズの大きさが不明です。",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。"
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。",
+  "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där effekten är känd. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "# 晩の夜間最小値として測定。ヒートポンプ、スパ、電気自動車などの既知の負荷は電力が分かっている場合に差し引かれます。EnergyWizard はこれを表示するだけです。不明な負荷が自動で切れることは決してありません。",
+  "Alltid-på-lasten visas inte, eftersom värmepumpens eleffekt saknas de flesta nätter. Annars skulle uppvärmningen räknas som standby.": "ヒートポンプの電力がほとんどの夜に無いため、常時負荷は表示されません。さもないと暖房が待機電力として数えられます。"
 }
