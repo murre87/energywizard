@@ -4043,6 +4043,95 @@ async function mountPriceSettings() {
         } catch (e) { toast(userErr(e)); }
       };
     };
+  const mountInvoiceRead = () => {
+    const slot = document.getElementById("invoicebox");
+    if (!slot) return;
+    const tr = (s) => esc(I18N.tr(s));
+    slot.innerHTML = `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2)">
+      <b>${tr("Läs elräkningen")}</b>
+      <div class="note" style="margin-top:6px">${tr("Klistra in text från fakturan, eller ladda upp en PDF eller ett foto. Värdena visas för bekräftelse. Inget sparas förrän du trycker Bekräfta.")}</div>
+      <label style="display:flex;flex-direction:column;gap:4px;margin-top:8px"><span class="note">${tr("Fakturatext")}</span>
+        <textarea id="invtext" rows="4" style="width:100%"></textarea></label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+        <label class="note">${tr("PDF eller foto")} <input id="invfile" type="file" accept="application/pdf,image/*"></label>
+        <button type="button" class="icobtn" id="invread">${tr("Läs fakturan")}</button>
+      </div>
+      <div id="invout" class="note" style="margin-top:8px"></div>
+      <div style="margin-top:12px">
+        <b>${tr("Tibber-avtal")}</b>
+        <div class="note" style="margin-top:6px">${tr("Token sparas lokalt och skickas inte tillbaka till webbläsaren.")}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:0"><span class="note">${tr("Personlig Tibber-token")}</span>
+            <input id="tibbertoken" type="password" autocomplete="off" style="width:100%"></label>
+          <button type="button" class="icobtn" id="tibberread" style="align-self:flex-end">${tr("Hämta från Tibber")}</button>
+        </div>
+        <div id="tibberout" class="note" style="margin-top:8px"></div>
+      </div>
+    </div>`;
+    const fileB64 = (file) => new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || "").split(",")[1] || "");
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+    const showParsed = (parsed) => {
+      const out = document.getElementById("invout");
+      if (!parsed || !parsed.ok) {
+        out.textContent = I18N.tr("Hittade inga avgifter i texten. Klistra in mer av fakturan, eller fyll i fälten manuellt.");
+        return;
+      }
+      const row = (label, val, unit) => val == null ? "" : `<div>${tr(label)} <span data-noi18n>${esc(String(val).replace(".", ","))}</span> ${unit || ""}</div>`;
+      out.innerHTML = `${row("Elområde", parsed.area, "")}
+        ${row("Moms (%)", parsed.vat_pct, "")}
+        ${row("Överföringsavgift", parsed.transfer_ore, tr("öre/kWh"))}
+        ${row("Energiskatt", parsed.tax_ore, tr("öre/kWh"))}
+        ${row("Påslag", parsed.markup_ore, tr("öre/kWh"))}
+        ${row("Avgifter vid köp", parsed.buy_extra_ore, tr("öre/kWh"))}
+        ${parsed.incomplete ? `<div>${tr("Påslaget saknas i texten, så avgifter vid köp lämnas tomma.")}</div>` : ""}
+        ${parsed.savable ? `<button type="button" class="icobtn" id="invconfirm" style="margin-top:8px;font-weight:700">${tr("Bekräfta värden från fakturan")}</button>` : ""}`;
+      const btn = document.getElementById("invconfirm");
+      if (btn) btn.onclick = async () => {
+        try {
+          await postJSON("api/invoice/confirm", window._invPayload || {});
+          toast(I18N.tr("Sparat - värden från fakturan bekräftade"));
+          mountPriceSettings();
+        } catch (e) { toast(userErr(e)); }
+      };
+    };
+    document.getElementById("invread").onclick = async () => {
+      const payload = { text: (document.getElementById("invtext") || {}).value || "" };
+      const file = (document.getElementById("invfile") || {}).files && document.getElementById("invfile").files[0];
+      try {
+        if (file && !payload.text.trim()) {
+          const b64 = await fileB64(file);
+          if ((file.type || "").includes("pdf") || /\.pdf$/i.test(file.name || "")) payload.pdf_b64 = b64;
+          else payload.image_b64 = b64;
+        }
+        window._invPayload = payload;
+        const res = await postJSON("api/invoice/read", payload);
+        showParsed(res.parsed);
+      } catch (e) { toast(userErr(e)); }
+    };
+    document.getElementById("tibberread").onclick = async () => {
+      const token = (document.getElementById("tibbertoken") || {}).value || "";
+      try {
+        const res = await postJSON("api/tibber/preview", { token });
+        const out = document.getElementById("tibberout");
+        out.innerHTML = `<div>${tr("Nätbolag")}: <span data-noi18n>${esc(res.grid_company || "–")}</span></div>
+          <div>${tr("Elområde")}: <span data-noi18n>${esc(res.area || "–")}</span></div>
+          <div class="note">${tr(res.note || "")}</div>
+          <button type="button" class="icobtn" id="tibberconfirm" style="margin-top:8px;font-weight:700">${tr("Bekräfta elområde från Tibber")}</button>`;
+        const btn = document.getElementById("tibberconfirm");
+        if (btn) btn.onclick = async () => {
+          try {
+            await postJSON("api/tibber/confirm", { token });
+            toast(I18N.tr("Sparat - elområde från Tibber bekräftat"));
+            mountPriceSettings();
+          } catch (e) { toast(userErr(e)); }
+        };
+      } catch (e) { toast(userErr(e)); }
+    };
+  };
   const draw = () => {
     const countries = d.countries || {};
     const c = countries[d.country] || countries.SE || { areas: [] }, sym = d.symbol;
@@ -4081,7 +4170,7 @@ async function mountPriceSettings() {
         <button type="button" class="icobtn" id="pcontract" style="font-weight:700">Detta är mitt avtal</button>
         ${(d.grid_benefit || []).map((g) => `<button type="button" class="icobtn" data-grid-benefit="${esc(g.id)}"><span data-noi18n>${esc(g.name)}</span>: nätnytta ${oreTxt(g.sell_extra_ore / 100)} öre/kWh${(g.sell_extra_schedule || []).map((r) => `, ${oreTxt(r.ore / 100)} öre/kWh från ${r.from}`).join("")}</button>`).join("")}
       </div></div>`;
-    body.innerHTML = `${sensorWarn}${usedNow}${estNote}${contractNote}${d.country === "SE" ? `<div id="gridop" style="margin-bottom:12px"></div>` : ""}
+    body.innerHTML = `${sensorWarn}${usedNow}${estNote}${contractNote}${d.country === "SE" ? `<div id="gridop" style="margin-bottom:12px"></div><div id="invoicebox" style="margin-bottom:12px"></div>` : ""}
       <div id="pimplausible"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 170px"><span class="note">Land</span>
@@ -4257,7 +4346,7 @@ async function mountPriceSettings() {
             toast("Sparat - nätnyttan är bekräftad"); mountPriceSettings(); }
       catch (e) { toast(userErr(e)); }
     });
-    if (d.country === "SE") mountGridOperator();
+    if (d.country === "SE") { mountGridOperator(); mountInvoiceRead(); }
     document.getElementById("phchoice").onchange = (e) => { document.getElementById("phown").style.display = e.target.value === "egen" ? "block" : "none"; };
     const fixNow = document.getElementById("pfixednow");
     if (fixNow) fixNow.onclick = () => {
