@@ -6285,5 +6285,15 @@
   ", öppna sedan": ", pak otevřete",
   "Hämta den nya bilden (": "Stáhněte nový obraz (",
   "och starta om) eller låt Watchtower göra det.": "a restartujte) nebo to nechte na Watchtoweru.",
-  "solel": "solární elektřina"
+  "solel": "solární elektřina",
+  "Home Assistants hemzon": "domácí zóna Home Assistant",
+  "ort via © OpenStreetMap": "místo přes © OpenStreetMap",
+  "reservläge - ingen position hittad": "záloha - poloha nenalezena",
+  "Temperaturen är {v1} °C just nu": "Teplota je právě {v1} °C",
+  "Utegivaren visar {v1} °C": "Venkovní čidlo ukazuje {v1} °C",
+  "Stämmer det med vädret hos er?": "Odpovídá to vašemu počasí?",
+  "Fel ort ger fel värmeplan.": "Špatné místo dá špatný plán topení.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (domácí zóna Home Assistant {v2}, {v3}, místo přes © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (nastavená pozice {v2}, {v3}, místo přes © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (záloha - poloha nenalezena {v2}, {v3}, místo přes © OpenStreetMap)"
 }
