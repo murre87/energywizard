@@ -1,1 +1,0 @@
-- **Offline enheter får inte längre kommandon om och om igen.** Är en entitet unavailable i Home Assistant (t.ex. ett spabad som tappat nätet) skickar EnergyWizard ingenting förrän den svarar igen, i stället för att hänga på timeout var 15:e minut. Misslyckade kommandon backar av med växande paus (15/30/60 minuter) och samma ogiltiga värde räknas bara en gång.

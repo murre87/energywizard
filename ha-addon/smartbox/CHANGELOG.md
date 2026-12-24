@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.418 (2026-12-24)
+- **Offline enheter får inte längre kommandon om och om igen.** Är en entitet unavailable i Home Assistant (t.ex. ett spabad som tappat nätet) skickar EnergyWizard ingenting förrän den svarar igen, i stället för att hänga på timeout var 15:e minut. Misslyckade kommandon backar av med växande paus (15/30/60 minuter) och samma ogiltiga värde räknas bara en gång.
+
 ## 1.2.417 (2026-12-23)
 - **Ladda snabbare än huvudsäkringen på sol - bara med verifierad fallback.** En 32 A-laddare på en 21 A-säkring med stor solanläggning hölls förut alltid inom säkringen i plan och solladdning, trots att det fasvisa nettotaket redan räknade in solen. Nu kan den ladda upp till laddarens max när sol/batteri förser resten - men bara om maxströmmen är angiven i installationen och laddarens egen fallback-ström är verifierad (fallback_a + fallback_verified i house_config), så att säkringen är säker även om styrningen dör. Utan det gäller samma tak som förut, och appen/loggen förklarar varför.
 
