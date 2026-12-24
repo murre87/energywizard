@@ -220,3 +220,26 @@ def test_js_sammansatta_texter_översatta():
                     if not _translated(sample, lang) and not _template_in_catalog(c, lang):
                         missing.append(f"{lang}: {c} ({os.path.relpath(f, ROOT)})")
     assert not missing, "Sammansatt JS-text saknar översättning:\n" + "\n".join(sorted(set(missing)))
+
+
+def test_pavan_ortmening_exakt_översatt():
+    """Pavan 2026-12-23 23:27: ortmeningen stod kvar på svenska överst
+    fast resten var engelska. Simulera hans hus exakt, alla språk,
+    ingen svensk rest (hemzon/ort/säger/stämmer, inte bara åäö)."""
+    sys.path.insert(0, os.path.join(ROOT, "smartbox"))
+    import verification
+    items = verification.build_items(
+        {"solar": {"enabled": True}, "fuse": {"main_fuse_a": 25}},
+        {}, [],
+        facts={"place": "Wangara (Home Assistants hemzon -31.80, 115.83, "
+                        "ort via © OpenStreetMap)",
+               "forecast_temp": 23})
+    desc = {i["id"]: i for i in items}["utetemp"]["desc"]
+    sv_rest = re.compile(r"hemzon|ort via|säger|Stämmer|värmeplan|Prognosen|"
+                         r"Temperaturen|just nu")
+    for lang in ("en", "cs", "fr", "it", "he", "ja", "ro", "zh",
+                 "is", "de", "ar", "id", "vi", "pt"):
+        out = i18n_py.tr(desc, lang)
+        assert out != desc, f"{lang}: oöversatt: {desc}"
+        assert not sv_rest.search(out), f"{lang}: svensk rest: {out}"
+    assert "home zone" in i18n_py.tr(desc, "en")

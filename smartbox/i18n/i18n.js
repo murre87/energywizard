@@ -114,6 +114,10 @@ if ((nested === undefined || nested === "") && cap.length < core.length) {
           const deep = tr(cap); if (deep !== cap) nested = deep;
         }
         params[name] = nested !== undefined && nested !== "" ? nested : cap; });
+      // Generisk mall får aldrig svälja en hel mening med svensk rest
+      // (Pavan 2026-12-23, samma som i18n_py).
+      if (valid && names.some((n) => params[n].includes(". ") &&
+          /[åäöÅÄÖ]|\b(och|inte|för|att|är|på|till|med|eller|när|kvar|idag|imorgon)\b/i.test(params[n]))) valid = false;
       if (valid) return value.replace(/\{([a-z][a-z0-9_]*)\}/gi, (_, name) => params[name]);
     }
     return null;

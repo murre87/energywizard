@@ -78,8 +78,8 @@ def test_korten_visar_konkret_varde_att_bedoma():
     items = {i["id"]: i for i in v.build_items(
         FULL, {}, indoor_labels=["Matkällare", "Tvättstuga"], facts=facts)}
     assert "57.68, 14.13" in items["utetemp"]["desc"]
-    assert "säger 6 °C" in items["utetemp"]["desc"]
-    assert "utegivaren visar 5 °C" in items["utetemp"]["desc"]
+    assert "Temperaturen är 6 °C just nu" in items["utetemp"]["desc"]
+    assert "Utegivaren visar 5 °C" in items["utetemp"]["desc"]
     assert "Matkällare 19 °C" in items["innetemp"]["desc"]
     assert "Tvättstuga 21 °C" in items["innetemp"]["desc"]
     warmer = {i["id"]: i for i in v.build_items(
