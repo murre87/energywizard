@@ -6244,5 +6244,7 @@
   "Reserv: flera hembatterier hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "גיבוי: נמצאו כמה סוללות בית ואחר מומלץ. אם תשמרו את זה במקום, הוא יחול במצב צל — לעולם לא שניהם בו זמנית.",
   "Flera hembatterier hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה סוללות בית ואף אחד לא סביר בבירור — בחרו איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון.",
   "Reserv: flera spabad hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "גיבוי: נמצאו כמה ספא ואחר מומלץ. אם תשמרו את זה במקום, הוא יחול במצב צל — לעולם לא שניהם בו זמנית.",
-  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה ספא ואף אחד לא סביר בבירור — בחרו איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון."
+  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "נמצאו כמה ספא ואף אחד לא סביר בבירור — בחרו איזה חל, כדי שלעולם לא נשלט במכשיר הלא נכון.",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "ברירת מחדל. התחזיות טועות לשני הכיוונים, ולכן התוכנית מחשבת קצת פחות שמש וקצת יותר צריכה מהתחזית. פחות הפתעות וחיסכון כן יותר.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "מתכנן לפי התחזית ושומר חלק בסוללה למאוחר יותר."
 }

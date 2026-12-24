@@ -6244,5 +6244,7 @@
   "Reserv: flera hembatterier hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "予備：家庭用バッテリーが複数見つかり、別のものが推奨されています。これを代わりに保存するとシャドウモードで適用されます。同時に両方は決してありません。",
   "Flera hembatterier hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "家庭用バッテリーが複数見つかり、どれも明らかに最も可能性が高いわけではありません。間違った機器を制御しないよう、どれが適用されるか選んでください。",
   "Reserv: flera spabad hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "予備：スパが複数見つかり、別のものが推奨されています。これを代わりに保存するとシャドウモードで適用されます。同時に両方は決してありません。",
-  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "スパが複数見つかり、どれも明らかに最も可能性が高いわけではありません。間違った機器を制御しないよう、どれが適用されるか選んでください。"
+  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "スパが複数見つかり、どれも明らかに最も可能性が高いわけではありません。間違った機器を制御しないよう、どれが適用されるか選んでください。",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "標準。予報は両方向に外れるため、計画では予報より太陽光を少し少なく、消費を少し多く見積もります。驚きが減り、節約の見積もりが正直になります。",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "予報どおりに計画し、一部をバッテリーに残します。"
 }

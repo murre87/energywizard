@@ -6244,5 +6244,7 @@
   "Reserv: flera hembatterier hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "احتياطي: تم العثور على عدة بطاريات منزلية ويوصى بآخر. إذا حفظت هذا بدلًا من ذلك يسري في وضع الظل — لا الاثنان معًا أبدًا.",
   "Flera hembatterier hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "تم العثور على عدة بطاريات منزلية ولا يوجد واحد أرجح بوضوح — اختر أيها يسري، حتى لا نتحكم أبدًا في الجهاز الخاطئ.",
   "Reserv: flera spabad hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "احتياطي: تم العثور على عدة أحواض سبا ويوصى بآخر. إذا حفظت هذا بدلًا من ذلك يسري في وضع الظل — لا الاثنان معًا أبدًا.",
-  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "تم العثور على عدة أحواض سبا ولا يوجد واحد أرجح بوضوح — اختر أيها يسري، حتى لا نتحكم أبدًا في الجهاز الخاطئ."
+  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "تم العثور على عدة أحواض سبا ولا يوجد واحد أرجح بوضوح — اختر أيها يسري، حتى لا نتحكم أبدًا في الجهاز الخاطئ.",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "افتراضي. التوقعات تخطئ في الاتجاهين، لذا تحسب الخطة شمسًا أقل قليلًا واستهلاكًا أكثر قليلًا من التوقع. مفاجآت أقل وتوفير أكثر صدقًا.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "يخطط حسب التوقع ويحتفظ بجزء في البطارية لوقت لاحق."
 }
