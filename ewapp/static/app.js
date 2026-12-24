@@ -992,6 +992,10 @@ function approveCard() {
     return `<div class="card" id="approve-card" style="margin:12px"><b>✓ <span>Sparat i skuggläge</span></b>
       <div class="note" style="margin-top:4px"><span>${esc(APPRSaved.why || "")}</span></div>
       ${(APPRSaved.not_saved || []).map((n) => `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(n.why)}</div>`).join("")}
+      ${(() => { const titles = { utrustning: "Utrustning att styra saknas", lastmatare: "Elmätare saknas", sakring: "Huvudsäkringen är inte vald", innetemp: "Innetemperaturgivare saknas" };
+        const left = (APPRSaved.onboarding_missing || []).filter((m) => titles[m.id]);
+        return left.length ? `<div class="note" style="margin-top:8px"><b><span>Installationen är inte klar än</span></b></div>`
+          + left.map((m) => `<div class="note" style="margin-top:4px">⚠️ <span>${esc(titles[m.id])}</span></div>`).join("") : ""; })()}
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
         <button class="mini" id="approveundo">Ångra</button></div>
       <div class="note" id="approvestatus"></div></div>`;

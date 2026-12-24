@@ -1890,6 +1890,15 @@ def ftw_control_suggestion(battery, solar):
     return None
 
 
+def _entity_power_w(e) -> float | None:
+    """Aktuell effekt i W ur en entitets state (kW räknas om), annars None."""
+    try:
+        v = float(str((e or {}).get("st")).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+    return round(v * 1000 if (e or {}).get("u") == "kW" else v)
+
+
 def discover_house(entities: list[dict] | None = None) -> dict:
     """Returnerar kandidater per EnergyWizard-kategori. `entities` kan skickas
     in (t.ex. i tester mot ett syntetiskt svar) - annars hämtas de live."""
@@ -2034,10 +2043,16 @@ def discover_house(entities: list[dict] | None = None) -> dict:
             # Utan dem: den officiella solaredge_modbus (HA 2026.10+) har "Active power limit" i % på
             # växelriktarens enhet - den generiska drivrutinen nedan räcker och följer entiteterna som finns.
             driver = None
+        _solar_w = [_entity_power_w(e) for e in selected]
         solar = {
             "pv_power_entity": ", ".join(power_ids) if multi else power_ids[0],
             "today_kwh_entity": (", ".join(today_ids) if len(today_ids) > 1 else today_ids[0]) if today_ids else None,
+            # Bocholtz 2026-12-24: godkänn-kortet läser name/maker/power_w;
+            # utan dem blev enheten osynlig/osäker trots att den hittats.
+            "name": solar_e.get("dn") or solar_e.get("n"),
             "maker": solar_e.get("m"), "driver": driver, "driver_known": driver in SOLAR_DRIVER_REGISTRY,
+            "power_w": (sum(w for w in _solar_w if w is not None)
+                        if any(w is not None for w in _solar_w) else None),
         }
         if multi:
             solar["note"] = "Flera växelriktare: effekten summeras. En växelriktares strängar tas inte med när den har en egen solgivare."
@@ -2133,7 +2148,9 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                 or (_has(e.get("n"), not_total) and not _has(e["e"], emaldo_grid)):
             continue
         kind = "pulse" if _has(_candidate(e), re.compile("tibber", re.I)) else "smartmätare"
-        grid_meters.append({"power_entity": e["e"], "maker": e.get("m"), "kind": kind})
+        grid_meters.append({"power_entity": e["e"], "name": e.get("dn") or e.get("n"),
+                            "maker": e.get("m"), "kind": kind,
+                            "power_w": _entity_power_w(e)})
     # Huvudmätaren för solöverskott/säkring: Pulse först, sedan givare som uttryckligen
     # heter grid/nät/net/import (Foxcloud: "Grid Consumption Power", #1029) före
     # generiska consumption-givare som kan vara husets last.
@@ -2246,8 +2263,12 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                            "Skuggläge tills du bekräftar aktiv styrning.")
             brand = next((b for b in _HEATPUMP_BRAND_TO_DRIVER if _has(_candidate(head), re.compile(b, re.I))), None)
             driver = None if _preset else _HEATPUMP_BRAND_TO_DRIVER.get(brand)
+            _hp_power = next((e for e in ents if e.get("dc") == "power"
+                              and _entity_power_w(e) is not None), None)
             heat_pump = {
                 "device_name": head.get("dn") or head.get("m"), "maker": head.get("m"),
+                "name": head.get("dn") or head.get("m"),
+                "power_w": _entity_power_w(_hp_power) if _hp_power else None,
                 "driver": driver, "driver_known": driver in HEAT_PUMP_DRIVER_REGISTRY,
                 "entity_count": len(ents),
             }
@@ -2865,14 +2886,14 @@ def discover_house(entities: list[dict] | None = None) -> dict:
         _main_ent = _pm_ents.get("power_w") or _pm_ents.get("import_w")
         _row = next((e for e in entities if e["e"] == _main_ent), None)
         if _row is not None:
-            try:
-                _v = float(str(_row.get("st")).replace(",", "."))
-                power_meter = {**power_meter,
-                               "value_now_w": round(_v * 1000 if _row.get("u") == "kW" else _v),
-                               "value_entity": _main_ent,
-                               "value_name": _row.get("n") or _main_ent}
-            except (TypeError, ValueError):
-                pass
+            _w = _entity_power_w(_row)
+            power_meter = {**power_meter,
+                           "name": _row.get("dn") or _row.get("n") or _main_ent,
+                           "maker": _row.get("m"),
+                           "power_w": _w,
+                           "value_now_w": _w,
+                           "value_entity": _main_ent,
+                           "value_name": _row.get("n") or _main_ent}
     found = {"cars": cars, "heat_pump": heat_pump, "solar": solar, "spa": spa, "chargers": chargers,
              "radiators": radiators, "indoor_sensors": indoor_sensors,
              "compressor_sensors": compressor_sensors,

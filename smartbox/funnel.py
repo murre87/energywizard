@@ -349,8 +349,12 @@ def record_approve_clicked(recommended: int = 0, uncertain: int = 0,
             st = _state(now)
             appr = dict(st.get("approve") or {})
             appr["approve_clicked"] = int(appr.get("approve_clicked") or 0) + 1
-            appr["recommended"] = max(0, min(int(recommended or 0), 99))
-            appr["uncertain"] = max(0, min(int(uncertain or 0), 99))
+            # Bocholtz: klicket skriver aldrig över visade antal från
+            # record_approve_shown — annars försvinner vad kortet visade.
+            if "recommended" not in appr:
+                appr["recommended"] = max(0, min(int(recommended or 0), 99))
+            if "uncertain" not in appr:
+                appr["uncertain"] = max(0, min(int(uncertain or 0), 99))
             appr["at"] = now
             st["approve"] = appr
             _save(st)
