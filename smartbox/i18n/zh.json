@@ -6285,5 +6285,15 @@
   ", öppna sedan": ", 然後開啟",
   "Hämta den nya bilden (": "取得新映像（",
   "och starta om) eller låt Watchtower göra det.": "並重新啟動）或讓 Watchtower 處理。",
-  "solel": "太陽能電力"
+  "solel": "太陽能電力",
+  "Home Assistants hemzon": "Home Assistant 家庭區域",
+  "ort via © OpenStreetMap": "地點經 © OpenStreetMap",
+  "reservläge - ingen position hittad": "備援 - 找不到位置",
+  "Temperaturen är {v1} °C just nu": "目前溫度是 {v1} °C",
+  "Utegivaren visar {v1} °C": "室外感測器顯示 {v1} °C",
+  "Stämmer det med vädret hos er?": "這符合你們的天氣嗎？",
+  "Fel ort ger fel värmeplan.": "地點錯誤會導致供暖計劃錯誤。",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Home Assistant 家庭區域 {v2}, {v3}, 地點經 © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (已設定位置 {v2}, {v3}, 地點經 © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (備援 - 找不到位置 {v2}, {v3}, 地點經 © OpenStreetMap)"
 }

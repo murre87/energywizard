@@ -6285,5 +6285,15 @@
   ", öppna sedan": ", rồi mở",
   "Hämta den nya bilden (": "Tải image mới (",
   "och starta om) eller låt Watchtower göra det.": "và khởi động lại) hoặc để Watchtower làm.",
-  "solel": "điện mặt trời"
+  "solel": "điện mặt trời",
+  "Home Assistants hemzon": "vùng nhà Home Assistant",
+  "ort via © OpenStreetMap": "địa điểm qua © OpenStreetMap",
+  "reservläge - ingen position hittad": "dự phòng - không tìm thấy vị trí",
+  "Temperaturen är {v1} °C just nu": "Nhiệt độ hiện tại là {v1} °C",
+  "Utegivaren visar {v1} °C": "Cảm biến ngoài trời hiển thị {v1} °C",
+  "Stämmer det med vädret hos er?": "Có khớp với thời tiết của bạn không?",
+  "Fel ort ger fel värmeplan.": "Địa điểm sai cho kế hoạch sưởi sai.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vùng nhà Home Assistant {v2}, {v3}, địa điểm qua © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vị trí đã đặt {v2}, {v3}, địa điểm qua © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (dự phòng - không tìm thấy vị trí {v2}, {v3}, địa điểm qua © OpenStreetMap)"
 }
