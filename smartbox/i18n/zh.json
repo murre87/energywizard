@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "尽管有太阳能盈余，充电仍保持在主保险丝（# A）以内：充电器注明的回退电流高于主保险丝减去安全裕量。",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充电保持在主保险丝（# A）以内：电表无响应，因此现在超过保险丝充电未经验证是安全的。",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "尽管有太阳能盈余，充电仍保持在主保险丝以内：主保险丝大小未知。",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充电盒只能开关，此时消耗 # A，超过主保险丝（# A），因此充电等待。"
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充电盒只能开关，此时消耗 # A，超过主保险丝（# A），因此充电等待。",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "車輛與充電器已儲存。引擎會在一分鐘內讀入。",
+  "Laddaren kunde inte sparas. Inget är sparat.": "無法儲存充電器。沒有儲存任何內容。",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "此安裝不會從網頁儲存充電器。請到最後一步下載檔案，或在網頁允許寫入時再儲存。",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "即使沒有車輛，充電器也已儲存。之後可在「你的車輛」中連接車輛。",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "正確 – 下一步會儲存已勾選的充電器，即使沒有找到車輛。"
 }

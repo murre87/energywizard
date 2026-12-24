@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "הטעינה נשמרת בתוך הנתיך הראשי (# A) למרות עודף סולארי: זרם הגיבוי המצוין של המטען גבוה מהנתיך הראשי פחות מרווח הבטיחות.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "הטעינה נשמרת בתוך הנתיך הראשי (# A): מונה החשמל אינו מגיב, ולכן טעינה מעל הנתיך אינה בטוחה מאומתת כרגע.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "הטעינה נשמרת בתוך הנתיך הראשי למרות עודף סולארי: גודל הנתיך הראשי אינו ידוע.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "ניתן רק להדליק/לכבות את עמדת הטעינה והיא צורכת אז # A, מעל הנתיך הראשי (# A), ולכן הטעינה ממתינה."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "ניתן רק להדליק/לכבות את עמדת הטעינה והיא צורכת אז # A, מעל הנתיך הראשי (# A), ולכן הטעינה ממתינה.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "הרכב והמטען נשמרו. המנוע טוען אותם תוך דקה.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "לא ניתן היה לשמור את המטען. דבר לא נשמר.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "ההתקנה הזו לא שומרת את המטען מהרשת. עבור לשלב האחרון והורד את הקובץ, או שמור כשהרשת רשאית לכתוב.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "המטען נשמר, גם בלי רכב. חבר רכב אחר כך תחת הרכבים שלך.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "נכון – הבא שומר את המטען המסומן, גם אם לא נמצא רכב."
 }

@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Pengisian dijaga dalam batas sekering utama (# A) meskipun ada surplus surya: arus fallback pengisi daya yang dinyatakan berada di atas sekering utama dikurangi margin keamanan.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Pengisian dijaga dalam batas sekering utama (# A): meteran listrik tidak merespons, jadi pengisian di atas sekering saat ini tidak terverifikasi aman.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Pengisian dijaga dalam batas sekering utama meskipun ada surplus surya: ukuran sekering utama tidak diketahui.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Kotak pengisi daya hanya bisa dinyalakan/dimatikan dan kemudian menarik # A, di atas sekering utama (# A), jadi pengisian menunggu."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Kotak pengisi daya hanya bisa dinyalakan/dimatikan dan kemudian menarik # A, di atas sekering utama (# A), jadi pengisian menunggu.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "Mobil dan pengisi daya tersimpan. Mesin membacanya dalam satu menit.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "Pengisi daya tidak dapat disimpan. Tidak ada yang disimpan.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "Instalasi ini tidak menyimpan pengisi daya dari web. Buka langkah terakhir dan unduh berkasnya, atau simpan saat web diizinkan menulis.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "Pengisi daya tersimpan, bahkan tanpa mobil. Hubungkan mobil nanti di Mobil Anda.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "Benar – berikutnya menyimpan pengisi daya yang dicentang, bahkan jika tidak ada mobil yang ditemukan."
 }

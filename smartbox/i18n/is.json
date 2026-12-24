@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Hleðslan er haldið innan aðalöryggisins (# A) þrátt fyrir sólarafgang: tilgreindur varastrautur hleðslutækisins er yfir aðalörygginu mínus öryggismörk.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Hleðslan er haldið innan aðalöryggisins (# A): rafmagnsmælirinn svarar ekki, svo hleðsla yfir örygginu er ekki sannreynt örugg núna.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Hleðslan er haldið innan aðalöryggisins þrátt fyrir sólarafgang: stærð aðalöryggisins er óþekkt.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hleðslustöðina er aðeins hægt að kveikja/slökkva á og hún dregur þá # A, yfir aðalörygginu (# A), svo hleðslan bíður."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hleðslustöðina er aðeins hægt að kveikja/slökkva á og hún dregur þá # A, yfir aðalörygginu (# A), svo hleðslan bíður.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "Bíll og hleðslutæki eru vistuð. Vélin les þau inn innan mínútu.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "Ekki tókst að vista hleðslutækið. Ekkert er vistað.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "Þessi uppsetning vistar ekki hleðslutækið af vefnum. Farðu á síðasta skrefið og sæktu skrána, eða vistaðu þegar vefurinn má skrifa.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "Hleðslutækið er vistað, jafnvel án bíls. Tengdu bíl síðar undir Þínir bílar.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "Stenst – næsta vistar hakaða hleðslutækið, jafnvel þótt enginn bíll hafi fundist."
 }

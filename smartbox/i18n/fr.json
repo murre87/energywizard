@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "La charge reste dans la limite du fusible principal (# A) malgré le surplus solaire : le courant de repli indiqué du chargeur dépasse le fusible principal moins la marge de sécurité.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "La charge reste dans la limite du fusible principal (# A) : le compteur électrique ne répond pas, donc charger au-delà du fusible n'est pas vérifié sûr pour le moment.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "La charge reste dans la limite du fusible principal malgré le surplus solaire : la taille du fusible principal est inconnue.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "La borne ne peut qu'être allumée/éteinte et tire alors # A, au-delà du fusible principal (# A), donc la charge attend."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "La borne ne peut qu'être allumée/éteinte et tire alors # A, au-delà du fusible principal (# A), donc la charge attend.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "La voiture et le chargeur sont enregistrés. Le moteur les charge en moins d'une minute.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "Le chargeur n'a pas pu être enregistré. Rien n'a été enregistré.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "Cette installation n'enregistre pas le chargeur depuis le web. Allez à la dernière étape et téléchargez le fichier, ou enregistrez quand le web peut écrire.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "Le chargeur est enregistré, même sans voiture. Associez une voiture plus tard sous Vos voitures.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "Correct – suivant enregistre le chargeur coché, même si aucune voiture n'a été trouvée."
 }

@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "太陽光の余剰があっても充電は主ヒューズ（# A）以内に保たれます。充電器に明記されたフォールバック電流が、主ヒューズから安全マージンを引いた値を超えています。",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充電は主ヒューズ（# A）以内に保たれます。電力メーターが応答しないため、ヒューズを超える充電が現在安全とは確認できません。",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "太陽光の余剰があっても充電は主ヒューズ以内に保たれます。主ヒューズの大きさが不明です。",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。"
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充電ボックスはオン/オフしかできず、そのとき # A を引き、主ヒューズ（# A）を超えるため、充電は待機します。",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "車と充電器を保存しました。エンジンは1分以内に読み込みます。",
+  "Laddaren kunde inte sparas. Inget är sparat.": "充電器を保存できませんでした。何も保存されていません。",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "このインストールはウェブから充電器を保存しません。最後の手順でファイルをダウンロードするか、ウェブが書き込めるときに保存してください。",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "車がなくても充電器は保存されました。後から「あなたの車」で車を接続できます。",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "合っている – 次へ は、車が見つからなくてもチェックした充電器を保存します。"
 }

@@ -7414,7 +7414,19 @@ function mountInstallGuide(d) {
   shell.querySelectorAll("[data-guide-back]").forEach((btn) =>
     btn.addEventListener("click", () => go(step - 1, false)));
   shell.querySelectorAll("[data-guide-next]").forEach((btn) =>
-    btn.addEventListener("click", () => go(step + 1, true)));
+    btn.addEventListener("click", async () => {
+      // #1242: "Stämmer – nästa" på bil/laddare såg ut som ett sparande, men
+      // house_config.yaml skrevs först på sista steget. En ikryssad laddare
+      // utan bil försvann därför när användaren lämnade guiden.
+      let savedNote = "";
+      if (GUIDE_STEPS[step].id === "bil_laddare") {
+        const saved = await saveGuideChargers();
+        if (!saved) return;
+        savedNote = saved === true ? "" : saved;
+      }
+      go(step + 1, true);
+      if (savedNote) whyGuide(savedNote);
+    }));
   shell.querySelectorAll("[data-guide-dontknow]").forEach((btn) =>
     btn.addEventListener("click", () => {
       const id = GUIDE_STEPS[step].id;
@@ -7601,6 +7613,7 @@ async function runDiscovery(ev, cached) {
     html += `<label style="display:block;margin:6px 0"><input type="checkbox" class="charger-pick" data-i="${i}" checked> <span data-noi18n>${esc(c.device_name)}</span></label> ${driverTag(c, `charger:${i}`)}${c.note ? `<div class="note" style="margin:2px 0 8px">${esc(c.note)}</div>` : ""}`;
   });
   if (!d.chargers.length) html += `<div class="note">Inga laddare hittades.</div>`;
+  else html += `<div class="note">Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.</div>`;
   html += `</div>`;
 
   // Enhet utan Home Assistant-integration: Sourcefuls FTW-drivrutin direkt mot enheten (Modbus/HTTP/MQTT)
@@ -7806,37 +7819,73 @@ function paintLearnedLimits(d) {
   if (other) other.innerHTML = rows.filter((r) => r && !used.has(r.id)).map((r) => `<div class="note">${learnedLimitHtml(r, true)}</div>`).join("");
 }
 
-async function generateConfig(save) {
+function collectGuideSelection() {
   const sel = { cars: [], heat_pump: null, solar: null, spa: null, battery: null };
   const pickedChargers = [];
   document.querySelectorAll(".charger-pick:checked").forEach(cb => pickedChargers.push(_discovered.chargers[cb.dataset.i]));
   let missingKwh = null;
-  document.querySelectorAll(".car-pick:checked").forEach((cb, idx) => {
+  document.querySelectorAll(".car-pick:checked").forEach((cb) => {
     const i = cb.dataset.i;
     const car = { ..._discovered.cars[i] };
     car.id = document.querySelector(`.car-id[data-i="${i}"]`).value || car.driver;
-    // #983: ingen 60 kWh-standard - tom storlek stoppar sparandet med besked.
     const kwhEl = document.querySelector(`.car-kwh[data-i="${i}"]`);
     car.battery_kwh = parseFloat(String(kwhEl.value).replace(",", "."));
     if (!(car.battery_kwh > 0) && !missingKwh) missingKwh = kwhEl;
     const socSel = document.querySelector(`.car-soc[data-i="${i}"]`);
     car.soc_entity = socSel && socSel.value ? socSel.value : null;
-    // Ihopparning laddare<->bil är en gissning (index-ordning). Den visas
-    // för användaren nedan och kräver bekräftelse när den är tvetydig -
-    // aldrig tyst (punkt 14).
-    car.charger = pickedChargers[idx] || null;
+    car.charger = pickedChargers[sel.cars.length] || null;
     sel.cars.push(car);
   });
-  // Laddare utan bil att para med (bilen saknar HA-integration, t.ex. Zeekr):
-  // sparas som laddare utan bil i stället för att tappas. En manuell bil
-  // kopplas till den under Dina bilar efteråt.
   sel.chargers = pickedChargers.slice(sel.cars.length);
+  return { sel, pickedChargers, missingKwh };
+}
+
+async function saveGuideChargers() {
+  const { sel, pickedChargers, missingKwh } = collectGuideSelection();
   if (missingKwh) {
-    const msg = document.getElementById("savemsg");
-    if (msg) msg.textContent = say("Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.");
+    whyGuide("Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.");
     if (missingKwh.focus) missingKwh.focus();
-    return;
+    return false;
   }
+  if (!pickedChargers.length && !sel.cars.length) return true;
+  // Samma övriga kryss som Spara och starta. Annars skriver en delsparning
+  // heat_pump/solar/battery enabled:false över huset.
+  fillGuideSelection(sel);
+  let writable = false;
+  try {
+    const st = await fetch("api/house-config-status", { credentials: "same-origin" }).then(r => r.ok ? r.json() : {});
+    writable = !!(st && st.writable);
+  } catch (_) { writable = false; }
+  if (!writable) {
+    return "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.";
+  }
+  try {
+    const rs = await fetch("api/save-house-config", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(sel),
+    });
+    const j = await rs.json().catch(() => ({}));
+    if (!rs.ok) {
+      whyGuide(j.error || j.detail || "Laddaren kunde inte sparas. Inget är sparat.");
+      return false;
+    }
+    return sel.cars.length
+      ? "Bil och laddare är sparade. Motorn läser in dem inom en minut."
+      : "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.";
+  } catch (e) {
+    whyGuide("Laddaren kunde inte sparas. Inget är sparat.");
+    return false;
+  }
+}
+
+function whyGuide(text) {
+  const box = document.querySelector(".guide-panel:not([hidden]) .guide-why");
+  if (!box) return;
+  box.hidden = false;
+  box.textContent = window.I18N ? I18N.tr(text) : text;
+}
+
+function fillGuideSelection(sel) {
   document.querySelectorAll(".pick:checked").forEach(cb => {
     const cat = cb.dataset.cat;
     if (cat === "Värmepump") sel.heat_pump = selectedHeatPump(_discovered.heat_pump);
@@ -7853,12 +7902,6 @@ async function generateConfig(save) {
     control: !!(document.getElementById("ftw_ctl") || {}).checked };
   const pmMain = (document.getElementById("pm_main") || {}).value, pmSecond = (document.getElementById("pm_second") || {}).value;
   const pmExport = (document.getElementById("pm_export") || {}).value;
-  if (paintMeterPhaseWarning()) {
-    const msg = document.getElementById("savemsg");
-    if (msg) msg.textContent = document.getElementById("pm_phase_warning")?.textContent || METER_PHASE_WARNING;
-    document.getElementById("pm_main")?.focus();
-    return;
-  }
   if (pmMain) sel.power_meter = pmExport ? { driver: "import_export", entities: { import_w: pmMain, export_w: pmExport } } : { driver: "power_w", entities: { power_w: pmMain } };
   if (pmSecond) sel.power_meter = { ...(sel.power_meter || { driver: "power_w", entities: {} }), secondary_power_w: pmSecond };
   sel.heaters = [];
@@ -7873,6 +7916,27 @@ async function generateConfig(save) {
     sel.heaters.push({ ...r, min_c: min, max_c: max, kind: v("heat-kind") || r.kind || "direct",
       room: v("heat-room").trim(), rated_w: parseFloat(v("heat-rated")) || null, schedule });
   });
+  return sel;
+}
+
+async function generateConfig(save) {
+  const collected = collectGuideSelection();
+  const sel = collected.sel;
+  const pickedChargers = collected.pickedChargers;
+  const missingKwh = collected.missingKwh;
+  if (missingKwh) {
+    const msg = document.getElementById("savemsg");
+    if (msg) msg.textContent = say("Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.");
+    if (missingKwh.focus) missingKwh.focus();
+    return;
+  }
+  if (paintMeterPhaseWarning()) {
+    const msg = document.getElementById("savemsg");
+    if (msg) msg.textContent = document.getElementById("pm_phase_warning")?.textContent || METER_PHASE_WARNING;
+    document.getElementById("pm_main")?.focus();
+    return;
+  }
+  fillGuideSelection(sel);
 
   const pairings = sel.cars.filter((c) => c.charger)
     .map((c) => `${c.id} ↔ ${c.charger.device_name || c.charger.driver || "laddare"}`);

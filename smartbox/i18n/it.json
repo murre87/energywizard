@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "La ricarica resta entro il fusibile principale (# A) nonostante il surplus solare: la corrente di fallback indicata del caricatore supera il fusibile principale meno il margine di sicurezza.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "La ricarica resta entro il fusibile principale (# A): il contatore elettrico non risponde, quindi caricare oltre il fusibile non è verificato sicuro in questo momento.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "La ricarica resta entro il fusibile principale nonostante il surplus solare: la dimensione del fusibile principale è sconosciuta.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "La wallbox può solo essere accesa/spenta e assorbe allora # A, oltre il fusibile principale (# A), quindi la ricarica attende."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "La wallbox può solo essere accesa/spenta e assorbe allora # A, oltre il fusibile principale (# A), quindi la ricarica attende.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "Auto e caricatore sono salvati. Il motore li carica entro un minuto.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "Il caricatore non è stato salvato. Non è stato salvato nulla.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "Questa installazione non salva il caricatore dal web. Vai all'ultimo passaggio e scarica il file, oppure salva quando il web può scrivere.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "Il caricatore è salvato, anche senza auto. Collega un'auto più tardi in Le tue auto.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "Corretto – avanti salva il caricatore selezionato, anche se non è stata trovata alcuna auto."
 }

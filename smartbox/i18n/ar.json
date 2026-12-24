@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A) رغم فائض الطاقة الشمسية: تيار الرجوع الاحتياطي المذكور للشاحن أعلى من المصهر الرئيسي ناقص هامش الأمان.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "يُحافَظ على الشحن داخل المصهر الرئيسي (# A): عداد الكهرباء لا يستجيب، لذا فإن الشحن فوق المصهر غير مُتحقق من سلامته الآن.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "يُحافَظ على الشحن داخل المصهر الرئيسي رغم فائض الطاقة الشمسية: حجم المصهر الرئيسي غير معروف.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "لا يمكن إلا تشغيل/إيقاف صندوق الشحن ويسحب عندها # A، فوق المصهر الرئيسي (# A)، لذا ينتظر الشحن."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "لا يمكن إلا تشغيل/إيقاف صندوق الشحن ويسحب عندها # A، فوق المصهر الرئيسي (# A)، لذا ينتظر الشحن.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "تم حفظ السيارة والشاحن. يقرأهما المحرك خلال دقيقة.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "تعذر حفظ الشاحن. لم يُحفظ شيء.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "هذا التثبيت لا يحفظ الشاحن من الويب. انتقل إلى الخطوة الأخيرة ونزّل الملف، أو احفظ عندما يُسمح للويب بالكتابة.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "تم حفظ الشاحن حتى بدون سيارة. اربط سيارة لاحقًا ضمن سياراتك.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "صحيح – التالي يحفظ الشاحن المحدد حتى إذا لم يتم العثور على سيارة."
 }

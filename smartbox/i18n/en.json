@@ -6080,5 +6080,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Charging is kept within the main fuse (# A) despite solar surplus: the charger's stated fallback current is above the main fuse minus the safety margin.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Charging is kept within the main fuse (# A): the electricity meter is not responding, so charging above the fuse is not verified safe right now.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Charging is kept within the main fuse despite solar surplus: the main fuse size is unknown.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "The charger can only be switched on/off and then draws # A, above the main fuse (# A), so charging waits."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "The charger can only be switched on/off and then draws # A, above the main fuse (# A), so charging waits.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "Car and charger are saved. The engine loads them within a minute.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "The charger could not be saved. Nothing was saved.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "This installation does not save the charger from the web. Go to the last step and download the file, or save when the web is allowed to write.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "The charger is saved, even without a car. Connect a car later under Your cars.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "Correct – next saves the ticked charger, even if no car was found."
 }

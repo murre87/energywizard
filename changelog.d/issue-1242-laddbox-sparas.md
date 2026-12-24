@@ -1,0 +1,1 @@
+- **Laddboxen sparas i guiden (#1242).** Stämmer – nästa på steget Bil och laddare skriver den ikryssade laddaren till house_config.yaml, även när ingen bil hittades. Tidigare sparades den först på sista steget, så en Easee kunde se vald ut och ändå saknas i filen.
