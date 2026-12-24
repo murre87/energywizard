@@ -6285,5 +6285,15 @@
   ", öppna sedan": ", puis ouvrez",
   "Hämta den nya bilden (": "Récupérez la nouvelle image (",
   "och starta om) eller låt Watchtower göra det.": "et redémarrez) ou laissez Watchtower le faire.",
-  "solel": "électricité solaire"
+  "solel": "électricité solaire",
+  "Home Assistants hemzon": "zone domicile de Home Assistant",
+  "ort via © OpenStreetMap": "lieu via © OpenStreetMap",
+  "reservläge - ingen position hittad": "secours - aucune position trouvée",
+  "Temperaturen är {v1} °C just nu": "La température est de {v1} °C en ce moment",
+  "Utegivaren visar {v1} °C": "Le capteur extérieur indique {v1} °C",
+  "Stämmer det med vädret hos er?": "Cela correspond-il à votre météo ?",
+  "Fel ort ger fel värmeplan.": "Le mauvais lieu donne le mauvais plan de chauffage.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (zone domicile de Home Assistant {v2}, {v3}, lieu via © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (position réglée {v2}, {v3}, lieu via © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (secours - aucune position trouvée {v2}, {v3}, lieu via © OpenStreetMap)"
 }
