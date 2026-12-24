@@ -185,14 +185,15 @@ def test_no_entity_fetch_when_ha_just_failed(monkeypatch):
     saved = dict(ha._ha_fail)
     ha._ha_fail.clear(); ha._ha_fail["n"] = 5; ha._ha_fail["at"] = ha.time.time()
     try:
-        # Ingen valideringshämtning före skrivningen; den enda hämtningen
-        # är återläsningen efteråt (kommandokvittot, planner-lärdom 2).
+            # HA nere (5 fel i rad, färskt): kommandot skickas inte alls
+            # (2026-12-24) - ingen hämtning, ingen skrivning, ärligt False.
         with patch.object(ha.requests, "get",
                           return_value=_readback(state="heat", temperature=38)) as get, \
              patch.object(ha.requests, "post") as post:
             post.return_value.raise_for_status.return_value = None
-            assert ha.set_climate_temperature("climate.spa", 38) is True
-        assert get.call_count == 1
-        assert post.call_count == 1
+            assert ha.set_climate_temperature("climate.spa", 38) is False
+            assert post.call_count == 0
+        assert get.call_count == 0
+        assert post.call_count == 0
     finally:
         ha._ha_fail.clear(); ha._ha_fail.update(saved)
