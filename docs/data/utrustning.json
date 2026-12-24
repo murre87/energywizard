@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-23",
- "installations": 105,
+ "updated": "2026-12-24",
+ "installations": 106,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 20
+    "n": 19
    },
    {
     "name": "Thermia",
@@ -32,10 +32,6 @@
    {
     "name": "Gecko",
     "n": 3
-   },
-   {
-    "name": "Bestway",
-    "n": 1
    }
   ],
   "solar": [
@@ -48,19 +44,15 @@
     "n": 4
    },
    {
-    "name": "GoodWe",
-    "n": 3
-   },
-   {
     "name": "SolaX",
     "n": 3
    },
    {
-    "name": "Sungrow",
-    "n": 3
+    "name": "Ferroamp",
+    "n": 2
    },
    {
-    "name": "Ferroamp",
+    "name": "GoodWe",
     "n": 2
    },
    {
@@ -69,6 +61,10 @@
    },
    {
     "name": "Solis",
+    "n": 2
+   },
+   {
+    "name": "Sungrow",
     "n": 2
    },
    {
@@ -94,11 +90,11 @@
     "n": 4
    },
    {
-    "name": "Sungrow",
-    "n": 4
+    "name": "Growatt",
+    "n": 3
    },
    {
-    "name": "Growatt",
+    "name": "Sungrow",
     "n": 3
    },
    {
@@ -133,7 +129,7 @@
   "charger": [
    {
     "name": "Easee",
-    "n": 19
+    "n": 17
    },
    {
     "name": "Zaptec",
@@ -145,10 +141,6 @@
    },
    {
     "name": "Charge Amps",
-    "n": 1
-   },
-   {
-    "name": "Wallbox",
     "n": 1
    },
    {
@@ -166,12 +158,12 @@
     "n": 15
    },
    {
-    "name": "Volvo",
+    "name": "Volkswagen",
     "n": 8
    },
    {
-    "name": "Volkswagen",
-    "n": 7
+    "name": "Volvo",
+    "n": 8
    },
    {
     "name": "Kia",
@@ -199,10 +191,6 @@
    },
    {
     "name": "Audi",
-    "n": 1
-   },
-   {
-    "name": "Cupra",
     "n": 1
    },
    {
@@ -245,10 +233,6 @@
    },
    {
     "name": "Sonnen",
-    "n": 1
-   },
-   {
-    "name": "Sungrow",
     "n": 1
    },
    {
