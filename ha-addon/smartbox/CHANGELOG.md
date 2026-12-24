@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.425 (2026-12-24)
+- **Elmätaren försvinner inte längre ur godkänn-kortet.** Skanningen skickar nu namn, märke och aktuellt värde för elmätare, solceller och värmepump, kända enheter blir minst osäkra med egen Spara ändå-knapp i stället för osynliga, och efter delvis sparande visas exakt vad som återstår innan installationen är klar.
+
 ## 1.2.424 (2026-12-24)
 - **Försiktig planeringsstil är ny standard för husbatteriet.** Prognoser slår fel åt båda håll, så planen räknar nu som standard med lite mindre sol och lite mer förbrukning än prognosen. Det ger färre överraskningar och ärligare besparing. Har du själv valt en annan stil i appen eller i inställningsfilen behålls ditt val precis som förut.
 

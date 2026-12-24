@@ -1,1 +1,0 @@
-- **Elmätaren försvinner inte längre ur godkänn-kortet.** Skanningen skickar nu namn, märke och aktuellt värde för elmätare, solceller och värmepump, kända enheter blir minst osäkra med egen Spara ändå-knapp i stället för osynliga, och efter delvis sparande visas exakt vad som återstår innan installationen är klar.
