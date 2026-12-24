@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "O carregamento é mantido dentro do fusível principal (# A) apesar do excedente solar: a corrente de fallback indicada do carregador está acima do fusível principal menos a margem de segurança.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "O carregamento é mantido dentro do fusível principal (# A): o contador de eletricidade não responde, pelo que carregar acima do fusível não é verificadamente seguro neste momento.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "O carregamento é mantido dentro do fusível principal apesar do excedente solar: o tamanho do fusível principal é desconhecido.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "A wallbox só pode ser ligada/desligada e consome então # A, acima do fusível principal (# A), pelo que o carregamento espera."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "A wallbox só pode ser ligada/desligada e consome então # A, acima do fusível principal (# A), pelo que o carregamento espera.",
+  "Home Assistants hemzon": "zona de casa do Home Assistant",
+  "ort via © OpenStreetMap": "local via © OpenStreetMap",
+  "reservläge - ingen position hittad": "reserva - nenhuma posição encontrada",
+  "Temperaturen är {v1} °C just nu": "A temperatura é {v1} °C agora",
+  "Utegivaren visar {v1} °C": "O sensor exterior mostra {v1} °C",
+  "Stämmer det med vädret hos er?": "Isso corresponde ao vosso tempo?",
+  "Fel ort ger fel värmeplan.": "O local errado dá o plano de aquecimento errado.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (zona de casa do Home Assistant {v2}, {v3}, local via © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (posição definida {v2}, {v3}, local via © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (reserva - nenhuma posição encontrada {v2}, {v3}, local via © OpenStreetMap)"
 }
