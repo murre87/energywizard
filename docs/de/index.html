@@ -403,6 +403,27 @@
     <p class="note">Aktualisieren bedeutet, dass Sie Version und Timing wählen. Automatische Updates (Watchtower) holen alle sechs Stunden die neueste Version ab, ohne zu fragen und ohne automatisches Rollback - um zurückgehen zu können, pinnen Sie eine Version in die Compose-Datei (z.B.) <code>ghcr.io/murre87/energywizard:1.2.355</code>) anstelle von <code>letzte</code>Das Add-on Home Assistant unterstützt amd64 und aarch64 (64-Bit Raspberry Pi), nicht 32-Bit Armv7, und wurde noch nicht gegen eine echte Supervisor-Installation ausgeführt - es wird als nicht verifiziert gekennzeichnet, bis ein HAOS-Tester den Fluss beweist. <b>Deinstallation:</b> Schalten Sie zuerst den Schattenmodus ein (oder schalten Sie die Steuerung aus) und lassen Sie das System die Geräte los, bevor Sie den Container/Zusatz entfernen - ansonsten kann ein Ladegerät oder eine Pumpe im Zustand EnergyWizard als letztes eingestellt bleiben.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Generiert docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Kopie</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Download docker-compose.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">Dieselben Antworten liefern auch Vorlagen für Portainer, Unraid und TrueNAS sowie ein Proxmox-Skript. Auf diesen Wirten sind sie noch nicht erprobt.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Portainer-Stack herunterladen</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Unraid-Compose herunterladen</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">TrueNAS-Compose herunterladen</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Proxmox-Skript herunterladen</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>Lässt sich das Haus steuern? Vor der Installation prüfen.</h3>
+      <p class="note">Wählen Sie, was Sie haben. Die Antwort sagt, was EnergyWizard steuern kann, was nur gelesen wird und was im Schattenmodus beginnt. Nichts wird gesendet.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Wärmepumpe <select id="compatPump"><option value="none">Habe ich nicht</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>Hausbatterie <select id="compatBattery"><option value="none">Habe ich nicht</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>Auto <select id="compatCar"><option value="none">Habe ich nicht</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>Ladestation <select id="compatCharger"><option value="none">Habe ich nicht</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>Stromzähler <select id="compatMeter"><option value="none">Habe ich nicht</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Übersicht", "yes": "ja, mit Zähler und Preis", "needMeter": "braucht einen Stromzähler", "none": "Habe ich nicht", "control": "kann gesteuert werden", "shadow": "zuerst Schattenmodus", "read": "wird nur gelesen", "unknown": "unbekannte Marke, Werte im Assistenten zeigen", "pump": "Wärmepumpe", "battery": "Hausbatterie", "car": "Auto", "charger": "Ladestation", "honest": "Ungeprüfte Steuerung beginnt im Schattenmodus. Schlösser, Alarme und Garage werden nie angefasst."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

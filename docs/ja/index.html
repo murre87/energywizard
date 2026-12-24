@@ -403,6 +403,27 @@
     <p class="note">自分でアップデートすると、バージョンとタイミングが選択できます。自動更新(Watchtower)は、6時間ごとに最新バージョンをリクエストせずに取得し、自動ロールバックなしで取得できます。 バックアップすることができるようにするには、コンポーズファイル内のバージョンをピン留めします(例:。 <code>ghcr.io/murre87/energywizard:1.2.355</code>) の代わりに <code>最新記事</code>. ホームアシスタントアドオンは、32ビットのarmv7ではなく、 amd64 と aarch64 (64ビット Raspberry Pi) をサポートしており、まだ実際のスーパーバイザーのインストールに対して実行されていないため、HAOS テスターがフローを証明するまで、ラベル付きで統一されています。 <b>アンインストール:</b> 最初にシャドウモード(またはスイッチ制御をオフに)をオンにして、システムがコンテナ/アドオンを削除する前にデバイスを解放するようにしましょう。そうしないと、充電器またはポンプは、状態の EnergyWizard 最後のセットに残すことができます。</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="生成ドッカーコンポーズ.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">コピー</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">ドッカーコンポーズをダウンロード.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">同じ回答から Portainer、Unraid、TrueNAS 用のテンプレートと Proxmox 用スクリプトも作れます。これらのホストではまだ試していません。</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Portainer スタックをダウンロード</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Unraid の compose をダウンロード</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">TrueNAS の compose をダウンロード</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Proxmox スクリプトをダウンロード</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>家を制御できますか。入れる前に確認します。</h3>
+      <p class="note">持っているものを選んでください。答えは、EnergyWizard が制御できるもの、読むだけのもの、影モードで始まるものを示します。どこにも送信しません。</p>
+      <form id="compatForm" class="compose-form">
+        <label>ヒートポンプ <select id="compatPump"><option value="none">持っていない</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>家庭用電池 <select id="compatBattery"><option value="none">持っていない</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>車 <select id="compatCar"><option value="none">持っていない</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>充電器 <select id="compatCharger"><option value="none">持っていない</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>電力メーター <select id="compatMeter"><option value="none">持っていない</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "概要", "yes": "はい、メーターと価格があれば", "needMeter": "電力メーターが必要", "none": "持っていない", "control": "制御できる", "shadow": "まず影モード", "read": "読むだけ", "unknown": "不明な銘柄、ガイドで値を指定", "pump": "ヒートポンプ", "battery": "家庭用電池", "car": "車", "charger": "充電器", "honest": "未検証の制御は影モードで始まります。錠、警報、車庫は操作しません。"}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

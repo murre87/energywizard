@@ -403,6 +403,27 @@
     <p class="note">Mise à jour vous-même signifie que vous choisissez la version et le timing. Mises à jour automatiques (Watchtower) récupérer la dernière version toutes les six heures sans demander et sans retour automatique — pour pouvoir revenir, pin une version dans le fichier de composition (par exemple. <code>ghcr.io/murre87/energywizard:1.2.355</code>) au lieu de <code>dernière</code>. L'add-on Home Assistant prend en charge amd64 et aarch64 (64 bits Raspberry Pi), pas 32 bits armv7, et n'a pas encore été exécuté contre une installation de Superviseur réelle — il est étiqueté non vérifié jusqu'à ce qu'un testeur HAOS prouve le flux. <b>Désinstallation :</b> d'abord allumer le mode ombre (ou éteindre le contrôle) et laisser le système libérer les dispositifs avant de retirer le conteneur/add-on — sinon un chargeur ou une pompe peut être laissé dans le dernier ensemble EnergyWizard.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Produite en pâte à papier.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Copier</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Télécharger docker-compose.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">Les mêmes réponses donnent aussi des modèles pour Portainer, Unraid et TrueNAS, plus un script Proxmox. Ils n'ont pas encore été essayés sur ces hôtes.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Télécharger la pile Portainer</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Télécharger le compose Unraid</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">Télécharger le compose TrueNAS</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Télécharger le script Proxmox</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>La maison peut-elle être pilotée ? Vérifiez avant d'installer.</h3>
+      <p class="note">Choisissez ce que vous avez. La réponse dit ce qu'EnergyWizard peut piloter, ce qui est seulement lu, et ce qui commence en mode ombre. Rien n'est envoyé.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Pompe à chaleur <select id="compatPump"><option value="none">Je n'ai pas</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>Batterie domestique <select id="compatBattery"><option value="none">Je n'ai pas</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>Voiture <select id="compatCar"><option value="none">Je n'ai pas</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>Borne <select id="compatCharger"><option value="none">Je n'ai pas</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>Compteur <select id="compatMeter"><option value="none">Je n'ai pas</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Aperçu", "yes": "oui, avec un compteur et un prix", "needMeter": "nécessite un compteur", "none": "Je n&#39;ai pas", "control": "peut être piloté", "shadow": "mode ombre d&#39;abord", "read": "lecture seule", "unknown": "marque inconnue, indiquez les valeurs dans le guide", "pump": "Pompe à chaleur", "battery": "Batterie domestique", "car": "Voiture", "charger": "Borne", "honest": "Un pilotage non vérifié commence en mode ombre. Serrures, alarmes et garage ne sont jamais touchés."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

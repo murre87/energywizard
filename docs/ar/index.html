@@ -403,6 +403,27 @@
     <p class="note">تحديث نفسك يعني أن تختار نسخاً وتوقيتاً، التحديثات الآلية (البحوث) تحضر آخر نسخة كل ست ساعات دون أن تطلب ذلك، وبدون عودة تلقائية، لتكون قادرة على العودة، وتضع نسخة في الملف المركب (مثلاً). <code>ghcr.io/murre87/energywizard:1.2.355</code>بدلاً من <code>آخر</code>)٦٤( A/C.12/A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A.A. <b>Uninstalling:</b> أولاً، تشغيل نظام الظل (أو تبديل السيطرة) والسماح للنظام بإطلاق الأجهزة قبل إزالة الحاوية/الضئيلة - وإلا يمكن ترك شحن أو مضخة في آخر مجموعة من مجموعات الطاقة في الولاية.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="مُنتجة من &quot;مُعدّل&quot;"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">نسخ</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">تحميل الـ "دوكر"</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">الإجابات نفسها تعطي أيضا قوالب لـ Portainer وUnraid وTrueNAS، إضافة إلى سكربت Proxmox. لم تُجرَّب بعد على تلك الأجهزة.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">تنزيل حزمة Portainer</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">تنزيل compose لـ Unraid</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">تنزيل compose لـ TrueNAS</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">تنزيل سكربت Proxmox</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>هل يمكن التحكم في المنزل؟ تحقق قبل التثبيت.</h3>
+      <p class="note">اختر ما لديك. الجواب يقول ما يمكن لـ EnergyWizard التحكم فيه، وما يُقرأ فقط، وما يبدأ في وضع الظل. لا يُرسل شيء.</p>
+      <form id="compatForm" class="compose-form">
+        <label>مضخة حرارية <select id="compatPump"><option value="none">ليس لدي</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>بطارية منزلية <select id="compatBattery"><option value="none">ليس لدي</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>سيارة <select id="compatCar"><option value="none">ليس لدي</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>شاحن <select id="compatCharger"><option value="none">ليس لدي</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>عداد كهرباء <select id="compatMeter"><option value="none">ليس لدي</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "نظرة عامة", "yes": "نعم، مع عداد وسعر", "needMeter": "يحتاج عداد كهرباء", "none": "ليس لدي", "control": "يمكن التحكم", "shadow": "وضع الظل أولا", "read": "قراءة فقط", "unknown": "علامة غير معروفة، حدّد القيم في الدليل", "pump": "مضخة حرارية", "battery": "بطارية منزلية", "car": "سيارة", "charger": "شاحن", "honest": "التحكم غير المتحقق يبدأ في وضع الظل. الأقفال والإنذارات والمرآب لا تُمس."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

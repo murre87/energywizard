@@ -403,6 +403,27 @@
     <p class="note">更新你自己意味著您選擇版本和時間。自動更新(Watchtower)每隔六小時獲取一次,無需詢問,也不自動回滾——以便能夠返回,在編曲檔案中刻上一個版本(例如. <code>ghcr.io/murre87/energywizard:1.2.355 資料格式</code>而不是將 <code>最新訊息</code>. 家庭助理加裝支援amd64和arch64(64位Raspberry Pi),而不是32位的armv7,還沒有被執行在真正的主管安裝上——它被標註為未經驗證,直到HAOS測試器證明流量. <b>取消總計 :</b> 首先開啟陰影模式(或關閉控制),讓系統在移除容器/加裝之前釋放裝置——否則可以在狀態EnergyWizard上一套中留下充電器或泵.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="生成的嵌入器構成( yml)"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">複製</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">下載嵌入式編譯( yml)</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">同一組答案也會給出 Portainer、Unraid 與 TrueNAS 的範本，以及 Proxmox 腳本。這些主機上尚未實際試過。</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">下載 Portainer 堆疊</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">下載 Unraid compose</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">下載 TrueNAS compose</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">下載 Proxmox 腳本</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>房子能控制嗎？安裝前先看。</h3>
+      <p class="note">選你有的設備。答案會說明 EnergyWizard 能控制什麼、只讀什麼、以及什麼先在影子模式。不會傳送到任何地方。</p>
+      <form id="compatForm" class="compose-form">
+        <label>熱泵 <select id="compatPump"><option value="none">沒有</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>家用電池 <select id="compatBattery"><option value="none">沒有</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>汽車 <select id="compatCar"><option value="none">沒有</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>充電樁 <select id="compatCharger"><option value="none">沒有</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>電表 <select id="compatMeter"><option value="none">沒有</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "總覽", "yes": "可以，有電表和電價", "needMeter": "需要電表", "none": "沒有", "control": "可以控制", "shadow": "先影子模式", "read": "只讀取", "unknown": "未知品牌，在指南裡指出數值", "pump": "熱泵", "battery": "家用電池", "car": "汽車", "charger": "充電樁", "honest": "未驗證的控制先在影子模式。鎖、警報和車庫不會被操作。"}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

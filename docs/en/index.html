@@ -411,6 +411,27 @@
     <p class="note">Updating yourself means you choose version and timing. Automatic updates (Watchtower) fetch the latest version every six hours without asking and without automatic rollback — to be able to go back, pin a version in the compose file (e.g. <code>ghcr.io/murre87/energywizard:1.2.355</code>) instead of <code>latest</code>. The Home Assistant add-on supports amd64 and aarch64 (64-bit Raspberry Pi), not 32-bit armv7, and has not yet been run against a real Supervisor installation — it is labelled unverified until an HAOS tester proves the flow. <b>Uninstalling:</b> first turn on shadow mode (or switch control off) and let the system release the devices before removing the container/add-on — otherwise a charger or pump can be left in the state EnergyWizard last set.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Generated docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Copy</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Download docker-compose.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">The same answers also give templates for Portainer, Unraid and TrueNAS, plus a Proxmox script. They have not been tried on those hosts yet.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Download Portainer stack</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Download Unraid compose</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">Download TrueNAS compose</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Download Proxmox script</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>Can the house be controlled? Check before you install.</h3>
+      <p class="note">Pick what you have. The answer says what EnergyWizard can control, what is only read, and what starts in shadow mode. Nothing is sent anywhere.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Heat pump <select id="compatPump"><option value="none">Do not have</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>Home battery <select id="compatBattery"><option value="none">Do not have</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>Car <select id="compatCar"><option value="none">Do not have</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>Charger <select id="compatCharger"><option value="none">Do not have</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>Power meter <select id="compatMeter"><option value="none">Do not have</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Overview", "yes": "yes, with a meter and a price", "needMeter": "needs a power meter", "none": "Do not have", "control": "can be controlled", "shadow": "shadow mode first", "read": "read only", "unknown": "unknown brand, point out the values in the guide", "pump": "Heat pump", "battery": "Home battery", "car": "Car", "charger": "Charger", "honest": "Unverified control starts in shadow mode. Locks, alarms and garage doors are never touched."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

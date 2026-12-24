@@ -403,6 +403,27 @@
     <p class="note">Tự cập nhật nghĩa là bạn chọn phiên bản và thời điểm. Cập nhật tự động (Watch Tower) lấy phiên bản mới nhất mỗi sáu giờ mà không cần yêu cầu và không cần quay lại tự động — để có thể quay lại, cài lại một phiên bản trong tập tin soạn thảo (v. d. <code>ghcri.io/mure87/ Engwizard: 1. 2, 3355</code>) thay vì <code>&amp; Mới nhất</code>Trợ lý nhà đã thêm hỗ trợ hôn nhân 64 và aarch64 (64-bit Raspberry Pi), không phải cánh tay 32-bit, và chưa được chạy với một thiết bị siêu tư vấn thực sự — nó được dán nhãn không được sửa chữa cho đến khi một chiếc HAOS kiểm tra dịch chuyển. <b>Đang gỡ bỏ cài đặt:</b> Trước tiên bật chế độ bóng (hoặc tắt công tắc) và để cho hệ thống phát hành các thiết bị trước khi gỡ bỏ các công-ten-on — nếu không thì có thể để lại một bộ sạc hoặc bơm trong thiết lập năng lượng (Ecifezard) cuối cùng.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Tạo ra docker-compos.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Chép</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Tải về Docker-compost.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">Cùng câu trả lời cũng cho mẫu Portainer, Unraid và TrueNAS, cùng tập lệnh Proxmox. Chưa thử trên các máy đó.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Tải stack Portainer</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Tải compose Unraid</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">Tải compose TrueNAS</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Tải tập lệnh Proxmox</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>Nhà có điều khiển được không? Kiểm tra trước khi cài.</h3>
+      <p class="note">Chọn những gì bạn có. Câu trả lời nói EnergyWizard điều khiển được gì, chỉ đọc gì, và gì bắt đầu ở chế độ bóng. Không gửi đi đâu.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Bơm nhiệt <select id="compatPump"><option value="none">Không có</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>Pin nhà <select id="compatBattery"><option value="none">Không có</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>Xe <select id="compatCar"><option value="none">Không có</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>Trụ sạc <select id="compatCharger"><option value="none">Không có</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>Công tơ điện <select id="compatMeter"><option value="none">Không có</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Tổng quan", "yes": "có, khi có công tơ và giá", "needMeter": "cần công tơ điện", "none": "Không có", "control": "điều khiển được", "shadow": "chế độ bóng trước", "read": "chỉ đọc", "unknown": "hãng chưa biết, chỉ giá trị trong hướng dẫn", "pump": "Bơm nhiệt", "battery": "Pin nhà", "car": "Xe", "charger": "Trụ sạc", "honest": "Điều khiển chưa kiểm chứng bắt đầu ở chế độ bóng. Khóa, báo động và gara không bao giờ bị đụng."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

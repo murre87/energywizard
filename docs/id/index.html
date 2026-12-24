@@ -403,6 +403,27 @@
     <p class="note">Memperbarui diri berarti Anda memilih versi dan waktu . Pemutakhiran otomatis Atchtowerl ) mengambil versi terbaru setiap enam jam tanpa bertanya dan tanpa otomatis rollback pyver untuk dapat kembali , pin versi dalam berkas compose ffement. <code>ghcr.io1f murre871st energywizardle1.2.355</code>) bukan <code>terakhir</code>Asisten Rumah tetap - pada dukungan amd64 dan ashro 64 = 64- bit Raspberry Pieva , bukan 32- bit armv7. dan belum dijalankan terhadap instalasi Supervisor yang sebenarnya ; <b>Uninstallingl :</b> pertama aktifkan mode bayangan soft or switch control off) dan biarkan sistem melepaskan perangkat sebelum menghapus intrueradd- pada socket charger atau pompa dapat ditinggalkan dalam keadaan EnergyWizard terakhir sets .</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Generated docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Salin</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Unduh docker-compose.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">Jawaban yang sama juga memberi templat untuk Portainer, Unraid, dan TrueNAS, plus skrip Proxmox. Belum dicoba di host itu.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Unduh stack Portainer</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Unduh compose Unraid</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">Unduh compose TrueNAS</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Unduh skrip Proxmox</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>Bisakah rumah dikendalikan? Periksa sebelum memasang.</h3>
+      <p class="note">Pilih yang Anda punya. Jawabannya mengatakan apa yang bisa dikendalikan EnergyWizard, apa yang hanya dibaca, dan apa yang mulai dalam mode bayangan. Tidak ada yang dikirim.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Pompa panas <select id="compatPump"><option value="none">Tidak punya</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>Baterai rumah <select id="compatBattery"><option value="none">Tidak punya</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>Mobil <select id="compatCar"><option value="none">Tidak punya</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>Pengisi daya <select id="compatCharger"><option value="none">Tidak punya</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>Meteran listrik <select id="compatMeter"><option value="none">Tidak punya</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Ringkasan", "yes": "ya, dengan meteran dan harga", "needMeter": "perlu meteran listrik", "none": "Tidak punya", "control": "bisa dikendalikan", "shadow": "mode bayangan dulu", "read": "hanya dibaca", "unknown": "merek tidak dikenal, tunjukkan nilainya di panduan", "pump": "Pompa panas", "battery": "Baterai rumah", "car": "Mobil", "charger": "Pengisi daya", "honest": "Kendali yang belum diverifikasi mulai dalam mode bayangan. Kunci, alarm, dan garasi tidak pernah disentuh."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">
