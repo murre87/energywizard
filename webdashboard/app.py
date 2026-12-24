@@ -7152,10 +7152,84 @@ async def api_learned_house(request: Request):
                     [tuple(r) for r in rows])
     except Exception:
         pass                      # ingen historik än: ärligt tomt, aldrig fel
+    try:
+        learned_dep, configured_dep = _learned_departure(house_learning, cfg)
+        if learned_dep is not None:
+            learned["departure_min"] = learned_dep
+            configured["departure_min"] = configured_dep
+    except Exception:
+        pass                      # HA-historik saknas: inget avgångsförslag
     corrections = ew_settings.get("learned_house_corrections") or {}
     return {"ok": True, "learned": learned, "configured": configured,
             "corrections": corrections,
             "proposals": house_learning.proposals(learned, configured, corrections)}
+
+
+def _learned_departure(house_learning, cfg):
+    """Avgångstid ur HA-närvaro och kalender. Bara läsning, ingen styrning."""
+    import homeassistant
+    from datetime import datetime, timedelta, timezone
+    try:
+        from local_sql import installation_timezone
+        tz = installation_timezone()
+    except Exception:
+        tz = timezone.utc
+    if not homeassistant.configured():
+        return None, None
+    minutes = []
+    start = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    try:
+        states = homeassistant.states_snapshot(fetch=True) or {}
+    except Exception:
+        states = {}
+    entities = [eid for eid in states if eid.startswith(("person.", "device_tracker."))]
+    for eid in entities[:12]:
+        try:
+            r = homeassistant.requests.get(
+                f"{homeassistant._BASE}/history/period/{start}",
+                headers=homeassistant._HEADERS, timeout=5, verify=homeassistant._VERIFY,
+                params={"filter_entity_id": eid, "minimal_response": "1"})
+            if r.status_code != 200:
+                continue
+            payload = r.json()
+            rows = payload[0] if isinstance(payload, list) and payload else []
+            minutes.extend(house_learning.departures_from_presence(rows, tz))
+        except Exception:
+            continue
+    try:
+        r = homeassistant.requests.get(
+            f"{homeassistant._BASE}/calendars",
+            headers=homeassistant._HEADERS, timeout=5, verify=homeassistant._VERIFY)
+        calendars = r.json() if r.status_code == 200 else []
+    except Exception:
+        calendars = []
+    end = datetime.now(timezone.utc).isoformat()
+    for cal in (calendars or [])[:8]:
+        eid = (cal or {}).get("entity_id")
+        if not eid:
+            continue
+        try:
+            r = homeassistant.requests.get(
+                f"{homeassistant._BASE}/calendars/{eid}",
+                headers=homeassistant._HEADERS, timeout=5, verify=homeassistant._VERIFY,
+                params={"start": start, "end": end})
+            if r.status_code == 200:
+                minutes.extend(house_learning.departures_from_calendar(r.json(), tz))
+        except Exception:
+            continue
+    learned = house_learning.typical_time(minutes)
+    configured = None
+    try:
+        import ev_rules
+        cars = [c.get("id") for c in (cfg.get("evs") or []) if isinstance(c, dict) and c.get("id")]
+        if cars:
+            rule = (ev_rules.all_rules(cars, ew_settings.load()) or {}).get(cars[0]) or {}
+            ready = ev_rules.ready_state(rule)
+            if ready.get("ready_source") == "user":
+                configured = house_learning.parse_hhmm(ready.get("ready_by"))
+    except Exception:
+        configured = None
+    return learned, configured
 
 
 @app.post("/api/learned-house/correction")
@@ -7166,14 +7240,20 @@ async def api_learned_house_correction(request: Request):
         return JSONResponse({"error": "Bara ägaren kan rätta"}, status_code=403)
     body = await request.json()
     key = str(body.get("key") or "")
-    if key not in ("car_battery_kwh", "thermal_tau_h"):
+    if key not in ("car_battery_kwh", "thermal_tau_h", "departure_min"):
         return JSONResponse({"error": "Okänd uppgift"}, status_code=400)
-    try:
-        value = float(body.get("value"))
-    except (TypeError, ValueError):
-        return JSONResponse({"error": "Värdet måste vara en siffra"}, status_code=400)
-    if not 0 < value <= 1000:
-        return JSONResponse({"error": "Orimligt värde"}, status_code=400)
+    if key == "departure_min":
+        import house_learning
+        value = house_learning.parse_hhmm(body.get("value"))
+        if value is None:
+            return JSONResponse({"error": "Orimligt värde"}, status_code=400)
+    else:
+        try:
+            value = float(body.get("value"))
+        except (TypeError, ValueError):
+            return JSONResponse({"error": "Värdet måste vara en siffra"}, status_code=400)
+        if not 0 < value <= 1000:
+            return JSONResponse({"error": "Orimligt värde"}, status_code=400)
     corrections = dict(ew_settings.get("learned_house_corrections") or {})
     corrections[key] = value
     ew_settings.update(learned_house_corrections=corrections)

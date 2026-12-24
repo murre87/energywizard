@@ -49,6 +49,30 @@ def test_typisk_tid_over_midnatt():
     assert hl.typical_time([420, 430])["confidence"] == "insufficient"
 
 
+def test_avgang_ur_narvaro_och_kalender():
+    rows = [
+        {"state": "home", "last_changed": "2026-12-01T06:00:00+00:00"},
+        {"state": "not_home", "last_changed": "2026-12-01T07:10:00+00:00"},
+        {"state": "home", "last_changed": "2026-12-01T17:00:00+00:00"},
+        {"state": "not_home", "last_changed": "2026-12-02T07:12:00+00:00"},
+        {"state": "unavailable", "last_changed": "2026-12-03T07:00:00+00:00"},
+        {"state": "home", "last_changed": "2026-12-03T18:00:00+00:00"},
+        {"state": "not_home", "last_changed": "2026-12-04T07:08:00+00:00"},
+    ]
+    mins = hl.departures_from_presence(rows)
+    assert mins == [7 * 60 + 10, 7 * 60 + 12, 7 * 60 + 8]
+    events = [
+        {"summary": "Åker till jobbet", "start": {"dateTime": "2026-12-01T07:15:00+00:00"}},
+        {"summary": "Tandläkare", "start": {"dateTime": "2026-12-01T07:15:00+00:00"}},
+        {"summary": "Leave for work", "start": {"date": "2026-12-02"}},
+        {"summary": "Work", "start": {"dateTime": "2026-12-03T14:00:00+00:00"}},
+    ]
+    assert hl.departures_from_calendar(events) == [7 * 60 + 15]
+    assert hl.format_hhmm(7 * 60 + 15) == "07:15"
+    assert hl.parse_hhmm("07:15") == 435
+    assert hl.parse_hhmm("25:00") is None
+
+
 def test_tidskonstant_ur_temperaturer():
     inne, rows = 21.0, []
     for h in range(24 * 14):

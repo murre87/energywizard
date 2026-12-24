@@ -7,9 +7,10 @@ rättelse vinner alltid: inlärning skriver aldrig över ett värde användaren
 satt eller rättat, och ett förslag som redan stämmer med konfigen visas inte.
 
 Källorna är husets egen historik (sensor_log via webben): laddsessioner
-(kWh in mot SoC-ändring), avgångs-/komforttider, inne-/utetemperatur för
-husets tidskonstant och fasströmmar för fasbalans. Foto på typskylt/QR
-ingår inte här — det kräver lokal bildläsning och är kvar i #1025.
+(kWh in mot SoC-ändring), avgångs-/komforttider ur närvaro och kalender,
+inne-/utetemperatur för husets tidskonstant och fasströmmar för fasbalans.
+Foto på typskylt/QR ingår inte här — det kräver lokal bildläsning och är
+kvar i #1025.
 """
 import math
 import statistics
@@ -116,6 +117,102 @@ def sessions_from_samples(samples):
              "soc_end": s["soc_end"], "hours": round(s["hours"], 3)} for s in sessions]
 
 
+_HOME = {"home", "hemma"}
+_IGNORE_PRESENCE = {"", "unknown", "unavailable", "none", "null"}
+_LEAVE_WORDS = ("åker", "avgång", "jobb", "arbete", "skola", "leave", "depart",
+                "work", "commute", "office", "school")
+
+
+def _minute_of_day(stamp, tz=None):
+    """Minut på dygnet ur ISO-tid eller epoch. None om tiden inte går att läsa."""
+    from datetime import datetime, timezone
+    if stamp is None:
+        return None
+    try:
+        if isinstance(stamp, (int, float)):
+            dt = datetime.fromtimestamp(float(stamp), tz=timezone.utc)
+        else:
+            text = str(stamp).replace("Z", "+00:00")
+            dt = datetime.fromisoformat(text)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+        if tz is not None:
+            dt = dt.astimezone(tz)
+        return dt.hour * 60 + dt.minute
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+
+
+def departures_from_presence(rows, tz=None):
+    """Avgångsminuter när närvaron lämnar hemmet.
+
+    rows: [{state, last_changed}, ...] i tidsordning för en person eller
+    device_tracker. unknown/unavailable räknas inte som avgång."""
+    minutes = []
+    prev = None
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        state = str(row.get("state") or "").strip().lower()
+        if state in _IGNORE_PRESENCE:
+            continue
+        if prev in _HOME and state not in _HOME:
+            minute = _minute_of_day(row.get("last_changed") or row.get("last_updated"), tz)
+            if minute is not None:
+                minutes.append(minute)
+        prev = state
+    return minutes
+
+
+def departures_from_calendar(events, tz=None):
+    """Morgonhändelser vars titel säger att någon åker. Heldag hoppas över."""
+    minutes = []
+    for ev in events or []:
+        if not isinstance(ev, dict):
+            continue
+        start = ev.get("start")
+        if isinstance(start, dict):
+            if start.get("date") and not start.get("dateTime"):
+                continue
+            start = start.get("dateTime") or start.get("date")
+        title = str(ev.get("summary") or ev.get("message") or "").lower()
+        if not any(word in title for word in _LEAVE_WORDS):
+            continue
+        minute = _minute_of_day(start, tz)
+        if minute is None or not (5 * 60 <= minute <= 10 * 60):
+            continue
+        minutes.append(minute)
+    return minutes
+
+
+def format_hhmm(minute):
+    """435 -> '07:15'. None om värdet inte är en minut på dygnet."""
+    n = _num(minute)
+    if n is None:
+        return None
+    n = int(round(n)) % 1440
+    return f"{n // 60:02d}:{n % 60:02d}"
+
+
+def parse_hhmm(value):
+    """'07:15' eller 435 -> minut på dygnet. None om värdet är orimligt."""
+    if isinstance(value, str) and ":" in value:
+        parts = value.strip().split(":")
+        if len(parts) < 2:
+            return None
+        try:
+            hour, minute = int(parts[0]), int(parts[1])
+        except ValueError:
+            return None
+        if 0 <= hour <= 23 and 0 <= minute <= 59:
+            return hour * 60 + minute
+        return None
+    n = _num(value)
+    if n is None or not 0 <= n < 1440:
+        return None
+    return int(round(n))
+
+
 def typical_time(minutes_of_day):
     """Typisk avgångs-/komforttid ur historik: median + spridning i minuter.
 
@@ -211,7 +308,11 @@ def proposals(learned, configured, corrections=None):
             continue
         cur = (configured or {}).get(key)
         if cur is not None and _num(cur) is not None and _num(value) is not None:
-            if abs(float(value) - float(cur)) <= max(0.05 * abs(float(cur)), 0.5):
+            if key == "departure_min":
+                delta = abs(float(value) - float(cur)) % 1440
+                if min(delta, 1440 - delta) <= 10:
+                    continue              # inom tio minuter: inget att fråga om
+            elif abs(float(value) - float(cur)) <= max(0.05 * abs(float(cur)), 0.5):
                 continue                  # stämmer redan: inget att fråga om
         out.append({"key": key, "learned": value, "configured": cur,
                     "confidence": conf, "n": n})

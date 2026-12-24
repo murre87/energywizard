@@ -6244,5 +6244,6 @@
   "Reserv: flera hembatterier hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "Réserve : plusieurs batteries domestiques ont été trouvés et un autre est recommandé. Si vous enregistrez celui-ci, il s'applique en mode ombre — jamais les deux en même temps.",
   "Flera hembatterier hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "Plusieurs batteries domestiques ont été trouvés et aucun n'est clairement le plus probable — choisissez lequel s'applique, pour ne jamais contrôler le mauvais appareil.",
   "Reserv: flera spabad hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "Réserve : plusieurs spas ont été trouvés et un autre est recommandé. Si vous enregistrez celui-ci, il s'applique en mode ombre — jamais les deux en même temps.",
-  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "Plusieurs spas ont été trouvés et aucun n'est clairement le plus probable — choisissez lequel s'applique, pour ne jamais contrôler le mauvais appareil."
+  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "Plusieurs spas ont été trouvés et aucun n'est clairement le plus probable — choisissez lequel s'applique, pour ne jamais contrôler le mauvais appareil.",
+  "avgångstiden": "l'heure de départ"
 }
