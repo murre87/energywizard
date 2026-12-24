@@ -75,23 +75,29 @@ _CACHE_S = 3600
 _cache: dict = {}          # plattform -> (tid, version)
 
 
+def _get_json_or_text(url, accept="text/plain"):
+    # Bara stdlib: collector-imagen har inte requests (2026-12-24:
+    # automatiken föll tyst på reservvärdet 1.2.399 i veckor och
+    # uppdateringsbannern nådde aldrig flottan). urllib finns alltid.
+    import urllib.request
+    req = urllib.request.Request(
+        url, headers={"Accept": accept, "User-Agent": "energywizard-collector"})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        return r.read().decode("utf-8", "replace")
+
+
 def _fetch_addon():
-    import requests
-    r = requests.get(ADDON_CONFIG_URL, timeout=8)
-    r.raise_for_status()
-    m = re.search(r'^version:\s*"?(\d+\.\d+\.\d+)"?\s*$', r.text, re.M)
+    text = _get_json_or_text(ADDON_CONFIG_URL)
+    m = re.search(r'^version:\s*"?(\d+\.\d+\.\d+)"?\s*$', text, re.M)
     return m.group(1) if m else None
 
 
 def _fetch_docker():
-    import requests
-    r = requests.get(DOCKER_RUNS_URL,
-                     params={"branch": "main", "status": "success",
-                             "per_page": 1},
-                     timeout=8,
-                     headers={"Accept": "application/vnd.github+json"})
-    r.raise_for_status()
-    runs = (r.json() or {}).get("workflow_runs") or []
+    import json
+    text = _get_json_or_text(
+        DOCKER_RUNS_URL + "?branch=main&status=success&per_page=1",
+        accept="application/vnd.github+json")
+    runs = (json.loads(text) or {}).get("workflow_runs") or []
     n = runs[0].get("run_number") if runs else None
     return f"1.{n}" if n else None
 
@@ -112,8 +118,12 @@ def _auto_latest(platform: str):
         fetched = _FETCHERS[platform]()
         if fetched and _VERSION_RE.match(fetched):
             value = fetched
-    except Exception:
-        pass                       # behåll förra svaret, påstå inget nytt
+    except Exception as e:
+        # Synligt i collector-loggen: tyst fallback dolde felet
+        # 2026-12-24 (requests saknades i imagen).
+        print(f"⚠️ latest-version {platform}: GitHub-läsning misslyckades "
+              f"({type(e).__name__}: {e}) - behåller förra svaret/reservvärdet",
+              flush=True)
     _cache[platform] = (now, value)
     return value
 

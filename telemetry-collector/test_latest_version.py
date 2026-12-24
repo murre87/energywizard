@@ -154,3 +154,16 @@ def test_notify_per_plattform(monkeypatch):
     monkeypatch.setenv("EW_NOTIFY_ANDROID", "knuff1")
     monkeypatch.delenv("EW_NOTIFY_HOMEY", raising=False)
     assert "notify" not in latest_version.latest_for("homey")[1]
+
+
+def test_fetchers_anvander_stdlib_inte_requests(monkeypatch):
+    # 2026-12-24: collector-imagen saknar requests; importen föll tyst
+    # och bannern visade reservvärdet 1.2.399. Fetchers ska gå på urllib.
+    monkeypatch.setattr(latest_version, "_get_json_or_text",
+                        lambda url, accept="text/plain":
+                        'version: "1.2.422"' if "config.yaml" in url
+                        else '{"workflow_runs": [{"run_number": 939}]}')
+    assert latest_version._fetch_addon() == "1.2.422"
+    assert latest_version._fetch_docker() == "1.939"
+    import inspect
+    assert "import requests" not in inspect.getsource(latest_version)

@@ -164,3 +164,33 @@ def test_fetch_services_ger_domän_tjänst_eller_none_1129(monkeypatch):
         assert ha.fetch_services() is None
     monkeypatch.setattr(ha, "_BASE", "")
     assert ha.fetch_services() is None
+
+
+def test_kommandon_skickas_inte_nar_ha_ar_nere(monkeypatch):
+    # Emils hus 2026-12-24: hundratals ConnectionError mot HA som inte
+    # svarade. Efter 3 misslyckade läsningar avstår kommandon helt.
+    import time as _time
+    monkeypatch.setattr(ha, "_ha_fail", {"n": 5, "at": _time.time()})
+    monkeypatch.setattr(ha, "_BASE", "http://ha/api")
+    monkeypatch.setattr(ha, "_states_cache", {})
+    with patch.object(ha.requests, "post") as post:
+        assert ha.set_switch("switch.spa", True) is False
+        assert post.call_count == 0
+        try:
+            ha.post_service("number/set_value",
+                            {"entity_id": "number.limit", "value": "50"})
+            assert False, "ska kasta"
+        except ConnectionError:
+            pass
+        assert post.call_count == 0
+
+
+def test_switch_off_mot_sensor_skickas_aldrig(monkeypatch):
+    # Hus 0b961a51: 288 rejected switch_off. Fel domän avvisas av HA
+    # varje gång - skicka aldrig.
+    monkeypatch.setattr(ha, "_ha_fail", {"n": 0})
+    monkeypatch.setattr(ha, "_BASE", "http://ha/api")
+    monkeypatch.setattr(ha, "_states_cache", {})
+    with patch.object(ha.requests, "post") as post:
+        assert ha.set_switch("sensor.laddbox_effekt", False) is False
+        assert post.call_count == 0
