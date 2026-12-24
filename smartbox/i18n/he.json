@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", ואז פתח",
   "Hämta den nya bilden (": "הורד את התמונה החדשה (",
   "och starta om) eller låt Watchtower göra det.": "והפעל מחדש) או תן ל-Watchtower לעשות זאת.",
-  "solel": "חשמל סולארי"
+  "solel": "חשמל סולארי",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "ברירת מחדל. התחזיות טועות לשני הכיוונים, ולכן התוכנית מחשבת קצת פחות שמש וקצת יותר צריכה מהתחזית. פחות הפתעות וחיסכון כן יותר.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "מתכנן לפי התחזית ושומר חלק בסוללה למאוחר יותר."
 }

@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", ثم افتح",
   "Hämta den nya bilden (": "اجلب الصورة الجديدة (",
   "och starta om) eller låt Watchtower göra det.": "وأعد التشغيل) أو دع Watchtower يقوم بذلك.",
-  "solel": "كهرباء شمسية"
+  "solel": "كهرباء شمسية",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "افتراضي. التوقعات تخطئ في الاتجاهين، لذا تحسب الخطة شمسًا أقل قليلًا واستهلاكًا أكثر قليلًا من التوقع. مفاجآت أقل وتوفير أكثر صدقًا.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "يخطط حسب التوقع ويحتفظ بجزء في البطارية لوقت لاحق."
 }

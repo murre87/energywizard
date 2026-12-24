@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", 次に開く",
   "Hämta den nya bilden (": "新しいイメージを取得して（",
   "och starta om) eller låt Watchtower göra det.": "再起動）するか、Watchtowerに任せてください。",
-  "solel": "太陽光電力"
+  "solel": "太陽光電力",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "標準。予報は両方向に外れるため、計画では予報より太陽光を少し少なく、消費を少し多く見積もります。驚きが減り、節約の見積もりが正直になります。",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "予報どおりに計画し、一部をバッテリーに残します。"
 }
