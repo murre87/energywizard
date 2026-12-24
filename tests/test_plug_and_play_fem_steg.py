@@ -83,10 +83,13 @@ def test_recommendation_truthful_when_read_only_or_missing():
     assert "lokal, komplett" in home_search.recommend(d)["why"]
 
 
-def test_unknown_devices_grouped_and_single_path_no_confirm():
+def test_unknown_devices_grouped_and_uncertain_always_has_button():
+    # Emil 2026-12-24 punkt 3 ersätter "en väg = ingen knapp": osäker
+    # enhet har alltid Spara ändå i skuggläge-knapp, även med en väg.
     assert "enheter vi inte känner igen än" in APP_JS
     assert "isNoise" in APP_JS
-    assert "paths.length > 1 || device.uncertain" in APP_JS
+    assert "hs-save-anyway" in APP_JS
+    assert "Spara ändå i skuggläge" in APP_JS
 
 
 def test_real_name_instead_of_generic():

@@ -615,6 +615,90 @@ async def onboarding_reminder_get(request: Request):
         return {"ok": False, "due": False}
 
 
+# Godkänn/spara i appen (Emil 2026-12-24 punkt 6): samma godkänn-kort
+# som Översikt, proxat till webdashboarden som äger sparflödet
+# (house_config-byggaren bor där). Förut sa appen "Tryck Sök i mitt
+# hem" utan att knappen fanns — en återvändsgränd. Server-till-server
+# med egen signerad ägarkaka, exakt som webdashboarden proxar hit.
+def _wd_cookie() -> str:
+    _sync_password()
+    exp = int(time.time()) + 60
+    payload = f"{exp}.owner.owner"
+    key = session_key(PASSWORD, "webdash")
+    return f"{payload}.{hmac.new(key, payload.encode(), hashlib.sha256).hexdigest()}"
+
+
+def _wd_proxy(method: str, path: str, body: dict | None = None):
+    bases = [os.environ.get("EW_WD_URL", "").rstrip("/"),
+             "http://webdashboard:8503", "http://127.0.0.1:8503"]
+    last_error = None
+    for base in [b for b in bases if b]:
+        try:
+            r = requests.request(method, f"{base}{path}",
+                                 cookies={"ew_web": _wd_cookie()},
+                                 json=body, timeout=90)
+        except requests.RequestException as e:
+            last_error = e
+            continue
+        try:
+            data = r.json()
+        except ValueError:
+            data = {"ok": False, "error": "Webdashboarden svarade oväntat."}
+        return JSONResponse(data, status_code=r.status_code)
+    return JSONResponse(
+        {"ok": False,
+         "error": "Nådde inte webdashboarden, så ingenting sparades. "
+                  "Öppna EnergyWizard i webbläsaren och godkänn där."},
+        status_code=502)
+
+
+@app.get("/api/approve-card")
+async def approve_card_get(request: Request):
+    """Godkänn-planen ur senaste sökningen, eller ok:false om ingen
+    sökning körts än (då kör appen auto-skanningen via approve-scan)."""
+    _require_owner(request)
+    return _wd_proxy("GET", "/api/home-search/last")
+
+
+@app.post("/api/approve-scan")
+async def approve_scan_post(request: Request):
+    """Auto-skanning (bara Home Assistant, läsande) från appen."""
+    _require_owner(request)
+    return _wd_proxy("POST", "/api/home-search", {"ha_only": True})
+
+
+@app.post("/api/approve-all")
+async def approve_all_post(request: Request):
+    """Ett tryck sparar allt och startar i skuggläge — samma endpoint
+    och bevis som Översikt. Raderna byggs ur senaste sökningen på
+    servern, så appen aldrig skickar egna enhetsdata."""
+    _require_owner(request)
+    last = _wd_proxy("GET", "/api/home-search/last")
+    try:
+        data = json.loads(last.body)
+    except Exception:
+        data = {}
+    plan = (data.get("approval") or {}) if isinstance(data, dict) else {}
+    rows = [{"id": r.get("id"), "owner": r.get("owner"),
+             "sources": r.get("sources"), "kind": r.get("kind"),
+             "name": r.get("name")}
+            for r in plan.get("recommended") or []]
+    if not rows:
+        return JSONResponse(
+            {"ok": False,
+             "error": "Inga rekommenderade enheter att godkänna. "
+                      "Sök igen eller välj själv i webdashboarden."},
+            status_code=409)
+    return _wd_proxy("POST", "/api/home-search/approve-all",
+                     {"devices": rows})
+
+
+@app.post("/api/approve-undo")
+async def approve_undo_post(request: Request):
+    _require_owner(request)
+    return _wd_proxy("POST", "/api/home-search/restore", {})
+
+
 @app.post("/api/onboarding-reminder/dismiss")
 async def onboarding_reminder_dismiss(request: Request):
     _require_owner(request)

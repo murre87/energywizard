@@ -1002,6 +1002,101 @@ function mountOnboardingCard() {
 // Påminnelse efter 1 dygn utan mål (onboarding_reminder.py): exakt var
 // det fastnat, nästa tryck, och svarsruta till Emil. Visas en gång;
 // svar eller avstående stänger den för alltid.
+// Godkänn/spara (Emil 2026-12-24 punkterna 1+2): EN väg. Vid första
+// öppning av Översikt utan sparad utrustning körs auto-skanningen
+// (bara Home Assistant, läsande) och kortet "Vi hittade ..." visas
+// här — inte gömt i Inställningar → Utrustning. Ett tryck sparar
+// allt i house_config och startar i skuggläge; guiden under
+// Inställningar är fördjupningen med samma sparflöde. Har huset
+// skannat men inte sparat visas senaste sökningen igen (ingen
+// omskanning, ingen engångs-flagga som låser ute fastnade hus).
+const APPROVE_KIND_SV = { heat_pump: "värmepump", solar: "solceller",
+  battery: "husbatteri", meter: "elmätare", charger: "laddbox",
+  car: "elbil", spa: "spabad", radiator: "element/luft-luft",
+  device: "enhet" };
+function approveKindList(rows) {
+  const kinds = [...new Set((rows || []).map((r) => r.kind))];
+  return kinds.map((k) => I18N.tr(APPROVE_KIND_SV[k] || "enhet")).join(", ");
+}
+async function mountApproveCard(d) {
+  const slot = document.getElementById("approveslot");
+  if (!slot || slot.dataset.done) return;
+  const missing = (d && d.onboarding_missing) || [];
+  if (!missing.some((m) => m.id === "utrustning")) return;
+  slot.dataset.done = "1";
+  let search = null;
+  try { search = await api("api/home-search/last"); } catch (e) { search = null; }
+  if (!search || !search.ok) {
+    if (window._ewAutoScanDone) return;
+    window._ewAutoScanDone = true;
+    slot.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="placeholder">Söker efter din utrustning i Home Assistant...</div></div>`;
+    try { search = await postJSON("api/home-search", { ha_only: true }); }
+    catch (e) { slot.innerHTML = ""; return; }
+  }
+  if (!slot.isConnected) return;
+  const plan = (search && search.approval) || { recommended: [], uncertain: [] };
+  const rec = plan.recommended || [], unc = plan.uncertain || [];
+  if (!rec.length && !unc.length) {
+    slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
+      <div style="font-size:1.1rem;font-weight:700">🏠 <span>Vi hittade ingen utrustning än</span></div>
+      <div class="note" style="margin-top:4px">Det betyder inte att den saknas. Sök i hela hemmet eller välj själv i guiden — samma sparflöde, ett tryck sparar i skuggläge.</div>
+      <button class="icobtn" id="approvegoto" style="font-weight:700;margin-top:10px">Sök i mitt hem</button></div>`;
+    slot.querySelector("#approvegoto").onclick = () => {
+      openPage("installningar");
+      setTimeout(() => { const el = document.getElementById("homesearchcard");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 600);
+    };
+    return;
+  }
+  const uncLine = unc.length
+    ? `<div class="note" style="margin-top:6px">${esc(I18N.tr("# osäkra enheter sparas inte automatiskt. De har en egen Spara ändå i skuggläge-knapp under Inställningar.").replace("#", unc.length))}</div>` : "";
+  slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
+    <div style="font-size:1.1rem;font-weight:700">🏠 <span>${esc(I18N.tr("Vi hittade"))}: ${esc(approveKindList(rec.length ? rec : unc))}</span></div>
+    <div class="note" style="margin-top:4px">${esc(rec.length
+      ? I18N.tr("Ett tryck sparar allt och startar i skuggläge. Inget styrs skarpt förrän du själv slår på det i verifieringen, och du kan ångra direkt efteråt.")
+      : I18N.tr("Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Varje enhet har en Spara ändå i skuggläge-knapp under Inställningar."))}</div>
+    ${rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}</div>`).join("")}
+    ${uncLine}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      ${rec.length ? `<button class="icobtn" id="approveallbtn" style="font-weight:700">Ett tryck sparar allt och startar i skuggläge</button>` : ""}
+      <button class="icobtn" id="approvegoto">${esc(I18N.tr("Visa varje enhet och välj själv"))}</button>
+    </div>
+    <div class="note" id="approveerr" style="margin-top:6px"></div>
+  </div>`;
+  slot.querySelector("#approvegoto").onclick = () => {
+    openPage("installningar");
+    setTimeout(() => { const el = document.getElementById("homesearchcard");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 600);
+  };
+  const btn = slot.querySelector("#approveallbtn");
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true;
+    const rows = rec.map((r) => ({ id: r.id, owner: r.owner,
+      sources: r.sources, kind: r.kind, name: r.name }));
+    try {
+      const r = await postJSON("api/home-search/approve-all", { devices: rows });
+      const notSaved = (r.not_saved || []).map((n) =>
+        `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(I18N.tr(n.why))}</div>`).join("");
+      slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
+        <div style="font-size:1.1rem;font-weight:700">✓ <span>Sparat i skuggläge</span></div>
+        <div class="note" style="margin-top:4px">${esc(I18N.tr(r.why || ""))}</div>
+        ${notSaved}
+        <button class="icobtn" id="approveundo" style="margin-top:10px">Ångra</button></div>`;
+      const onboarding = document.getElementById("onboardingcard");
+      if (onboarding && r.equipment_saved) onboarding.remove();
+      slot.querySelector("#approveundo").onclick = async () => {
+        try { await postJSON("api/home-search/restore", {}); renderOversikt(); }
+        catch (e) { toast(userErr(e)); }
+      };
+    } catch (e) {
+      btn.disabled = false;
+      const err = slot.querySelector("#approveerr");
+      if (err) err.textContent = userErr(e);
+      toast(userErr(e));
+    }
+  };
+}
+
 async function mountOnboardingReminder() {
   const slot = document.getElementById("reminderslot");
   if (!slot || slot.dataset.done) return;
@@ -1048,6 +1143,7 @@ async function renderOversikt() {
     // #1020: mätare + pris räcker. Översikten visas direkt, saknade delar
     // märks ärligt och kompletteras senare - guiden körs aldrig om.
     main.innerHTML = `
+      <div id="approveslot"></div>
       <div id="diskslot"></div>
       <div id="progressiveslot"></div>
       <div id="connectionslot"></div>
@@ -1065,12 +1161,13 @@ async function renderOversikt() {
     progressiveCard(fill, d.progressive);
     connectionCard(fill, true);
     if (localStorage.getItem("ew_history_import_dismissed") !== "1") importedHistoryCard(fill);
+    mountApproveCard(d);
     return;
   }
   if (!d.ok) {
     // "Ingen data i sensor_log än" = smartbox har inget house_config ännu, oftast en
     // helt ny installation - en bar felrad ger ingen ledtråd om vad man ska göra.
-    main.innerHTML = `<div id="diskslot"></div><div class="card" style="margin-bottom:16px">
+    main.innerHTML = `<div id="approveslot"></div><div id="diskslot"></div><div class="card" style="margin-bottom:16px">
       <div style="font-size:1.1rem;font-weight:700">👋 Välkommen till EnergyWizard!</div>
       <div class="note" style="margin-top:6px">${esc(d.error || "Ingen data än")} - troligen en ny installation. Gå till
         <b>Inställningar</b> och kör entitetsväljaren för att hitta din värmepump, bilar, solceller m.m. i Home
@@ -1085,6 +1182,7 @@ async function renderOversikt() {
     // fungerande Översikt.
     const fillDisk = (id, html) => { const slot = document.getElementById(id); if (!slot || slot.dataset.filled || !html) return false; slot.dataset.filled = "1"; slot.innerHTML = html; return true; };
     storageWarningCard(fillDisk);
+    mountApproveCard(d);
     return;
   }
   const emoji = d.mode === "CHEAP" ? "🟢" : d.mode === "EXPENSIVE" ? "🔴" : "⏸️";
@@ -1104,6 +1202,7 @@ async function renderOversikt() {
     <div id="updslot"></div>
     <div id="androidpromoslot"></div>
     <div id="reminderslot"></div>
+    <div id="approveslot"></div>
     <div id="onboardingslot"></div>
     <div id="historyslot"></div>
         <div id="plannerslot"></div>
@@ -1225,6 +1324,7 @@ async function renderOversikt() {
       mountOnboardingCard();
     }
   }
+  mountApproveCard(d);
   mountOnboardingReminder();
   if (localStorage.getItem("ew_history_import_dismissed") !== "1") importedHistoryCard(fillBanner);
   storageWarningCard(fillBanner);
@@ -6831,9 +6931,17 @@ async function renderInstallningar() {
   if (!window._ewAutoScanDone) {
     window._ewAutoScanDone = true;
     api("api/onboarding-reminder").then(async (st) => {
-      if (!st || !st.auto_scan) return;
       const box = document.getElementById("homesearchresults");
-      if (!box) return;
+      if (!box || !st) return;
+      // Fastnat hus (skannat men inget sparat): visa senaste
+      // sökningen med godkänn-kortet igen, ingen omskanning.
+      if ((st.missing || []).includes("utrustning")) {
+        try {
+          const last = await api("api/home-search/last");
+          if (last && last.ok) { _homeSearch = last; renderHomeSearch(_homeSearch); return; }
+        } catch (e) {}
+      }
+      if (!st.auto_scan) return;
       box.innerHTML = `<div class="placeholder">Söker efter din utrustning i Home Assistant...</div>`;
       try {
         _homeSearch = await postJSON("api/home-search", { ha_only: true });
@@ -7024,11 +7132,16 @@ function renderHomeSearch(d) {
       <br>${esc(I18N.tr("Slå på i Home Assistant"))}: ${esc((inst.enable_entities || []).join(", "))}
       ${(inst.steps || []).map(s => `<br>• ${esc(s)}`).join("")}</div>` : "";
     const paths = device.paths || [];
-    // Bekräfta-knapp bara vid verkligt val: flera vägar eller osäker
-    // sammanslagning. En väg är redan ägare.
-    const confirm = paths.length > 1 || device.uncertain
-      ? `<button class="icobtn hs-confirm" data-id="${esc(device.id)}" data-kind="${esc(device.kind)}"
-        data-name="${esc(device.name)}" data-sources="${esc(paths.map(p => p.source).join(","))}">Bekräfta ägare</button>` : "";
+    // Punkt 3 (Emil 2026-12-24): osäker enhet har ALLTID en knapp —
+    // "Spara ändå i skuggläge" — även med en enda väg. Förut kunde en
+    // osäker enhet med en väg sakna knapp helt (återvändsgränd).
+    // Rekommenderade enheter sparas med godkänn-allt eller var för sig.
+    const isUncertain = uncReasons[device.id] !== undefined;
+    const confirm = paths.length
+      ? `<button class="icobtn hs-confirm${isUncertain ? " hs-save-anyway" : ""}" data-id="${esc(device.id)}" data-kind="${esc(device.kind)}"
+        data-name="${esc(device.name)}" data-sources="${esc(paths.map(p => p.source).join(","))}">${esc(I18N.tr(isUncertain ? "Spara ändå i skuggläge" : "Spara den här enheten"))}</button>
+        <div class="note hs-confirm-err" style="margin-top:6px"></div>`
+      : `<div class="note">${esc(I18N.tr("Ingen väg hittades ännu, så enheten kan inte sparas. Koppla den i Home Assistant och sök igen."))}</div>`;
     return `<div class="hs-device">
       <div class="hs-device-head"><b>${esc(device.name)}</b> ${profile}
         ${device.uncertain ? `<span class="hs-badge hs-warn-badge">Troligen samma enhet, bekräfta</span>` : ""}</div>
@@ -7066,24 +7179,28 @@ function renderHomeSearch(d) {
     return `<div class="hs-approve-row">
       <div><b>${esc(device.name)}</b> <span class="hs-badge">${esc(I18N.tr("Ägare, får styra"))}: ${esc(owner.source_name || "")}</span>
       <span class="note">${esc(live)} · ${esc(bits)}</span></div>
-      <div class="note">${esc(I18N.tr(rec.why || ""))}</div></div>`;
+      <div class="note">${esc(I18N.tr(rec.why || ""))}</div>
+      ${(plan.recommended || []).some((r) => r.id === device.id && r.likely_of_many)
+        ? `<div class="note">${esc(I18N.tr("Flera av samma sort hittades; den här är troligast och rekommenderas, övriga är reserv."))}</div>` : ""}</div>`;
   };
   const approveCard = recommended.length ? `<div class="hs-device hs-approve">
       <div class="hs-device-head"><b>${esc(I18N.tr("Rekommenderat för ditt hem"))}</b>
         <span class="hs-badge">${esc(I18N.tr("# enheter").replace("#", recommended.length))}</span></div>
-      <div class="note">${esc(I18N.tr("Ett tryck godkänner alla rekommenderade. Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv — aldrig dubbelstyrning. Skuggläge gäller som förut."))}</div>
+      <div class="note">${esc(I18N.tr("Ett tryck sparar allt och startar i skuggläge. Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv — aldrig dubbelstyrning. Inget styrs skarpt förrän du själv slår på det i verifieringen."))}</div>
       ${recommended.map(approvalRow).join("")}
       ${d.demo
         ? `<div class="note">${esc(I18N.tr("Demohus. Exempeldata, inget i ditt riktiga hus rörs."))}</div>`
         : d._approved
-        ? `<div class="hs-why">✓ ${esc(I18N.tr("Godkänt. Skuggläge gäller — inget styrs skarpt förrän verifieringen är grön."))}</div>`
-        : `<button class="icobtn" id="hsapproveall" style="font-weight:700;margin-top:10px">${esc(I18N.tr("Godkänn alla rekommenderade"))}</button>
+        ? `<div class="hs-why">✓ ${esc(I18N.tr("Sparat i house_config.yaml. Skuggläge gäller — inget styrs skarpt förrän du själv slår på det i verifieringen."))}</div>
+           ${(d._notSaved || []).map((n) => `<div class="hs-warn">⚠️ <b>${esc(n.name)}</b>: ${esc(I18N.tr(n.why))}</div>`).join("")}
+           <button class="icobtn" id="hsapproveundo" style="margin-top:10px">${esc(I18N.tr("Ångra"))}</button>`
+        : `<button class="icobtn" id="hsapproveall" style="font-weight:700;margin-top:10px">${esc(I18N.tr("Ett tryck sparar allt och startar i skuggläge"))}</button>
            <div class="note" id="hsapproveerr" style="margin-top:6px"></div>`}
       <details style="margin-top:10px"><summary style="font-weight:700;cursor:pointer;min-height:44px">${esc(I18N.tr("Visa varje enhet och ändra ägare"))} ▸</summary>
         ${recommended.map(cardHtml).join("")}</details>
     </div>` : "";
   const uncertainCards = uncertain.length ? `<div class="hs-why" style="margin-top:14px">${esc(I18N.tr("Osäkra enheter — välj själv"))}</div>
-    <div class="note">${esc(I18N.tr("De här rekommenderar vi inte utan dina ögon. Välj ägare per enhet, eller lämna dem — de styrs inte förrän du valt."))}</div>`
+    <div class="note">${esc(I18N.tr("De här rekommenderar vi inte utan dina ögon. Varje enhet har en Spara ändå i skuggläge-knapp — sparar du den gäller den i skuggläge, annars styrs den inte alls."))}</div>`
     + uncertain.map(device => {
         const reasons = (uncReasons[device.id] || []).map(r =>
           `<div class="hs-warn">${esc(I18N.tr(r))}</div>`).join("");
@@ -7113,6 +7230,7 @@ function renderHomeSearch(d) {
     try {
       const r = await postJSON("api/home-search/approve-all", { devices: rows });
       _homeSearch._approved = true;
+      _homeSearch._notSaved = r.not_saved || [];
       toast(r.why || I18N.tr("Godkänt"));
       renderHomeSearch(_homeSearch);
     } catch (e) {
@@ -7122,18 +7240,39 @@ function renderHomeSearch(d) {
       toast(userErr(e));
     }
   };
+  const undoBtn = box.querySelector("#hsapproveundo");
+  if (undoBtn) undoBtn.onclick = async () => {
+    try {
+      const r = await postJSON("api/home-search/restore", {});
+      _homeSearch._approved = false; _homeSearch._notSaved = [];
+      toast(r.why || "Återställt");
+      renderHomeSearch(_homeSearch);
+    } catch (e) { toast(userErr(e)); }
+  };
   box.querySelectorAll(".hs-confirm").forEach(btn => {
     btn.onclick = async () => {
+      const device = (_homeSearch.devices || []).find(x => x.id === btn.dataset.id);
       const picked = box.querySelector(`input[name="hs-${btn.dataset.id}"]:checked`);
-      if (!picked) return;
+      // En enda väg har ingen radioknapp: den vägen är ägaren.
+      const owner = picked ? picked.value
+        : ((device && device.recommendation && device.recommendation.owner)
+           || btn.dataset.sources.split(",")[0]);
+      btn.disabled = true;
       try {
         const r = await postJSON("api/home-search/owner", {
-          device_id: btn.dataset.id, owner: picked.value,
+          device_id: btn.dataset.id, owner,
           sources: btn.dataset.sources.split(","),
           kind: btn.dataset.kind, name: btn.dataset.name });
         toast(r.why || "Sparat");
+        _homeSearch._saved = _homeSearch._saved || {};
+        _homeSearch._saved[btn.dataset.id] = true;
         renderHomeSearch(_homeSearch);
-      } catch (e) { toast(userErr(e)); }
+      } catch (e) {
+        btn.disabled = false;
+        const err = btn.parentElement.querySelector(".hs-confirm-err");
+        if (err) err.textContent = userErr(e);
+        toast(userErr(e));
+      }
     };
   });
   box.querySelectorAll(".hs-ftw-use").forEach(btn => {
