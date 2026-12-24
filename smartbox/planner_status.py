@@ -108,25 +108,29 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
         stored = str(get("planner_status") or "").strip().lower()
         evidence_mode = str(get("planner_last_ok_mode") or
                             get("planner_last_fallback_mode") or "").strip().lower()
-        if entitled or saved_tok or portal.get("api_key"):
+        if env_mode:
+            # Uttryckligt env-läge vinner över sparad registrering, precis
+            # som i bryggan (env local = avstängt, även med token). Moln
+            # kräver moln-URL i env, utom när delade inställningar bevisar
+            # rättighet/bevis från en annan container som har URL:en.
+            mode = env_mode if env_mode in ("local", "shadow", "remote") else "local"
+            cloud = mode == "remote" and bool(
+                str(environ.get("EW_PLANNER_URL", "")).strip() or entitled or
+                evidence_mode == "remote")
+        elif entitled or saved_tok or portal.get("api_key"):
+            # Ingen env i den här processen (ewapp): delade inställningar
+            # är källan, samma som WD läser. Det var synkfelet 2026-12-24.
             mode = str(get("planner_mode") or "remote").strip().lower()
             if mode not in ("local", "shadow", "remote"):
                 mode = "remote"
             if entitled and mode == "local":
                 mode = "remote"
             cloud = mode == "remote"
-        elif evidence_mode in ("remote", "shadow") or \
-                stored in ("active", "payment_required"):
-            # Inget sparat läge men bevis/status från bryggan i en annan
-            # container: bevisets läge gäller (shadow bevisar inte styrning).
-            mode = evidence_mode if evidence_mode in ("remote", "shadow") else "remote"
+        elif evidence_mode in ("remote", "shadow"):
+            # Bevis från bryggan i en annan container: bevisets läge gäller
+            # (shadow bevisar inte styrning). Lagrad status ensam räcker inte.
+            mode = evidence_mode
             cloud = mode == "remote"
-        elif env_mode:
-            # Uttryckligt env-läge vinner över sparad registrering, precis
-            # som i bryggan. Moln kräver dessutom en moln-URL i env; remote
-            # utan URL är planerarens lokala process, inte molnet.
-            mode = env_mode if env_mode in ("local", "shadow", "remote") else "local"
-            cloud = mode == "remote" and bool(str(environ.get("EW_PLANNER_URL", "")).strip())
         elif saved_tok:
             mode = str(get("planner_mode") or "remote").strip().lower()
             if mode not in ("local", "shadow", "remote"):
