@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.424 (2026-12-24)
+- **Försiktig planeringsstil är ny standard för husbatteriet.** Prognoser slår fel åt båda håll, så planen räknar nu som standard med lite mindre sol och lite mer förbrukning än prognosen. Det ger färre överraskningar och ärligare besparing. Har du själv valt en annan stil i appen eller i inställningsfilen behålls ditt val precis som förut.
+
 ## 1.2.423 (2026-12-24)
 - **Uppdateringsbannern når flottan igen.** Collectorn läser senaste version med stdlib i stället för ett bibliotek som saknades i imagen och tyst föll tillbaka på en gammal version.
 - **Inga kommandon mot en Home Assistant som inte svarar.** Efter upprepade läsfel avstår EnergyWizard helt tills HA svarar igen, och kommandon mot fel entitetstyp skickas aldrig.
