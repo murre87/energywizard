@@ -47,6 +47,43 @@ JUMP_S = 60               # väggklockan och den monotona klockan får skilja s�
 _LIBRARY = ("/site-packages/", "/lib/python")
 
 
+# #1208: vakten såg time.sleep sist i loopen när ett varv tagit över 15 min.
+# Vilket anrop som höll syns inte i den publika rapporten. Spara de långsamma
+# stegen i det pågående varvet så nästa stillestånd kan namnge dem.
+_loop_steps = []
+_SLOW_STEP_S = 5.0
+
+
+def begin_loop() -> None:
+    _loop_steps.clear()
+
+
+def note_step(name: str, seconds: float) -> None:
+    if seconds >= _SLOW_STEP_S:
+        _loop_steps.append((str(name)[:40], round(float(seconds), 1)))
+        del _loop_steps[:-8]
+
+
+def slow_steps() -> list[tuple[str, float]]:
+    return list(_loop_steps)
+
+
+class loop_step:
+    """with heartbeat.loop_step("minute"): ..."""
+
+    def __init__(self, name: str):
+        self.name = name
+        self.t0 = 0.0
+
+    def __enter__(self):
+        self.t0 = time.monotonic()
+        return self
+
+    def __exit__(self, *exc):
+        note_step(self.name, time.monotonic() - self.t0)
+        return False
+
+
 def beat(task: str = "", busy_s: float = 0.0, path: str | None = None) -> None:
     """Skriv livstecknet. busy_s > 0: en uppgift som får ta så här länge innan filen räknas som gammal."""
     p = path or PATH
