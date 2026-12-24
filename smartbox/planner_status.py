@@ -89,12 +89,48 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
     try:
         env_mode = str(environ.get("EW_PLANNER_MODE", "")).strip().lower()
         saved_tok = bool(str(get("planner_token") or "").strip())
+        # EN källa för app och WD: de delade inställningarna i /data.
+        # Processmiljön skiljer sig mellan containrarna (smartbox/WD har
+        # EW_PLANNER_*, ewapp saknar dem), så env ensam fick Emils
+        # premium_admin-hus att se säljkortet i appen fast planeraren
+        # arbetade (2026-12-24). Rättighet och bevis ur ew_settings
+        # gäller därför överallt; env är bara reserv.
+        admin = get("premium_admin") is True
+        portal = get("portal_signup")
+        portal = portal if isinstance(portal, dict) else {}
+        plan = str(portal.get("plan") or "").strip().lower() or None
+        # entitled = betalar aldrig (admin/vip/beta/owner): aldrig sälj-
+        # eller pauskort. Enbart token räcker inte hit, ett premiumhus
+        # med inaktiv prenumeration ska fortfarande visa paus ärligt.
+        entitled = bool(admin or
+                        (portal.get("api_key") and
+                         plan in ("beta_free", "vip", "owner")))
+        stored = str(get("planner_status") or "").strip().lower()
+        evidence_mode = str(get("planner_last_ok_mode") or
+                            get("planner_last_fallback_mode") or "").strip().lower()
         if env_mode:
             # Uttryckligt env-läge vinner över sparad registrering, precis
-            # som i bryggan. Moln kräver dessutom en moln-URL i env; remote
-            # utan URL är planerarens lokala process, inte molnet.
+            # som i bryggan (env local = avstängt, även med token). Moln
+            # kräver moln-URL i env, utom när delade inställningar bevisar
+            # rättighet/bevis från en annan container som har URL:en.
             mode = env_mode if env_mode in ("local", "shadow", "remote") else "local"
-            cloud = mode == "remote" and bool(str(environ.get("EW_PLANNER_URL", "")).strip())
+            cloud = mode == "remote" and bool(
+                str(environ.get("EW_PLANNER_URL", "")).strip() or entitled or
+                evidence_mode == "remote")
+        elif entitled or saved_tok or portal.get("api_key"):
+            # Ingen env i den här processen (ewapp): delade inställningar
+            # är källan, samma som WD läser. Det var synkfelet 2026-12-24.
+            mode = str(get("planner_mode") or "remote").strip().lower()
+            if mode not in ("local", "shadow", "remote"):
+                mode = "remote"
+            if entitled and mode == "local":
+                mode = "remote"
+            cloud = mode == "remote"
+        elif evidence_mode in ("remote", "shadow"):
+            # Bevis från bryggan i en annan container: bevisets läge gäller
+            # (shadow bevisar inte styrning). Lagrad status ensam räcker inte.
+            mode = evidence_mode
+            cloud = mode == "remote"
         elif saved_tok:
             mode = str(get("planner_mode") or "remote").strip().lower()
             if mode not in ("local", "shadow", "remote"):
@@ -102,17 +138,19 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             cloud = mode == "remote"
         else:
             mode, cloud = "local", False
-        stored = str(get("planner_status") or "").strip().lower()
-        if cloud and stored == "payment_required":
+        # Admin/vip/beta_free betalar aldrig: ett sparat payment_required
+        # får aldrig visa paus-/säljkort för den som har rättighet.
+        if cloud and stored == "payment_required" and not entitled:
             active, status = False, "payment_required"
         elif cloud:
             active, status = True, "active"
-        elif mode == "shadow" and (saved_tok or env_mode):
+        elif mode == "shadow" and (saved_tok or env_mode or entitled or
+                                   evidence_mode == "shadow"):
             active, status = False, "shadow"
         else:
             active, status = False, "inactive"
-        email = get("planner_email") or None
-        registered = bool(saved_tok or email)
+        email = get("planner_email") or portal.get("email") or None
+        registered = bool(saved_tok or email or entitled)
 
         # Bevis gäller bara det läge de samlades i: en gammal jämförelse i
         # skuggläge bevisar inte att premium styr nu, och tvärtom.
@@ -142,6 +180,9 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             "mode": mode,
             "email": email,
             "registered": registered,
+            "admin": admin,
+            "plan": "owner" if admin else plan,
+            "entitled": entitled,
             "state": state,
             "last_ok_at": last_ok.isoformat() if last_ok else None,
             "last_fallback_at": last_bad.isoformat() if last_bad else None,
@@ -157,7 +198,8 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
         }
     except Exception:
         return {"active": False, "status": "inactive", "mode": "local", "email": None,
-                "registered": False, "state": "inactive", "last_ok_at": None,
+                "registered": False, "admin": False, "plan": None,
+                "entitled": False, "state": "inactive", "last_ok_at": None,
                 "last_fallback_at": None, "last_fallback_why": None,
                 "fallback_recent": False, "fallback_active": False,
                 "shadow_house": bool(shadow_house)}

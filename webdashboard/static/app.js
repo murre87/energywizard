@@ -575,7 +575,7 @@ function premiumFallbackNoteHtml(planner) {
 }
 function premiumStripHtml(planner, items) {
   if (!planner || !planner.state) return "";
-  const st = planner.state;
+  const st = planner.entitled && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
   const next = (items || []).find((i) => !i.active) || (items || [])[0];
   const nextHtml = next && (st === "working" || st === "shadow_working")
     ? `<div style="margin-top:6px"><span>Härnäst i planen:</span> <b>${esc(next.title)}</b> <span class="note">${esc(next.when)}${next.detail ? " · " + String(next.detail).split(" · ").map((part) => `<span>${esc(part)}</span>`).join(" · ") : ""}</span></div>` : "";
