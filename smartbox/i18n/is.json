@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Hleðslan er haldið innan aðalöryggisins (# A) þrátt fyrir sólarafgang: tilgreindur varastrautur hleðslutækisins er yfir aðalörygginu mínus öryggismörk.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Hleðslan er haldið innan aðalöryggisins (# A): rafmagnsmælirinn svarar ekki, svo hleðsla yfir örygginu er ekki sannreynt örugg núna.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Hleðslan er haldið innan aðalöryggisins þrátt fyrir sólarafgang: stærð aðalöryggisins er óþekkt.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hleðslustöðina er aðeins hægt að kveikja/slökkva á og hún dregur þá # A, yfir aðalörygginu (# A), svo hleðslan bíður."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hleðslustöðina er aðeins hægt að kveikja/slökkva á og hún dregur þá # A, yfir aðalörygginu (# A), svo hleðslan bíður.",
+  "Home Assistants hemzon": "heimsvæði Home Assistant",
+  "ort via © OpenStreetMap": "staður í gegnum © OpenStreetMap",
+  "reservläge - ingen position hittad": "vara - engin staðsetning fannst",
+  "Temperaturen är {v1} °C just nu": "Hitastigið er {v1} °C núna",
+  "Utegivaren visar {v1} °C": "Útiskynjarinn sýnir {v1} °C",
+  "Stämmer det med vädret hos er?": "Passar það við veðrið hjá ykkur?",
+  "Fel ort ger fel värmeplan.": "Rangur staður gefur ranga hitunaráætlun.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (heimsvæði Home Assistant {v2}, {v3}, staður í gegnum © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (stillt staðsetning {v2}, {v3}, staður í gegnum © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vara - engin staðsetning fannst {v2}, {v3}, staður í gegnum © OpenStreetMap)"
 }
