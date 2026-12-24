@@ -129,7 +129,7 @@ async function api(path, body) {
   }
   if (r.status === 401 && path !== "login" && path !== "secure") { showLogin(); const e = new Error("Inte inloggad"); e.status = 401; e.auth = true; throw e; }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.detail || "Fel " + r.status); e.status = r.status; e.offline = r.status >= 500; throw e; }
+  if (!r.ok) { const e = new Error(j.detail || j.error || "Fel " + r.status); e.status = r.status; e.offline = r.status >= 500; throw e; }
   return j;
 }
 const ICON = {
@@ -952,11 +952,86 @@ function priceLine() {
     <span><strong>Totalt pris</strong> ${perKwh(g.total_purchase_price)}</span></span>`;
 }
 const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Ny (standard) eller Klassisk (före unslop)
+// Godkänn/spara (Emil 2026-12-24 punkt 6): samma godkänn-kort som
+// Översikt, direkt i appen. Visas när ingen utrustning är sparad —
+// auto-skanning (bara Home Assistant, läsande) om ingen sökning
+// körts, ett tryck sparar allt och startar i skuggläge, ångra finns.
+// Ingen återvändsgränd: osäkra enheter pekar till webdashboarden där
+// varje enhet har en Spara ändå i skuggläge-knapp.
+let APPR = null, APPRDone = false, APPRSaved = null;
+const APPR_KIND = { heat_pump: "värmepump", solar: "solceller",
+  battery: "husbatteri", meter: "elmätare", charger: "laddbox",
+  car: "elbil", spa: "spabad", radiator: "element/luft-luft",
+  device: "enhet" };
+function approveCard() {
+  if (page !== "hem" || ER() !== "owner") return "";
+  if (APPRSaved) {
+    return `<div class="card" id="approve-card" style="margin:12px"><b>✓ <span>Sparat i skuggläge</span></b>
+      <div class="note" style="margin-top:4px"><span>${esc(APPRSaved.why || "")}</span></div>
+      ${(APPRSaved.not_saved || []).map((n) => `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(n.why)}</div>`).join("")}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button class="mini" id="approveundo">Ångra</button></div>
+      <div class="note" id="approvestatus"></div></div>`;
+  }
+  if (!APPR) return "";
+  const plan = APPR.approval || { recommended: [], uncertain: [] };
+  const rec = plan.recommended || [], unc = plan.uncertain || [];
+  if (!rec.length && !unc.length) return "";
+  const kinds = [...new Set((rec.length ? rec : unc).map((r) => APPR_KIND[r.kind] || "enhet"))].join(", ");
+  return `<div class="card" id="approve-card" style="margin:12px"><b>🏠 <span>Vi hittade: ${esc(kinds)}</span></b>
+    <div class="note" style="margin-top:4px"><span>${esc(rec.length
+      ? "Ett tryck sparar allt och startar i skuggläge. Inget styrs skarpt förrän du själv slår på det i verifieringen."
+      : "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Öppna EnergyWizard i webbläsaren — varje enhet har en Spara ändå i skuggläge-knapp där.")}</span></div>
+    ${rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}</div>`).join("")}
+    ${unc.length ? `<div class="note" style="margin-top:6px"><span>${esc("# osäkra enheter sparas inte automatiskt. De har en egen Spara ändå i skuggläge-knapp i webdashboarden.".replace("#", unc.length))}</span></div>` : ""}
+    ${rec.length ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button class="mini" id="approveall">Ett tryck sparar allt och startar i skuggläge</button></div>` : ""}
+    <div class="note" id="approvestatus"></div></div>`;
+}
+function wireApprove() {
+  const btn = $("#approveall");
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      APPRSaved = await api("approve-all", {});
+      APPR = null;
+      toast("Sparat i skuggläge");
+      render();
+    } catch (e) {
+      btn.disabled = false;
+      const st = $("#approvestatus");
+      if (st) st.textContent = e.message;
+    }
+  };
+  const undo = $("#approveundo");
+  if (undo) undo.onclick = async () => {
+    try {
+      await api("approve-undo", {});
+      APPRSaved = null; APPRDone = false;
+      render();
+    } catch (e) {
+      const st = $("#approvestatus");
+      if (st) st.textContent = e.message;
+    }
+  };
+  if (!APPRDone && ER() === "owner" && page === "hem") {
+    APPRDone = true;
+    (async () => {
+      try {
+        const st = await api("onboarding-reminder");
+        if (!st || !(st.missing || []).includes("utrustning")) return;
+        let card = await api("approve-card");
+        if (!card || !card.ok) card = await api("approve-scan", {});
+        if (card && card.ok) { APPR = card; render(); }
+      } catch (e) {}
+    })();
+  }
+}
 let REM = null, REMDone = false;
 function reminderCard() {
   if (!REM || !REM.due || page !== "hem" || ER() !== "owner") return "";
   const why = REM.reason === "utrustning"
-    ? "Ingen utrustning är sparad än, så det finns ingenting att styra. Tryck Sök i mitt hem så letar EnergyWizard åt dig."
+    ? "Ingen utrustning är sparad än, så det finns ingenting att styra. Godkänn-kortet ovan sparar det vi hittat med ett tryck, i skuggläge."
     : REM.reason === "skugglage"
     ? "Allt är sparat men styrningen kör fortfarande i skuggläge. Slå på skarp styrning överst när du litar på planen."
     : "Några delar saknas innan EnergyWizard kan styra skarpt. Kortet ovan visar exakt vad och nästa tryck.";
@@ -993,8 +1068,9 @@ function render() {
   // Scrollar sidan (stor text, tscroll) ska omritningen var 5:e sekund inte kasta en tillbaka till toppen
   const _oldPg = document.querySelector(".page"), _keepScroll = _oldPg && _oldPg.dataset.p === page ? _oldPg.scrollTop : 0;
   const _oldDay = document.querySelector(".dayscroll"), _keepDay = _oldDay ? _oldDay.scrollLeft : null;
-  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet"><b><span class="dot ${ok ? "" : "off"}"></span>${esc(GR ? (CL() ? GR.hello : GR.hello.replace(/!+$/, "")) : "EnergyWizard")}</b>${priceLine()}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR ? `<span class="gl">${esc(GR.weather || "")}</span>` : ""}`}${verBadge()}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${reminderCard()}${body}`;
+  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet"><b><span class="dot ${ok ? "" : "off"}"></span>${esc(GR ? (CL() ? GR.hello : GR.hello.replace(/!+$/, "")) : "EnergyWizard")}</b>${priceLine()}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR ? `<span class="gl">${esc(GR.weather || "")}</span>` : ""}`}${verBadge()}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${approveCard()}${reminderCard()}${body}`;
   const _off = $("#offretry"); if (_off) _off.onclick = () => load();
+  wireApprove();
   wireReminder();
   if (!REMDone && ER() === "owner") { REMDone = true;
     api("onboarding-reminder").then((d) => { if (d && d.due) { REM = d; render(); } }).catch(() => {}); }

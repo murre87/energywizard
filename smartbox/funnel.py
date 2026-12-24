@@ -146,6 +146,27 @@ def _merge(a: dict, b: dict) -> dict:
         out["installed_at"] = min(starts)
     # Senaste skanningen vinner (inte största antal): en ny skanning som
     # hittar mindre är sanningen nu, den gamla får inte ligga kvar och ljuga.
+    # Godkänn-telemetri (Emil 2026-12-24 punkt 5): räknare största
+    # vinner, senaste visningens antal vinner. Bara heltal ur fast
+    # form — inga namn/entiteter/värden.
+    appr = {}
+    for src in (a.get("approve") or {}, b.get("approve") or {}):
+        if not isinstance(src, dict):
+            continue
+        for k in ("approve_shown", "approve_clicked", "uncertain_shown"):
+            v = src.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                appr[k] = max(int(appr.get(k, 0)), min(int(v), 100000))
+        if isinstance(src.get("at"), (int, float)) and src["at"] >= appr.get("at", 0):
+            appr["at"] = src["at"]
+            for k in ("recommended", "uncertain"):
+                v = src.get(k)
+                appr[k] = (min(int(v), 99) if isinstance(v, (int, float))
+                           and not isinstance(v, bool) and v >= 0 else 0)
+            if isinstance(src.get("shown_scan_at"), (int, float)):
+                appr["shown_scan_at"] = src["shown_scan_at"]
+    if appr:
+        out["approve"] = appr
     scans = [x for x in (a.get("last_scan"), b.get("last_scan"))
              if isinstance(x, dict) and isinstance(x.get("at"), (int, float))]
     if scans:
@@ -288,6 +309,53 @@ def last_scan() -> dict | None:
                 "unknown": _clean_scan_roles(scan.get("unknown")),
                 "complete": scan.get("complete") is not False}
     return None
+
+
+def record_approve_shown(recommended: int, uncertain: int,
+                         scan_at: float | None = None,
+                         now: float | None = None) -> None:
+    """Godkänn-kortet visades (punkt 5): approve_shown + uncertain_shown
+    med antal rekommenderade/osäkra. En gång per skanning (scan_at) så
+    sidladdningar inte blåser upp räknaren; utan scan_at räknas varje
+    visning. Bara antal lämnar huset."""
+    try:
+        now = time.time() if now is None else now
+        with _lock:
+            st = _state(now)
+            appr = dict(st.get("approve") or {})
+            if scan_at is not None and appr.get("shown_scan_at") == scan_at:
+                return
+            appr["approve_shown"] = int(appr.get("approve_shown") or 0) + 1
+            if int(uncertain or 0) > 0:
+                appr["uncertain_shown"] = int(appr.get("uncertain_shown") or 0) + 1
+            appr["recommended"] = max(0, min(int(recommended or 0), 99))
+            appr["uncertain"] = max(0, min(int(uncertain or 0), 99))
+            appr["at"] = now
+            if scan_at is not None:
+                appr["shown_scan_at"] = scan_at
+            st["approve"] = appr
+            _save(st)
+    except Exception:
+        pass
+
+
+def record_approve_clicked(recommended: int = 0, uncertain: int = 0,
+                           now: float | None = None) -> None:
+    """Ett tryck på godkänn/spara (punkt 5), räknat före utfallet så
+    även ett misslyckat sparande syns som tryck utan equipment_saved."""
+    try:
+        now = time.time() if now is None else now
+        with _lock:
+            st = _state(now)
+            appr = dict(st.get("approve") or {})
+            appr["approve_clicked"] = int(appr.get("approve_clicked") or 0) + 1
+            appr["recommended"] = max(0, min(int(recommended or 0), 99))
+            appr["uncertain"] = max(0, min(int(uncertain or 0), 99))
+            appr["at"] = now
+            st["approve"] = appr
+            _save(st)
+    except Exception:
+        pass
 
 
 def scan_text(scan: dict | None = None) -> str:
@@ -506,6 +574,14 @@ def payload(cfg: dict | None = None, settings: dict | None = None,
         out["scan"] = {"roles": roles, "total": sum(roles.values()),
                        "unknown": _clean_scan_roles(scan.get("unknown")),
                        "complete": scan.get("complete") is not False}
+    appr = st.get("approve")
+    if isinstance(appr, dict) and appr:
+        # Bakåtkompatibelt: äldre samlare ignorerar fältet, äldre
+        # klienter skickar det inte och samlaren behåller det kända.
+        out["approve"] = {
+            k: max(0, min(int(appr.get(k) or 0), 100000))
+            for k in ("approve_shown", "approve_clicked", "uncertain_shown",
+                      "recommended", "uncertain")}
     return out
 
 

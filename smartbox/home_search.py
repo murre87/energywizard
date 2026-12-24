@@ -881,6 +881,8 @@ def _approval_row(device: dict, reasons: list) -> dict:
         "level_sv": profile.get("level_sv"),
         "verified_houses": profile.get("verified_houses"),
         "shadow_first": bool(rec.get("shadow_first")),
+        "reserve_device": False,
+        "likely_of_many": None,
         "reasons": reasons,
     }
 
@@ -930,17 +932,47 @@ def approval_plan(devices: list) -> dict:
                                "inte se att det är rätt enhet.")
         row = _approval_row({**device, "recommendation": rec}, reasons)
         (uncertain if reasons else recommended).append(row)
-    # Flera av en sort där bara en kan gälla: ingen av dem rekommenderas
-    # tyst — fel huvudmätare/pump/batteri är värre än ett extra val.
+    # Flera av en sort där bara en kan gälla (Emil 2026-12-24 punkt 3):
+    # den troligaste rekommenderas, övriga blir reserv med egen
+    # "Spara ändå i skuggläge"-knapp — aldrig två som styr samma sak,
+    # och ingen återvändsgränd där alla kräver ett val ingen förstår.
+    # Troligast = verifierat märke, kan styra, lokal väg, aktuellt
+    # värde och flest kopplade entiteter. Vid exakt lika poäng är det
+    # oavgjort: då rekommenderas ingen tyst (fel huvudmätare/pump är
+    # värre än ett extra val) och alla får spara-ändå-knapp.
+    def _likely(row):
+        return ((row.get("verified_houses") or 0) * 4
+                + (10 if row.get("can_control") else 0)
+                + (6 if row.get("local") else 0)
+                + (4 if row.get("live_value") is not None else 0)
+                + min(len(row.get("entities") or []), 8))
     for kind in _SINGLE_KINDS:
         same = [r for r in recommended if r["kind"] == kind]
         if len(same) > 1:
+            ranked = sorted(same, key=_likely, reverse=True)
+            tied = _likely(ranked[0]) == _likely(ranked[1])
             for row in same:
-                row["reasons"] = [
-                    f"Flera {_KIND_SV[kind]} hittades — välj vilken "
-                    "som gäller, så styr vi aldrig fel enhet."]
                 recommended.remove(row)
-                uncertain.append(row)
+            if tied:
+                for row in ranked:
+                    row["reasons"] = [
+                        f"Flera {_KIND_SV[kind]} hittades och ingen är "
+                        "tydligt troligast — välj vilken som gäller, så "
+                        "styr vi aldrig fel enhet."]
+                    row["reserve_device"] = True
+                    uncertain.append(row)
+            else:
+                best = ranked[0]
+                best["likely_of_many"] = kind
+                recommended.append(best)
+                for row in ranked[1:]:
+                    row["reasons"] = [
+                        f"Reserv: flera {_KIND_SV[kind]} hittades och en "
+                        "annan rekommenderas. Sparar du den här i "
+                        "stället gäller den, i skuggläge — aldrig båda "
+                        "samtidigt."]
+                    row["reserve_device"] = True
+                    uncertain.append(row)
     return {
         "recommended": recommended,
         "uncertain": uncertain,

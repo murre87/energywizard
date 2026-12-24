@@ -323,6 +323,11 @@ def _db():
         _cols = {r[1] for r in conn.execute("PRAGMA table_info(funnel_reports)")}
         if "scan" not in _cols:
             conn.execute("ALTER TABLE funnel_reports ADD COLUMN scan TEXT")
+        # Godkänn-telemetri (2026-12-24 punkt 5): approve_shown/clicked/
+        # uncertain_shown + antal. Äldre klienter skickar inget fält och
+        # äldre databaser får kolumnen här — bakåtkompatibelt båda vägar.
+        if "approve" not in _cols:
+            conn.execute("ALTER TABLE funnel_reports ADD COLUMN approve TEXT")
         # #227: sanerat supportutdrag (valfritt fält på felrapporter)
         conn.execute("""CREATE TABLE IF NOT EXISTS error_support (
             id INTEGER PRIMARY KEY AUTOINCREMENT, received_at TEXT, house TEXT,
@@ -553,7 +558,7 @@ def _scan_text(scan) -> str:
     return text
 
 
-def _clean_funnel(v) -> tuple[dict, dict, str, dict | None] | None:
+def _clean_funnel(v) -> tuple[dict, dict, str, dict | None, dict | None] | None:
     """Sanera funnelrapporten: bara steg/typer/utfall ur de fasta listorna och
     heltal. Inget annat kan lagras, vad klienten än skickar (#986)."""
     if not isinstance(v, dict):
@@ -575,7 +580,21 @@ def _clean_funnel(v) -> tuple[dict, dict, str, dict | None] | None:
         if row:
             commands[typ] = row
     mode = v.get("mode") if v.get("mode") in ("shadow", "sharp") else ""
-    return steps, commands, mode, _clean_scan(v.get("scan"))
+    return steps, commands, mode, _clean_scan(v.get("scan")), _clean_approve(v.get("approve"))
+
+
+def _clean_approve(v) -> dict | None:
+    """Godkänn-räknare: bara de fem fasta heltalsfälten, allt annat
+    (namn, entiteter, fri text) kastas. None = äldre klient utan fält."""
+    if not isinstance(v, dict):
+        return None
+    out = {}
+    for k in ("approve_shown", "approve_clicked", "uncertain_shown",
+              "recommended", "uncertain"):
+        n = v.get(k)
+        out[k] = (min(int(n), 100000) if isinstance(n, (int, float))
+                  and not isinstance(n, bool) and n >= 0 else 0)
+    return out
 
 
 def _store_funnel(c, house: str, version: str, raw) -> None:
@@ -585,8 +604,8 @@ def _store_funnel(c, house: str, version: str, raw) -> None:
     cleaned = _clean_funnel(raw)
     if not cleaned or not house:
         return
-    steps, commands, mode, scan = cleaned
-    prev = c.execute("SELECT steps, commands, scan FROM funnel_reports WHERE house = ?", (house,)).fetchone()
+    steps, commands, mode, scan, approve = cleaned
+    prev = c.execute("SELECT steps, commands, scan, approve FROM funnel_reports WHERE house = ?", (house,)).fetchone()
     if prev:
         try:
             old_steps, old_cmds = json.loads(prev[0] or "{}"), json.loads(prev[1] or "{}")
@@ -607,13 +626,27 @@ def _store_funnel(c, house: str, version: str, raw) -> None:
             scan = _clean_scan(json.loads(prev[2]))
         except ValueError:
             scan = None
+    if prev and prev[3]:
+        # Räknare slås ihop största-vinner; äldre klient utan approve-
+        # fält raderar aldrig kända räknare (bakåtkompatibelt).
+        try:
+            old_appr = _clean_approve(json.loads(prev[3]))
+        except ValueError:
+            old_appr = None
+        if old_appr:
+            if approve is None:
+                approve = old_appr
+            else:
+                for k in ("approve_shown", "approve_clicked", "uncertain_shown"):
+                    approve[k] = max(approve[k], old_appr[k])
     c.execute(
-        "INSERT INTO funnel_reports (house, received_at, version, mode, steps, commands, scan) VALUES (?, ?, ?, ?, ?, ?, ?) "
+        "INSERT INTO funnel_reports (house, received_at, version, mode, steps, commands, scan, approve) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT(house) DO UPDATE SET received_at = excluded.received_at, version = excluded.version, "
-        "mode = excluded.mode, steps = excluded.steps, commands = excluded.commands, scan = excluded.scan",
+        "mode = excluded.mode, steps = excluded.steps, commands = excluded.commands, scan = excluded.scan, approve = excluded.approve",
         (house, datetime.now(timezone.utc).isoformat(), version, mode,
          json.dumps(steps), json.dumps(commands),
-         json.dumps(scan) if scan is not None else None))
+         json.dumps(scan) if scan is not None else None,
+         json.dumps(approve) if approve is not None else None))
 
 
 
@@ -1805,14 +1838,15 @@ async def funnel_api(request: Request):
     now = datetime.now(timezone.utc)
     with _db() as c:
         reports = {}
-        for house, received, version, mode, steps, commands, scan in c.execute(
-                "SELECT house, received_at, version, mode, steps, commands, scan FROM funnel_reports"):
+        for house, received, version, mode, steps, commands, scan, approve in c.execute(
+                "SELECT house, received_at, version, mode, steps, commands, scan, approve FROM funnel_reports"):
             if not _is_real_house(house):
                 continue
             try:
                 reports[house] = {"received_at": received, "version": version, "mode": mode,
                                   "steps": json.loads(steps or "{}"), "commands": json.loads(commands or "{}"),
-                                  "scan": _clean_scan(json.loads(scan)) if scan else None}
+                                  "scan": _clean_scan(json.loads(scan)) if scan else None,
+                                  "approve": _clean_approve(json.loads(approve)) if approve else None}
             except ValueError:
                 continue
         # Senaste snapshot per hus (alla tider): aktivitet, version, läge ur taggarna
@@ -1937,6 +1971,17 @@ async def funnel_api(request: Request):
                      for s in FUNNEL_STEPS],
         "commands": commands_out,
         "scan": scan_out,
+        # Godkänn-telemetri punkt 5: hus som sett kortet, tryckt, och
+        # sett osäkra enheter — så godkänn-steget går att följa upp.
+        "approve": {
+            "houses_shown": sum(1 for r in reports.values()
+                                if (r.get("approve") or {}).get("approve_shown")),
+            "houses_clicked": sum(1 for r in reports.values()
+                                  if (r.get("approve") or {}).get("approve_clicked")),
+            "houses_uncertain_shown": sum(
+                1 for r in reports.values()
+                if (r.get("approve") or {}).get("uncertain_shown")),
+        },
         "silent_houses": silent[:100],
         "versions_active": versions,
         "unknown_version_active": unknown_version,
