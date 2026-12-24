@@ -1,0 +1,1 @@
+- **Avgångstiden föreslås ur närvaro och kalender (#1025).** Inställningar visar när huset brukar åka, räknat ur Home Assistants närvaro och kalenderhändelser som säger att någon åker. Förslaget ändrar ingen laddning förrän du rättar eller sparar tiden själv.

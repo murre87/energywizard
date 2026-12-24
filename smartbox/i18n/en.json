@@ -6244,5 +6244,6 @@
   "Reserv: flera hembatterier hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "Reserve: several home batteries were found and another is recommended. If you save this one instead it applies in shadow mode — never both at the same time.",
   "Flera hembatterier hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several home batteries were found and none is clearly most likely — choose which applies, so we never control the wrong device.",
   "Reserv: flera spabad hittades och en annan rekommenderas. Sparar du den här i stället gäller den, i skuggläge — aldrig båda samtidigt.": "Reserve: several spas were found and another is recommended. If you save this one instead it applies in shadow mode — never both at the same time.",
-  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several spas were found and none is clearly most likely — choose which applies, so we never control the wrong device."
+  "Flera spabad hittades och ingen är tydligt troligast — välj vilken som gäller, så styr vi aldrig fel enhet.": "Several spas were found and none is clearly most likely — choose which applies, so we never control the wrong device.",
+  "avgångstiden": "the departure time"
 }

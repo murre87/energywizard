@@ -5269,25 +5269,34 @@ async function learnedHouseNote() {
   const panel = document.getElementById("configuredCars");
   if (!panel || !d || !(d.proposals || []).length) return;
   const conf = { high: "säker", medium: "ganska säker", low: "osäker" };
-  const label = { car_battery_kwh: "bilens batteri", thermal_tau_h: "husets tidskonstant" };
-  const unit = { car_battery_kwh: "kWh", thermal_tau_h: "timmar" };
+  const label = { car_battery_kwh: "bilens batteri", thermal_tau_h: "husets tidskonstant", departure_min: "avgångstiden" };
+  const unit = { car_battery_kwh: "kWh", thermal_tau_h: "timmar", departure_min: "" };
+  const shown = (key, value) => {
+    if (key !== "departure_min" || value == null || value === "") return value;
+    const n = Number(value);
+    if (!Number.isFinite(n)) return value;
+    const m = ((Math.round(n) % 1440) + 1440) % 1440;
+    return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  };
   const box = document.createElement("div");
   box.className = "note";
   box.style.marginBottom = "8px";
   box.innerHTML = d.proposals.map((p) =>
     `<div style="margin-bottom:6px"><span>Vi har lärt oss</span> <span>${esc(I18N.tr(label[p.key] || p.key))}</span>: ` +
-    `<b data-noi18n>${esc(p.learned)} ${esc(I18N.tr(unit[p.key] || ""))}</b> ` +
+    `<b data-noi18n>${esc(shown(p.key, p.learned))} ${esc(I18N.tr(unit[p.key] || ""))}</b> ` +
     `(<span data-noi18n>${esc(p.n || 0)}</span> <span>observationer</span>, <span>${esc(I18N.tr(conf[p.confidence] || "osäker"))}</span>)` +
-    `${p.configured != null ? ` <span>mot inställt</span> <span data-noi18n>${esc(p.configured)}</span>` : ""}. ` +
+    `${p.configured != null ? ` <span>mot inställt</span> <span data-noi18n>${esc(shown(p.key, p.configured))}</span>` : ""}. ` +
     `<span>Stämmer det inte, rätta här:</span> ` +
-    `<input type="number" step="0.1" min="0" style="width:6em" data-learned-fix="${esc(p.key)}" aria-label="${esc(I18N.tr("Rätt värde"))}"> ` +
+    `<input type="${p.key === "departure_min" ? "time" : "number"}" step="${p.key === "departure_min" ? "60" : "0.1"}" min="0" style="width:6em" data-learned-fix="${esc(p.key)}" aria-label="${esc(I18N.tr("Rätt värde"))}"> ` +
     `<button type="button" class="icobtn" data-learned-save="${esc(p.key)}"><span>Spara rättelsen</span></button></div>`).join("");
   panel.prepend(box);
   box.querySelectorAll("[data-learned-save]").forEach((btn) => {
     btn.onclick = async () => {
       const input = box.querySelector(`[data-learned-fix="${btn.dataset.learnedSave}"]`);
       try {
-        await postJSON("api/learned-house/correction", { key: btn.dataset.learnedSave, value: Number(input.value) });
+        const key = btn.dataset.learnedSave;
+        const value = key === "departure_min" ? input.value : Number(input.value);
+        await postJSON("api/learned-house/correction", { key, value });
         toast(I18N.tr("Rättelsen är sparad och vinner över inlärningen"));
         box.remove();
       } catch (e) { toast(userErr(e)); }
