@@ -111,7 +111,7 @@
   <p>Under <em>Settings → Battery</em> you choose how much the plan trusts the solar and consumption forecast, in
   five steps from <strong>Very careful</strong> to <strong>Very bold</strong>. A careful plan assumes less solar and
   more consumption than forecast and keeps more in the battery for later. A bold plan trusts the forecast and uses
-  the battery more, which earns the most when the forecast is right. <strong>Balanced</strong> is the default.</p>
+  the battery more, which earns the most when the forecast is right. <strong>Careful</strong> is the default: forecasts are wrong in both directions, so the plan counts on a little less solar and a little more use than the forecast. That means fewer surprises and more honest savings. If you have chosen another style yourself, your choice is kept.</p>
   <picture><source media="(max-width:640px)" srcset="../../kunskapsbank/bilder/batteri-stilar-en-mobil.svg"><img class="fig" src="../../kunskapsbank/bilder/batteri-stilar-en.svg" alt="The five planning styles: how solar forecast and consumption are counted and how much is kept in the battery" loading="lazy"></picture>
   <p>The reserve level, fuse protection and peak cap are the same in every style. The style only changes how the
   plan calculates, never the safety.</p>
@@ -190,7 +190,7 @@
   max_power_w: 5000
   cycle_cost: 0.30       # wear, SEK per discharged kWh
   plan: true             # daily plan (false = rules only)
-  plan_style: balanced   # very_careful | careful | balanced | bold | very_bold
+  plan_style: careful    # default; omit the line for the default   # very_careful | careful | balanced | bold | very_bold
   allow_export: true     # false = the battery only covers the house
   power_invert: false    # true if the power sensor shows + while discharging
   entities:
