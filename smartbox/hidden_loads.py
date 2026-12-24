@@ -10,15 +10,20 @@ pausas automatiskt):
    uppvärmningslutning (b) inte misstas för ett kliv. Robust passning
    (två varv med trimning av avvikare) på nattimmar, där huset är lugnast.
 2. Alltid-på-last / standby: lägsta stadiga nattförbrukning (nattminimum per
-   natt, median över senaste nätterna) med varning om den stiger tydligt
-   (trasig kyl, glömd värmare). Det är den säkra standby-insikten ur #217:
-   visa och varna, aldrig stänga av okända laster, aldrig lås/larm/garage.
+   natt) med varning om den stiger tydligt (trasig kyl, glömd värmare).
+   Nivån tas från varma nätter när de finns, annars från de varmaste
+   nätterna, så vintervärme inte blir "standby" (#1222). Går värmen inte
+   att skilja från standby visas ingen årsiffra. Det är den säkra
+   standby-insikten ur #217: visa och varna, aldrig stänga av okända
+   laster, aldrig lås/larm/garage.
 
-Kända laster (kompressor, spa, elbil) dras bort när de mäts. Husbatteriet dras
-INTE bort här: husförbrukningen är redan sol + nät - batteri (#1188), så
-batteriladdning är redan utanför huset och ett andra avdrag gav falskt låg
-(negativ) nattlast på hus som laddar batteriet på natten.
-så klivet inte bara är värmepumpen. Årskostnad räknas med husets verkliga
+Kända laster (värmepump, spa, elbil) dras bort när effekten finns.
+Värmepumpen är compressor_power_w när den mäts, annars avg_w_tot (samma
+pumpeffekt som lastnedbrytningen, #1222). Husbatteriet dras INTE bort här:
+husförbrukningen är redan sol + nät - batteri (#1188), så batteriladdning
+är redan utanför huset och ett andra avdrag gav falskt låg (negativ)
+nattlast på hus som laddar batteriet på natten. Klivet räknas på residualen
+så det inte bara är värmepumpen. Årskostnad räknas med husets verkliga
 köpkostnad per kWh (full_buy_cost via pris_fn) under de timmar klivet är på;
 saknas pris för merparten visas kWh utan pengar - aldrig en gissad siffra.
 Täckning (dygn, timmar, andel med pris) följer alltid med siffrorna.
@@ -34,6 +39,10 @@ from datetime import datetime, timedelta
 DEVICE = "hidden_loads_user"
 NIGHT_HOURS = (22, 23, 0, 1, 2, 3, 4, 5)     # klivdetektering: lugna timmar
 FLOOR_HOURS = (0, 1, 2, 3, 4)                # alltid-på: nattminimum
+WARM_NIGHT_C = 12.0                         # nätter utan uppvärmningsbehov
+MIN_WARM_NIGHTS = 7
+COLD_NIGHT_C = 10.0
+HEATING_SUSPECT_W = 1000.0                  # högt nattminimum i kyla utan pumpeffekt
 MIN_STEP_W = 150.0
 MIN_SIDE_HOURS = 40
 MIN_SIDE_DAYS = 10
@@ -171,35 +180,75 @@ def detect_step(hours):
     return best
 
 
+def _pump_w(comp, pump_avg):
+    """Värmepumpens effekt: uppmätt kompressor, annars lastnedbrytningens avg_w_tot."""
+    measured = _fin(comp)
+    if measured is not None:
+        return measured
+    return _fin(pump_avg)
+
+
 def always_on(hours):
     """Alltid-på-last ur nattminimum, eller None om för få nätter.
 
-    Per natt (00-04 lokal tid) 20:e percentilen av residualen, median över
-    senaste 30 nätterna. Stigande-varning: median senaste 14 nätterna mot
-    14 nätterna före, minst +50 W och +20 %."""
-    nights = {}
+    Per natt (00-04 lokal tid) 20:e percentilen av residualen. Nivån tas
+    från nätter med minst WARM_NIGHT_C när det finns MIN_WARM_NIGHTS
+    sådana, annars från de 30 varmaste nätterna (#1222). Stigande-varning:
+    median senaste 14 nätterna mot 14 nätterna före, minst +50 W och +20 %.
+    blocked='heating' när de valda nätterna är kalla, nattminimum är högt
+    och värmepumpens effekt saknas - då är siffran uppvärmning, inte standby."""
+    nights, night_temp, night_pump, night_hours = {}, {}, {}, {}
     for h in hours:
         t, y = h.get("t"), _fin(h.get("residual_w"))
         if t is None or y is None or t.hour not in FLOOR_HOURS or not (-500 <= y <= 30000):
             continue
-        nights.setdefault(t.date(), []).append(y)
-    floors = [(d, _percentile(v, 0.2)) for d, v in sorted(nights.items()) if len(v) >= 4]
-    floors = [(d, max(0.0, f)) for d, f in floors if f is not None]
+        day = t.date()
+        nights.setdefault(day, []).append(y)
+        night_hours[day] = night_hours.get(day, 0) + 1
+        temp = _fin(h.get("outdoor_c"))
+        if temp is not None:
+            night_temp.setdefault(day, []).append(temp)
+        if h.get("pump_known"):
+            night_pump[day] = night_pump.get(day, 0) + 1
+    floors = []
+    for day, values in sorted(nights.items()):
+        if len(values) < 4:
+            continue
+        floor = _percentile(values, 0.2)
+        if floor is None:
+            continue
+        hours_n = night_hours.get(day) or len(values)
+        floors.append((day, max(0.0, floor), _median(night_temp.get(day) or []),
+                       (night_pump.get(day, 0) / hours_n) if hours_n else 0.0))
     if len(floors) < 7:
         return None
-    recent = floors[-30:]
-    level = _median([f for _, f in recent])
-    out = {"w": level, "nights": len(recent), "first_night": str(recent[0][0]),
-           "last_night": str(recent[-1][0]), "rising": False,
-           "recent_w": None, "earlier_w": None}
+    rising, recent_w, earlier_w = False, None, None
     if len(floors) >= 20:
-        last14 = _median([f for _, f in floors[-14:]])
-        prev14 = _median([f for _, f in floors[-28:-14]]) if len(floors) >= 28 else \
-            _median([f for _, f in floors[:-14]])
+        last14 = _median([f for _, f, _, _ in floors[-14:]])
+        prev14 = _median([f for _, f, _, _ in floors[-28:-14]]) if len(floors) >= 28 else \
+            _median([f for _, f, _, _ in floors[:-14]])
         if last14 is not None and prev14 is not None:
-            out["recent_w"], out["earlier_w"] = last14, prev14
-            out["rising"] = (last14 - prev14 >= 50) and (prev14 <= 0 or last14 >= 1.2 * prev14)
-    return out
+            recent_w, earlier_w = last14, prev14
+            rising = (last14 - prev14 >= 50) and (prev14 <= 0 or last14 >= 1.2 * prev14)
+    warm = [row for row in floors if row[2] is not None and row[2] >= WARM_NIGHT_C]
+    if len(warm) >= MIN_WARM_NIGHTS:
+        chosen = warm[-30:]
+    else:
+        with_temp = [row for row in floors if row[2] is not None]
+        chosen = sorted(with_temp, key=lambda row: row[2])[-30:] if with_temp else floors[-30:]
+        chosen = sorted(chosen, key=lambda row: row[0])
+    level = _median([f for _, f, _, _ in chosen])
+    chosen_temp = _median([temp for _, _, temp, _ in chosen if temp is not None])
+    pump_share = _median([share for _, _, _, share in chosen]) or 0.0
+    blocked = None
+    if (chosen_temp is not None and chosen_temp < COLD_NIGHT_C
+            and level is not None and level >= HEATING_SUSPECT_W
+            and pump_share < 0.5):
+        blocked = "heating"
+        rising = False
+    return {"w": level, "nights": len(chosen), "first_night": str(chosen[0][0]),
+            "last_night": str(chosen[-1][0]), "rising": rising,
+            "recent_w": recent_w, "earlier_w": earlier_w, "blocked": blocked}
 
 
 def _money(hours, predicate, kwh_per_hour):
@@ -243,7 +292,7 @@ def analyze(hours, now=None):
            "coverage": {"hours": len(usable), "days": days, "span_days": span_days,
                         "from": usable[0]["t"].isoformat() if usable else None,
                         "to": usable[-1]["t"].isoformat() if usable else None},
-           "step": None, "always_on": None}
+           "step": None, "always_on": None, "always_on_blocked": None}
     if not usable:
         return out
 
@@ -276,7 +325,11 @@ def analyze(hours, now=None):
         out["step"] = step
 
     ao = always_on(usable)
-    if ao:
+    if ao and ao.get("blocked"):
+        # Vintervärme utan pumpeffekt är inte standby (#1222). Ingen årsiffra.
+        out["always_on_blocked"] = ao["blocked"]
+        out["night_floor_w"] = round(ao["w"])
+    elif ao:
         kwh_year = ao["w"] / 1000.0 * 8760
         _, money_year, price_share = _money(hours, lambda h: True,
                                             lambda h: ao["w"] / 1000.0 * 8760 / max(1, len(hours)))
@@ -285,8 +338,9 @@ def analyze(hours, now=None):
                    "price_share": round(price_share, 2),
                    "recent_w": round(ao["recent_w"]) if ao["recent_w"] is not None else None,
                    "earlier_w": round(ao["earlier_w"]) if ao["earlier_w"] is not None else None})
+        ao.pop("blocked", None)
         out["always_on"] = ao
-    if out["step"] is None and out["always_on"] is None:
+    if out["step"] is None and out["always_on"] is None and not out["always_on_blocked"]:
         out["state"] = "collecting"
     return out
 
@@ -350,11 +404,12 @@ _HOUSE = ("COALESCE(house_consumption_w, net_power + COALESCE(pv_power_w, 0)"
 def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
     """Timmedelvärden ur sensor_log. price_fn(spot, t) -> verklig köpkostnad/kWh.
 
-    Residual = hus minus kända laster som mäts den timmen (kompressor, spa,
-    elbil). Batteriet ingår inte: _HOUSE är sol + nät - batteri, så laddning
-    och urladdning är redan utanför husförbrukningen (#1188). Saknas en
-    mätning dras den inte bort - robusta
-    passningen och nattimmarna bär resten, och täckningen redovisas."""
+    Residual = hus minus kända laster den timmen (värmepump, spa, elbil).
+    Värmepumpen är compressor_power_w, annars avg_w_tot (#1222). Batteriet
+    ingår inte: _HOUSE är sol + nät - batteri, så laddning och urladdning
+    är redan utanför husförbrukningen (#1188). Saknas en mätning dras den
+    inte bort - robusta passningen och nattimmarna bär resten, och
+    täckningen redovisas."""
     from sqlalchemy import text
     now = now or datetime.now().astimezone()
     rows = conn.execute(text(f"""
@@ -362,18 +417,19 @@ def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
                avg({_HOUSE}), avg(outdoor_temp), avg(price),
                avg(compressor_power_w), avg(spa_power_w),
                avg(COALESCE(ev_power_kw, 0) + COALESCE(ev_carport_power_kw, 0)),
-               count(*)
+               avg(avg_w_tot), count(*)
         FROM sensor_log
         WHERE timestamp >= :start AND timestamp <= :now
           AND ({_HOUSE}) IS NOT NULL
         GROUP BY 1 ORDER BY 1"""),
         {"start": now - timedelta(days=days), "now": now}).fetchall()
     hours = []
-    for h, house, outdoor, spot, comp, spa, ev_kw, _n in rows:
+    for h, house, outdoor, spot, comp, spa, ev_kw, pump_avg, _n in rows:
         house_w = _fin(house)
         if house_w is None:
             continue
-        known = sum(v for v in (_fin(comp), _fin(spa),
+        pump = _pump_w(comp, pump_avg)
+        known = sum(v for v in (pump, _fin(spa),
                                 (_fin(ev_kw) or 0) * 1000 if _fin(ev_kw) else None)
                     if v is not None and v > 0)
         price = None
@@ -383,7 +439,8 @@ def load_hours(conn, now=None, days=MAX_HISTORY_DAYS, price_fn=None):
             except Exception:
                 price = None
         hours.append({"t": h, "house_w": house_w, "residual_w": house_w - known,
-                      "outdoor_c": _fin(outdoor), "price": price})
+                      "outdoor_c": _fin(outdoor), "price": price,
+                      "pump_known": pump is not None})
     return hours
 
 
@@ -432,6 +489,7 @@ def payload(conn, now=None, tz=None, price_fn=None):
         except Exception:
             pass
         return {"ok": True, "state": "unavailable", "step": None, "always_on": None,
+                "always_on_blocked": None,
                 "coverage": {"hours": 0, "days": 0, "span_days": 0, "from": None, "to": None},
                 "marks": {}}
     if tz is not None:
