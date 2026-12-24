@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", pak otevřete",
   "Hämta den nya bilden (": "Stáhněte nový obraz (",
   "och starta om) eller låt Watchtower göra det.": "a restartujte) nebo to nechte na Watchtoweru.",
-  "solel": "solární elektřina"
+  "solel": "solární elektřina",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Výchozí. Předpovědi se mýlí oběma směry, takže plán počítá s o něco menším sluncem a o něco vyšší spotřebou, než říká předpověď. Méně překvapení a poctivější úspory.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Plánuje podle předpovědi a část nechává v baterii na později."
 }

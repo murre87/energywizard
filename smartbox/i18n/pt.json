@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", depois abra",
   "Hämta den nya bilden (": "Obtenha a nova imagem (",
   "och starta om) eller låt Watchtower göra det.": "e reinicie) ou deixe o Watchtower fazê-lo.",
-  "solel": "eletricidade solar"
+  "solel": "eletricidade solar",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Padrão. As previsões erram nos dois sentidos, por isso o plano conta com um pouco menos de sol e um pouco mais de consumo do que a previsão. Menos surpresas e poupança mais honesta.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Planeia com base na previsão e guarda uma parte na bateria para mais tarde."
 }

@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", apoi deschide",
   "Hämta den nya bilden (": "Preia imaginea nouă (",
   "och starta om) eller låt Watchtower göra det.": "și repornește) sau lasă Watchtower să o facă.",
-  "solel": "electricitate solară"
+  "solel": "electricitate solară",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Implicit. Prognozele greșesc în ambele sensuri, așa că planul contează pe puțin mai puțin soare și puțin mai mult consum decât prognoza. Mai puține surprize și economii mai oneste.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Planifică după prognoză și păstrează o parte în baterie pentru mai târziu."
 }
