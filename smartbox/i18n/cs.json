@@ -6191,5 +6191,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky (# A): uvedený záložní proud nabíječky je nad hlavní pojistkou minus bezpečnostní rezerva.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Nabíjení je drženo v rámci hlavní pojistky (# A): elektroměr neodpovídá, takže nabíjení nad pojistkou nyní není ověřeně bezpečné.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Nabíjení je i přes solární přebytek drženo v rámci hlavní pojistky: velikost hlavní pojistky je neznámá.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Nabíjecí box lze jen zapnout/vypnout a pak odebírá # A, nad hlavní pojistkou (# A), takže nabíjení čeká."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Nabíjecí box lze jen zapnout/vypnout a pak odebírá # A, nad hlavní pojistkou (# A), takže nabíjení čeká.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "Auto a nabíječka jsou uložené. Motor je načte do minuty.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "Nabíječku se nepodařilo uložit. Nic není uloženo.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "Tato instalace neukládá nabíječku z webu. Přejděte na poslední krok a stáhněte soubor, nebo uložte, až web smí zapisovat.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "Nabíječka je uložená i bez auta. Auto připojíte později v části Vaše auta.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "Souhlasí – další uloží zaškrtnutou nabíječku, i když se nenašlo žádné auto."
 }

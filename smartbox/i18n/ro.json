@@ -6191,5 +6191,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Încărcarea este menținută în limita siguranței principale (# A) în ciuda surplusului solar: curentul de rezervă indicat al încărcătorului este peste siguranța principală minus marja de siguranță.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Încărcarea este menținută în limita siguranței principale (# A): contorul electric nu răspunde, deci încărcarea peste siguranță nu este verificat sigură acum.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Încărcarea este menținută în limita siguranței principale în ciuda surplusului solar: mărimea siguranței principale este necunoscută.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Stația poate fi doar pornită/oprită și consumă atunci # A, peste siguranța principală (# A), deci încărcarea așteaptă."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Stația poate fi doar pornită/oprită și consumă atunci # A, peste siguranța principală (# A), deci încărcarea așteaptă.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "Mașina și încărcătorul sunt salvate. Motorul le citește într-un minut.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "Încărcătorul nu a putut fi salvat. Nimic nu a fost salvat.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "Această instalare nu salvează încărcătorul din web. Mergi la ultimul pas și descarcă fișierul, sau salvează când webul poate scrie.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "Încărcătorul este salvat, chiar și fără mașină. Conectează o mașină mai târziu la Mașinile tale.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "Corect – următorul salvează încărcătorul bifat, chiar dacă nu s-a găsit nicio mașină."
 }

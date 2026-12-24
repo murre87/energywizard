@@ -6191,5 +6191,10 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "O carregamento é mantido dentro do fusível principal (# A) apesar do excedente solar: a corrente de fallback indicada do carregador está acima do fusível principal menos a margem de segurança.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "O carregamento é mantido dentro do fusível principal (# A): o contador de eletricidade não responde, pelo que carregar acima do fusível não é verificadamente seguro neste momento.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "O carregamento é mantido dentro do fusível principal apesar do excedente solar: o tamanho do fusível principal é desconhecido.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "A wallbox só pode ser ligada/desligada e consome então # A, acima do fusível principal (# A), pelo que o carregamento espera."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "A wallbox só pode ser ligada/desligada e consome então # A, acima do fusível principal (# A), pelo que o carregamento espera.",
+  "Bil och laddare är sparade. Motorn läser in dem inom en minut.": "O carro e o carregador estão guardados. O motor lê-os dentro de um minuto.",
+  "Laddaren kunde inte sparas. Inget är sparat.": "Não foi possível guardar o carregador. Nada foi guardado.",
+  "Laddaren sparas inte från den här installationen. Gå till sista steget och ladda ner filen, eller spara när webben får skriva.": "Esta instalação não guarda o carregador a partir da web. Vá ao último passo e descarregue o ficheiro, ou guarde quando a web puder escrever.",
+  "Laddaren är sparad, även utan bil. Koppla en bil senare under Dina bilar.": "O carregador está guardado, mesmo sem carro. Ligue um carro mais tarde em Os seus carros.",
+  "Stämmer – nästa sparar den ikryssade laddaren, även om ingen bil hittades.": "Correto – seguinte guarda o carregador marcado, mesmo que nenhum carro tenha sido encontrado."
 }
