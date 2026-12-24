@@ -2,6 +2,12 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.419 (2026-12-24)
+- **Pristillägg per hus och avgångstid för bilen.** Pristillägg som ingen bekräftat mot det egna elavtalet märks obekräftade, och total nytta visas som intervall tills avtalet bekräftats med ett tryck. Nätnyttan ställs in på ett ställe, datumstyrd (Jönköping Energi 1,7 öre/kWh, 2,7 från 2027-01-01 kan bekräftas med ett tryck), och solkalkylens gamla nätnytta räknas inte längre dubbelt. Bilen frågar en gång när den oftast åker; utan svar märks avgångstiden som gissning, och ett morgongolv på 100 % varnas eftersom bilen då laddar alltid direkt, med ett tryck för att sänka golvet till 50 %.
+- **Givare och laddnivå som ljuger fångas, motsägelser blir frågor.** Innegivare i källare/tvättstuga räknas inte in i innetemperaturen förrän ägaren bekräftat dem, och en bilentitet som heter målladdning/target — eller stått på 100 % i minst en vecka — läses som okänd laddnivå i stället för full bil. Verifieringen frågar med ett tryck att byta till rätt givare/entitet ur skanningen eller bekräfta valet. Inställningar som säger emot varandra (effektvakt av med höglastfönster på, spa i inga-bad-läge med badtider, effekttak utan effektavgift) ändras aldrig tyst utan blir en fråga med ett tryck att rätta åt valt håll.
+- **Kommandon räknas bara som lyckade när värdet lästs tillbaka.** Misslyckas samma kommando upprepade gånger slutar EnergyWizard skicka det och provar igen med längre och längre paus, med en varning som säger orsaken och vad som ska kontrolleras — i stället för hundratals försök mot fel entitet eller värde.
+- **Planerarens fallback syns i appen med orsak.** Även när premiumplaneringen hunnit återhämta sig visas senaste avbrottet med tid och orsak under ett dygn, så det syns när den lokala grunden styrde. Planeraranrop glesas dessutom i skuggläge för adminhus först: oförändrat läge anropas var femte minut, pris- eller laddnivåändring direkt.
+
 ## 1.2.418 (2026-12-24)
 - **Offline enheter får inte längre kommandon om och om igen.** Är en entitet unavailable i Home Assistant (t.ex. ett spabad som tappat nätet) skickar EnergyWizard ingenting förrän den svarar igen, i stället för att hänga på timeout var 15:e minut. Misslyckade kommandon backar av med växande paus (15/30/60 minuter) och samma ogiltiga värde räknas bara en gång.
 
