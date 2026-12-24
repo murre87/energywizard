@@ -6286,6 +6286,16 @@
   "Hämta den nya bilden (": "Scarica la nuova immagine (",
   "och starta om) eller låt Watchtower göra det.": "e riavvia) o lascia fare a Watchtower.",
   "solel": "elettricità solare",
+  "Home Assistants hemzon": "zona casa di Home Assistant",
+  "ort via © OpenStreetMap": "luogo tramite © OpenStreetMap",
+  "reservläge - ingen position hittad": "riserva - nessuna posizione trovata",
+  "Temperaturen är {v1} °C just nu": "La temperatura è {v1} °C in questo momento",
+  "Utegivaren visar {v1} °C": "Il sensore esterno mostra {v1} °C",
+  "Stämmer det med vädret hos er?": "Corrisponde al vostro meteo?",
+  "Fel ort ger fel värmeplan.": "Il luogo sbagliato dà il piano di riscaldamento sbagliato.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (zona casa di Home Assistant {v2}, {v3}, luogo tramite © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (posizione impostata {v2}, {v3}, luogo tramite © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (riserva - nessuna posizione trovata {v2}, {v3}, luogo tramite © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Predefinito. Le previsioni sbagliano in entrambe le direzioni, quindi il piano conta su un po' meno sole e un po' più consumo del previsto. Meno sorprese e risparmi più onesti.",
   "Planerar på prognosen och sparar en del i batteriet till senare.": "Pianifica in base alle previsioni e tiene una parte nella batteria per dopo."
 }

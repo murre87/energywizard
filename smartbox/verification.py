@@ -479,14 +479,17 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
     has_outdoor = bool(hp_entities.get("outdoor_temp") or _d(settings.get("sensors")).get("outdoor"))
     has_pos = bool(settings.get("home_latitude") and settings.get("home_longitude"))
     place = facts.get("place") or ("position inställd" if has_pos else "orten hämtas från Home Assistant")
-    concrete = f"Prognosen gäller {place}"
+    # Egna meningar, aldrig sammansatt med "och säger …": den generiska
+    # mallen "Prognosen gäller {v1}" svalde hela meningen och resten stod
+    # kvar på svenska hos Pavan 2026-12-23. Varje mening är katalogtext.
+    concrete = f"Prognosen gäller {place}."
     if facts.get("forecast_temp") is not None:
-        concrete += f" och säger {float(facts['forecast_temp']):.0f} °C just nu"
+        concrete += f" Temperaturen är {float(facts['forecast_temp']):.0f} °C just nu."
     if facts.get("outdoor_value") is not None:
-        concrete += f"; utegivaren visar {float(facts['outdoor_value']):.0f} °C"
+        concrete += f" Utegivaren visar {float(facts['outdoor_value']):.0f} °C."
     items.append(_item(
         "utetemp", "Mäter", "Utetemperatur & väderprognos",
-        concrete + ". Stämmer det med vädret hos er? Fel ort ger fel värmeplan.",
+        concrete + " Stämmer det med vädret hos er? Fel ort ger fel värmeplan.",
         no="Fel ort", confirmed="Utetemp & väderprognos för orten",
         fix="Då rättar vi orten först, så värmeplanen räknar på rätt väder."))
 

@@ -81,6 +81,41 @@ def test_skuggjamforelse_och_paus_och_gratis():
     assert out["state"] == "inactive" and out["registered"] is False
 
 
+def test_premium_admin_utan_token_och_env_ar_arbetar_inte_saljkort():
+    # Emil 2026-12-24: premium_admin i delade /data, ingen planner_token,
+    # ewapp-processen saknar EW_PLANNER_* som smartbox/WD har. App och WD
+    # ska läsa samma källa (ew_settings) och visa arbetar, aldrig grunden.
+    out = _status({"premium_admin": True, "planner_status": "active",
+                   "planner_last_ok_at": (NOW - timedelta(minutes=2)).isoformat(),
+                   "planner_last_ok_mode": "remote"}, env={})
+    assert out["state"] == "working" and out["active"] is True
+    assert out["admin"] is True and out["entitled"] is True
+    assert out["plan"] == "owner" and out["registered"] is True
+    # Samma hus, annan processmiljö: exakt samma svar (synk app/WD).
+    out2 = _status({"premium_admin": True, "planner_status": "active",
+                    "planner_last_ok_at": (NOW - timedelta(minutes=2)).isoformat(),
+                    "planner_last_ok_mode": "remote"},
+                   env={"EW_PLANNER_MODE": "remote", "EW_PLANNER_URL": "https://x"})
+    assert out2["state"] == out["state"] == "working"
+
+
+def test_admin_vip_beta_ser_aldrig_salj_eller_pauskort():
+    for store in ({"premium_admin": True},
+                  {"portal_signup": {"plan": "vip", "api_key": "k",
+                                     "email": "anton@example.se"},
+                   "planner_status": "payment_required"},
+                  {"portal_signup": {"plan": "beta_free", "api_key": "k"},
+                   "planner_status": "payment_required"}):
+        out = _status(store, env={})
+        assert out["entitled"] is True
+        assert out["state"] not in ("inactive", "payment_required")
+
+
+def test_utan_rattighet_ar_fortfarande_grunden():
+    out = _status({}, env={})
+    assert out["state"] == "inactive" and out["entitled"] is False
+
+
 def test_husets_skugglage_foljer_med():
     assert _status(_premium(), shadow_house=True)["shadow_house"] is True
     assert _status(_premium())["shadow_house"] is False
@@ -135,6 +170,7 @@ def test_remsan_finns_i_webb_och_mobil():
         assert "premiumStripHtml" in src
         assert "Premiumplaneringen arbetar" in src
         assert "den är inte låst" in src
+        assert "planner.entitled" in src  # entitled ser aldrig säljkortet
         assert "MPC" not in src.split("premiumStripHtml")[1].split("function ")[0]
     assert 'mountPlan("planslot", d.planner_cloud)' in wd
     assert "premiumStripHtml(PL.planner_cloud)" in ew

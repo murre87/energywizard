@@ -605,6 +605,10 @@ def post_service(service_path: str, payload: dict, timeout: float = 5):
             print(f"⚠️ {service_path} på {entity_id} skickades inte: entiteten är offline "
                   f"(unavailable i HA) - försöker igen när den svarar")
         raise ConnectionError(f"{entity_id} är offline (unavailable i HA), kommandot skickades inte")
+    if not shadow and _ha_down_gate(service_path):
+        raise ConnectionError("Home Assistant svarar inte, kommandot skickades inte")
+    if not shadow and _refuse_invalid(entity_id, service_path, payload):
+        raise ConnectionError(f"{service_path} på {entity_id} skickades inte: ogiltig entitet/värde")
     if not shadow and command_guard.GUARD.blocked(entity_id, service_path, payload)[0]:
         raise ConnectionError(
             f"{service_path} på {entity_id} är stoppad efter upprepade fel "
@@ -1563,6 +1567,30 @@ def _note_cmd_success(entity_id: str, service: str) -> None:
     _offline_episode.discard(entity_id)
 
 
+def _ha_recently_down() -> bool:
+    """HA har misslyckats minst 3 läsningar i rad och senaste felet är
+    färskt (<60 s): skicka inga kommandon alls. Emils hus 2026-12-24:
+    SolarEdge-limit och spa-plug skickades om mot en HA som inte
+    svarade och gav hundratals ConnectionError i telemetrin, trots
+    backoff per entitet. update_states fortsätter proba varje cykel,
+    så återupptagandet sker direkt när HA svarar igen."""
+    return (_ha_fail.get("n", 0) >= 3
+            and time.time() - _ha_fail.get("at", 0) < 60)
+
+
+def _ha_down_gate(service: str) -> bool:
+    """True = avstå. Kvitto skipped_offline en gång per HA-nere-episod."""
+    if not _ha_recently_down():
+        _offline_episode.discard("__ha__")
+        return False
+    if "__ha__" not in _offline_episode:
+        _offline_episode.add("__ha__")
+        _receipt(service, "skipped_offline")
+        print("⚠️ Home Assistant svarar inte - kommandon skickas inte "
+              "förrän HA svarar igen")
+    return True
+
+
 def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = True) -> bool:
     """POST /services/<service>. Omprövning bara vid snabba, tillfälliga avbrott
     (502/503/504 från Supervisor-proxyn, anslutningsfel innan HA svarat - #486/#866).
@@ -1595,6 +1623,8 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 _receipt(service, "skipped_offline")
                 print(f"⚠️ {service} på {entity_id} skickades inte: entiteten är offline "
                       f"(unavailable i HA) - försöker igen när den svarar")
+            return False
+        if _ha_down_gate(service):
             return False
         backoff = _cmd_backoff.get((entity_id, service)) or {}
         if retry and backoff.get("until", 0) > time.time():
@@ -1737,6 +1767,28 @@ def _invalid_for_entity(entity_id: str, service: str, payload: dict) -> str | No
     select-alternativ som inte finns) skickas inte. Skälet sägs som ⚠️ och räknas som avvisat, så att
     systemtestet ser det, men det blir inget ❌-ärende. Värdet ändras aldrig (ingen klampning): fel
     riktning kan värma eller ladda, och HA hade inte utfört anropet ändå."""
+    # Fel domän på entiteten (t.ex. switch/turn_off mot en sensor) avvisas
+    # av HA varje gång - hus 0b961a51 hade 288 rejected switch_off.
+    # Skicka aldrig ett kommando HA per konstruktion måste avvisa.
+    _DOMAIN_SERVICES = {
+        "switch/turn_on": ("switch",), "switch/turn_off": ("switch",),
+        "light/turn_on": ("light",), "light/turn_off": ("light",),
+        "input_boolean/turn_on": ("input_boolean",),
+        "input_boolean/turn_off": ("input_boolean",),
+        "number/set_value": ("number", "input_number"),
+        "select/select_option": ("select", "input_select"),
+        "climate/set_temperature": ("climate",),
+        "climate/set_hvac_mode": ("climate",),
+        "water_heater/set_temperature": ("water_heater",),
+        "water_heater/set_operation_mode": ("water_heater",),
+        "button/press": ("button", "input_button"),
+    }
+    domains = _DOMAIN_SERVICES.get(service)
+    if domains and isinstance(entity_id, str) and "." in entity_id:
+        if entity_id.split(".", 1)[0] not in domains:
+            return (f"entiteten är en {entity_id.split('.', 1)[0]}, "
+                    f"tjänsten {service} kräver {'/'.join(domains)} - "
+                    "kontrollera att rätt entitet är vald")
     attrs = (_states_cache.get(entity_id) or {}).get("attributes") or {}
     if service == "number/set_value":
         try:

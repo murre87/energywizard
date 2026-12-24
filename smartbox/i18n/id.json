@@ -6286,6 +6286,16 @@
   "Hämta den nya bilden (": "Ambil image baru (",
   "och starta om) eller låt Watchtower göra det.": "dan mulai ulang) atau biarkan Watchtower melakukannya.",
   "solel": "listrik surya",
+  "Home Assistants hemzon": "zona rumah Home Assistant",
+  "ort via © OpenStreetMap": "tempat via © OpenStreetMap",
+  "reservläge - ingen position hittad": "cadangan - posisi tidak ditemukan",
+  "Temperaturen är {v1} °C just nu": "Suhunya {v1} °C saat ini",
+  "Utegivaren visar {v1} °C": "Sensor luar menunjukkan {v1} °C",
+  "Stämmer det med vädret hos er?": "Apakah sesuai dengan cuaca Anda?",
+  "Fel ort ger fel värmeplan.": "Tempat yang salah memberi rencana pemanasan yang salah.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (zona rumah Home Assistant {v2}, {v3}, tempat via © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (posisi yang diatur {v2}, {v3}, tempat via © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (cadangan - posisi tidak ditemukan {v2}, {v3}, tempat via © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Bawaan. Prakiraan meleset ke dua arah, jadi rencana menghitung sedikit lebih sedikit matahari dan sedikit lebih banyak pemakaian daripada prakiraan. Lebih sedikit kejutan dan penghematan yang lebih jujur.",
   "Planerar på prognosen och sparar en del i batteriet till senare.": "Merencanakan sesuai prakiraan dan menyimpan sebagian di baterai untuk nanti."
 }

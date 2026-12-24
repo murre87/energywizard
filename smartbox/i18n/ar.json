@@ -6286,6 +6286,16 @@
   "Hämta den nya bilden (": "اجلب الصورة الجديدة (",
   "och starta om) eller låt Watchtower göra det.": "وأعد التشغيل) أو دع Watchtower يقوم بذلك.",
   "solel": "كهرباء شمسية",
+  "Home Assistants hemzon": "منطقة المنزل في Home Assistant",
+  "ort via © OpenStreetMap": "المكان عبر © OpenStreetMap",
+  "reservläge - ingen position hittad": "احتياطي - لم يتم العثور على موقع",
+  "Temperaturen är {v1} °C just nu": "درجة الحرارة {v1} °C الآن",
+  "Utegivaren visar {v1} °C": "يُظهر مستشعر الخارج {v1} °C",
+  "Stämmer det med vädret hos er?": "هل يطابق ذلك طقسك؟",
+  "Fel ort ger fel värmeplan.": "المكان الخاطئ يعطي خطة تدفئة خاطئة.",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (منطقة المنزل في Home Assistant {v2}, {v3}, المكان عبر © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (موضع مضبوط {v2}, {v3}, المكان عبر © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (احتياطي - لم يتم العثور على موقع {v2}, {v3}, المكان عبر © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "افتراضي. التوقعات تخطئ في الاتجاهين، لذا تحسب الخطة شمسًا أقل قليلًا واستهلاكًا أكثر قليلًا من التوقع. مفاجآت أقل وتوفير أكثر صدقًا.",
   "Planerar på prognosen och sparar en del i batteriet till senare.": "يخطط حسب التوقع ويحتفظ بجزء في البطارية لوقت لاحق."
 }
