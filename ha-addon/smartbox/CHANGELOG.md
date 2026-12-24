@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.423 (2026-12-24)
+- **Uppdateringsbannern når flottan igen.** Collectorn läser senaste version med stdlib i stället för ett bibliotek som saknades i imagen och tyst föll tillbaka på en gammal version.
+- **Inga kommandon mot en Home Assistant som inte svarar.** Efter upprepade läsfel avstår EnergyWizard helt tills HA svarar igen, och kommandon mot fel entitetstyp skickas aldrig.
+
 ## 1.2.422 (2026-12-24)
 - **Premiumstatus synkar mellan app och webb.** Admin-, vip- och beta-hus ser aldrig längre säljkortet för den fria grunden i mobilappen när premiumplaneringen arbetar; app och webb läser nu samma delade status.
 

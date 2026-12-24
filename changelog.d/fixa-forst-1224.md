@@ -1,2 +1,0 @@
-- **Uppdateringsbannern når flottan igen.** Collectorn läser senaste version med stdlib i stället för ett bibliotek som saknades i imagen och tyst föll tillbaka på en gammal version.
-- **Inga kommandon mot en Home Assistant som inte svarar.** Efter upprepade läsfel avstår EnergyWizard helt tills HA svarar igen, och kommandon mot fel entitetstyp skickas aldrig.
