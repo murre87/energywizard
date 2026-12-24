@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard pentru Homey — jurnal de modificări</h1>
 <p class="lead">Toate modificările importante ale EnergyWizard pentru Homey sunt documentate aici, în limbaj simplu, cu date. Același text este afișat pe site-ul EnergyWizard. De la 0.7.0 acest fișier este întreținut de release-please din conventional commits; se creează un GitHub Release per versiune când pull request-ul de release este îmbinat. Numărul versiunii din aplicație corespunde întotdeauna versiunii lansate.</p>
 <p><a href="homey.html">Ce este acceptat, sincer</a> · <a href="homey-guide.html">Instalare pas cu pas</a></p>
+<h2>0.7.8 <span class="date">(2026-12-24)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>Aprobarea este acum o atingere jos: butonul stă fix în partea de jos a vederii de setări și spune exact ce se întâmplă — câte dispozitive sunt aprobate, că totul pornește în mod umbră și că duplicatele rămân afară. Meniurile de rol și Elimină sunt pliate sub Modifică, ca lista să nu descurajeze. Aprobarea nu controlează nimic real; controlul real se pornește per dispozitiv, de tine. Încuietorile, alarmele și ușile de garaj nu sunt atinse niciodată.</li>
+</ul>
 <h2>0.7.7 <span class="date">(2026-12-23)</span></h2>
 <h3>Noutăți</h3><ul>
 <li>Notificarea în cronologie poate fi acum declanșată și de pe serverul EnergyWizard când rămâne un pas — același text al pasului următor, cel mult o dată per memento și cel puțin șapte zile între notificări, niciodată când ceva rulează real și niciodată reclamă. Telemetria anonimă arată și dacă o notificare a fost într-adevăr trimisă (o etichetă da, fără id-uri sau valori); oprirea ei o șterge și o oprește. Mod umbră implicit, încuietori, alarme și uși de garaj niciodată atinse. Istoricul versiunilor cu date este pe site-ul EnergyWizard. De asemenea: echipamentele sunt scanate automat la prima deschidere și salvate — fără rescanare la fiecare deschidere (butonul caută din nou), un memento după o zi spune atingerea exactă rămasă, și îi poți răspunde lui Emil în aplicație.</li>
