@@ -97,9 +97,9 @@ def test_hgw_estimated_needs_two_degrees_and_hot_gas():
     assert r == 1
     r, t = _feed(d, [59], comp=0, t0=t)
     assert r == 0
-    # 1 °C räcker inte (falsktrigger på avrundning).
+    # 1 °C räcker inte vid omättad tank (falsktrigger på avrundning).
     d = HgwDetector()
-    r, _ = _feed(d, [57] * 10 + [58] * 20)
+    r, _ = _feed(d, [50] * 10 + [51] * 20)
     assert r == 0
     # Kall hetgas: ingen HGW trots stigning.
     d = HgwDetector()
@@ -114,12 +114,47 @@ def test_hgw_estimated_needs_two_degrees_and_hot_gas():
     assert r == 0
 
 
+def test_hgw_mattad_tank_emils_livevarden():
+    from hgw_estimated import HgwDetector
+    # Emils livevärden 2026-12-24: tanktopp 58 °C platt, hetgas 72 °C,
+    # kompressor husvärme, ventil stängd, displayen visade HGW.
+    d = HgwDetector()
+    r, _ = _feed(d, [58] * 10, hg=72.0)
+    assert r == 0  # för kort stabilitet ännu
+    r, t = _feed(d, [58] * 15, hg=72.0, t0=600.0)
+    assert r == 1
+    # Hålls tills kompressorn stannar.
+    r, _ = _feed(d, [58], hg=72.0, comp=0, t0=t)
+    assert r == 0
+    # Hetgas exakt 65 räcker inte (krav > 65), inte heller kallare.
+    d = HgwDetector()
+    r, _ = _feed(d, [58] * 30, hg=65.0)
+    assert r == 0
+    # Stabil men inte hög topp är inte mättad.
+    d = HgwDetector()
+    r, _ = _feed(d, [54] * 30, hg=72.0)
+    assert r == 0
+    # Ostabil topp (tappning) startar om stabilitetsfönstret.
+    d = HgwDetector()
+    r, _ = _feed(d, [58] * 15 + [56] * 15, hg=72.0)
+    assert r == 0
+    # Ventil mot varmvatten eller tillsats: aldrig mättad-HGW.
+    d = HgwDetector()
+    r, _ = _feed(d, [58] * 30, hg=72.0, valve=1)
+    assert r == 0
+    d = HgwDetector()
+    r, _ = _feed(d, [58] * 30, hg=72.0, aux=True)
+    assert r == 0
+
+
 def test_hgw_estimated_only_opt_in_husdata_and_tile_labelled():
     root = Path(__file__).resolve().parents[1]
     main = (root / "smartbox/main.py").read_text(encoding="utf-8")
     assert 'hgw_estimated' in main and 'thermia_husdata' in main
     app = (root / "webdashboard/static/app.js").read_text(encoding="utf-8")
     assert "HGW (beräknad)" in app
+    # Drift-rutan visar HGW (beräknad) när detektorn är aktiv.
+    assert 'tile("Drift", p.hgw_estimated ? "HGW (beräknad)" : "HGW")' in app
 
 
 def test_varmepump_av_släcker_tillsats_hgw_tills_de_slas_pa_var_for_sig(monkeypatch):
