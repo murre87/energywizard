@@ -903,7 +903,15 @@ def approval_plan(devices: list) -> dict:
             continue
         paths = device.get("paths") or []
         profile = device.get("profile")
-        if not profile and not any(p.get("can_control") for p in paths):
+        # Bocholtz 2026-12-24: känd sort ur discovery (elmätare/sol/
+        # värmepump/bil/laddbox...) får aldrig sväljas som okänt brus —
+        # minst osäker med Spara ändå-knapp. Bara okänd sort utan
+        # profil och utan styrning är brus.
+        _known_kind = device.get("kind") in (
+            "meter", "solar", "heat_pump", "battery", "charger",
+            "car", "spa", "radiator")
+        if not profile and not _known_kind and not any(
+                p.get("can_control") for p in paths):
             skipped_unknown += 1
             continue
         rec = device.get("recommendation") or recommend(device)
@@ -1034,10 +1042,14 @@ def _ha_device(kind: str, item: dict) -> dict:
         can_control = False
     return {
         "kind": kind,
-        "name": (item.get("name") or item.get("device_name") or item.get("id")
+        "name": (item.get("name") or item.get("device_name")
+                 or item.get("value_name") or item.get("id")
                  or " ".join(str(item[k]) for k in ("maker", "manufacturer", "model")
                              if item.get(k))
-                 or item.get("integration") or driver or "Enhet i Home Assistant"),
+                 or item.get("integration")
+                 or {"meter": "Elmätare", "solar": "Solceller",
+                     "heat_pump": "Värmepump"}.get(kind)
+                 or driver or "Enhet i Home Assistant"),
         "maker": item.get("maker") or item.get("manufacturer"),
         "model": item.get("model"),
         "serial": item.get("serial") or item.get("charger_id"),
@@ -1048,10 +1060,14 @@ def _ha_device(kind: str, item: dict) -> dict:
             "source": "ha", "can_read": True, "can_control": can_control,
             "local": not cloud, "cloud": cloud,
             "interval_s": item.get("interval_s"),
-            "live_value": (item.get("power_w") or item.get("state")
-                           or item.get("soc_state")),
-            "unit": item.get("unit") or ("W" if item.get("power_w")
-                                         else "%" if item.get("soc_state") else None),
+            "live_value": next((item[k] for k in
+                                ("power_w", "value_now_w", "state",
+                                 "soc_state") if item.get(k) is not None),
+                               None),
+            "unit": item.get("unit") or (
+                "W" if item.get("power_w") is not None
+                or item.get("value_now_w") is not None
+                else "%" if item.get("soc_state") is not None else None),
             "missing": list(item.get("missing") or []),
             "detail": driver,
             "entities": sorted(set(entities)),

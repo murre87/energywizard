@@ -1162,8 +1162,17 @@ async function mountApproveCard(d) {
         <div class="note" style="margin-top:4px">${esc(I18N.tr(r.why || ""))}</div>
         ${notSaved}
         <button class="icobtn" id="approveundo" style="margin-top:10px">Ångra</button></div>`;
-      const onboarding = document.getElementById("onboardingcard");
-      if (onboarding && r.equipment_saved) onboarding.remove();
+      // Bocholtz: delvis sparat får aldrig se klart ut — kvarvarande
+      // delar (t.ex. elmätare) visas direkt med nästa tryck.
+      const remaining = Array.isArray(r.onboarding_missing)
+        ? onboardingCardHtml(r.onboarding_missing) : "";
+      if (remaining) {
+        slot.insertAdjacentHTML("afterend", remaining);
+        mountOnboardingCard();
+      } else {
+        const onboarding = document.getElementById("onboardingcard");
+        if (onboarding && r.equipment_saved) onboarding.remove();
+      }
       slot.querySelector("#approveundo").onclick = async () => {
         try { await postJSON("api/home-search/restore", {}); renderOversikt(); }
         catch (e) { toast(userErr(e)); }
@@ -7296,6 +7305,7 @@ function renderHomeSearch(d) {
         : d._approved
         ? `<div class="hs-why">✓ ${esc(I18N.tr("Sparat i house_config.yaml. Skuggläge gäller — inget styrs skarpt förrän du själv slår på det i verifieringen."))}</div>
            ${(d._notSaved || []).map((n) => `<div class="hs-warn">⚠️ <b>${esc(n.name)}</b>: ${esc(I18N.tr(n.why))}</div>`).join("")}
+           ${onboardingCardHtml(d._onboardingMissing || [])}
            <button class="icobtn" id="hsapproveundo" style="margin-top:10px">${esc(I18N.tr("Ångra"))}</button>`
         : `<button class="icobtn" id="hsapproveall" style="font-weight:700;margin-top:10px">${esc(I18N.tr("Ett tryck sparar allt och startar i skuggläge"))}</button>
            <div class="note" id="hsapproveerr" style="margin-top:6px"></div>`}
@@ -7336,8 +7346,10 @@ function renderHomeSearch(d) {
       const r = await postJSON("api/home-search/approve-all", { devices: rows });
       _homeSearch._approved = true;
       _homeSearch._notSaved = r.not_saved || [];
+      _homeSearch._onboardingMissing = r.onboarding_missing || [];
       toast(r.why || I18N.tr("Godkänt"));
       renderHomeSearch(_homeSearch);
+      mountOnboardingCard();
     } catch (e) {
       approveBtn.disabled = false;
       const err = box.querySelector("#hsapproveerr");
