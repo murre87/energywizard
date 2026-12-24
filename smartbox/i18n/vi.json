@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", rồi mở",
   "Hämta den nya bilden (": "Tải image mới (",
   "och starta om) eller låt Watchtower göra det.": "và khởi động lại) hoặc để Watchtower làm.",
-  "solel": "điện mặt trời"
+  "solel": "điện mặt trời",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Mặc định. Dự báo sai theo cả hai hướng, nên kế hoạch tính ít nắng hơn một chút và dùng nhiều hơn một chút so với dự báo. Ít bất ngờ hơn và tiết kiệm trung thực hơn.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Lập kế hoạch theo dự báo và giữ một phần trong pin cho sau này."
 }

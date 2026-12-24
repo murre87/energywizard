@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", 然後開啟",
   "Hämta den nya bilden (": "取得新映像（",
   "och starta om) eller låt Watchtower göra det.": "並重新啟動）或讓 Watchtower 處理。",
-  "solel": "太陽能電力"
+  "solel": "太陽能電力",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "預設。預測兩個方向都會出錯，因此計劃會按比預測稍少的太陽能和稍多的用電來計算。意外更少，節省估算更誠實。",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "按預測計劃，並在電池中保留一部分供稍後使用。"
 }

@@ -6285,5 +6285,7 @@
   ", öppna sedan": ", opnaðu síðan",
   "Hämta den nya bilden (": "Sæktu nýju myndina (",
   "och starta om) eller låt Watchtower göra det.": "og endurræstu) eða láttu Watchtower gera það.",
-  "solel": "sólarrafmagn"
+  "solel": "sólarrafmagn",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Sjálfgefið. Spár skjátlast í báðar áttir, svo áætlunin reiknar með aðeins minni sól og aðeins meiri notkun en spáin. Færri óvænt atvik og heiðarlegri sparnaður.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Skipuleggur eftir spánni og geymir hluta í rafhlöðunni til síðar."
 }
