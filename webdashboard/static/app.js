@@ -3307,6 +3307,137 @@ function smartPlugStatusHtml(status, history) {
     <div class="note" style="margin-top:6px">${esc(tr("Bara läsning. Uppskattningen bygger på senaste effekten medan kontakten var på. Siffran sedan motorstart nollställs vid omstart, sparhistoriken sparas per dygn."))}</div>`;
 }
 
+function smartPlugPolicyDeviceHtml(d, i, writable) {
+  const tr = text => window.I18N ? I18N.tr(text) : text;
+  const v = (x) => x == null ? "" : String(x);
+  const dis = writable ? "" : " disabled";
+  return `<div class="card" data-plug="${i}" style="margin-top:10px;padding:12px">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+      <b>${esc(tr("Kontakt"))} ${i + 1}</b>
+      <button type="button" class="icobtn" data-plug-remove="${i}"${dis}>${esc(tr("Ta bort"))}</button>
+    </div>
+    <div style="display:grid;gap:8px;margin-top:8px;max-width:520px">
+      <label>${esc(tr("Kontaktens switch"))}
+        <input data-f="switch" value="${esc(d.switch || "")}" placeholder="switch.lampa" autocomplete="off"${dis}></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="enabled"${d.enabled ? " checked" : ""}${dis}> ${esc(tr("Styr den här kontakten"))}</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="nonessential"${d.nonessential ? " checked" : ""}${dis}> ${esc(tr("Kontakten är inte nödvändig och får tappa ström"))}</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="always_on"${d.always_on ? " checked" : ""}${dis}> ${esc(tr("Alltid på – styr aldrig"))}</label>
+      <label>${esc(tr("Stäng av över"))} (${esc(moneyUnit())}/kWh)
+        <input data-f="off_above" type="number" step="0.01" value="${esc(v(d.off_above))}"${dis}></label>
+      <label>${esc(tr("slå på under"))} (${esc(moneyUnit())}/kWh)
+        <input data-f="restore_below" type="number" step="0.01" value="${esc(v(d.restore_below))}"${dis}></label>
+      <label>${esc(tr("Minsta tid på, minuter"))}
+        <input data-f="min_on_minutes" type="number" min="5" max="1440" value="${esc(v(d.min_on_minutes ?? 15))}"${dis}></label>
+      <label>${esc(tr("Minsta tid av, minuter"))}
+        <input data-f="min_off_minutes" type="number" min="5" max="1440" value="${esc(v(d.min_off_minutes ?? 15))}"${dis}></label>
+      <label>${esc(tr("Effektsensor, valfri"))}
+        <input data-f="power" value="${esc(d.power || "")}" placeholder="sensor.lampa_effekt" autocomplete="off"${dis}></label>
+      <label>${esc(tr("Standby under, watt"))}
+        <input data-f="standby_below_w" type="number" step="0.1" value="${esc(v(d.standby_below_w ?? 5))}"${dis}></label>
+      <label>${esc(tr("Standby-väntan, minuter"))}
+        <input data-f="standby_minutes" type="number" min="5" max="1440" value="${esc(v(d.standby_minutes ?? 30))}"${dis}></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="standby_off"${d.standby_off ? " checked" : ""}${dis}> ${esc(tr("Stäng av vid standby"))}</label>
+      <label>${esc(tr("Rumsgivare, valfri"))}
+        <input data-f="occupied" value="${esc(d.occupied || "")}" placeholder="binary_sensor.kontor" autocomplete="off"${dis}></label>
+      <label>${esc(tr("Tomt rum-väntan, minuter"))}
+        <input data-f="unoccupied_minutes" type="number" min="5" max="1440" value="${esc(v(d.unoccupied_minutes ?? 15))}"${dis}></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="away"${d.away ? " checked" : ""}${dis}> ${esc(tr("Följ husets hemma/borta"))}</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="vacation"${d.vacation ? " checked" : ""}${dis}> ${esc(tr("Följ semester"))}</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="presence_off"${d.presence_off ? " checked" : ""}${dis}> ${esc(tr("Stäng av vid frånvaro"))}</label>
+    </div>
+  </div>`;
+}
+
+function collectSmartPlugPolicy(root) {
+  const devices = [...root.querySelectorAll("[data-plug]")].map((card) => {
+    const val = (name) => card.querySelector(`[data-f="${name}"]`);
+    const checked = (name) => !!(val(name) && val(name).checked);
+    const text = (name) => (val(name) && val(name).value || "").trim();
+    return {
+      switch: text("switch"), enabled: checked("enabled"), nonessential: checked("nonessential"),
+      always_on: checked("always_on"), off_above: text("off_above"), restore_below: text("restore_below"),
+      min_on_minutes: text("min_on_minutes"), min_off_minutes: text("min_off_minutes"),
+      power: text("power"), standby_below_w: text("standby_below_w"), standby_minutes: text("standby_minutes"),
+      standby_off: checked("standby_off"), occupied: text("occupied"), unoccupied_minutes: text("unoccupied_minutes"),
+      away: checked("away"), vacation: checked("vacation"), presence_off: checked("presence_off"),
+    };
+  });
+  return {
+    enabled: !!(root.querySelector("#spenabled") && root.querySelector("#spenabled").checked),
+    home: (root.querySelector("#sphome") || {}).value || "",
+    away_minutes: (root.querySelector("#spawaymin") || {}).value || "15",
+    vacation: (root.querySelector("#spvacation") || {}).value || "",
+    devices,
+  };
+}
+
+function smartPlugPolicyHtml(data) {
+  const tr = text => window.I18N ? I18N.tr(text) : text;
+  const p = (data && data.policy) || {enabled: false, home: "", away_minutes: 15, vacation: "", devices: []};
+  const writable = data && data.writable === true;
+  const devices = (p.devices || []).map((d, i) => smartPlugPolicyDeviceHtml(d, i, writable)).join("");
+  return `${data && data.problem ? `<div class="note" style="color:var(--warn)">${esc(data.problem)}</div>` : ""}
+    ${writable ? "" : `<div class="note">${esc(tr("Den här installationen sparar inte från webben. Skriv smart_plugs i house_config.yaml."))}</div>`}
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="spenabled"${p.enabled ? " checked" : ""}${writable ? "" : " disabled"}> ${esc(tr("Slå på styrning av inskrivna kontakter"))}</label>
+    <div style="display:grid;gap:8px;margin-top:10px;max-width:520px">
+      <label>${esc(tr("Hemma-givare för huset, valfri"))}
+        <input id="sphome" value="${esc(p.home || "")}" placeholder="person.namn"${writable ? "" : " disabled"}></label>
+      <label>${esc(tr("Borta-väntan, minuter"))}
+        <input id="spawaymin" type="number" min="5" max="1440" value="${esc(String(p.away_minutes ?? 15))}"${writable ? "" : " disabled"}></label>
+      <label>${esc(tr("Semester-givare, valfri"))}
+        <input id="spvacation" value="${esc(p.vacation || "")}" placeholder="input_boolean.semester"${writable ? "" : " disabled"}></label>
+    </div>
+    <div id="splugs">${devices || `<div class="note" style="margin-top:8px">${esc(tr("Ingen kontakt är inskriven än."))}</div>`}</div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="icobtn" id="spadd"${writable ? "" : " disabled"}>${esc(tr("Lägg till kontakt"))}</button>
+      <button type="button" class="icobtn" id="spsave"${writable ? "" : " disabled"}>${esc(tr("Spara kontakter"))}</button>
+    </div>
+    <div class="note" id="spmsg" style="margin-top:8px"></div>
+    <div class="note" style="margin-top:6px">${esc(tr("Skuggläget gäller som förut: EnergyWizard skickar inga kontaktkommandon där. En kontakt som redan var av slås aldrig på."))}</div>`;
+}
+
+async function mountSmartPlugPolicy() {
+  const body = document.getElementById("smartplugpolicybody");
+  if (!body) return;
+  let data;
+  try { data = await api("api/smart-plug-policy"); }
+  catch (_) { body.innerHTML = `<div class="note">${esc((window.I18N ? I18N.tr : (t) => t)("Smartkontakt-policyn kunde inte läsas."))}</div>`; return; }
+  if (!body.isConnected || document.getElementById("smartplugpolicybody") !== body) return;
+  const draw = (next) => {
+    body.innerHTML = smartPlugPolicyHtml(next);
+    const add = document.getElementById("spadd");
+    if (add) add.onclick = () => {
+      const policy = collectSmartPlugPolicy(body);
+      policy.devices.push({switch: "", enabled: false, nonessential: false, always_on: false,
+        off_above: "", restore_below: "", min_on_minutes: 15, min_off_minutes: 15,
+        power: "", standby_below_w: 5, standby_minutes: 30, standby_off: false,
+        occupied: "", unoccupied_minutes: 15, away: false, vacation: false, presence_off: false});
+      draw({...next, policy});
+    };
+    body.querySelectorAll("[data-plug-remove]").forEach((btn) => {
+      btn.onclick = () => {
+        const policy = collectSmartPlugPolicy(body);
+        policy.devices.splice(Number(btn.dataset.plugRemove), 1);
+        draw({...next, policy});
+      };
+    });
+    const save = document.getElementById("spsave");
+    if (save) save.onclick = async () => {
+      const msg = document.getElementById("spmsg");
+      try {
+        const saved = await postJSON("api/smart-plug-policy", {policy: collectSmartPlugPolicy(body)});
+        if (msg) msg.textContent = saved.message || "";
+        draw({...next, policy: saved.policy, problem: null, writable: true});
+        const again = document.getElementById("spmsg");
+        if (again) again.textContent = saved.message || "";
+      } catch (e) {
+        if (msg) msg.textContent = userErr(e);
+      }
+    };
+  };
+  draw(data);
+}
+
 let smartPlugStatusTimer = null;
 async function mountSmartPlugStatus() {
   clearTimeout(smartPlugStatusTimer);
@@ -6596,6 +6727,11 @@ async function renderInstallningar() {
         <label class="switch" style="flex:0 0 auto"><input type="checkbox" id="shadowtoggle"><span class="slider"></span></label></div>
       <div id="shadowlist" style="margin-top:10px"></div>
     </div>
+    <div class="card" style="margin-bottom:16px" id="smartplugpolicycard">
+      <div style="font-size:1.1rem;font-weight:700">🔌 <span>Smarta kontakter – inskrivning</span></div>
+      <div class="note" style="margin-top:4px;line-height:1.5"><span>Skriv in kontakter som får tappa ström. EnergyWizard stänger av dem vid högt pris, standby eller frånvaro. Lås, larm och garage skrivs aldrig in. Kyl, nätverk och annat nödvändigt ska inte skrivas in.</span></div>
+      <div id="smartplugpolicybody" style="margin-top:10px"><div class="note">Laddar…</div></div>
+    </div>
     <div class="card" style="margin-bottom:16px" id="ferroampcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">🔋 <span>Ferroamp EnergyHub</span>${helpBtn("sharp")}</div>
       <div id="ferroampbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
@@ -6745,6 +6881,7 @@ async function renderInstallningar() {
   mountSupportDiag();
   mountGenomlysning();
   mountShadow();
+  mountSmartPlugPolicy();
   mountControlOwners();
   mountMeterEditor();
   mountGridRewards();

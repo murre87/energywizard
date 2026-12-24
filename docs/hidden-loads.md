@@ -50,10 +50,10 @@ webben. Den här ändringen lägger till den säkra standby-insikten för hela
 huset: alltid-på-nivå, årskostnad och stigande-varning — utan någon ny
 automatisk avstängning.
 
-Kvarstår i #217 efter detta: inställnings-UI i webben för smartplug-policyn
-(i dag YAML), enhetsprofiler/prioriteter som UI, Area Occupancy
-Detection-integration som signal, och koordinering av säkring/fas vid
-återställning. #217 hålls därför öppen.
+Kvarstår i #217 efter detta: enhetsprofiler/prioriteter som UI, Area
+Occupancy Detection-integration som signal, och koordinering av säkring/fas
+vid återställning. Inställnings-UI för smartplug-policyn finns under
+Inställningar → Styrning. #217 hålls därför öppen.
 
 ## Verifiering
 
