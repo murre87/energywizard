@@ -2033,6 +2033,89 @@ async def grid_operators_confirm(request: Request):
     return {"ok": True, "confirmed": upd["grid_operator"]}
 
 
+def _invoice_payload(body):
+    import invoice_read
+    text = str(body.get("text") or "")
+    err = None
+    if not text.strip() and body.get("pdf_b64"):
+        text, err = invoice_read.decode_upload(body.get("pdf_b64"), "pdf")
+    elif not text.strip() and body.get("image_b64"):
+        text, err = invoice_read.decode_upload(body.get("image_b64"), "image")
+    if err:
+        return None, err
+    if not str(text).strip():
+        return None, "Klistra in text från fakturan, eller ladda upp en PDF eller ett foto."
+    parsed = invoice_read.parse_invoice_text(text)
+    parsed["text_len"] = len(text)
+    return parsed, None
+
+
+@app.post("/api/invoice/read")
+async def invoice_read_post(request: Request):
+    """#1022: läs fakturan lokalt och visa värdena. Inget sparas här."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra elpris och avgifter"}, status_code=403)
+    parsed, err = _invoice_payload(await request.json())
+    if err:
+        return JSONResponse({"error": err}, status_code=400)
+    return {"ok": True, "parsed": parsed}
+
+
+@app.post("/api/invoice/confirm")
+async def invoice_confirm(request: Request):
+    """#1022: skriv bara det servern läser om ur samma underlag."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra elpris och avgifter"}, status_code=403)
+    import invoice_read
+    parsed, err = _invoice_payload(await request.json())
+    if err:
+        return JSONResponse({"error": err}, status_code=400)
+    upd = invoice_read.confirm_settings(parsed)
+    if not upd:
+        return JSONResponse({"error": "Hittade inga avgifter i texten. Klistra in mer av fakturan, eller fyll i fälten manuellt."}, status_code=400)
+    ew_settings.update(**upd)
+    return {"ok": True, "saved": {k: upd[k] for k in upd}}
+
+
+@app.post("/api/tibber/preview")
+async def tibber_preview(request: Request):
+    """#1022: hämta Tibber-avtal. Token sparas inte förrän ägaren bekräftar."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra elpris och avgifter"}, status_code=403)
+    import invoice_read
+    body = await request.json()
+    token = str(body.get("token") or ew_settings.get("tibber_token") or "")
+    preview, err = invoice_read.tibber_preview(token)
+    if err:
+        return JSONResponse({"error": err}, status_code=400)
+    preview["token_saved"] = bool(ew_settings.get("tibber_token"))
+    return preview
+
+
+@app.post("/api/tibber/confirm")
+async def tibber_confirm(request: Request):
+    """#1022: bekräfta elområde från Tibber. Nätavgiften gissas inte."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra elpris och avgifter"}, status_code=403)
+    import invoice_read
+    body = await request.json()
+    token = str(body.get("token") or ew_settings.get("tibber_token") or "").strip()
+    preview, err = invoice_read.tibber_preview(token)
+    if err:
+        return JSONResponse({"error": err}, status_code=400)
+    upd = invoice_read.tibber_confirm_settings(preview) or {}
+    if token:
+        upd["tibber_token"] = token
+    if not upd:
+        return JSONResponse({"error": "Tibber svarade inte. Kontrollera token eller klistra in fakturan."}, status_code=400)
+    ew_settings.update(**upd)
+    return {"ok": True, "area": preview.get("area"), "grid_company": preview.get("grid_company")}
+
+
 @app.post("/api/price-contract/confirm")
 async def price_contract_confirm(request: Request):
     """Ett tryck bekräftar husets egna pristillägg (planner-lärdom 3).
