@@ -1,0 +1,1 @@
+- **Försiktig planeringsstil är ny standard för husbatteriet.** Prognoser slår fel åt båda håll, så planen räknar nu som standard med lite mindre sol och lite mer förbrukning än prognosen. Det ger färre överraskningar och ärligare besparing. Har du själv valt en annan stil i appen eller i inställningsfilen behålls ditt val precis som förut.

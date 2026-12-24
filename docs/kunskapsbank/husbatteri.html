@@ -117,7 +117,7 @@
   förbrukningsprognosen, i fem steg från <strong>Mycket försiktig</strong> till <strong>Mycket djärv</strong>.
   En försiktig plan räknar med mindre sol och mer förbrukning än prognosen och sparar mer i batteriet
   till senare. En djärv plan tror på prognosen och använder batteriet mer, vilket tjänar mest när
-  prognosen stämmer. <strong>Balanserad</strong> är standard.</p>
+  prognosen stämmer. <strong>Försiktig</strong> är standard: prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Det ger färre överraskningar och ärligare besparing. Har du själv valt en annan stil behålls ditt val.</p>
   <picture><source media="(max-width:640px)" srcset="bilder/batteri-stilar-sv-mobil.svg"><img class="fig" src="bilder/batteri-stilar-sv.svg" alt="De fem planeringsstilarna: hur solprognos och förbrukning räknas och hur mycket som sparas i batteriet" loading="lazy"></picture>
   <p>Reservnivån, säkringsskyddet och effekttaket gäller likadant i alla stilar. Stilen ändrar bara hur
   planen räknar, aldrig säkerheten.</p>
@@ -236,7 +236,7 @@
   max_power_w: 5000      # batteriets max laddeffekt (för planen)
   cycle_cost: 0.30       # slitage, kr per urladdad kWh
   plan: true             # dygnsplan (false = bara reglerna)
-  plan_style: balanced   # very_careful | careful | balanced | bold | very_bold
+  plan_style: careful    # standard; utelämna raden för standard   # very_careful | careful | balanced | bold | very_bold
   allow_export: true     # false = batteriet täcker bara huset
   power_invert: false    # true om effektsensorn visar + vid urladdning
   entities:
