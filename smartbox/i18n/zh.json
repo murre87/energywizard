@@ -6191,5 +6191,15 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "尽管有太阳能盈余，充电仍保持在主保险丝（# A）以内：充电器注明的回退电流高于主保险丝减去安全裕量。",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充电保持在主保险丝（# A）以内：电表无响应，因此现在超过保险丝充电未经验证是安全的。",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "尽管有太阳能盈余，充电仍保持在主保险丝以内：主保险丝大小未知。",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充电盒只能开关，此时消耗 # A，超过主保险丝（# A），因此充电等待。"
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充电盒只能开关，此时消耗 # A，超过主保险丝（# A），因此充电等待。",
+  "Home Assistants hemzon": "Home Assistant 家庭區域",
+  "ort via © OpenStreetMap": "地點經 © OpenStreetMap",
+  "reservläge - ingen position hittad": "備援 - 找不到位置",
+  "Temperaturen är {v1} °C just nu": "目前溫度是 {v1} °C",
+  "Utegivaren visar {v1} °C": "室外感測器顯示 {v1} °C",
+  "Stämmer det med vädret hos er?": "這符合你們的天氣嗎？",
+  "Fel ort ger fel värmeplan.": "地點錯誤會導致供暖計劃錯誤。",
+  "{v1} (Home Assistants hemzon {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (Home Assistant 家庭區域 {v2}, {v3}, 地點經 © OpenStreetMap)",
+  "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (已設定位置 {v2}, {v3}, 地點經 © OpenStreetMap)",
+  "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (備援 - 找不到位置 {v2}, {v3}, 地點經 © OpenStreetMap)"
 }
