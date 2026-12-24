@@ -1,0 +1,1 @@
+- **Premiumstatus synkar mellan app och webb.** Admin-, vip- och beta-hus ser aldrig längre säljkortet för den fria grunden i mobilappen när premiumplaneringen arbetar; app och webb läser nu samma delade status.

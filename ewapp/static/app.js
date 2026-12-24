@@ -711,7 +711,7 @@ let planView = LS.get("ew_plan_view", "plan");
 // (planner_status.py). "Arbetar" bara när en färsk plan faktiskt räknats.
 function premiumStripHtml(planner) {
   if (!planner || !planner.state) return "";
-  const st = planner.state;
+  const st = planner.entitled && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
   const tid = planner.last_ok_at ? new Date(planner.last_ok_at) : null;
   const kl = tid && Number.isFinite(+tid) ? tid.toLocaleTimeString(((window.I18N && window.I18N.locale) || "sv-SE"), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
   let badge, body;
