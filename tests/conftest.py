@@ -39,6 +39,7 @@ def _restore_ha_globals():
         return
     orig = (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
             ha._unconfigured_warned)
+    rejected = dict(ha._rejected)
     # States-cachen är processglobal: ett test som lämnar t.ex. climate.spa
     # (utan min_temp) där får nästa tests cache-miss-validering att se en
     # träff och skicka ovaliderat (PR #1236: test_ha_retry_866 läckte till
@@ -64,6 +65,8 @@ def _restore_ha_globals():
     ha._ha_fail.update(saved_ha_fail)
     (ha._BASE, ha._HEADERS, ha._VERIFY, ha.HA_URL, ha.HA_TOKEN,
      ha._unconfigured_warned) = orig
+    ha._rejected.clear()
+    ha._rejected.update(rejected)
 
 
 @pytest.fixture(autouse=True)
@@ -157,5 +160,23 @@ def _funnel_pending_isolering():
     try:
         import funnel
         funnel._pending.clear()
+    except Exception:
+        pass
+
+
+@pytest.fixture(autouse=True)
+def _command_guard_isolering():
+    """Kommandostoppets minne (command_guard) får inte läcka mellan tester:
+    tre simulerade fel i ett test skulle annars stoppa samma kommando i
+    nästa. I drift är minnet processglobalt med flit."""
+    try:
+        import command_guard
+        command_guard.GUARD.reset()
+    except Exception:
+        pass
+    yield
+    try:
+        import command_guard
+        command_guard.GUARD.reset()
     except Exception:
         pass

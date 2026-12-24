@@ -9,9 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "smartbox"))
 import homeassistant as ha  # noqa: E402
 
 
-def _resp(status=200):
+def _resp(status=200, state="on", attrs=None):
     r = MagicMock()
     r.status_code = status
+    # Återläsningen (planner-lärdom 2): entiteten står på värdet efter skrivning.
+    r.json.return_value = {"entity_id": "switch.spa_plug", "state": state,
+                           "attributes": attrs or {"temperature": 38.0}}
     if status >= 400:
         err = requests.HTTPError(f"HTTP {status}", response=r)
         r.raise_for_status.side_effect = err
@@ -40,6 +43,7 @@ def test_set_switch_retries_on_connection_error():
                                            "state": "off", "attributes": {}}
     calls = [requests.ConnectionError("reset"), _resp(200)]
     with patch.object(ha.requests, "post", side_effect=calls) as post_mock, \
+         patch.object(ha.requests, "get", return_value=_resp(200, state="on")), \
          patch.object(ha.time, "sleep"):
         assert ha.set_switch("switch.spa_plug", True) is True
     assert post_mock.call_count == 2
@@ -49,6 +53,7 @@ def test_set_climate_temperature_retries_on_503():
     ha._states_cache["climate.spa"] = {"entity_id": "climate.spa", "state": "heat", "attributes": {}}
     calls = [_resp(503), _resp(200)]
     with patch.object(ha.requests, "post", side_effect=calls) as post_mock, \
+         patch.object(ha.requests, "get", return_value=_resp(200)), \
          patch.object(ha.time, "sleep"):
         assert ha.set_climate_temperature("climate.spa", 38.0) is True
     assert post_mock.call_count == 2

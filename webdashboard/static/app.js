@@ -258,10 +258,34 @@ function savAvgPillsHtml(b) {
   return `<div class="w2-sav-pills">
     ${stMon != null ? `<span class="w2-sav-pill"><span>${est ? "Uppskattad styrningsbesparing" : "Styrningsbesparing"}</span> <span data-noi18n>≈ ${fmt(stMon)} ${u}/mån</span></span>` : ""}
     ${stYr != null ? `<span class="w2-sav-pill mut" data-noi18n>≈ ${fmt(stYr)} ${u}/år</span>` : ""}
-    ${totMon != null && (stMon == null || Math.round(totMon) !== Math.round(stMon)) ? `<span class="w2-sav-pill mut"><span>${est ? "total nytta inkl. solel (uppskattad)" : "total nytta inkl. solel"}</span> <span data-noi18n>≈ ${fmt(totMon)} ${u}/mån</span></span>` : ""}
+    ${totMon != null && (stMon == null || Math.round(totMon) !== Math.round(stMon)) ? `<span class="w2-sav-pill mut"><span>${est ? "total nytta inkl. solel (uppskattad)" : "total nytta inkl. solel"}</span> <span data-noi18n>≈ ${(b.price_contract && !b.price_contract.confirmed && (est ? b.price_contract.total_monthly_estimated_interval_kr : b.price_contract.monthly_interval_kr)) ? fmt((est ? b.price_contract.total_monthly_estimated_interval_kr : b.price_contract.monthly_interval_kr)[0]) + "–" + fmt((est ? b.price_contract.total_monthly_estimated_interval_kr : b.price_contract.monthly_interval_kr)[1]) : fmt(totMon)} ${u}/mån</span></span>` : ""}
     ${est ? `<span class="w2-sav-pill mut">${b.days} räknade dygn</span>` : ""}
     ${b.winter_rate ? `<span class="w2-sav-pill mut">vintertakt — överskattar året</span>` : ""}
   </div>`;
+}
+
+function contractIntervalHtml(b) {
+  // Obekräftade pristillägg (planner-lärdom 3): total nytta är ett
+  // intervall, aldrig en exakt siffra, tills ägaren bekräftat avtalet.
+  const pc = b && b.price_contract;
+  if (!pc || pc.confirmed || !pc.total_interval_kr) return "";
+  return `<div class="hs-warn" style="margin-top:8px"><b>Obekräftade pristillägg</b>
+    <div class="note">Total nytta visas som intervall: utan pristillägg till med obekräftade tillägg. Tilläggen kan vara standard eller kopierade från ett annat hus. Bekräfta ditt eget avtal så blir siffran exakt.</div>
+    <button type="button" class="icobtn" data-contract-confirm style="margin-top:8px">Detta är mitt avtal</button></div>`;
+}
+function contractValTxt(b) {
+  const pc = b && b.price_contract;
+  if (pc && !pc.confirmed && pc.total_interval_kr) {
+    const f = (v) => Math.round(v).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"));
+    return `${f(pc.total_interval_kr[0])}–${f(pc.total_interval_kr[1])} ${moneyUnit()}`;
+  }
+  return null;
+}
+function wireContractConfirm(root, redraw) {
+  root.querySelectorAll("[data-contract-confirm]").forEach((btn) => btn.onclick = async () => {
+    try { await postJSON("api/price-contract/confirm", {}); toast("Sparat - pristilläggen är bekräftade"); redraw(); }
+    catch (e) { toast(userErr(e)); }
+  });
 }
 
 function savingsSinceStart(d) {
@@ -269,11 +293,11 @@ function savingsSinceStart(d) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
   const col = (v) => (v >= 0 ? "var(--acc)" : "var(--bad)");
   if (b && b.items && (b.items.length > 1 || b.solar_suspect)) {
-    const valTxt = `${sgn(b.total_kr)}${Math.abs(Math.round(b.total_kr)).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} ${moneyUnit()}`;
+    const valTxt = contractValTxt(b) || `${sgn(b.total_kr)}${Math.abs(Math.round(b.total_kr)).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} ${moneyUnit()}`;
     const hasSupport = b.items.some((it) => it.key === "support");
-    return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><span class="note">${hasSupport ? "Total nytta inkl. solel och elstöd sedan start" : "Total nytta inkl. solel sedan start"}${b.since ? " (" + b.since + ")" : ""}</span>
+    return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><span class="note">${hasSupport ? "Total nytta inkl. solel och uppskattat elstöd sedan start" : "Total nytta inkl. solel sedan start"}${b.since ? " (" + b.since + ")" : ""}</span>
       <div style="font-size:1.5rem;font-weight:800;color:${col(b.total_kr)};font-variant-numeric:tabular-nums"><span id="savnum2" data-val="${valTxt}" data-noi18n>${valTxt}</span></div>
-      ${savAvgPillsHtml(b)}${benefitRowsHtml(b)}</div>`;
+      ${contractIntervalHtml(b)}${savAvgPillsHtml(b)}${benefitRowsHtml(b)}</div>`;
   }
   if (!a || !a.days) return "";
   const valTxt = `${sgn(a.saved_kr)}${Math.abs(Math.round(a.saved_kr)).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} ${moneyUnit()}`;
@@ -290,15 +314,15 @@ function savingsCardHtml(d) {
   const shown = useBenefitHero ? b.total_kr : (p.saved_kr == null ? 0 : p.saved_kr);
   const pos = shown >= 0;
   const sign = shown > 0 ? "+" : shown < 0 ? "−" : "";
-  const kr = `${sign}${Math.abs(Math.round(shown)).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} ${moneyUnit()}`;
+  const kr = (useBenefitHero && contractValTxt(b)) || `${sign}${Math.abs(Math.round(shown)).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} ${moneyUnit()}`;
   const pct = !useBenefitHero && p.pct != null ? ` <span style="font-size:1rem;font-weight:700;opacity:.8">(${p.pct > 0 ? "+" : ""}${p.pct.toFixed(0)} %)</span>` : "";
   const hasBenefitSupport = Boolean(b && b.items && b.items.some((it) => it.key === "support"));
   const sub = useBenefitHero
-    ? `${hasBenefitSupport ? "Total ekonomisk nytta inkl. solel och elstöd" : "Total ekonomisk nytta inkl. solel"} sedan ${b.since || "start"} · ${b.days} dagar med data`
+    ? `${hasBenefitSupport ? "Total ekonomisk nytta inkl. solel och uppskattat elstöd" : "Total ekonomisk nytta inkl. solel"} sedan ${b.since || "start"} · ${b.days} dagar med data`
     : (p.days
       ? `${p.kwh.toFixed(0)} kWh köpt för ${p.paid_kr.toFixed(0)} ${moneyUnit()}, mot ${(p.paid_kr + p.saved_kr).toFixed(0)} ${moneyUnit()} utan styrning (inkl. moms)${p.days > 1 ? ` · ${p.days} dagar med data` : ""}`
       : "Ingen mätdata för perioden än.");
-  const title = useBenefitHero ? (hasBenefitSupport ? "Total ekonomisk nytta inkl. solel och elstöd" : "Total ekonomisk nytta inkl. solel") : "Sparat genom smart tajmning";
+  const title = useBenefitHero ? (hasBenefitSupport ? "Total ekonomisk nytta inkl. solel och uppskattat elstöd" : "Total ekonomisk nytta inkl. solel") : "Sparat genom smart tajmning";
   return `
     <div class="card" id="savingscard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
@@ -308,6 +332,7 @@ function savingsCardHtml(d) {
       <div style="font-size:2.2rem;font-weight:800;margin-top:10px;color:${pos ? "var(--acc)" : "var(--bad)"};font-variant-numeric:tabular-nums"><span id="savnum" data-val="${kr}" data-noi18n>${kr}</span>${pct}</div>
       ${useBenefitHero ? savAvgPillsHtml(b) : ""}
       <div class="note" style="margin-top:6px">${sub}</div>
+      ${useBenefitHero ? contractIntervalHtml(b) : ""}
       ${useBenefitHero ? benefitRowsHtml(b) : savingsSinceStart(d)}
       <div id="savingsbars" style="height:90px;margin-top:8px"></div>
     </div>`;
@@ -330,6 +355,7 @@ async function mountSavings(slotId, tries = 0) {
     const days = Array.isArray(d.days) ? d.days : [];
     const n = savingsPeriod === "today" ? 1 : savingsPeriod === "week" ? 7 : days.filter((r) => d.today && r.day && r.day.startsWith(d.today.slice(0, 7))).length;
     savingsBars("savingsbars", days.slice(-Math.max(n, 7)));
+    wireContractConfirm(slot, () => mountSavings(slotId));
     slot.querySelectorAll("#savingsseg button").forEach((b) => b.onclick = () => {
       savingsPeriod = b.dataset.p;
       try { localStorage.setItem("ew_savings_period", savingsPeriod); } catch (e) { /* privat läge */ }
@@ -522,6 +548,26 @@ function premiumTimeHtml(iso, label) {
   const day = sameDay ? "" : new Intl.DateTimeFormat(((window.I18N && window.I18N.locale) || "sv-SE"), { timeZone: houseTz(), day: "numeric", month: "short" }).format(t) + " ";
   return `<span>${label.replace("{tid}", esc(day + hhmm))}</span>`;
 }
+
+// Fallback syns med orsak (planner-lärdom 6): även när planeraren hunnit
+// återhämta sig visas senaste avbrottet ett dygn, annars är det osynligt
+// att den lokala grunden styrde (Emil 2026-12-23, fallback kl 00:42).
+function premiumFallbackCauseHtml(planner) {
+  const texts = {
+    timeout: "Orsak: planeraren svarade inte i tid (timeout).",
+    unreachable: "Orsak: planeraren gick inte att nå.",
+    http: "Orsak: planeraren svarade med ett fel (HTTP).",
+    invalid: "Orsak: planerarens svar gick inte att lita på och avvisades.",
+    payment: "Orsak: prenumerationen är inaktiv.",
+    starting: "Orsak: planeraren höll på att starta.",
+    error: "Orsak: ett fel gjorde att planeringen inte kunde räknas.",
+  };
+  return `<span>${texts[planner && planner.last_fallback_why] || texts.error}</span>`;
+}
+function premiumFallbackNoteHtml(planner) {
+  if (!planner || !planner.fallback_recent || planner.fallback_active) return "";
+  return `<div class="note" style="margin-top:6px">${premiumTimeHtml(planner.last_fallback_at, "Senaste avbrott kl {tid}.")} ${premiumFallbackCauseHtml(planner)} <span>Den lokala grunden styrde då. Premiumplaneringen arbetar igen.</span></div>`;
+}
 function premiumStripHtml(planner, items) {
   if (!planner || !planner.state) return "";
   const st = planner.state;
@@ -534,10 +580,10 @@ function premiumStripHtml(planner, items) {
   if (st === "working") {
     badge = `<span class="badge on">✨ <span>Premiumplaneringen arbetar</span></span>`;
     body = `<div style="margin-top:6px">${premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.")} <span>Den planerar hela huset efter elpris, sol, väder och komfort. Säkerhetsspärrarna körs alltid lokalt hemma hos dig.</span></div>${nextHtml}
-      <div class="note" style="margin-top:6px"><span>Nyttan av styrningen syns i kortet nedan, separat från sol och elstöd. Total nytta märks alltid som total nytta.</span></div>`;
+      <div class="note" style="margin-top:6px"><span>Nyttan av styrningen syns i kortet nedan, separat från sol och elstöd. Total nytta märks alltid som total nytta.</span></div>${premiumFallbackNoteHtml(planner)}`;
   } else if (st === "shadow_working") {
     badge = `<span class="badge on">✨ <span>Premiumplaneringen jämför i bakgrunden</span></span>`;
-    body = `<div style="margin-top:6px">${premiumTimeHtml(planner.last_ok_at, "Senaste jämförelse kl {tid}.")} <span>Den styr inte huset än — den lokala grunden styr, och jämförelsen visar vad premium hade gjort.</span></div>${nextHtml}`;
+    body = `<div style="margin-top:6px">${premiumTimeHtml(planner.last_ok_at, "Senaste jämförelse kl {tid}.")} <span>Den styr inte huset än — den lokala grunden styr, och jämförelsen visar vad premium hade gjort.</span></div>${nextHtml}${premiumFallbackNoteHtml(planner)}`;
   } else if (st === "waiting" || st === "shadow_waiting") {
     badge = `<span class="badge off">✨ <span>Premiumplaneringen är påslagen</span></span>`;
     body = `<div style="margin-top:6px"><span>${st === "shadow_waiting" ? "Ingen jämförelse har gjorts än. Den lokala grunden styr huset som vanligt." : "Ingen plan har räknats än. Den lokala grunden styr huset tills första planen är klar."}</span></div>`;
@@ -546,7 +592,7 @@ function premiumStripHtml(planner, items) {
     body = `<div style="margin-top:6px"><span>Den lokala grunden styr huset tills första planen är klar.</span></div>`;
   } else if (st === "failed" || st === "shadow_failed" || st === "stale" || st === "shadow_stale") {
     badge = `<span class="badge warn">⚠️ <span>Premiumplaneringen svarar inte just nu</span></span>`;
-    body = `<div style="margin-top:6px">${st.endsWith("stale") ? premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.") + " " : ""}<span>Den lokala grunden styr huset just nu, och säkerhetsspärrarna är alltid lokala.</span></div>`;
+    body = `<div style="margin-top:6px">${st.endsWith("stale") ? premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.") + " " : ""}<span>Den lokala grunden styr huset just nu, och säkerhetsspärrarna är alltid lokala.</span></div><div class="note" style="margin-top:6px">${premiumTimeHtml(planner.last_fallback_at, "Föll tillbaka till den lokala grunden kl {tid}.")} ${premiumFallbackCauseHtml(planner)}</div>`;
   } else if (st === "payment_required") {
     badge = `<span class="badge warn">⚠️ <span>Premiumplaneringen är pausad</span></span>`;
     body = `<div style="margin-top:6px"><span>Prenumerationen är inaktiv. Den lokala grunden styr huset som vanligt.</span></div>`;
@@ -833,7 +879,9 @@ function autoFoundCard(p) {
     ? "Laddnivån kan nu hämtas automatiskt i stället för värdet du skriver in själv."
     : p.kind === "attach_soc"
       ? "Bilen saknar laddnivå i EnergyWizard, men Home Assistant har den."
-      : "Bilen finns i Home Assistant men är inte tillagd i EnergyWizard ännu.";
+      : p.kind === "replace_soc"
+        ? "Bilens laddnivåentitet är målladdningen, så planeraren tror att bilen alltid är full. Home Assistant har den riktiga laddnivån."
+        : "Bilen finns i Home Assistant men är inte tillagd i EnergyWizard ännu.";
   const name = p.target_name || p.found_name || "Bil";
   const kwhRow = p.battery_kwh != null
     ? `<div><span>Batteri</span>: <b>${esc(String(p.battery_kwh))} kWh</b> <span>behålls</span></div>`
@@ -855,7 +903,7 @@ function autoFoundCard(p) {
     ${autoFoundProfile(p)}
     <div class="note" style="margin-top:6px">Ingenting ändras förrän du trycker på knappen. Skuggläge och styrning påverkas inte av det här valet.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>Använd den här bilen</span></button>
+      <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>${p.kind === "replace_soc" ? "Byt till riktig laddnivåentitet" : "Använd den här bilen"}</span></button>
       <button type="button" class="icobtn autofound-dismiss" style="opacity:.8">Nej tack</button>
     </div>
     <div class="autofound-error"></div>
@@ -1483,6 +1531,7 @@ async function renderElbil() {
           <div class="note">Bara sol: ingen planerad laddning från nätet, inte heller morgongolvet. Maxpriset jämförs med spotpriset i prisgrafen och gäller inte morgongolvet. Ladda nu fungerar alltid.</div>
           <div class="note">Solmål: solladdningen slutar vid målet (tomt = bilens egen laddgräns, som också måste vara minst lika hög). Balanspunkt 0 = noll export, plus tillåter lite köp, minus behåller lite export.</div>
           <div class="note">Mål utan klar-tid gäller när laddschemat inte har något påslaget mål: laddningen läggs på de billigaste kvartarna bland alla kända priser, även morgondagens när de har publicerats. Morgongolvet 0 = av.</div>
+          <div class="evready" data-car="${esc(c.id)}" style="margin-top:10px"></div>
         </div>
         ${heatCard(c)}
       </div>`;
@@ -1514,6 +1563,40 @@ async function renderElbil() {
       if (q("evsolsoc") && r.solar_soc != null) q("evsolsoc").value = r.solar_soc;
       if (q("evsolkw") && r.solar_start_kw != null) q("evsolkw").value = r.solar_start_kw;
       if (q("evsolbal")) q("evsolbal").value = r.solar_balance_w ?? 0;
+      const slot = document.querySelector(`.evready[data-car="${seg.dataset.car}"]`);
+      if (slot) {
+        const warn = (r.warnings || []).some((w) => w.code === "floor_100_charges_directly")
+          ? `<div class="hs-warn" style="margin-bottom:8px"><b>Morgongolv 100 %: bilen laddar alltid direkt</b>
+             <div class="note">Golvet undantas maxpriset och ska vara nått kl 06, så bilen laddar till fullt direkt oavsett pris. Maxpris och billiga timmar hinner aldrig verka.</div>
+             <button type="button" class="icobtn evfloorfix" data-car="${esc(seg.dataset.car)}" style="margin-top:8px">Sänk golvet till 50 %</button></div>` : "";
+        const ask = r.ask
+          ? `<div class="note" style="font-weight:600">När åker bilen oftast?</div>
+             <div class="note">Avgångstiden är klar-tiden laddningen planeras mot. Svara en gång, eller välj ingen fast tid så gissar EnergyWizard och märker det som gissning.</div>`
+          : r.ready_source === "user"
+            ? `<div class="note">Avgångstid kl ${esc(r.ready_by)} (ditt svar). Laddningen planeras klar till dess.</div>`
+            : `<div class="note">Avgångstid kl ${esc(r.ready_by)} är en gissning. Morgongolvet kl 06 gäller tills du svarar.</div>`;
+        slot.innerHTML = `${warn}${ask}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+            <input type="text" inputmode="numeric" maxlength="5" placeholder="TT:MM" autocomplete="off" class="evreadyby hhmm" data-car="${esc(seg.dataset.car)}" value="${esc(r.ready_source === "user" ? r.ready_by : "")}" style="flex:0 0 5.6em;width:5.6em;min-width:0;text-align:center">
+            <button type="button" class="icobtn evreadysave" data-car="${esc(seg.dataset.car)}">Spara avgångstid</button>
+            ${r.ask ? `<button type="button" class="icobtn evreadyask" data-car="${esc(seg.dataset.car)}">Ingen fast tid</button>` : ""}
+          </div>`;
+        const fix = slot.querySelector(".evfloorfix");
+        if (fix) fix.onclick = async () => {
+          try { await postJSON("api/ev-rules", { car: fix.dataset.car, floor_soc: 50 });
+                toast("Sparat - golvet är 50 %"); renderElbil(); } catch (e) { toast(userErr(e)); }
+        };
+        slot.querySelector(".evreadysave").onclick = async () => {
+          const v = slot.querySelector(".evreadyby").value;
+          try { await postJSON("api/ev-rules", { car: seg.dataset.car, ready_by: v, ready_asked: true });
+                toast("Sparat - avgångstiden gäller från nästa laddplan"); renderElbil(); } catch (e) { toast(userErr(e)); }
+        };
+        const noFixed = slot.querySelector(".evreadyask");
+        if (noFixed) noFixed.onclick = async () => {
+          try { await postJSON("api/ev-rules", { car: seg.dataset.car, ready_by: null, ready_asked: true });
+                toast("Sparat - avgångstiden gissas och märks som gissning"); renderElbil(); } catch (e) { toast(userErr(e)); }
+        };
+      }
     });
   }).catch(() => {});
   document.querySelectorAll(".evrule-save").forEach((b) => b.onclick = async () => {
@@ -1729,8 +1812,10 @@ async function renderSolarPayback() {
       <div class="note" style="margin-top:8px">Kostnaden är det du betalade, efter eventuellt stöd. Startdatum är dagen anläggningen togs i drift. Nätnyttan hittar du på nätbolagets faktura som ersättning för såld el. Skattereduktionen för såld överskottsel gällde till och med 2025-12-31, och EnergyWizard räknar den inte efter slutdatumet.</div>
       ${inp("spbinv", `Anläggningens kostnad (${moneyUnit()})`, d.investment_kr, 'inputmode="decimal"')}
       ${inp("spbstart", "Startdatum (ÅÅÅÅ-MM-DD)", d.start_date, 'placeholder="2023-02-14"')}
-      ${inp("spbnn", "Nätnytta för såld el (öre per kWh)", d.natnytta_ore != null ? d.natnytta_ore : 0, 'inputmode="decimal"')}
-      ${natnyttaScheduleHtml("spbnn", d.natnytta_ore || 0, d.natnytta_schedule)}
+      <div class="note" style="margin-top:8px">Nätnytta för såld el hämtas från Elpris och avgifter. Den ställs in på ett ställe, datumstyrd om nätbolaget ändrar den.</div>
+      ${d.natnytta_legacy ? `<div class="hs-warn" style="margin-top:8px"><b>Gammal nätnytta i solkalkylen</b>
+        <div class="note">Solkalkylens gamla nätnytta ${String(d.natnytta_legacy.natnytta_ore).replace(".", ",")} öre/kWh räknas inte längre. Flytta den till Elpris och avgifter med ett tryck om den är din, annars bekräfta nätbolagets värde där.</div>
+        <button type="button" class="icobtn" id="spbnnmove" style="margin-top:8px">Flytta nätnyttan</button></div>` : ""}
       ${inp("spbtax", "Skattereduktion (öre per kWh)", d.tax_credit_ore, 'inputmode="decimal"')}
       ${inp("spblast", "Skattereduktion t.o.m. (ÅÅÅÅ-MM-DD)", d.tax_credit_last_date, 'placeholder="2025-12-31"')}
       <button class="icobtn" id="spbsave" style="margin-top:12px">Spara uppgifter</button></details>
@@ -1793,10 +1878,15 @@ async function renderSolarPayback() {
   }
   if (!d.owner) return;
   const val = (id) => box.querySelector("#" + id).value;
-  natnyttaScheduleWire(box, "spbnn");
+  const nnmove = box.querySelector("#spbnnmove");
+  if (nnmove) nnmove.onclick = async () => {
+    try { await postJSON("api/price-contract/confirm", { legacy_natnytta: true });
+          toast("Sparat - nätnyttan är flyttad"); renderSolarPayback(); }
+    catch (e) { toast(userErr(e)); }
+  };
   const save = box.querySelector("#spbsave");
   if (save) save.onclick = async () => {
-    try { await postJSON("api/solar-payback/settings", { investment_kr: val("spbinv"), start_date: val("spbstart"), natnytta_ore: val("spbnn"), natnytta_schedule: natnyttaScheduleCollect(box, "spbnn"), tax_credit_ore: val("spbtax"), tax_credit_last_date: val("spblast") });
+    try { await postJSON("api/solar-payback/settings", { investment_kr: val("spbinv"), start_date: val("spbstart"), tax_credit_ore: val("spbtax"), tax_credit_last_date: val("spblast") });
       toast("Sparat"); renderSolarPayback(); } catch (e) { toast(userErr(e)); }
   };
   const msg = box.querySelector("#spbmsg");
@@ -3883,7 +3973,15 @@ async function mountPriceSettings() {
       <div class="note"><code data-noi18n>${esc(d.sensor_problem.entity)}</code> ${esc(I18N.tr("har slutat svara i Home Assistant, så planen går inte på riktiga priser just nu. Betalar du ett fast pris kan du byta till det."))}</div>${choices}</div>`
       : d.suggest_fixed ? `<div class="hs-warn" style="margin-bottom:10px"><b>${esc(I18N.tr("Hur betalar du för elen?"))}</b>
       <div class="note">Ditt land har inget spotpris från Nord Pool och ingen prissensor hittades i Home Assistant.</div>${choices}</div>` : "";
-    body.innerHTML = `${sensorWarn}${usedNow}${estNote}${d.country === "SE" ? `<div id="gridop" style="margin-bottom:12px"></div>` : ""}
+    const pc = d.price_contract || {};
+    const oreTxt = (v) => String(Math.round((v || 0) * 100000) / 1000).replace(".", ",");
+    const contractNote = pc.confirmed ? "" : `<div class="hs-warn" style="margin-bottom:10px"><b>Pristilläggen är obekräftade för det här huset</b>
+      <div class="note">Avgifter vid köp ${oreTxt(d.buy_extra)} öre/kWh och ersättning vid försäljning ${oreTxt(d.sell_extra_base ?? d.sell_extra)} öre/kWh kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="icobtn" id="pcontract" style="font-weight:700">Detta är mitt avtal</button>
+        ${(d.grid_benefit || []).map((g) => `<button type="button" class="icobtn" data-grid-benefit="${esc(g.id)}"><span data-noi18n>${esc(g.name)}</span>: nätnytta ${oreTxt(g.sell_extra_ore / 100)} öre/kWh${(g.sell_extra_schedule || []).map((r) => `, ${oreTxt(r.ore / 100)} öre/kWh från ${r.from}`).join("")}</button>`).join("")}
+      </div></div>`;
+    body.innerHTML = `${sensorWarn}${usedNow}${estNote}${contractNote}${d.country === "SE" ? `<div id="gridop" style="margin-bottom:12px"></div>` : ""}
       <div id="pimplausible"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 170px"><span class="note">Land</span>
@@ -4049,6 +4147,16 @@ async function mountPriceSettings() {
       mountPriceSource("pricesrc", d.country);
     };
     natnyttaScheduleWire(body, "psell");
+    const pcontract = document.getElementById("pcontract");
+    if (pcontract) pcontract.onclick = async () => {
+      try { await postJSON("api/price-contract/confirm", {}); toast("Sparat - pristilläggen är bekräftade"); mountPriceSettings(); }
+      catch (e) { toast(userErr(e)); }
+    };
+    body.querySelectorAll("[data-grid-benefit]").forEach((btn) => btn.onclick = async () => {
+      try { await postJSON("api/price-contract/confirm", { grid_benefit: btn.dataset.gridBenefit });
+            toast("Sparat - nätnyttan är bekräftad"); mountPriceSettings(); }
+      catch (e) { toast(userErr(e)); }
+    });
     if (d.country === "SE") mountGridOperator();
     document.getElementById("phchoice").onchange = (e) => { document.getElementById("phown").style.display = e.target.value === "egen" ? "block" : "none"; };
     const fixNow = document.getElementById("pfixednow");

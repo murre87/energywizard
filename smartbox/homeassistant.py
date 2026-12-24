@@ -26,6 +26,7 @@ requests = _GuardedRequests()
 import urllib3
 import traceback
 
+import command_guard
 import reading
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -127,10 +128,35 @@ def is_own_entity(entity) -> bool:
     return e in _PUBLISHED or e.startswith("sensor.smartbox_")
 
 
+_cold_room_skip_warned: set = set()
+
+
 def indoor_sensors() -> list:
     out = []
     cfg = sensor_config()
+    # Planner-lärdom 1 (Emil 2026-12-23): givare i källare/tvättstuga
+    # (Anton: Matkällare + Tvättstuga styrde värmen) räknas inte in
+    # förrän ägaren bekräftat dem i verifieringen — försiktigt läge,
+    # samma mönster som utegivaren nedan. Bekräftad givare räknas in
+    # som förut; frågan och ett-tryck-bytet bor i planner_sanity.py.
+    cold_confirmed = True
+    try:
+        import ew_settings
+        import planner_sanity
+        cold_confirmed = planner_sanity.indoor_confirmed(
+            ew_settings.load(), cfg.get("indoor") or [])
+    except Exception:
+        cold_confirmed = True   # läsfel får aldrig tysta alla givare
     for i, s in enumerate(cfg.get("indoor") or [], start=1):
+        if not cold_confirmed and isinstance(s, dict) \
+                and planner_sanity.is_cold_room_sensor(
+                    s.get("entity"), s.get("label")):
+            key = str(s.get("entity") or s.get("label"))
+            if key not in _cold_room_skip_warned:
+                print(f"⚠️ Givaren {s.get('label') or s.get('entity')} sitter i källare/tvättstuga - räknas inte in i "
+                      "innetemperaturen förrän den bekräftats i verifieringen.")
+                _cold_room_skip_warned.add(key)
+            continue
         if isinstance(s, dict) and is_own_entity(s.get("entity")):
             if s["entity"] not in _self_skip_warned:
                 print(f"⚠️ Givaren {s.get('label') or s['entity']} är EnergyWizards egen publicerade sensor - räknas inte in i "
@@ -350,6 +376,12 @@ def rejected_commands(within_s=86400):
     now = time.time()
     return [dict(r) for r in _rejected.values() if now - r["last"] <= within_s]
 
+def stopped_commands():
+    """Kommandon som stoppats efter upprepade fel (command_guard):
+    [{entity_id, service, kind, retry_in_s, suppressed}]. Lokalt bara -
+    entitetsnamn följer aldrig med telemetrin."""
+    return command_guard.GUARD.snapshot()
+
 def publish_states(entities: dict):
     """Publicerar smartbox-värden som sensorer i HA (POST /api/states/<entity_id>) så de kan visas i dashboarden.
     entities = {entity_id: (state, attributes)}. Sensorerna är icke-persistenta (finns tills HA startas om) och
@@ -550,24 +582,73 @@ report_failure = _fail   # steg 5b: drivrutinerna rapporterar fel på samma sät
 def post_service(service_path: str, payload: dict, timeout: float = 5):
     """POST /services/<domän>/<tjänst> (t.ex. "switch/turn_on") mot HA. Ger svaret, och kastar vid fel (raise_for_status) så att
     anroparen avgör hur felet rapporteras. Går genom skuggläget som alla skrivningar. Generiskt: märkeskunskapen bor i drivrutinerna.
-    Offline entitet (unavailable/unknown i HA) anropas inte alls - samma regel
-    som _call_service (Antons Balboa 2026-12-23; Emils Gecko samma mönster):
-    ConnectionError direkt i stället för hängande anrop, funnel-kvitto
-    skipped_offline en gång per episod. Ingen backoff här: anroparen äger
-    omprövning/loggning och timeouten är redan kort (5-10 s)."""
+
+    Samma kommandokvitto som _call_service (planner-lärdom 2): bara
+    återläst värde räknas som lyckat, upprepade fel stoppas med backoff
+    (command_guard) i stället för att skickas varje varv. Stopp och
+    återläsning som inte stämmer kastas som ConnectionError, så
+    anroparens befintliga felväg rapporterar ärligt False. Offline entitet
+    (unavailable/unknown i HA) anropas inte alls - samma regel som
+    _call_service (Antons Balboa 2026-12-23): ConnectionError direkt i
+    stället för hängande anrop, funnel-kvitto skipped_offline en gång
+    per episod."""
     if not _BASE:
         _warn_unconfigured()
         raise ConnectionError("Home Assistant är inte kopplat (adress saknas eller är ogiltig)")
-    entity_id = (payload or {}).get("entity_id") if isinstance(payload, dict) else None
-    if isinstance(entity_id, str) and not _shadow_active() and _entity_offline(entity_id):
+    entity_id = payload.get("entity_id") if isinstance(payload, dict) else None
+    entity_id = entity_id if isinstance(entity_id, str) else service_path.split("/")[0]
+    shadow = _shadow_active()
+    if isinstance(entity_id, str) and not shadow and _entity_offline(entity_id):
         if entity_id not in _offline_episode:
             _offline_episode.add(entity_id)
             _receipt(service_path, "skipped_offline")
             print(f"⚠️ {service_path} på {entity_id} skickades inte: entiteten är offline "
                   f"(unavailable i HA) - försöker igen när den svarar")
         raise ConnectionError(f"{entity_id} är offline (unavailable i HA), kommandot skickades inte")
-    r = requests.post(f"{_BASE}/services/{service_path}", headers=_HEADERS, json=payload, timeout=timeout, verify=_VERIFY)
-    r.raise_for_status()
+    if not shadow and command_guard.GUARD.blocked(entity_id, service_path, payload)[0]:
+        raise ConnectionError(
+            f"{service_path} på {entity_id} är stoppad efter upprepade fel "
+            f"(provas igen efter backoff)")
+    try:
+        r = requests.post(f"{_BASE}/services/{service_path}", headers=_HEADERS, json=payload, timeout=timeout, verify=_VERIFY)
+        r.raise_for_status()
+    except Exception as e:
+        if not shadow:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            if isinstance(e, requests.HTTPError) and status is not None \
+                    and 400 <= status < 500 and status != 429:
+                _guard_failure(entity_id, service_path, payload, "rejected",
+                               f"HTTP {status}")
+                _receipt(service_path, "rejected")
+            elif isinstance(e, (requests.Timeout, requests.ConnectionError)):
+                _guard_failure(entity_id, service_path, payload, "timeout",
+                               type(e).__name__)
+                _receipt(service_path, "timeout")
+        raise
+    if shadow:
+        return r
+    readback = _readback_matches(entity_id, service_path, payload)
+    if readback is True:
+        _guard_success(entity_id, service_path, payload)
+        _receipt(service_path, "confirmed")
+        return r
+    _receipt(service_path, "unverified")
+    if readback is False:
+        print(f"⚠️ {service_path} på {entity_id}: skickat men det återlästa "
+              f"värdet stämde inte - räknas inte som lyckat")
+        _guard_failure(entity_id, service_path, payload, "unverified",
+                       "återläst värde stämde inte")
+        if service_path in ("climate/set_temperature",
+                            "water_heater/set_temperature"):
+            # Temperaturattributet släpar efter hos bil/spa (Tesla
+            # vaknar, Gecko uppdaterar långsamt): läget är kvittot,
+            # temperaturen räknas ärligt obekräftad ovan och stoppas
+            # av guarden vid upprepning, men hela kommandot fälls inte
+            # (samma semantik som bilklimatets timeout, #190).
+            return r
+        raise ConnectionError(
+            f"{service_path} på {entity_id}: skickat men återläst värde "
+            f"stämde inte")
     return r
 
 
@@ -1277,6 +1358,77 @@ _SERVICE_TIMEOUT_S = (5, 15)   # (connect, read): molnskrivningar kan ta över 1
                                # sedan backoff (nedan) i stället för omedelbar omprövning.
 
 
+def _shadow_active() -> bool:
+    try:
+        import shadow
+        return shadow.active()
+    except Exception:
+        return False
+
+
+def _expected_readback(entity_id: str, service: str, payload: dict):
+    """(fält, förväntat värde) som ska läsas tillbaka på entiteten, eller
+    None när tjänsten inte har ett värde att läsa tillbaka (generiska
+    integrationstjänster, knappar). Då kan kommandot aldrig kallas
+    bekräftat - det är skickat, inte lyckat (planner-lärdom 2)."""
+    if not isinstance(payload, dict) or not isinstance(entity_id, str) \
+            or "." not in entity_id:
+        return None
+    if service == "number/set_value" and "value" in payload:
+        return ("state", payload["value"])
+    if service == "select/select_option" and "option" in payload:
+        return ("state", payload["option"])
+    if service in ("climate/set_temperature", "water_heater/set_temperature") \
+            and "temperature" in payload:
+        return ("temperature", payload["temperature"])
+    if service == "climate/set_hvac_mode" and "hvac_mode" in payload:
+        return ("state", payload["hvac_mode"])
+    if service == "water_heater/set_operation_mode" and "operation_mode" in payload:
+        return ("operation_mode", payload["operation_mode"])
+    domain, _, action = service.partition("/")
+    if domain in ("switch", "light", "input_boolean") and action in ("turn_on", "turn_off"):
+        return ("state", "on" if action == "turn_on" else "off")
+    return None
+
+
+def _readback_matches(entity_id: str, service: str, payload: dict):
+    """True: återläst värde stämmer. False: det stämmer inte (eller går
+    inte att läsa). None: tjänsten har inget återläsbart värde."""
+    expected = _expected_readback(entity_id, service, payload)
+    if expected is None:
+        return None
+    field, want = expected
+    for attempt in (1, 2):
+        try:
+            r = requests.get(f"{_BASE}/states/{entity_id}", headers=_HEADERS,
+                             timeout=5, verify=_VERIFY)
+            if r.status_code == 200:
+                data = r.json()
+                if isinstance(data, dict) and data.get("entity_id"):
+                    _states_cache[entity_id] = data
+                cur = data.get("state") if field == "state" \
+                    else (data.get("attributes") or {}).get(field)
+                if isinstance(want, (int, float)) and not isinstance(want, bool) \
+                        or (isinstance(want, str) and field == "state"
+                            and service == "number/set_value"):
+                    try:
+                        # Temperatursteg rundas av enheten (0,5 °C); number
+                        # behåller den gamla snäva toleransen (_already).
+                        tol = 0.51 if field == "temperature" \
+                            else max(0.01, abs(float(want)) * 0.005)
+                        if abs(float(cur) - float(want)) <= tol:
+                            return True
+                    except (TypeError, ValueError):
+                        pass
+                elif cur is not None and str(cur) == str(want):
+                    return True
+        except Exception:
+            pass
+        if attempt == 1:
+            time.sleep(2)     # långsam integration får en chans att hinna ikapp
+    return False
+
+
 def _landed(entity_id: str, payload: dict) -> bool:
     """Står entiteten nu på det vi bad om? (efter en read-timeout på själva skrivningen)"""
     try:
@@ -1289,9 +1441,32 @@ def _landed(entity_id: str, payload: dict) -> bool:
             _already(entity_id, "\0")   # hämtar färsk state+attribut till cachen
             cur = ((_states_cache.get(entity_id) or {}).get("attributes") or {}).get("temperature")
             return cur is not None and abs(float(cur) - float(payload["temperature"])) <= 0.11
+        # Övriga återläsbara tjänster (climate hvac-mode, water_heater
+        # operation-mode) prövas likadant; tjänsten härleds ur payloaden
+        # bara för dessa kända former. Temperatur ovan behåller den
+        # snäva toleransen från Anton-fixen.
+        for service in ("climate/set_hvac_mode",
+                        "water_heater/set_operation_mode"):
+            if _expected_readback(entity_id, service, payload) is not None:
+                return _readback_matches(entity_id, service, payload) is True
     except (TypeError, ValueError):
         pass
     return False
+
+
+def _guard_failure(entity_id, service, payload, kind, detail=""):
+    """Räkna felet; varningen skrivs bara när stoppet slår till (sist)."""
+    warning = command_guard.GUARD.record_failure(
+        entity_id, service, payload, kind, detail)
+    if warning:
+        print(warning)
+    return warning
+
+
+def _guard_success(entity_id, service, payload):
+    recovered = command_guard.GUARD.record_success(entity_id, service, payload)
+    if recovered:
+        print(recovered)
 
 
 def _receipt(service: str, outcome: str) -> None:
@@ -1394,13 +1569,22 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
     Read-timeout omprövas INTE direkt: HA har tagit emot anropet och integrationen
     hänger (offline enhet/moln), en omprövning fördubblar bara blockeringen av
     huvudloopen. I stället återläses värdet (_landed) och nästa prov sker efter
-    backoff-pausen. Riktiga fel (401/404/...) är ❌ utan omprövning, som förut."""
+    backoff-pausen. Riktiga fel (401/404/...) är ❌ utan omprövning, som förut.
+    Offline entitet (unavailable/unknown) anropas inte alls (Antons Balboa).
+
+    Kommandokvitto (planner-lärdom 2): bara ett värde som lästs tillbaka på
+    entiteten räknas som lyckat. HTTP 200 ensamt är "skickat, obekräftat"
+    (unverified). Upprepade fel på samma kommando stoppas med backoff
+    (command_guard + pausen 15/30/60 min) i stället för att skickas varje
+    varv; varningen kommer när stoppet slår till, med orsak. Skuggläget
+    skickar inget på riktigt och räknas aldrig som lyckat eller misslyckat."""
     if isinstance(payload, dict) and isinstance(payload.get("entity_id"), str):
         new_id = resolve_alias(payload["entity_id"])
         if new_id != payload["entity_id"]:
             payload = {**payload, "entity_id": new_id}
             entity_id = new_id
     payload = _correct_select_option(entity_id, service, payload)
+    shadow = _shadow_active()
     if not _BASE:
         _warn_unconfigured()
         return False
@@ -1415,6 +1599,8 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
         backoff = _cmd_backoff.get((entity_id, service)) or {}
         if retry and backoff.get("until", 0) > time.time():
             return False   # paus efter timeout/avvisat; statusraden gavs när pausen sattes
+        if command_guard.GUARD.blocked(entity_id, service, payload)[0]:
+            return False   # stoppad efter upprepade fel; varningen är redan given
     if _refuse_invalid(entity_id, service, payload):
         return False
     for attempt in ((1, 2) if retry else (1,)):
@@ -1427,8 +1613,25 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 verify=_VERIFY,
             )
             r.raise_for_status()
-            _note_cmd_success(entity_id, service)
-            _receipt(service, "confirmed")
+            if shadow:
+                return True       # simulerat: inget kvitto, ingen guard
+            _note_cmd_success(entity_id, service)   # HA svarade: offline-/timeoutpausen hävs
+            readback = _readback_matches(entity_id, service, payload)
+            if readback is True:
+                _guard_success(entity_id, service, payload)
+                _receipt(service, "confirmed")   # återläst värde stämmer
+                return True
+            # Skickat men inte återläst: räknas inte som lyckat. Tjänster
+            # utan återläsbart värde (readback None) returnerar ändå True
+            # till anroparen - anropet togs emot - men kvittot säger
+            # ärligt "unverified", aldrig "confirmed".
+            _receipt(service, "unverified")
+            if readback is False:
+                print(f"⚠️ {service} på {entity_id}: skickat men det återlästa "
+                      f"värdet stämde inte - räknas inte som lyckat")
+                _guard_failure(entity_id, service, payload, "unverified",
+                               "återläst värde stämde inte")
+                return False
             return True
         except requests.HTTPError as e:
             status = getattr(getattr(e, "response", None), "status_code", None)
@@ -1438,7 +1641,13 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 continue
             _record_rejected(entity_id, service)
             _receipt(service, "rejected")
-            pause = _note_cmd_failure(entity_id, service) if retry else 0
+            if not shadow:
+                # 5xx/429 är drift (HA startar om), inte fel entitet/värde:
+                # det ska inte stoppa kommandot som om det vore felbyggt.
+                if status is not None and 400 <= status < 500 and status != 429:
+                    _guard_failure(entity_id, service, payload, "rejected",
+                                   f"HTTP {status}")
+            pause = _note_cmd_failure(entity_id, service) if retry and not shadow else 0
             _fail(f"Fel vid {service} på {entity_id}: {e}" + (f" (nästa försök om {pause // 60} min)" if pause else ""), e)
             return False
         except requests.RequestException as e:
@@ -1453,19 +1662,27 @@ def _call_service(entity_id: str, service: str, payload: dict, *, retry: bool = 
                 # Integrationer som ringer ett moln (Tesla, myUplink) svarar ibland efter timeout fast kommandot gick
                 # igenom (#568): står entiteten redan på värdet var det ingen tappad styrsignal.
                 print(f"⚠️ {service} på {entity_id}: svaret dröjde men värdet gick igenom")
-                _note_cmd_success(entity_id, service)
+                if not shadow:
+                    _guard_success(entity_id, service, payload)
+                    _note_cmd_success(entity_id, service)
                 _receipt(service, "confirmed")   # återläst på entiteten trots timeout
                 return True
             _record_rejected(entity_id, service)
             _receipt(service, "timeout" if isinstance(e, (requests.Timeout, requests.ConnectionError)) else "rejected")
-            pause = _note_cmd_failure(entity_id, service) if retry else 0
+            if not shadow:
+                _guard_failure(entity_id, service, payload, "timeout",
+                               type(e).__name__)
+            pause = _note_cmd_failure(entity_id, service) if retry and not shadow else 0
             _fail(f"Fel vid {service} på {entity_id}: {e}" + (f" (nästa försök om {pause // 60} min)" if pause else ""), e)
             return False
         except Exception as e:
             _record_rejected(entity_id, service)
             _receipt(service, "rejected")
-            if retry:
-                _note_cmd_failure(entity_id, service)
+            if not shadow:
+                _guard_failure(entity_id, service, payload, "error",
+                               type(e).__name__)
+                if retry:
+                    _note_cmd_failure(entity_id, service)
             _fail(f"Fel vid {service} på {entity_id}: {e}", e)
             return False
     return False
@@ -1575,7 +1792,12 @@ def _refuse_invalid(entity_id: str, service: str, payload: dict) -> bool:
     _refused_until[key] = time.time() + 3600
     _record_rejected(entity_id, service)
     _receipt(service, "rejected")
-    print(f"⚠️ {service} på {entity_id} skickades inte: {why}")
+    # Fel entitet/värde felsöks, inte upprepas: efter tröskeln stoppas
+    # kommandot med backoff och varningen med orsak skrivs en gång.
+    # I skuggläget skickas inget på riktigt, så inget stopp räknas där.
+    if _shadow_active() or not _guard_failure(
+            entity_id, service, payload, "invalid", why):
+        print(f"⚠️ {service} på {entity_id} skickades inte: {why}")
     return True
 
 
@@ -1584,6 +1806,11 @@ def set_number(entity_id: str, value: float, force: bool = False) -> bool:
     set_solaredge_limit redan gör mot en hårdkodad entitet, återanvändbar av generiska
     drivrutiner (laddström, exportgräns m.fl.). force=True skriver även om värdet redan stämmer (håll-vid-liv)."""
     if not force and _already(entity_id, value):
+        # Värdet lästes tillbaka på entiteten: det är kvittot, och ett
+        # tidigare stopp för samma kommando hävs.
+        if not _shadow_active():
+            _guard_success(entity_id, "number/set_value",
+                           {"entity_id": entity_id, "value": str(value)})
         return True
     return _call_service(entity_id, "number/set_value",
                          {"entity_id": entity_id, "value": str(value)})
@@ -1604,6 +1831,9 @@ def set_select(entity_id: str, option: str, force: bool = False) -> bool:
     option = _correct_select_option(entity_id, "select/select_option",
                                     {"entity_id": entity_id, "option": option}).get("option", option)
     if not force and _already(entity_id, option):
+        if not _shadow_active():
+            _guard_success(entity_id, "select/select_option",
+                           {"entity_id": entity_id, "option": option})
         return True
     return _call_service(entity_id, "select/select_option",
                          {"entity_id": entity_id, "option": option})

@@ -48,7 +48,7 @@ def test_funnel_ingest_vitlista_och_aggregering(monkeypatch, tmp_path):
     assert steps["scan_done"]["dropped_from_prev"] == 1
     assert steps["sharp"]["houses"] == 0          # negativ tid kastades av vitlistan
     assert f["commands"] == {"climate_set_temperature":
-                             {"confirmed": 3, "rejected": 0, "timeout": 1,
+                             {"confirmed": 3, "unverified": 0, "rejected": 0, "timeout": 1,
                               "skipped_offline": 0, "sent": 4}}
     assert f["unknown_version_active"] == 1
     assert "sensor" not in str(f)
