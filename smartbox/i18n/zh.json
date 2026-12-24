@@ -6191,5 +6191,7 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "尽管有太阳能盈余，充电仍保持在主保险丝（# A）以内：充电器注明的回退电流高于主保险丝减去安全裕量。",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "充电保持在主保险丝（# A）以内：电表无响应，因此现在超过保险丝充电未经验证是安全的。",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "尽管有太阳能盈余，充电仍保持在主保险丝以内：主保险丝大小未知。",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充电盒只能开关，此时消耗 # A，超过主保险丝（# A），因此充电等待。"
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "充电盒只能开关，此时消耗 # A，超过主保险丝（# A），因此充电等待。",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "預設。預測兩個方向都會出錯，因此計劃會按比預測稍少的太陽能和稍多的用電來計算。意外更少，節省估算更誠實。",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "按預測計劃，並在電池中保留一部分供稍後使用。"
 }

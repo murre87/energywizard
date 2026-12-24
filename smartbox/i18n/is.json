@@ -6191,5 +6191,7 @@
   "Laddningen hålls inom huvudsäkringen (# A) trots solöverskott: laddarens angivna fallback-ström ligger över huvudsäkringen minus säkerhetsmarginalen.": "Hleðslan er haldið innan aðalöryggisins (# A) þrátt fyrir sólarafgang: tilgreindur varastrautur hleðslutækisins er yfir aðalörygginu mínus öryggismörk.",
   "Laddningen hålls inom huvudsäkringen (# A): elmätaren svarar inte, så laddning över säkringen är inte verifierat säker just nu.": "Hleðslan er haldið innan aðalöryggisins (# A): rafmagnsmælirinn svarar ekki, svo hleðsla yfir örygginu er ekki sannreynt örugg núna.",
   "Laddningen hålls inom huvudsäkringen trots solöverskott: huvudsäkringens storlek är okänd.": "Hleðslan er haldið innan aðalöryggisins þrátt fyrir sólarafgang: stærð aðalöryggisins er óþekkt.",
-  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hleðslustöðina er aðeins hægt að kveikja/slökkva á og hún dregur þá # A, yfir aðalörygginu (# A), svo hleðslan bíður."
+  "Laddboxen kan bara slås på/av och drar då # A, över huvudsäkringen (# A), så laddningen väntar.": "Hleðslustöðina er aðeins hægt að kveikja/slökkva á og hún dregur þá # A, yfir aðalörygginu (# A), svo hleðslan bíður.",
+  "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Sjálfgefið. Spár skjátlast í báðar áttir, svo áætlunin reiknar með aðeins minni sól og aðeins meiri notkun en spáin. Færri óvænt atvik og heiðarlegri sparnaður.",
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Skipuleggur eftir spánni og geymir hluta í rafhlöðunni til síðar."
 }
