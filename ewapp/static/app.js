@@ -1036,7 +1036,7 @@ function approveCard() {
     <div class="note" id="approvestatus"></div></div>`;
 }
 function wireApprove() {
-  document.querySelectorAll(".approve-save-anyway").forEach((b) => {
+  (document.querySelectorAll ? document.querySelectorAll(".approve-save-anyway") : []).forEach((b) => {
     b.onclick = async () => {
       b.disabled = true;
       try {

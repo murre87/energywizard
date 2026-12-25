@@ -465,7 +465,13 @@ def _episode_key(text: str, err) -> str:
     norm = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<ip>", norm)
     norm = re.sub(r"\d+(?:[.,]\d+)?", "#", norm)
     status = getattr(getattr(err, "response", None), "status_code", "")
-    return f"{type(err).__name__}{status}:{norm[:160]}"
+    body = ""
+    if status:
+        # Samma text+status men olika HA-svar är olika fel (t.ex.
+        # "not running" mot "not ready" vid Supervisor-omstart).
+        body = " ".join(str(getattr(getattr(err, "response", None),
+                                     "text", "") or "").split())[:120]
+    return f"{type(err).__name__}{status}:{norm[:160]}:{body}"
 
 
 def _entity_hint(text: str, err):
@@ -1483,11 +1489,13 @@ def call_service(domain: str, service: str, data: dict) -> bool:
     return _call_service(target, f"{domain}/{service}", data)
 
 
-def _already(entity_id: str, want) -> bool:
+def _already(entity_id: str, want, force: bool = False) -> bool:
     """Läs före skriv (#194): står entiteten redan på värdet skrivs det inte igen. Många växelriktare och batterier
     sparar number/select-värden i flashminne som tål ett begränsat antal skrivningar."""
-    if not _ha_probe_due() or _read_blocked(entity_id):
+    if not force and (not _ha_probe_due() or _read_blocked(entity_id)):
         return False   # HA/integrationen svarade nyss inte: läs-backoff, ingen timeout-spam varje varv
+    # force = återläsning efter timeout (_landed): kvittot på om
+    # kommandot gick igenom får aldrig blockeras av läs-backoffen.
     try:
         r = requests.get(f"{_BASE}/states/{entity_id}", headers=_HEADERS, timeout=5, verify=_VERIFY)
         if r.status_code != 200:
@@ -1585,7 +1593,7 @@ def _readback_matches(entity_id: str, service: str, payload: dict):
                     return True
         except Exception:
             _note_read_failure(entity_id)
-            pass
+            continue          # GET-fel: prova direkt igen, ingen paus
         if attempt == 1:
             time.sleep(2)     # långsam integration får en chans att hinna ikapp
     return False
@@ -1596,11 +1604,11 @@ def _landed(entity_id: str, payload: dict) -> bool:
     try:
         time.sleep(3)
         if "value" in payload:
-            return _already(entity_id, float(payload["value"]))
+            return _already(entity_id, float(payload["value"]), force=True)
         if "option" in payload:
-            return _already(entity_id, payload["option"])
+            return _already(entity_id, payload["option"], force=True)
         if "temperature" in payload:
-            _already(entity_id, "\0")   # hämtar färsk state+attribut till cachen
+            _already(entity_id, "\0", force=True)   # hämtar färsk state+attribut till cachen
             cur = ((_states_cache.get(entity_id) or {}).get("attributes") or {}).get("temperature")
             return cur is not None and abs(float(cur) - float(payload["temperature"])) <= 0.11
         # Övriga återläsbara tjänster (climate hvac-mode, water_heater
@@ -1694,7 +1702,10 @@ def _entity_offline(entity_id: str) -> bool:
     now = time.time()
     # Färsk bekräftelse högst 1/min först, sedan växande (läs-backoff):
     # bulk-cachen varje varv visar ändå direkt när entiteten är tillbaka.
-    if now - _offline_checked_at.get(entity_id, 0) < 60 or _read_blocked(entity_id):
+    # Bekräftelseprovet är själva återupptagandet och throttlas redan
+    # till 1/min; läs-backoffen får inte blockera det, annars märks
+    # aldrig att entiteten är tillbaka (Anton-testet).
+    if now - _offline_checked_at.get(entity_id, 0) < 60:
         return state in ("unavailable", "unknown")
     if not _ha_probe_due():
         return state in ("unavailable", "unknown")
