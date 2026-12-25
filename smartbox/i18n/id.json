@@ -6311,5 +6311,21 @@
   "laddtak": "batas pengisian",
   "standard": "bawaan",
   "Batteri in": "Baterai masuk",
-  "Batteri ut": "Baterai keluar"
+  "Batteri ut": "Baterai keluar",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "Mode pergi melindungi rumah dari beku pada {v1} °C, mematikan air panas dan membiarkan spa mendingin. Di rumah mengikuti rencana lagi.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Mode pergi melindungi rumah dari beku pada {v1} °C, mematikan air panas dan membiarkan spa mendingin. Anda selalu bisa kembali ke Rumah.",
+  "Bortaläge – huset frostskyddas": "Pergi – rumah dilindungi dari beku",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Mode pergi – rumah dilindungi dari beku sampai pulang",
+  "Huset värms upp så det är varmt när ni kommer hem.": "Rumah sedang dihangatkan agar hangat saat Anda pulang.",
+  "Huset värms upp så det är varmt vid hemkomst": "Rumah dihangatkan agar hangat saat pulang",
+  "Uppvärmning inför hemkomst": "Penghangatan sebelum pulang",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "Rumah dijaga pada {v1} °C, air panas dan spa beristirahat.",
+  "Planerat: bortaläge – huset frostskyddas": "Direncanakan: mode pergi – rumah dilindungi dari beku",
+  "Planerat: uppvärmning inför hemkomst": "Direncanakan: penghangatan sebelum pulang",
+  "Borta: huset frostskyddas till {v1} °C": "Pergi: rumah dilindungi dari beku pada {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Pergi – rumah dilindungi dari beku",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Penghangatan sebelum pulang",
+  "Borta frostskyddar huset till": "Mode pergi melindungi rumah dari beku pada",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, mematikan air panas dan membiarkan spa mendingin. Di rumah mengikuti rencana lagi.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, mematikan air panas dan membiarkan spa mendingin. Anda selalu bisa kembali ke Rumah."
 }

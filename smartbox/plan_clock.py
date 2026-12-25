@@ -11,7 +11,12 @@ import math
 import os
 import zoneinfo
 
+import away_recovery
 import plan_brief
+
+
+def _away_mode(t, away):
+    return away_recovery.plan_mode_at(t, away)
 
 SWE = zoneinfo.ZoneInfo("Europe/Stockholm")
 SLOT = timedelta(minutes=15)
@@ -44,7 +49,7 @@ def _daylight(ts, latitude, longitude):
     return elevation_sine > math.sin(math.radians(-0.833))
 
 
-def build(now, prices, ev_rows=(), bat_rows=(), heat_modes=None, solar_w=None, full_cost=None, location=None, load_intervals=()):
+def build(now, prices, ev_rows=(), bat_rows=(), heat_modes=None, solar_w=None, full_cost=None, location=None, load_intervals=(), away=None):
     """Ren funktion (testas utan databas).
     prices: [(t, spot)] per kvart eller timme. ev_rows: [(bil, t_slot, kw)]. bat_rows: [(t_slot, action, soc, spot, kw)].
     heat_modes: {timme: 'CHEAP'|'COMFORT'|'EXPENSIVE'}. solar_w: {timme: W}. full_cost(spot, t) -> totalpris.
@@ -105,7 +110,7 @@ def build(now, prices, ev_rows=(), bat_rows=(), heat_modes=None, solar_w=None, f
             "bat": b.get("action"), "bat_kw": b.get("kw"), "soc": b.get("soc"),
             "bat_balance": b.get("balance", False),
             "ev": ev.get(t) or {},
-            "heat": heat_modes.get(hour),
+            "heat": _away_mode(t, away) or heat_modes.get(hour),
             "hw": any(k == "hw" and st <= t < en for k, st, en in loads),
             "spa": any(k == "spa" and st <= t < en for k, st, en in loads),
             "disk": any(k == "disk" and st <= t < en for k, st, en in loads),
@@ -177,8 +182,12 @@ def load(conn, now=None, cars=None):
                               datetime.fromtimestamp(st["end"], SWE)))
     except Exception:
         conn.rollback()
+    away = away_recovery.load_view(conn, now) if _has_heat_pump() else None
     out = build(now, [(r[0], r[1]) for r in prices], [tuple(r) for r in ev_rows], [tuple(r) for r in bat_rows],
-                heat_modes, solar, nordpool.full_buy_cost, location=location, load_intervals=intervals)
+                heat_modes, solar, nordpool.full_buy_cost, location=location, load_intervals=intervals, away=away)
+    if away:
+        out["away"] = {"target_c": away["target_c"],
+                       "return_at": away["return_at"].isoformat() if away.get("return_at") else None}
     out["cars"] = cars or []
     try:
         out["has_battery"] = bool(bat_rows)

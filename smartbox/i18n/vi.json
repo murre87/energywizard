@@ -6311,5 +6311,21 @@
   "laddtak": "giới hạn sạc",
   "standard": "mặc định",
   "Batteri in": "Pin vào",
-  "Batteri ut": "Pin ra"
+  "Batteri ut": "Pin ra",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "Chế độ vắng nhà chống đóng băng cho nhà ở {v1} °C, tắt nước nóng và để spa nguội. Ở nhà lại theo kế hoạch.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Chế độ vắng nhà chống đóng băng cho nhà ở {v1} °C, tắt nước nóng và để spa nguội. Bạn luôn có thể chuyển lại về Ở nhà.",
+  "Bortaläge – huset frostskyddas": "Vắng nhà – nhà được chống đóng băng",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Chế độ vắng nhà – nhà được chống đóng băng đến khi về",
+  "Huset värms upp så det är varmt när ni kommer hem.": "Nhà đang được sưởi ấm để ấm áp khi bạn về nhà.",
+  "Huset värms upp så det är varmt vid hemkomst": "Nhà được sưởi ấm để ấm áp khi về nhà",
+  "Uppvärmning inför hemkomst": "Sưởi ấm trước khi về nhà",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "Nhà được giữ ở {v1} °C, nước nóng và spa nghỉ.",
+  "Planerat: bortaläge – huset frostskyddas": "Kế hoạch: chế độ vắng nhà – nhà chống đóng băng",
+  "Planerat: uppvärmning inför hemkomst": "Kế hoạch: sưởi ấm trước khi về nhà",
+  "Borta: huset frostskyddas till {v1} °C": "Vắng nhà: nhà được chống đóng băng ở {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Vắng nhà – nhà được chống đóng băng",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Sưởi ấm trước khi về nhà",
+  "Borta frostskyddar huset till": "Chế độ vắng nhà chống đóng băng cho nhà ở",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, tắt nước nóng và để spa nguội. Ở nhà lại theo kế hoạch.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, tắt nước nóng và để spa nguội. Bạn luôn có thể chuyển lại về Ở nhà."
 }

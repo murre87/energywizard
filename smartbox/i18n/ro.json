@@ -6311,5 +6311,21 @@
   "laddtak": "limită de încărcare",
   "standard": "implicit",
   "Batteri in": "Baterie intrare",
-  "Batteri ut": "Baterie ieșire"
+  "Batteri ut": "Baterie ieșire",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "Modul plecat protejează casa de îngheț la {v1} °C, oprește apa caldă și lasă spa-ul să se răcească. Acasă urmează din nou planul.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Modul plecat protejează casa de îngheț la {v1} °C, oprește apa caldă și lasă spa-ul să se răcească. Poți reveni oricând la Acasă.",
+  "Bortaläge – huset frostskyddas": "Plecat – casa protejată de îngheț",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Modul plecat – casa este protejată de îngheț până la întoarcere",
+  "Huset värms upp så det är varmt när ni kommer hem.": "Casa se încălzește ca să fie cald când vă întoarceți acasă.",
+  "Huset värms upp så det är varmt vid hemkomst": "Casa se încălzește ca să fie cald la întoarcere",
+  "Uppvärmning inför hemkomst": "Încălzire înainte de întoarcere",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "Casa este menținută la {v1} °C, apa caldă și spa-ul se odihnesc.",
+  "Planerat: bortaläge – huset frostskyddas": "Planificat: modul plecat – casa protejată de îngheț",
+  "Planerat: uppvärmning inför hemkomst": "Planificat: încălzire înainte de întoarcere",
+  "Borta: huset frostskyddas till {v1} °C": "Plecat: casa este protejată de îngheț la {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Plecat – casa protejată de îngheț",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Încălzire înainte de întoarcere",
+  "Borta frostskyddar huset till": "Modul plecat protejează casa de îngheț la",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, oprește apa caldă și lasă spa-ul să se răcească. Acasă urmează din nou planul.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, oprește apa caldă și lasă spa-ul să se răcească. Poți reveni oricând la Acasă."
 }

@@ -1547,7 +1547,7 @@ SETTING_UPDATES = {column: text(f"UPDATE system_settings SET {column} = :v WHERE
 
 def get_settings_row() -> dict:
     with ENGINE.connect() as c:
-        row = c.execute(text("SELECT " + ", ".join(SETTING_RULES) + ", spa_force_heat, spa_schedule_enabled, spa_target_datetime, spa_target_temp, away_mode_enabled, away_return_date FROM system_settings WHERE id = 1")).mappings().first()
+        row = c.execute(text("SELECT " + ", ".join(SETTING_RULES) + ", spa_force_heat, spa_schedule_enabled, spa_target_datetime, spa_target_temp, away_mode_enabled, away_return_date, away_target_temp FROM system_settings WHERE id = 1")).mappings().first()
     return dict(row) if row else {}
 
 
@@ -1673,7 +1673,7 @@ def home():
     cfg = get_settings_row()
     _eco_manual = timed_override.spa_eco_manual(ov, time.time())
     return {"ok": True,
-            "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov), "away_return": (cfg["away_return_date"].astimezone(tz()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
+            "away": bool(cfg.get("away_mode_enabled")), "away_target": float(cfg["away_target_temp"]) if cfg.get("away_target_temp") is not None else 15.0, "away_why": _away_why(ov), "away_return": (cfg["away_return_date"].astimezone(tz()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
             "heat": {"inside": num(st, "sensor.smartbox_inomhustemp"), "target": num(st, "sensor.smartbox_maltemperatur"), "outside": num(st, "sensor.smartbox_utetemperatur"), "mode": ov.get("heat", "auto"),
                      "pump_w": num(st, "sensor.smartbox_effekt_varmepump"), "price_mode": val(st, "sensor.smartbox_lage"), "cop": num(st, "sensor.smartbox_cop"), "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1], "aux": _aux_heat(),
                      "until": intval(ov.get("heat_until")) or None if ov.get("heat") in ("on", "off") else None},
@@ -1752,7 +1752,8 @@ async def home_action(what: str, request: Request):
                                "away_return_date = CASE WHEN away_return_date <= NOW() THEN NULL ELSE away_return_date END WHERE id = 1"))
             else:
                 c.execute(text("UPDATE system_settings SET away_mode_enabled = FALSE WHERE id = 1"))
-        return {"ok": True, "msg": "Borta: huset frostskyddas till 15 °C" if v == "away" else "Hemma: planen styr igen"}
+        _t = get_settings_row().get("away_target_temp")
+        return {"ok": True, "msg": f"Borta: huset frostskyddas till {float(_t) if _t is not None else 15.0:g} °C" if v == "away" else "Hemma: planen styr igen"}
     raise HTTPException(404, "Okänd åtgärd")
 
 

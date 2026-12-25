@@ -26,7 +26,7 @@
 const EW_VERSION = "0.1.0";
 
 const EW_TEXT = {
-  sv: { now: "Nu", plan: "Plan", cars: "Bilar", cheap: "billigt", dear: "dyrt", unknown: "okänt", noData: "Ingen data från EnergyWizard än.",
+  sv: { now: "Nu", plan: "Plan", cars: "Bilar", cheap: "billigt", dear: "dyrt", unknown: "okänt", away: "borta", warmup: "uppvärmning", noData: "Ingen data från EnergyWizard än.",
         missing: (e) => `Hittar inte ${e}. Är EnergyWizard uppdaterad och kopplad till Home Assistant?`, stale: "Gammal data", clock: "Klocka", skyline: "Skyline",
         heat: "Värme", water: "Varmvatten", outdoor: "Ute", setpoint: "Börvärde", within: "inom", cheapUntil: (h) => `Billigt till ${h}`, dearUntil: (h) => `Dyrt till ${h}`, thenCheap: "sedan billigt", thenDear: "sedan dyrt", noHeat: "Ingen värmedata än.", noPlan: "Inget planerat pass", plannedAt: "Planerad laddning", battery: "Laddnivå", notCharging: "Laddar inte", modes: { "Auto": "Auto", "Ladda nu": "Ladda nu", "Pausa": "Pausa" }, modeHint: "Auto = AI-schemat styr. Ladda nu laddar tills bilen är full eller kabeln dras ur.",
         awayModes: { "Hemma": "Hemma", "Borta": "Borta" }, awayHint: "Borta frostskyddar huset till 15 °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.",
@@ -55,7 +55,7 @@ const EW_TEXT = {
         batteryName: "Batteri", powerNow: "Effekt nu", noPlant: "Ingen sol eller batteri i installationen.", noBatPlan: "Ingen plan",
         forecastNote: "Prognosen är resten av dagens och morgondagens plan, inte ett helt dygn.",
         batPlan: { charge: "Laddar", discharge: "Laddar ur", hold: "Sparar", idle: "Vilar", export: "Säljer", auto: "Självförbrukning", standby: "Standby" } },
-  en: { now: "Now", plan: "Plan", cars: "Cars", cheap: "cheap", dear: "expensive", unknown: "unknown", noData: "No data from EnergyWizard yet.",
+  en: { now: "Now", plan: "Plan", cars: "Cars", cheap: "cheap", dear: "expensive", unknown: "unknown", away: "away", warmup: "warming up", noData: "No data from EnergyWizard yet.",
         missing: (e) => `Cannot find ${e}. Is EnergyWizard updated and connected to Home Assistant?`, stale: "Old data", clock: "Clock", skyline: "Skyline",
         heat: "Heating", water: "Hot water", outdoor: "Outdoors", setpoint: "Setpoint", within: "within", cheapUntil: (h) => `Cheap until ${h}`, dearUntil: (h) => `Expensive until ${h}`, thenCheap: "then cheap", thenDear: "then expensive", noHeat: "No heating data yet.", noPlan: "No planned session", plannedAt: "Planned charging", battery: "Charge level", notCharging: "Not charging", modes: { "Auto": "Auto", "Ladda nu": "Charge now", "Pausa": "Pause" }, modeHint: "Auto = the AI plan decides. Charge now charges until the car is full or the cable is unplugged.",
         awayModes: { "Hemma": "Home", "Borta": "Away" }, awayHint: "Away frost-protects the house at 15 °C, turns off hot water and lets the spa cool. Home follows the plan again.",
@@ -84,7 +84,7 @@ const EW_TEXT = {
         batteryName: "Battery", powerNow: "Power now", noPlant: "No solar or battery in the installation.", noBatPlan: "No plan",
         forecastNote: "The forecast is the rest of today's and tomorrow's plan, not a full day.",
         batPlan: { charge: "Charging", discharge: "Discharging", hold: "Saving", idle: "Idle", export: "Selling", auto: "Self-consumption", standby: "Standby" } },
-  cs: { now: "Teď", plan: "Plán", cars: "Auta", cheap: "levné", dear: "drahé", unknown: "neznámé", noData: "Z EnergyWizardu zatím nejsou žádná data.",
+  cs: { now: "Teď", plan: "Plán", cars: "Auta", cheap: "levné", dear: "drahé", unknown: "neznámé", away: "mimo domov", warmup: "zahřívání", noData: "Z EnergyWizardu zatím nejsou žádná data.",
         missing: (e) => `Nelze najít ${e}. Je EnergyWizard aktualizovaný a připojený k Home Assistant?`, stale: "Stará data", clock: "Hodiny", skyline: "Skyline",
         heat: "Vytápění", water: "Teplá voda", outdoor: "Venku", setpoint: "Požadovaná teplota", within: "během", cheapUntil: (h) => `Levné do ${h}`, dearUntil: (h) => `Drahé do ${h}`, thenCheap: "potom levné", thenDear: "potom drahé", noHeat: "Zatím žádná data o vytápění.", noPlan: "Žádný naplánovaný úsek", plannedAt: "Plánované nabíjení", battery: "Úroveň nabití", notCharging: "Nenabíjí", modes: { "Auto": "Auto", "Ladda nu": "Nabíjet teď", "Pausa": "Pozastavit" }, modeHint: "Auto = rozhoduje plán. Nabíjet teď nabíjí, dokud není auto plné nebo se neodpojí kabel.",
         awayModes: { "Hemma": "Doma", "Borta": "Pryč" }, awayHint: "Pryč chrání dům proti mrazu na 15 °C, vypne teplou vodu a nechá vířivku vychladnout. Doma se zase řídí plánem.",
@@ -611,21 +611,21 @@ class EnergyWizardHouseCard extends HTMLElement {
     svg += `<circle cx="${C}" cy="${C}" r="${R0 - 20}" fill="none" stroke="currentColor" stroke-opacity=".07"/>`;
     rows.forEach((r) => {
       const an = ang(r[0]), len = 5 + (R1 - R0 - 5) * ((r[1] - lo) / span), [x1, y1] = pt(an, R0), [x2, y2] = pt(an, R0 + len), ev = r[5] > 0.05;
-      const col = ev ? "#a78bfa" : r[3] === "C" ? "#3fb68b" : r[3] === "E" ? "#e0675e" : "currentColor";
+      const col = ev ? "#a78bfa" : r[3] === "C" ? "#3fb68b" : r[3] === "E" ? "#e0675e" : r[3] === "A" ? "#52697D" : r[3] === "W" ? "#D97706" : "currentColor";
       svg += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${col}" stroke-width="${ev ? 2.8 : 2.1}" stroke-linecap="round" opacity="${ev ? 1 : .55}"/>`; });
     for (let h = 0; h < 24; h++) { const an = (h / 24) * 2 * Math.PI - Math.PI / 2;
       if (h % 6 === 0) { const [x, y] = pt(an, R0 - 14); svg += `<text class="m" x="${f1(x)}" y="${f1(y + 3.4)}" text-anchor="middle" font-size="10" letter-spacing="1.5">${String(h).padStart(2, "0")}</text>`; }
       else { const [x, y] = pt(an, R0 - 12); svg += `<circle cx="${f1(x)}" cy="${f1(y)}" r="1" fill="currentColor" opacity=".3"/>`; } }
     const aN = ang(rows[0][0]), [hx, hy] = pt(aN, R1 + 4), [ix, iy] = pt(aN, R0 - 24);
     svg += `<line x1="${f1(ix)}" y1="${f1(iy)}" x2="${f1(hx)}" y2="${f1(hy)}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="${f1(hx)}" cy="${f1(hy)}" r="4" fill="currentColor"/>`;
-    const mode = a.price && a.price.mode, label = mode === "C" ? t.cheap : mode === "E" ? t.dear : t.unknown;
+    const mode = a.price && a.price.mode, label = mode === "C" ? t.cheap : mode === "E" ? t.dear : mode === "A" ? t.away : mode === "W" ? t.warmup : t.unknown;
     const d0 = new Date(), clock = String(d0.getHours()).padStart(2, "0") + ":" + String(d0.getMinutes()).padStart(2, "0");
     svg += `<text class="m" x="${C}" y="${C - 34}" text-anchor="middle" font-size="11" letter-spacing="2">${esc(t.now.toUpperCase())}</text>
       <text x="${C}" y="${C + 14}" text-anchor="middle" font-size="46" font-weight="300">${clock}</text>
       <text class="m" x="${C}" y="${C + 38}" text-anchor="middle" font-size="12" letter-spacing="1.2">${esc(a.price && a.price.now != null ? fmtPrice(a.price.now, unit, langOf(this)) : "–")}</text>
-      <text x="${C}" y="${C + 58}" text-anchor="middle" font-size="12" font-weight="600" letter-spacing="1.2" fill="${mode === "C" ? "#3fb68b" : mode === "E" ? "#e0675e" : "currentColor"}">${esc(label.toUpperCase())}</text></svg>`;
+      <text x="${C}" y="${C + 58}" text-anchor="middle" font-size="12" font-weight="600" letter-spacing="1.2" fill="${mode === "C" ? "#3fb68b" : mode === "E" ? "#e0675e" : mode === "A" ? "#52697D" : mode === "W" ? "#D97706" : "currentColor"}">${esc(label.toUpperCase())}</text></svg>`;
     const cheap = rows.reduce((m, r) => (r[1] < m[1] ? r : m), rows[0]), dear = rows.reduce((m, r) => (r[1] > m[1] ? r : m), rows[0]);
-    const legend = `<div class="legend"><span><i style="background:#3fb68b"></i>${esc(t.cheap)}</span><span><i style="background:#e0675e"></i>${esc(t.dear)}</span>`
+    const legend = `<div class="legend"><span><i style="background:#3fb68b"></i>${esc(t.cheap)}</span><span><i style="background:#e0675e"></i>${esc(t.dear)}</span>${rows.some((r) => r[3] === "A") ? `<span><i style="background:#52697D"></i>${esc(t.away)}</span>` : ""}${rows.some((r) => r[3] === "W") ? `<span><i style="background:#D97706"></i>${esc(t.warmup)}</span>` : ""}`
       + `${rows.some((r) => r[5] > 0.05) ? `<span><i style="background:#a78bfa"></i>${esc(t.charging)}</span>` : ""}${sunMax > 50 ? `<span><i style="background:#facc15"></i>${esc(t.sun)}</span>` : ""}</div>`;
     return `${svg}${legend}<div class="why">${esc(t.cheapest)}: <b>${esc(hhmm(cheap[0]))}</b> ${esc(fmtPrice(cheap[1], unit, langOf(this)))} · ${esc(t.dearest)}: <b>${esc(hhmm(dear[0]))}</b> ${esc(fmtPrice(dear[1], unit, langOf(this)))}</div>`;
   }
@@ -649,7 +649,7 @@ class EnergyWizardHouseCard extends HTMLElement {
     const sunMax = Math.max(...rows.map((r) => r[4] || 0), 1);
     let bars = "", sun = "", ev = "", lab = "";
     rows.forEach((r, i) => {
-      const x = L + i * bw, c = r[3] === "C" ? "#2ec4a6" : r[3] === "E" ? "#ef5350" : "#9aa0a6";
+      const x = L + i * bw, c = r[3] === "C" ? "#2ec4a6" : r[3] === "E" ? "#ef5350" : r[3] === "A" ? "#52697D" : r[3] === "W" ? "#D97706" : "#9aa0a6";
       bars += `<rect x="${x.toFixed(1)}" y="${y(r[1]).toFixed(1)}" width="${Math.max(bw - 0.6, 0.6).toFixed(1)}" height="${(T + h - y(r[1])).toFixed(1)}" fill="${c}" fill-opacity=".85"/>`;
       if (r[5] > 0) ev += `<rect x="${x.toFixed(1)}" y="${T + h + 3}" width="${Math.max(bw - 0.6, 0.6).toFixed(1)}" height="4" fill="#ff9f1a"/>`;
     });
@@ -664,7 +664,7 @@ class EnergyWizardHouseCard extends HTMLElement {
     const cheap = rows.reduce((m, r) => (r[1] < m[1] ? r : m), rows[0]), dear = rows.reduce((m, r) => (r[1] > m[1] ? r : m), rows[0]);
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Elpris och plan">${lab}${bars}${sun}${ev}
         <line x1="${L}" x2="${L}" y1="${T}" y2="${T + h}" stroke="var(--primary-text-color)" stroke-width="2"/></svg>
-      <div class="legend"><span><i style="background:#2ec4a6"></i>${esc(t.cheap)}</span><span><i style="background:#ef5350"></i>${esc(t.dear)}</span>
+      <div class="legend"><span><i style="background:#2ec4a6"></i>${esc(t.cheap)}</span><span><i style="background:#ef5350"></i>${esc(t.dear)}</span>${rows.some((r) => r[3] === "A") ? `<span><i style="background:#52697D"></i>${esc(t.away)}</span>` : ""}${rows.some((r) => r[3] === "W") ? `<span><i style="background:#D97706"></i>${esc(t.warmup)}</span>` : ""}
         <span><i style="background:#f5b301"></i>${esc(t.sun)}</span><span><i style="background:#ff9f1a"></i>${esc(t.charging)}</span></div>
       <div class="why">${esc(t.cheapest)}: <b>${esc(hhmm(cheap[0]))}</b> ${esc(fmtPrice(cheap[1], unit, langOf(this)))} · ${esc(t.dearest)}: <b>${esc(hhmm(dear[0]))}</b> ${esc(fmtPrice(dear[1], unit, langOf(this)))}</div>`;
   }

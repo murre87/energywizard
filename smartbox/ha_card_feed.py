@@ -15,7 +15,8 @@ Schema (v1), alla fält är valfria för korten:
   flow     [{k, l, i, w, on, d, r}]  nyckel, namn, ikon, watt, aktiv, detaljtext, roll (source/grid/hub/load)
   why      {nyckel: förklaring}      varför motorn gör som den gör, per enhet
   slots    [[t, pris, spot, läge, sol_w, elbil_kw, batteri_kw]]  en rad per kvart, t = epoch-sekunder,
-           läge "C" billigt, "E" dyrt, "" okänt
+           läge "C" billigt, "E" dyrt, "A" bortaläge, "W" uppvärmning inför hemkomst, "" okänt
+  away     null, eller {target_c, return_at} i bortaläge
   cars     [{id, name, soc, w, on, win}]  laddnivå %, watt, laddar nu, planerade pass [[start, slut, kW]] (epoch-sekunder)
   heat     {indoor, target, setpoint, outdoor, water, water_set, mode, floor, cheap, max, min, cop}  värmepump och varmvatten
   price    {now, spot, mode}         nuvarande pris (kr/kWh), spotpris och läge
@@ -45,7 +46,7 @@ _SLOT_TTL_S = 300          # planen räknas om högst var femte minut, flödet v
 _cache = {"t": 0.0, "slots": None}
 _eco_cache = {"t": 0.0, "day": None, "v": None}   # ekonomin delar intervallet: självförbrukningen simulerar dygnen
 
-_MODE = {"CHEAP": "C", "EXPENSIVE": "E"}
+_MODE = {"CHEAP": "C", "EXPENSIVE": "E", "AWAY": "A", "AWAY_WARMUP": "W"}
 
 
 def _num(v, n=3):
@@ -321,8 +322,9 @@ def build(flow, planclock, now=None, unit="kr", row=None, cfg=None, pump_w=None,
         "eco": economy,
         "solar": _solar(flow, planclock, now), "batt": _batt(flow, planclock, now),
         "bath": bath,
+        "away": (planclock or {}).get("away"),
     }
-    return {"E": "dyrt", "C": "billigt"}.get(price["mode"], "okänt"), attrs
+    return {"E": "dyrt", "C": "billigt", "A": "borta", "W": "uppvärmning"}.get(price["mode"], "okänt"), attrs
 
 
 def entities(engine):

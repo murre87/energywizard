@@ -11,10 +11,10 @@
   "use strict";
   const T = {
     sv: { now: "Nu", today: "Idag", tomorrow: "Imorgon", sky: "Skyline", clock: "Klocka", charge: "Laddar", discharge: "Laddar ur",
-          export: "Laddar ur · säljer", hold: "Sparas", idle: "Vilar", standby: "Standby", heatOn: "Värmer på", heatOff: "Värmen sänkt", nothing: "Inget särskilt",
+          export: "Laddar ur · säljer", hold: "Sparas", idle: "Vilar", standby: "Standby", heatOn: "Värmer på", heatOff: "Värmen sänkt", away: "Bortaläge – huset frostskyddas", warmup: "Uppvärmning inför hemkomst", nothing: "Inget särskilt",
           legend: ["Högt hus = dyr el", "Tänt fönster = huset använder el", "Batteriet", "Solen"] },
     en: { now: "Now", today: "Today", tomorrow: "Tomorrow", sky: "Skyline", clock: "Clock", charge: "Charging", discharge: "Discharging",
-          export: "Discharging · selling", hold: "Holding", idle: "Idle", standby: "Standby", heatOn: "Pre-heating", heatOff: "Heat lowered", nothing: "Nothing special",
+          export: "Discharging · selling", hold: "Holding", idle: "Idle", standby: "Standby", heatOn: "Pre-heating", heatOff: "Heat lowered", away: "Away – house frost-protected", warmup: "Warming up before homecoming", nothing: "Nothing special",
           legend: ["Tall building = expensive", "Lit window = house uses power", "Battery", "Sun"] },
   };
   // Keep English compatibility and source other languages from the shared catalog.
@@ -132,6 +132,7 @@
       if (s.bat && BATC[s.bat] && s.soc != null) o.push(`<span class="pill" style="border-color:${BATC[s.bat]}99">🔋 ${esc(L[s.bat])}${s.bat_kw ? " " + (Math.abs(s.bat_kw) < .1 ? Math.round(Math.abs(s.bat_kw)*1000) + " W" : Math.abs(s.bat_kw).toFixed(1) + " kW") : ""} · ${s.soc} %</span>`);
       Object.entries(s.ev || {}).forEach(([c, kw]) => kw > 0.05 && o.push(`<span class="pill" style="border-color:${carCol(c)}99">🚗 ${esc(carName(c))} ${kw.toFixed(1)} kW</span>`));
       if (s.heat === "CHEAP") o.push(`<span class="pill">♨️ ${esc(L.heatOn)}</span>`); else if (s.heat === "EXPENSIVE") o.push(`<span class="pill">♨️ ${esc(L.heatOff)}</span>`);
+      else if (s.heat === "AWAY") o.push(`<span class="pill">✈️ ${esc(L.away)}</span>`); else if (s.heat === "AWAY_WARMUP") o.push(`<span class="pill">🔥 ${esc(L.warmup)}</span>`);
       if ((s.sun_w || 0) > 50) o.push(`<span class="pill">☀ ${(s.sun_w / 1000).toFixed(1)} kW</span>`);
       return o.join("") || `<span class="pill" style="opacity:.6">${esc(L.nothing)}</span>`;
     };

@@ -6311,5 +6311,21 @@
   "laddtak": "hleðslumark",
   "standard": "sjálfgefið",
   "Batteri in": "Rafhlaða inn",
-  "Batteri ut": "Rafhlaða út"
+  "Batteri ut": "Rafhlaða út",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "Fjarverustilling frostverndar húsið við {v1} °C, slekkur á heitu vatni og lætur heita pottinn kólna. Heima fylgir áætluninni aftur.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Fjarverustilling frostverndar húsið við {v1} °C, slekkur á heitu vatni og lætur heita pottinn kólna. Þú getur alltaf skipt aftur í Heima.",
+  "Bortaläge – huset frostskyddas": "Fjarvera – húsið frostverndað",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Fjarverustilling – húsið er frostverndað þar til heim er komið",
+  "Huset värms upp så det är varmt när ni kommer hem.": "Húsið er hitað svo það sé hlýtt þegar þið komið heim.",
+  "Huset värms upp så det är varmt vid hemkomst": "Húsið er hitað svo það sé hlýtt við heimkomu",
+  "Uppvärmning inför hemkomst": "Upphitun fyrir heimkomu",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "Húsinu er haldið við {v1} °C, heitt vatn og heiti potturinn hvíla.",
+  "Planerat: bortaläge – huset frostskyddas": "Áætlað: fjarverustilling – húsið frostverndað",
+  "Planerat: uppvärmning inför hemkomst": "Áætlað: upphitun fyrir heimkomu",
+  "Borta: huset frostskyddas till {v1} °C": "Fjarvera: húsið er frostverndað við {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Fjarvera – húsið frostverndað",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Upphitun fyrir heimkomu",
+  "Borta frostskyddar huset till": "Fjarverustilling frostverndar húsið við",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, slekkur á heitu vatni og lætur heita pottinn kólna. Heima fylgir áætluninni aftur.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, slekkur á heitu vatni og lætur heita pottinn kólna. Þú getur alltaf skipt aftur í Heima."
 }

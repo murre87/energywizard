@@ -3777,6 +3777,7 @@ while True:
                 'spa_bath_note': spa_bath_note,
                 'solar_order': _ew_settings.get("solar_order"),           # #430: ordningen för solöverskottet
                 'spa_should_heat_now': spa_should_heat_now, 'away_mode_active': away_mode_enabled,
+                'away_target_temp': cfg.get('away_target_temp', 15.0),
                 'hw_probability': max_hw_prob, 'away_recovering': away_recovering, 'away_ramp_target': _away_ramp_target,
                 'hw_profile': hw_profile, 'hw_ml': _ew_settings.get('hw_ml'),      # ML-styrt varmvatten (hw_ml.py)
                 'temp_cheap': cfg.get("temp_cheap", 22.0), 'temp_expensive': cfg.get("temp_expensive", 20.0),
@@ -4706,12 +4707,17 @@ while True:
             # --- SÄKERHETSLARM: Kallt inomhus (slår INTE på värmen) ---
             # Viktigt när pumpen står i manuellt läge, då GPM:s automatiska kylskydd är ur spel.
             if indoor_temp is not None:
-                _cold_confirmed = _cold_alert_watch.update(indoor_temp < INDOOR_COLD_ALERT_C, now)
+                # Borta hålls huset vid frostskyddsmålet (standard 15 °C): tröskeln
+                # sänks så larmet inte falsklarmar, men larmar fortfarande tydligt
+                # under målet (away_recovery.cold_alert_threshold_c, larsfrisk-idé).
+                _cold_limit = away_recovery.cold_alert_threshold_c(
+                    away_mode_enabled, cfg.get("away_target_temp"))
+                _cold_confirmed = _cold_alert_watch.update(indoor_temp < _cold_limit, now)
                 if _cold_confirmed and not indoor_cold_alerted:
                     pump_is_manual = all_overrides.get("pump_smart_mode") == "manual"
-                    notifier.alert_indoor_cold(indoor_temp, INDOOR_COLD_ALERT_C, pump_is_manual)
+                    notifier.alert_indoor_cold(indoor_temp, _cold_limit, pump_is_manual)
                     indoor_cold_alerted = True
-                elif indoor_temp >= INDOOR_COLD_ALERT_C + 1.0:
+                elif indoor_temp >= _cold_limit + 1.0:
                     indoor_cold_alerted = False  # Återställ när vi stigit tydligt över golvet
 
             # Badtillfällen (spa_bath_learn.py): "i bruk"-sensorn, eller ett snabbt temperaturfall (se nedan). Loggen används för att

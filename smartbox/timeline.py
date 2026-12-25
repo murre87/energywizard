@@ -130,10 +130,13 @@ def build(now, past, future_prices, future_solar_kw, heat_modes, ev_plan, car_id
             price.append(future_prices.get(h))
             solar.append(future_solar_kw.get(h))
             m = heat_modes.get(h)
-            hp.append({"CHEAP": 1.0, "COMFORT": 0.6, "EXPENSIVE": 0.15}.get(m))
+            hp.append({"CHEAP": 1.0, "COMFORT": 0.6, "EXPENSIVE": 0.15,
+                       "AWAY": 0.15, "AWAY_WARMUP": 1.0}.get(m))
             hp_text.append({"CHEAP": "Planerat: billigt – laddar huset med värme",
                             "COMFORT": "Planerat: jämn komfort",
-                            "EXPENSIVE": "Planerat: sänkt – dyr el"}.get(m, "Ingen plan"))
+                            "EXPENSIVE": "Planerat: sänkt – dyr el",
+                            "AWAY": "Planerat: bortaläge – huset frostskyddas",
+                            "AWAY_WARMUP": "Planerat: uppvärmning inför hemkomst"}.get(m, "Ingen plan"))
             hp_marks.append(None)     # tillsats framåt planeras inte här - ingen markering gissas
             flex = flex_plan.get(h) or {}
             if flex.get("spa_share") is not None:
@@ -275,8 +278,10 @@ def load(conn, now=None, cars=None, has_spa=None, has_heat=None):
                                      "ORDER BY timestamp DESC LIMIT 1")).scalar()
         q_today = conn.execute(text("SELECT time_start, sek_per_kwh FROM elpriser WHERE time_start >= :a ORDER BY time_start"),
                                {"a": h0.replace(hour=0)}).fetchall()
+        import away_recovery
         items = plan_brief.heat_items([(t, float(p)) for t, p in q_today if p is not None], now,
-                                      nordpool.calculate_day_strategy, int(cheap), mode_now)
+                                      nordpool.calculate_day_strategy, int(cheap), mode_now,
+                                      away=away_recovery.load_view(conn, now))
         for it in items:
             s, e = _hour(datetime.fromisoformat(it["start"])), datetime.fromisoformat(it["end"])
             while s < e:

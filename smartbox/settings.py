@@ -156,6 +156,8 @@ def init_settings_db():
                 cur.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS ev_nissan_prio INTEGER DEFAULT 2")
                 cur.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS ev_tesla_prio INTEGER DEFAULT 1")
                 cur.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS away_mode_enabled BOOLEAN DEFAULT FALSE")
+                cur.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS away_target_temp NUMERIC DEFAULT 15.0")
+                cur.execute("UPDATE system_settings SET away_target_temp = 15.0 WHERE away_target_temp IS NULL")
                 cur.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS away_return_date TIMESTAMPTZ")
                 cur.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS away_lights_on_return TEXT DEFAULT ''")
                 cur.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS legionella_temp NUMERIC DEFAULT 60.0")
@@ -252,6 +254,7 @@ def get_settings(_retry=True):
         "ev_nissan_prio":     2,
         "ev_tesla_prio":      1,
         "away_mode_enabled":  False,
+        "away_target_temp":   15.0,
         "away_return_date":   None,
         "away_lights_on_return": "",
         "peak_shaving_enabled": True,
@@ -316,6 +319,7 @@ def get_settings(_retry=True):
                 result["ev_nissan_prio"]    = int(result.get("ev_nissan_prio", 2))
                 result["ev_tesla_prio"]     = int(result.get("ev_tesla_prio", 1))
                 result["away_mode_enabled"] = bool(result.get("away_mode_enabled", False))
+                result["away_target_temp"]  = float(result["away_target_temp"]) if result.get("away_target_temp") is not None else 15.0
                 result["away_return_date"]  = result.get("away_return_date")
                 result["away_lights_on_return"] = result.get("away_lights_on_return", "")
                 result["peak_shaving_enabled"] = bool(result.get("peak_shaving_enabled", True))

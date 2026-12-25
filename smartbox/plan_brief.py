@@ -141,7 +141,33 @@ def ev_items(ev_rows, prices, now, currency="SEK", symbol="kr", car_names=None):
     return items
 
 
-def heat_items(prices, now, strategy_fn, cheap_hours_count=8, current_mode=None, currency="SEK", symbol="kr"):
+def _away_heat_items(now, away):
+    """Bortalägets värmeperioder i plantexten: frostskydd, sedan uppvärmning inför
+    hemkomst. away = away_recovery.view(). Prisplanen gäller igen efter hemkomst."""
+    target = away.get("target_c", 15.0)
+    ret, warm = away.get("return_at"), away.get("warmup_start")
+    horizon_end = now + HORIZON
+    items = []
+    away_end = min(warm or ret or horizon_end, horizon_end)
+    if away_end > now:
+        items.append({"kind": "heat", "mode": "AWAY", "start": now, "end": away_end,
+                      "title": "✈️ Bortaläge – huset frostskyddas",
+                      "detail": f"Huset hålls på {target:g} °C, varmvatten och spabad vilar."})
+    if warm is not None and ret is not None and warm < horizon_end and ret > now:
+        start = max(warm, now)
+        items.append({"kind": "heat", "mode": "AWAY_WARMUP", "start": start,
+                      "end": min(ret, horizon_end),
+                      "title": "🔥 Uppvärmning inför hemkomst",
+                      "detail": "Huset värms upp så det är varmt när ni kommer hem."})
+    for it in items:
+        s, e = it["start"], it["end"]
+        it["active"] = s <= now < e
+        it["when"] = _span(s, e, now)
+        it["start"], it["end"] = s.isoformat(), e.isoformat()
+    return items
+
+
+def heat_items(prices, now, strategy_fn, cheap_hours_count=8, current_mode=None, currency="SEK", symbol="kr", away=None):
     """Värmepumpens grundläge per sammanhängande period, enligt gpm.py:s prisregel."""
     now = _local(now)
     pts, _ = _price_lookup(prices)
@@ -200,6 +226,23 @@ def heat_items(prices, now, strategy_fn, cheap_hours_count=8, current_mode=None,
             it["active"] = s <= now < e
             it["when"] = _span(s, e, now)
             it["start"], it["end"] = s.isoformat(), e.isoformat()
+    if away:
+        # Bortaläge: prisplanens värmeperioder gäller inte förrän efter hemkomst.
+        # Utan hemkomstdatum täcker bortaläget hela horisonten.
+        ret = away.get("return_at")
+        kept = []
+        for it in items:
+            if ret is None:
+                continue
+            s, e = datetime.fromisoformat(it["start"]), datetime.fromisoformat(it["end"])
+            if e <= ret:
+                continue
+            if s < ret:
+                it = {**it, "start": ret.isoformat(), "active": False,
+                      "when": _span(ret, e, now)}
+            kept.append(it)
+        items = _away_heat_items(now, away) + kept
+        items.sort(key=lambda i: i["start"])
     return items
 
 
@@ -283,14 +326,14 @@ def hot_water_items(status, now):
              "detail": "Planerat tidsfönster för varmvatten."}]
 
 
-def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_mode=None, battery_rows=None, currency="SEK", symbol="kr", *, hot_water=None, heat=True, car_names=None):
+def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_mode=None, battery_rows=None, currency="SEK", symbol="kr", *, hot_water=None, heat=True, car_names=None, away=None):
     """{'headline': str, 'items': [...], 'note': str}. items sorterade på starttid, de som
     pågår nu markerade active=True.
 
     heat=False: installationen har ingen värmepump. Värmeperioderna ("Värmen sänks", "Huset laddas med värme") räknas
     bara ur elpriset och skulle beskriva något som inte händer, så de och noten om värmepumpen utelämnas."""
     now = _local(now)
-    heat_rows = heat_items(prices, now, strategy_fn, cheap_hours_count, current_mode, currency, symbol) if heat else []
+    heat_rows = heat_items(prices, now, strategy_fn, cheap_hours_count, current_mode, currency, symbol, away=away) if heat else []
     items = ev_items(ev_rows, prices, now, currency, symbol, car_names=car_names) + heat_rows \
         + battery_items(battery_rows, now, currency, symbol) + hot_water_items(hot_water, now)
     items = [i for i in items if datetime.fromisoformat(i["start"]) < now + HORIZON]

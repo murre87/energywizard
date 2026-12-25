@@ -6311,5 +6311,21 @@
   "laddtak": "حد الشحن",
   "standard": "افتراضي",
   "Batteri in": "بطارية واردة",
-  "Batteri ut": "بطارية صادرة"
+  "Batteri ut": "بطارية صادرة",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "يحمي وضع الغياب المنزل من التجمد عند {v1} °C، ويوقف الماء الساخن ويترك السبا يبرد. في المنزل تعود الخطة.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "يحمي وضع الغياب المنزل من التجمد عند {v1} °C، ويوقف الماء الساخن ويترك السبا يبرد. يمكنك دائمًا العودة إلى المنزل.",
+  "Bortaläge – huset frostskyddas": "غياب – المنزل محمي من التجمد",
+  "Bortaläge – huset frostskyddas tills hemkomst": "وضع الغياب – المنزل محمي من التجمد حتى العودة",
+  "Huset värms upp så det är varmt när ni kommer hem.": "يتم تدفئة المنزل ليكون دافئًا عند عودتكم إلى المنزل.",
+  "Huset värms upp så det är varmt vid hemkomst": "يتم تدفئة المنزل ليكون دافئًا عند العودة",
+  "Uppvärmning inför hemkomst": "التدفئة قبل العودة إلى المنزل",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "يُحافظ على المنزل عند {v1} °C، والماء الساخن والسبا في راحة.",
+  "Planerat: bortaläge – huset frostskyddas": "مخطط: وضع الغياب – المنزل محمي من التجمد",
+  "Planerat: uppvärmning inför hemkomst": "مخطط: التدفئة قبل العودة إلى المنزل",
+  "Borta: huset frostskyddas till {v1} °C": "غياب: المنزل محمي من التجمد عند {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ غياب – المنزل محمي من التجمد",
+  "🔥 Uppvärmning inför hemkomst": "🔥 التدفئة قبل العودة إلى المنزل",
+  "Borta frostskyddar huset till": "يحمي وضع الغياب المنزل من التجمد عند",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C، ويوقف الماء الساخن ويترك السبا يبرد. في المنزل تعود الخطة.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C، ويوقف الماء الساخن ويترك السبا يبرد. يمكنك دائمًا العودة إلى المنزل."
 }

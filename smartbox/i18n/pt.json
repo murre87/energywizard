@@ -6311,5 +6311,21 @@
   "laddtak": "limite de carga",
   "standard": "predefinição",
   "Batteri in": "Bateria entrada",
-  "Batteri ut": "Bateria saída"
+  "Batteri ut": "Bateria saída",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "O modo ausente protege a casa do gelo a {v1} °C, desliga a água quente e deixa o spa arrefecer. Em casa volta a seguir o plano.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "O modo ausente protege a casa do gelo a {v1} °C, desliga a água quente e deixa o spa arrefecer. Pode sempre voltar para Casa.",
+  "Bortaläge – huset frostskyddas": "Ausente – casa protegida do gelo",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Modo ausente – a casa está protegida do gelo até ao regresso",
+  "Huset värms upp så det är varmt när ni kommer hem.": "A casa está a aquecer para estar quente quando chegarem a casa.",
+  "Huset värms upp så det är varmt vid hemkomst": "A casa está a aquecer para estar quente no regresso",
+  "Uppvärmning inför hemkomst": "Aquecimento antes do regresso",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "A casa é mantida a {v1} °C, a água quente e o spa descansam.",
+  "Planerat: bortaläge – huset frostskyddas": "Planeado: modo ausente – casa protegida do gelo",
+  "Planerat: uppvärmning inför hemkomst": "Planeado: aquecimento antes do regresso",
+  "Borta: huset frostskyddas till {v1} °C": "Ausente: a casa está protegida do gelo a {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Ausente – casa protegida do gelo",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Aquecimento antes do regresso",
+  "Borta frostskyddar huset till": "O modo ausente protege a casa do gelo a",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, desliga a água quente e deixa o spa arrefecer. Em casa volta a seguir o plano.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, desliga a água quente e deixa o spa arrefecer. Pode sempre voltar para Casa."
 }
