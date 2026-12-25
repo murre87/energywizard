@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard for Homey — changelog</h1>
 <p class="lead">All notable changes to EnergyWizard for Homey are documented here, in plain language, with dates. The same text is shown on the EnergyWizard website. From 0.7.0 this file is maintained by release-please from conventional commits; a GitHub Release is created per version when the release pull request is merged. The version number in the app always matches the release version.</p>
 <p><a href="homey.html">What is supported, honestly</a> · <a href="homey-guide.html">Install step by step</a></p>
+<h2>0.7.9 <span class="date">(2026-12-25)</span></h2>
+<h3>Bug Fixes</h3><ul>
+<li>Three fixes from real houses: idle devices at 0 W are no longer counted as duplicates of each other, so a resting socket is no longer marked as a duplicate of the charger. If you write your email in the error report message instead of the contact field, it is now kept as your contact detail so you can get a reply. And the electricity price now shows even before you have approved devices or connected the planner — the price is only shown, it controls nothing. Shadow mode by default, locks, alarms and garage doors are never touched.</li>
+</ul>
 <h2>0.7.8 <span class="date">(2026-12-24)</span></h2>
 <h3>Features</h3><ul>
 <li>Approving is now one tap at the bottom: the button sits fixed at the bottom of the settings view and says exactly what happens — how many devices are approved, that everything starts in shadow mode and that duplicates are left out. Role menus and Remove are folded under Change, so the list does not put you off. Approving controls nothing sharply; real control is switched on per device, by you. Locks, alarms and garage doors are never touched.</li>

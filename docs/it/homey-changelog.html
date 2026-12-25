@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard per Homey — registro delle modifiche</h1>
 <p class="lead">Tutte le modifiche importanti di EnergyWizard per Homey sono documentate qui, in linguaggio semplice, con le date. Lo stesso testo è mostrato sul sito EnergyWizard. Da 0.7.0 questo file è mantenuto da release-please dai conventional commit; viene creata una GitHub Release per versione quando la pull request di release viene unita. Il numero di versione nell'app corrisponde sempre alla versione rilasciata.</p>
 <p><a href="homey.html">Cosa è supportato, onestamente</a> · <a href="homey-guide.html">Installare passo dopo passo</a></p>
+<h2>0.7.9 <span class="date">(2026-12-25)</span></h2>
+<h3>Correzioni di bug</h3><ul>
+<li>Tre correzioni da case vere: i dispositivi a riposo a 0 W non sono più contati come duplicati l’uno dell’altro, quindi una presa a riposo non viene più segnata come duplicato del caricatore. Se scrivi la tua e-mail nel messaggio della segnalazione invece che nel campo di contatto, viene ora conservata come recapito così puoi ricevere risposta. E il prezzo dell’elettricità ora si vede anche prima di aver approvato dispositivi o collegato il pianificatore — il prezzo è solo mostrato, non controlla nulla. Modalità ombra come standard, serrature, allarmi e porte del garage non vengono mai toccati.</li>
+</ul>
 <h2>0.7.8 <span class="date">(2026-12-24)</span></h2>
 <h3>Novità</h3><ul>
 <li>L’approvazione è ora un tocco in basso: il pulsante è fisso in fondo alla vista delle impostazioni e dice esattamente cosa succede — quanti dispositivi vengono approvati, che tutto avvia in modalità ombra e che i duplicati restano fuori. I menu dei ruoli e Rimuovi sono ripiegati sotto Modifica, così l’elenco non scoraggia. L’approvazione non controlla nulla davvero; il controllo reale si attiva per dispositivo, da te. Serrature, allarmi e porte del garage non vengono mai toccati.</li>
