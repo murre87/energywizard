@@ -998,30 +998,65 @@ function approveCard() {
           + left.map((m) => `<div class="note" style="margin-top:4px">⚠️ <span>${esc(titles[m.id])}</span></div>`).join("") : ""; })()}
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
         <button class="mini" id="approveundo">Ångra</button></div>
-      <div class="note" id="approvestatus"></div></div>`;
+      <div class="note" id="approvestatus"></div></div>`
+      // Delvis sparat: osparat hittat visas direkt under, med knapp.
+      + (() => { const plan = (APPR && APPR.approval) || {};
+        const rec = (plan.recommended || []).filter((r) => !r.already_saved);
+        const unc = (plan.uncertain || []).filter((r) => !r.already_saved);
+        if (!rec.length && !unc.length) return "";
+        return `<div class="card" style="margin:12px"><b>🏠 <span>Vi hittade: ${esc([...new Set([...rec, ...unc].map((r) => APPR_KIND[r.kind] || "enhet"))].join(", "))}</span></b>`
+          + rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b></div>`).join("")
+          + (rec.length ? `<div style="margin-top:10px"><button class="mini" id="approveall">Ett tryck sparar allt och startar i skuggläge</button></div>` : "")
+          + unc.map((r) => `<div class="note" style="margin-top:8px">⚠️ <b>${esc(r.name)}</b>
+              <button class="mini approve-save-anyway" data-id="${esc(r.id)}" style="margin-top:6px">Spara ändå i skuggläge</button></div>`).join("")
+          + `</div>`; })();
   }
   if (!APPR) return "";
   const plan = APPR.approval || { recommended: [], uncertain: [] };
-  const rec = plan.recommended || [], unc = plan.uncertain || [];
-  if (!rec.length && !unc.length) return "";
+  // Redan sparat erbjuds aldrig igen (mätare-enda-huset loopade).
+  const rec = (plan.recommended || []).filter((r) => !r.already_saved);
+  const unc = (plan.uncertain || []).filter((r) => !r.already_saved);
+  if (!rec.length && !unc.length) {
+    if (!(plan.already_saved || []).length) return "";
+    return `<div class="card" id="approve-card" style="margin:12px"><b>🏠 <span>Det vi hittade är redan sparat</span></b>
+      <div class="note" style="margin-top:4px"><span>Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.</span></div></div>`;
+  }
   const kinds = [...new Set((rec.length ? rec : unc).map((r) => APPR_KIND[r.kind] || "enhet"))].join(", ");
   return `<div class="card" id="approve-card" style="margin:12px"><b>🏠 <span>Vi hittade: ${esc(kinds)}</span></b>
     <div class="note" style="margin-top:4px"><span>${esc(rec.length
       ? "Ett tryck sparar allt och startar i skuggläge. Inget styrs skarpt förrän du själv slår på det i verifieringen."
-      : "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Öppna EnergyWizard i webbläsaren — varje enhet har en Spara ändå i skuggläge-knapp där.")}</span></div>
+      : "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.")}</span></div>
     ${rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}</div>`).join("")}
-    ${unc.length ? `<div class="note" style="margin-top:6px"><span>${esc("# osäkra enheter sparas inte automatiskt. De har en egen Spara ändå i skuggläge-knapp i webdashboarden.".replace("#", unc.length))}</span></div>` : ""}
+    ${rec.length && unc.length ? `<div class="note" style="margin-top:6px"><span>${esc("# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.".replace("#", unc.length))}</span></div>` : ""}
+    ${unc.map((r) => `<div class="note" style="margin-top:8px">⚠️ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}
+      ${(r.reasons || []).map((x) => `<div class="note"><span>${esc(x)}</span></div>`).join("")}
+      <button class="mini approve-save-anyway" data-id="${esc(r.id)}" style="margin-top:6px">Spara ändå i skuggläge</button></div>`).join("")}
     ${rec.length ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
       <button class="mini" id="approveall">Ett tryck sparar allt och startar i skuggläge</button></div>` : ""}
     <div class="note" id="approvestatus"></div></div>`;
 }
 function wireApprove() {
+  (document.querySelectorAll ? document.querySelectorAll(".approve-save-anyway") : []).forEach((b) => {
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        APPRSaved = await api("approve-owner", { device_id: b.dataset.id });
+        try { APPR = await api("approve-card"); } catch (e) { APPR = null; }
+        toast("Sparat i skuggläge");
+        render();
+      } catch (e) {
+        b.disabled = false;
+        const st = $("#approvestatus");
+        if (st) st.textContent = e.message;
+      }
+    };
+  });
   const btn = $("#approveall");
   if (btn) btn.onclick = async () => {
     btn.disabled = true;
     try {
       APPRSaved = await api("approve-all", {});
-      APPR = null;
+      try { APPR = await api("approve-card"); } catch (e) { APPR = null; }
       toast("Sparat i skuggläge");
       render();
     } catch (e) {
@@ -1046,9 +1081,12 @@ function wireApprove() {
     (async () => {
       try {
         const st = await api("onboarding-reminder");
-        if (!st || !(st.missing || []).includes("utrustning")) return;
+        // Även delvis sparat (bara elmätaren återstår) får kortet
+        // igen ur senaste sökningen, utan omskanning.
+        const miss = (st && st.missing) || [];
+        if (!miss.includes("utrustning") && !miss.includes("lastmatare")) return;
         let card = await api("approve-card");
-        if (!card || !card.ok) card = await api("approve-scan", {});
+        if ((!card || !card.ok) && miss.includes("utrustning")) card = await api("approve-scan", {});
         if (card && card.ok) { APPR = card; render(); }
       } catch (e) {}
     })();

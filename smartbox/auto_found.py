@@ -83,8 +83,14 @@ def _profile_summary(text, kind: str):
 
 
 def proposals(cfg: dict, discovery_result: dict, dismissed=None,
-              settings=None) -> list:
-    """Förslag ur en läsande HA-sökning, jämförda mot sparad installation."""
+              settings=None, live=None) -> list:
+    """Förslag ur en läsande HA-sökning, jämförda mot sparad installation.
+
+    live: mängd entitets-id som svarar i HA just nu, eller None när
+    det är okänt (HA onåbar). Bara med live känt föreslås byte av en
+    vald givare/mätare som slutat svara — och förslaget försvinner av
+    sig självt när den valda svarar igen (auto-heal). Utan live påstås
+    aldrig att något är dött."""
     cfg = cfg or {}
     dismissed = set(dismissed or [])
     owned = _owned_soc(cfg)
@@ -166,30 +172,56 @@ def proposals(cfg: dict, discovery_result: dict, dismissed=None,
     # Givar-/mätargap (veckokoll punkt 5): indoor:none och saknad elmätare
     # blir ett-trycksförslag ur samma skanning, med rekommenderat verkligt
     # värde på kortet. Ingen omskanning, ingenting sparas före trycket.
-    indoor = _indoor_proposal(cfg, discovery_result, dismissed, settings)
+    indoor = _indoor_proposal(cfg, discovery_result, dismissed, settings,
+                              live=live)
     if indoor:
         out.append(indoor)
     meter = _meter_proposal(cfg, discovery_result, dismissed)
     if meter:
         out.append(meter)
+    solar = _solar_proposal(cfg, discovery_result, dismissed, live=live)
+    if solar:
+        out.append(solar)
     return out
 
 
 def _indoor_proposal(cfg: dict, discovery_result: dict, dismissed: set,
-                     settings=None):
+                     settings=None, live=None):
     """Ingen innegivare vald + skanningen hittade en rumsgivare med
-    levande värde -> föreslå den rekommenderade (först i listan)."""
+    levande värde -> föreslå den rekommenderade (först i listan).
+
+    Vald givare som slutat svara (indoor:none trots val — 28 hus
+    2026-12-25) får samma förslag som byte, men bara när live bevisar
+    att ingen vald givare svarar och kandidaten är en annan entitet.
+    Svarar den valda igen försvinner förslaget av sig självt."""
     settings = settings if isinstance(settings, dict) else {}
-    selected = ((settings.get("sensors") or {}).get("indoor") or [])
-    if selected or cfg.get("indoor"):
-        return None
+    selected = [s for s in ((settings.get("sensors") or {}).get("indoor")
+                            or []) if isinstance(s, dict) and s.get("entity")]
+    if cfg.get("indoor") and not isinstance(cfg.get("indoor"), list):
+        return None                    # okänd form: gissa aldrig byte
+    selected += [s for s in (cfg.get("indoor") or [])
+                 if isinstance(s, dict) and s.get("entity")]
     hp_entities = ((cfg.get("heat_pump") or {}).get("entities") or {})
-    if hp_entities.get("indoor_temp"):
-        return None                    # pumpens rumsgivare finns redan
+    hp_indoor = hp_entities.get("indoor_temp")
+    replaces_dead = False
+    dead_name = None
+    if selected or hp_indoor:
+        if live is None:
+            return None                # okänt om vald svarar: påstå inget
+        chosen = [s["entity"] for s in selected]
+        if hp_indoor and not chosen:
+            chosen = [hp_indoor]
+        if any(e in live for e in chosen):
+            return None                # vald givare lever (auto-heal)
+        replaces_dead = True
+        dead_name = (selected[0].get("label") or chosen[0]) if selected \
+            else chosen[0]
     candidates = [c for c in (discovery_result or {}).get("indoor_sensors") or []
                   if isinstance(c, dict) and c.get("entity")
                   and isinstance(c.get("value"), (int, float))
-                  and 10 <= c["value"] <= 30]
+                  and 10 <= c["value"] <= 30
+                  and c["entity"] not in [s["entity"] for s in selected]
+                  and c["entity"] != hp_indoor]
     if not candidates:
         return None
     best = candidates[0]
@@ -199,12 +231,55 @@ def _indoor_proposal(cfg: dict, discovery_result: dict, dismissed: set,
         "found_name": best.get("name") or best["entity"],
         "entity": best["entity"], "value_now": best["value"],
         "alternatives": len(candidates) - 1,
+        "replaces_dead": replaces_dead, "dead_name": dead_name,
         "maker": None, "model": None, "profile": None,
         "soc_entity": best["entity"], "soc_now": best["value"],
         "battery_kwh": None, "charger_id": None, "driver": None,
     }
     proposal["fingerprint"] = _fingerprint(
         "attach_indoor_sensor", "indoor", best["entity"])
+    return None if proposal["fingerprint"] in dismissed else proposal
+
+
+def _solar_proposal(cfg: dict, discovery_result: dict, dismissed: set,
+                    live=None):
+    """Vald solmätare svarar inte (entityhealth sol:unavailable, 10 hus
+    2026-12-25) + skanningen hittade en annan levande solgivare ->
+    ett-trycksbyte av bara mätentiteten. Drivrutin, exportgräns och
+    styrning rörs inte. Utan levande alternativ föreslås ingenting —
+    en växelriktare som är av på natten är inte ett fel att byta bort,
+    och svarar den valda igen försvinner förslaget (auto-heal)."""
+    solar = cfg.get("solar") if isinstance(cfg.get("solar"), dict) else {}
+    if not solar.get("enabled") or live is None:
+        return None
+    entities = solar.get("entities") if isinstance(
+        solar.get("entities"), dict) else {}
+    current = entities.get("pv_power_w") or entities.get("power_w")
+    if not isinstance(current, str) or not current or current in live:
+        return None
+    driver = str(solar.get("driver") or "")
+    if driver not in ("", "generic", "generic_number"):
+        return None       # märkesdrivrutin äger sina entiteter
+    found = (discovery_result or {}).get("solar")
+    if not isinstance(found, dict):
+        return None
+    entity = found.get("pv_power_entity")
+    power_w = found.get("power_w")
+    if not isinstance(entity, str) or "," in entity or entity == current \
+            or entity not in live or not isinstance(power_w, (int, float)):
+        return None
+    proposal = {
+        "kind": "replace_solar_meter", "target_id": "solar",
+        "target_name": found.get("name") or entity,
+        "found_name": found.get("name") or entity,
+        "entity": entity, "value_now_w": power_w,
+        "dead_entity": current,
+        "maker": found.get("maker"), "model": None, "profile": None,
+        "soc_entity": entity, "soc_now": power_w,
+        "battery_kwh": None, "charger_id": None, "driver": driver or None,
+    }
+    proposal["fingerprint"] = _fingerprint(
+        "replace_solar_meter", "solar", entity)
     return None if proposal["fingerprint"] in dismissed else proposal
 
 
@@ -345,6 +420,19 @@ def apply(cfg: dict, proposal: dict, battery_kwh=None) -> dict:
         if not entity or not str(entity).startswith("sensor."):
             raise ValueError("Ingen innegivare att koppla.")
         return {"entity": entity, "label": proposal.get("found_name") or entity}
+    if kind == "replace_solar_meter":
+        solar = cfg.get("solar") if isinstance(cfg.get("solar"), dict) else None
+        if not solar or not solar.get("enabled"):
+            raise ValueError("Solcellerna finns inte längre i installationen.")
+        entity = proposal.get("entity")
+        if not entity or not str(entity).startswith("sensor."):
+            raise ValueError("Ingen solmätare att koppla.")
+        entities = dict(solar.get("entities") or {})
+        # Bara mätentiteten byts: drivrutin/exportgräns/styrning orörda.
+        key = "pv_power_w" if "pv_power_w" in entities else "power_w"
+        entities[key] = entity
+        solar["entities"] = entities
+        return solar
     if kind == "attach_meter":
         pm = cfg.get("power_meter") if isinstance(cfg.get("power_meter"), dict) else {}
         if pm.get("entities") or pm.get("driver"):

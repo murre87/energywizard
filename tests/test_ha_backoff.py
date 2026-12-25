@@ -27,6 +27,7 @@ def test_paus_efter_misslyckande_och_lugnare_logg(monkeypatch, capsys):
         ha._get_raw_state("sensor.c")
         assert len(calls) == 2
         for _ in range(8):                                    # direkta anrop (huvudloopen)
+            clock[0] += 901                                   # förbi läs-backoffen: ett prov per varv
             ha.update_states()
     out = capsys.readouterr().out
     # 2026-11-08: avbrott räknas som en omstart av HA de första 30 försöken (~5 min) - väntan, inga felrader
@@ -34,6 +35,7 @@ def test_paus_efter_misslyckande_och_lugnare_logg(monkeypatch, capsys):
     assert "Traceback" not in out
     with patch.object(ha.requests, "get", side_effect=boom):
         for _ in range(55):
+            clock[0] += 901
             ha.update_states()
     out = capsys.readouterr().out
     assert "❌" not in out and "fortsätter försöka" in out                   # avbrott är drift, inte programfel (#228)
@@ -65,8 +67,11 @@ def test_prolonged_gateway_outage_warns_and_recovers(monkeypatch, capsys, status
     response = requests.Response()
     response.status_code = status
     error = requests.HTTPError(str(status), response=response)
+    clock = [1000.0]
+    monkeypatch.setattr(ha.time, "time", lambda: clock[0])
     with patch.object(ha.requests, "get", side_effect=error) as get:
         for _ in range(40):
+            clock[0] += 901   # förbi läs-backoffen: varje varv är ett prov
             assert ha.update_states() is False
         assert get.call_count == 40
     assert ha._states_cache == {} and ha.last_update_ok is False
@@ -77,6 +82,7 @@ def test_prolonged_gateway_outage_warns_and_recovers(monkeypatch, capsys, status
     response = requests.Response()
     response.status_code = 200
     response._content = b'[{"entity_id":"sensor.fresh","state":"21"}]'
+    clock[0] += 901
     with patch.object(ha.requests, "get", return_value=response):
         assert ha.update_states() is True
     assert ha.last_update_ok is True and ha._ha_fail["n"] == 0
@@ -133,8 +139,11 @@ def test_non_supervisor_400_is_drift_with_body_not_error(monkeypatch, capsys):
     resp.status_code = 400
     resp._content = b'{"message":"Bad Request"}'
     err = requests.HTTPError("400 Client Error: Bad Request", response=resp)
+    clock = [1000.0]
+    monkeypatch.setattr(ha.time, "time", lambda: clock[0])
     with patch.object(ha.requests, "get", side_effect=err):
         for _ in range(360):
+            clock[0] += 901   # förbi läs-backoffen: varje varv är ett prov
             assert ha.update_states() is False
     out = capsys.readouterr().out
     assert "❌" not in out

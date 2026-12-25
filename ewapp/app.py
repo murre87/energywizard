@@ -682,7 +682,8 @@ async def approve_all_post(request: Request):
     rows = [{"id": r.get("id"), "owner": r.get("owner"),
              "sources": r.get("sources"), "kind": r.get("kind"),
              "name": r.get("name")}
-            for r in plan.get("recommended") or []]
+            for r in plan.get("recommended") or []
+            if not r.get("already_saved")]
     if not rows:
         return JSONResponse(
             {"ok": False,
@@ -691,6 +692,40 @@ async def approve_all_post(request: Request):
             status_code=409)
     return _wd_proxy("POST", "/api/home-search/approve-all",
                      {"devices": rows})
+
+
+@app.post("/api/approve-owner")
+async def approve_owner_post(request: Request):
+    """Spara ändå i skuggläge för EN osäker enhet, direkt i appen.
+    Förut pekade appen osäker-enda-hus till webdashboarden — ingen
+    knapp här = fastnat osparat. Raden byggs ur senaste sökningen
+    på servern (bara id från appen), samma sparflöde/bevis som WD."""
+    _require_owner(request)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    device_id = str((body or {}).get("device_id") or "")[:32]
+    last = _wd_proxy("GET", "/api/home-search/last")
+    try:
+        data = json.loads(last.body)
+    except Exception:
+        data = {}
+    plan = (data.get("approval") or {}) if isinstance(data, dict) else {}
+    row = next((r for key in ("uncertain", "recommended")
+                for r in plan.get(key) or []
+                if r.get("id") == device_id and not r.get("already_saved")),
+               None)
+    if row is None:
+        return JSONResponse(
+            {"ok": False,
+             "error": "Enheten finns inte i senaste sökningen. "
+                      "Sök igen och godkänn på nytt."},
+            status_code=409)
+    return _wd_proxy("POST", "/api/home-search/owner", {
+        "device_id": row.get("id"), "owner": row.get("owner"),
+        "sources": row.get("sources"), "kind": row.get("kind"),
+        "name": row.get("name")})
 
 
 @app.post("/api/approve-undo")

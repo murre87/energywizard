@@ -349,17 +349,18 @@ def _sanity_flags(cfg: dict) -> list[dict]:
             cost = nordpool.cost_settings()
         except Exception:
             pass
-        steps = {}
+        steps, mode = {}, None
         try:
             import funnel
             steps = funnel._load().get("steps") or {}
+            mode = funnel.mode(settings, cfg)
         except Exception:
             pass
         return sanity_flags.collect(
             indoor_labels=labels,
             car_samples=saved.get("samples") if isinstance(saved, dict) else None,
             car_targets=saved.get("targets") if isinstance(saved, dict) else None,
-            settings=settings, cost=cost, funnel_steps=steps)
+            settings=settings, cost=cost, funnel_steps=steps, mode=mode)
     except Exception:
         return []
 

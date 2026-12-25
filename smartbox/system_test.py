@@ -197,11 +197,21 @@ def config_tests(house_cfg: dict, battery_cfg: dict | None) -> list:
     sp = house_cfg.get("spa") or {}
     if sp.get("enabled"):
         out.append({"id": "spa", "label": "Spabad: ändra målvärdet 0,5 °C och sätt tillbaka", "eligible": True, "reason": ""})
+    seen_chargers = set()
     for i, ev in enumerate(house_cfg.get("evs") or []):
         ch = ev.get("charger") or {}
         if ch and ch.get("id") is not None:
+            seen_chargers.add(str(ch["id"]))
             name = ev.get("name") or str(ev.get("id") or i + 1)
             out.append({"id": f"charger:{ch['id']}", "label": f"Laddbox ({name}): 8 A i någon minut, bara om bilen är inkopplad och inte laddar",
+                        "eligible": True, "reason": ""})
+    # Fristående laddboxar (cfg.chargers) körs av motorn i testet men
+    # saknades i listan webben visar — huset fick "inget att prova"
+    # trots att provet fanns.
+    for ch in house_cfg.get("chargers") or []:
+        if isinstance(ch, dict) and ch.get("id") is not None \
+                and str(ch["id"]) not in seen_chargers:
+            out.append({"id": f"charger:{ch['id']}", "label": f"Laddbox ({ch['id']}): 8 A i någon minut, bara om bilen är inkopplad och inte laddar",
                         "eligible": True, "reason": ""})
     return out
 
@@ -435,10 +445,31 @@ def start(ctx, selected, set_override, ew_settings, shadow_mod, sleep=time.sleep
     _active.set()
     body = {"state": "running", "phase": "reads", "step": None, "started": started, "reads": [], "steps": []}
 
+    receipt_done = []
+
     def publish(state=None, **kw):
         if state:
             body["state"] = state
         body.update(kw)
+        # Ett godkänt steg är ett skickat kommando som lästs tillbaka
+        # (börvärde pollat, laddström uppmätt, batterieffekt uppmätt) —
+        # det är first_command_ok även när drivrutinen inte går via HA
+        # (Thermia/Husdata, Easee-moln, OCPP, Modbus-batteri fick förr
+        # aldrig kvittot, så huset jagades om systemtest för alltid).
+        # Bara typ+utfall till funnel, aldrig entitet eller värde.
+        # Batteri-håll ensamt räknas inte: stillastående kan vara
+        # utgångsläget utan att något kommando landat.
+        if not receipt_done and any(
+                isinstance(r, dict) and r.get("ok") is True
+                and r.get("id") != "battery:hold"
+                for r in body.get("steps") or []):
+            receipt_done.append(True)
+            try:
+                import funnel
+                funnel.record_command("system_test", "confirmed")
+                funnel.record_step("first_command_ok")
+            except Exception:
+                pass
         try:
             set_override(OVERRIDE_STATUS, json.dumps(body, ensure_ascii=False))
         except Exception:

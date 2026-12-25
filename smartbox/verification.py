@@ -961,7 +961,21 @@ def background_status(items, confirmed=()) -> dict:
             "blocked": blocked}
 
 
-def probe_verdict(status, picked) -> dict:
+def probe_needed(shadow_active, settings) -> bool:
+    """Ska skarpt-trycket köra provskrivningen innan kvittot sparas?
+
+    Skuggläge: ja, som förut. Redan skarpt MED kvitto (omverifiering):
+    nej, styrningen som redan bevisats störs inte. Redan skarpt UTAN
+    kvitto: ja — de husen blev skarpa för att skuggläget aldrig slogs
+    på, och 2026-12-25 hade 9 av 10 skarpa hus utan lyckat kommando
+    just den formen. Förr fick de kvittot direkt utan prov, så
+    "verifierat" kunde stå på ett hus som aldrig skickat ett kommando."""
+    if shadow_active:
+        return True
+    return not (settings or {}).get("sharp_verification")
+
+
+def probe_verdict(status, picked, was_shadow=True) -> dict:
     """Domen över provskrivningen/systemtestet i skarpt-trycket.
 
     Aldrig fake-success: ett misslyckat steg eller ett avbrutet test
@@ -1000,17 +1014,27 @@ def probe_verdict(status, picked) -> dict:
     if status.get("state") != "done":
         return {**base, "state": "failed", "ready": False,
                 "error": status.get("summary")
-                or "Provskrivningen avbröts. Skarp styrning startades inte."}
+                or ("Provskrivningen avbröts. Skarp styrning startades inte."
+                    if was_shadow else
+                    "Provskrivningen avbröts. Verifieringen sparades inte.")}
     if failed:
         return {**base, "state": "failed", "ready": False,
-                "error": "Provskrivningen fungerade inte. Skuggläget är "
-                         "kvar på — inget styrs skarpt. Se stegen nedan "
-                         "och skicka felrapport om det inte löser sig."}
+                "error": ("Provskrivningen fungerade inte. Skuggläget är "
+                          "kvar på — inget styrs skarpt. Se stegen nedan "
+                          "och skicka felrapport om det inte löser sig."
+                          if was_shadow else
+                          "Provskrivningen fungerade inte, så "
+                          "verifieringen sparades inte. Se stegen nedan "
+                          "och skicka felrapport om det inte löser sig.")}
     if picked and not passed:
         return {**base, "state": "failed", "ready": False,
-                "error": "Ingen provskrivning kunde genomföras, så skarp "
-                         "styrning startades inte. Se varför nedan och "
-                         "tryck skarpt igen när det går att prova."}
+                "error": ("Ingen provskrivning kunde genomföras, så skarp "
+                          "styrning startades inte. Se varför nedan och "
+                          "tryck skarpt igen när det går att prova."
+                          if was_shadow else
+                          "Ingen provskrivning kunde genomföras, så "
+                          "verifieringen sparades inte. Se varför nedan "
+                          "och tryck igen när det går att prova.")}
     return {**base, "state": "passed", "ready": True,
             "no_probe": not picked}
 

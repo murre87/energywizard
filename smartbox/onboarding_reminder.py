@@ -81,8 +81,19 @@ def status(cfg: dict | None = None, now: float | None = None) -> dict:
 
 
 def mark_sent(now: float | None = None) -> None:
+    """Svar skickat från kortet: stänger påminnelsen för alltid."""
     import ew_settings
     ew_settings.update(onboarding_reminder_sent_at=int(now or time.time()))
+
+
+def mark_notified(now: float | None = None) -> None:
+    """HA-notisen är skickad (en gång) — men webbkortet lever kvar
+    tills ägaren svarar eller avstår. Förut delade de sent_at, så
+    HA-notisen släckte kortet för alltid för den som aldrig öppnade
+    EnergyWizard efter notisen (fastnat hus såg aldrig nästa tryck)."""
+    import ew_settings
+    ew_settings.update(
+        onboarding_reminder_notified_at=int(now or time.time()))
 
 
 def dismiss() -> None:
@@ -103,6 +114,9 @@ def maybe_notify(cfg: dict | None = None, now: float | None = None,
     if not (9 <= hour <= 20):
         return False
     try:
+        import ew_settings
+        if ew_settings.get("onboarding_reminder_notified_at"):
+            return False        # HA-notisen går en gång, kortet lever
         st = status(cfg, now=now)
     except Exception:
         return False
@@ -128,5 +142,5 @@ def maybe_notify(cfg: dict | None = None, now: float | None = None,
             return False
     except Exception:
         return False
-    mark_sent(now)
+    mark_notified(now)
     return True

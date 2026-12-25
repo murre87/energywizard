@@ -119,20 +119,32 @@ def price_extra_flags(settings, cost) -> list[dict]:
     return []
 
 
-def sharp_no_command_flag(steps, now) -> list[dict]:
+def sharp_no_command_flag(steps, now, mode=None) -> list[dict]:
     """Skarp styrning i över 24 h utan ett enda bekräftat kommando
-    (funnelstegen sharp/first_command_ok, epoch-sekunder lokalt)."""
+    (funnelstegen sharp/first_command_ok, epoch-sekunder lokalt).
+
+    2026-12-25: 9 av 10 skarpa hus utan first_command_ok saknade även
+    sharp-steget (aldrig verifierade — skuggläget slogs aldrig på), så
+    flaggan missade just dem. Läget skarpt utan sharp-steg och utan
+    lyckat kommando flaggas därför också; åldern är okänd då, men
+    veckolistan är en titta-närmare-lista, inte ett felpåstående."""
     steps = steps if isinstance(steps, dict) else {}
-    sharp_at = steps.get("sharp")
-    if not isinstance(sharp_at, (int, float)) or steps.get("first_command_ok"):
+    if steps.get("first_command_ok"):
         return []
-    if now - float(sharp_at) > 24 * 3600:
+    sharp_at = steps.get("sharp")
+    if isinstance(sharp_at, (int, float)):
+        if now - float(sharp_at) > 24 * 3600:
+            return [{"role": "control",
+                     "flag": "sharp_no_first_command_24h"}]
+        return []
+    if mode == "sharp":
         return [{"role": "control", "flag": "sharp_no_first_command_24h"}]
     return []
 
 
 def collect(indoor_labels=None, car_samples=None, car_targets=None,
-            settings=None, cost=None, funnel_steps=None, now=None) -> list[dict]:
+            settings=None, cost=None, funnel_steps=None, now=None,
+            mode=None) -> list[dict]:
     """Alla flaggor, bara par ur ROLE_FLAGS. Fel i en del ger inga
     flaggor för den delen — mätning får aldrig störa huset."""
     import time
@@ -141,7 +153,7 @@ def collect(indoor_labels=None, car_samples=None, car_targets=None,
     for fn, args in ((indoor_flags, (indoor_labels,)),
                      (car_soc_flags, (car_samples, car_targets)),
                      (price_extra_flags, (settings, cost)),
-                     (sharp_no_command_flag, (funnel_steps, now))):
+                     (sharp_no_command_flag, (funnel_steps, now, mode))):
         try:
             out.extend(fn(*args))
         except Exception:
