@@ -470,6 +470,12 @@
    "x-evidence": "main-code",
    "x-covered-by-scenarios": true
   },
+  "away_target_temp": {
+   "type": "number",
+   "x-evidence": "main-code",
+   "description": "Husets frostskyddsmål i bortaläge (standard 15 °C).",
+   "x-covered-by-scenarios": true
+  },
   "away_recovering": {
    "type": "boolean",
    "x-evidence": "main-code",
