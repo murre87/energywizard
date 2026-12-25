@@ -1120,11 +1120,18 @@ async function mountApproveCard(d) {
   const slot = document.getElementById("approveslot");
   if (!slot || slot.dataset.done) return;
   const missing = (d && d.onboarding_missing) || [];
-  if (!missing.some((m) => m.id === "utrustning")) return;
+  // Kortet återkommer vid öppning utan omskanning så länge något
+  // skannat är osparat: ingen styrbar utrustning ELLER elmätaren
+  // saknas (delvis sparat hus, Bocholtz). Förut krävdes "utrustning",
+  // så bil+laddbox sparade = elmätaren osynlig för alltid.
+  const needEquipment = missing.some((m) => m.id === "utrustning");
+  const needMeter = missing.some((m) => m.id === "lastmatare");
+  if (!needEquipment && !needMeter) return;
   slot.dataset.done = "1";
   let search = null;
   try { search = await api("api/home-search/last"); } catch (e) { search = null; }
   if (!search || !search.ok) {
+    if (!needEquipment) return;   // etablerat hus: ingen auto-skanning för bara mätare
     if (window._ewAutoScanDone) return;
     window._ewAutoScanDone = true;
     slot.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="placeholder">Söker efter din utrustning i Home Assistant...</div></div>`;
@@ -1133,38 +1140,80 @@ async function mountApproveCard(d) {
   }
   if (!slot.isConnected) return;
   const plan = (search && search.approval) || { recommended: [], uncertain: [] };
-  const rec = plan.recommended || [], unc = plan.uncertain || [];
+  // Redan sparat erbjuds aldrig igen (mätare-enda-huset loopade).
+  const rec = (plan.recommended || []).filter((r) => !r.already_saved);
+  const unc = (plan.uncertain || []).filter((r) => !r.already_saved);
+  const gotoSettings = () => {
+    openPage("installningar");
+    setTimeout(() => { const el = document.getElementById("homesearchcard");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 600);
+  };
   if (!rec.length && !unc.length) {
+    if (!needEquipment) return;   // mätare saknas men skanningen fann ingen osparad
+    const already = (plan.already_saved || []).length;
     slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
-      <div style="font-size:1.1rem;font-weight:700">🏠 <span>Vi hittade ingen utrustning än</span></div>
-      <div class="note" style="margin-top:4px">Det betyder inte att den saknas. Sök i hela hemmet eller välj själv i guiden — samma sparflöde, ett tryck sparar i skuggläge.</div>
+      <div style="font-size:1.1rem;font-weight:700">🏠 <span>${already ? "Det vi hittade är redan sparat" : "Vi hittade ingen utrustning än"}</span></div>
+      <div class="note" style="margin-top:4px">${esc(I18N.tr(already
+        ? "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns."
+        : "Det betyder inte att den saknas. Sök i hela hemmet eller välj själv i guiden — samma sparflöde, ett tryck sparar i skuggläge."))}</div>
       <button class="icobtn" id="approvegoto" style="font-weight:700;margin-top:10px">Sök i mitt hem</button></div>`;
-    slot.querySelector("#approvegoto").onclick = () => {
-      openPage("installningar");
-      setTimeout(() => { const el = document.getElementById("homesearchcard");
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 600);
-    };
+    slot.querySelector("#approvegoto").onclick = gotoSettings;
     return;
   }
-  const uncLine = unc.length
-    ? `<div class="note" style="margin-top:6px">${esc(I18N.tr("# osäkra enheter sparas inte automatiskt. De har en egen Spara ändå i skuggläge-knapp under Inställningar.").replace("#", unc.length))}</div>` : "";
+  // Osäkra enheter har sin Spara ändå-knapp HÄR, inte bara gömd under
+  // Inställningar: osäker-enda-huset (generisk elmätare utan värde)
+  // hade förut ingen knapp alls på Översikt och fastnade osparat.
+  const uncRows = unc.map((r) => `<div class="note" style="margin-top:8px">⚠️ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}
+      ${(r.reasons || []).map((x) => `<div class="note">${esc(I18N.tr(x))}</div>`).join("")}
+      <button class="icobtn approve-save-anyway" data-id="${esc(r.id)}" data-owner="${esc(r.owner || "")}"
+        data-sources="${esc((r.sources || []).join(","))}" data-kind="${esc(r.kind)}" data-name="${esc(r.name)}"
+        style="font-weight:700;margin-top:6px">${esc(I18N.tr("Spara ändå i skuggläge"))}</button></div>`).join("");
   slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
     <div style="font-size:1.1rem;font-weight:700">🏠 <span>${esc(I18N.tr("Vi hittade"))}: ${esc(approveKindList(rec.length ? rec : unc))}</span></div>
     <div class="note" style="margin-top:4px">${esc(rec.length
       ? I18N.tr("Ett tryck sparar allt och startar i skuggläge. Inget styrs skarpt förrän du själv slår på det i verifieringen, och du kan ångra direkt efteråt.")
-      : I18N.tr("Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Varje enhet har en Spara ändå i skuggläge-knapp under Inställningar."))}</div>
+      : I18N.tr("Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls."))}</div>
     ${rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}</div>`).join("")}
-    ${uncLine}
+    ${rec.length && unc.length ? `<div class="note" style="margin-top:6px">${esc(I18N.tr("# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.").replace("#", unc.length))}</div>` : ""}
+    ${uncRows}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
       ${rec.length ? `<button class="icobtn" id="approveallbtn" style="font-weight:700">Ett tryck sparar allt och startar i skuggläge</button>` : ""}
       <button class="icobtn" id="approvegoto">${esc(I18N.tr("Visa varje enhet och välj själv"))}</button>
     </div>
     <div class="note" id="approveerr" style="margin-top:6px"></div>
   </div>`;
-  slot.querySelector("#approvegoto").onclick = () => {
-    openPage("installningar");
-    setTimeout(() => { const el = document.getElementById("homesearchcard");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 600);
+  slot.querySelector("#approvegoto").onclick = gotoSettings;
+  const showSaved = (r) => {
+    const notSaved = (r.not_saved || []).map((n) =>
+      `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(I18N.tr(n.why))}</div>`).join("");
+    slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
+      <div style="font-size:1.1rem;font-weight:700">✓ <span>Sparat i skuggläge</span></div>
+      <div class="note" style="margin-top:4px">${esc(I18N.tr(r.why || ""))}</div>
+      ${notSaved}
+      <button class="icobtn" id="approveundo" style="margin-top:10px">Ångra</button></div>`;
+    // Delvis sparat får aldrig se klart ut — kvarvarande delar visas
+    // direkt med nästa tryck, och kortet byggs om ur senaste
+    // sökningen (ingen omskanning) om osparat hittat återstår.
+    const remaining = Array.isArray(r.onboarding_missing)
+      ? onboardingCardHtml(r.onboarding_missing) : "";
+    if (remaining) {
+      slot.insertAdjacentHTML("afterend", remaining);
+      mountOnboardingCard();
+    } else {
+      const onboarding = document.getElementById("onboardingcard");
+      if (onboarding && r.equipment_saved) onboarding.remove();
+    }
+    slot.querySelector("#approveundo").onclick = async () => {
+      try { await postJSON("api/home-search/restore", {}); renderOversikt(); }
+      catch (e) { toast(userErr(e)); }
+    };
+    if ((r.onboarding_missing || []).some((m) => m.id === "utrustning" || m.id === "lastmatare")) {
+      const again = document.createElement("div");
+      again.id = "approveslot2";
+      slot.insertAdjacentElement("afterend", again);
+      slot.id = "approveslot-done"; again.id = "approveslot";
+      mountApproveCard({ onboarding_missing: r.onboarding_missing });
+    }
   };
   const btn = slot.querySelector("#approveallbtn");
   if (btn) btn.onclick = async () => {
@@ -1172,29 +1221,7 @@ async function mountApproveCard(d) {
     const rows = rec.map((r) => ({ id: r.id, owner: r.owner,
       sources: r.sources, kind: r.kind, name: r.name }));
     try {
-      const r = await postJSON("api/home-search/approve-all", { devices: rows });
-      const notSaved = (r.not_saved || []).map((n) =>
-        `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(I18N.tr(n.why))}</div>`).join("");
-      slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
-        <div style="font-size:1.1rem;font-weight:700">✓ <span>Sparat i skuggläge</span></div>
-        <div class="note" style="margin-top:4px">${esc(I18N.tr(r.why || ""))}</div>
-        ${notSaved}
-        <button class="icobtn" id="approveundo" style="margin-top:10px">Ångra</button></div>`;
-      // Bocholtz: delvis sparat får aldrig se klart ut — kvarvarande
-      // delar (t.ex. elmätare) visas direkt med nästa tryck.
-      const remaining = Array.isArray(r.onboarding_missing)
-        ? onboardingCardHtml(r.onboarding_missing) : "";
-      if (remaining) {
-        slot.insertAdjacentHTML("afterend", remaining);
-        mountOnboardingCard();
-      } else {
-        const onboarding = document.getElementById("onboardingcard");
-        if (onboarding && r.equipment_saved) onboarding.remove();
-      }
-      slot.querySelector("#approveundo").onclick = async () => {
-        try { await postJSON("api/home-search/restore", {}); renderOversikt(); }
-        catch (e) { toast(userErr(e)); }
-      };
+      showSaved(await postJSON("api/home-search/approve-all", { devices: rows }));
     } catch (e) {
       btn.disabled = false;
       const err = slot.querySelector("#approveerr");
@@ -1202,6 +1229,22 @@ async function mountApproveCard(d) {
       toast(userErr(e));
     }
   };
+  slot.querySelectorAll(".approve-save-anyway").forEach((b) => {
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        showSaved(await postJSON("api/home-search/owner", {
+          device_id: b.dataset.id, owner: b.dataset.owner,
+          sources: b.dataset.sources.split(",").filter(Boolean),
+          kind: b.dataset.kind, name: b.dataset.name }));
+      } catch (e) {
+        b.disabled = false;
+        const err = slot.querySelector("#approveerr");
+        if (err) err.textContent = userErr(e);
+        toast(userErr(e));
+      }
+    };
+  });
 }
 
 async function mountOnboardingReminder() {
@@ -7059,14 +7102,18 @@ async function renderInstallningar() {
   // skanning körd — kör HA-skanningen själv (läsande, ingen LAN-probe,
   // inget samtycke behövs) och visa godkänn-alla-kortet direkt. En gång
   // per session, aldrig omskanning varje öppning.
-  if (!window._ewAutoScanDone) {
-    window._ewAutoScanDone = true;
+  // Egen flagga: Översikts auto-skanning får inte släcka
+  // Inställningars kort i samma session (och tvärtom).
+  if (!window._ewSettingsScanDone) {
+    window._ewSettingsScanDone = true;
     api("api/onboarding-reminder").then(async (st) => {
       const box = document.getElementById("homesearchresults");
       if (!box || !st) return;
-      // Fastnat hus (skannat men inget sparat): visa senaste
-      // sökningen med godkänn-kortet igen, ingen omskanning.
-      if ((st.missing || []).includes("utrustning")) {
+      // Fastnat hus (skannat men inget/ delvis sparat): visa senaste
+      // sökningen med godkänn-kortet igen, ingen omskanning. Även
+      // när bara elmätaren återstår (delvis sparat).
+      if ((st.missing || []).includes("utrustning")
+          || (st.missing || []).includes("lastmatare")) {
         try {
           const last = await api("api/home-search/last");
           if (last && last.ok) { _homeSearch = last; renderHomeSearch(_homeSearch); return; }
@@ -7238,7 +7285,14 @@ function renderHomeSearch(d) {
   // egna kort: de samlas i en ihopfälld rad med äkta namn. Kända eller
   // styrbara enheter får kort som förut.
   const devices = d.devices || [];
-  const isNoise = (device) => !device.profile && !(device.paths || []).some(p => p.can_control);
+  // Känd sort (elmätare/sol/...) är aldrig brus: generisk elmätare
+  // utan profil kan inte styra, så den föll förut i ihopfällda
+  // okända-högen trots att godkänn-planen sagt osäker med Spara ändå.
+  const KNOWN_KINDS = ["meter", "solar", "heat_pump", "battery",
+    "charger", "car", "spa", "radiator"];
+  const isNoise = (device) => !device.profile
+    && !KNOWN_KINDS.includes(device.kind)
+    && !(device.paths || []).some(p => p.can_control);
   const shown = devices.filter(device => !isNoise(device));
   const unknown = devices.filter(isNoise);
   const cardHtml = (device) => {

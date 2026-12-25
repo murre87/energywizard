@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 Réchauffement avant le retour",
   "Borta frostskyddar huset till": "Le mode absence protège la maison du gel à",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, coupe l'eau chaude et laisse le spa refroidir. À la maison, le plan reprend.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, coupe l'eau chaude et laisse le spa refroidir. Vous pouvez toujours revenir à Maison."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, coupe l'eau chaude et laisse le spa refroidir. Vous pouvez toujours revenir à Maison.",
+  "Det vi hittade är redan sparat": "Ce que nous avons trouvé est déjà enregistré",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "Ce que nous avons trouvé est déjà enregistré en mode ombre. Aucun équipement à piloter n'a encore été trouvé — cherchez dans tout le logement ou choisissez vous-même dans le guide, et un appui enregistre ce qui existe.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "Les appareils sont incertains, nous ne les recommandons donc pas sans votre regard. Appuyez sur Enregistrer quand même en mode ombre sur l'appareil qui est le vôtre — il est alors enregistré en mode ombre, sinon il n'est pas piloté du tout.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# appareils incertains ne sont pas enregistrés automatiquement. Appuyez sur Enregistrer quand même en mode ombre sur chaque appareil qui est le vôtre."
 }

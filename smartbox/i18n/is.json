@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 Upphitun fyrir heimkomu",
   "Borta frostskyddar huset till": "Fjarverustilling frostverndar húsið við",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, slekkur á heitu vatni og lætur heita pottinn kólna. Heima fylgir áætluninni aftur.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, slekkur á heitu vatni og lætur heita pottinn kólna. Þú getur alltaf skipt aftur í Heima."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, slekkur á heitu vatni og lætur heita pottinn kólna. Þú getur alltaf skipt aftur í Heima.",
+  "Det vi hittade är redan sparat": "Það sem við fundum er þegar vistað",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "Það sem við fundum er þegar vistað í skuggaham. Enginn búnaður til að stjórna fannst enn — leitaðu í öllu heimilinu eða veldu sjálf/ur í leiðarvísinum og ein snerting vistar það sem er til.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "Tækin eru óviss, svo við mælum ekki með þeim án augna þinna. Ýttu á Vista samt í skuggaham á tækinu sem er þitt — þá er það vistað í skuggaham, annars er því alls ekki stjórnað.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# óviss tæki vistast ekki sjálfkrafa. Ýttu á Vista samt í skuggaham á hverju tæki sem er þitt."
 }

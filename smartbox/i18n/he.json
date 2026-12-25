@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 חימום לקראת החזרה הביתה",
   "Borta frostskyddar huset till": "מצב היעדרות מגן על הבית מפני קפיאה ב־",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, מכבה את המים החמים ונותן לספא להתקרר. בבית התוכנית חוזרת.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, מכבה את המים החמים ונותן לספא להתקרר. תמיד אפשר לחזור לבית."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, מכבה את המים החמים ונותן לספא להתקרר. תמיד אפשר לחזור לבית.",
+  "Det vi hittade är redan sparat": "מה שמצאנו כבר נשמר",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "מה שמצאנו כבר נשמר במצב צל. עדיין לא נמצא ציוד לשליטה — חפשו בכל הבית או בחרו בעצמכם במדריך, והקשה אחת שומרת את מה שקיים.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "המכשירים אינם ודאיים, ולכן איננו ממליצים עליהם בלי העיניים שלכם. הקישו על שמור בכל זאת במצב צל במכשיר שהוא שלכם — אז הוא נשמר במצב צל, אחרת הוא אינו נשלט כלל.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# מכשירים לא ודאיים אינם נשמרים אוטומטית. הקישו על שמור בכל זאת במצב צל בכל מכשיר שהוא שלכם."
 }

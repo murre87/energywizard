@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 Zahřívání před návratem domů",
   "Borta frostskyddar huset till": "Režim mimo domov chrání dům před mrazem na",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, vypíná teplou vodu a nechává vířivku vychladnout. Doma se znovu řídí plánem.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, vypíná teplou vodu a nechává vířivku vychladnout. Vždy se můžete přepnout zpět na Doma."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, vypíná teplou vodu a nechává vířivku vychladnout. Vždy se můžete přepnout zpět na Doma.",
+  "Det vi hittade är redan sparat": "To, co jsme našli, je už uloženo",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "To, co jsme našli, je už uloženo v režimu stínu. Zatím nebylo nalezeno žádné zařízení k ovládání — prohledejte celý dům nebo si vyberte sami v průvodci a jedno klepnutí uloží, co existuje.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "Zařízení jsou nejistá, takže je bez vašich očí nedoporučujeme. Klepněte na Uložit přesto v režimu stínu u zařízení, které je vaše — pak se uloží v režimu stínu, jinak se neovládá vůbec.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# nejistá zařízení se neukládají automaticky. Klepněte na Uložit přesto v režimu stínu u každého zařízení, které je vaše."
 }

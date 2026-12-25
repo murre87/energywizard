@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 回家前升溫",
   "Borta frostskyddar huset till": "外出模式將房屋防凍保持在",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C，關閉熱水並讓水療池冷卻。回家後恢復按計劃運行。",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C，關閉熱水並讓水療池冷卻。你隨時可以切換回家模式。"
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C，關閉熱水並讓水療池冷卻。你隨時可以切換回家模式。",
+  "Det vi hittade är redan sparat": "我們找到的已經儲存了",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "我們找到的已經以影子模式儲存。尚未找到可控制的設備 — 搜尋整個家或在指南中自行選擇，一按即可儲存現有的設備。",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "這些裝置不確定，所以沒有您的確認我們不推薦。在屬於您的裝置上按「仍以影子模式儲存」— 它會以影子模式儲存，否則完全不受控制。",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# 個不確定的裝置不會自動儲存。在每個屬於您的裝置上按「仍以影子模式儲存」。"
 }

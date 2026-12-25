@@ -6089,6 +6089,50 @@ def _section_present(cfg: dict, kind: str) -> bool:
     return False
 
 
+# Sorter där bara en kan gälla: finns sektionen redan i configen ska
+# Översikt/ewapp aldrig erbjuda samma tryck igen (mätare-enda-huset
+# Jönköping 639d0a4b loopade: mätaren sparad men "utrustning saknas"
+# för evigt, så kortet visade samma elmätare att spara om och om igen).
+# Reservbyte av en annan enhet av samma sort är ett medvetet val i
+# Inställningar och blockeras inte här.
+_SINGLE_SECTION_KINDS = ("meter", "heat_pump", "solar", "battery", "spa")
+
+
+def _annotate_saved(result: dict) -> dict:
+    """Märk godkänn-planens rader already_saved räknat LIVE ur config +
+    ägarval, så ett delvis sparat hus (Bocholtz: bil+laddbox sparade,
+    elmätare kvar) får kortet igen med bara det osparade — och ett hus
+    vars hittade redan är sparat aldrig erbjuds samma spar-tryck igen.
+    Planen filtreras inte bort: Inställningar visar hela sökningen."""
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        cfg = {}
+    owners = ew_settings.get("home_search_owners") or {}
+    plan = (result or {}).get("approval")
+    if not isinstance(plan, dict):
+        return result
+    already = []
+    for key in ("recommended", "uncertain"):
+        for row in plan.get(key) or []:
+            if not isinstance(row, dict):
+                continue
+            kind = row.get("kind")
+            saved = bool(_section_present(cfg, kind) and (
+                row.get("id") in owners
+                or kind in _SINGLE_SECTION_KINDS))
+            row["already_saved"] = saved
+            if saved:
+                already.append({"id": row.get("id"), "kind": kind,
+                                "name": row.get("name")})
+    plan["already_saved"] = already
+    plan["remaining"] = sum(
+        1 for key in ("recommended", "uncertain")
+        for row in plan.get(key) or []
+        if isinstance(row, dict) and not row.get("already_saved"))
+    return result
+
+
 def _save_approved(rows: list, via: str):
     """Samma sparflöde som guiden: bygg YAML ur sel, slå ihop med
     befintlig config utan att röra sektioner som inte godkänts,
@@ -6106,6 +6150,36 @@ def _save_approved(rows: list, via: str):
                               "webben, så ingenting är sparat. Ladda ner "
                               "house_config.yaml i guiden under "
                               "Inställningar → Utrustning i stället."}
+    # Redan sparad exakt enhet (ägarval + sektion bevisad i configen):
+    # idempotent svar utan omskrivning/snapshot-churn, aldrig fake —
+    # sektionen läses ur filen motorn läser. En annan enhet av samma
+    # sort (reservbyte) passerar som förut.
+    try:
+        _cfg_now = house_config.load_house_config(HOUSE_CONFIG_FILE)
+    except Exception:
+        _cfg_now = {}
+    _owners_now = ew_settings.get("home_search_owners") or {}
+    already_saved, _todo = [], []
+    for _row in rows:
+        _dev_id, _owner, _src, _r = _row
+        _kind = (_r or {}).get("kind")
+        if _dev_id in _owners_now and _section_present(_cfg_now, _kind):
+            already_saved.append({"id": _dev_id, "kind": _kind,
+                                  "name": (_r or {}).get("name")})
+        else:
+            _todo.append(_row)
+    if already_saved and not _todo:
+        return 200, {
+            "ok": True, "approved": 0, "saved_kinds": [],
+            "already_saved": already_saved, "not_saved": [],
+            "equipment_saved": funnel.has_equipment(_cfg_now),
+            "shadow": bool(ew_settings.get("shadow_mode")),
+            "onboarding_missing": _onboarding_missing(),
+            "why": "Sparat i house_config.yaml och bevisat genom att läsa "
+                   "tillbaka filen. Skuggläge gäller — inget styrs skarpt "
+                   "förrän du själv slår på det i verifieringen. "
+                   "Ångra återställer läget före trycket."}
+    rows = _todo
     sel, saved_kinds, not_saved = _approve_sel(rows, cached)
     if not saved_kinds:
         why = " ".join(r["why"] for r in not_saved) or \
@@ -6220,6 +6294,7 @@ def _save_approved(rows: list, via: str):
     return 200, {
         "ok": True, "owners": owners, "approved": len(saved_kinds),
         "saved_kinds": saved_kinds, "not_saved": not_saved,
+        "already_saved": already_saved,
         "equipment_saved": equipment_saved,
         "shadow": shadow_on,
         "onboarding_missing": _onboarding_missing(),
@@ -6254,7 +6329,7 @@ async def api_home_search(request: Request):
     except Exception:
         pass
     _record_approve_shown(result, (_cached_home_search() or {}).get("at"))
-    return {"ok": True, **result}
+    return {"ok": True, **_annotate_saved(result)}
 
 
 @app.get("/api/home-search/demo")
@@ -6278,7 +6353,8 @@ async def api_home_search_last(request: Request):
         return {"ok": False}
     result = cached.get("result") or {}
     _record_approve_shown(result, cached.get("at"))
-    return {"ok": True, "scanned_at": cached.get("at"), **result}
+    return {"ok": True, "scanned_at": cached.get("at"),
+            **_annotate_saved(result)}
 
 
 @app.post("/api/home-search/owner")

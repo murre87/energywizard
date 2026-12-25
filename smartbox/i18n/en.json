@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 Warming up before homecoming",
   "Borta frostskyddar huset till": "Away frost-protects the house at",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, turns off hot water and lets the spa cool. Home follows the plan again.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, turns off hot water and lets the spa cool down. You can always switch back to Home."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, turns off hot water and lets the spa cool down. You can always switch back to Home.",
+  "Det vi hittade är redan sparat": "What we found is already saved",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "What we found is already saved in shadow mode. No equipment to control was found yet — search the whole home or choose yourself in the guide, and one tap saves what exists.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "The devices are uncertain, so we don't recommend them without your eyes. Tap Save anyway in shadow mode on the device that is yours — it is then saved in shadow mode, otherwise it isn't controlled at all.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# uncertain devices are not saved automatically. Tap Save anyway in shadow mode on each device that is yours."
 }

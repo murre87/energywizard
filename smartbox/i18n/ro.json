@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 Încălzire înainte de întoarcere",
   "Borta frostskyddar huset till": "Modul plecat protejează casa de îngheț la",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, oprește apa caldă și lasă spa-ul să se răcească. Acasă urmează din nou planul.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, oprește apa caldă și lasă spa-ul să se răcească. Poți reveni oricând la Acasă."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, oprește apa caldă și lasă spa-ul să se răcească. Poți reveni oricând la Acasă.",
+  "Det vi hittade är redan sparat": "Ce am găsit este deja salvat",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "Ce am găsit este deja salvat în modul umbră. Nu a fost găsit încă niciun echipament de controlat — caută în toată casa sau alege singur în ghid, iar o atingere salvează ce există.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "Dispozitivele sunt incerte, așa că nu le recomandăm fără ochii tăi. Atinge Salvează oricum în modul umbră pe dispozitivul care este al tău — atunci este salvat în modul umbră, altfel nu este controlat deloc.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# dispozitive incerte nu sunt salvate automat. Atinge Salvează oricum în modul umbră pe fiecare dispozitiv care este al tău."
 }

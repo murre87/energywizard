@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 التدفئة قبل العودة إلى المنزل",
   "Borta frostskyddar huset till": "يحمي وضع الغياب المنزل من التجمد عند",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C، ويوقف الماء الساخن ويترك السبا يبرد. في المنزل تعود الخطة.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C، ويوقف الماء الساخن ويترك السبا يبرد. يمكنك دائمًا العودة إلى المنزل."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C، ويوقف الماء الساخن ويترك السبا يبرد. يمكنك دائمًا العودة إلى المنزل.",
+  "Det vi hittade är redan sparat": "ما وجدناه محفوظ بالفعل",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "ما وجدناه محفوظ بالفعل في وضع الظل. لم يتم العثور بعد على أي معدات للتحكم — ابحث في المنزل كله أو اختر بنفسك في الدليل، ونقرة واحدة تحفظ ما هو موجود.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "الأجهزة غير مؤكدة، لذلك لا نوصي بها دون عينيك. انقر على احفظ على أي حال في وضع الظل على الجهاز الذي يخصك — عندها يُحفظ في وضع الظل، وإلا فلن يتم التحكم فيه على الإطلاق.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# أجهزة غير مؤكدة لا تُحفظ تلقائيًا. انقر على احفظ على أي حال في وضع الظل على كل جهاز يخصك."
 }

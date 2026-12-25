@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 帰宅前の暖房",
   "Borta frostskyddar huset till": "外出モードは家を",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°Cで凍結から守り、お湯を止めてスパを冷まします。帰宅すると計画に戻ります。",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°Cで凍結から守り、お湯を止めてスパを冷まします。いつでも在宅に戻せます。"
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°Cで凍結から守り、お湯を止めてスパを冷まします。いつでも在宅に戻せます。",
+  "Det vi hittade är redan sparat": "見つけたものはすでに保存されています",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "見つけたものはすでにシャドウモードで保存されています。制御できる機器はまだ見つかっていません — 家全体を検索するか、ガイドで自分で選んでください。ワンタップで存在するものが保存されます。",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "デバイスは不確かなので、あなたの確認なしにはおすすめしません。自分のデバイスで「シャドウモードでそれでも保存」をタップしてください — シャドウモードで保存され、そうでなければまったく制御されません。",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# 件の不確かなデバイスは自動的には保存されません。自分のデバイスごとに「シャドウモードでそれでも保存」をタップしてください。"
 }

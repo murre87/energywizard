@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 Aufheizen vor der Heimkehr",
   "Borta frostskyddar huset till": "Der Abwesenheitsmodus schützt das Haus bei",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C vor Frost, schaltet Warmwasser ab und lässt den Whirlpool abkühlen. Zu Hause folgt wieder der Plan.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C vor Frost, schaltet Warmwasser ab und lässt den Whirlpool abkühlen. Sie können jederzeit zu Zu Hause zurückwechseln."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C vor Frost, schaltet Warmwasser ab und lässt den Whirlpool abkühlen. Sie können jederzeit zu Zu Hause zurückwechseln.",
+  "Det vi hittade är redan sparat": "Was wir gefunden haben, ist bereits gespeichert",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "Was wir gefunden haben, ist bereits im Schattenmodus gespeichert. Es wurde noch keine steuerbare Ausstattung gefunden — suchen Sie im ganzen Zuhause oder wählen Sie selbst im Assistenten, und ein Tippen speichert, was vorhanden ist.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "Die Geräte sind unsicher, daher empfehlen wir sie nicht ohne Ihre Augen. Tippen Sie bei dem Gerät, das Ihres ist, auf Trotzdem im Schattenmodus speichern — es wird dann im Schattenmodus gespeichert, sonst wird es gar nicht gesteuert.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# unsichere Geräte werden nicht automatisch gespeichert. Tippen Sie bei jedem Gerät, das Ihres ist, auf Trotzdem im Schattenmodus speichern."
 }

@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 Aquecimento antes do regresso",
   "Borta frostskyddar huset till": "O modo ausente protege a casa do gelo a",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, desliga a água quente e deixa o spa arrefecer. Em casa volta a seguir o plano.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, desliga a água quente e deixa o spa arrefecer. Pode sempre voltar para Casa."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, desliga a água quente e deixa o spa arrefecer. Pode sempre voltar para Casa.",
+  "Det vi hittade är redan sparat": "O que encontrámos já está guardado",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "O que encontrámos já está guardado em modo sombra. Ainda não foi encontrado nenhum equipamento para controlar — procure em toda a casa ou escolha você mesmo no guia, e um toque guarda o que existe.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "Os dispositivos são incertos, por isso não os recomendamos sem os seus olhos. Toque em Guardar mesmo assim em modo sombra no dispositivo que é seu — fica guardado em modo sombra, caso contrário não é controlado de todo.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# dispositivos incertos não são guardados automaticamente. Toque em Guardar mesmo assim em modo sombra em cada dispositivo que é seu."
 }

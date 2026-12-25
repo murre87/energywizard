@@ -6327,5 +6327,9 @@
   "🔥 Uppvärmning inför hemkomst": "🔥 Sưởi ấm trước khi về nhà",
   "Borta frostskyddar huset till": "Chế độ vắng nhà chống đóng băng cho nhà ở",
   "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, tắt nước nóng và để spa nguội. Ở nhà lại theo kế hoạch.",
-  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, tắt nước nóng và để spa nguội. Bạn luôn có thể chuyển lại về Ở nhà."
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, tắt nước nóng và để spa nguội. Bạn luôn có thể chuyển lại về Ở nhà.",
+  "Det vi hittade är redan sparat": "Những gì chúng tôi tìm thấy đã được lưu",
+  "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.": "Những gì chúng tôi tìm thấy đã được lưu ở chế độ bóng. Chưa tìm thấy thiết bị nào để điều khiển — hãy tìm khắp nhà hoặc tự chọn trong hướng dẫn, một lần chạm sẽ lưu những gì hiện có.",
+  "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.": "Các thiết bị không chắc chắn nên chúng tôi không khuyên dùng nếu không có mắt bạn. Nhấn Vẫn lưu ở chế độ bóng trên thiết bị của bạn — khi đó nó được lưu ở chế độ bóng, nếu không nó sẽ không được điều khiển chút nào.",
+  "# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.": "# thiết bị không chắc chắn không được lưu tự động. Nhấn Vẫn lưu ở chế độ bóng trên mỗi thiết bị của bạn."
 }
