@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.429 (2026-12-25)
+- **Databasen återhämtar sig själv efter en fastnad anslutning.** En transaktion som legat stilla i två minuter stängs nu av databasen i stället för att hålla sin plats för alltid - förut kunde alla platser ta slut i timmar så att styrningen föll med databasfel varje timme (hus 83189ec8). Aviseringshistoriken säkrar också sitt schema en gång per start i stället för vid varje avisering.
+
 ## 1.2.428 (2026-12-25)
 - **Skannat men osparat fastnar inte längre.** Osäkra enheter (till exempel en generisk elmätare) har nu en egen Spara ändå i skuggläge-knapp direkt på Översikt och i appen, inte bara gömd under Inställningar. Ett delvis sparat hus där bara elmätaren återstår får godkänn-kortet igen vid öppning ur senaste sökningen, utan omskanning. Redan sparat erbjuds aldrig att spara igen, och Home Assistant-påminnelsen släcker inte längre påminnelsekortet i EnergyWizard.
 - **HA-fel loggas som en episod, inte varje minut.** När Home Assistant eller en integration (t.ex. SolarEdge-gränsen eller spabadets plugg) inte svarar stoppades kommandona redan med backoff, men varje avstått försök loggades ändå och läsningar provades om varje varv. Nu skrivs samma fel en gång, upprepningar sammanfattas, läsningar backar av med växande intervall, och när det svarar igen sägs återhämtningen en gång med antalet undertryckta upprepningar. Inget räknas som lyckat utan återläst värde, precis som förut.
