@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard pentru Homey — jurnal de modificări</h1>
 <p class="lead">Toate modificările importante ale EnergyWizard pentru Homey sunt documentate aici, în limbaj simplu, cu date. Același text este afișat pe site-ul EnergyWizard. De la 0.7.0 acest fișier este întreținut de release-please din conventional commits; se creează un GitHub Release per versiune când pull request-ul de release este îmbinat. Numărul versiunii din aplicație corespunde întotdeauna versiunii lansate.</p>
 <p><a href="homey.html">Ce este acceptat, sincer</a> · <a href="homey-guide.html">Instalare pas cu pas</a></p>
+<h2>0.7.9 <span class="date">(2026-12-25)</span></h2>
+<h3>Corecții de erori</h3><ul>
+<li>Trei corectări din case reale: dispozitivele în repaus la 0 W nu mai sunt socotite duplicate unele ale altora, așa că o priză în repaus nu mai este marcată ca duplicat al încărcătorului. Dacă îți scrii e-mailul în mesajul raportului de eroare în loc de câmpul de contact, este acum păstrat ca dată de contact ca să ți se poată răspunde. Și prețul electricității se vede acum chiar înainte să aprobi dispozitive sau să conectezi planificatorul — prețul este doar afișat, nu controlează nimic. Mod umbră implicit, încuietorile, alarmele și ușile de garaj nu sunt atinse niciodată.</li>
+</ul>
 <h2>0.7.8 <span class="date">(2026-12-24)</span></h2>
 <h3>Noutăți</h3><ul>
 <li>Aprobarea este acum o atingere jos: butonul stă fix în partea de jos a vederii de setări și spune exact ce se întâmplă — câte dispozitive sunt aprobate, că totul pornește în mod umbră și că duplicatele rămân afară. Meniurile de rol și Elimină sunt pliate sub Modifică, ca lista să nu descurajeze. Aprobarea nu controlează nimic real; controlul real se pornește per dispozitiv, de tine. Încuietorile, alarmele și ușile de garaj nu sunt atinse niciodată.</li>

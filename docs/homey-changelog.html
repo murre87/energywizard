@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard för Homey — ändringslogg</h1>
 <p class="lead">Alla viktiga förändringar i EnergyWizard för Homey dokumenteras här, i klarspråk, med datum. Samma text visas på EnergyWizards webbplats. Från 0.7.0 underhålls filen av release-please utifrån conventional commits; en GitHub Release skapas per version när release-PR:n mergas. Versionsnumret i appen matchar alltid releaseversionen.</p>
 <p><a href="homey.html">Vad som stöds, ärligt</a> · <a href="homey-guide.html">Installera steg för steg</a></p>
+<h2>0.7.9 <span class="date">(2026-12-25)</span></h2>
+<h3>Buggfixar</h3><ul>
+<li>Tre fixar från riktiga hus: vilande enheter på 0 W räknas inte längre som dubbletter av varandra, så ett uttag i vila inte längre markeras som dubblett av laddboxen. Skriver du din e-post i felrapportens meddelande i stället för i kontaktfältet tas den nu tillvara som kontaktuppgift, så det går att svara dig. Och elpriset syns nu även innan du godkänt enheter eller kopplat planeraren — priset visas bara, det styr ingenting. Skuggläge som standard, lås, larm och garageportar rörs aldrig.</li>
+</ul>
 <h2>0.7.8 <span class="date">(2026-12-24)</span></h2>
 <h3>Nytt</h3><ul>
 <li>Godkännandet är nu ett tryck längst ner: knappen sitter fast nederst i inställningsvyn och säger exakt vad som händer — hur många enheter som godkänns, att allt börjar i skuggläge och att dubbletter lämnas utanför. Rollmenyer och Ta bort ligger ihopfällda under Ändra, så listan inte avskräcker. Ingenting styrs skarpt av godkännandet; skarpt slås på per enhet, av dig. Lås, larm och garageportar rörs aldrig.</li>
