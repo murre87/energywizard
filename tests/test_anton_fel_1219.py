@@ -46,3 +46,20 @@ def test_explain_bar_sits_above_bottom_nav_and_search_card_is_plain():
     assert "Ja, sök i mitt lokala nätverk" in app
     assert "98 FTW-drivrutinerna" not in app.split("homesearchcard")[1].split("</div>")[0]
     assert "syncConsent" in app
+
+
+def test_dhw_pro_water_diff_is_expected_only_with_pro_log():
+    # Anton 2026-12-25: 45 oväntade diffar, alla water_target_temp 40 != 55
+    # när molnets varmvatten-PRO laddade tanken billigaste timmarna.
+    bridge = planner_bridge.Bridge.__new__(planner_bridge.Bridge)
+    diffs = [("water_target_temp", 40.0, 55.0),
+             ("log", ["lokal"], ["🚿 Prio 4.4 (VARMVATTEN, PRO): Mål 55 °C"])]
+    remote = {"water_target_temp": 55.0,
+              "log": ["🚿 Prio 4.4 (VARMVATTEN, PRO): Mål 55 °C – dygnets billigaste timmar"]}
+    assert bridge._unexpected(diffs, remote) == []
+    # Utan PRO-förklaringen ska varmvatten-diff fortfarande synas.
+    assert bridge._unexpected(diffs, {"log": ["annat"]}) != []
+    assert bridge._unexpected(diffs) != []
+    # PRO får inte dölja en sänkning under lokala målet.
+    lowered = [("water_target_temp", 60.0, 40.0)]
+    assert bridge._unexpected(lowered, remote) != []

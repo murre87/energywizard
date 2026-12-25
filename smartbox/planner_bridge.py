@@ -458,7 +458,7 @@ class Bridge:
         diffs = parity.diff(local, remote)
         with self._lock:
             self.stats["remote"] += 1
-            if diffs and self._unexpected(diffs):
+            if diffs and self._unexpected(diffs, remote):
                 self.stats["diffs"] += 1
                 self.stats["last_diff"] = [(p, a, b) for p, a, b in diffs[:5]]
             elif diffs:
@@ -466,7 +466,7 @@ class Bridge:
             else:
                 self.stats["identical"] += 1
         if diffs:
-            self._log_diff(diffs, who="remote")
+            self._log_diff(diffs, who="remote", remote=remote)
         self._maybe_report()
         return remote
 
@@ -512,13 +512,13 @@ class Bridge:
             if not diffs:
                 self.stats["identical"] += 1
                 return
-            if not warm and not self._unexpected(diffs):
+            if not warm and not self._unexpected(diffs, remote):
                 self.stats["expected_diffs"] = self.stats.get("expected_diffs", 0) + 1
                 return
             self.stats["warmup_diffs" if warm else "diffs"] += 1
             self.stats["last_diff"] = [(p, a, b) for p, a, b in diffs[:5]]
         if not warm:
-            self._log_diff(diffs)
+            self._log_diff(diffs, remote=remote)
 
     def _ensure_started(self):
         if not self.spawn:
@@ -557,13 +557,30 @@ class Bridge:
     _EXPECTED_FIELDS = {"pump_target_temp", "heat_feedback_sp",
                         "heat_feedback_for_mode", "space_heat_price_high"}
 
-    def _unexpected(self, diffs):
-        return [d for d in diffs
-                if str(d[0]) not in self._EXPECTED_FIELDS
-                and not any(k in str(d[0]).lower() for k in self._EXPECTED_DIFF)]
+    def _unexpected(self, diffs, remote=None):
+        # Varmvatten-PRO (Anton 2026-12-25): molnet laddar tanken som
+        # termisk buffert billigaste timmarna (55 °C) medan lokala grunden
+        # sänker vid dyrt läge (40 °C). Väntat bara när molnets egen logg
+        # säger VARMVATTEN, PRO och målet höjs - en varmvatten-diff utan
+        # den förklaringen (t.ex. legionella/säkerhet) ska fortfarande synas.
+        log = remote.get("log") if isinstance(remote, dict) else None
+        dhw_pro = isinstance(log, list) and any(
+            isinstance(line, str) and "(VARMVATTEN, PRO)" in line for line in log)
+        out = []
+        for d in diffs:
+            if str(d[0]) in self._EXPECTED_FIELDS:
+                continue
+            if any(k in str(d[0]).lower() for k in self._EXPECTED_DIFF):
+                continue
+            if dhw_pro and str(d[0]) == "water_target_temp" \
+                    and isinstance(d[1], (int, float)) and isinstance(d[2], (int, float)) \
+                    and d[2] > d[1]:
+                continue
+            out.append(d)
+        return out
 
-    def _log_diff(self, diffs, who="skugga"):
-        unexpected = self._unexpected(diffs)
+    def _log_diff(self, diffs, who="skugga", remote=None):
+        unexpected = self._unexpected(diffs, remote)
         if not unexpected:
             return
         shown = "; ".join(f"{p}: {a!r} != {b!r}" for p, a, b in unexpected[:3])
