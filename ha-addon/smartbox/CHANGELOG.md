@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.426 (2026-12-25)
+- **Så räknar planen på batterikortet.** Husbatteriets kort i webben och appen visar nu planens antaganden: energi i kWh, kapacitet, verkningsgrad, max laddning/urladdning, reserv och laddtak — med standardvärden märkta som standard, så tysta antaganden (0,9 verkningsgrad, 5 kW) syns i stället för att gömmas. Historiken har fått perioden Igår med batteri in/ut.
+
 ## 1.2.425 (2026-12-24)
 - **Elmätaren försvinner inte längre ur godkänn-kortet.** Skanningen skickar nu namn, märke och aktuellt värde för elmätare, solceller och värmepump, kända enheter blir minst osäkra med egen Spara ändå-knapp i stället för osynliga, och efter delvis sparande visas exakt vad som återstår innan installationen är klar.
 

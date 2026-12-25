@@ -1,1 +1,0 @@
-- **Så räknar planen på batterikortet.** Husbatteriets kort i webben och appen visar nu planens antaganden: energi i kWh, kapacitet, verkningsgrad, max laddning/urladdning, reserv och laddtak — med standardvärden märkta som standard, så tysta antaganden (0,9 verkningsgrad, 5 kW) syns i stället för att gömmas. Historiken har fått perioden Igår med batteri in/ut.
