@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.427 (2026-12-25)
+- **Bortaläget följer med i larmet och planen.** "Kallt inomhus!" falsklarmar inte längre när huset frostskyddas borta (tröskeln sänks under bortalägesmålet, men larmar fortfarande tydligt under det), kallhus-räddningen är tyst borta, och planklockan, plantexten, dygnsgrafen och HA-korten visar bortaläge och uppvärmning inför hemkomst i stället för prisplanens värmeperioder. Husets bortalägesmål (standard 15 °C) är en inställning som styrning och visning delar. Idé från larsfrisks fork (AGPL-3.0), koden är vår egen.
+
 ## 1.2.426 (2026-12-25)
 - **Så räknar planen på batterikortet.** Husbatteriets kort i webben och appen visar nu planens antaganden: energi i kWh, kapacitet, verkningsgrad, max laddning/urladdning, reserv och laddtak — med standardvärden märkta som standard, så tysta antaganden (0,9 verkningsgrad, 5 kW) syns i stället för att gömmas. Historiken har fått perioden Igår med batteri in/ut.
 
