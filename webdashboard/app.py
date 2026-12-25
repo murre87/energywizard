@@ -1307,22 +1307,28 @@ def _reconcile_sharp_probe(items=None):
             verdict = {"state": "failed", "ready": False, "passed": [],
                        "failed": [], "skipped": [], "read_fails": [],
                        "error": "Provskrivningen kom aldrig igång. "
-                                "Skuggläget är kvar på — tryck skarpt "
-                                "igen."}
+                                + ("Skuggläget är kvar på — tryck skarpt "
+                                   "igen."
+                                   if pending.get("was_shadow", True) else
+                                   "Verifieringen sparades inte — "
+                                   "tryck igen.")}
         else:
             return {"state": "running", "ready": False,
                     "tests": pending.get("tests") or []}
     else:
         verdict = verification.probe_verdict(
-            status or {"state": "running"}, pending.get("tests") or [])
+            status or {"state": "running"}, pending.get("tests") or [],
+            was_shadow=bool(pending.get("was_shadow", True)))
     if verdict["state"] == "running":
         return {**verdict, "tests": pending.get("tests") or []}
     if verdict["ready"] and \
             verification.fingerprint(items) != pending["fingerprint"]:
         verdict = {**verdict, "state": "failed", "ready": False,
                    "error": "Utrustningen ändrades under provskrivningen, "
-                            "så skarp styrning startades inte. Granska "
-                            "verifieringen och tryck skarpt igen."}
+                            + ("så skarp styrning startades inte. "
+                               if pending.get("was_shadow", True) else
+                               "så verifieringen sparades inte. ")
+                            + "Granska verifieringen och tryck igen."}
     if verdict["ready"]:
         err = verification.validate_answers(items, pending.get("answers"))
         if err:
@@ -1656,8 +1662,11 @@ async def verification_activate(request: Request):
     (systemtestet: skriv, läs tillbaka, återställ) först, och skarp
     styrning slås på först när provet är grönt. Misslyckas provet blir
     skuggläget kvar och felet visas. Redan skarp styrning som
-    omverifieras störs inte av ett prov. Kvittot sparas innan
-    skuggläget slås av."""
+    omverifieras störs inte av ett prov — men skarpt UTAN kvitto
+    (skuggläget slogs aldrig på) provskrivs som skuggläge, annars
+    kunde "verifierat" stå på ett hus som aldrig skickat ett kommando
+    (9 av 10 skarpa hus utan lyckat kommando 2026-12-25). Kvittot
+    sparas innan skuggläget slås av."""
     role, user = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"error": "Bara ägaren kan starta skarp styrning"}, status_code=403)
@@ -1671,7 +1680,8 @@ async def verification_activate(request: Request):
     if err:
         return JSONResponse({"error": err}, status_code=409)
     import shadow
-    if not shadow.active():
+    was_shadow = shadow.active()
+    if not verification.probe_needed(was_shadow, ew_settings.load()):
         rec = _finish_sharp_activation(items, user)
         return {"ok": True, "receipt": rec}
     picked = [t["id"] for t in _system_test_tests() if t["eligible"]]
@@ -1683,27 +1693,35 @@ async def verification_activate(request: Request):
         return {"ok": True, "receipt": rec, "probe": probe}
     if isinstance(ew_settings.get(_PROBE_PENDING), dict):
         return JSONResponse(
-            {"error": "Provskrivningen pågår redan. Skuggläget är kvar "
-                      "tills den är klar."}, status_code=409)
+            {"error": "Provskrivningen pågår redan. "
+                      + ("Skuggläget är kvar tills den är klar."
+                         if was_shadow else
+                         "Verifieringen sparas när den är klar.")},
+            status_code=409)
     pending = {"user": user, "ts": int(time.time()),
                "fingerprint": verification.fingerprint(items),
                "answers": list(body.get("answers") or []),
+               "was_shadow": was_shadow,
                "tests": picked}
     # Begär provet först: ett gammalt systemtest-resultat får aldrig
     # räknas som domen för det här skarpt-trycket.
     ok, error, code = _request_system_test(picked)
     if not ok:
         return JSONResponse(
-            {"error": error + ". Skarp styrning startades inte och "
-                              "skuggläget är kvar på."}, status_code=code)
+            {"error": error + (". Skarp styrning startades inte och "
+                               "skuggläget är kvar på." if was_shadow else
+                               ". Verifieringen sparades inte.")},
+            status_code=code)
     ew_settings.update(**{_PROBE_PENDING: pending, _PROBE_RESULT: None})
     threading.Thread(target=_watch_sharp_probe, daemon=True).start()
     return JSONResponse(
         {"ok": True, "probing": True,
          "message": "Provskrivning pågår: EnergyWizard provar "
                     "styrningen, läser tillbaka och sätter tillbaka "
-                    "allt. Skarp styrning slås på först när provet "
-                    "är grönt."}, status_code=202)
+                    "allt. " + ("Skarp styrning slås på först när provet "
+                                "är grönt." if was_shadow else
+                                "Verifieringen sparas först när provet "
+                                "är grönt.")}, status_code=202)
 # Månadsrapport A Kvittot (#954): fryst arkiv under Historik → Månadsrapporter.
 @app.get("/api/monthly-reports")
 async def monthly_reports_list():
@@ -3264,15 +3282,48 @@ async def overview(request: Request):
     }
 
 
+_FUSE_PEAK_CACHE = {"at": 0.0, "peak_a": None}
+
+
+def _fuse_peak_a():
+    """Högsta uppmätta fasström 30 dygn (cachad 1 h; DB-frågan ska
+    inte köras vid varje Översikt-laddning). None = okänt."""
+    if time.time() - _FUSE_PEAK_CACHE["at"] < 3600:
+        return _FUSE_PEAK_CACHE["peak_a"]
+    peak = None
+    try:
+        import verification
+        peak = verification.peak_phase_current_a()
+    except Exception:
+        peak = None
+    _FUSE_PEAK_CACHE.update(at=time.time(), peak_a=peak)
+    return peak
+
+
 def _onboarding_missing(has_indoor=None):
     """Exakt vad som saknas för klar installation (onboarding_status.py),
     räknat live ur configen: kortet på Översikt försvinner av sig självt
-    när saken är på plats. Fel ger None (okänt visas aldrig som klart)."""
+    när saken är på plats. Fel ger None (okänt visas aldrig som klart).
+    Säkringsraden bär storlekar + uppmätt topp så valet kan göras med
+    ett tryck i kortet, inte bara inne i verifieringen (13 hus med
+    obekräftad säkring 2026-12-25)."""
     try:
         import onboarding_status
         cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
-        return onboarding_status.missing(cfg, ew_settings.load(),
+        rows = onboarding_status.missing(cfg, ew_settings.load(),
                                          has_indoor=has_indoor)
+        for row in rows:
+            if row.get("id") == "sakring":
+                import entity_health
+                import verification
+                peak = _fuse_peak_a()
+                row["fuse"] = {
+                    "a": (cfg.get("fuse") or {}).get("main_fuse_a"),
+                    "sizes": list(verification.FUSE_SIZES_A),
+                    "peak_a": peak,
+                    "floor_a": entity_health.fuse_floor(peak),
+                }
+        return rows
     except Exception:
         return None
 
@@ -3348,15 +3399,26 @@ async def api_onboarding_reminder_reply(request: Request):
 
 def _next_step(has_indoor=None):
     """Exakt nästa steg (veckokoll punkt 3): godkänn utrustning / slå på
-    skarp / kör systemtest, räknat live. Fel ger None, aldrig ett gissat steg."""
+    skarp / kör systemtest, räknat live. Fel ger None, aldrig ett gissat steg.
+    Systemtest/verifiering bär vilka styrtester som faktiskt går att
+    köra (och varför övriga inte går), så kortet aldrig lovar ett prov
+    som inte finns för husets utrustning."""
     try:
         import funnel
         import onboarding_status
         cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
-        return onboarding_status.next_step(
+        step = onboarding_status.next_step(
             cfg, ew_settings.load(),
             funnel_steps=(funnel._load().get("steps") or {}),
             has_indoor=has_indoor)
+        if step and step.get("id") in ("system_test", "verify_sharp"):
+            tests = _system_test_tests()
+            step["probe_tests"] = [t["label"] for t in tests
+                                   if t.get("eligible")]
+            step["probe_blocked"] = [t["reason"] for t in tests
+                                     if not t.get("eligible")
+                                     and t.get("reason")]
+        return step
     except Exception:
         return None
 
@@ -5294,6 +5356,13 @@ async def proxy_setting(request: Request):
                                "indoor_min", "indoor_max", "fuse_size_a",
                                "spa_normal_temp", "spa_max_temp", "spa_low_temp", "legionella_days", "legionella_temp"):
         return JSONResponse({"detail": "Okänd inställning"}, status_code=400)
+    if body.get("key") == "fuse_size_a" \
+            and AUTH.session(request)[0] != "owner":
+        # Säkringsstorleken är ägarens val (samma grind som
+        # /api/verification/fuse); annars kunde en familje-/gästroll
+        # ändra motorns skyddsgräns utan att valet sparades.
+        return JSONResponse({"detail": "Bara ägaren kan välja huvudsäkring"},
+                            status_code=403)
     return await _ewapp_proxy("/api/settings", body)
 
 
@@ -7439,10 +7508,25 @@ def _auto_found_proposals(fresh: bool = False) -> list:
         cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
     except Exception:
         cfg = {}
+    # Vilka entiteter svarar just nu? Bara då får auto_found föreslå
+    # byte av en vald givare/solmätare som slutat svara; HA onåbar =
+    # okänt (None), aldrig "död". Samma cache som övriga läsningar.
+    live = None
+    try:
+        import homeassistant
+        if homeassistant.configured() and homeassistant.update_states():
+            states = homeassistant.states_snapshot(fetch=False)
+            if states:
+                live = {eid for eid, st in states.items()
+                        if isinstance(st, dict)
+                        and str(st.get("state") or "").strip().lower()
+                        not in ("unavailable", "unknown", "none", "")}
+    except Exception:
+        live = None
     return auto_found.proposals(
         cfg, _auto_found_cache["result"],
         dismissed=ew_settings.get("auto_found_dismissed") or [],
-        settings=ew_settings.load())
+        settings=ew_settings.load(), live=live)
 
 
 @app.get("/api/auto-found")
@@ -7480,8 +7564,10 @@ async def api_auto_found_accept(request: Request):
             return JSONResponse({"error": "Bara ägaren kan spara"}, status_code=403)
         chosen = auto_found.apply({}, proposal)
         sensors = dict(ew_settings.get("sensors") or {})
-        if sensors.get("indoor"):
+        if sensors.get("indoor") and not proposal.get("replaces_dead"):
             return JSONResponse({"error": "Innegivare är redan vald."}, status_code=409)
+        # replaces_dead är omräknat ur färsk sökning + live-states
+        # ovan: den valda givaren svarar bevisligen inte just nu.
         sensors["indoor"] = [{"key": "in_1", "entity": chosen["entity"],
                               "label": str(chosen["label"])[:60]}]
         ew_settings.update(sensors=sensors)
@@ -7491,6 +7577,8 @@ async def api_auto_found_accept(request: Request):
         car = auto_found.apply(cfg, proposal, battery_kwh=body.get("battery_kwh"))
         if proposal.get("kind") == "attach_meter":
             return {"ok": True, "message": "Klart. Elmätaren är sparad. Motorn läser in den inom en minut."}
+        if proposal.get("kind") == "replace_solar_meter":
+            return {"ok": True, "message": "Klart. Solmätaren är bytt. Motorn läser in den inom en minut."}
         return {"ok": True, "car": {"id": car.get("id"), "name": car.get("name")},
                 "message": "Klart. Laddnivån hämtas nu automatiskt från Home Assistant. Motorn läser in det inom en minut."}
     result = _manual_car_save(request, mutate)

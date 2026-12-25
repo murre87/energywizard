@@ -2866,7 +2866,10 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     for e in entities:
         if not e["e"].startswith("sensor.") or not _is_temperature(e):
             continue
-        text_ = f"{e['e']} {e.get('n') or ''} {e.get('a') or ''}"
+        # Enhetsnamn + tillverkare med: en givare som heter bara
+        # "Temperature" på enheten "Aqara Vardagsrum" ska hittas.
+        text_ = (f"{e['e']} {e.get('n') or ''} {e.get('a') or ''} "
+                 f"{e.get('dn') or ''} {e.get('m') or ''}")
         try:
             val = float(str(e.get("st")).replace(",", "."))
         except (TypeError, ValueError):

@@ -885,8 +885,10 @@ function autoFoundCard(p) {
       : (p.value_now_w != null ? `${Number(p.value_now_w).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} W` : "");
     return `<div class="card autofound-card" data-fingerprint="${esc(p.fingerprint)}"
         style="margin-bottom:16px;border:1.5px solid var(--primary,#1D6FB8)">
-      <div style="font-size:1.05rem;font-weight:700">${indoor ? "🌡️" : "🔌"} <span>${indoor ? "Vi hittade en innegivare i Home Assistant" : "Vi hittade din elmätare i Home Assistant"}</span></div>
-      <div class="note" style="margin-top:4px">${indoor
+      <div style="font-size:1.05rem;font-weight:700">${indoor ? "🌡️" : "🔌"} <span>${indoor && p.replaces_dead ? "Din valda innegivare svarar inte" : indoor ? "Vi hittade en innegivare i Home Assistant" : "Vi hittade din elmätare i Home Assistant"}</span></div>
+      <div class="note" style="margin-top:4px">${indoor && p.replaces_dead
+        ? "Givaren som är vald ger inget värde i Home Assistant just nu, så huset styrs utan innetemperatur. Den här givaren svarar — byt med ett tryck. Svarar den gamla igen av sig själv försvinner det här kortet."
+        : indoor
         ? "Ingen innetemperaturgivare är vald ännu. Den här rekommenderas ur skanningen — du behöver inte skanna igen."
         : "Ingen elmätare är sparad ännu. Den här pekades ut som huvudmätare i skanningen — du behöver inte skanna igen."}</div>
       <div style="margin-top:8px;line-height:1.6">
@@ -898,6 +900,26 @@ function autoFoundCard(p) {
       <div class="note" style="margin-top:6px">Ingenting ändras förrän du trycker på knappen. Skuggläge och styrning påverkas inte av det här valet.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>${indoor ? "Använd den här givaren" : "Använd den här elmätaren"}</span></button>
+        <button type="button" class="icobtn autofound-dismiss" style="opacity:.8">Nej tack</button>
+      </div>
+      <div class="autofound-error"></div>
+    </div>`;
+  }
+  if (p.kind === "replace_solar_meter") {
+    const value = p.value_now_w != null ? `${Number(p.value_now_w).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} W` : "";
+    return `<div class="card autofound-card" data-fingerprint="${esc(p.fingerprint)}"
+        style="margin-bottom:16px;border:1.5px solid var(--primary,#1D6FB8)">
+      <div style="font-size:1.05rem;font-weight:700">☀️ <span>Din valda solmätare svarar inte</span></div>
+      <div class="note" style="margin-top:4px">Solmätaren som är vald ger inget värde i Home Assistant just nu, men den här solgivaren svarar. Byt mätentitet med ett tryck — drivrutin, exportgräns och styrning rörs inte. Svarar den gamla igen av sig själv försvinner det här kortet.</div>
+      <div style="margin-top:8px;line-height:1.6">
+        <div><span>Solgivare</span>: <b>${esc(p.found_name || p.entity)}</b></div>
+        ${value ? `<div><span>Visar just nu</span>: <b>${esc(value)}</b></div>` : ""}
+        <div><span>Sensor</span>: <code>${esc(p.entity)}</code></div>
+        <div><span>Nu vald</span>: <code>${esc(p.dead_entity || "")}</code></div>
+      </div>
+      <div class="note" style="margin-top:6px">Ingenting ändras förrän du trycker på knappen. Skuggläge och styrning påverkas inte av det här valet.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button type="button" class="icobtn autofound-accept" style="font-weight:700">✓ <span>Byt till den här solmätaren</span></button>
         <button type="button" class="icobtn autofound-dismiss" style="opacity:.8">Nej tack</button>
       </div>
       <div class="autofound-error"></div>
@@ -1004,31 +1026,74 @@ function nextStepCardHtml(step) {
     approve_equipment: { icon: "🏠", title: "Nästa steg: godkänn din utrustning",
       desc: "Ingen styrbar utrustning är godkänd ännu, så EnergyWizard kan inte styra något. Sök i ditt hem och godkänn det som hittas.",
       btn: "Sök i mitt hem", target: "homesearchcard" },
+    connect_meter: { icon: "🔌", title: "Nästa steg: koppla elmätaren",
+      desc: "Utan elmätare kan EnergyWizard inte skydda huvudsäkringen eller visa din verkliga besparing i kr.",
+      btn: "Koppla elmätare", target: "metercard" },
+    choose_fuse: { icon: "⚡", title: "Nästa steg: välj huvudsäkringens storlek",
+      desc: "Storleken är ett standardvärde som ingen valt för ert hus. Välj storleken som sitter i elcentralen — fel storlek ger fel skydd. Storlekarna finns i kortet nedan.",
+      btn: "Välj storlek", target: "onboardingcard" },
     turn_sharp: { icon: "⚡", title: "Nästa steg: slå på skarp styrning",
       desc: "Utrustningen är på plats men huset går i skuggläge, så ingenting styrs ännu. Gå igenom verifieringen och slå på skarp styrning.",
       btn: "Slå på skarp styrning", target: "verification" },
+    verify_sharp: { icon: "🧪", title: "Nästa steg: verifiera skarp styrning",
+      desc: "Skarp styrning står på, men den har aldrig verifierats och inget kommando har bekräftats ännu. Gå igenom verifieringen — provskrivningen (skicka, läsa tillbaka, sätta tillbaka) ingår i trycket, så du ser exakt om styrningen når fram.",
+      btn: "Verifiera nu", target: "verification" },
     system_test: { icon: "🧪", title: "Nästa steg: kör systemtestet",
-      desc: "Skarp styrning är på men inget kommando har bekräftats av Home Assistant på över ett dygn. Kör systemtestet så ser du exakt vilken enhet som inte svarar.",
+      desc: "Skarp styrning är på men inget kommando har bekräftats på över ett dygn. Ett tryck kör systemtestet: det skickar riktiga kommandon, läser tillbaka och sätter tillbaka allt, så du ser exakt vilken enhet som inte svarar.",
       btn: "Kör systemtestet", target: "systemtest" },
   };
   const r = rows[step && step.id];
   if (!r) return "";
+  // Inget styrtest finns för utrustningen (t.ex. batteri i samarbete):
+  // säg det rakt med skälen, lova aldrig ett prov som inte kan köras.
+  const noProbe = (step.id === "system_test" || step.id === "verify_sharp")
+    && Array.isArray(step.probe_tests) && !step.probe_tests.length;
+  const blocked = noProbe && (step.probe_blocked || []).length
+    ? `<div class="note" style="margin-top:4px" data-noi18n>${(step.probe_blocked || []).map(esc).join(" ")}</div>` : "";
+  const desc = noProbe
+    ? "Ingen enhet i huset går att provstyra just nu, så EnergyWizard kan inte bevisa att ett kommando landar. Det betyder oftast att en annan tjänst styr utrustningen, eller att styrning inte är vald för den. Välj vem som styr under Inställningar."
+    : r.desc;
+  const btn = noProbe ? "Öppna Inställningar" : r.btn;
+  const target = noProbe ? "installningar" : r.target;
   return `<div class="card" id="nextstepcard" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <div style="flex:1 1 260px"><b>${r.icon} <span>${esc(r.title)}</span></b>
-        <div class="note" style="margin-top:4px">${esc(r.desc)}</div></div>
-      <button type="button" class="icobtn nextstep-action" data-target="${r.target}" style="font-weight:700">${esc(r.btn)}</button>
+        <div class="note" style="margin-top:4px">${esc(desc)}</div>${blocked}</div>
+      <button type="button" class="icobtn nextstep-action" data-target="${target}" style="font-weight:700">${esc(btn)}</button>
     </div></div>`;
 }
 function mountNextStepCard() {
   document.querySelectorAll(".nextstep-action").forEach((btn) => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       const target = btn.dataset.target;
       if (target === "verification") {
         if (window.openVerification) window.openVerification();
         return;
       }
+      if (target === "onboardingcard") {
+        const el = document.getElementById("onboardingcard");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
       if (target === "systemtest") {
+        // Ett tryck kör testet på riktigt (förr navigerade knappen
+        // bara till System-sidan, där kryssrutor + start + bekräftelse
+        // väntade — kortet loopade för hus som aldrig kom vidare).
+        btn.disabled = true;
+        try {
+          const d = await api("api/system_test");
+          const picked = (d.tests || []).filter((t) => t.eligible).map((t) => t.id);
+          if (!picked.length) throw new Error("Inga styrtester går att köra för utrustningen just nu.");
+          if (!confirm("Testet skickar riktiga kommandon till det du kryssat i, även i skuggläge, och sätter tillbaka allt efteråt. Fortsätta?")) {
+            btn.disabled = false;
+            return;
+          }
+          await postJSON("api/system_test/start", { confirm: true, tests: picked });
+        } catch (e) {
+          btn.disabled = false;
+          alert(userErr(e) || "Kunde inte starta testet");
+          return;
+        }
         openPage("system");
         setTimeout(() => {
           const el = document.getElementById("systest");
@@ -1062,13 +1127,27 @@ function onboardingCardHtml(missing) {
   };
   const items = missing.filter((m) => rows[m.id]).map((m) => {
     const r = rows[m.id];
+    // Säkringen väljs med ett tryck här i kortet (storlekar + uppmätt
+    // topp från servern), inte bara inne i verifieringen.
+    let action = `<button class="icobtn onboarding-action" data-target="${r.target}" style="font-weight:700">${esc(r.btn)}</button>`;
+    let extra = "";
+    if (m.id === "sakring" && m.fuse && (m.fuse.sizes || []).length) {
+      const peak = m.fuse.peak_a != null
+        ? `<div class="note" style="margin-top:4px"><span>Högsta uppmätta fasström senaste 30 dygnen är</span> <b data-noi18n>${esc(String(m.fuse.peak_a).replace(".", ","))} A</b>${m.fuse.floor_a ? ` <span>— säkringen är alltså minst</span> <b data-noi18n>${esc(m.fuse.floor_a)} A</b>` : ""}. <span>Står den storleken på mätarskåpet eller i elcentralen?</span></div>`
+        : "";
+      extra = peak;
+      action = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <span class="note">Storleken som sitter i elcentralen:</span>
+        ${m.fuse.sizes.map((a) => `<button type="button" class="icobtn onboarding-fuse" data-amps="${a}" style="font-weight:700;min-width:64px">${a} A</button>`).join("")}
+      </div>`;
+    }
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line,#ddd)">
       <div style="flex:1 1 260px">
         <b>${r.icon} <span>${esc(r.title)}</span></b>
         <span class="note"> · ${m.blocking ? "Blockerar skarp styrning" : "Rekommenderas"}</span>
-        <div class="note" style="margin-top:4px">${esc(r.desc)}</div>
+        <div class="note" style="margin-top:4px">${esc(r.desc)}</div>${extra}
       </div>
-      <button class="icobtn onboarding-action" data-target="${r.target}" style="font-weight:700">${esc(r.btn)}</button>
+      ${action}
     </div>`;
   }).join("");
   if (!items) return "";
@@ -1080,6 +1159,23 @@ function onboardingCardHtml(missing) {
 }
 
 function mountOnboardingCard() {
+  document.querySelectorAll(".onboarding-fuse").forEach((btn) => {
+    btn.onclick = async () => {
+      const amps = parseFloat(btn.dataset.amps);
+      btn.disabled = true;
+      try {
+        // Samma ordning som verifieringen: motorns gräns först, sedan
+        // valet server-side. Misslyckas motorn sparas inget val.
+        await postJSON("api/settings-action", { key: "fuse_size_a", value: amps });
+        await postJSON("api/verification/fuse", { a: amps });
+        toast("Klart. Huvudsäkringen är vald.");
+        if (currentPage === "oversikt") setTimeout(() => renderOversikt(), 600);
+      } catch (e) {
+        btn.disabled = false;
+        toast(userErr(e) || "Kunde inte spara säkringsstorleken.");
+      }
+    };
+  });
   document.querySelectorAll(".onboarding-action").forEach((btn) => {
     btn.onclick = () => {
       const target = btn.dataset.target;
@@ -5296,7 +5392,10 @@ async function connectionCard(fillBanner, onlyFault) {
     const word = r.state === "ok" ? "svarar" : r.state === "silent" ? "svarar inte" : "okänt läge";
     return `<div class="note" style="margin-top:4px">${mark} <span data-noi18n>${esc(r.name)}</span> ${esc(I18N.tr(word))} <span data-noi18n>(${esc(r.alive)}/${esc(r.total)})</span></div>`;
   };
-  const body = rows.map(line).join("");
+  const solarSilent = rows.some((r) => r.kind === "solar" && r.state === "silent");
+  const body = rows.map(line).join("") + (solarSilent
+    ? `<div class="note" style="margin-top:6px">${esc(I18N.tr("Solcellerna svarar inte i Home Assistant. Kontrollera växelriktaren och dess integration i Home Assistant — en växelriktare som är av på natten kan se ut så här. Kortet försvinner av sig självt när den svarar igen, och finns en annan levande solgivare föreslår EnergyWizard bytet här på Översikt."))}</div>`
+    : "");
   const html = bad
     ? `<div class="card" id="connectionbanner" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>📡 ${esc(I18N.tr("Kopplingar"))}</b>${body}</div>`
     : `<div class="card" id="connectionbanner" style="margin-bottom:16px"><details><summary><b>✅ ${esc(I18N.tr("Kopplingar"))}</b></summary>${body}</details></div>`;

@@ -71,7 +71,15 @@ def missing(cfg: dict | None, settings: dict | None = None,
 # Exakt nästa steg (veckokoll punkt 3, 2026-12-23): 19 hus stod skarpa
 # utan ett enda lyckat kommando och ingen yta sade vad som skulle göras.
 # Ett steg i taget, beroende på läge — aldrig en lista att gissa ur.
-NEXT_STEP_IDS = ("approve_equipment", "turn_sharp", "system_test")
+# 2026-12-25 (punkt 4): av 10 aktiva skarpa hus utan first_command_ok
+# hade 9 inget verifieringskvitto alls och noll skickade kommandon —
+# de blev "skarpa" för att skuggläget aldrig slagits på, inte för att
+# någon verifierat och provskrivit. Deras exakta steg är verifieringen
+# (med provskrivning), inte ett generiskt systemtest. Blockerande
+# mätare/säkring går före allt annat: utan dem är skyddet blint även
+# i ett hus som redan styr.
+NEXT_STEP_IDS = ("approve_equipment", "connect_meter", "choose_fuse",
+                 "turn_sharp", "verify_sharp", "system_test")
 
 
 def next_step(cfg: dict | None, settings: dict | None = None,
@@ -81,8 +89,12 @@ def next_step(cfg: dict | None, settings: dict | None = None,
     (första kommandot bekräftat) eller nyss blivit skarpt (<24 h: ge
     motorn tid att skicka första kommandot innan vi jagar användaren).
 
-    - ingen styrbar utrustning / blockerande saknas: godkänn utrustning
+    - ingen styrbar utrustning: godkänn utrustning
+    - elmätare/huvudsäkring saknas: koppla mätaren / välj säkringen
+      (blockerar och gör skyddet blint, även i ett skarpt hus)
     - skuggläge med utrustning på plats: slå på skarp styrning
+    - skarpt utan verifieringskvitto och utan lyckat kommando:
+      verifiera (provskrivningen ingår i det trycket)
     - skarp >24 h utan lyckat kommando: kör systemtestet
     """
     import time
@@ -92,16 +104,24 @@ def next_step(cfg: dict | None, settings: dict | None = None,
     import funnel
     if not funnel.has_controllable(cfg):
         return {"id": "approve_equipment"}
-    blocking = [m for m in missing(cfg, settings, has_indoor=has_indoor)
+    blocking = [m.get("id") for m in missing(cfg, settings,
+                                             has_indoor=has_indoor)
                 if m.get("blocking") and m.get("id") != "utrustning"]
+    if "lastmatare" in blocking:
+        return {"id": "connect_meter"}
+    if "sakring" in blocking:
+        return {"id": "choose_fuse"}
     mode = funnel.mode(settings, cfg)
     if mode == "shadow":
-        if blocking:
-            return {"id": "approve_equipment"}
         return {"id": "turn_sharp"}
     # Skarpt: bara ett steg kvar att bevisa — att ett kommando landar.
     if steps.get("first_command_ok"):
         return None
+    if not settings.get("sharp_verification"):
+        # Skarpt på pappret men aldrig verifierat (skuggläget slogs
+        # aldrig på): verifieringen med provskrivning är steget, och
+        # den ska inte vänta 24 h — huset har aldrig bevisat något.
+        return {"id": "verify_sharp"}
     sharp_at = steps.get("sharp")
     if isinstance(sharp_at, (int, float)) and now - float(sharp_at) <= 24 * 3600:
         return None
