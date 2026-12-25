@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.428 (2026-12-25)
+- **Skannat men osparat fastnar inte längre.** Osäkra enheter (till exempel en generisk elmätare) har nu en egen Spara ändå i skuggläge-knapp direkt på Översikt och i appen, inte bara gömd under Inställningar. Ett delvis sparat hus där bara elmätaren återstår får godkänn-kortet igen vid öppning ur senaste sökningen, utan omskanning. Redan sparat erbjuds aldrig att spara igen, och Home Assistant-påminnelsen släcker inte längre påminnelsekortet i EnergyWizard.
+- **HA-fel loggas som en episod, inte varje minut.** När Home Assistant eller en integration (t.ex. SolarEdge-gränsen eller spabadets plugg) inte svarar stoppades kommandona redan med backoff, men varje avstått försök loggades ändå och läsningar provades om varje varv. Nu skrivs samma fel en gång, upprepningar sammanfattas, läsningar backar av med växande intervall, och när det svarar igen sägs återhämtningen en gång med antalet undertryckta upprepningar. Inget räknas som lyckat utan återläst värde, precis som förut.
+
 ## 1.2.427 (2026-12-25)
 - **Bortaläget följer med i larmet och planen.** "Kallt inomhus!" falsklarmar inte längre när huset frostskyddas borta (tröskeln sänks under bortalägesmålet, men larmar fortfarande tydligt under det), kallhus-räddningen är tyst borta, och planklockan, plantexten, dygnsgrafen och HA-korten visar bortaläge och uppvärmning inför hemkomst i stället för prisplanens värmeperioder. Husets bortalägesmål (standard 15 °C) är en inställning som styrning och visning delar. Idé från larsfrisks fork (AGPL-3.0), koden är vår egen.
 
