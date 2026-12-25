@@ -665,6 +665,24 @@ function batteryUpcomingHtml(items) {
   }).join("");
 }
 
+// "Så räknar planen": batteriets planantaganden med källa per värde
+// (smartbox/battery_plan_view.py). Standardvärden märks - de är inte husets egna.
+function batteryPlanViewHtml(p) {
+  if (!p || !p.has_battery) return "";
+  const tr = (s) => I18N.tr(s);
+  const src = (s) => s === "standard" ? ` (${tr("standard")})` : s === "learned" ? ` (${tr("inlärt")})` : s === "measured" ? ` (${tr("uppmätt")})` : "";
+  const parts = [];
+  if (p.energy_kwh != null) parts.push(`${tr("energi i batteriet")} ${fmt(p.energy_kwh, 1, " kWh")}`);
+  if (p.capacity_kwh != null) parts.push(`${tr("kapacitet")} ${fmt(p.capacity_kwh, 1, " kWh")}${src(p.capacity_source)}`);
+  else parts.push(tr("kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet"));
+  if (p.efficiency != null) parts.push(`${tr("verkningsgrad")} ${fmt(p.efficiency * 100, 0, " %")}${src(p.efficiency_source)}`);
+  if (p.charge_kw != null) parts.push(`${tr("max laddning")} ${fmt(p.charge_kw, 1, " kW")}${src(p.charge_source)}${p.charge_plan_kw != null && p.charge_plan_kw < p.charge_kw ? ` (${tr("planen schemalägger laddning med")} ${fmt(p.charge_plan_kw, 1, " kW")})` : ""}`);
+  if (p.discharge_kw != null) parts.push(`${tr("max urladdning")} ${fmt(p.discharge_kw, 1, " kW")}${src(p.discharge_source)}`);
+  if (p.reserve_soc != null) parts.push(`${tr("reserv")} ${fmt(p.reserve_soc, 0, " %")}${src(p.reserve_source)}${p.discharge_floor_soc != null && p.discharge_floor_soc > p.reserve_soc ? ` (${tr("urladdning stoppar vid")} ${fmt(p.discharge_floor_soc, 0, " %")})` : ""}`);
+  if (p.ceiling_soc != null) parts.push(`${tr("laddtak")} ${fmt(p.ceiling_soc, 0, " %")}${src(p.ceiling_source)}`);
+  return `<div class="note" style="margin-top:6px" data-noi18n><b>${esc(tr("Så räknar planen"))}:</b> ${esc(parts.join(" · "))}</div>`;
+}
+
 // #256: senaste batterikommandots utfall i klartext. Transport som
 // accepterade är inte bevis för att batteriet rörde sig; obekräftat sägs
 // rakt ut, och skuggläge låtsas aldrig att något skickades.
@@ -1944,6 +1962,7 @@ async function renderSolceller() {
       <h2>🔋 Husbatteri</h2>
       ${barRow("Laddning", d.battery_soc, d.battery_soc.toFixed(0) + "%")}
       <div class="note" style="margin-top:6px">${fmt(d.battery_power_w, 0, " W")} ${d.battery_power_w > 0 ? "(laddar)" : d.battery_power_w < 0 ? "(laddar ur)" : ""}</div>
+      ${batteryPlanViewHtml(d.battery_plan_view)}
       ${d.battery_soc_at ? `<div class="note" style="margin-top:6px">${d.battery_soc_age_min != null && d.battery_soc_age_min > 10 ? "⚠️ Värdet är gammalt – senast läst" : "Senast läst"} ${esc(d.battery_soc_at)}. Stämmer det inte med Home Assistant är det troligen en annan sensor som valts i installationen.</div>` : ""}
     </div>` : ""}
     ${exportCards}
@@ -2877,7 +2896,7 @@ function historyHtml(d) {
     .map(([n, c, v, s]) => `<div style="border-left:3px solid ${c};padding-left:10px"><div class="note" style="text-transform:uppercase;letter-spacing:.04em;font-size:.72rem">${n}</div><div style="font-size:1.25rem;font-weight:800">${v}</div><div class="note" style="font-size:.72rem;text-transform:uppercase">${s}</div></div>`).join("");
   return `
     <div class="card" style="margin-bottom:16px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">⚡ Energi</h2>${seg("histperiod", histPeriod, [["today", "Idag"], ["7d", "7 dagar"], ["30d", "30 dagar"]])}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">⚡ Energi</h2>${seg("histperiod", histPeriod, [["today", "Idag"], ["yesterday", "Igår"], ["7d", "7 dagar"], ["30d", "30 dagar"]])}</div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:12px">${tiles}</div>
       ${t && t.summary ? `<div class="note" style="margin-top:10px">${esc(t.summary)}</div>` : ""}
     </div>

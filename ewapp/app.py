@@ -1404,6 +1404,17 @@ def battery_control_mode() -> str:
         return "av"
 
 
+def battery_plan_view(soc_pct=None):
+    """\"Så räknar planen\": planens batteriantaganden med källa per värde,
+    samma kedja som motorn och webben (smartbox/battery_plan_view.py)."""
+    try:
+        import battery_plan_view as _bpv
+        ew = ew_settings.load() if ew_settings else {}
+        return _bpv.plan_view(HC.load_house_config(HOUSE_CONFIG_PATH), ew, soc_pct=soc_pct)
+    except Exception:
+        return None
+
+
 @app.post("/api/battery/topup")
 async def battery_topup(request: Request):
     """#396: "Toppa husbatteriet nu till X %" (0 = avbryt). Motorn laddar inom säkringen tills målet eller 6 h."""
@@ -2693,7 +2704,8 @@ def energy():
             "peaks": month_peaks(), "today_kwh": num(st, "sensor.smartbox_forbrukning_idag"), "saving_today": num(st, "sensor.smartbox_besparing_idag"), "decision": val(st, "sensor.smartbox_beslut"),
             "solar_ev_kwh": num(st, "sensor.smartbox_elbil_solel"), "insights": safe_insights(st, ov, pr), "log": val(st, "sensor.smartbox_beslut"),
             "alerts": control_alerts(ov), "house": house,
-            "battery": battery and {**battery, "control": battery_control_mode(), "topup_target": intval(ov.get("battery_topup_target")) or None}}
+            "battery": battery and {**battery, "control": battery_control_mode(), "topup_target": intval(ov.get("battery_topup_target")) or None,
+                                    "plan": battery_plan_view(battery.get("soc"))}}
 
 
 def control_alerts(ov: dict) -> list:

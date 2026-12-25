@@ -6297,5 +6297,19 @@
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (מיקום מוגדר {v2}, {v3}, מקום דרך © OpenStreetMap)",
   "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (גיבוי - לא נמצא מיקום {v2}, {v3}, מקום דרך © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "ברירת מחדל. התחזיות טועות לשני הכיוונים, ולכן התוכנית מחשבת קצת פחות שמש וקצת יותר צריכה מהתחזית. פחות הפתעות וחיסכון כן יותר.",
-  "Planerar på prognosen och sparar en del i batteriet till senare.": "מתכנן לפי התחזית ושומר חלק בסוללה למאוחר יותר."
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "מתכנן לפי התחזית ושומר חלק בסוללה למאוחר יותר.",
+  "Så räknar planen": "איך התוכנית מחשבת",
+  "energi i batteriet": "אנרגיה בסוללה",
+  "kapacitet": "קיבולת",
+  "kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet": "הקיבולת אינה ידועה, ולכן אי אפשר לחשב את האנרגיה בקוט״ש והתוכנית אינה יכולה לשלוט בסוללה",
+  "verkningsgrad": "יעילות",
+  "max laddning": "טעינה מרבית",
+  "max urladdning": "פריקה מרבית",
+  "planen schemalägger laddning med": "התוכנית מתזמנת טעינה ב",
+  "reserv": "רזרבה",
+  "urladdning stoppar vid": "הפריקה נעצרת ב",
+  "laddtak": "מגבלת טעינה",
+  "standard": "ברירת מחדל",
+  "Batteri in": "סוללה נכנסת",
+  "Batteri ut": "סוללה יוצאת"
 }

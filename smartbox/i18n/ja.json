@@ -6297,5 +6297,19 @@
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (設定位置 {v2}, {v3}, 場所は© OpenStreetMap経由)",
   "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (フォールバック - 位置が見つかりません {v2}, {v3}, 場所は© OpenStreetMap経由)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "標準。予報は両方向に外れるため、計画では予報より太陽光を少し少なく、消費を少し多く見積もります。驚きが減り、節約の見積もりが正直になります。",
-  "Planerar på prognosen och sparar en del i batteriet till senare.": "予報どおりに計画し、一部をバッテリーに残します。"
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "予報どおりに計画し、一部をバッテリーに残します。",
+  "Så räknar planen": "計画の計算方法",
+  "energi i batteriet": "バッテリー内のエネルギー",
+  "kapacitet": "容量",
+  "kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet": "容量が不明なため、kWhのエネルギーを計算できず、計画はバッテリーを制御できません",
+  "verkningsgrad": "効率",
+  "max laddning": "最大充電",
+  "max urladdning": "最大放電",
+  "planen schemalägger laddning med": "計画は充電を次でスケジュールします",
+  "reserv": "予備",
+  "urladdning stoppar vid": "放電は次で停止します",
+  "laddtak": "充電上限",
+  "standard": "デフォルト",
+  "Batteri in": "バッテリー入力",
+  "Batteri ut": "バッテリー出力"
 }

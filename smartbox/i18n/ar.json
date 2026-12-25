@@ -6297,5 +6297,19 @@
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (موضع مضبوط {v2}, {v3}, المكان عبر © OpenStreetMap)",
   "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (احتياطي - لم يتم العثور على موقع {v2}, {v3}, المكان عبر © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "افتراضي. التوقعات تخطئ في الاتجاهين، لذا تحسب الخطة شمسًا أقل قليلًا واستهلاكًا أكثر قليلًا من التوقع. مفاجآت أقل وتوفير أكثر صدقًا.",
-  "Planerar på prognosen och sparar en del i batteriet till senare.": "يخطط حسب التوقع ويحتفظ بجزء في البطارية لوقت لاحق."
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "يخطط حسب التوقع ويحتفظ بجزء في البطارية لوقت لاحق.",
+  "Så räknar planen": "كيف تحسب الخطة",
+  "energi i batteriet": "الطاقة في البطارية",
+  "kapacitet": "السعة",
+  "kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet": "السعة غير معروفة، لذلك لا يمكن حساب الطاقة بالكيلوواط ساعة ولا تستطيع الخطة التحكم في البطارية",
+  "verkningsgrad": "الكفاءة",
+  "max laddning": "أقصى شحن",
+  "max urladdning": "أقصى تفريغ",
+  "planen schemalägger laddning med": "تجدول الخطة الشحن عند",
+  "reserv": "الاحتياطي",
+  "urladdning stoppar vid": "يتوقف التفريغ عند",
+  "laddtak": "حد الشحن",
+  "standard": "افتراضي",
+  "Batteri in": "بطارية واردة",
+  "Batteri ut": "بطارية صادرة"
 }

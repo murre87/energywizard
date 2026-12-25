@@ -841,7 +841,16 @@ async def api_battery_plan_settings():
             limits['reserve_soc'] = max(limits['user_reserve_soc'], limits['device_min_soc'] or 0)
     except Exception:
         pass
+    # "Så räknar planen": samma antaganden som dygnsplanen, med källa per
+    # värde (standard/inställt/inlärt/uppmätt) - smartbox/battery_plan_view.py.
+    try:
+        import battery_plan_view
+        _cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        _plan = battery_plan_view.plan_view(_cfg, st)
+    except Exception:
+        _plan = {"has_battery": bs.get("control", "av") != "av"}
     return {"style": st.get("battery_plan_style") or bs.get("plan_style") or battery_plan.DEFAULT_STYLE,
+            "plan": _plan,
             **{k: limits[k] for k in ('normal_max_soc', 'discharge_buffer_soc', 'reserve_soc', 'max_soc',
                                       'user_reserve_soc', 'device_min_soc', 'device_min_soc_source',
                                       'discharge_floor_soc', 'discharge_floor_source')},
@@ -3666,6 +3675,16 @@ async def api_solar():
     can_limit = house_config.solar_can_limit_export(_cfg)
     present = house_config.equipment_present(_cfg)
     price_now = _n(row.get("price"))
+    # "Så räknar planen" på batterikortet: planens antaganden med källa per
+    # värde, energi i kWh ur aktuell laddnivå (battery_plan_view.py).
+    _bat_plan = None
+    if present["battery"]:
+        try:
+            import battery_plan_view
+            _bat_plan = battery_plan_view.plan_view(_cfg, ew_settings.load(),
+                                                    soc_pct=_n(row.get("battery_soc")))
+        except Exception:
+            _bat_plan = None
     return {"ok": True, "pv_power_w": _n(row.get("pv_power_w")),
             "solar_today_kwh": _n(row.get("solar_today_kwh")) if row.get("solar_today_kwh") is not None else _n(pv_today),
             "solar_forecast_w": _n(row.get("solar_forecast_w")),
@@ -3679,6 +3698,7 @@ async def api_solar():
             "auto_export": auto, "ai_limit": can_limit and auto and price_now is not None and price_now < 0,
             "notify": ov.get("notify_solar_limit", "true") == "true",
             "has_solar": present["solar"], "has_battery": present["battery"],
+            "battery_plan_view": _bat_plan,
             "can_limit_export": can_limit}
 
 

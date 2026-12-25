@@ -2,7 +2,7 @@
 energy_history.py - historiken för webben och appen: energisummor och effekt över tid.
 
 Inspirerat av FTW:s History-vy (egen implementation):
-  - Summor för Idag / 7 dagar / 30 dagar: förbrukat hemma, solel, köpt, sålt (+ batteri).
+  - Summor för Idag / Igår / 7 dagar / 30 dagar: förbrukat hemma, solel, köpt, sålt (+ batteri in/ut).
   - Effekt över tid för nät, sol, hus och batteri: 24 h / 7 d / 30 d / 1 år.
   - Senaste värdena.
 
@@ -35,7 +35,7 @@ def house_tz():
         return installation_timezone()
     except Exception:
         return SWE
-PERIODS = ("today", "7d", "30d")
+PERIODS = ("today", "yesterday", "7d", "30d")
 RANGES = {"24h": (timedelta(hours=24), "5 minutes"), "7d": (timedelta(days=7), "30 minutes"),
           "30d": (timedelta(days=30), "2 hours"), "1y": (timedelta(days=365), "1 day")}
 
@@ -54,11 +54,21 @@ _HOUSE = "COALESCE(house_consumption_w, net_power + COALESCE(pv_power_w, 0) - CO
 
 
 def period_start(now, period, tz=None):
-    """Början av perioden i husets tid: idag = midnatt, 7d/30d = midnatt för 6/29 dygn sedan."""
+    """Början av perioden i husets tid: idag = midnatt, igår = midnatt i går,
+    7d/30d = midnatt för 6/29 dygn sedan."""
     now = now.astimezone(tz or house_tz())
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    days = {"today": 0, "7d": 6, "30d": 29}[period]
+    days = {"today": 0, "yesterday": 1, "7d": 6, "30d": 29}[period]
     return midnight - timedelta(days=days)
+
+
+def period_end(now, period, tz=None):
+    """Slutet av perioden: igår slutar vid midnatt i dag (ett helt dygn, aldrig
+    blandat med i dag), övriga perioder slutar nu."""
+    if period != "yesterday":
+        return now
+    now = now.astimezone(tz or house_tz())
+    return now.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def summarize(t):
@@ -89,18 +99,19 @@ def totals(conn, period, now=None):
     tz = house_tz()
     now = now or datetime.now(tz)
     start = period_start(now, period, tz)
+    end = period_end(now, period, tz)
     row = conn.execute(text(f"""
         WITH s AS (
             SELECT net_power, pv_power_w, battery_power_w, {_HOUSE} AS house,
                    LEAST(COALESCE(EXTRACT(EPOCH FROM lead(timestamp) OVER (ORDER BY timestamp) - timestamp), 60), 300) AS dt
-            FROM sensor_log WHERE timestamp >= :start AND timestamp <= :now AND {_OK}
+            FROM sensor_log WHERE timestamp >= :start AND timestamp < :end AND {_OK}
         )
         SELECT sum(GREATEST(house, 0) * dt) / 3.6e6, sum(GREATEST(pv_power_w, 0) * dt) / 3.6e6,
                sum(GREATEST(net_power, 0) * dt) / 3.6e6, sum(GREATEST(-net_power, 0) * dt) / 3.6e6,
                sum(GREATEST(battery_power_w, 0) * dt) / 3.6e6, sum(GREATEST(-battery_power_w, 0) * dt) / 3.6e6,
                count(*), bool_or(battery_power_w IS NOT NULL), bool_or(pv_power_w IS NOT NULL),
                sum(dt) FILTER (WHERE net_power IS NOT NULL), sum(dt) FILTER (WHERE house IS NOT NULL), sum(dt)
-        FROM s"""), {"start": start, "now": now}).fetchone()
+        FROM s"""), {"start": start, "end": end}).fetchone()
     if not row or not row[6]:
         return None
     r = lambda v: round(_fin(v), 1) if _fin(v) is not None else None
@@ -117,7 +128,7 @@ def totals(conn, period, now=None):
          "sold_kwh": r(row[3]) if meter_cov >= 95 else None,
          "battery_in_kwh": r(row[4]) if row[7] else None, "battery_out_kwh": r(row[5]) if row[7] else None,
          "meter_coverage_pct": meter_cov, "house_coverage_pct": house_cov,
-         "from": start.isoformat()}
+         "from": start.isoformat(), "to": end.isoformat()}
     t["summary"] = summarize(t)
     return t
 

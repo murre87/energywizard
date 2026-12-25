@@ -6297,5 +6297,19 @@
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (stillt staðsetning {v2}, {v3}, staður í gegnum © OpenStreetMap)",
   "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (vara - engin staðsetning fannst {v2}, {v3}, staður í gegnum © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Sjálfgefið. Spár skjátlast í báðar áttir, svo áætlunin reiknar með aðeins minni sól og aðeins meiri notkun en spáin. Færri óvænt atvik og heiðarlegri sparnaður.",
-  "Planerar på prognosen och sparar en del i batteriet till senare.": "Skipuleggur eftir spánni og geymir hluta í rafhlöðunni til síðar."
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Skipuleggur eftir spánni og geymir hluta í rafhlöðunni til síðar.",
+  "Så räknar planen": "Hvernig áætlunin reiknar",
+  "energi i batteriet": "orka í rafhlöðunni",
+  "kapacitet": "rýmd",
+  "kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet": "rýmdin er óþekkt, svo ekki er hægt að reikna orkuna í kWh og áætlunin getur ekki stjórnað rafhlöðunni",
+  "verkningsgrad": "nýtni",
+  "max laddning": "hámarkshleðsla",
+  "max urladdning": "hámarksafhleðsla",
+  "planen schemalägger laddning med": "áætlunin skipuleggur hleðslu á",
+  "reserv": "varasjóður",
+  "urladdning stoppar vid": "afhleðsla stöðvast við",
+  "laddtak": "hleðslumark",
+  "standard": "sjálfgefið",
+  "Batteri in": "Rafhlaða inn",
+  "Batteri ut": "Rafhlaða út"
 }
