@@ -78,9 +78,32 @@ def test_full_history_payload_with_legacy_nonfinite_rows(history_conn, bad, rng)
     assert payload["ok"] is True
     assert payload["series"]["grid_kw"] and set(payload["series"]["grid_kw"]) == {1.0}
     assert set(payload["series"]["house_kw"]) == {1.7}
-    for totals in payload["totals"].values():
-        assert totals["used_kwh"] > 0
+    # Igår har ingen data i fixturen (bara i dag) och ska vara None, inte noll.
+    assert payload["totals"]["yesterday"] is None
+    for period, totals in payload["totals"].items():
+        if period != "yesterday":
+            assert totals["used_kwh"] > 0
     assert all(v is None for k, v in payload["latest"].items() if k != "ts")
+
+
+def test_igar_helt_dygn_med_batteri_in_ut(history_conn):
+    """Igår = hela gårdagen (midnatt till midnatt), batteri in/ut separat,
+    och i dags rader läcker inte in i gårdagen."""
+    import energy_history as eh
+
+    now = datetime(2026, 11, 12, 10, 3, tzinfo=SWE)
+    history_conn.execute(text("""INSERT INTO sensor_log VALUES
+        ('2026-11-11 10:00:00+01',1000,0,NULL,6000,50),
+        ('2026-11-11 10:10:00+01',1000,0,NULL,-3000,55),
+        ('2026-11-11 10:20:00+01',1000,0,NULL,0,50),
+        ('2026-11-12 10:00:00+01',9000,0,NULL,9000,60)"""))
+    payload = eh.history_payload(history_conn, "24h", now)
+    y = payload["totals"]["yesterday"]
+    assert y is not None
+    # Varje rads effekt räknas högst 5 min: 6000 W in = 0,5 kWh, 3000 W ut = 0,25 kWh
+    assert y["battery_in_kwh"] == 0.5 and y["battery_out_kwh"] == 0.2
+    assert y["from"].startswith("2026-11-11") and y["to"].startswith("2026-11-12")
+    assert "Batteriet tog in" in (y["summary"] or "")
 
 
 def test_history_without_rows_is_valid_json(history_conn):

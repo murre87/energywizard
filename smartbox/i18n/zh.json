@@ -6297,5 +6297,19 @@
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (已設定位置 {v2}, {v3}, 地點經 © OpenStreetMap)",
   "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (備援 - 找不到位置 {v2}, {v3}, 地點經 © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "預設。預測兩個方向都會出錯，因此計劃會按比預測稍少的太陽能和稍多的用電來計算。意外更少，節省估算更誠實。",
-  "Planerar på prognosen och sparar en del i batteriet till senare.": "按預測計劃，並在電池中保留一部分供稍後使用。"
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "按預測計劃，並在電池中保留一部分供稍後使用。",
+  "Så räknar planen": "計劃的計算方式",
+  "energi i batteriet": "電池中的能量",
+  "kapacitet": "容量",
+  "kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet": "容量未知，因此無法計算 kWh 能量，計劃也無法控制電池",
+  "verkningsgrad": "效率",
+  "max laddning": "最大充電",
+  "max urladdning": "最大放電",
+  "planen schemalägger laddning med": "計劃將充電安排為",
+  "reserv": "保留",
+  "urladdning stoppar vid": "放電停止於",
+  "laddtak": "充電上限",
+  "standard": "預設",
+  "Batteri in": "電池輸入",
+  "Batteri ut": "電池輸出"
 }

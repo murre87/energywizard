@@ -6297,5 +6297,19 @@
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (nastavená pozice {v2}, {v3}, místo přes © OpenStreetMap)",
   "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (záloha - poloha nenalezena {v2}, {v3}, místo přes © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Výchozí. Předpovědi se mýlí oběma směry, takže plán počítá s o něco menším sluncem a o něco vyšší spotřebou, než říká předpověď. Méně překvapení a poctivější úspory.",
-  "Planerar på prognosen och sparar en del i batteriet till senare.": "Plánuje podle předpovědi a část nechává v baterii na později."
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Plánuje podle předpovědi a část nechává v baterii na později.",
+  "Så räknar planen": "Jak plán počítá",
+  "energi i batteriet": "energie v baterii",
+  "kapacitet": "kapacita",
+  "kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet": "kapacita není známa, takže energii v kWh nelze spočítat a plán nemůže baterii řídit",
+  "verkningsgrad": "účinnost",
+  "max laddning": "max. nabíjení",
+  "max urladdning": "max. vybíjení",
+  "planen schemalägger laddning med": "plán plánuje nabíjení na",
+  "reserv": "rezerva",
+  "urladdning stoppar vid": "vybíjení se zastaví na",
+  "laddtak": "limit nabití",
+  "standard": "výchozí",
+  "Batteri in": "Baterie dovnitř",
+  "Batteri ut": "Baterie ven"
 }

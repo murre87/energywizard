@@ -6297,5 +6297,19 @@
   "{v1} (inställd position {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (posizione impostata {v2}, {v3}, luogo tramite © OpenStreetMap)",
   "{v1} (reservläge - ingen position hittad {v2}, {v3}, ort via © OpenStreetMap)": "{v1} (riserva - nessuna posizione trovata {v2}, {v3}, luogo tramite © OpenStreetMap)",
   "Standard. Prognoser slår fel åt båda håll, så planen räknar med lite mindre sol och lite mer förbrukning än prognosen. Färre överraskningar och ärligare besparing.": "Predefinito. Le previsioni sbagliano in entrambe le direzioni, quindi il piano conta su un po' meno sole e un po' più consumo del previsto. Meno sorprese e risparmi più onesti.",
-  "Planerar på prognosen och sparar en del i batteriet till senare.": "Pianifica in base alle previsioni e tiene una parte nella batteria per dopo."
+  "Planerar på prognosen och sparar en del i batteriet till senare.": "Pianifica in base alle previsioni e tiene una parte nella batteria per dopo.",
+  "Så räknar planen": "Come calcola il piano",
+  "energi i batteriet": "energia nella batteria",
+  "kapacitet": "capacità",
+  "kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet": "la capacità è sconosciuta, quindi l'energia in kWh non può essere calcolata e il piano non può controllare la batteria",
+  "verkningsgrad": "efficienza",
+  "max laddning": "carica max",
+  "max urladdning": "scarica max",
+  "planen schemalägger laddning med": "il piano programma la carica a",
+  "reserv": "riserva",
+  "urladdning stoppar vid": "la scarica si ferma a",
+  "laddtak": "limite di carica",
+  "standard": "predefinito",
+  "Batteri in": "Batteria in entrata",
+  "Batteri ut": "Batteria in uscita"
 }

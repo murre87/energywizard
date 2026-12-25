@@ -933,9 +933,9 @@ function pageHistorik() {
   if (!HX) return `<div class="page">${report}${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
   const t = HX.totals[hxPeriod], L = HX.latest || {};
   const w = (x) => (x == null ? "–" : Math.abs(x) >= 1000 ? `${f1(x / 1000)} kW` : `${Math.round(x)} W`);
-  const cells = t ? [kwhCell("Förbrukat", t.used_kwh, HC.house), t.solar_kwh != null ? kwhCell("Solel", t.solar_kwh, HC.solar) : "", kwhCell("Köpt", t.bought_kwh, HC.grid), kwhCell("Sålt", t.sold_kwh, HC.grid)].join("") : `<div class="note">Ingen mätdata</div>`;
+  const cells = t ? [kwhCell("Förbrukat", t.used_kwh, HC.house), t.solar_kwh != null ? kwhCell("Solel", t.solar_kwh, HC.solar) : "", kwhCell("Köpt", t.bought_kwh, HC.grid), kwhCell("Sålt", t.sold_kwh, HC.grid), t.battery_in_kwh != null ? kwhCell("Batteri in", t.battery_in_kwh, HC.battery) : "", t.battery_out_kwh != null ? kwhCell("Batteri ut", t.battery_out_kwh, HC.battery) : ""].join("") : `<div class="note">Ingen mätdata</div>`;
   return `<div class="page">${report}${seg}
-  <section class="card hxtot"><div class="seg">${[["today", "Idag"], ["7d", "7 dagar"], ["30d", "30 dagar"]].map(([k, l]) => `<button data-a="hp" data-v="${k}" class="${hxPeriod === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="kgrid">${cells}</div>${t && t.summary ? `<div class="note hxsum">${esc(t.summary)}</div>` : ""}</section>
+  <section class="card hxtot"><div class="seg">${[["today", "Idag"], ["yesterday", "Igår"], ["7d", "7 dagar"], ["30d", "30 dagar"]].map(([k, l]) => `<button data-a="hp" data-v="${k}" class="${hxPeriod === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="kgrid">${cells}</div>${t && t.summary ? `<div class="note hxsum">${esc(t.summary)}</div>` : ""}</section>
   <section class="card chart hxchart"><div class="seg">${[["24h", "24 h"], ["7d", "7 d"], ["30d", "30 d"], ["1y", "1 år"]].map(([k, l]) => `<button data-a="hr" data-v="${k}" class="${hxRange === k ? "on" : ""}">${l}</button>`).join("")}</div>${powerSvg(HX.series)}
     <div class="latest"><span style="border-color:${HC.grid}">Nät <b>${L.grid_w == null ? "–" : w(Math.abs(L.grid_w))}</b> ${L.grid_w != null && L.grid_w < -50 ? "säljer" : "köper"}</span><span style="border-color:${HC.solar}">Sol <b>${w(L.solar_w)}</b></span>${L.battery_w != null ? `<span style="border-color:${HC.battery}">Batteri <b>${w(Math.abs(L.battery_w))}</b></span>` : ""}<span style="border-color:${HC.house}">Hus <b>${w(L.house_w)}</b></span></div>
     <button class="link" data-a="peaks" style="padding:0;font-size:.8rem;text-align:left">Effekttoppar denna månad</button></section>
@@ -1154,11 +1154,28 @@ async function hardReload() {
 let doneShortcut = false, grAt = 0, greetingPending = false;
 // #394: "Ladda nu" frågar efter mål - laddningen avslutas av sig själv vid målet, urdragen kabel eller efter 24 h
 // #396: husbatteriet - "Toppa nu till X %" när EnergyWizard styr batteriet
+// "Så räknar planen": planens antaganden med källa per värde (battery_plan_view.py),
+// samma rad som webben. Standardvärden märks - de är inte husets egna.
+function batteryPlanHtml(p) {
+  if (!p || !p.has_battery) return "";
+  const tr = (s) => (window.I18N ? I18N.tr(s) : s);
+  const src = (s) => s === "standard" ? ` (${tr("standard")})` : s === "learned" ? ` (${tr("inlärt")})` : s === "measured" ? ` (${tr("uppmätt")})` : "";
+  const parts = [];
+  if (p.energy_kwh != null) parts.push(`${tr("energi i batteriet")} ${f1(p.energy_kwh)} kWh`);
+  if (p.capacity_kwh != null) parts.push(`${tr("kapacitet")} ${f1(p.capacity_kwh)} kWh${src(p.capacity_source)}`);
+  else parts.push(tr("kapaciteten är okänd, så energin i kWh kan inte räknas och planen kan inte styra batteriet"));
+  if (p.efficiency != null) parts.push(`${tr("verkningsgrad")} ${f1(p.efficiency * 100, 0)} %${src(p.efficiency_source)}`);
+  if (p.charge_kw != null) parts.push(`${tr("max laddning")} ${f1(p.charge_kw)} kW${src(p.charge_source)}${p.charge_plan_kw != null && p.charge_plan_kw < p.charge_kw ? ` (${tr("planen schemalägger laddning med")} ${f1(p.charge_plan_kw)} kW)` : ""}`);
+  if (p.discharge_kw != null) parts.push(`${tr("max urladdning")} ${f1(p.discharge_kw)} kW${src(p.discharge_source)}`);
+  if (p.reserve_soc != null) parts.push(`${tr("reserv")} ${f1(p.reserve_soc, 0)} %${src(p.reserve_source)}${p.discharge_floor_soc != null && p.discharge_floor_soc > p.reserve_soc ? ` (${tr("urladdning stoppar vid")} ${f1(p.discharge_floor_soc, 0)} %)` : ""}`);
+  if (p.ceiling_soc != null) parts.push(`${tr("laddtak")} ${f1(p.ceiling_soc, 0)} %${src(p.ceiling_source)}`);
+  return `<div class="note" style="margin-top:6px" data-noi18n><b>${esc(tr("Så räknar planen"))}:</b> ${esc(parts.join(" · "))}</div>`;
+}
 function batterySheet() {
   const bt = (EN && EN.battery) || {}, soc = bt.soc, styr = bt.control === "styr" && can("battery");
   const tg = [60, 80, 100].filter((t) => soc == null || t > soc);
   const now = soc == null ? "Laddnivån är okänd just nu." : `Batteriet har ${soc} %${bt.w != null && Math.abs(bt.w) > 30 ? (bt.w > 0 ? `, laddar ${f1(bt.w / 1000)} kW` : `, laddar ur ${f1(-bt.w / 1000)} kW`) : ""}.`;
-  sheet(`<h3>Husbatteriet</h3><div class="note">${now}</div>
+  sheet(`<h3>Husbatteriet</h3><div class="note">${now}</div>${batteryPlanHtml(bt.plan)}
     ${bt.topup_target ? `<div class="note" style="margin-top:6px">Toppar till ${bt.topup_target} %. Sedan tar planen över.</div><button class="mini" data-x="cancel" style="width:100%;margin-top:10px">Avbryt toppning</button>`
       : styr && soc != null && tg.length ? `<div class="note" style="margin-top:6px">Toppa nu: laddar direkt, inom säkringen, tills målet. Bra före ett oväder eller en dyr kväll.</div><div class="cn-tg">${tg.map((t) => `<button class="mini" data-x="${t}">Toppa till ${t} %</button>`).join("")}</div>`
       : styr ? "" : `<div class="note" style="margin-top:6px">EnergyWizard läser batteriet men styr det inte. Det ändras under batteriet i installationen.</div>`}
