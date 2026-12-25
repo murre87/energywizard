@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-24",
- "installations": 106,
+ "updated": "2026-12-25",
+ "installations": 104,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 19
+    "n": 18
    },
    {
     "name": "Thermia",
-    "n": 8
+    "n": 7
    },
    {
     "name": "Mitsubishi Electric",
@@ -60,10 +60,6 @@
     "n": 2
    },
    {
-    "name": "Solis",
-    "n": 2
-   },
-   {
     "name": "Sungrow",
     "n": 2
    },
@@ -78,6 +74,10 @@
    {
     "name": "Hypontech",
     "n": 1
+   },
+   {
+    "name": "Solis",
+    "n": 1
    }
   ],
   "battery": [
@@ -86,11 +86,11 @@
     "n": 5
    },
    {
-    "name": "Solis",
-    "n": 4
+    "name": "Growatt",
+    "n": 3
    },
    {
-    "name": "Growatt",
+    "name": "Solis",
     "n": 3
    },
    {
@@ -137,7 +137,7 @@
    },
    {
     "name": "Garo",
-    "n": 3
+    "n": 2
    },
    {
     "name": "Charge Amps",
@@ -155,7 +155,7 @@
   "car": [
    {
     "name": "Tesla",
-    "n": 15
+    "n": 14
    },
    {
     "name": "Volkswagen",
@@ -201,11 +201,11 @@
   "meter": [
    {
     "name": "Tibber",
-    "n": 31
+    "n": 30
    },
    {
     "name": "HomeWizard",
-    "n": 9
+    "n": 8
    },
    {
     "name": "Solis",
