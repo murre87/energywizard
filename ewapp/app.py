@@ -61,7 +61,7 @@ def _sync_password():
     if pw != PASSWORD:
         PASSWORD, SECRET = pw, session_key(pw, "ewapp")
 from sqlalchemy import URL as _SA_URL
-ENGINE = create_engine(_SA_URL.create("postgresql+psycopg", username=os.environ['POSTGRES_USER'], password=os.environ['POSTGRES_PASSWORD'], host=os.environ.get('POSTGRES_HOST', 'postgres-smartbox'), database=os.environ['POSTGRES_DB']), pool_pre_ping=True, pool_size=3, max_overflow=2, pool_timeout=5, connect_args={"connect_timeout": 10, "options": "-c lock_timeout=5000 -c statement_timeout=120000"})  # tak, se database_engine.py
+ENGINE = create_engine(_SA_URL.create("postgresql+psycopg", username=os.environ['POSTGRES_USER'], password=os.environ['POSTGRES_PASSWORD'], host=os.environ.get('POSTGRES_HOST', 'postgres-smartbox'), database=os.environ['POSTGRES_DB']), pool_pre_ping=True, pool_size=3, max_overflow=2, pool_timeout=5, connect_args={"connect_timeout": 10, "options": "-c lock_timeout=5000 -c statement_timeout=120000 -c idle_in_transaction_session_timeout=120000"})  # tak, se database_engine.py
 
 # Bilarna och deras laddboxar kommer från installationen (house_config.yaml, evs[]) - inga bilar eller entiteter är
 # inbyggda (2026-11-04). Valfria entiteter (lås, luckor, knappar, räckvidd ...) visas bara om de är valda.

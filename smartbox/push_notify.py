@@ -403,7 +403,12 @@ def _db_engine():
                        password=os.environ["POSTGRES_PASSWORD"],
                        host=os.environ.get("POSTGRES_HOST", "postgres-smartbox"),
                        database=os.environ["POSTGRES_DB"]),
-            pool_pre_ping=True, pool_size=2)
+            # Samma tak som övriga motorer (hus 83189ec8): utan dem kunde en fastnad
+            # anslutning hålla poolplatsen för alltid och blockera aviseringar.
+            pool_pre_ping=True, pool_size=2, max_overflow=2, pool_timeout=5,
+            connect_args={"connect_timeout": 10,
+                          "options": "-c lock_timeout=5000 -c statement_timeout=30000 "
+                                     "-c idle_in_transaction_session_timeout=120000"})
     return _engine
 
 

@@ -42,13 +42,29 @@ def _category(key, title):
 def _connect():
     import psycopg
     return psycopg.connect(host=os.environ.get("POSTGRES_HOST", "postgres-smartbox"), user=os.environ["POSTGRES_USER"],
-                           password=os.environ["POSTGRES_PASSWORD"], dbname=os.environ["POSTGRES_DB"], connect_timeout=5)
+                           password=os.environ["POSTGRES_PASSWORD"], dbname=os.environ["POSTGRES_DB"], connect_timeout=5,
+                           # Samma tak som poolerna (hus 83189ec8): connect_timeout fanns, men
+                           # inga frågetak - en hängande databas blockerade anroparen utan gräns.
+                           options="-c lock_timeout=5000 -c statement_timeout=30000 "
+                                   "-c idle_in_transaction_session_timeout=120000")
 
 
-def _write(c, rows):
+_schema_done = {"ok": False}
+
+
+def _ensure_schema(c):
     c.execute(_SCHEMA)
     c.execute("ALTER TABLE notify_log ADD COLUMN IF NOT EXISTS event_id TEXT")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS notify_log_event_id ON notify_log (event_id)")
+
+
+def _write(c, rows):
+    # Schemat säkras en gång per process, inte vid varje avisering: ALTER TABLE/CREATE INDEX
+    # tar lås som köar bakom varje öppen transaktion och i sin tur blockerar alla läsare av
+    # notify_log tills de gått igenom (hus 83189ec8-kaskaden). IF NOT EXISTS gör det
+    # ofarligt att varje process gör det en gång.
+    if not _schema_done["ok"]:
+        _ensure_schema(c)
     for r in rows:
         c.execute("INSERT INTO notify_log (ts, src, category, title, message, recipient, status, detail, event_id) "
                   "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (event_id) DO NOTHING",
@@ -76,12 +92,14 @@ def flush(connect=None):
             _n["writes"] += len(rows)
             if _n["writes"] % 50 < len(rows) or _n["writes"] <= len(rows):
                 c.execute(f"DELETE FROM notify_log WHERE ts < NOW() - INTERVAL '{KEEP_DAYS} days'")
+        _schema_done["ok"] = True
         for _ in rows:
             _pending.popleft()
         if len(rows) > 1:
             print(f"🗂️ Aviseringshistoriken: {len(rows)} väntande rader sparade.")
         return len(rows)
     except Exception as e:
+        _schema_done["ok"] = False   # rollback kan ha tagit schemat med sig: säkra om nästa gång
         print(f"⚠️ Aviseringshistoriken: {type(e).__name__} - {len(_pending)} rader väntar och sparas senare.")
         return 0
 

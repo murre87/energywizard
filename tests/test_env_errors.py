@@ -9,8 +9,9 @@ import env_errors  # noqa: E402
 
 
 def test_klassning():
-    for t in ("DiskFull", "PoolTimeout", "OperationalError"):
+    for t in ("DiskFull", "PoolTimeout", "OperationalError", "IdleInTransactionSessionTimeout"):
         assert env_errors.is_env(t)
+    assert env_errors.is_env(None, type("E", (), {"sqlstate": "25P03"})())
     assert not env_errors.is_env("TypeError")
     assert env_errors.is_env_key("logger.log_status: DiskFull")
     assert not env_errors.is_env_key("gpm.evaluate: TypeError")
