@@ -47,7 +47,8 @@ def _restore_ha_globals():
     saved_cache = ha._states_cache
     saved_items = dict(saved_cache)
     saved_cache.clear()
-    for d in (ha._cmd_backoff, ha._offline_episode, ha._offline_checked_at, ha._refused_until):
+    for d in (ha._cmd_backoff, ha._offline_episode, ha._offline_checked_at, ha._refused_until,
+              ha._fail_episodes, ha._read_backoff):
         d.clear()
     # _ha_fail["at"] inom 30 s stänger av läs-före-skriv (_already) - ett test
     # som simulerat HA-bortfall fick nästa tests set_select att skriva trots
@@ -59,7 +60,8 @@ def _restore_ha_globals():
     ha._states_cache = saved_cache
     saved_cache.clear()
     saved_cache.update(saved_items)
-    for d in (ha._cmd_backoff, ha._offline_episode, ha._offline_checked_at, ha._refused_until):
+    for d in (ha._cmd_backoff, ha._offline_episode, ha._offline_checked_at, ha._refused_until,
+              ha._fail_episodes, ha._read_backoff):
         d.clear()
     ha._ha_fail.clear()
     ha._ha_fail.update(saved_ha_fail)

@@ -404,7 +404,7 @@ def states_snapshot(fetch=True):
     """Alla HA-states som dict entity_id -> state-objekt (entitetshälsan i
     verifieringen). Hämtar bara om cachen är tom och fetch=True — motorns
     telemetri använder fetch=False och räknar på det som redan lästs."""
-    if fetch and not _states_cache:
+    if fetch and not _states_cache and _ha_probe_due():
         update_states()
     return dict(_states_cache)
 
@@ -412,6 +412,113 @@ def states_snapshot(fetch=True):
 last_update_ok = True   # Senaste update_states() lyckades? (används av health.LinkWatch)
 
 _ha_fail = {"n": 0}
+
+
+# --- Fel-episoder: en rad + sammanfattning, aldrig spam (Emils hus 2026-12-25) ---
+# Telemetrin visade 65 ConnectionError/dygn för ett hus (SolarEdge-limit,
+# spa-plugg, call_service): kommandobackoffen stoppade själva kommandona,
+# men varje avstått försök loggades ändå vidare av drivrutinen, och
+# läsningar mot den felande HA/integrationen provades om varje varv.
+# Regeln här gäller alla HA-fel genom _fail/post_service:
+#  * samma fel loggas en gång per episod; upprepningar räknas och
+#    sammanfattas högst var 15:e minut (gate-stopp: var timme), så
+#    logg/telemetri ser episoden, inte varje minut av den;
+#  * fel som redan rapporterats en gång per episod (offline entitet,
+#    HA nere, ogiltigt värde, återläsning som inte stämde) markeras
+#    ew_reported på undantaget och loggas inte igen av drivrutinen;
+#  * läsningar backar av med växande intervall (30 s -> 15 min) medan
+#    HA/integrationen inte svarar, med ett prov när intervallet gått ut;
+#  * när det svarar igen nollställs episoden och återhämtningen sägs
+#    en gång med antalet undertryckta upprepningar (auto-heal).
+# Inget av detta ändrar utfallet: avstått/misslyckat är fortfarande
+# False/undantag, aldrig fake-success, och skuggläget rörs inte.
+_FAIL_WINDOW_S = 900          # sammanfattning högst var 15:e minut per episod
+_FAIL_GATE_WINDOW_S = 3600    # redan stoppat kommando: högst en rad i timmen
+_fail_episodes: dict = {}     # nyckel -> {first, printed, count, suppressed, entity, window}
+_read_backoff: dict = {}      # entity_id -> {until, fails} för läsningar mot felande integration
+_READ_BACKOFF_S = (60, 300, 900)
+
+
+def _ha_probe_wait_s() -> float:
+    """Väntetid före nästa läsprov mot HA efter upprepade fel."""
+    n = int(_ha_fail.get("n") or 0)
+    if n <= 0:
+        return 0.0
+    if n <= 2:
+        return 30.0
+    # Tätast i början (HA-omstart är över på minuter), glesare ju längre
+    # avbrottet varar: 60 s -> 2 -> 4 -> 8 -> 15 min tak.
+    return min(30.0 * 2 ** (n - 2), 900.0)
+
+
+def _ha_probe_due() -> bool:
+    """Är det dags för ett nytt läsprov mot HA, eller backar vi fortfarande av?"""
+    at = _ha_fail.get("at") or 0
+    return not at or time.time() - at >= _ha_probe_wait_s()
+
+
+def _episode_key(text: str, err) -> str:
+    key = getattr(err, "ew_episode_key", None)
+    if key:
+        return str(key)
+    norm = re.sub(r"https?://\S+", "<url>", str(text))
+    norm = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<ip>", norm)
+    norm = re.sub(r"\d+(?:[.,]\d+)?", "#", norm)
+    status = getattr(getattr(err, "response", None), "status_code", "")
+    return f"{type(err).__name__}{status}:{norm[:160]}"
+
+
+def _entity_hint(text: str, err):
+    entity = getattr(err, "ew_entity", None)
+    if entity:
+        return str(entity)
+    m = re.search(r"\b[a-z_]+\.[a-z0-9_]+\b", str(text))
+    return m.group(0) if m else None
+
+
+def _note_episode_recovery(entity=None, ha: bool = False) -> None:
+    """Auto-heal: episoder för entiteten (eller HA som helhet) är över.
+    Sägs en gång, med antalet undertryckta upprepningar, bara om något
+    faktiskt undertrycktes - annars är återhämtningen redan synlig."""
+    done = []
+    for key, ep in list(_fail_episodes.items()):
+        if ha or (entity and ep.get("entity") == entity):
+            done.append(ep)
+            del _fail_episodes[key]
+    suppressed = sum(ep.get("suppressed") or 0 for ep in done)
+    if suppressed:
+        what = "Home Assistant svarar igen" if ha else f"{entity} svarar igen"
+        print(f"✅ {what} - {suppressed} upprepade felrader undertrycktes "
+              f"under avbrottet", flush=True)
+
+
+def _read_blocked(entity_id) -> bool:
+    rec = _read_backoff.get(str(entity_id)) or {}
+    return rec.get("until", 0) > time.time()
+
+
+def _note_read_failure(entity_id) -> None:
+    if not entity_id or "." not in str(entity_id):
+        return
+    rec = _read_backoff.get(str(entity_id)) or {"fails": 0}
+    rec["fails"] = int(rec.get("fails") or 0) + 1
+    rec["until"] = time.time() + _READ_BACKOFF_S[
+        min(rec["fails"] - 1, len(_READ_BACKOFF_S) - 1)]
+    _read_backoff[str(entity_id)] = rec
+
+
+def _note_read_success(entity_id) -> None:
+    if entity_id and _read_backoff.pop(str(entity_id), None) is not None:
+        _note_episode_recovery(entity=str(entity_id))
+
+
+def _quiet(err, entity=None):
+    """Undantag vars fel redan rapporterats en gång per episod: drivrutinen
+    som fångar det ska inte logga samma sak igen varje varv."""
+    err.ew_reported = True
+    if entity:
+        err.ew_entity = str(entity)
+    return err
 
 
 def _aliases() -> dict:
@@ -437,9 +544,19 @@ def resolve_alias(entity_id):
     return entity_id
 
 
-def update_states():
-    """Hämtar ALLA states från Home Assistant API:et i en enda effektiv request."""
+def update_states(force: bool = False):
+    """Hämtar ALLA states från Home Assistant API:et i en enda effektiv request.
+
+    Läs-backoff: efter 3 misslyckanden i rad provas HA inte oftare än
+    _ha_probe_wait_s() (växande till 15 min), oavsett hur ofta anroparna
+    frågar - annars blev en nere HA hundratusentals läsförsök och
+    felrader (506 060 i rad i ett hus 2026-12-25). Provet när väntetiden
+    gått ut är auto-heal: svarar HA nollställs allt direkt. force=True
+    är för anropare som uttryckligen måste prova nu (aldrig i loop)."""
     global _states_cache, last_update_ok
+    if not force and int(_ha_fail.get("n") or 0) >= 3 and not _ha_probe_due():
+        last_update_ok = False
+        return False
     if not _BASE:
         # Ingen/ogiltig adress: inget nätverksförsök, en tydlig rad (EW-NSW4R).
         last_update_ok = False
@@ -452,7 +569,12 @@ def update_states():
         _states_cache = {s["entity_id"]: s for s in r.json()}
         _apply_aliases(_states_cache)
         last_update_ok = True
+        was_down = int(_ha_fail.get("n") or 0) >= 3
         _ha_fail["n"] = 0
+        _ha_fail.pop("at", None)
+        if was_down:
+            _offline_episode.discard("__ha__")
+            _note_episode_recovery(ha=True)
         return True
     except Exception as e:
         last_update_ok = False
@@ -566,6 +688,8 @@ def _fail(text: str, err) -> None:
     if not _BASE:
         _warn_unconfigured()   # en rad räcker; felet är redan förklarat
         return
+    if getattr(err, "ew_reported", False):
+        return   # redan rapporterat en gång den här episoden (post_service-gate)
     if status is not None and not net:
         try:
             body = " ".join(str(err.response.text or "").split())[:200]
@@ -573,7 +697,26 @@ def _fail(text: str, err) -> None:
             body = ""
         if body:
             text = f"{text} (HA svarade {status}: {body})"
-    print(f"{'⚠️' if net else '❌'} {text}")
+    # Episod-dedup: samma fel varje varv är en episod, inte hundratals
+    # rader/telemetrirapporter. Första raden direkt, sedan högst en
+    # sammanfattning per fönster med antalet upprepningar.
+    now = time.time()
+    key = _episode_key(text, err)
+    ep = _fail_episodes.get(key)
+    if ep is not None and now - ep["printed"] < ep["window"]:
+        ep["count"] += 1
+        ep["suppressed"] += 1
+        return
+    window = float(getattr(err, "ew_window_s", 0) or _FAIL_WINDOW_S)
+    if ep is not None and now - ep["printed"] > ep["window"] * 4:
+        ep = None   # lång tystnad: nytt fel är en ny episod, inte en fortsättning
+    repeated = ep["count"] if ep else 0
+    _fail_episodes[key] = {"first": ep["first"] if ep else now, "printed": now,
+                           "count": 0, "suppressed": ep["suppressed"] if ep else 0,
+                           "entity": _entity_hint(text, err), "window": window}
+    suffix = (f" (samma fel {repeated} gånger sedan förra raden - "
+              f"sammanfattas i stället för att loggas varje varv)") if repeated else ""
+    print(f"{'⚠️' if net else '❌'} {text}{suffix}")
 
 
 report_failure = _fail   # steg 5b: drivrutinerna rapporterar fel på samma sätt (⚠️ för drift, ❌ för programfel)
@@ -594,7 +737,7 @@ def post_service(service_path: str, payload: dict, timeout: float = 5):
     per episod."""
     if not _BASE:
         _warn_unconfigured()
-        raise ConnectionError("Home Assistant är inte kopplat (adress saknas eller är ogiltig)")
+        raise _quiet(ConnectionError("Home Assistant är inte kopplat (adress saknas eller är ogiltig)"))
     entity_id = payload.get("entity_id") if isinstance(payload, dict) else None
     entity_id = entity_id if isinstance(entity_id, str) else service_path.split("/")[0]
     shadow = _shadow_active()
@@ -604,15 +747,22 @@ def post_service(service_path: str, payload: dict, timeout: float = 5):
             _receipt(service_path, "skipped_offline")
             print(f"⚠️ {service_path} på {entity_id} skickades inte: entiteten är offline "
                   f"(unavailable i HA) - försöker igen när den svarar")
-        raise ConnectionError(f"{entity_id} är offline (unavailable i HA), kommandot skickades inte")
+        raise _quiet(ConnectionError(f"{entity_id} är offline (unavailable i HA), kommandot skickades inte"), entity_id)
     if not shadow and _ha_down_gate(service_path):
-        raise ConnectionError("Home Assistant svarar inte, kommandot skickades inte")
+        raise _quiet(ConnectionError("Home Assistant svarar inte, kommandot skickades inte"))
     if not shadow and _refuse_invalid(entity_id, service_path, payload):
-        raise ConnectionError(f"{service_path} på {entity_id} skickades inte: ogiltig entitet/värde")
+        raise _quiet(ConnectionError(f"{service_path} på {entity_id} skickades inte: ogiltig entitet/värde"), entity_id)
     if not shadow and command_guard.GUARD.blocked(entity_id, service_path, payload)[0]:
-        raise ConnectionError(
+        # Stoppet är redan varnat för när det slog till; drivrutinen ska
+        # inte logga det avstådda försöket varje varv (Emils hus
+        # 2026-12-25: backoffen stoppade kommandona, felen loggades ändå).
+        err = ConnectionError(
             f"{service_path} på {entity_id} är stoppad efter upprepade fel "
             f"(provas igen efter backoff)")
+        err.ew_episode_key = f"guard:{entity_id}:{service_path}"
+        err.ew_entity = str(entity_id)
+        err.ew_window_s = _FAIL_GATE_WINDOW_S
+        raise err
     try:
         r = requests.post(f"{_BASE}/services/{service_path}", headers=_HEADERS, json=payload, timeout=timeout, verify=_VERIFY)
         r.raise_for_status()
@@ -628,6 +778,10 @@ def post_service(service_path: str, payload: dict, timeout: float = 5):
                 _guard_failure(entity_id, service_path, payload, "timeout",
                                type(e).__name__)
                 _receipt(service_path, "timeout")
+            try:
+                e.ew_entity = str(entity_id)
+            except Exception:
+                pass
         raise
     if shadow:
         return r
@@ -650,9 +804,9 @@ def post_service(service_path: str, payload: dict, timeout: float = 5):
             # av guarden vid upprepning, men hela kommandot fälls inte
             # (samma semantik som bilklimatets timeout, #190).
             return r
-        raise ConnectionError(
+        raise _quiet(ConnectionError(
             f"{service_path} på {entity_id}: skickat men återläst värde "
-            f"stämde inte")
+            f"stämde inte"), entity_id)
     return r
 
 
@@ -682,7 +836,7 @@ def _get_raw_state(entity_id):
     """Hämtar rå-strängen från en sensor utan att konvertera den till siffror."""
     # Tom cache: hämta - men inte om HA nyss inte svarade. Annars försöker varje enskild avläsning igen och väntar ut sin
     # timeout när HA är nere (2026-11-06: dussintals försök i minuten under en omstart av HA).
-    if not _states_cache and time.time() - _ha_fail.get("at", 0) > 30:
+    if not _states_cache and _ha_probe_due():
         update_states()
     s = _states_cache.get(entity_id)
     if not s:
@@ -721,8 +875,8 @@ def room_temps():
     out = []
     try:
         chosen = indoor_sensors()
-        if chosen:
-            update_states()
+        if chosen and (last_update_ok or _ha_probe_due()):
+            update_states()   # läs-backoff när HA är nere: cachen/None räcker
         for sn in chosen:
             v = reading.temp_c(_get_numeric_state(sn["entity"]), f"innegivaren {sn.get('label') or sn['entity']}") \
                 if sn.get("entity") else None
@@ -758,7 +912,7 @@ def get_power_w(entity_id):
 
 def _get_numeric_attribute(entity_id, attribute):
     """Hämtar ett specifikt attribut från en entitet och konverterar till float."""
-    if not _states_cache and time.time() - _ha_fail.get("at", 0) > 30:
+    if not _states_cache and _ha_probe_due():
         update_states()
     s = _states_cache.get(entity_id)
     if not s:
@@ -1314,7 +1468,7 @@ def get_attribute(entity_id: str, attribute: str):
     """Ett attribut från senast hämtade states (t.ex. en number-entitets 'max'). None om det saknas."""
     if not entity_id:
         return None
-    if not _states_cache:
+    if not _states_cache and _ha_probe_due():
         update_states()
     s = _states_cache.get(entity_id)
     return (s.get("attributes") or {}).get(attribute) if s else None
@@ -1332,12 +1486,14 @@ def call_service(domain: str, service: str, data: dict) -> bool:
 def _already(entity_id: str, want) -> bool:
     """Läs före skriv (#194): står entiteten redan på värdet skrivs det inte igen. Många växelriktare och batterier
     sparar number/select-värden i flashminne som tål ett begränsat antal skrivningar."""
-    if time.time() - _ha_fail.get("at", 0) < 30:
-        return False   # HA svarade nyss inte: ingen extra timeout-spam, _call_service backar av
+    if not _ha_probe_due() or _read_blocked(entity_id):
+        return False   # HA/integrationen svarade nyss inte: läs-backoff, ingen timeout-spam varje varv
     try:
         r = requests.get(f"{_BASE}/states/{entity_id}", headers=_HEADERS, timeout=5, verify=_VERIFY)
         if r.status_code != 200:
+            _note_read_failure(entity_id)
             return False
+        _note_read_success(entity_id)
         data = r.json()
         if isinstance(data, dict) and data.get("entity_id"):
             # Attributen (options/min/max/min_temp) följer med svaret - spara dem
@@ -1353,6 +1509,7 @@ def _already(entity_id: str, want) -> bool:
         # Balboa 16-17 dec 2026): annars skrivs samma värde om i onödan.
         return str(cur).casefold() == str(want).casefold()
     except Exception:
+        _note_read_failure(entity_id)
         return False
 
 
@@ -1427,6 +1584,7 @@ def _readback_matches(entity_id: str, service: str, payload: dict):
                 elif cur is not None and str(cur) == str(want):
                     return True
         except Exception:
+            _note_read_failure(entity_id)
             pass
         if attempt == 1:
             time.sleep(2)     # långsam integration får en chans att hinna ikapp
@@ -1471,6 +1629,8 @@ def _guard_success(entity_id, service, payload):
     recovered = command_guard.GUARD.record_success(entity_id, service, payload)
     if recovered:
         print(recovered)
+    _read_backoff.pop(str(entity_id), None)
+    _note_episode_recovery(entity=str(entity_id))
 
 
 def _receipt(service: str, outcome: str) -> None:
@@ -1532,9 +1692,11 @@ def _entity_offline(entity_id: str) -> bool:
         _offline_episode.discard(entity_id)
         return False
     now = time.time()
-    if now - _offline_checked_at.get(entity_id, 0) < 60:
+    # Färsk bekräftelse högst 1/min först, sedan växande (läs-backoff):
+    # bulk-cachen varje varv visar ändå direkt när entiteten är tillbaka.
+    if now - _offline_checked_at.get(entity_id, 0) < 60 or _read_blocked(entity_id):
         return state in ("unavailable", "unknown")
-    if now - _ha_fail.get("at", 0) < 30:
+    if not _ha_probe_due():
         return state in ("unavailable", "unknown")
     _offline_checked_at[entity_id] = now
     try:
@@ -1546,9 +1708,12 @@ def _entity_offline(entity_id: str) -> bool:
             _states_cache[entity_id] = data
             state = str(data.get("state") or "").lower()
     except Exception:
+        _note_read_failure(entity_id)
         return state in ("unavailable", "unknown")
     if state in ("unavailable", "unknown"):
+        _note_read_failure(entity_id)   # fortfarande offline: nästa färska prov senare
         return True
+    _note_read_success(entity_id)
     _offline_episode.discard(entity_id)
     return False
 
@@ -1565,6 +1730,8 @@ def _note_cmd_failure(entity_id: str, service: str) -> int:
 def _note_cmd_success(entity_id: str, service: str) -> None:
     _cmd_backoff.pop((entity_id, service), None)
     _offline_episode.discard(entity_id)
+    _read_backoff.pop(str(entity_id), None)
+    _note_episode_recovery(entity=str(entity_id))
 
 
 def _ha_recently_down() -> bool:
@@ -1575,7 +1742,7 @@ def _ha_recently_down() -> bool:
     backoff per entitet. update_states fortsätter proba varje cykel,
     så återupptagandet sker direkt när HA svarar igen."""
     return (_ha_fail.get("n", 0) >= 3
-            and time.time() - _ha_fail.get("at", 0) < 60)
+            and (time.time() - _ha_fail.get("at", 0) < 60 or not _ha_probe_due()))
 
 
 def _ha_down_gate(service: str) -> bool:
@@ -1731,16 +1898,19 @@ def _ensure_entity_cached(entity_id: str, service: str) -> None:
     Har HA nyss inte svarat (<30 s) hämtas inget: ingen timeout-spam."""
     if service not in _VALIDATED_SERVICES or not _BASE or entity_id in _states_cache:
         return
-    if time.time() - _ha_fail.get("at", 0) < 30:
+    if not _ha_probe_due() or _read_blocked(entity_id):
         return
     try:
         r = requests.get(f"{_BASE}/states/{entity_id}", headers=_HEADERS, timeout=5, verify=_VERIFY)
         if r.status_code == 200:
+            _note_read_success(entity_id)
             data = r.json()
             if isinstance(data, dict) and data.get("entity_id"):
                 _states_cache[entity_id] = data
+        else:
+            _note_read_failure(entity_id)
     except Exception:
-        pass
+        _note_read_failure(entity_id)
 
 
 def _correct_select_option(entity_id: str, service: str, payload: dict) -> dict:
