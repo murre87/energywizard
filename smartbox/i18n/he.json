@@ -6311,5 +6311,21 @@
   "laddtak": "מגבלת טעינה",
   "standard": "ברירת מחדל",
   "Batteri in": "סוללה נכנסת",
-  "Batteri ut": "סוללה יוצאת"
+  "Batteri ut": "סוללה יוצאת",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "מצב היעדרות מגן על הבית מפני קפיאה ב־{v1} °C, מכבה את המים החמים ונותן לספא להתקרר. בבית התוכנית חוזרת.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "מצב היעדרות מגן על הבית מפני קפיאה ב־{v1} °C, מכבה את המים החמים ונותן לספא להתקרר. תמיד אפשר לחזור לבית.",
+  "Bortaläge – huset frostskyddas": "היעדרות – הבית מוגן מקפיאה",
+  "Bortaläge – huset frostskyddas tills hemkomst": "מצב היעדרות – הבית מוגן מקפיאה עד החזרה הביתה",
+  "Huset värms upp så det är varmt när ni kommer hem.": "הבית מתחמם כדי שיהיה חם כשתחזרו הביתה.",
+  "Huset värms upp så det är varmt vid hemkomst": "הבית מתחמם כדי שיהיה חם בחזרה הביתה",
+  "Uppvärmning inför hemkomst": "חימום לקראת החזרה הביתה",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "הבית נשמר ב־{v1} °C, המים החמים והספא נחים.",
+  "Planerat: bortaläge – huset frostskyddas": "מתוכנן: מצב היעדרות – הבית מוגן מקפיאה",
+  "Planerat: uppvärmning inför hemkomst": "מתוכנן: חימום לקראת החזרה הביתה",
+  "Borta: huset frostskyddas till {v1} °C": "היעדרות: הבית מוגן מקפיאה ב־{v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ היעדרות – הבית מוגן מקפיאה",
+  "🔥 Uppvärmning inför hemkomst": "🔥 חימום לקראת החזרה הביתה",
+  "Borta frostskyddar huset till": "מצב היעדרות מגן על הבית מפני קפיאה ב־",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, מכבה את המים החמים ונותן לספא להתקרר. בבית התוכנית חוזרת.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, מכבה את המים החמים ונותן לספא להתקרר. תמיד אפשר לחזור לבית."
 }

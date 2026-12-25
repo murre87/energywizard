@@ -6311,5 +6311,21 @@
   "laddtak": "充電上限",
   "standard": "デフォルト",
   "Batteri in": "バッテリー入力",
-  "Batteri ut": "バッテリー出力"
+  "Batteri ut": "バッテリー出力",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "外出モードは家を{v1} °Cで凍結から守り、お湯を止めてスパを冷まします。帰宅すると計画に戻ります。",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "外出モードは家を{v1} °Cで凍結から守り、お湯を止めてスパを冷まします。いつでも在宅に戻せます。",
+  "Bortaläge – huset frostskyddas": "外出中 – 家は凍結防止中",
+  "Bortaläge – huset frostskyddas tills hemkomst": "外出モード – 帰宅まで家は凍結防止されます",
+  "Huset värms upp så det är varmt när ni kommer hem.": "帰宅時に暖かいよう、家を暖めています。",
+  "Huset värms upp så det är varmt vid hemkomst": "帰宅時に暖かいよう家を暖めています",
+  "Uppvärmning inför hemkomst": "帰宅前の暖房",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "家は{v1} °Cに保たれ、お湯とスパは休止します。",
+  "Planerat: bortaläge – huset frostskyddas": "予定：外出モード – 家は凍結防止",
+  "Planerat: uppvärmning inför hemkomst": "予定：帰宅前の暖房",
+  "Borta: huset frostskyddas till {v1} °C": "外出中：家は{v1} °Cで凍結防止されます",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ 外出中 – 家は凍結防止中",
+  "🔥 Uppvärmning inför hemkomst": "🔥 帰宅前の暖房",
+  "Borta frostskyddar huset till": "外出モードは家を",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°Cで凍結から守り、お湯を止めてスパを冷まします。帰宅すると計画に戻ります。",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°Cで凍結から守り、お湯を止めてスパを冷まします。いつでも在宅に戻せます。"
 }

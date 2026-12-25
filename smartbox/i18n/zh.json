@@ -6311,5 +6311,21 @@
   "laddtak": "充電上限",
   "standard": "預設",
   "Batteri in": "電池輸入",
-  "Batteri ut": "電池輸出"
+  "Batteri ut": "電池輸出",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "外出模式將房屋防凍保持在 {v1} °C，關閉熱水並讓水療池冷卻。回家後恢復按計劃運行。",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "外出模式將房屋防凍保持在 {v1} °C，關閉熱水並讓水療池冷卻。你隨時可以切換回家模式。",
+  "Bortaläge – huset frostskyddas": "外出 – 房屋防凍中",
+  "Bortaläge – huset frostskyddas tills hemkomst": "外出模式 – 房屋防凍直至回家",
+  "Huset värms upp så det är varmt när ni kommer hem.": "房屋正在升溫，以便你回家時溫暖。",
+  "Huset värms upp så det är varmt vid hemkomst": "房屋正在升溫，以便回家時溫暖",
+  "Uppvärmning inför hemkomst": "回家前升溫",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "房屋保持在 {v1} °C，熱水和水療池休息。",
+  "Planerat: bortaläge – huset frostskyddas": "計劃：外出模式 – 房屋防凍",
+  "Planerat: uppvärmning inför hemkomst": "計劃：回家前升溫",
+  "Borta: huset frostskyddas till {v1} °C": "外出：房屋防凍保持在 {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ 外出 – 房屋防凍中",
+  "🔥 Uppvärmning inför hemkomst": "🔥 回家前升溫",
+  "Borta frostskyddar huset till": "外出模式將房屋防凍保持在",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C，關閉熱水並讓水療池冷卻。回家後恢復按計劃運行。",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C，關閉熱水並讓水療池冷卻。你隨時可以切換回家模式。"
 }

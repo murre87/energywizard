@@ -6311,5 +6311,21 @@
   "laddtak": "limite di carica",
   "standard": "predefinito",
   "Batteri in": "Batteria in entrata",
-  "Batteri ut": "Batteria in uscita"
+  "Batteri ut": "Batteria in uscita",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "La modalità fuori casa protegge la casa dal gelo a {v1} °C, spegne l'acqua calda e lascia raffreddare la spa. A casa segue di nuovo il piano.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "La modalità fuori casa protegge la casa dal gelo a {v1} °C, spegne l'acqua calda e lascia raffreddare la spa. Puoi sempre tornare a Casa.",
+  "Bortaläge – huset frostskyddas": "Fuori casa – casa protetta dal gelo",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Modalità fuori casa – la casa è protetta dal gelo fino al rientro",
+  "Huset värms upp så det är varmt när ni kommer hem.": "La casa si sta riscaldando così sarà calda al vostro rientro.",
+  "Huset värms upp så det är varmt vid hemkomst": "La casa si sta riscaldando così sarà calda al rientro",
+  "Uppvärmning inför hemkomst": "Riscaldamento prima del rientro",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "La casa è mantenuta a {v1} °C, acqua calda e spa riposano.",
+  "Planerat: bortaläge – huset frostskyddas": "Pianificato: modalità fuori casa – casa protetta dal gelo",
+  "Planerat: uppvärmning inför hemkomst": "Pianificato: riscaldamento prima del rientro",
+  "Borta: huset frostskyddas till {v1} °C": "Fuori casa: la casa è protetta dal gelo a {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Fuori casa – casa protetta dal gelo",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Riscaldamento prima del rientro",
+  "Borta frostskyddar huset till": "La modalità fuori casa protegge la casa dal gelo a",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, spegne l'acqua calda e lascia raffreddare la spa. A casa segue di nuovo il piano.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, spegne l'acqua calda e lascia raffreddare la spa. Puoi sempre tornare a Casa."
 }

@@ -38,6 +38,7 @@ class SystemSettings(Base):
     ev_nissan_prio = Column(Integer)
     ev_tesla_prio = Column(Integer)
     away_mode_enabled = Column(Boolean)
+    away_target_temp = Column(Float)   # husets frostskyddsmål i bortaläge (standard 15 °C)
     away_return_date = Column(DateTime)
     away_lights_on_return = Column(String)
     notify_spa_open = Column(Boolean)

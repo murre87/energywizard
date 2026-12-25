@@ -327,7 +327,7 @@ function auxNote(a) {
 function awayNote(H) {
   if (H.away_why === "manual") return "Pumpen står i manuellt driftläge. Frostskyddet skickas inte till pumpen förrän det är av.";
   if (H.away_why === "shadow") return "Skuggläge är på. Läget sparas, men börvärdena skickas inte.";
-  return "Borta frostskyddar huset till 15 °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.";
+  return `Borta frostskyddar huset till ${H.away_target ?? 15} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.`;
 }
 function pageHus() {
   if (!H) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
@@ -1194,7 +1194,7 @@ function hotwaterSheet() {
     buzz(); try { const r = await api("home/hotwater", { value: "on", minutes: +b.dataset.x || null }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } };
 }
 function awaySheet() {
-  sheet(`<h3>Sätt huset i Borta-läge?</h3><div class="note">Borta frostskyddar huset till 15 °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.</div>
+  sheet(`<h3>Sätt huset i Borta-läge?</h3><div class="note">Borta frostskyddar huset till ${(H && H.away_target) ?? 15} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.</div>
     <label class="note" style="display:block;margin-top:8px"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return-sheet" value="${esc((H && H.away_return) || "")}" style="max-width:100%"></label>
     <div class="note">Huset värms upp i tid före hemkomsten.</div>
     <button class="mini" data-x="yes" style="width:100%;margin-top:10px">Sätt i Borta-läge</button>

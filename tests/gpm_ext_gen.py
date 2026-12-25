@@ -44,6 +44,7 @@ def scenarios(seed=SEED, n=N, steps=STEPS):
             "hot_water_min": None,      # komfortgolvet (#980) är av i facit: null = ingen gräns satt, golvet har egna tester
             "prices_tomorrow_tou": None,    # morgondagens priser (varmvatten-ML över midnatt) har egna tester, facit som förut
             "away_mode_active": rnd.random() < 0.15,
+            "away_target_temp": 15.0,   # standardmålet: facit oförändrat, eget mål har egna tester
             "electric_heat_zones": [],
             "ev_fuse_cap_fresh": False, "fuse_safety_margin_a": 0.0,   # grinden över säkringen (FTW #2545) stängd i facit: beslut som förut, egna tester
             "ev_power_kw": None, "legionella_temp": None,   # nya gpm-nycklar (nattloop): null = oförändrat facit   # direktel/luft-luft (#926) av i facit: zonmål har egna tester, besluten oförändrade

@@ -6311,5 +6311,21 @@
   "laddtak": "Ladegrenze",
   "standard": "Standard",
   "Batteri in": "Akku hinein",
-  "Batteri ut": "Akku heraus"
+  "Batteri ut": "Akku heraus",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "Der Abwesenheitsmodus schützt das Haus bei {v1} °C vor Frost, schaltet Warmwasser ab und lässt den Whirlpool abkühlen. Zu Hause folgt wieder der Plan.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Der Abwesenheitsmodus schützt das Haus bei {v1} °C vor Frost, schaltet Warmwasser ab und lässt den Whirlpool abkühlen. Sie können jederzeit zu Zu Hause zurückwechseln.",
+  "Bortaläge – huset frostskyddas": "Abwesend – Haus frostgeschützt",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Abwesenheitsmodus – das Haus ist bis zur Heimkehr frostgeschützt",
+  "Huset värms upp så det är varmt när ni kommer hem.": "Das Haus wird aufgeheizt, damit es bei Ihrer Heimkehr warm ist.",
+  "Huset värms upp så det är varmt vid hemkomst": "Das Haus wird aufgeheizt, damit es bei der Heimkehr warm ist",
+  "Uppvärmning inför hemkomst": "Aufheizen vor der Heimkehr",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "Das Haus wird bei {v1} °C gehalten, Warmwasser und Whirlpool ruhen.",
+  "Planerat: bortaläge – huset frostskyddas": "Geplant: Abwesenheitsmodus – Haus frostgeschützt",
+  "Planerat: uppvärmning inför hemkomst": "Geplant: Aufheizen vor der Heimkehr",
+  "Borta: huset frostskyddas till {v1} °C": "Abwesend: Das Haus ist bei {v1} °C frostgeschützt",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Abwesend – Haus frostgeschützt",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Aufheizen vor der Heimkehr",
+  "Borta frostskyddar huset till": "Der Abwesenheitsmodus schützt das Haus bei",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C vor Frost, schaltet Warmwasser ab und lässt den Whirlpool abkühlen. Zu Hause folgt wieder der Plan.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C vor Frost, schaltet Warmwasser ab und lässt den Whirlpool abkühlen. Sie können jederzeit zu Zu Hause zurückwechseln."
 }

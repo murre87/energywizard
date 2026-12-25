@@ -6311,5 +6311,21 @@
   "laddtak": "limite de charge",
   "standard": "par défaut",
   "Batteri in": "Batterie entrante",
-  "Batteri ut": "Batterie sortante"
+  "Batteri ut": "Batterie sortante",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "Le mode absence protège la maison du gel à {v1} °C, coupe l'eau chaude et laisse le spa refroidir. À la maison, le plan reprend.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Le mode absence protège la maison du gel à {v1} °C, coupe l'eau chaude et laisse le spa refroidir. Vous pouvez toujours revenir à Maison.",
+  "Bortaläge – huset frostskyddas": "Absence – maison protégée du gel",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Mode absence – la maison est protégée du gel jusqu'au retour",
+  "Huset värms upp så det är varmt när ni kommer hem.": "La maison se réchauffe pour qu'il fasse chaud à votre retour.",
+  "Huset värms upp så det är varmt vid hemkomst": "La maison se réchauffe pour qu'il fasse chaud au retour",
+  "Uppvärmning inför hemkomst": "Réchauffement avant le retour",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "La maison est maintenue à {v1} °C, l'eau chaude et le spa se reposent.",
+  "Planerat: bortaläge – huset frostskyddas": "Prévu : mode absence – maison protégée du gel",
+  "Planerat: uppvärmning inför hemkomst": "Prévu : réchauffement avant le retour",
+  "Borta: huset frostskyddas till {v1} °C": "Absence : la maison est protégée du gel à {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Absence – maison protégée du gel",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Réchauffement avant le retour",
+  "Borta frostskyddar huset till": "Le mode absence protège la maison du gel à",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, coupe l'eau chaude et laisse le spa refroidir. À la maison, le plan reprend.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, coupe l'eau chaude et laisse le spa refroidir. Vous pouvez toujours revenir à Maison."
 }

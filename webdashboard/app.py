@@ -3206,7 +3206,7 @@ async def overview(request: Request):
         mode = str(row.get("active_mode") or "").upper()
         target_room = shown_indoor_target(_n(row.get("target_room_temp")), _temp_target(c, mode))
         ov = _overrides(c, ("heat", "hotwater", "pump_smart_mode"))
-        cfg = _settings_row(c, ("temp_cheap", "temp_expensive", "indoor_min", "indoor_max", "legionella_days", "legionella_temp", "away_mode_enabled", "away_return_date"))
+        cfg = _settings_row(c, ("temp_cheap", "temp_expensive", "indoor_min", "indoor_max", "legionella_days", "legionella_temp", "away_mode_enabled", "away_return_date", "away_target_temp"))
         leg_last = _legionella_last(c, cfg.get("legionella_temp"))
         duty_today = _pump_duty_today(c)
     is_high_load = _is_high_load_time(row["sthlm_time"])
@@ -3219,7 +3219,7 @@ async def overview(request: Request):
         "ok": True,
         "mode": mode,
         "heat_mode": ov.get("heat", "auto"), "hotwater_mode": ov.get("hotwater", "auto"),
-        "away": bool(cfg.get("away_mode_enabled")), "away_why": _away_why(ov), "away_return": (cfg["away_return_date"].astimezone(installation_timezone()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
+        "away": bool(cfg.get("away_mode_enabled")), "away_target": _n(cfg.get("away_target_temp")) or 15.0, "away_why": _away_why(ov), "away_return": (cfg["away_return_date"].astimezone(installation_timezone()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
         "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1],
         "indoor_min": _comfort_band(cfg)[0], "indoor_max": _comfort_band(cfg)[1],   # #884: bandet som gäller
         "legionella_days": _n(cfg.get("legionella_days")) or 14, "legionella_temp": _n(cfg.get("legionella_temp")) or 60.0,

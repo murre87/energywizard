@@ -6311,5 +6311,21 @@
   "laddtak": "limit nabití",
   "standard": "výchozí",
   "Batteri in": "Baterie dovnitř",
-  "Batteri ut": "Baterie ven"
+  "Batteri ut": "Baterie ven",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "Režim mimo domov chrání dům před mrazem na {v1} °C, vypíná teplou vodu a nechává vířivku vychladnout. Doma se znovu řídí plánem.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Režim mimo domov chrání dům před mrazem na {v1} °C, vypíná teplou vodu a nechává vířivku vychladnout. Vždy se můžete přepnout zpět na Doma.",
+  "Bortaläge – huset frostskyddas": "Mimo domov – dům chráněn před mrazem",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Režim mimo domov – dům je chráněn před mrazem do návratu",
+  "Huset värms upp så det är varmt när ni kommer hem.": "Dům se zahřívá, aby bylo teplo, až se vrátíte domů.",
+  "Huset värms upp så det är varmt vid hemkomst": "Dům se zahřívá, aby bylo při návratu teplo",
+  "Uppvärmning inför hemkomst": "Zahřívání před návratem domů",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "Dům je udržován na {v1} °C, teplá voda a vířivka odpočívají.",
+  "Planerat: bortaläge – huset frostskyddas": "Plánováno: režim mimo domov – dům chráněn před mrazem",
+  "Planerat: uppvärmning inför hemkomst": "Plánováno: zahřívání před návratem domů",
+  "Borta: huset frostskyddas till {v1} °C": "Mimo domov: dům je chráněn před mrazem na {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Mimo domov – dům chráněn před mrazem",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Zahřívání před návratem domů",
+  "Borta frostskyddar huset till": "Režim mimo domov chrání dům před mrazem na",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, vypíná teplou vodu a nechává vířivku vychladnout. Doma se znovu řídí plánem.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, vypíná teplou vodu a nechává vířivku vychladnout. Vždy se můžete přepnout zpět na Doma."
 }

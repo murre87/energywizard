@@ -16,20 +16,22 @@
   const T = {
     sv: { next12: "Hela planen · totalpris", now: "Nu", today: "Idag", tomorrow: "Imorgon", until: "till", discharge: "Laddar ur", export: "Laddar ur · säljer", charge: "Laddar", hold: "Sparas",
           idle: "Vilar", auto: "Självförbrukning", balance: "Balansering", charges: "laddar", sun: "Sol", nothing: "Inget planerat",
-          heat: { CHEAP: "Värmer på huset", EXPENSIVE: "Värmen sänkt" }, drag: "Dra visaren för att se planen",
+          heat: { CHEAP: "Värmer på huset", EXPENSIVE: "Värmen sänkt", AWAY: "Bortaläge – huset frostskyddas", AWAY_WARMUP: "Uppvärmning inför hemkomst" }, drag: "Dra visaren för att se planen",
           pump: "Värmepump", hw: "Varmvatten", spa: "Spabad", disk: "Disk", play: "Spela upp dygnet", pause: "Pausa",
           runs: "Körs", next: "Härnäst", battery: "Husbatteriet",
           cheapHeatWhy: "Billigt – därför värmer värmepumpen på huset", dearHeatWhy: "Dyrt – därför sänks värmen från värmepumpen",
+          awayWhy: "Bortaläge – huset frostskyddas tills hemkomst", warmupWhy: "Huset värms upp så det är varmt vid hemkomst",
           cheapWhy: "Billigt jämfört med resten av dygnet – därför körs", cheapIdleWhy: "Billigt jämfört med resten av dygnet",
           dearWhy: "Dyrt jämfört med resten av dygnet – ändå körs", dearIdleWhy: "Dyrt jämfört med resten av dygnet – det mesta vilar",
           midWhy: "Mellanpris jämfört med resten av dygnet",
           legend: ["Laddar ur", "Laddar", "Bil", "Solprognos"], legExport: "Laddar ur · säljer", cheap: "Billigt", dear: "Dyrt" },
     en: { next12: "Whole plan · total price", now: "Now", today: "Today", tomorrow: "Tomorrow", until: "until", discharge: "Discharging", export: "Discharging · selling", charge: "Charging", hold: "Holding",
           idle: "Idle", auto: "Self-consumption", balance: "Balancing", charges: "charges", sun: "Sun", nothing: "Nothing planned",
-          heat: { CHEAP: "Pre-heating", EXPENSIVE: "Heat lowered" }, drag: "Drag the hand to explore the plan",
+          heat: { CHEAP: "Pre-heating", EXPENSIVE: "Heat lowered", AWAY: "Away – house frost-protected", AWAY_WARMUP: "Warming up before homecoming" }, drag: "Drag the hand to explore the plan",
           pump: "Heat pump", hw: "Hot water", spa: "Spa", disk: "Dishwasher", play: "Play the day", pause: "Pause",
           runs: "Running", next: "Next", battery: "Home battery",
           cheapHeatWhy: "Cheap – that is why the heat pump is heating the house", dearHeatWhy: "Expensive – that is why the heat pump heating is lowered",
+          awayWhy: "Away mode – the house is frost-protected until homecoming", warmupWhy: "The house is warming up so it is warm at homecoming",
           cheapWhy: "Cheap compared with the rest of the day – that is why this runs:", cheapIdleWhy: "Cheap compared with the rest of the day",
           dearWhy: "Expensive compared with the rest of the day – this still runs:", dearIdleWhy: "Expensive compared with the rest of the day – most things rest",
           midWhy: "Mid price compared with the rest of the day",
@@ -142,7 +144,7 @@
     };
     const ringDefs = [];
     cars.forEach((c) => { if (slots.some((x) => (x.ev || {})[c.id] > 0.05)) ringDefs.push([(x) => (x.ev || {})[c.id] > 0.05, c.col, c.name]); });
-    if (slots.some((x) => x.heat === "CHEAP")) ringDefs.push([(x) => x.heat === "CHEAP", COL.heat, L.pump]);
+    if (slots.some((x) => x.heat === "CHEAP" || x.heat === "AWAY_WARMUP")) ringDefs.push([(x) => x.heat === "CHEAP" || x.heat === "AWAY_WARMUP", COL.heat, L.pump]);
     if (slots.some((x) => x.hw)) ringDefs.push([(x) => !!x.hw, COL.hw, L.hw]);
     if (slots.some((x) => x.spa)) ringDefs.push([(x) => !!x.spa, COL.spa, L.spa]);
     if (slots.some((x) => x.disk)) ringDefs.push([(x) => !!x.disk, COL.disk, L.disk]);
@@ -243,7 +245,9 @@
       if (s.hw) running.push(L.hw);
       if (s.spa) running.push(L.spa);
       if (s.disk) running.push(L.disk);
-      mid.why.textContent = s.heat === "EXPENSIVE" ? L.dearHeatWhy
+      mid.why.textContent = s.heat === "AWAY" ? L.awayWhy
+        : s.heat === "AWAY_WARMUP" ? L.warmupWhy
+        : s.heat === "EXPENSIVE" ? L.dearHeatWhy
         : s.heat === "CHEAP" ? L.cheapHeatWhy
         : lev == null ? ""
         : lev < 0.33 ? (running.length ? `${L.cheapWhy} ${running.join(", ")}` : L.cheapIdleWhy)

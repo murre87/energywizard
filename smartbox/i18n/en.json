@@ -6311,5 +6311,21 @@
   "laddtak": "charge limit",
   "standard": "default",
   "Batteri in": "Battery in",
-  "Batteri ut": "Battery out"
+  "Batteri ut": "Battery out",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "Away frost-protects the house down to {v1} °C, turns off hot water and lets the spa cool. Home follows the plan again.",
+  "Borta frostskyddar huset till {v1} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Away frost-protects the house at {v1} °C, turns off hot water and lets the spa cool down. You can always switch back to Home.",
+  "Bortaläge – huset frostskyddas": "Away – house frost-protected",
+  "Bortaläge – huset frostskyddas tills hemkomst": "Away mode – the house is frost-protected until homecoming",
+  "Huset värms upp så det är varmt när ni kommer hem.": "The house is warming up so it is warm when you come home.",
+  "Huset värms upp så det är varmt vid hemkomst": "The house is warming up so it is warm at homecoming",
+  "Uppvärmning inför hemkomst": "Warming up before homecoming",
+  "Huset hålls på {v1} °C, varmvatten och spabad vilar.": "The house is kept at {v1} °C, hot water and spa rest.",
+  "Planerat: bortaläge – huset frostskyddas": "Planned: away mode – house frost-protected",
+  "Planerat: uppvärmning inför hemkomst": "Planned: warming up before homecoming",
+  "Borta: huset frostskyddas till {v1} °C": "Away: the house is frost-protected down to {v1} °C",
+  "✈️ Bortaläge – huset frostskyddas": "✈️ Away – house frost-protected",
+  "🔥 Uppvärmning inför hemkomst": "🔥 Warming up before homecoming",
+  "Borta frostskyddar huset till": "Away frost-protects the house at",
+  "°C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.": "°C, turns off hot water and lets the spa cool. Home follows the plan again.",
+  "°C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "°C, turns off hot water and lets the spa cool down. You can always switch back to Home."
 }

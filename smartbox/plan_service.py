@@ -31,6 +31,7 @@ def load_prices(conn):
 def compute(conn, now=None):
     """Planen som {"headline", "items", "note", "solar_days", ...} (brief + solprognos), JSON-säker. `now` styr vad som räknas som framåt (standard: nu)."""
     import nordpool
+    import away_recovery
     import plan_brief
     import house_config
     import hot_water_runtime
@@ -74,5 +75,6 @@ def compute(conn, now=None):
                                    [tuple(r) for r in ev_rows], nordpool.calculate_day_strategy,
                                    int(ch[0]) if ch and ch[0] else 8, mode_row[0] if mode_row else None,
                                    battery_rows=[tuple(r) for r in bat_rows], currency=cost["currency"], symbol=cost["symbol"],
-                                   hot_water=water, heat=show_heat, car_names=car_names)
+                                   hot_water=water, heat=show_heat, car_names=car_names,
+                                   away=away_recovery.load_view(conn, now) if show_heat else None)
     return {**brief, "solar_days": sun}

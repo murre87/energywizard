@@ -1323,7 +1323,11 @@ class GlobalPriorityManager:
                 
             # Bara när kylan hållit i sig (main.py: 30 min i följd, sustained.py) - inte för en vädring.
             # Saknas nyckeln (tester, återuppspelning) gäller det gamla beteendet.
-            elif indoor_temp < indoor_min and state.get('indoor_cold_confirmed', True):
+            elif indoor_temp < indoor_min and state.get('indoor_cold_confirmed', True) and not state.get('away_mode_active'):
+                # Borta: kallhus-räddningen är tyst - Prio 5.5 frostskyddar huset vid
+                # bortalägesmålet och hemkomstvärmen sköter resten (larsfrisk-idé).
+                # Utan spärren klättrade räddningsrampen under bortaläge och loggen
+                # sade "tvingar värme" och "frostskyddas" samma runda.
                 actions["pump_mode"] = "CHEAP"
                 rescue_sp, rescue_why = self._cold_rescue_setpoint(state, now)
                 actions["pump_target_temp"] = rescue_sp
@@ -1620,9 +1624,10 @@ class GlobalPriorityManager:
                 actions["log"].append("✈️ Prio 5.5 (BORTA): Återgångsfas aktiv! Värmer huset inför hemkomst. Spabad i dvala, varmvatten AV.")
             else:
                 actions["pump_mode"] = "EXPENSIVE"
-                actions["pump_target_temp"] = 15.0
+                _away_target = state.get('away_target_temp') or 15.0
+                actions["pump_target_temp"] = float(_away_target)
                 heat_override = "bortaläget"
-                actions["log"].append("✈️ Prio 5.5 (BORTA): Bortaläge aktivt. Huset frostskyddas (15°C). Spabad i dvala, varmvatten AV.")
+                actions["log"].append(f"✈️ Prio 5.5 (BORTA): Bortaläge aktivt. Huset frostskyddas ({float(_away_target):g}°C). Spabad i dvala, varmvatten AV.")
 
         # --- Prio 5.8: PREDIKTIVT VARMVATTEN (AI Dusch) ---
         hw_prob = state.get('hw_probability', 0.0)
