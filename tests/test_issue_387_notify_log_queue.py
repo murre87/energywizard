@@ -31,8 +31,10 @@ class FakeDB:
 def _clean():
     notify_log._pending.clear()
     notify_log._dropped["n"] = 0
+    notify_log._schema_done["ok"] = False
     yield
     notify_log._pending.clear()
+    notify_log._schema_done["ok"] = False
 
 
 def test_sparas_direkt_när_databasen_svarar():
@@ -75,3 +77,25 @@ def test_motorn_tömmer_kön_varje_minut():
     import os
     src = open(os.path.join(os.path.dirname(__file__), "..", "smartbox", "main.py"), encoding="utf-8").read()
     assert "notify_log.flush()" in src
+
+
+def test_schema_säkras_en_gång_per_process_inte_per_avisering():
+    # Hus 83189ec8: ALTER TABLE/CREATE INDEX vid varje avisering köade lås bakom öppna
+    # transaktioner och blockerade läsare. Nu: en gång, och om efter ett fel (rollback).
+    sqls = []
+    class DB(FakeDB):
+        def execute(self, sql, params=None):
+            sqls.append(sql)
+            super().execute(sql, params)
+    db = DB()
+    notify_log.add("A", "1", "sent", connect=db)
+    notify_log.add("B", "2", "sent", connect=db)
+    ddl = [s for s in sqls if s.startswith(("CREATE TABLE", "ALTER TABLE", "CREATE UNIQUE INDEX"))]
+    assert len(ddl) == 3                       # bara första gången
+    db.down = True
+    notify_log.add("C", "3", "sent", connect=db)
+    assert not notify_log._schema_done["ok"]    # fel nollar: schemat säkras om
+    db.down = False
+    assert notify_log.flush(db) == 1
+    ddl = [s for s in sqls if s.startswith(("CREATE TABLE", "ALTER TABLE", "CREATE UNIQUE INDEX"))]
+    assert len(ddl) == 6

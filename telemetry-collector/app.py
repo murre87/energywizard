@@ -20,7 +20,7 @@ import news  # noqa: E402  (veckobrevet: anmälan, bekräftelse, avregistrering)
 # Samma lista som smartbox/env_errors.py (Emil 2026-11-13).
 ENV_ERROR_TYPES = {"DiskFull", "PoolTimeout", "OperationalError", "TooManyConnections", "AdminShutdown",
                    "CannotConnectNow", "ConnectionTimeout", "InsufficientResources", "OutOfMemory",
-                   "QueryCanceled", "LockNotAvailable", "DatabaseBackoff"}
+                   "QueryCanceled", "LockNotAvailable", "DatabaseBackoff", "IdleInTransactionSessionTimeout"}
 import hashlib
 import hmac
 import json

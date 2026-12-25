@@ -26,7 +26,7 @@ engine = create_engine(
     pool_timeout=5,
     pool_pre_ping=True,  # Säkerställer att döda anslutningar rensas bort
     connect_args={"connect_timeout": 10,
-                  "options": "-c lock_timeout=5000 -c statement_timeout=120000"},
+                  "options": "-c lock_timeout=5000 -c statement_timeout=120000 -c idle_in_transaction_session_timeout=120000"},
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()

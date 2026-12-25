@@ -15,8 +15,8 @@ import time
 # fråga. Källställena som kan degradera snyggt loggar ⚠️ i stället och når aldrig hit.
 TYPES = {"DiskFull", "PoolTimeout", "OperationalError", "TooManyConnections", "AdminShutdown", "CannotConnectNow",
          "ConnectionTimeout", "InsufficientResources", "OutOfMemory", "QueryCanceled", "LockNotAvailable",
-         "DatabaseBackoff"}
-SQLSTATES = {"53100", "53200", "53300", "57P01", "57P03", "08001", "08006", "57014", "55P03"}
+         "DatabaseBackoff", "IdleInTransactionSessionTimeout"}
+SQLSTATES = {"53100", "53200", "53300", "57P01", "57P03", "08001", "08006", "57014", "55P03", "25P03"}
 NOTIFY_EVERY_S = 6 * 3600
 _last = {"at": 0.0}
 _disk_full_at = {"at": 0.0}

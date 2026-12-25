@@ -111,7 +111,7 @@ ENGINE = create_engine(
                    host=os.environ.get('POSTGRES_HOST', 'postgres-smartbox'),
                    database=os.environ['POSTGRES_DB']),
     pool_pre_ping=True, pool_size=3, max_overflow=2, pool_timeout=5,
-    connect_args={"connect_timeout": 10, "options": "-c lock_timeout=5000 -c statement_timeout=120000"},  # tak, se database_engine.py
+    connect_args={"connect_timeout": 10, "options": "-c lock_timeout=5000 -c statement_timeout=120000 -c idle_in_transaction_session_timeout=120000"},  # tak, se database_engine.py
 )
 
 # Eget salt ("webdash") -> egen cookie-scope, skild session från ewapp även om PASSWORD

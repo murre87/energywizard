@@ -65,6 +65,8 @@ def test_connect_opts_bound_lock_wait_and_statement_time():
     assert opts["connect_timeout"] == "10"
     assert "lock_timeout=5000" in opts["options"]          # låsväntan ger fel, inte stillestånd
     assert "statement_timeout=300000" in opts["options"]   # 5 min tak per fråga, under stilleståndsgränsen
+    # Hus 83189ec8: en fastnad transaktion får inte hålla poolplatsen för alltid
+    assert "idle_in_transaction_session_timeout=120000" in opts["options"]
 
 
 class _FakeCursor:

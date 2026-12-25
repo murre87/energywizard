@@ -20,8 +20,16 @@ _pool = None
 # senast kända/default), statement_timeout sätter ett tak på 5 min per fråga - långt över de tyngsta legitima
 # frågorna (månadstoppar, 45 dygns lärdata) men under stilleståndsgränsens 15 min. Gäller båda poolerna (logger
 # använder samma CONNECT_OPTS).
+# idle_in_transaction_session_timeout (2026-12-25, hus 83189ec8): statement_timeout biter bara medan en fråga
+# körs. En anslutning som lånats ut, öppnat en transaktion och sedan fastnat i Python (eller glömts) höll sin
+# poolplats och sina lås för alltid - till slut var alla 20+20 platser borta i timmar och varje modul föll med
+# PoolTimeout ("couldn't get a connection after 30 sec") + LoopStall i logger.get_db. Nu dödar Postgres en
+# transaktion som legat stilla i 2 min mellan frågor, så poolen återhämtar sig själv. Inget legitimt get_db-block
+# väntar på nät/sömn eller räknar i minuter mellan frågor (kontrollerat i hela smartbox/), så taket träffar bara
+# fastnade anslutningar.
 CONNECT_OPTS = ("connect_timeout=10 keepalives=1 keepalives_idle=60 keepalives_interval=10 keepalives_count=3 "
-                "options='-c lock_timeout=5000 -c statement_timeout=300000'")
+                "options='-c lock_timeout=5000 -c statement_timeout=300000 "
+                "-c idle_in_transaction_session_timeout=120000'")
 
 
 def _no_prepare(conn):
