@@ -4504,8 +4504,13 @@ while True:
                         last_sent_temp = effective_chosen_temp
                         print(f"🔧 Sätter pumpens måltemp till {effective_chosen_temp/10.0}°C...")
                     elif not _pump_ok:
-                        print(f"⚠️ Kunde inte sätta pumpens måltemp till {effective_chosen_temp/10.0}°C "
-                              f"(pumpen svarar inte) - försöker igen om {pump_write_guard.RETRY_S/60:.0f} min.")
+                        # Ärlig logg: obekräftat betyder att skrivningen kan ha landat men
+                        # återläsningen inte hann med - inte bevisat att pumpen är tyst.
+                        # Minnet nollställs så ett mål tillbaka till förra värdet skickas.
+                        last_sent_temp = None
+                        print(f"⚠️ Pumpens måltemp {effective_chosen_temp/10.0}°C obekräftat "
+                              f"(skrivningen kan ha landat, återläsningen hann inte med) "
+                              f"- försöker igen om {pump_write_guard.RETRY_S/60:.0f} min.")
             else:
                 ov_pump_mode = all_overrides.get("pump_operating_mode", "auto")
                 try:
