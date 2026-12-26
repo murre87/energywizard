@@ -560,6 +560,18 @@
       });
   }
 
+  // Okänd status (t.ex. mitt i en omstart/uppdatering) försöks igen om
+  // 5 s i stället för att fastna på "?" till nästa 30 s-varv - och ett
+  // lyckat svar nollställer räknaren. Tak så en död server inte hamras;
+  // 30 s-intervallet i init fortsätter efter taket.
+  var retryTimers = {}, retryCounts = {};
+  function scheduleRetry(key, fn) {
+    if (retryTimers[key] || (retryCounts[key] || 0) >= 12) return;
+    retryCounts[key] = (retryCounts[key] || 0) + 1;
+    retryTimers[key] = setTimeout(function () { retryTimers[key] = null; fn(); }, 5000);
+  }
+  function retryOk(key) { retryCounts[key] = 0; }
+
   function refreshButton() {
     var btn = document.getElementById("sharpbtn");
     if (!btn) return;
@@ -567,7 +579,9 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d) { unknownButton(btn, "⚡ " + tr("Skarp ?"),
-          tr("Skarp styrning kunde inte läsas - läget är okänt. Tryck för att försöka igen.")); return; }
+          tr("Skarp styrning kunde inte läsas - läget är okänt. Tryck för att försöka igen."));
+          scheduleRetry("sharp", refreshButton); return; }
+        retryOk("sharp");
         btn.hidden = false;
         btn.classList.toggle("shadow", !!d.active || !!d.no_equipment);
         // Mobil toppbar A (Emil 2026-12-18): kort etikett ("Skarp på") på smal
@@ -600,6 +614,7 @@
       }).catch(function () {
         unknownButton(btn, "⚡ " + tr("Skarp ?"),
           tr("Skarp styrning kunde inte läsas - läget är okänt. Tryck för att försöka igen."));
+        scheduleRetry("sharp", refreshButton);
       });
   }
 
@@ -620,7 +635,9 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d) { unknownButton(btn, "☁️ " + tr("Moln ?"),
-          tr("Molnoptimeraren kunde inte läsas - läget är okänt.")); return; }
+          tr("Molnoptimeraren kunde inte läsas - läget är okänt."));
+          scheduleRetry("cloud", refreshCloud); return; }
+        retryOk("cloud");
         btn.hidden = false;
         btn.classList.toggle("shadow", !d.active);
         btn.textContent = d.active ? "☁️ " + tr("Moln på") : "☁️ " + tr("Moln av");
@@ -631,6 +648,7 @@
       }).catch(function () {
         unknownButton(btn, "☁️ " + tr("Moln ?"),
           tr("Molnoptimeraren kunde inte läsas - läget är okänt."));
+        scheduleRetry("cloud", refreshCloud);
       });
   }
 

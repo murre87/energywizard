@@ -1537,14 +1537,36 @@ async function renderOversikt() {
     slot.innerHTML = html;
     return true;
   };
-  api("api/control-alerts").then((r) => {                // en enhet som inte gör som den blir tillsagd syns i sin plats
-    if (!r || !r.alerts || !r.alerts.length) return;
+  // Status som faller vid en omstart/uppdatering får inte fastna som
+  // okänd när servern svarar igen (Emil 2026-12-26: Moln ? /
+  // Skarp ? + två felbanners kvar efter deployen). Felbannern visas ärligt
+  // direkt, men läsningen försöks igen med växande paus och bannern
+  // rensas/ersätts så fort ett svar kommer. 401 försöks inte igen -
+  // då är det inloggningen som gäller, inte ett tillfälligt fel.
+  const setBanner = (id, html) => {
+    const slot = document.getElementById(id);
+    if (!slot || !slot.isConnected) return false;
+    slot.dataset.filled = html ? "1" : "";
+    slot.innerHTML = html || "";
+    return true;
+  };
+  const retryStatus = (id, attempt, load) => {
+    if (attempt >= 8) return;
+    setTimeout(() => {
+      const slot = document.getElementById(id);
+      if (slot && slot.isConnected) load(attempt + 1);
+    }, Math.min(60000, 3000 * 2 ** attempt));
+  };
+  const loadControlAlerts = (attempt = 0) => api("api/control-alerts").then((r) => {                // en enhet som inte gör som den blir tillsagd syns i sin plats
+    if (!r || !r.alerts || !r.alerts.length) { setBanner("alertslot", ""); return; }
     const hasFault = r.alerts.some((a) => a.level !== "info");
-    if (fillBanner("alertslot", `<div id="ctrlalerts">${r.alerts.map((a) => `<div class="card" style="margin-bottom:16px;border:1.5px solid ${a.level === "info" ? "#1D6FB8" : "#ef4444"}">
+    if (setBanner("alertslot", `<div id="ctrlalerts">${r.alerts.map((a) => `<div class="card" style="margin-bottom:16px;border:1.5px solid ${a.level === "info" ? "#1D6FB8" : "#ef4444"}">
       <b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : sendLogBtn()}</div>`).join("")}${hasFault ? haSupportCardHtml(r.alerts) : ""}</div>`) && hasFault) mountHaSupportCard();
   }).catch((e) => {
-    fillBanner("alertslot", `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>⚠️ Kontrollvarningar kunde inte läsas</b><div class="note" style="margin-top:4px">${esc(userErr(e))} - det betyder inte att allt är bra, bara att läget är okänt just nu.</div></div>`);
+    setBanner("alertslot", `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>⚠️ Kontrollvarningar kunde inte läsas</b><div class="note" style="margin-top:4px">${esc(userErr(e))} - det betyder inte att allt är bra, bara att läget är okänt just nu.</div></div>`);
+    if (!e || e.message !== "not authed") retryStatus("alertslot", attempt, loadControlAlerts);
   });
+  loadControlAlerts();
   api("api/update-status").then((u) => {                // uppdateringstryck (punkt 2): banner först när huset ligger >2 versioner efter
     const st = u && u.status;
     if (!st || !st.outdated || !st.latest || st.banner_due === false) return;
@@ -1572,13 +1594,13 @@ async function renderOversikt() {
       if (slot) slot.innerHTML = "";
     };
   }).catch(() => {});
-  api("api/shadow").then((sh) => {                       // skuggläget syns i sin plats överst, så ingen tror att huset styrs
+  const loadShadow = (attempt = 0) => api("api/shadow").then((sh) => {                       // skuggläget syns i sin plats överst, så ingen tror att huset styrs
     // #1121: även när huset styrs skarpt ska en obekräftad overifierad
     // värmepump synas här - den simuleras bara tills ägaren bekräftar.
     const pumpShadowed = sh && Array.isArray(sh.shadowed_controls) && sh.shadowed_controls.includes("heat_pump");
-    if (!sh || (!sh.active && !pumpShadowed)) return;
+    if (!sh || (!sh.active && !pumpShadowed)) { setBanner("shadowslot", ""); return; }
     const actBtn = !sh.active || sh.forced_by_env ? "" : `<button type="button" class="icobtn" id="shadowactivate" style="font-weight:700">⚡ Slå på skarp styrning</button>`;
-    if (!fillBanner("shadowslot", `<div class="card" id="shadowbanner" style="margin-bottom:16px;border-color:var(--warn)">
+    if (!setBanner("shadowslot", `<div class="card" id="shadowbanner" style="margin-bottom:16px;border-color:var(--warn)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div>🕶️ <b>${sh.active ? "Skuggläge:" : "Värmepumpen i skuggläge:"}</b> <span>${esc(I18N.tr(sh.active ? shadowScopeText(sh) : shadowedControlsText(sh)))}</span>
           ${sh.active && pumpShadowed ? `<span class="note">${esc(I18N.tr(shadowedControlsText(sh)))}</span>` : ""}
@@ -1592,8 +1614,10 @@ async function renderOversikt() {
     if (btn) btn.onclick = () => { if (window.openVerification) window.openVerification(); };
   }).catch((e) => {
     // Punkt 17: skuggvarningen får inte försvinna tyst vid API-fel.
-    fillBanner("shadowslot", `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>⚠️ Skuggläget kunde inte läsas</b><div class="note" style="margin-top:4px">${esc(userErr(e))} - utgå inte från att skarp styrning är på eller av förrän servern svarar.</div></div>`);
+    setBanner("shadowslot", `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>⚠️ Skuggläget kunde inte läsas</b><div class="note" style="margin-top:4px">${esc(userErr(e))} - utgå inte från att skarp styrning är på eller av förrän servern svarar.</div></div>`);
+    if (!e || e.message !== "not authed") retryStatus("shadowslot", attempt, loadShadow);
   });
+  loadShadow();
   if (localStorage.getItem("ew_android_promo_dismissed") !== "1" && !/EnergyWizardAndroid\//.test(navigator.userAgent)) {
     if (fillBanner("androidpromoslot", `<div class="card" id="androidpromobanner" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
