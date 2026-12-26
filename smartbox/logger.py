@@ -90,6 +90,11 @@ def _is_query_canceled(e) -> bool:
     return e.__class__.__name__ == "QueryCanceled" or getattr(e, "sqlstate", None) == "57014"
 
 
+def _is_db_unavailable(e) -> bool:
+    """Poolen var tom, brytaren pausar eller servern tar inte emot fler anslutningar. Drift, inte programfel."""
+    return e.__class__.__name__ in ("PoolTimeout", "DatabaseBackoff", "TooManyConnections")
+
+
 def _undefined_column_name(e) -> str | None:
     """Kolumnnamnet ur UndefinedColumn-felet (diag först, annars meddelandet), eller None."""
     name = getattr(getattr(e, "diag", None), "column_name", None)
@@ -770,6 +775,17 @@ def log_spa_phase(phase_a_w, phase_b_w, phase_c_w, activities: dict):
         return False
 
 
+# #1219: huvudloopen stod still på INSERT INTO load_breakdown. Anslutningens statement_timeout är 5 min,
+# så en långsam databas kunde hålla minutloggen över stilleståndsgränsen. 2 s räcker för en rad.
+_LOAD_BREAKDOWN_WRITE_TIMEOUT = "2s"
+_LOAD_BREAKDOWN_POOL_TIMEOUT_S = 2
+_load_breakdown_schema_ok = False
+
+
+def _load_breakdown_busy(e) -> bool:
+    return _is_lock_contention(e) or _is_query_canceled(e) or _is_db_unavailable(e)
+
+
 def _ensure_load_breakdown(cur):
     """Skapa tabellen/extra_w bara om de saknas.
 
@@ -777,7 +793,11 @@ def _ensure_load_breakdown(cur):
     även som no-op - det krockar med dashboardens/HA-publicerarens läsningar av samma tabell och gav
     LockNotAvailable när en läsning höll låset längre än lock_timeout. Katalogkollen tar inget lås på
     load_breakdown, så i drift (tabellen finns sedan länge) är det här en billig SELECT och ingen DDL.
-    DDL:en som verkligen behövs får kort låsväntan i stället för att bromsa huvudloopen i 5 s."""
+    DDL:en som verkligen behövs får kort låsväntan i stället för att bromsa huvudloopen i 5 s.
+    #1219: när tabellen och indexet redan setts frågas katalogen inte igen varje minut."""
+    global _load_breakdown_schema_ok
+    if _load_breakdown_schema_ok:
+        return
     # timestamp-index: utan det seq-scannar + sorterar varje historikfråga
     # (consumption-year, senaste uppdelning) hela minuttabellen. Samma
     # katalogkoll som extra_w, så ingen DDL körs i drift när båda finns.
@@ -789,6 +809,7 @@ def _ensure_load_breakdown(cur):
     has_extra = bool(row and row[0])
     has_index = bool(len(row) > 1 and row[1])
     if has_extra and has_index:
+        _load_breakdown_schema_ok = True
         return
     cur.execute("SET LOCAL lock_timeout = '1000'")
     cur.execute("""
@@ -802,6 +823,7 @@ def _ensure_load_breakdown(cur):
     if not has_index:
         cur.execute("CREATE INDEX IF NOT EXISTS load_breakdown_timestamp_idx "
                     "ON load_breakdown (timestamp)")
+    _load_breakdown_schema_ok = True
 
 
 def init_load_breakdown_db():
@@ -811,8 +833,8 @@ def init_load_breakdown_db():
             _ensure_load_breakdown(cur)
             conn.commit()
     except Exception as e:
-        if _is_lock_contention(e):
-            # #789: drift - första log_load_breakdown-minuten försöker igen.
+        if _load_breakdown_busy(e):
+            # #789/#1219: drift - första log_load_breakdown-minuten försöker igen.
             print("⚠️ init_load_breakdown_db: databasen upptagen av en annan transaktion, försöker igen vid första loggningen.")
         else:
             print(f"❌ init_load_breakdown_db: {e}")
@@ -821,9 +843,14 @@ def init_load_breakdown_db():
 def log_load_breakdown(total_w, ev_w, pump_w, spa_w, unexplained_w, extra=None):
     """Loggar last-nedbrytningen varje minut → dashboarden visar 'vad drar just nu' + historik,
     och den oförklarade lasten kan larmas på. Skapar tabellen vid behov, sväljer fel tyst."""
+    global _load_breakdown_schema_ok
     try:
-        with get_db() as conn, conn.cursor() as cur:
-            _ensure_load_breakdown(cur)
+        with get_db(timeout=_LOAD_BREAKDOWN_POOL_TIMEOUT_S) as conn, conn.cursor() as cur:
+            if not _load_breakdown_schema_ok:
+                # Katalog/DDL får anslutningens vanliga tak; CREATE INDEX på en stor tabell kan ta mer än 2 s.
+                _ensure_load_breakdown(cur)
+            cur.execute(f"SET LOCAL statement_timeout = '{_LOAD_BREAKDOWN_WRITE_TIMEOUT}'")
+            cur.execute("SET LOCAL lock_timeout = '1000'")
             cur.execute("""
                 INSERT INTO load_breakdown (total_w, ev_w, pump_w, spa_w, unexplained_w, extra_w)
                 VALUES (%s,%s,%s,%s,%s,%s)
@@ -831,8 +858,11 @@ def log_load_breakdown(total_w, ev_w, pump_w, spa_w, unexplained_w, extra=None):
             conn.commit()
         return True
     except Exception as e:
-        if _is_lock_contention(e):
-            # #789: låskonkurrens är drift, inte programfel - hoppa över minuten, nästa försöker igen.
+        if getattr(e, "sqlstate", None) == "42P01" or e.__class__.__name__ == "UndefinedTable":
+            _load_breakdown_schema_ok = False
+        if _load_breakdown_busy(e):
+            # #789/#1219: lås, statement_timeout eller en databas som inte svarar är drift.
+            # Hoppa över minuten, nästa försöker igen. Huvudloopen väntar inte ut 5 min.
             print("⚠️ log_load_breakdown: databasen upptagen av en annan transaktion, hoppar över den här minuten.")
         else:
             print(f"❌ log_load_breakdown: {e}")

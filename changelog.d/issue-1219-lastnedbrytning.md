@@ -1,0 +1,1 @@
+- **Lastnedbrytningen väntar inte ut en långsam databas (#1219).** Minutraden för vad huset drar just nu avbröts efter två sekunder när databasen inte svarade, så styrningen stod inte still. Nästa minut försöker igen.
