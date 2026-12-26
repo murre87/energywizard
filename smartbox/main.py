@@ -1687,6 +1687,8 @@ def _on_loop_stall(info):
     print(f"🟠 Huvudloopen står still: {info['text']}. Den står i: {info['where'] or 'okänt'}.")
     for _l in info["stack"]:
         print(f"    {_l}")
+    for _name, _sec in heartbeat.slow_steps():
+        print(f"    långsamt steg: {_name} {_sec:.1f} s")
     try:
         telemetry.report_error(house_cfg, "main_loop_stall@" + (info["where"] or "okant"), "LoopStall")
     except Exception:
@@ -2010,6 +2012,7 @@ def _run_weekly_mpc_backtest():
 while True:
     try:
         heartbeat.beat()                # en motor som hänger sig syns som ohälsosam (docker ps)
+        heartbeat.begin_loop()
         _shadow_now = shadow.active()
         if _shadow_was_active and not _shadow_now:
             _clear_shadow_fake_success_caches()
@@ -2021,12 +2024,14 @@ while True:
         current_minute = now.minute
         current_quarter = now.minute // 15
 
-        _run_fast_tick(now)
+        with heartbeat.loop_step("fast"):
+            _run_fast_tick(now)
 
         # ============================================================
         # 📝 1-MINUTS-TASK – Samla och Spara data
         # ============================================================
         if current_minute != last_minute:
+          with heartbeat.loop_step("minute"):
             if current_minute == 7:      # en gång i timmen: månadens sponsornotis i HA (om den är på och inte skickad)
                 _run_sponsor_notice(now)
             cfg = settings.get_settings()
