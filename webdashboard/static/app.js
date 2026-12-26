@@ -3251,6 +3251,7 @@ function hiddenLoadsHtml(d) {
       <div style="margin-top:4px">${esc(tr(`Husets lägsta stadiga nattförbrukning är ungefär ${plain(ao.w, 0)} W. Det motsvarar ungefär ${plain(ao.kwh_per_year, 0)} kWh per år${cost ? `, ungefär ${cost} per år` : ""} med husets verkliga elpris.`))}</div>
       ${ao.rising ? `<div style="margin-top:4px;color:var(--warn)"><b>${esc(tr(`Varning: nattminimum har stigit från ungefär ${plain(ao.earlier_w, 0)} W till ${plain(ao.recent_w, 0)} W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.`))}</b></div>` : ""}
       <div class="note" style="margin-top:4px">${esc(tr(`Mätt som nattminimum under ${ao.nights} nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.`))}</div>
+      ${ao.heating_separated ? `<div class="note" style="margin-top:4px">${esc(tr("Uppvärmning som följer utetemperaturen är borträknad, så siffran är standby och inte vinterns värmelast."))}</div>` : ""}
       ${markRow("always_on", ao)}</div>`;
   }
   return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}

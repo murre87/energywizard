@@ -34,6 +34,10 @@ from datetime import datetime, timedelta
 DEVICE = "hidden_loads_user"
 NIGHT_HOURS = (22, 23, 0, 1, 2, 3, 4, 5)     # klivdetektering: lugna timmar
 FLOOR_HOURS = (0, 1, 2, 3, 4)                # alltid-på: nattminimum
+# När värmepumpens effekt saknas följer nattminimum utetempen. Då är 2 kW i
+# december uppvärmning, inte standby (#1222: 2404 W blev 81 % av årsförbrukningen).
+HEATING_BALANCE_C = 15.0
+MIN_HEATING_SLOPE_W_PER_C = 8.0
 MIN_STEP_W = 150.0
 MIN_SIDE_HOURS = 40
 MIN_SIDE_DAYS = 10
@@ -171,12 +175,59 @@ def detect_step(hours):
     return best
 
 
+def _separate_heating(hours):
+    """Dra bort uppvärmning som följer utetempen innan alltid-på räknas.
+
+    Nattminimum utan uppmätt värmepump är husets last en kall natt, inte
+    standby. Passningen är residual = a + b·temp på nattimmar. Är lutningen
+    tydligt negativ (kallare => mer watt) räknas lasten om till vad den
+    skulle vara vid HEATING_BALANCE_C. Saknas temp eller lutning lämnas
+    residualen som den är."""
+    pts = []
+    for h in hours:
+        t, y, temp = h.get("t"), _fin(h.get("residual_w")), _fin(h.get("outdoor_c"))
+        if t is None or y is None or temp is None:
+            continue
+        if t.hour not in FLOOR_HOURS:
+            continue
+        if not (-40 <= temp <= 40) or not (-500 <= y <= 30000):
+            continue
+        pts.append((temp, y))
+    fit = _fit(pts, None) if len(pts) >= 30 else None
+    if not fit or fit[1] > -MIN_HEATING_SLOPE_W_PER_C:
+        return hours, False
+    slope = fit[1]
+    out = []
+    adjusted = []
+    for h in hours:
+        y, temp = _fin(h.get("residual_w")), _fin(h.get("outdoor_c"))
+        t = h.get("t")
+        if y is None or temp is None or temp >= HEATING_BALANCE_C:
+            out.append(h)
+            if t is not None and y is not None and t.hour in FLOOR_HOURS:
+                adjusted.append(y)
+            continue
+        new_y = y - slope * (temp - HEATING_BALANCE_C)
+        adj = dict(h)
+        adj["residual_w"] = new_y
+        out.append(adj)
+        if t is not None and t.hour in FLOOR_HOURS:
+            adjusted.append(new_y)
+    # En för brant extrapolering får inte äta upp hela nattlasten (#1222).
+    if not adjusted or _median(adjusted) is None or _median(adjusted) < 50:
+        return hours, False
+    return out, True
+
+
 def always_on(hours):
     """Alltid-på-last ur nattminimum, eller None om för få nätter.
 
     Per natt (00-04 lokal tid) 20:e percentilen av residualen, median över
-    senaste 30 nätterna. Stigande-varning: median senaste 14 nätterna mot
+    senaste 30 nätterna. Uppvärmning som följer utetempen dras bort först
+    (#1222), så en värmepump utan egen elmätare inte blir "standby".
+    Stigande-varning: median senaste 14 nätterna mot
     14 nätterna före, minst +50 W och +20 %."""
+    hours, heating_separated = _separate_heating(hours)
     nights = {}
     for h in hours:
         t, y = h.get("t"), _fin(h.get("residual_w"))
@@ -191,7 +242,8 @@ def always_on(hours):
     level = _median([f for _, f in recent])
     out = {"w": level, "nights": len(recent), "first_night": str(recent[0][0]),
            "last_night": str(recent[-1][0]), "rising": False,
-           "recent_w": None, "earlier_w": None}
+           "recent_w": None, "earlier_w": None,
+           "heating_separated": heating_separated}
     if len(floors) >= 20:
         last14 = _median([f for _, f in floors[-14:]])
         prev14 = _median([f for _, f in floors[-28:-14]]) if len(floors) >= 28 else \

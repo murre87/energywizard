@@ -5379,6 +5379,7 @@
   "Husets lägsta stadiga nattförbrukning är ungefär # W. Det motsvarar ungefär # kWh per år med husets verkliga elpris.": "房屋最低的穩定夜間用電量約為 # W。這相當於每年約 # kWh，以房屋實際電價計算。",
   "Varning: nattminimum har stigit från ungefär # W till # W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.": "警告：夜間最低值已從約 # W 上升到 # W。可能有東西損壞或被遺忘開啟，例如一直運轉的冰箱或加熱器。",
   "Mätt som nattminimum under # nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.": "以 # 個夜晚的夜間最低值測量，已知負載如熱泵、水療池和電動車在有測量時會被扣除。EnergyWizard 僅顯示此資訊——未知負載絕不會被自動關閉。",
+  "Uppvärmning som följer utetemperaturen är borträknad, så siffran är standby och inte vinterns värmelast.": "隨室外溫度變化的暖氣用電已扣除，因此這個數字是待機負載，而不是冬季暖氣負載。",
   "Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras.": "在房屋自身的歷史記錄中發現。只是一項洞察——是否要改變由您決定。",
   "Sungrow (mkaiser): bara slave-växelriktaren syns. Batteriet läses, men EnergyWizard styr det inte förrän master-växelriktarens entiteter också finns i Home Assistant.": "Sungrow (mkaiser)：只能看到 slave 逆变器。电池会被读取，但在 master 逆变器的实体也出现在 Home Assistant 之前，EnergyWizard 不会控制它。",
   "Master/slave: laddnivå och effekt räknas ihop från båda, men bara master styrs - slave skrivs aldrig.": "Master/slave：充电水平和功率由两者合计，但只控制 master——永远不会写入 slave。",

@@ -100,6 +100,34 @@ def test_alltid_pa_nattminimum_med_arskostnad():
     assert ao["rising"] is False
 
 
+def test_alltid_pa_raknar_bort_uppvarmning_som_foljer_utetemperaturen_1222():
+    """Utan värmepumpens elmätare är nattminimum värme + standby. 2404 W i
+    december blev 21055 kWh/år (#1222). Standby ska bli kvar när lutningen
+    mot utetempen räknas bort."""
+    rnd = random.Random(11)
+    start = datetime(2026, 11, 1, tzinfo=TZ)
+    hours = []
+    for d in range(40):
+        for hour in range(24):
+            t = start + timedelta(days=d, hours=hour)
+            temp = -8.0 + (d % 10) * 0.7 + rnd.gauss(0, 0.4)
+            standby = 280.0
+            heating = max(0.0, -90.0 * (temp - 15.0))
+            y = standby + heating + rnd.gauss(0, 20)
+            if hour not in hl.NIGHT_HOURS:
+                y += 600
+            hours.append({"t": t, "house_w": y, "residual_w": y,
+                          "outdoor_c": temp, "price": 2.0})
+    raw = hl.always_on([{**h, "outdoor_c": None} for h in hours])
+    assert raw is not None and raw["w"] > 1500
+    r = hl.analyze(hours)
+    ao = r["always_on"]
+    assert ao is not None
+    assert ao["heating_separated"] is True
+    assert abs(ao["w"] - 280) <= 80
+    assert ao["kwh_per_year"] < 4000
+
+
 def test_stigande_alltid_pa_varnar():
     r = hl.analyze(_hours(days=60, floor_w=250, floor_rise_after=40, slope=0))
     ao = r["always_on"]
