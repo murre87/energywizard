@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard pentru Homey — jurnal de modificări</h1>
 <p class="lead">Toate modificările importante ale EnergyWizard pentru Homey sunt documentate aici, în limbaj simplu, cu date. Același text este afișat pe site-ul EnergyWizard. De la 0.7.0 acest fișier este întreținut de release-please din conventional commits; se creează un GitHub Release per versiune când pull request-ul de release este îmbinat. Numărul versiunii din aplicație corespunde întotdeauna versiunii lansate.</p>
 <p><a href="homey.html">Ce este acceptat, sincer</a> · <a href="homey-guide.html">Instalare pas cu pas</a></p>
+<h2>0.7.10 <span class="date">(2026-12-26)</span></h2>
+<h3>Noutăți</h3><ul>
+<li>Planificarea cloud este acum pornită de la început: se conectează automat cu o cheie de casă anonimă, fără e-mail, cont sau atingere suplimentară, iar planul este adus imediat. Totul rulează în mod umbră până aprobi tu însuți controlul real per dispozitiv. Gratuit în timpul beta, tarif mic mai târziu pentru planificarea premium — și poți opri planificarea cloud oricând în setări, după care nu se mai conectează niciodată automat. Încuietorile, alarmele și ușile de garaj nu sunt niciodată atinse.</li>
+</ul>
 <h2>0.7.9 <span class="date">(2026-12-25)</span></h2>
 <h3>Corecții de erori</h3><ul>
 <li>Trei corectări din case reale: dispozitivele în repaus la 0 W nu mai sunt socotite duplicate unele ale altora, așa că o priză în repaus nu mai este marcată ca duplicat al încărcătorului. Dacă îți scrii e-mailul în mesajul raportului de eroare în loc de câmpul de contact, este acum păstrat ca dată de contact ca să ți se poată răspunde. Și prețul electricității se vede acum chiar înainte să aprobi dispozitive sau să conectezi planificatorul — prețul este doar afișat, nu controlează nimic. Mod umbră implicit, încuietorile, alarmele și ușile de garaj nu sunt atinse niciodată.</li>

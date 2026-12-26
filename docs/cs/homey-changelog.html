@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard pro Homey — seznam změn</h1>
 <p class="lead">Všechny důležité změny EnergyWizard pro Homey jsou zde zdokumentovány srozumitelně a s daty. Stejný text je na webu EnergyWizard. Od verze 0.7.0 tento soubor udržuje release-please z conventional commits; pro každou verzi se vytvoří GitHub Release, když se sloučí release pull request. Číslo verze v aplikaci vždy odpovídá vydané verzi.</p>
 <p><a href="homey.html">Co je podporováno, upřímně</a> · <a href="homey-guide.html">Instalace krok za krokem</a></p>
+<h2>0.7.10 <span class="date">(2026-12-26)</span></h2>
+<h3>Novinky</h3><ul>
+<li>Cloudové plánování je nyní zapnuté od začátku: připojuje se automaticky s anonymním klíčem domu, bez e-mailu, účtu nebo klepnutí navíc, a plán se načte hned. Vše běží ve stínovém režimu, dokud sami neschválíte skutečné ovládání pro každé zařízení. Během bety zdarma, později nízký poplatek za prémiové plánování — a cloudové plánování můžete kdykoli vypnout v nastavení, poté se už nikdy automaticky nepřipojí. Zámků, alarmů a garážových vrat se nikdy nedotýká.</li>
+</ul>
 <h2>0.7.9 <span class="date">(2026-12-25)</span></h2>
 <h3>Opravy chyb</h3><ul>
 <li>Tři opravy ze skutečných domů: zařízení v klidu na 0 W se už nepočítají jako duplicity jedno druhého, takže zásuvka v klidu už není označena jako duplicita nabíječky. Pokud napíšete svůj e-mail do zprávy hlášení chyby místo do kontaktního pole, nyní se uchová jako kontaktní údaj, aby vám bylo možné odpovědět. A cena elektřiny se nyní zobrazuje i před schválením zařízení nebo připojením plánovače — cena se jen zobrazuje, nic neřídí. Stínový režim jako standard, zámků, alarmů a garážových vrat se nikdy nedotýkáme.</li>

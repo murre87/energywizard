@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard pour Homey — journal des modifications</h1>
 <p class="lead">Toutes les modifications importantes d'EnergyWizard pour Homey sont documentées ici, en langage clair, avec les dates. Le même texte est affiché sur le site EnergyWizard. À partir de 0.7.0, ce fichier est maintenu par release-please à partir de commits conventionnels ; une GitHub Release est créée par version lorsque la pull request de release est fusionnée. Le numéro de version dans l'app correspond toujours à la version publiée.</p>
 <p><a href="homey.html">Ce qui est pris en charge, honnêtement</a> · <a href="homey-guide.html">Installer étape par étape</a></p>
+<h2>0.7.10 <span class="date">(2026-12-26)</span></h2>
+<h3>Nouveautés</h3><ul>
+<li>La planification cloud est désormais active dès le début : elle se connecte automatiquement avec une clé de maison anonyme, sans e-mail, compte ni toucher supplémentaire, et le plan est récupéré immédiatement. Tout fonctionne en mode ombre jusqu’à ce que vous approuviez vous-même le contrôle réel par appareil. Gratuite pendant la bêta, faible tarif ensuite pour la planification premium — et vous pouvez désactiver la planification cloud à tout moment dans les réglages, après quoi elle ne se reconnecte jamais automatiquement. Serrures, alarmes et portes de garage ne sont jamais touchées.</li>
+</ul>
 <h2>0.7.9 <span class="date">(2026-12-25)</span></h2>
 <h3>Corrections de bugs</h3><ul>
 <li>Trois correctifs issus de maisons réelles : les appareils au repos à 0 W ne sont plus comptés comme doublons les uns des autres, une prise au repos n’est donc plus marquée comme doublon du chargeur. Si vous écrivez votre e-mail dans le message du rapport d’erreur au lieu du champ de contact, il est maintenant conservé comme coordonnée pour qu’on puisse vous répondre. Et le prix de l’électricité s’affiche désormais même avant d’avoir approuvé des appareils ou connecté le planificateur — le prix est seulement affiché, il ne pilote rien. Mode ombre par défaut, serrures, alarmes et portes de garage ne sont jamais touchées.</li>
