@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.432 (2026-12-26)
+- **Pumpens börvärde frågas om innan det räknas som misslyckat.** En Nibe-pump som visar gamla värdet strax efter en skrivning räknas inte längre som tyst: EnergyWizard frågar om värdet i några sekunder (utan att skicka det två gånger), och ett obekräftat värde nollställer minnet så nästa mål verkligen skickas. Idé från larsfrisk.
+
 ## 1.2.431 (2026-12-26)
 - **Status fastnar inte som okänd efter omstart.** Moln-/Skarp-knapparna och skugg-/kontrollvarningarna på Översikt försöker igen själva och rättar sig när servern svarar, i stället för att ligga kvar som "kunde inte läsas" efter en uppdatering.
 
