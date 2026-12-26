@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-25",
- "installations": 104,
+ "updated": "2026-12-26",
+ "installations": 102,
  "equipment": {
   "heatpump": [
    {
@@ -9,7 +9,7 @@
    },
    {
     "name": "Thermia",
-    "n": 7
+    "n": 6
    },
    {
     "name": "Mitsubishi Electric",
@@ -37,7 +37,7 @@
   "solar": [
    {
     "name": "Huawei",
-    "n": 7
+    "n": 6
    },
    {
     "name": "Growatt",
@@ -83,7 +83,7 @@
   "battery": [
    {
     "name": "Huawei",
-    "n": 5
+    "n": 4
    },
    {
     "name": "Growatt",
@@ -118,6 +118,10 @@
     "n": 1
    },
    {
+    "name": "Solinteg",
+    "n": 1
+   },
+   {
     "name": "Sonnen",
     "n": 1
    },
@@ -133,7 +137,7 @@
    },
    {
     "name": "Zaptec",
-    "n": 7
+    "n": 6
    },
    {
     "name": "Garo",
@@ -141,10 +145,6 @@
    },
    {
     "name": "Charge Amps",
-    "n": 1
-   },
-   {
-    "name": "cFos",
     "n": 1
    },
    {
@@ -158,16 +158,16 @@
     "n": 14
    },
    {
-    "name": "Volkswagen",
-    "n": 8
-   },
-   {
     "name": "Volvo",
     "n": 8
    },
    {
-    "name": "Kia",
+    "name": "Volkswagen",
     "n": 6
+   },
+   {
+    "name": "Kia",
+    "n": 5
    },
    {
     "name": "Nissan",
@@ -186,26 +186,22 @@
     "n": 2
    },
    {
-    "name": "Škoda",
-    "n": 2
-   },
-   {
     "name": "Audi",
     "n": 1
    },
    {
-    "name": "Polestar",
+    "name": "Škoda",
     "n": 1
    }
   ],
   "meter": [
    {
     "name": "Tibber",
-    "n": 30
+    "n": 28
    },
    {
     "name": "HomeWizard",
-    "n": 8
+    "n": 7
    },
    {
     "name": "Solis",
