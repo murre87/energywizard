@@ -2503,10 +2503,12 @@ while True:
                         if _anst != _ast:
                             _ew_settings.update(**{aux_heat_watch.STATE_KEY: _anst})
                         if _asteps:
+                            # Egen tagg per steg: steg 2-notisen ska inte skriva över steg 1-notisen på telefonen.
                             notifier.send_emil("🔥⚡ Värmepumpen kör på tillsats",
                                                aux_heat_watch.message_realtime(_asteps, pump_data.get("add_heat_pct"),
                                                                                pump_data.get("degree_minutes"), current_price),
-                                               {"tag": "aux_heat"}, key="tillsats")
+                                               {"tag": "aux_heat_" + "".join(str(s) for s in _asteps)},
+                                               key="tillsats")
                     else:
                         _aseen = _ew_settings.get(aux_heat_watch.KEY)
                         _anew, _ainc = aux_heat_watch.step(pump_data.get("aux_runtime_h"), pump_data.get("aux_runtime_2_h"), _aseen)

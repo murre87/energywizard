@@ -1,14 +1,16 @@
 """aux_heat_watch.py - säg till när värmepumpen går på tillsats (elpatron).
 
 Thermia Diplomat via Husdata H66 visar tillsatsen i realtid: register 26 (Add heat step 1) och 27 (step 2), 0/1, och 31
-(Add heat status, procent). En notis skickas när något steg går från av till på, och inte igen förrän båda stegen varit
-av i OFF_MIN minuter (annars blir det en notis varje gång tillsatsen kopplar in och ur under samma dygnsdel).
+(Add heat status, procent). En notis skickas när ett steg går från av till på — även upptrappningen steg 1 -> steg 2
+under samma körning (Emil 2026-12-26: notis vid tillsats 1, tillsats 2 och HGW). Varje steg notifieras högst en gång
+per körning; först när båda stegen varit av i OFF_MIN minuter kan samma steg ge en ny notis (annars blir det en notis
+varje gång tillsatsen kopplar in och ur under samma dygnsdel).
 
 Pumpar utan de registren (pump_data saknar add_heat_1) faller tillbaka på räknarna för tillsatsdrift (aux_runtime_h,
 aux_runtime_2_h, Husdata-register 35/36), som tickar i hela timmar. Ren logik; tillstånd i ew_settings.
 """
 KEY = "aux_heat_seen"          # räknarnas senast sedda värden [a1, a2]
-STATE_KEY = "aux_heat_state"   # {"on": bool, "off_since": epoch|None}
+STATE_KEY = "aux_heat_state"   # {"on": bool, "off_since": epoch|None, "steps": [notifierade steg denna körning]}
 OFF_MIN = 10
 
 
@@ -28,14 +30,18 @@ def realtime(add1, add2, state, now_ts):
         return state, None
     steps = [i + 1 for i, v in enumerate((a1, a2)) if v and v > 0]
     st = dict(state) if isinstance(state, dict) else {"on": False, "off_since": None}
+    # Gamla tillstånd (före steglistan) saknar "steps": vilka steg som redan
+    # notifierats är okänt, så de steg som kör nu notifieras en gång.
+    notified = [s for s in (st.get("steps") or []) if s in (1, 2)]
     if steps:
-        notify = None if st.get("on") else steps
-        return {"on": True, "off_since": None}, notify
+        new = [s for s in steps if s not in notified]
+        return {"on": True, "off_since": None,
+                "steps": sorted(set(notified) | set(steps))}, (new or None)
     if st.get("on"):
         since = st.get("off_since") or now_ts
         if now_ts - since >= OFF_MIN * 60:
-            return {"on": False, "off_since": None}, None
-        return {"on": True, "off_since": since}, None
+            return {"on": False, "off_since": None, "steps": []}, None
+        return {"on": True, "off_since": since, "steps": notified}, None
     return st, None
 
 

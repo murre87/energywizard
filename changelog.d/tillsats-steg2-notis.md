@@ -1,0 +1,1 @@
+- **Notis även när tillsatsen trappar upp till steg 2.** Förut kom en notis när tillsatsen startade, men ingen ny om den gick vidare från steg 1 till steg 2 under samma körning. Nu ger varje steg (1 och 2) en egen notis, högst en gång per körning, och HGW-notisen fungerar som förut. Stängs av under Inställningar → Notiser som förut.
