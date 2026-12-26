@@ -312,6 +312,7 @@ def update_forecast():
                         snowfall_cm            = EXCLUDED.snowfall_cm
                 """, records)
             conn.commit()
+        clear_forecast_cache()
         print(f"📥 Väderprognos hämtad från Open-Meteo ({len(records)} timmar).")
         return True
     except requests.RequestException as e:
@@ -321,27 +322,81 @@ def update_forecast():
         print(f"❌ Fel vid Open-Meteo väder-API: {e}")
     return False
 
-def get_weather_at(dt):
+# #1241: huvudloopen, solutsikten, planklockan och tidslinjen frågar
+# get_weather_at en gång per timme. Varje anrop var en egen databasfråga.
+# När databasen var långsam stod loopen still i get_weather_at
+# (telemetri 2026-12-23). Prognosen läses nu i ett svep och återanvänds
+# en minut; en misslyckad omläsning behåller senast kända rader.
+_FORECAST_TTL_S = 60.0
+_forecast_cache = {"at": 0.0, "rows": None}
+
+
+def clear_forecast_cache():
+    """Tömmer prognoscachen. Anropas efter en lyckad hämtning och i tester."""
+    _forecast_cache["at"] = 0.0
+    _forecast_cache["rows"] = None
+
+
+def _forecast_key(dt):
     hour = dt.replace(minute=0, second=0, microsecond=0)
+    if hour.tzinfo is None:
+        hour = hour.replace(tzinfo=_local_tz())
+    return int(hour.timestamp())
+
+
+def _forecast_values(cloud, wind, temp, wind_dir):
+    return (
+        float(cloud) if cloud is not None else None,
+        float(wind) if wind is not None else None,
+        float(temp) if temp is not None else None,
+        float(wind_dir) if wind_dir is not None else None,
+    )
+
+
+def _load_forecast_rows():
+    with get_db(timeout=5) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT timestamp, cloud_cover, wind_speed, temp, wind_dir FROM weather_forecast"
+            )
+            fetched = cur.fetchall()
+    rows = {}
+    for ts, cloud, wind, temp, wind_dir in fetched:
+        if ts is None:
+            continue
+        rows[_forecast_key(ts)] = _forecast_values(cloud, wind, temp, wind_dir)
+    return rows
+
+
+def _forecast_rows():
+    now = time.time()
+    cached = _forecast_cache["rows"]
+    if cached is not None and now - _forecast_cache["at"] < _FORECAST_TTL_S:
+        return cached
     try:
-        with get_db() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT cloud_cover, wind_speed, temp, wind_dir FROM weather_forecast WHERE timestamp = %s",
-                    (hour,)
-                )
-                row = cur.fetchone()
-                if row:
-                    wind_d = float(row[3]) if row[3] is not None else None
-                    temp = float(row[2]) if row[2] is not None else None
-                    # FIX (ML-korrekthet): Applicera INTE väder-biasen här. Den loggade
-                    # Vi returnerar RÅ prognostemp (ingen bias-korrigering här). En ev. framtida
-                    # korrigering bör ske i en separat get_weather_at_corrected() hos de konsumenter
-                    # som vill ha den – inte här – annars riskeras en återkopplingsloop mot den egna
-                    # träningsdatan (forecast_temp loggas ju och används som träningssignal).
-                    cloud = float(row[0]) if row[0] is not None else None
-                    wind = float(row[1]) if row[1] is not None else None
-                    return cloud, wind, temp, wind_d
+        rows = _load_forecast_rows()
+    except Exception:
+        if cached is not None:
+            # Behåll senast kända prognos och vänta en TTL till, så ett
+            # databasfel inte blir en ny väntan per timme i samma varv.
+            _forecast_cache["at"] = now
+            return cached
+        raise
+    _forecast_cache["rows"] = rows
+    _forecast_cache["at"] = now
+    return rows
+
+
+def get_weather_at(dt):
+    try:
+        row = _forecast_rows().get(_forecast_key(dt))
+        if row:
+            # FIX (ML-korrekthet): Applicera INTE väder-biasen här. Den loggade
+            # Vi returnerar RÅ prognostemp (ingen bias-korrigering här). En ev. framtida
+            # korrigering bör ske i en separat get_weather_at_corrected() hos de konsumenter
+            # som vill ha den – inte här – annars riskeras en återkopplingsloop mot den egna
+            # träningsdatan (forecast_temp loggas ju och används som träningssignal).
+            return row
     except Exception as e:
         # Databasen svarar inte (QueryCanceled/PoolTimeout/brytaren pausar, hus 684a1da6): drift,
         # degradera ärligt till okänt väder med ⚠️ som nordpool/learning - inte ett ❌-ärende per modul.

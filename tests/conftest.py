@@ -150,6 +150,23 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
 
 
 @pytest.fixture(autouse=True)
+def _weather_forecast_cache_isolering():
+    """Vädercachen (#1241) får inte läcka mellan tester: en inläst prognos
+    från ett test skulle annars dölja nästa tests INSERT i weather_forecast."""
+    try:
+        import weather
+        weather.clear_forecast_cache()
+    except Exception:
+        pass
+    yield
+    try:
+        import weather
+        weather.clear_forecast_cache()
+    except Exception:
+        pass
+
+
+@pytest.fixture(autouse=True)
 def _funnel_pending_isolering():
     """Kommandokvittots minnesräknare får inte läcka mellan tester: ett bekräftat
     kommando i ett test blev first_command_ok i telemetritestet i CI (2026-12-17)."""

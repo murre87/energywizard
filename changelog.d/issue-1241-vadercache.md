@@ -1,0 +1,1 @@
+- **Väderläsningen står inte i huvudloopen (#1241).** Solutsikt, planklocka och tidslinje läste prognosen en gång per timme ur databasen. När databasen var långsam kunde loopen stå still i den läsningen. Prognosen läses nu i ett svep och återanvänds en kort stund.
