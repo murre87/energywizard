@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard untuk Homey — catatan perubahan</h1>
 <p class="lead">Semua perubahan penting EnergyWizard untuk Homey didokumentasikan di sini, dalam bahasa sederhana, dengan tanggal. Teks yang sama ditampilkan di situs EnergyWizard. Dari 0.7.0 berkas ini dikelola release-please dari conventional commits; GitHub Release dibuat per versi saat pull request rilis digabungkan. Nomor versi di aplikasi selalu cocok dengan versi rilis.</p>
 <p><a href="homey.html">Yang didukung, dengan jujur</a> · <a href="homey-guide.html">Pasang langkah demi langkah</a></p>
+<h2>0.7.12 <span class="date">(2026-12-26)</span></h2>
+<h3>Fitur baru</h3><ul>
+<li>Peralatan yang ditemukan dengan pasti kini disetujui otomatis untuk mode bayangan, jadi langkah persetujuan dilewati — ubah atau hapus kapan saja di pengaturan. Mode bayangan tidak mengendalikan apa pun: kontrol nyata hanya dinyalakan oleh Anda, per perangkat, setelah uji berhasil. Perangkat yang tidak pasti, duplikat, dan stopkontak tetap sebagai usulan dan tidak pernah disetujui otomatis. Gratis selama beta, biaya rendah nanti untuk perencanaan premium. Kunci, alarm, dan pintu garasi tidak pernah disentuh.</li>
+</ul>
 <h2>0.7.11 <span class="date">(2026-12-26)</span></h2>
 <h3>Fitur baru</h3><ul>
 <li>Jika uji kontrol nyata gagal, alasannya kini tampil sebagai kode kesalahan anonim di telemetri, agar gangguan bisa ditemukan dan diperbaiki tanpa Anda mengirim log — tidak pernah nama perangkat atau nilai, dan kode dihapus saat uji berhasil. Rumah yang sepenuhnya siap (peralatan disetujui, perencana terhubung) dapat menerima satu pengingat dengan ketukan yang tersisa secara tepat. Semuanya berjalan dalam mode bayangan sampai Anda sendiri menyalakan kontrol nyata per perangkat. Gratis selama beta, biaya rendah nanti untuk perencanaan premium. Kunci, alarm, dan pintu garasi tidak pernah disentuh.</li>
