@@ -31,7 +31,8 @@ class _Resp:
 
 def test_state_utan_registrering():
     assert ps.state() == {"registered": False, "admin": False, "entitled": False,
-                          "email": None, "plan": None, "dismissed": False}
+                          "email": None, "plan": None, "dismissed": False,
+                          "email_dismissed": False, "opt_out": False}
 
 
 def test_register_sparar_nyckel_men_visar_den_aldrig(monkeypatch):
@@ -46,7 +47,8 @@ def test_register_sparar_nyckel_men_visar_den_aldrig(monkeypatch):
     assert seen["url"].endswith("/register")
     assert seen["json"] == {"house_hash": "abc123abc123abcd", "email": "test@example.se"}
     assert st == {"registered": True, "admin": False, "entitled": True,
-                  "email": "test@example.se", "plan": "beta_free", "dismissed": True}
+                  "email": "test@example.se", "plan": "beta_free", "dismissed": True,
+                  "email_dismissed": False, "opt_out": False}
     assert "hemlig-nyckel" not in str(st)
     assert ew_settings.get(ps.KEY)["api_key"] == "hemlig-nyckel"
 

@@ -476,7 +476,7 @@ function shadowReportCard() {                            // beslutet efter 14 dy
     : `Vi har räknat på ${r.days} dygn i ditt hus. Styrningsbesparingen är ca ${steering} ${u}/mån, räknat mot ett vanligt hushåll utan styrning.`;
   return `<section class="card"><h4>📊 Din rapport efter ${r.milestone} dygn i skuggläge</h4>
     <div class="note" style="margin-top:6px"><span>${first}</span> <span>Total nytta inkl. solel är ca ${total} ${u}/mån, där solel och elstöd räknas separat.</span></div>
-    <div class="note" style="margin-top:6px"><span>EnergyWizard har ännu inte styrt något i skuggläget.</span> <span>Slå på skarp styrning i webdashboarden så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt.</span> <span>Registrerar du dig gratis får du dessutom den smarta planeringen som förbättras i molnet.</span> <span>Grunden fungerar utan registrering.</span></div>
+    <div class="note" style="margin-top:6px"><span>EnergyWizard har ännu inte styrt något i skuggläget.</span> <span>Slå på skarp styrning i webdashboarden så börjar den flytta värme, laddning och varmvatten till billiga timmar automatiskt.</span> <span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span></div>
     <button class="mini" data-a="shadowreportx" style="margin-top:8px">Inte nu</button></section>`;
 }
 function shadowDecisionCard(st) {                        // variant A "Beslutet först": simulering med intervall, aldrig fakta
@@ -731,7 +731,7 @@ let planView = LS.get("ew_plan_view", "plan");
 // (planner_status.py). "Arbetar" bara när en färsk plan faktiskt räknats.
 function premiumStripHtml(planner) {
   if (!planner || !planner.state) return "";
-  const st = planner.entitled && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
+  const st = planner.entitled && !planner.opt_out && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
   const tid = planner.last_ok_at ? new Date(planner.last_ok_at) : null;
   const kl = tid && Number.isFinite(+tid) ? tid.toLocaleTimeString(((window.I18N && window.I18N.locale) || "sv-SE"), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
   let badge, body;
@@ -747,6 +747,12 @@ function premiumStripHtml(planner) {
   } else if (st === "payment_required") {
     badge = "⚠️ Premiumplaneringen är pausad";
     body = `<span>Prenumerationen är inaktiv. Den lokala grunden styr huset som vanligt.</span>`;
+  } else if (planner.opt_out) {
+    badge = "✨ Molnplaneringen är avstängd";
+    body = `<span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span>`;
+  } else if (st === "inactive" && planner.auto_pending) {
+    badge = "✨ Premiumplaneringen";
+    body = `<span>Molnplaneringen kopplas på automatiskt, anonymt och utan e-post. Den är inte kopplad än, så ingen molnplan finns än — den lokala grunden styr huset och EnergyWizard försöker igen automatiskt.</span>`;
   } else if (st === "inactive") {
     badge = "✨ Premiumplaneringen";
     body = `<span>Det här är den fria lokala grunden — den är inte låst och fortsätter styra huset utan premium.</span> <span class="note">Premiumplaneringen planerar hela huset efter elpris, sol, väder och komfort och får alltid de senaste förbättringarna. Gratis under öppen beta, låg avgift på sikt.</span>`;
@@ -755,7 +761,13 @@ function premiumStripHtml(planner) {
     body = `<span>${st.endsWith("stale") && kl ? `Senaste plan räknades kl ${kl}. ` : ""}Den lokala grunden styr huset just nu, och säkerhetsspärrarna är alltid lokala.</span>`;
   }
   const shadowHouse = planner.shadow_house ? `<div class="note" style="margin-top:4px"><span>Huset är i skuggläge: planen visas bara som simulering och inget styrs än.</span></div>` : "";
-  return `<div style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"><b>${badge}</b><div style="margin-top:4px">${body}</div>${shadowHouse}</div>`;
+  const cloudOn = ["working", "waiting", "starting", "failed", "stale", "payment_required"].includes(st);
+  const cloudNote = cloudOn
+    ? `<div class="note" style="margin-top:4px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>` : "";
+  const optBtn = planner.env_locked || ER() !== "owner" ? ""
+    : cloudOn ? `<button class="mini" data-a="planneroptout" style="margin-top:8px"><span>Stäng av molnplaneringen</span></button>`
+    : st === "inactive" ? `<button class="mini" data-a="planneroptin" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>` : "";
+  return `<div style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"><b>${badge}</b><div style="margin-top:4px">${body}</div>${shadowHouse}${cloudNote}${optBtn}</div>`;
 }
 function planList() {
   if (!PL) return `<div class="note" style="text-align:center">Laddar…</div>`;
@@ -1763,6 +1775,16 @@ document.addEventListener("click", async (e) => {
   if (a === "insights") { if (EN) insightsSheet(); return; }
   if (a === "svp") { svPeriod = v; LS.set("ew_sv_period", v); return render(); }
   if (a === "planview") { planView = v; LS.set("ew_plan_view", v); render(); return load(); }
+  if (a === "planneroptout" || a === "planneroptin") {
+    buzz();
+    try {
+      await api("planner/" + (a === "planneroptout" ? "opt-out" : "opt-in"), {});
+      toast(a === "planneroptout" ? "Molnplaneringen är avstängd. Den lokala grunden styr huset." : "Molnplaneringen är påslagen. Första planen hämtas nu.");
+      PL = await api("plan").catch(() => PL);
+      render();
+    } catch (er) { toast(er.message); }
+    return;
+  }
   if (a === "planall") { sheet(`<h3>Planen framåt</h3>${(PL.items || []).map((i) => `<div class="plrow"><div class="plw">${esc(i.when)}</div><div><b>${esc(i.title)}</b><div class="note">${esc(i.detail)}</div></div></div>`).join("")}<button class="mini" data-a="closesheet">Stäng</button>`); return; }
   if (a === "histview") { histView = v; LS.set("ew_hist_view", v); render(); return load(); }
   if (a === "hp") { hxPeriod = v; LS.set("ew_hx_period", v); return render(); }

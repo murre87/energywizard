@@ -110,15 +110,18 @@ async function systemTestCard(host, opts) {
 // Förklarar på vanlig svenska vad man får - aldrig "MPC" som säljord. Döljbar, visas inte
 // för den som redan registrerat sig. Grunden fungerar utan registrering.
 async function portalCard(main) {
+  // E-post är valfri sedan 2026-12-26: molnplaneringen är på från
+  // början, anonymt och utan e-post. Kortet erbjuder bara
+  // månadsrapporten (och viktiga meddelanden) på e-post, och syns
+  // tills en adress sparats eller ägaren sagt nej till kortet.
   if (!main || document.getElementById("portalcard")) return;
   let st;
   try { st = await api("api/portal"); } catch (e) { return; }
-  if (!st || st.entitled || st.registered || st.dismissed) return;
+  if (!st || st.admin || st.email || st.opt_out || st.email_dismissed || (st.dismissed && !st.registered)) return;
   main.insertAdjacentHTML("beforeend", `<div class="card" id="portalcard" style="margin-top:16px">
-    <h2 style="margin:0 0 8px">Få den smarta planeringen för ditt hus</h2>
-    <div class="note" style="margin-bottom:8px"><span>Registrera dig gratis med din e-postadress så planerar EnergyWizard värmen innan kylan kommer: huset förvärms på billig el i stället för att köra tillsats på dyr el, och batteri, bil och varmvatten optimeras i en och samma plan. Alla förbättringar av planeringen sker i molnet och når dig automatiskt, utan att du behöver uppdatera något hemma. Du får också besparingsrapporter och larm om något slutar fungera. Registrerade får dessutom lampmenyn: välj lampor, gör grupper och sätt scheman för tändning och släckning.</span></div>
-    <div class="note" style="margin-bottom:8px"><span>Det du redan har fortsätter fungera utan registrering: drivrutiner, dashboard och säkerhetsspärrar ligger kvar lokalt hos dig. Registreringen är frivillig och gratis under den öppna betan.</span></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="portalmail" type="email" inputmode="email" autocomplete="email" placeholder="din@epost.se" style="flex:1;min-width:200px"><button class="icobtn" id="portalreg">Registrera mig gratis</button><button class="icobtn" id="portaldismiss">Inte nu</button></div>
+    <h2 style="margin:0 0 8px"><span>Vill du ha månadsrapporten på e-post?</span></h2>
+    <div class="note" style="margin-bottom:8px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>E-postadressen är valfri och behövs bara för månadsrapporten och viktiga meddelanden om tjänsten.</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="portalmail" type="email" inputmode="email" autocomplete="email" placeholder="din@epost.se" style="flex:1;min-width:200px"><button class="icobtn" id="portalreg"><span>Spara e-postadressen</span></button><button class="icobtn" id="portaldismiss"><span>Inte nu</span></button></div>
     <div class="note" style="margin-top:8px"><span>Adressen används bara för ditt konto och viktiga meddelanden om tjänsten, lämnas inte vidare och säljs aldrig.</span></div>
     <div id="portalmsg" class="note" style="margin-top:6px;color:var(--bad)"></div></div>`);
   const msg = (t) => { const m = document.getElementById("portalmsg"); if (m) m.textContent = window.I18N ? I18N.tr(t) : t; };
@@ -128,7 +131,7 @@ async function portalCard(main) {
     try {
       await postJSON("api/portal/register", { email: (document.getElementById("portalmail") || {}).value || "" });
       const card = document.getElementById("portalcard");
-      if (card) card.innerHTML = `<h2 style="margin:0 0 8px">Klart, du är registrerad</h2><div class="note"><span>Den smarta planeringen är nu kopplad till ditt hus. Förbättringar av planeringen når dig automatiskt i molnet.</span></div>`;
+      if (card) card.innerHTML = `<h2 style="margin:0 0 8px"><span>Klart, e-postadressen är sparad</span></h2><div class="note"><span>Månadsrapporten skickas till adressen. Molnplaneringen kopplas på automatiskt och behöver ingen e-post.</span></div>`;
     } catch (e) { msg(e.message || "Registreringen gick inte igenom. Försök igen senare."); reg.disabled = false; }
   };
   document.getElementById("portaldismiss").onclick = async () => {

@@ -53,8 +53,15 @@ def admin() -> bool:
 def entitled() -> bool:
     """Premiumrättighet: registrerad hos plannern eller adminflagga i konfigfilen.
     Registrering via planner-aktiveringen (planner_token, odlan 2026-12-16)
-    räknas också — annars frågar Lampor efter e-post trots registrering."""
-    return bool(_saved().get("api_key")) or bool(ew_settings.get("planner_token")) or admin()
+    räknas också — annars frågar Lampor efter e-post trots registrering.
+    Har ägaren stängt av molnplaneringen (planner_opt_out, 2026-12-26)
+    är premium av med den, admin undantagen: avstängt ska vara avstängt
+    överallt, aldrig låtsas vara på."""
+    if admin():
+        return True
+    if ew_settings.get("planner_opt_out") is True:
+        return False
+    return bool(_saved().get("api_key")) or bool(ew_settings.get("planner_token"))
 
 
 def state() -> dict:
@@ -64,10 +71,12 @@ def state() -> dict:
     is_admin = admin()
     return {"registered": registered,
             "admin": is_admin,
-            "entitled": registered or is_admin,
+            "entitled": entitled(),
             "email": d.get("email") if registered else None,
             "plan": d.get("plan") if registered else None,
-            "dismissed": bool(d.get("dismissed"))}
+            "dismissed": bool(d.get("dismissed") or d.get("email_dismissed")),
+            "email_dismissed": bool(d.get("email_dismissed")),
+            "opt_out": ew_settings.get("planner_opt_out") is True}
 
 
 def register(email: str) -> dict:
@@ -86,11 +95,21 @@ def register(email: str) -> dict:
     j = r.json() or {}
     if not j.get("api_key"):
         raise PortalError(_FAILED)
-    ew_settings.update(**{KEY: {"email": email, "plan": j.get("plan") or "beta_free",
-                                "api_key": j["api_key"], "dismissed": True}})
+    # Aktiv registrering är ett ja: en tidigare avstängning av
+    # molnplaneringen (planner_opt_out) ska inte ligga kvar och
+    # motsäga den.
+    ew_settings.update(planner_opt_out=False,
+                       **{KEY: {"email": email, "plan": j.get("plan") or "beta_free",
+                                "api_key": j["api_key"], "dismissed": True,
+                                "anonymous": False}})
     return state()
 
 
 def dismiss() -> dict:
-    ew_settings.update(**{KEY: {**_saved(), "dismissed": True}})
+    """Dölj e-postkortet. Sedan 2026-12-26 är kortet bara ett erbjudande
+    om månadsrapport på e-post — molnplaneringen är på ändå, anonymt —
+    så ett nej här får inte stänga av automatiken. Därför en egen
+    flagga (email_dismissed); den gamla dismissed betyder fortfarande
+    ett tidigare nej till registrering och respekteras av planner_auto."""
+    ew_settings.update(**{KEY: {**_saved(), "email_dismissed": True}})
     return state()

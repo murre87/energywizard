@@ -734,6 +734,22 @@ async def approve_undo_post(request: Request):
     return _wd_proxy("POST", "/api/home-search/restore", {})
 
 
+@app.post("/api/planner/opt-out")
+async def planner_opt_out_post(request: Request):
+    """Stäng av molnplaneringen från appen: proxat till webdashboarden
+    som äger inställningen, bara ägaren (Emil 2026-12-26)."""
+    _require_owner(request)
+    return _wd_proxy("POST", "/api/planner/opt-out", {})
+
+
+@app.post("/api/planner/opt-in")
+async def planner_opt_in_post(request: Request):
+    """Slå på molnplaneringen igen från appen, samma proxy och
+    ägarkrav som avstängningen."""
+    _require_owner(request)
+    return _wd_proxy("POST", "/api/planner/opt-in", {})
+
+
 @app.post("/api/onboarding-reminder/dismiss")
 async def onboarding_reminder_dismiss(request: Request):
     _require_owner(request)

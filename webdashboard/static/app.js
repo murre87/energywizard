@@ -575,7 +575,7 @@ function premiumFallbackNoteHtml(planner) {
 }
 function premiumStripHtml(planner, items) {
   if (!planner || !planner.state) return "";
-  const st = planner.entitled && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
+  const st = planner.entitled && !planner.opt_out && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
   const next = (items || []).find((i) => !i.active) || (items || [])[0];
   const nextHtml = next && (st === "working" || st === "shadow_working")
     ? `<div style="margin-top:6px"><span>Härnäst i planen:</span> <b>${esc(next.title)}</b> <span class="note">${esc(next.when)}${next.detail ? " · " + String(next.detail).split(" · ").map((part) => `<span>${esc(part)}</span>`).join(" · ") : ""}</span></div>` : "";
@@ -601,13 +601,49 @@ function premiumStripHtml(planner, items) {
   } else if (st === "payment_required") {
     badge = `<span class="badge warn">⚠️ <span>Premiumplaneringen är pausad</span></span>`;
     body = `<div style="margin-top:6px"><span>Prenumerationen är inaktiv. Den lokala grunden styr huset som vanligt.</span></div>`;
+  } else if (planner.opt_out) {
+    badge = `<span class="badge off">✨ <span>Molnplaneringen är avstängd</span></span>`;
+    body = `<div style="margin-top:6px"><span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span></div>`;
+  } else if (st === "inactive" && planner.auto_pending) {
+    badge = `<span class="badge off">✨ <span>Premiumplaneringen</span></span>`;
+    body = `<div style="margin-top:6px"><span>Molnplaneringen kopplas på automatiskt, anonymt och utan e-post. Den är inte kopplad än, så ingen molnplan finns än — den lokala grunden styr huset och EnergyWizard försöker igen automatiskt.</span></div>`;
   } else {
     badge = `<span class="badge off">✨ <span>Premiumplaneringen</span></span>`;
     body = `<div style="margin-top:6px"><span>Det här är den fria lokala grunden — den är inte låst och fortsätter styra huset utan premium.</span></div>
       <div class="note" style="margin-top:6px"><span>Premiumplaneringen planerar hela huset efter elpris, sol, väder och komfort och får alltid de senaste förbättringarna. Gratis under öppen beta, låg avgift på sikt.</span></div>`;
   }
+  const cloudOn = ["working", "waiting", "starting", "failed", "stale", "payment_required"].includes(st);
+  const cloudNote = cloudOn
+    ? `<div class="note" style="margin-top:6px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>` : "";
+  const optBtn = planner.env_locked ? ""
+    : cloudOn ? `<button class="icobtn" data-planner-opt="opt-out" style="margin-top:8px"><span>Stäng av molnplaneringen</span></button>`
+    : st === "inactive" ? `<button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>` : "";
   return `<div id="premiumstrip" style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft);border-radius:10px;padding:10px 12px;margin:4px 0 12px;overflow-wrap:anywhere">
-    <div>${badge}</div>${body}${shadowHouse}</div>`;
+    <div>${badge}</div>${body}${shadowHouse}${cloudNote}${optBtn}</div>`;
+}
+
+// Ägarens på/av för molnplaneringen (Emil 2026-12-26). Servern kräver
+// ägarroll; felet visas ärligt i stället för låtsad framgång.
+async function plannerOptToggle(action, btn) {
+  btn.disabled = true;
+  try {
+    await api("api/planner/" + action, { method: "POST", body: "{}" });
+    toast(action === "opt-out" ? "Molnplaneringen är avstängd. Den lokala grunden styr huset." : "Molnplaneringen är påslagen. Första planen hämtas nu.");
+    if (currentPage === "om") renderOm();
+    else if (currentPage === "oversikt") renderOversikt();
+    else location.reload();
+  } catch (e) {
+    toast(userErr(e));
+    btn.disabled = false;
+  }
+}
+// Guard som hjälplyssnaren längre ned: kortfunktionerna körs också i
+// node-testharness utan document (test_ui_translations).
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-planner-opt]");
+    if (b) plannerOptToggle(b.dataset.plannerOpt, b);
+  });
 }
 
 function planCardHtml(d, planner) {
@@ -1598,43 +1634,24 @@ async function renderOversikt() {
   haTokenCard(fillBanner);
   progressiveCard(fillBanner, d.progressive);
   connectionCard(fillBanner, true);
-  if (d.planner_cloud && d.planner_cloud.active === false && (!d.planner_cloud.status || d.planner_cloud.status === "inactive") && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") { // inte "aktivera" till den som redan är registrerad (payment_required/shadow)
+  if (d.planner_cloud && d.planner_cloud.state === "inactive" && !d.planner_cloud.opt_out && !d.planner_cloud.auto_pending && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") {
     if (fillBanner("plannerslot", `<div class="card" id="plannercloudbanner" style="margin-bottom:16px;border-color:var(--acc,#10b981)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div style="flex:1 1 260px">
-          <b>✨ Aktivera EnergyWizards molnoptimerare (gratis under öppen beta)</b>
-          <div class="note" style="margin-top:4px">Premiumplaneringen planerar hela huset efter elpris, sol, väder och komfort och får alltid de senaste förbättringarna. Den fria lokala grunden fortsätter styra huset även utan premium, och säkerhetsspärrarna är alltid lokala. Skriv din e-post och klicka en gång – inga inställningar eller omstarter behövs. <a href="#om" id="planneromlink" style="color:var(--acc)">Läs mer under Om EnergyWizard</a>.</div>
+          <b>✨ <span>Molnplaneringen är inte påslagen</span></b>
+          <div class="note" style="margin-top:4px"><span>Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna. Den lokala grunden styr huset under tiden, och säkerhetsspärrarna är alltid lokala.</span> <a href="#om" id="planneromlink" style="color:var(--acc)"><span>Läs mer under Om EnergyWizard</span></a>.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="email" id="planneremail" placeholder="din@epost.se" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:190px">
-          <button class="icobtn" id="plannerregbtn" style="font-weight:700;background:var(--primary);color:#fff;border-color:var(--acc)">Aktivera gratis</button>
-          <button class="icobtn" id="plannerdismiss">Visa inte igen</button>
+          <button class="icobtn" data-planner-opt="opt-in" style="font-weight:700;background:var(--primary);color:#fff;border-color:var(--acc)"><span>Slå på molnplaneringen</span></button>
+          <button class="icobtn" id="plannerdismiss"><span>Visa inte igen</span></button>
         </div>
       </div>
-      <div id="plannerregmsg" class="note" style="margin-top:6px"></div>
     </div>`)) {
       document.getElementById("planneromlink").onclick = (e) => { e.preventDefault(); openPage("om"); };
       document.getElementById("plannerdismiss").onclick = () => {
         localStorage.setItem("ew_planner_nudge_dismissed", "1");
         const slot = document.getElementById("plannerslot");
         if (slot) slot.innerHTML = "";
-      };
-      document.getElementById("plannerregbtn").onclick = async () => {
-        const em = (document.getElementById("planneremail").value || "").trim();
-        const msg = document.getElementById("plannerregmsg");
-        const btn = document.getElementById("plannerregbtn");
-        if (!em || !em.includes("@")) { msg.textContent = "Ange en giltig e-postadress."; return; }
-        btn.disabled = true;
-        msg.textContent = "Kopplar på molnoptimeraren…";
-        try {
-          await api("api/planner/register", { method: "POST", body: JSON.stringify({ email: em }) });
-          toast("Molnoptimeraren är nu aktiv!");
-          const slot = document.getElementById("plannerslot");
-          if (slot) slot.innerHTML = "";
-        } catch (e) {
-          msg.textContent = userErr(e);
-          btn.disabled = false;
-        }
       };
     }
   }
@@ -5978,7 +5995,7 @@ async function mountLampMenu() {
     const groups = (d.config.groups || []).map((g) =>
       `<div class="note">${esc(g.name)}: ${g.entities.length} <span>lampor valda</span></div>`).join("");
     body.innerHTML = `
-      <div class="note" style="line-height:1.5"><span>Lampmenyn ingår när du registrerar dig. Där väljer du lampor från Home Assistant, gör egna grupper och sätter scheman för tändning och släckning, med fasta tider eller soluppgång och solnedgång. Scheman körs lokalt hemma hos dig och fortsätter fungera även om molnet är nere.</span></div>
+      <div class="note" style="line-height:1.5"><span>Lampmenyn ingår med molnplaneringen, som är på från början. Där väljer du lampor från Home Assistant, gör egna grupper och sätter scheman för tändning och släckning, med fasta tider eller soluppgång och solnedgång. Scheman körs lokalt hemma hos dig och fortsätter fungera även om molnet är nere.</span></div>
       <div class="note" style="margin-top:8px;line-height:1.5"><span>Det du redan har fortsätter fungera utan registrering: lampknapparna i appen och dina nuvarande grupper låses inte. Registreringen är gratis under den öppna betan.</span></div>
       ${groups ? `<div style="margin-top:10px">${groups}</div>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><input id="lampmail" type="email" inputmode="email" autocomplete="email" placeholder="din@epost.se" style="flex:1;min-width:200px"><button class="icobtn" id="lampreg">Registrera mig gratis</button></div>
@@ -6316,7 +6333,7 @@ function renderGridRewards() {
       <select id="grcompsource"><option value="ha_sensor">Home Assistant-sensorn</option><option value="tibber_statement">Tibbers besked</option></select>
       <button type="button" class="icobtn" id="grcompbtn">Bokför ersättning</button>
     </div></div>` : `
-    <div class="note" style="margin-top:12px;line-height:1.5"><span>Samordning runt Grid Rewards, avfärdsgaranti och bokförd ersättning ingår när du registrerar dig. Att lämna Tibber-enheten i fred och säkringsskyddet fungerar utan registrering.</span></div>`;
+    <div class="note" style="margin-top:12px;line-height:1.5"><span>Samordning runt Grid Rewards, avfärdsgaranti och bokförd ersättning ingår med molnplaneringen, som är på från början. Att lämna Tibber-enheten i fred och säkringsskyddet fungerar utan registrering.</span></div>`;
   body.innerHTML = `
     <div class="note" style="line-height:1.5"><span>${esc(info.who || "")}</span></div>
     <div class="note" style="margin-top:8px;line-height:1.5"><span>${esc(info.why || "")}</span></div>
@@ -8523,6 +8540,8 @@ async function renderOm() {
     ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--acc,#10b981);background:rgba(16,185,129,.08)">
         <b>✅ Molnoptimeraren är aktiv (Gratis öppen beta)</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
         <div class="note" style="margin-top:4px">${st.state === "working" ? premiumTimeHtml(st.last_ok_at, "Premiumplaneringen arbetar. Senaste plan räknades kl {tid}.") : st.state === "waiting" || st.state === "starting" ? "<span>Premiumplaneringen är påslagen, men ingen plan har räknats än. Den lokala grunden styr huset tills första planen är klar.</span>" : "<span>Premiumplaneringen svarar inte just nu. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span>"}</div>
+        <div class="note" style="margin-top:4px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>
+        ${st.env_locked ? "" : `<button class="icobtn" data-planner-opt="opt-out" style="margin-top:8px"><span>Stäng av molnplaneringen</span></button>`}
       </div>`
     : st.status === "payment_required"
     ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--warn,#f59e0b)">
@@ -8535,13 +8554,21 @@ async function renderOm() {
         <div class="note" style="margin-top:4px">Den jämför bara sina beslut med den lokala styrningen och styr ingenting ännu.</div>
         ${st.state === "shadow_working" ? `<div class="note" style="margin-top:4px">${premiumTimeHtml(st.last_ok_at, "Senaste jämförelse kl {tid}.")}</div>` : ""}
       </div>`
+    : st.opt_out
+    ? `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--line)">
+        <b>✨ <span>Molnplaneringen är avstängd</span></b>
+        <div class="note" style="margin-top:4px"><span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span></div>
+        <button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>
+      </div>`
+    : st.auto_pending
+    ? `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--acc,#10b981)">
+        <b>✨ <span>Premiumplaneringen</span></b>
+        <div class="note" style="margin-top:4px"><span>Molnplaneringen kopplas på automatiskt, anonymt och utan e-post. Den är inte kopplad än, så ingen molnplan finns än — den lokala grunden styr huset och EnergyWizard försöker igen automatiskt.</span></div>
+      </div>`
     : `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--acc,#10b981)">
-        <b>✨ Aktivera molnoptimeraren gratis (öppen beta)</b>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
-          <input type="email" id="omplanneremail" placeholder="din@epost.se" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:200px">
-          <button class="icobtn" id="omplannerbtn" style="font-weight:700;background:var(--primary);color:#fff;border-color:var(--acc)">Aktivera gratis</button>
-        </div>
-        <div id="omplannermsg" class="note" style="margin-top:6px"></div>
+        <b>✨ <span>Molnplaneringen är inte påslagen</span></b>
+        <div class="note" style="margin-top:4px"><span>Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna. Den lokala grunden styr huset under tiden, och säkerhetsspärrarna är alltid lokala.</span></div>
+        ${st.env_locked ? "" : `<button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>`}
       </div>`;
   main.innerHTML = `
     <div class="card" style="max-width:780px;line-height:1.6">
@@ -8560,24 +8587,6 @@ async function renderOm() {
       <p>Under betaperioden är molnoptimeraren helt gratis. På sikt kommer den att finansieras med en låg månadsavgift, men tanken är självklar: den ska alltid vara en liten bråkdel av vad EnergyWizard sparar åt dig varje månad.</p>
       <p class="note" style="margin-top:16px">Tack för att du är med och testar, rapporterar och hjälper till att göra EnergyWizard bättre! / Emil</p>
     </div>`;
-  const btn = document.getElementById("omplannerbtn");
-  if (btn) {
-    btn.onclick = async () => {
-      const em = (document.getElementById("omplanneremail").value || "").trim();
-      const msg = document.getElementById("omplannermsg");
-      if (!em || !em.includes("@")) { msg.textContent = "Ange en giltig e-postadress."; return; }
-      btn.disabled = true;
-      msg.textContent = "Kopplar på molnoptimeraren…";
-      try {
-        await api("api/planner/register", { method: "POST", body: JSON.stringify({ email: em }) });
-        toast("Molnoptimeraren är nu aktiv!");
-        renderOm();
-      } catch (e) {
-        msg.textContent = userErr(e);
-        btn.disabled = false;
-      }
-    };
-  }
 }
 
 // ---------- Startguiden (första start): lösenord -> Home Assistant -> prylar ----------
