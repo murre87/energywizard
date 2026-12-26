@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard para Homey — registo de alterações</h1>
 <p class="lead">Todas as alterações importantes do EnergyWizard para Homey estão documentadas aqui, em linguagem simples, com datas. O mesmo texto é mostrado no site EnergyWizard. A partir de 0.7.0 este ficheiro é mantido pelo release-please a partir de conventional commits; é criada uma GitHub Release por versão quando o pull request de release é fundido. O número de versão na app corresponde sempre à versão lançada.</p>
 <p><a href="homey.html">O que é suportado, honestamente</a> · <a href="homey-guide.html">Instalar passo a passo</a></p>
+<h2>0.7.11 <span class="date">(2026-12-26)</span></h2>
+<h3>Novidades</h3><ul>
+<li>Se um teste de controle real falhar, o motivo agora aparece como um código de erro anônimo na telemetria, para a falha ser encontrada e corrigida sem você enviar um registro — nunca nomes de dispositivos ou valores, e o código é apagado quando o teste dá certo. Casas totalmente prontas (equipamentos aprovados, planejador conectado) podem receber um único lembrete com exatamente o toque que falta. Tudo funciona em modo sombra até você mesmo ligar o controle real por dispositivo. Grátis durante o beta, taxa baixa depois para o planejamento premium. Fechaduras, alarmes e portas de garagem nunca são tocados.</li>
+</ul>
 <h2>0.7.10 <span class="date">(2026-12-26)</span></h2>
 <h3>Novidades</h3><ul>
 <li>O planejamento na nuvem está agora ligado desde o início: conecta-se automaticamente com uma chave de casa anônima, sem e-mail, conta ou toque extra, e o plano é buscado de imediato. Tudo funciona em modo sombra até você mesmo aprovar o controle real por dispositivo. Grátis durante o beta, taxa baixa depois para o planejamento premium — e você pode desligar o planejamento na nuvem quando quiser nas configurações, depois disso ele nunca se conecta automaticamente de novo. Fechaduras, alarmes e portas de garagem nunca são tocados.</li>
