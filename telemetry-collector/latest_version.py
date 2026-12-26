@@ -37,7 +37,9 @@ Anropet lagras inte.
 Serverstyrd notis (Homey 0.7.7, Emil 2026-12-23): svaret kan
 bära en notis-flagga notify={id, kind:"next_step"} när
 EW_NOTIFY_<PLATTFORM>=<id> är satt (t.ex.
-EW_NOTIFY_HOMEY=knuff-2026-12-23). Flaggan bär bara id + typ,
+EW_NOTIFY_HOMEY=knuff-2026-12-23, eller
+EW_NOTIFY_HOMEY=redo-2026-12-26:ready_sharp för bara redo
+hus sedan Homey 0.7.11). Flaggan bär bara id + typ,
 aldrig fritext — appen visar sin egen lokaliserade
 nästa-steg-text, så den kan per konstruktion inte bli reklam.
 Standard av (ingen miljövariabel = ingen flagga). Felformat id
@@ -148,13 +150,20 @@ def latest_for(platform: str):
     if not _VERSION_RE.match(value):
         return 503, {"error": "misconfigured", "platform": platform}
     payload = {"platform": platform, "latest": value}
-    notify_id = os.environ.get(
+    notify_value = os.environ.get(
         "EW_NOTIFY_" + platform.upper().replace("-", "_"), ""
     ).strip()
-    if notify_id:
-        if not _NOTIFY_ID_RE.match(notify_id):
+    if notify_value:
+        # "<id>" = next_step som förut. "<id>:ready_sharp"
+        # (Homey 0.7.11) går bara till redo hus i appen.
+        # Allt annat är felformat och svarar 503 ärligt.
+        notify_id, sep, kind = notify_value.partition(":")
+        if not sep:
+            kind = "next_step"
+        if kind not in ("next_step", "ready_sharp") \
+                or not _NOTIFY_ID_RE.match(notify_id):
             return 503, {"error": "misconfigured", "platform": platform}
-        payload["notify"] = {"id": notify_id, "kind": "next_step"}
+        payload["notify"] = {"id": notify_id, "kind": kind}
     return 200, payload
 
 
