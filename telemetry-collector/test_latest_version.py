@@ -167,3 +167,17 @@ def test_fetchers_anvander_stdlib_inte_requests(monkeypatch):
     assert latest_version._fetch_docker() == "1.939"
     import inspect
     assert "import requests" not in inspect.getsource(latest_version)
+
+
+def test_notify_ready_sharp_bara_redo_hus(monkeypatch):
+    monkeypatch.setenv("EW_LATEST_VERSION_HOMEY", "0.7.11")
+    monkeypatch.setenv("EW_NOTIFY_HOMEY", "redo-2026-12-26:ready_sharp")
+    status, payload = latest_version.latest_for("homey")
+    assert status == 200
+    assert payload["notify"] == {"id": "redo-2026-12-26", "kind": "ready_sharp"}
+    for bad in ["redo-1:reklam", "redo-1:", ":ready_sharp",
+                "redo-1:ready_sharp:extra", "Köp nu!:ready_sharp"]:
+        monkeypatch.setenv("EW_NOTIFY_HOMEY", bad)
+        status, payload = latest_version.latest_for("homey")
+        assert status == 503, bad
+        assert payload["error"] == "misconfigured"
