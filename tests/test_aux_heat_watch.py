@@ -34,7 +34,9 @@ def test_realtid_notis_vid_start_och_inte_igen_förrän_av_i_tio_minuter():
     st, n = w.realtime(1, 0, None, 1000)
     assert n == [1] and st["on"]
     st, n = w.realtime(1, 1, st, 1060)
-    assert n is None                                   # redan på
+    assert n == [2]                                    # upptrappning steg 1 -> steg 2 ger egen notis
+    st, n = w.realtime(1, 1, st, 1100)
+    assert n is None                                   # samma steg igen: ingen ny notis
     st, n = w.realtime(0, 0, st, 1120)
     assert n is None and st["on"]                      # kort avbrott
     st, n = w.realtime(1, 0, st, 1180)
@@ -43,6 +45,22 @@ def test_realtid_notis_vid_start_och_inte_igen_förrän_av_i_tio_minuter():
     st, _ = w.realtime(0, 0, st, 2000 + 601)
     assert not st["on"]
     st, n = w.realtime(0, 1, st, 3000)
+    assert n == [2]
+
+
+def test_realtid_bada_stegen_samtidigt_en_notis_och_fladder_ger_ingen_extra():
+    st, n = w.realtime(1, 1, None, 1000)
+    assert n == [1, 2]
+    st, n = w.realtime(1, 0, st, 1060)                 # steg 2 släpper
+    assert n is None
+    st, n = w.realtime(1, 1, st, 1120)                 # steg 2 igen samma körning
+    assert n is None
+
+
+def test_realtid_gammalt_tillstand_utan_steglista_notifierar_korande_steg_en_gang():
+    st, n = w.realtime(1, 0, {"on": True, "off_since": None}, 1000)
+    assert n == [1] and st["steps"] == [1]
+    st, n = w.realtime(1, 1, st, 1060)
     assert n == [2]
 
 
