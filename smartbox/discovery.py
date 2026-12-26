@@ -267,7 +267,9 @@ def read_all_entities() -> list[dict]:
 
     out = []
     batch = 150
+    full_batch = batch
     i = 0
+    skipped_run = 0
     import json
     while True:
         chunk_template = _TEMPLATE.replace(
@@ -281,15 +283,30 @@ def read_all_entities() -> list[dict]:
             if r.status_code == 400 and batch > 1:
                 batch = max(1, batch // 2)
                 continue
+            # En enda entitet kan också ge 400 (loggen 2026-12-23: 309-310).
+            # raise_for_status avbröt då resten av huset, så bilen och
+            # laddaren efter den syntes inte (#1186, #1242). Hoppa över den
+            # och fortsätt; 25 sådana i rad betyder att HA inte går att läsa.
+            if r.status_code == 400 and batch == 1:
+                print(f"⚠️ discovery: entitet {i} gav HTTP 400 även ensam, hoppas över så resten av huset kan skannas.")
+                i += 1
+                batch = full_batch
+                skipped_run += 1
+                if skipped_run > 25:
+                    print("⚠️ discovery: för många entiteter i rad gav HTTP 400, avbryter.")
+                    break
+                continue
             r.raise_for_status()
             rows = json.loads(r.text)
         except Exception as e:
             print(f"⚠️ discovery: hämtning av entiteter {i}-{i + batch} misslyckades: {e}")
             break
+        skipped_run = 0
         if not rows:
             break
         out.extend(rows)
         i += batch
+        batch = full_batch
     return out
 
 
