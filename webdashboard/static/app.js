@@ -5254,7 +5254,7 @@ async function loadUpdates(force) {
     .then(([t, snap, hw, ver]) => { const el = document.getElementById("sysstatus"); if (!el) return;
       const tile = (icon, label, value) => `<div class="card" style="padding:12px"><div class="note">${icon} ${label}</div><div style="font-weight:700;margin-top:4px">${esc(value)}</div></div>`;
       el.innerHTML = tile("🧪", "Systemtest", t && t.status ? (t.status.state === "running" ? "Pågår…" : t.status.state === "done" ? "Klart" : "Ej kört") : "Ej kört")
-        + tile("📸", "Planbilder", snap && snap.status && snap.status.fresh ? "Sparade" : "Väntar")
+        + tile("🗂️", "Planernas ögonblicksbilder", snap && snap.status && snap.status.fresh ? "Sparade" : "Väntar")
         + tile("🚿", "Varmvatten", hw && hw.status && hw.status.fresh ? "Aktiv styrning" : "Okänd status")
         + tile("⬆️", "Version", (ver && ver.running) || "okänd");
     });
