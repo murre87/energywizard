@@ -365,15 +365,47 @@ def test_partial_status_and_wrong_readback_do_not_report_success(heater, monkeyp
     assert len(heater.writes) == 1
 
 
-def test_ambiguous_delivery_blocks_replay_until_independent_confirmation(heater):
+def test_unconfirmed_write_clears_memory_and_next_goal_is_sent(heater):
+    # Larsfrisk-felklassen: obekräftat värde nollställer minnet, så nästa mål
+    # verkligen skickas i stället för att blockeras av en fastnad pending.
     d = driver(control_enabled=True, points={"room_target": binding()})
+    d._confirm_s = 0.2
+    d._confirm_poll_s = 0.05
     heater.apply = False
     assert not d.set_room_temp(42)
-    assert not d.set_room_temp(42)
-    assert len(heater.writes) == 1
-    heater.points["3699"]["value"]["integerValue"] = 420
+    assert d._pending is None
+    heater.apply = True
+    assert d.set_room_temp(41)
+    assert [w[0]["integerValue"] for w in heater.writes] == [420, 410]
+
+
+def test_slow_readback_confirms_without_resending(heater, monkeypatch):
+    # Pumpen visar gamla värdet i två läsningar och sedan nya: lyckad skrivning,
+    # värdet skickas bara en gång.
+    d = driver(control_enabled=True, points={"room_target": binding()})
+    d._confirm_s = 2.0
+    d._confirm_poll_s = 0.01
+    original = heater.request
+    gets_after_patch = [0]
+
+    def slow(*args, **kwargs):
+        if args[3] == "PATCH":
+            heater.apply = False
+            result = original(*args, **kwargs)
+            heater.apply = True
+            return result
+        result = original(*args, **kwargs)
+        if heater.writes:
+            gets_after_patch[0] += 1
+            if gets_after_patch[0] >= 3:
+                heater.points["3699"]["value"]["integerValue"] = 420
+                result["3699"]["value"]["integerValue"] = 420
+        return result
+
+    monkeypatch.setattr(nibe, "_request", slow)
     assert d.set_room_temp(42)
     assert len(heater.writes) == 1
+    assert d._pending is None
 
 
 def test_timeout_after_patch_does_not_replay(heater, monkeypatch):

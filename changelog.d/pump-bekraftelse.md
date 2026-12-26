@@ -1,0 +1,1 @@
+- **Pumpens börvärde frågas om innan det räknas som misslyckat.** En Nibe-pump som visar gamla värdet strax efter en skrivning räknas inte längre som tyst: EnergyWizard frågar om värdet i några sekunder (utan att skicka det två gånger), och ett obekräftat värde nollställer minnet så nästa mål verkligen skickas. Idé från larsfrisk.

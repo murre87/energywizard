@@ -52,6 +52,12 @@ _PRESET_MODELS = re.compile(r"\bS(?:1155|1255|735C?)(?:\b|-)", re.I)
 # Värmekurvans förskjutning (S735/S1255: holding 30 "Heating offset climate system 1", s8, -10..10, utan enhet).
 _OFFSET_DEFAULTS = {"offset_base_c": 20.5, "offset_steps_per_c": 2.0, "offset_normal": 0.0,
                     "offset_min": -5.0, "offset_max": 5.0}
+# Idé från larsfrisk (AGPL-3.0, öppen bas): en Nibe S1255 kan visa det gamla börvärdet
+# strax efter en skrivning. Fråga därför om värdet igen under högst några sekunder
+# (bara läsningar, värdet skickas aldrig två gånger) innan skrivningen räknas som
+# obekräftad. Taket håller huvudloopen fri.
+_CONFIRM_S = 4.0
+_CONFIRM_POLL_S = 0.5
 
 
 class LocalRestError(RuntimeError):
@@ -206,6 +212,8 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
         self._device = None
         self._product = None
         self._pending = None
+        self._confirm_s = _CONFIRM_S
+        self._confirm_poll_s = _CONFIRM_POLL_S
 
     def hot_water_ready(self):
         """An optional installation mode guard is read, never forced."""
@@ -366,10 +374,16 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
         try:
             points = self._read_points()
             if self._pending is not None:
-                pending_binding, pending_raw = self._pending
-                _, pending = self._resolve(points, pending_binding, writable=True)
-                if pending["value"]["integerValue"] != pending_raw:
-                    return False
+                pending_field, pending_binding, pending_raw = self._pending
+                if pending_field == "hot_water_boost":
+                    # Boost behåller gamla säkerheten: en obekräftad start släpps
+                    # inte förrän pumpen bekräftat den.
+                    _, pending = self._resolve(points, pending_binding, writable=True)
+                    if pending["value"]["integerValue"] != pending_raw:
+                        return False
+                # Börvärden: en tidigare obekräftad skrivning får aldrig blockera nya
+                # mål - minnet nollställs och det nya målet skrivs ändå
+                # (larsfrisk-felklassen där pumpen fastnade på ett gammalt börvärde).
                 self._pending = None
             key, point = self._resolve(points, binding, writable=True)
             if field == 'hot_water_boost' and value == binding.get('start_value') and 'hot_water_mode' in self._bindings:
@@ -419,14 +433,29 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
                 return False
             if point["value"]["integerValue"] == int(raw):
                 return True
-            self._pending = (dict(binding), int(raw))
+            self._pending = (field, dict(binding), int(raw))
             payload = [{"type": "datavalue", "isOk": True, "variableId": int(key),
                         "integerValue": int(raw), "stringValue": ""}]
             status = self._call("PATCH", f"/api/v1/devices/{self._device}/points", payload)
             # Always read back independently; PATCH success alone is not confirmation.
-            _, actual = self._resolve(self._read_points(), binding, writable=True)
-            if actual["value"]["integerValue"] != int(raw):
-                return False
+            # Pumpen kan visa gamla värdet en stund: fråga om igen i några sekunder,
+            # bara läsningar, aldrig omskick av värdet.
+            deadline = time.monotonic() + max(0.0, self._confirm_s)
+            while True:
+                _, actual = self._resolve(self._read_points(), binding, writable=True)
+                if actual["value"]["integerValue"] == int(raw):
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    # Obekräftat, inte "pumpen svarar inte": skrivningen kan ha landat
+                    # men återläsningen hann inte med. Nollställ minnet så nästa mål
+                    # verkligen skickas, även om det går tillbaka till förra värdet.
+                    if field != "hot_water_boost":
+                        self._pending = None
+                    log.warning("NIBE local setting unconfirmed after %.1f s of read-back; "
+                                "write may have landed, memory cleared, no replay", self._confirm_s)
+                    return False
+                time.sleep(min(self._confirm_poll_s, remaining))
             self._pending = None
             # Svarsformen skiljer mellan firmwares: {"<id>": "modified"} eller hela den uppdaterade punkten (S1255, #152).
             # Den oberoende återläsningen ovan är det som avgör; ekot får bara inte motsäga den.
