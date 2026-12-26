@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.433 (2026-12-26)
+- **Notis även när tillsatsen trappar upp till steg 2.** Förut kom en notis när tillsatsen startade, men ingen ny om den gick vidare från steg 1 till steg 2 under samma körning. Nu ger varje steg (1 och 2) en egen notis, högst en gång per körning, och HGW-notisen fungerar som förut. Stängs av under Inställningar → Notiser som förut.
+
 ## 1.2.432 (2026-12-26)
 - **Pumpens börvärde frågas om innan det räknas som misslyckat.** En Nibe-pump som visar gamla värdet strax efter en skrivning räknas inte längre som tyst: EnergyWizard frågar om värdet i några sekunder (utan att skicka det två gånger), och ett obekräftat värde nollställer minnet så nästa mål verkligen skickas. Idé från larsfrisk.
 
