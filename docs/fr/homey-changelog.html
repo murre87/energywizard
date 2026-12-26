@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard pour Homey — journal des modifications</h1>
 <p class="lead">Toutes les modifications importantes d'EnergyWizard pour Homey sont documentées ici, en langage clair, avec les dates. Le même texte est affiché sur le site EnergyWizard. À partir de 0.7.0, ce fichier est maintenu par release-please à partir de commits conventionnels ; une GitHub Release est créée par version lorsque la pull request de release est fusionnée. Le numéro de version dans l'app correspond toujours à la version publiée.</p>
 <p><a href="homey.html">Ce qui est pris en charge, honnêtement</a> · <a href="homey-guide.html">Installer étape par étape</a></p>
+<h2>0.7.11 <span class="date">(2026-12-26)</span></h2>
+<h3>Nouveautés</h3><ul>
+<li>Si un test de pilotage réel échoue, la raison apparaît désormais comme un code d&#x27;erreur anonyme dans la télémétrie, pour trouver et corriger le défaut sans que vous envoyiez de journal — jamais de noms d&#x27;appareils ni de valeurs, et le code s&#x27;efface quand le test réussit. Les maisons entièrement prêtes (équipements approuvés, planificateur connecté) peuvent recevoir un seul rappel avec exactement l&#x27;appui restant. Tout fonctionne en mode ombre jusqu&#x27;à ce que vous activiez vous-même le pilotage réel par appareil. Gratuit pendant la bêta, faible tarif ensuite pour la planification premium. Serrures, alarmes et portes de garage ne sont jamais touchées.</li>
+</ul>
 <h2>0.7.10 <span class="date">(2026-12-26)</span></h2>
 <h3>Nouveautés</h3><ul>
 <li>La planification cloud est désormais active dès le début : elle se connecte automatiquement avec une clé de maison anonyme, sans e-mail, compte ni toucher supplémentaire, et le plan est récupéré immédiatement. Tout fonctionne en mode ombre jusqu’à ce que vous approuviez vous-même le contrôle réel par appareil. Gratuite pendant la bêta, faible tarif ensuite pour la planification premium — et vous pouvez désactiver la planification cloud à tout moment dans les réglages, après quoi elle ne se reconnecte jamais automatiquement. Serrures, alarmes et portes de garage ne sont jamais touchées.</li>

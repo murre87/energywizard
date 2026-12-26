@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard for Homey — changelog</h1>
 <p class="lead">All notable changes to EnergyWizard for Homey are documented here, in plain language, with dates. The same text is shown on the EnergyWizard website. From 0.7.0 this file is maintained by release-please from conventional commits; a GitHub Release is created per version when the release pull request is merged. The version number in the app always matches the release version.</p>
 <p><a href="homey.html">What is supported, honestly</a> · <a href="homey-guide.html">Install step by step</a></p>
+<h2>0.7.11 <span class="date">(2026-12-26)</span></h2>
+<h3>Features</h3><ul>
+<li>If a test for real control fails, the reason now shows as an anonymous error code in the telemetry, so the fault can be found and fixed without you sending a log — never device names or values, and the code is cleared when the test succeeds. Houses that are fully ready (equipment approved, planner connected) can get a single reminder with exactly the tap that remains. Everything runs in shadow mode until you turn real control on per device yourself. Free during beta, a low fee later for premium planning. Locks, alarms and garage doors are never touched.</li>
+</ul>
 <h2>0.7.10 <span class="date">(2026-12-26)</span></h2>
 <h3>Features</h3><ul>
 <li>Cloud planning is now on from the start: it connects automatically with an anonymous house key, without email, an account or an extra tap, and the plan is fetched right away. Everything runs in shadow mode until you approve real control per device yourself. Free during beta, a low fee later for premium planning — and you can turn cloud planning off at any time in the settings, after which it never connects automatically again. Locks, alarms and garage doors are never touched.</li>
