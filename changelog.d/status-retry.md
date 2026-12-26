@@ -1,1 +1,0 @@
-- **Status fastnar inte som okänd efter omstart.** Moln-/Skarp-knapparna och skugg-/kontrollvarningarna på Översikt försöker igen själva och rättar sig när servern svarar, i stället för att ligga kvar som "kunde inte läsas" efter en uppdatering.

@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.431 (2026-12-26)
+- **Status fastnar inte som okänd efter omstart.** Moln-/Skarp-knapparna och skugg-/kontrollvarningarna på Översikt försöker igen själva och rättar sig när servern svarar, i stället för att ligga kvar som "kunde inte läsas" efter en uppdatering.
+
 ## 1.2.430 (2026-12-26)
 - **Molnplaneringen är på från början.** Alla som skaffar EnergyWizard via Home Assistant eller Docker får molnplaneringen påslagen automatiskt och anonymt, utan extra tryck och utan e-post — gratis under den öppna betan, med en låg avgift på sikt. Huset stannar i skuggläge tills du själv godkänner skarp styrning, säkerhetsspärrarna körs alltid lokalt och lås, larm och garage rörs aldrig. Vill du inte ha den stänger du av den med en knapp i premiumkortet eller under Om EnergyWizard; e-post är valfri och behövs bara för månadsrapporten.
 
