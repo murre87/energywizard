@@ -81,7 +81,109 @@
     return L.join("\n") + "\n";
   }
 
-  if (typeof module !== "undefined") module.exports = { build, tzSafe, ADDON };
+  // Samma compose-fil, med en rad om var den klistras in. Inte provad på riktig Unraid/TrueNAS/Portainer/Proxmox.
+  function platforms(a) {
+    const yml = build(a);
+    if (yml === null) return null;
+    const note = {
+      portainer: "# Portainer: Stacks → Add stack → klistra in. Samma fil som docker-compose.yml.",
+      unraid: "# Unraid: Compose Manager, eller spara som docker-compose.yml. Inte en Community Applications-mall.",
+      truenas: "# TrueNAS SCALE: Apps → Custom App / Install via YAML. Samma tjänster som docker-compose.yml.",
+    };
+    const stamp = (line) => line + "\n" + yml;
+    return {
+      "docker-compose.yml": yml,
+      "portainer-stack.yml": stamp(note.portainer),
+      "unraid-compose.yml": stamp(note.unraid),
+      "truenas-compose.yml": stamp(note.truenas),
+      "proxmox-lxc.sh": proxmoxScript(a, yml),
+    };
+  }
+
+  function proxmoxScript(a, yml) {
+    return [
+      "#!/bin/bash",
+      "# EnergyWizard på Proxmox: Debian-LXC med Docker. Kör som root på värden.",
+      "# Inte provad mot en riktig Proxmox-värd. Nätverk: " + (a.lan ? "brygga med värdens LAN, host-nät i containern." : "bara publicerade portar."),
+      "set -euo pipefail",
+      "CTID=${CTID:-120}",
+      "HOSTNAME=${HOSTNAME:-energywizard}",
+      "STORAGE=${STORAGE:-local-lvm}",
+      "TEMPLATE=${TEMPLATE:-local:vztmpl/debian-12-standard_amd64.tar.zst}",
+      "pct create \"$CTID\" \"$TEMPLATE\" --hostname \"$HOSTNAME\" --memory 2048 --cores 2 --rootfs \"${STORAGE}:8\" --net0 name=eth0,bridge=vmbr0,ip=dhcp --unprivileged 1 --features nesting=1,keyctl=1",
+      "pct start \"$CTID\"",
+      "pct exec \"$CTID\" -- bash -lc 'apt-get update && apt-get install -y ca-certificates curl && install -m 0755 -d /etc/apt/keyrings && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc && chmod a+r /etc/apt/keyrings/docker.asc && echo \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo \"$VERSION_CODENAME\") stable\" > /etc/apt/sources.list.d/docker.list && apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin'",
+      "pct exec \"$CTID\" -- mkdir -p /opt/energywizard",
+      "cat > /tmp/energywizard-compose.yml <<'EWCOMPOSE'",
+      yml.replace(/\n$/, ""),
+      "EWCOMPOSE",
+      "pct push \"$CTID\" /tmp/energywizard-compose.yml /opt/energywizard/docker-compose.yml",
+      "pct exec \"$CTID\" -- bash -lc 'cd /opt/energywizard && docker compose up -d'",
+      "echo \"Öppna http://<lxc-adress>:8503 när containern har en adress.\"",
+      "",
+    ].join("\n");
+  }
+
+  // Före installation: vad huset kan få, utan att låtsas att något redan är inkopplat.
+  // Nivåerna följer den ärliga märkeslistan: styr, skugga först, eller bara läsning.
+  const COMPAT = {
+    pump: {
+      none: "none",
+      thermia: "control",
+      climate: "control",
+      nibe: "shadow",
+      sigrin: "shadow",
+      qvantum: "shadow",
+      other: "unknown",
+    },
+    battery: {
+      none: "none",
+      solax: "control",
+      growatt: "control",
+      solis: "control",
+      fronius: "control",
+      foxess: "control",
+      ferroamp: "shadow",
+      solaredge: "read",
+      other: "read",
+    },
+    car: {
+      none: "none",
+      tesla: "control",
+      nissan: "control",
+      polestar: "read",
+      zeekr: "read",
+      other: "read",
+    },
+    charger: {
+      none: "none",
+      easee: "control",
+      ocpp: "shadow",
+      zaptec: "shadow",
+      other: "shadow",
+    },
+    meter: {
+      none: "none",
+      tibber: "read",
+      homewizard: "read",
+      p1: "read",
+    },
+  };
+
+  function compat(a) {
+    const pick = (kind) => COMPAT[kind][a[kind] || "none"] || "unknown";
+    const meter = pick("meter");
+    return {
+      overview: meter === "read",
+      pump: pick("pump"),
+      battery: pick("battery"),
+      car: pick("car"),
+      charger: pick("charger"),
+      meter: meter,
+    };
+  }
+
+  if (typeof module !== "undefined") module.exports = { build, tzSafe, ADDON, platforms, compat };
   if (typeof document === "undefined") return;
 
   function mount() {
@@ -93,6 +195,7 @@
     const pre = document.getElementById("composeYaml");
     const haos = document.getElementById("composeHaos");
     const dl = document.getElementById("composeDownload");
+    const platformsBox = document.getElementById("composePlatforms");
     let tz = "Europe/Stockholm";
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (e) { /* äldre webbläsare */ }
     function val(name) { const el = form.querySelector(`input[name="${name}"]:checked`); return el ? el.value : ""; }
@@ -102,11 +205,47 @@
       haos.hidden = yml !== null;
       out.hidden = yml === null;
       form.querySelectorAll(".compose-docker-only").forEach((el) => { el.hidden = yml === null; });
+      if (platformsBox) platformsBox.hidden = yml === null;
       if (yml === null) return;
       pre.textContent = yml;
       if (dl.dataset.url) URL.revokeObjectURL(dl.dataset.url);
       dl.dataset.url = URL.createObjectURL(new Blob([yml], { type: "text/yaml" }));
       dl.href = dl.dataset.url;
+      const files = platforms(a);
+      if (files && platformsBox) {
+        platformsBox.querySelectorAll("[data-platform]").forEach((el) => {
+          const name = el.getAttribute("data-platform");
+          const body = files[name];
+          if (!body) return;
+          if (el.dataset.url) URL.revokeObjectURL(el.dataset.url);
+          el.dataset.url = URL.createObjectURL(new Blob([body], { type: name.endsWith(".sh") ? "text/x-shellscript" : "text/yaml" }));
+          el.href = el.dataset.url;
+          el.download = name;
+        });
+      }
+    }
+    const compatForm = document.getElementById("compatForm");
+    const compatOut = document.getElementById("compatOut");
+    function renderCompat() {
+      if (!compatForm || !compatOut) return;
+      const val = (id) => { const el = document.getElementById(id); return el ? el.value : "none"; };
+      const r = compat({ pump: val("compatPump"), battery: val("compatBattery"), car: val("compatCar"), charger: val("compatCharger"), meter: val("compatMeter") });
+      const line = compatOut.getAttribute("data-lines");
+      const labels = line ? JSON.parse(line) : null;
+      if (!labels) return;
+      const word = (level) => labels[level] || level;
+      compatOut.textContent = [
+        labels.overview + ": " + (r.overview ? labels.yes : labels.needMeter),
+        labels.pump + ": " + word(r.pump),
+        labels.battery + ": " + word(r.battery),
+        labels.car + ": " + word(r.car),
+        labels.charger + ": " + word(r.charger),
+        labels.honest,
+      ].join(" · ");
+    }
+    if (compatForm) {
+      compatForm.addEventListener("change", renderCompat);
+      renderCompat();
     }
     form.addEventListener("change", render);
     document.getElementById("composeCopy").addEventListener("click", (ev) => {

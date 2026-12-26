@@ -403,6 +403,27 @@
     <p class="note">עדכון לעצמך פירושו שאתה בוחר גירסה ותזמון. עדכונים אוטומטיים (Watchtower) מביאים את הגרסה האחרונה כל שש שעות ללא בקשה וללא רולבק אוטומטי - כדי להיות מסוגל לחזור, למקם גרסה בקובץ ה-Comtch (למשל. <code>gcr.io/murre87/אנרגיהwizard:1.2.355.</code>במקום <code>האחרון</code>עוזר הבית תומך ב- amd64 ו-Aarch64 (64 סיביות Raspberry Pi), לא 32 סיביות זרועו 7, ועדיין לא הופעל נגד מתקן פיקוח אמיתי - הוא מסומן ללא הודעה עד שבדיקת HAOS מוכיחה את זרימת הדם. <b>הסרת:</b> ראשית, הפוך את מצב הצללים (או להחליף שליטה) ולתת למערכת לשחרר את המכשירים לפני הסרת מכולה / מדרון - אחרת מטען או משאבה ניתן להשאיר במערך האחרון של אנרגיה ויזארד.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="מיוצר docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">העתק עותק</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">להורדה docker-comume.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">אותן תשובות נותנות גם תבניות ל-Portainer, Unraid ו-TrueNAS, וגם סקריפט ל-Proxmox. הן עוד לא נוסו על המארחים האלה.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">הורדת מחסנית Portainer</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">הורדת compose ל-Unraid</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">הורדת compose ל-TrueNAS</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">הורדת סקריפט Proxmox</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>אפשר לשלוט בבית? בדקו לפני ההתקנה.</h3>
+      <p class="note">בחרו מה יש לכם. התשובה אומרת במה EnergyWizard יכול לשלוט, מה רק נקרא, ומה מתחיל במצב צל. שום דבר לא נשלח.</p>
+      <form id="compatForm" class="compose-form">
+        <label>משאבת חום <select id="compatPump"><option value="none">אין לי</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>סוללת בית <select id="compatBattery"><option value="none">אין לי</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>רכב <select id="compatCar"><option value="none">אין לי</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>עמדת טעינה <select id="compatCharger"><option value="none">אין לי</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>מונה חשמל <select id="compatMeter"><option value="none">אין לי</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "סקירה", "yes": "כן, עם מונה ומחיר", "needMeter": "צריך מונה חשמל", "none": "אין לי", "control": "אפשר לשלוט", "shadow": "קודם מצב צל", "read": "קריאה בלבד", "unknown": "מותג לא ידוע, מצביעים על הערכים במדריך", "pump": "משאבת חום", "battery": "סוללת בית", "car": "רכב", "charger": "עמדת טעינה", "honest": "שליטה שלא אומתה מתחילה במצב צל. מנעולים, אזעקות ושער חניה לא נוגעים בהם."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

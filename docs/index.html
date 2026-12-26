@@ -424,6 +424,27 @@
     <p class="note">Uppdaterar du själv väljer du version och tidpunkt. Automatisk uppdatering (Watchtower) hämtar senaste versionen var sjätte timme utan att fråga och utan automatisk återställning — vill du kunna gå tillbaka, pinna en version i compose-filen (t.ex. <code>ghcr.io/murre87/energywizard:1.2.355</code>) i stället för <code>latest</code>. Tillägget i Home Assistant stöder amd64 och aarch64 (64-bitars Raspberry Pi), inte 32-bitars armv7, och har ännu inte körts mot en riktig Supervisor-installation — det är märkt overifierat tills en HAOS-testare bevisat flödet. <b>Avinstallera:</b> slå först på skuggläge (eller stäng av styrningen) och låt systemet släppa prylarna innan du tar bort containern/tillägget — annars kan en laddbox eller pump stå kvar i det läge EnergyWizard senast satte.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Genererad docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Kopiera</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Ladda ner docker-compose.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">Samma svar ger mallar för Portainer, Unraid och TrueNAS, plus ett Proxmox-skript. De är inte provade på de värdarna än.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Ladda ner Portainer-stack</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Ladda ner Unraid-compose</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">Ladda ner TrueNAS-compose</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Ladda ner Proxmox-skript</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>Kan huset styras? Kolla innan du installerar.</h3>
+      <p class="note">Välj det du har. Svaret säger vad EnergyWizard kan styra, vad som bara läses och vad som börjar i skuggläge. Inget skickas någonstans.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Värmepump <select id="compatPump"><option value="none">Har inte</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump med climate i Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Annat märke</option></select></label>
+        <label>Husbatteri <select id="compatBattery"><option value="none">Har inte</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Annat märke, läses</option></select></label>
+        <label>Bil <select id="compatCar"><option value="none">Har inte</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Annan bil i Home Assistant</option></select></label>
+        <label>Laddbox <select id="compatCharger"><option value="none">Har inte</option><option value="easee">Easee</option><option value="ocpp">OCPP-laddbox</option><option value="zaptec">Zaptec</option><option value="other">Annan laddbox</option></select></label>
+        <label>Elmätare <select id="compatMeter"><option value="none">Har inte</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Annan P1/HAN-mätare</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Översikt", "yes": "ja, med mätare och pris", "needMeter": "behöver en elmätare", "none": "Har inte", "control": "kan styras", "shadow": "skuggläge först", "read": "läses", "unknown": "okänt märke, peka ut värdena i guiden", "pump": "Värmepump", "battery": "Husbatteri", "car": "Bil", "charger": "Laddbox", "honest": "Overifierad styrning börjar i skuggläge. Lås, larm och garage rörs aldrig."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

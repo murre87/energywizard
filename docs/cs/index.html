@@ -411,6 +411,27 @@
     <p class="note">Aktualizovat sám znamená, že si volíte verzi i čas. Automatické aktualizace (Watchtower) stahují nejnovější verzi každých šest hodin bez ptaní a bez automatického návratu — abyste se mohli vrátit, připněte v souboru compose verzi (např. <code>ghcr.io/murre87/energywizard:1.2.355</code>) místo <code>latest</code>. Doplněk pro Home Assistant podporuje amd64 a aarch64 (64bitové Raspberry Pi), ne 32bitové armv7, a dosud neběžel proti skutečné instalaci Supervisor — je označen jako neověřený, dokud tester s HAOS tok neprokáže. <b>Odinstalace:</b> nejdřív zapněte stínový režim (nebo řízení vypněte) a nechte systém zařízení uvolnit, než kontejner/doplněk odstraníte — jinak může nabíječka nebo čerpadlo zůstat ve stavu, který EnergyWizard naposledy nastavil.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Vygenerovaný docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Kopírovat</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Stáhnout docker-compose.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">Stejné odpovědi dají i šablony pro Portainer, Unraid a TrueNAS a skript pro Proxmox. Na těch hostitelích ještě nebyly vyzkoušeny.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Stáhnout stack pro Portainer</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Stáhnout compose pro Unraid</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">Stáhnout compose pro TrueNAS</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Stáhnout skript pro Proxmox</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>Lze dům řídit? Zkontrolujte to před instalací.</h3>
+      <p class="note">Vyberte, co máte. Odpověď říká, co EnergyWizard může řídit, co se jen čte a co začíná ve stínovém režimu. Nic se nikam neodesílá.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Tepelné čerpadlo <select id="compatPump"><option value="none">Nemám</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>Domácí baterie <select id="compatBattery"><option value="none">Nemám</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>Auto <select id="compatCar"><option value="none">Nemám</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>Nabíječka <select id="compatCharger"><option value="none">Nemám</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>Elektroměr <select id="compatMeter"><option value="none">Nemám</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Přehled", "yes": "ano, s měřičem a cenou", "needMeter": "potřebuje elektroměr", "none": "Nemám", "control": "lze řídit", "shadow": "nejprve stínový režim", "read": "jen se čte", "unknown": "neznámá značka, hodnoty ukážete v průvodci", "pump": "Tepelné čerpadlo", "battery": "Domácí baterie", "car": "Auto", "charger": "Nabíječka", "honest": "Neověřené řízení začíná ve stínovém režimu. Zámky, alarmy a garáž se nikdy neovládají."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

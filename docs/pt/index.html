@@ -403,6 +403,27 @@
     <p class="note">Atualizar-se significa escolher a versão e o tempo. Atualizações automáticas (Watchtower) obtêm a versão mais recente a cada seis horas sem pedir e sem voltar automaticamente — para poder voltar atrás, afixar uma versão no arquivo de composição (por exemplo, o arquivo de composição). <code>ghcr.io/murre87/energywizard:1.2.355</code>) em vez de <code>última</code>. O add-on Home Assistant suporta amd64 e aarch64 (64 bits Raspberry Pi), não 32 bits armv7, e ainda não foi executado contra uma instalação Supervisor real — é rotulado não verificado até que um testador HAOS prove o fluxo. <b>Desinstalação:</b> primeiro ligue o modo sombra (ou desligue o comando) e deixe o sistema libertar os dispositivos antes de remover o recipiente/add-on – caso contrário, pode ficar um carregador ou bomba no último conjunto do EnergyWizard.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Gerado docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Copiar</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Baixar docker-compose.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">As mesmas respostas também dão modelos para Portainer, Unraid e TrueNAS, mais um script Proxmox. Ainda não foram testados nesses anfitriões.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Descarregar stack Portainer</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Descarregar compose Unraid</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">Descarregar compose TrueNAS</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Descarregar script Proxmox</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>A casa pode ser controlada? Verifique antes de instalar.</h3>
+      <p class="note">Escolha o que tem. A resposta diz o que o EnergyWizard pode controlar, o que só é lido e o que começa em modo sombra. Nada é enviado.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Bomba de calor <select id="compatPump"><option value="none">Não tenho</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>Bateria doméstica <select id="compatBattery"><option value="none">Não tenho</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>Carro <select id="compatCar"><option value="none">Não tenho</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>Carregador <select id="compatCharger"><option value="none">Não tenho</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>Contador <select id="compatMeter"><option value="none">Não tenho</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Visão geral", "yes": "sim, com contador e preço", "needMeter": "precisa de um contador", "none": "Não tenho", "control": "pode ser controlado", "shadow": "modo sombra primeiro", "read": "só leitura", "unknown": "marca desconhecida, indique os valores no guia", "pump": "Bomba de calor", "battery": "Bateria doméstica", "car": "Carro", "charger": "Carregador", "honest": "O controlo não verificado começa em modo sombra. Fechaduras, alarmes e garagem nunca são tocados."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

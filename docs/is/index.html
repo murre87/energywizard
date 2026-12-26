@@ -411,6 +411,27 @@
     <p class="note">Að uppfæra sjálf(ur) þýðir að þú velur útgáfu og tímasetningu. Sjálfvirkar uppfærslur (Watchtower) sækja nýjustu útgáfu á sex klukkustunda fresti án þess að spyrja og án sjálfvirkrar afturköllunar — til að geta farið til baka skaltu festa útgáfu í compose-skránni (t.d. <code>ghcr.io/murre87/energywizard:1.2.355</code>) í stað <code>latest</code>. Home Assistant-viðbótin styður amd64 og aarch64 (64-bita Raspberry Pi), ekki 32-bita armv7, og hefur ekki enn verið keyrð gegn raunverulegri Supervisor-uppsetningu — hún er merkt óstaðfest þar til HAOS-prófari sannar flæðið. <b>Að fjarlægja:</b> kveiktu fyrst á skuggaham (eða slökktu á stjórnun) og láttu kerfið sleppa tækjunum áður en þú fjarlægir gám/viðbót — annars getur hleðslutæki eða dæla orðið eftir í stöðunni sem EnergyWizard stillti síðast.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Myndað docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Afrita</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Sækja docker-compose.yml</a></div></div>
+    <div id="composePlatforms" hidden>
+      <p class="note">Sömu svör gefa líka sniðmát fyrir Portainer, Unraid og TrueNAS, auk Proxmox-handrits. Þau hafa ekki verið reynd á þeim vélum enn.</p>
+      <div class="btnrow">
+        <a class="btn2 ghost" data-platform="portainer-stack.yml" href="#">Sækja Portainer-stafla</a>
+        <a class="btn2 ghost" data-platform="unraid-compose.yml" href="#">Sækja Unraid-compose</a>
+        <a class="btn2 ghost" data-platform="truenas-compose.yml" href="#">Sækja TrueNAS-compose</a>
+        <a class="btn2 ghost" data-platform="proxmox-lxc.sh" href="#">Sækja Proxmox-handrit</a>
+      </div>
+    </div>
+    <div id="compatCheck" class="card">
+      <h3>Er hægt að stýra húsinu? Athugaðu áður en þú setur upp.</h3>
+      <p class="note">Veldu það sem þú átt. Svarið segir hverju EnergyWizard getur stýrt, hvað er aðeins lesið og hvað byrjar í skuggaham. Ekkert er sent.</p>
+      <form id="compatForm" class="compose-form">
+        <label>Varmadæla <select id="compatPump"><option value="none">Á ekki</option><option value="thermia">Thermia via Husdata</option><option value="climate">Pump with climate in Home Assistant</option><option value="nibe">NIBE</option><option value="sigrin">Thermia Sigrin</option><option value="qvantum">Qvantum</option><option value="other">Other brand</option></select></label>
+        <label>Heimilisrafhlaða <select id="compatBattery"><option value="none">Á ekki</option><option value="solax">Solax</option><option value="growatt">Growatt</option><option value="solis">Solis</option><option value="fronius">Fronius</option><option value="foxess">FoxESS</option><option value="ferroamp">Ferroamp</option><option value="solaredge">SolarEdge</option><option value="other">Other brand, read only</option></select></label>
+        <label>Bíll <select id="compatCar"><option value="none">Á ekki</option><option value="tesla">Tesla</option><option value="nissan">Nissan</option><option value="polestar">Polestar</option><option value="zeekr">Zeekr</option><option value="other">Other car in Home Assistant</option></select></label>
+        <label>Hleðslustöð <select id="compatCharger"><option value="none">Á ekki</option><option value="easee">Easee</option><option value="ocpp">OCPP charger</option><option value="zaptec">Zaptec</option><option value="other">Other charger</option></select></label>
+        <label>Rafmagnsmælir <select id="compatMeter"><option value="none">Á ekki</option><option value="tibber">Tibber Pulse</option><option value="homewizard">HomeWizard P1</option><option value="p1">Other P1/HAN meter</option></select></label>
+      </form>
+      <p id="compatOut" class="note" data-lines='{"overview": "Yfirlit", "yes": "já, með mæli og verði", "needMeter": "þarf rafmagnsmæli", "none": "Á ekki", "control": "hægt að stýra", "shadow": "skuggahamur fyrst", "read": "aðeins lesið", "unknown": "óþekkt merki, bentu á gildin í leiðarvísinum", "pump": "Varmadæla", "battery": "Heimilisrafhlaða", "car": "Bíll", "charger": "Hleðslustöð", "honest": "Óstaðfest stýring byrjar í skuggaham. Lásum, viðvörunum og bílskúr er aldrei breytt."}'></p>
+    </div>
   </section>
 <section id="android">
     <div class="beta">

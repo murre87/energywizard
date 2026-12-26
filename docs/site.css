@@ -224,6 +224,10 @@ body.site .compose-q { border:1px solid var(--line); border-radius:14px; padding
 body.site .compose-q legend { float:left; width:100%; font-weight:700; padding:0; margin:0 0 10px; }
 body.site .compose-q label { clear:left; display:flex; gap:8px; align-items:center; min-height:44px; cursor:pointer; }
 body.site .compose-yaml { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; font-size:13px; line-height:1.5; }
+body.site #composePlatforms { margin:16px 0 18px; }
+body.site #compatCheck { margin-top:18px; }
+body.site #compatForm label { display:flex; flex-direction:column; align-items:stretch; gap:6px; font-weight:700; }
+body.site #compatForm select { min-height:44px; width:100%; font-weight:400; }
 
 /* Tabellrubriker bryts vid ordgrans, belopp haller ihop (Emil skarmtest 2026-12-23) */
 body.site .monthtable th { overflow-wrap:normal; hyphens:auto; }

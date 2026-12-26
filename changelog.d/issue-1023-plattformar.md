@@ -1,0 +1,1 @@
+- **Installationsmallar för Portainer, Unraid, TrueNAS och Proxmox, och en koll före installation (#1023).** Samma svar på sajten ger compose-filer för de värdarna och ett Proxmox-skript. En ruta säger vad huset kan få: styrt, bara läst eller skuggläge först. Mallarna är inte provade på de värdarna än.
