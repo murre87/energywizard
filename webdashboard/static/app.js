@@ -1538,7 +1538,7 @@ async function renderOversikt() {
     return true;
   };
   // Status som faller vid en omstart/uppdatering får inte fastna som
-  // "kunde inte läsas" när servern svarar igen (Emil 2026-12-26: Moln ? /
+  // okänd när servern svarar igen (Emil 2026-12-26: Moln ? /
   // Skarp ? + två felbanners kvar efter deployen). Felbannern visas ärligt
   // direkt, men läsningen försöks igen med växande paus och bannern
   // rensas/ersätts så fort ett svar kommer. 401 försöks inte igen -
