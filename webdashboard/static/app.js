@@ -3217,7 +3217,7 @@ function hiddenLoadsHtml(d) {
   if (!d || d.state === "unavailable")
     return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
       <div class="note">${esc(tr("Historiken kunde inte läsas just nu, så inga siffror visas. Försök igen om en stund."))}</div></div>`;
-  if (d.state === "no_data" || (!d.step && !d.always_on))
+  if (d.state === "no_data" || (!d.step && !d.always_on && !d.always_on_blocked))
     return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
       <div class="note">${esc(tr("Inte tillräckligt med historik ännu för att hitta dolda laster. EnergyWizard samlar förbrukning och utetemperatur och visar insikter här när det finns tillräckligt att jämföra - det fungerar även i skuggläge."))}</div>
       <div class="note" style="margin-top:6px">${esc(tr(`Historik hittills: ${cov.days || 0} dygn.`))}</div></div>`;
@@ -3252,6 +3252,10 @@ function hiddenLoadsHtml(d) {
       ${ao.rising ? `<div style="margin-top:4px;color:var(--warn)"><b>${esc(tr(`Varning: nattminimum har stigit från ungefär ${plain(ao.earlier_w, 0)} W till ${plain(ao.recent_w, 0)} W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.`))}</b></div>` : ""}
       <div class="note" style="margin-top:4px">${esc(tr(`Mätt som nattminimum under ${ao.nights} nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.`))}</div>
       ${markRow("always_on", ao)}</div>`;
+  } else if (d.always_on_blocked) {
+    body += `<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
+      <div style="font-size:1.05rem"><b>${esc(tr("Alltid på / standby"))}</b></div>
+      <div class="note" style="margin-top:4px">${esc(tr("Alltid-på går inte att skilja från värme ännu. Nattminimum innehåller uppvärmning som inte mäts separat, så ingen standby-siffra per år visas."))}</div></div>`;
   }
   return `<div class="card" style="margin-bottom:16px" id="hiddenloadscard">${head}
     <div class="note" style="margin-bottom:6px">${esc(tr("Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras."))}</div>

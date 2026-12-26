@@ -1,0 +1,1 @@
+- **Alltid på / standby räknar inte längre vintervärme som standby (#1222).** Nattminimum på ett hus med värmepump kunde bli flera kilowatt och tiotusentals kWh per år. Värmepumpens effekt dras nu bort när den finns, standby tas från varma nätter, och går värmen inte att skilja från standby visas ingen årsiffra.
