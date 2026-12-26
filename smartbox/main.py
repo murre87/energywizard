@@ -1998,8 +1998,7 @@ def _run_load_breakdown_and_alerts(now, _charger_list, car_charger_data, avg_tot
 def _run_weekly_mpc_backtest():
     """Veckovis MPC-skugg-backtest (systemets självvalidering). Körs bara om senaste är >7 dygn gammal."""
     try:
-        _mpc_age = mpc.last_backtest_age_days()
-        if _mpc_age is None or _mpc_age >= 7.0:
+        if mpc.weekly_backtest_due():
             print("🔮 Kör veckovis MPC-backtest (skuggläge, självvalidering)...")
             with heartbeat.long_task("mpc_backtest", 3600):     # tung och med flit lång: inget falsklarm
                 mpc.run_and_store_backtest(days=30)
