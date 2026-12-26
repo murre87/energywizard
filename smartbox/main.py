@@ -42,6 +42,7 @@ from urllib.parse import urlsplit, urlunsplit
 import decisions        # Besluts- och styrlogik för pump och radiatorer
 import gpm              # Global Priority Manager (Master Logic Tree)
 import planner_bridge   # planeringen som egen process (steg 4b): EW_PLANNER_MODE=local (standard) eller shadow
+import planner_auto     # molnplaneringen på från början, anonymt utan e-post (Emil 2026-12-26); skuggläget rörs aldrig
 import core_api         # Core:s eget API (steg 6a), AV som standard: EW_CORE_API=1 + EW_CORE_API_TOKEN
 import ha_publisher      # Publicerar härledda värden (priser, effektfördelning, COP, besparing) till HA
 import health            # Sensor-/länkövervakning (varnar när en sensor tystnat, sammanfattar HA-avbrott)
@@ -219,6 +220,13 @@ def _core_api_publish(actions):
 
 
 _planner = planner_bridge.Bridge()      # EW_PLANNER_MODE: local (standard, ingen skillnad) eller shadow (jämför med planerarens egen process, påverkar inget)
+# Molnplaneringen kopplas på automatiskt och anonymt redan vid
+# installationen (före väntan på Home Assistant nedan), i egen tråd så
+# huvudloopen aldrig blockeras. Respekterar uttryckligt EW_PLANNER_MODE,
+# EW_PLANNER_AUTO=0, ägarens avstängning och tidigare nej; försöker
+# igen med växande paus tills den är på. Bryggan plockar upp nyckeln
+# ur ew_settings inom 30 s. Skugg-/skarpläget ändras aldrig här.
+planner_auto.start_background_thread()
 last_heartbeat = datetime.now(_local_tz())
 
 # ============================================================

@@ -105,6 +105,21 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
         entitled = bool(admin or
                         (portal.get("api_key") and
                          plan in ("beta_free", "vip", "owner")))
+        # Ägarens avstängning (opt-out, Emil 2026-12-26) vinner över
+        # sparad registrering: molnet är av, den lokala grunden styr,
+        # och ingen premiumrättighet ska låtsas att det är på. Bara ett
+        # uttryckligt env-läge (bryggan lyder miljön) går före.
+        opt_out = get("planner_opt_out") is True
+        auto = get("planner_auto") is True
+        # Väntar automatiken på att koppla på? Bara då får UI:t säga
+        # "kopplas automatiskt, försöker igen" — vid ägarens nej,
+        # uttrycklig miljö eller EW_PLANNER_AUTO=0 försöker den inte.
+        auto_pending = bool(
+            not opt_out and not saved_tok and not env_mode
+            and str(environ.get("EW_PLANNER_AUTO") or "").strip().lower()
+            not in ("0", "false", "no", "off")
+            and not (portal.get("dismissed") is True
+                     and not portal.get("api_key")))
         stored = str(get("planner_status") or "").strip().lower()
         evidence_mode = str(get("planner_last_ok_mode") or
                             get("planner_last_fallback_mode") or "").strip().lower()
@@ -117,6 +132,9 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             cloud = mode == "remote" and bool(
                 str(environ.get("EW_PLANNER_URL", "")).strip() or entitled or
                 evidence_mode == "remote")
+        elif opt_out:
+            mode, cloud = "local", False
+            entitled = bool(admin)
         elif entitled or saved_tok or portal.get("api_key"):
             # Ingen env i den här processen (ewapp): delade inställningar
             # är källan, samma som WD läser. Det var synkfelet 2026-12-24.
@@ -195,6 +213,10 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             "fallback_active": bool(
                 last_bad and (not last_ok or last_bad > last_ok)),
             "shadow_house": bool(shadow_house),
+            "opt_out": bool(opt_out and not env_mode),
+            "auto": bool(auto),
+            "auto_pending": auto_pending,
+            "env_locked": bool(env_mode),
         }
     except Exception:
         return {"active": False, "status": "inactive", "mode": "local", "email": None,
@@ -202,4 +224,6 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
                 "entitled": False, "state": "inactive", "last_ok_at": None,
                 "last_fallback_at": None, "last_fallback_why": None,
                 "fallback_recent": False, "fallback_active": False,
-                "shadow_house": bool(shadow_house)}
+                "shadow_house": bool(shadow_house),
+                "opt_out": False, "auto": False,
+                "auto_pending": False, "env_locked": False}

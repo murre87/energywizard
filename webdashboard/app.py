@@ -1900,14 +1900,63 @@ async def planner_register(request: Request):
             return JSONResponse({"error": "Fick ingen nyckel från molnoptimeraren"}, status_code=502)
     except Exception as e:
         return JSONResponse({"error": f"Kunde inte nå molnoptimeraren: {type(e).__name__}"}, status_code=502)
+    plan = data.get("plan") or "beta_free"
     ew_settings.update(
         planner_mode="remote",
         planner_url=url,
         planner_token=key,
         planner_email=email,
-        planner_status="active",
+        planner_status="waiting",
+        planner_opt_out=False,
+        portal_signup={"api_key": key, "plan": plan, "email": email,
+                       "dismissed": True, "anonymous": False},
     )
-    return {"ok": True, "plan": data.get("plan") or "beta_free"}
+    return {"ok": True, "plan": plan}
+
+
+@app.post("/api/planner/opt-out")
+async def planner_opt_out(request: Request):
+    """Ägaren stänger av molnplaneringen (Emil 2026-12-26): nyckeln tas
+    bort, bryggan tappar den inom 30 s och den lokala grunden styr.
+    Skugg-/skarpläget ändras inte. Bara ägaren."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan stänga av molnplaneringen"}, status_code=403)
+    try:
+        import planner_auto
+    except ImportError:
+        return JSONResponse({"error": "Molnplaneringen kunde inte stängas av just nu"}, status_code=503)
+    result = planner_auto.opt_out()
+    return {"ok": True, **result, "planner_cloud": _planner_cloud_status()}
+
+
+@app.post("/api/planner/opt-in")
+async def planner_opt_in(request: Request):
+    """Ägaren slår på molnplaneringen igen: tidigare nej rensas och
+    kopplingen görs direkt, anonymt utan e-post. Ärligt svar om det
+    inte går — då försöker bakgrundstråden igen, aldrig fake-success."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan slå på molnplaneringen"}, status_code=403)
+    try:
+        import planner_auto
+    except ImportError:
+        return JSONResponse({"error": "Molnplaneringen kunde inte kopplas på just nu"}, status_code=503)
+    result = planner_auto.opt_in()
+    if not result.get("connected") and result.get("status") == "error":
+        planner_auto.start_background_thread()
+        return JSONResponse(
+            {"ok": False,
+             "error": "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.",
+             "planner_cloud": _planner_cloud_status()},
+            status_code=502)
+    if not result.get("connected"):
+        return JSONResponse(
+            {"ok": False,
+             "error": "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.",
+             "planner_cloud": _planner_cloud_status()},
+            status_code=409)
+    return {"ok": True, **result, "planner_cloud": _planner_cloud_status()}
 
 
 @app.post("/api/planner/portal")
