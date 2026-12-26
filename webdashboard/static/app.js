@@ -637,10 +637,14 @@ async function plannerOptToggle(action, btn) {
     btn.disabled = false;
   }
 }
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-planner-opt]");
-  if (b) plannerOptToggle(b.dataset.plannerOpt, b);
-});
+// Guard som hjälplyssnaren längre ned: kortfunktionerna körs också i
+// node-testharness utan document (test_ui_translations).
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-planner-opt]");
+    if (b) plannerOptToggle(b.dataset.plannerOpt, b);
+  });
+}
 
 function planCardHtml(d, planner) {
   // Tid och text sida vid sida när det får plats, annars tiden ovanför (förut bröts texten i en smal kolumn).
@@ -1638,7 +1642,7 @@ async function renderOversikt() {
           <div class="note" style="margin-top:4px"><span>Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna. Den lokala grunden styr huset under tiden, och säkerhetsspärrarna är alltid lokala.</span> <a href="#om" id="planneromlink" style="color:var(--acc)"><span>Läs mer under Om EnergyWizard</span></a>.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="icobtn" data-planner-opt="opt-in" style="font-weight:700"><span>Slå på molnplaneringen</span></button>
+          <button class="icobtn" data-planner-opt="opt-in" style="font-weight:700;background:var(--primary);color:#fff;border-color:var(--acc)"><span>Slå på molnplaneringen</span></button>
           <button class="icobtn" id="plannerdismiss"><span>Visa inte igen</span></button>
         </div>
       </div>
