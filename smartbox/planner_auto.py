@@ -151,6 +151,8 @@ def ensure_connected(get=None, update=None, environ=None, post=None,
             planner_url=url,
             planner_status="waiting",
             planner_auto=True,
+            **({"planner_trial_until": data["trial_until"]}
+               if data.get("trial_until") else {}),
             portal_signup={"api_key": key, "plan": plan, "email": email,
                            "dismissed": True, "anonymous": email is None},
         )

@@ -2,6 +2,12 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.439 (2026-12-27)
+- **Premiumkortet visar beviset och nedräkningen (Kombo A+B).** I appen och webbdashboarden visas nu husets verkliga besparing med smartstyrning störst, bredvid priset 49 kr/mån eller 399 kr/år (cirka €4,40/€35,60 på andra språk, debiteras i SEK), med en ring som räknar ner gratisperiodens dagar och en tidslinje: nu, notis + mejl 3 dagar innan, köp eller paus. Saknas besparingsdata visas ärlig text utan siffra, och saknas slutdatum från planeraren visas ingen nedräkning alls. Efter gratisperioden krävs e-post för att molnplaneringen ska fortsätta — mejl/konto-steget visas tydligt i kortet före slutdatumet, samma konto i appen och webbdashboarden. Utan e-post, eller utan betalning, går huset automatiskt över i skuggläge där molnplaneringen bara jämför och inte styr; den lokala grunden och säkerheten fortsätter alltid. Admin, vip och beta ser aldrig säljkortet.
+
+## 1.2.438 (2026-12-27)
+- **Entitetshälsa ensam larmar inte längre SOS första timmen.** Nyinstallationsmejlet går direkt som vanligt lägesmejl när bara givare ännu inte svarat, utan automatisk loggbegäran; kvarstår taggarna vid dygnsuppföljningen, eller finns fel/avvisade kommandon, larmar det fortfarande.
+
 ## 1.2.437 (2026-12-27)
 - **Aktiv styrning är standard vid installation, skuggläge är ett val.** Godkänn-kortet (Översikt, Inställningar och appen) sparar med ett tryck, provskriver styrningen med återläsning och återställning, och slår på skarp styrning automatiskt först när verifiering och prov är gröna — molnplaneringen är på från början som förut. Vill du hellre bara se vad EnergyWizard hade gjort väljer du "Spara och starta i skuggläge i stället"; skuggläge kan slås på och av när som helst. Befintliga hus ändras inte: den som kör i skuggläge stannar där tills den själv trycker aktivt, och skarpa hus förblir skarpa. Overifierade enheter förblir skuggade tills de bekräftats, och lås, larm och garage rörs aldrig.
 - **Inställningsfilens cache luras inte av snabba omskrivningar.** En lagad eller trasig energywizard.json läses nu alltid färskt när filen ändrats, så skugglägets fail-closed-skydd aldrig fastnar i ett gammalt läge.
