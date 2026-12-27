@@ -987,8 +987,9 @@ def approval_plan(devices: list) -> dict:
         "skipped_unknown": skipped_unknown,
         "why": "Ett tryck godkänner de rekommenderade. Bara ägaren får "
                "styra varje enhet, övriga vägar är läsning och reserv. "
-               "Skuggläge gäller som förut — inget styrs skarpt förrän "
-               "verifieringen är grön.",
+               "Aktiv styrning är standard: skarp styrning slås på "
+               "automatiskt först när verifiering och provskrivning "
+               "är gröna. Skuggläge går att välja i stället.",
     }
 
 

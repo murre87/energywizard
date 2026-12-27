@@ -196,11 +196,15 @@ def test_api_och_ui_haller_flodena():
     assert "shadow_mode=True" in save and "equipment_saved" in save
     # Skarpt-trycket begär provet före pending och aktiverar först vid
     # grön dom; misslyckat prov lämnar pending rensad och skuggan på.
-    activate = app.split("/api/verification/activate", 1)[1] \
+    # Samma skarpt-väg delas av verifieringstrycket och godkänn-
+    # kortets aktiv-standard (_start_sharp_activation).
+    activate = app.split("def _start_sharp_activation", 1)[1] \
         .split("# Månadsrapport", 1)[0]
     assert activate.index("_request_system_test") < \
         activate.index("_PROBE_PENDING: pending")
     assert '"probing": True' in activate
+    assert "_start_sharp_activation" in app.split(
+        "/api/verification/activate", 1)[1].split("# Månadsrapport", 1)[0]
     assert "_reconcile_sharp_probe" in app
     assert '"background": background' in app
     js = open(os.path.join(root, "webdashboard", "static", "app.js"),

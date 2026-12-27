@@ -132,8 +132,13 @@ def _set_switch(key: str, on: bool, journal=None):
             _journal(journal, SWITCHES[key][1], "av", accepted=False, reason=err)
             return False
     if key == "shadow_mode":
+        import time as _time
         import ew_settings
-        ew_settings.update(shadow_mode=True if on else None)
+        ew_settings.update(
+            shadow_mode=True if on else None,
+            shadow_choice={"mode": "shadow" if on else "active",
+                           "via": "mqtt_shadow_switch",
+                           "at": int(_time.time()), "explicit": True})
     else:
         import logger
         logger.set_override("solar_auto_export", "true" if on else "false")

@@ -1236,7 +1236,8 @@ function mountOnboardingCard() {
 // öppning av Översikt utan sparad utrustning körs auto-skanningen
 // (bara Home Assistant, läsande) och kortet "Vi hittade ..." visas
 // här — inte gömt i Inställningar → Utrustning. Ett tryck sparar
-// allt i house_config och startar i skuggläge; guiden under
+// allt i house_config och startar aktiv styrning som standard
+// (skuggläge synligt val bredvid); guiden under
 // Inställningar är fördjupningen med samma sparflöde. Har huset
 // skannat men inte sparat visas senaste sökningen igen (ingen
 // omskanning, ingen engångs-flagga som låser ute fastnade hus).
@@ -1303,8 +1304,8 @@ async function mountApproveCard(d) {
     slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
       <div style="font-size:1.1rem;font-weight:700">🏠 <span>${already ? "Det vi hittade är redan sparat" : "Vi hittade ingen utrustning än"}</span></div>
       <div class="note" style="margin-top:4px">${esc(I18N.tr(already
-        ? "Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns."
-        : "Det betyder inte att den saknas. Sök i hela hemmet eller välj själv i guiden — samma sparflöde, ett tryck sparar i skuggläge."))}</div>
+        ? "Det vi hittade är redan sparat. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns och startar aktiv styrning."
+        : "Det betyder inte att den saknas. Sök i hela hemmet eller välj själv i guiden — samma sparflöde, ett tryck sparar och startar aktiv styrning."))}</div>
       <button class="icobtn" id="approvegoto" style="font-weight:700;margin-top:10px">Sök i mitt hem</button></div>`;
     slot.querySelector("#approvegoto").onclick = gotoSettings;
     return;
@@ -1320,7 +1321,7 @@ async function mountApproveCard(d) {
   slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
     <div style="font-size:1.1rem;font-weight:700">🏠 <span>${esc(I18N.tr("Vi hittade"))}: ${esc(approveKindList(rec.length ? rec : unc))}</span></div>
     <div class="note" style="margin-top:4px">${esc(rec.length
-      ? I18N.tr("Ett tryck sparar allt och startar i skuggläge. Inget styrs skarpt förrän du själv slår på det i verifieringen, och du kan ångra direkt efteråt.")
+      ? I18N.tr("Aktiv styrning är standard: ett tryck sparar allt, provar styrningen och slår på skarp styrning automatiskt när provet är grönt. Vill du hellre bara se vad EnergyWizard hade gjort väljer du skuggläge — det kan slås på och av när som helst, och lås, larm och garage rörs aldrig.")
       : I18N.tr("Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls."))}</div>
     ${rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}</div>`).join("")}
     ${rec.length && unc.length ? `<div class="note" style="margin-top:6px">${esc(I18N.tr("# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.").replace("#", unc.length))}</div>` : ""}
@@ -1329,7 +1330,8 @@ async function mountApproveCard(d) {
       <div class="note" style="margin-top:4px"><span>Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.</span></div>
       <button class="icobtn" id="approvemeter" style="font-weight:700;margin-top:6px">Koppla elmätare</button></div>` : ""}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
-      ${rec.length ? `<button class="icobtn" id="approveallbtn" style="font-weight:700">Ett tryck sparar allt och startar i skuggläge</button>` : ""}
+      ${rec.length ? `<button class="icobtn" id="approveallbtn" style="font-weight:700">Ett tryck sparar allt och startar aktiv styrning</button>
+      <button class="icobtn" id="approveshadowbtn">Spara och starta i skuggläge i stället</button>` : ""}
       <button class="icobtn" id="approvegoto">${esc(I18N.tr("Visa varje enhet och välj själv"))}</button>
     </div>
     <div class="note" id="approveerr" style="margin-top:6px"></div>
@@ -1346,9 +1348,16 @@ async function mountApproveCard(d) {
   const showSaved = (r) => {
     const notSaved = (r.not_saved || []).map((n) =>
       `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(I18N.tr(n.why))}</div>`).join("");
+    const act = r.activation || {};
+    const head = act.state === "probing" ? "Sparat — provskrivning pågår"
+      : (act.state === "sharp" || act.state === "already_sharp" || r.shadow === false)
+        ? "Sparat — aktiv styrning på" : "Sparat i skuggläge";
+    const missingAct = [...(act.blocked || []), ...(act.attention || [])];
     slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
-      <div style="font-size:1.1rem;font-weight:700">✓ <span>Sparat i skuggläge</span></div>
+      <div style="font-size:1.1rem;font-weight:700">✓ <span>${esc(I18N.tr(head))}</span></div>
       <div class="note" style="margin-top:4px">${esc(I18N.tr(r.why || ""))}</div>
+      ${missingAct.length ? `<div class="note" style="margin-top:4px">⚠️ <span>Det här saknas innan aktiv styrning kan starta:</span> ${missingAct.map((t) => esc(I18N.tr(t))).join(", ")}</div>` : ""}
+      ${act.error ? `<div class="note" style="margin-top:4px">⚠️ ${esc(I18N.tr(act.error))}</div>` : ""}
       ${notSaved}
       <button class="icobtn" id="approveundo" style="margin-top:10px">Ångra</button></div>`;
     // Delvis sparat får aldrig se klart ut — kvarvarande delar visas
@@ -1375,13 +1384,13 @@ async function mountApproveCard(d) {
       mountApproveCard({ onboarding_missing: r.onboarding_missing });
     }
   };
-  const btn = slot.querySelector("#approveallbtn");
-  if (btn) btn.onclick = async () => {
+  const approveWithMode = async (mode, btn) => {
     btn.disabled = true;
     const rows = rec.map((r) => ({ id: r.id, owner: r.owner,
       sources: r.sources, kind: r.kind, name: r.name }));
     try {
-      showSaved(await postJSON("api/home-search/approve-all", { devices: rows }));
+      showSaved(await postJSON("api/home-search/approve-all",
+        { devices: rows, mode }));
     } catch (e) {
       btn.disabled = false;
       const err = slot.querySelector("#approveerr");
@@ -1389,6 +1398,10 @@ async function mountApproveCard(d) {
       toast(userErr(e));
     }
   };
+  const btn = slot.querySelector("#approveallbtn");
+  if (btn) btn.onclick = () => approveWithMode("active", btn);
+  const shadowBtn = slot.querySelector("#approveshadowbtn");
+  if (shadowBtn) shadowBtn.onclick = () => approveWithMode("shadow", shadowBtn);
   slot.querySelectorAll(".approve-save-anyway").forEach((b) => {
     b.onclick = async () => {
       b.disabled = true;
@@ -7539,16 +7552,18 @@ function renderHomeSearch(d) {
   const approveCard = recommended.length ? `<div class="hs-device hs-approve">
       <div class="hs-device-head"><b>${esc(I18N.tr("Rekommenderat för ditt hem"))}</b>
         <span class="hs-badge">${esc(I18N.tr("# enheter").replace("#", recommended.length))}</span></div>
-      <div class="note">${esc(I18N.tr("Ett tryck sparar allt och startar i skuggläge. Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv — aldrig dubbelstyrning. Inget styrs skarpt förrän du själv slår på det i verifieringen."))}</div>
+      <div class="note">${esc(I18N.tr("Aktiv styrning är standard: ett tryck sparar allt, provar styrningen och slår på skarp styrning automatiskt när provet är grönt. Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv — aldrig dubbelstyrning. Vill du hellre bara se vad EnergyWizard hade gjort väljer du skuggläge i stället."))}</div>
       ${recommended.map(approvalRow).join("")}
       ${d.demo
         ? `<div class="note">${esc(I18N.tr("Demohus. Exempeldata, inget i ditt riktiga hus rörs."))}</div>`
         : d._approved
-        ? `<div class="hs-why">✓ ${esc(I18N.tr("Sparat i house_config.yaml. Skuggläge gäller — inget styrs skarpt förrän du själv slår på det i verifieringen."))}</div>
+        ? `<div class="hs-why">✓ ${esc(I18N.tr(d._approveWhy || "Sparat i house_config.yaml och bevisat genom att läsa tillbaka filen."))}</div>
+           ${((d._activation || {}).blocked || []).concat((d._activation || {}).attention || []).length ? `<div class="hs-warn">⚠️ <span>Det här saknas innan aktiv styrning kan starta:</span> ${((d._activation || {}).blocked || []).concat((d._activation || {}).attention || []).map((t) => esc(I18N.tr(t))).join(", ")}</div>` : ""}
            ${(d._notSaved || []).map((n) => `<div class="hs-warn">⚠️ <b>${esc(n.name)}</b>: ${esc(I18N.tr(n.why))}</div>`).join("")}
            ${onboardingCardHtml(d._onboardingMissing || [])}
            <button class="icobtn" id="hsapproveundo" style="margin-top:10px">${esc(I18N.tr("Ångra"))}</button>`
-        : `<button class="icobtn" id="hsapproveall" style="font-weight:700;margin-top:10px">${esc(I18N.tr("Ett tryck sparar allt och startar i skuggläge"))}</button>
+        : `<button class="icobtn" id="hsapproveall" style="font-weight:700;margin-top:10px">${esc(I18N.tr("Ett tryck sparar allt och startar aktiv styrning"))}</button>
+           <button class="icobtn" id="hsapproveshadow" style="margin-top:10px">${esc(I18N.tr("Spara och starta i skuggläge i stället"))}</button>
            <div class="note" id="hsapproveerr" style="margin-top:6px"></div>`}
       <details style="margin-top:10px"><summary style="font-weight:700;cursor:pointer;min-height:44px">${esc(I18N.tr("Visa varje enhet och ändra ägare"))} ▸</summary>
         ${recommended.map(cardHtml).join("")}</details>
@@ -7576,28 +7591,34 @@ function renderHomeSearch(d) {
     ${(d.gap_proposals || []).map(autoFoundCard).join("")}
     ${cards || `<div class="note">Inga enheter hittades ännu. Det betyder inte att de saknas: kontrollera förkontrollen ovan och sök igen.</div>`}`;
   bindAutoFoundCards(box);
-  const approveBtn = box.querySelector("#hsapproveall");
-  if (approveBtn) approveBtn.onclick = async () => {
-    approveBtn.disabled = true;
+  const hsApproveWithMode = async (mode, btn) => {
+    btn.disabled = true;
     const rows = recommended.map(device => ({
       id: device.id, owner: (device.recommendation || {}).owner,
       sources: (device.paths || []).map(x => x.source),
       kind: device.kind, name: device.name }));
     try {
-      const r = await postJSON("api/home-search/approve-all", { devices: rows });
+      const r = await postJSON("api/home-search/approve-all",
+        { devices: rows, mode });
       _homeSearch._approved = true;
       _homeSearch._notSaved = r.not_saved || [];
       _homeSearch._onboardingMissing = r.onboarding_missing || [];
+      _homeSearch._approveWhy = r.why || "";
+      _homeSearch._activation = r.activation || null;
       toast(r.why || I18N.tr("Godkänt"));
       renderHomeSearch(_homeSearch);
       mountOnboardingCard();
     } catch (e) {
-      approveBtn.disabled = false;
+      btn.disabled = false;
       const err = box.querySelector("#hsapproveerr");
       if (err) err.textContent = userErr(e);
       toast(userErr(e));
     }
   };
+  const approveBtn = box.querySelector("#hsapproveall");
+  if (approveBtn) approveBtn.onclick = () => hsApproveWithMode("active", approveBtn);
+  const hsShadowBtn = box.querySelector("#hsapproveshadow");
+  if (hsShadowBtn) hsShadowBtn.onclick = () => hsApproveWithMode("shadow", hsShadowBtn);
   const undoBtn = box.querySelector("#hsapproveundo");
   if (undoBtn) undoBtn.onclick = async () => {
     try {

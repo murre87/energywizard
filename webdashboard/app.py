@@ -1655,6 +1655,106 @@ async def verification_draft(request: Request):
     return {"ok": True, "draft_answers": draft["answers"]}
 
 
+def _start_sharp_activation(items, answers, user):
+    """Samma skarpt-väg för verifieringstrycket och godkänn-kortets
+    aktiv-standard (Emil 2026-12-27): provskrivning (skriv, läs
+    tillbaka, återställ) först, skarp styrning först vid grön dom.
+    Ingen ny skrivväg. Returnerar (http-status, payload)."""
+    import shadow
+    import verification
+    was_shadow = shadow.active()
+    if not verification.probe_needed(was_shadow, ew_settings.load()):
+        rec = _finish_sharp_activation(items, user)
+        return 200, {"ok": True, "receipt": rec}
+    picked = [t["id"] for t in _system_test_tests() if t["eligible"]]
+    if not picked:
+        # Ingen provskrivning finns för den här utrustningen: säg det i
+        # kvittot i stället för att låtsas att ett prov körts.
+        probe = verification.probe_verdict({"state": "done", "steps": []}, [])
+        rec = _finish_sharp_activation(items, user, probe)
+        return 200, {"ok": True, "receipt": rec, "probe": probe}
+    if isinstance(ew_settings.get(_PROBE_PENDING), dict):
+        return 409, {"ok": False,
+                     "error": "Provskrivningen pågår redan. "
+                              + ("Skuggläget är kvar tills den är klar."
+                                 if was_shadow else
+                                 "Verifieringen sparas när den är klar.")}
+    pending = {"user": user, "ts": int(time.time()),
+               "fingerprint": verification.fingerprint(items),
+               "answers": list(answers or []),
+               "was_shadow": was_shadow,
+               "tests": picked}
+    # Begär provet först: ett gammalt systemtest-resultat får aldrig
+    # räknas som domen för det här skarpt-trycket.
+    ok, error, code = _request_system_test(picked)
+    if not ok:
+        return code, {"ok": False,
+                      "error": error + (". Skarp styrning startades inte och "
+                                        "skuggläget är kvar på." if was_shadow
+                                        else ". Verifieringen sparades inte.")}
+    ew_settings.update(**{_PROBE_PENDING: pending, _PROBE_RESULT: None})
+    threading.Thread(target=_watch_sharp_probe, daemon=True).start()
+    return 202, {"ok": True, "probing": True,
+                 "message": "Provskrivning pågår: EnergyWizard provar "
+                            "styrningen, läser tillbaka och sätter tillbaka "
+                            "allt. " + ("Skarp styrning slås på först när provet "
+                                        "är grönt." if was_shadow else
+                                        "Verifieringen sparas först när provet "
+                                        "är grönt.")}
+
+
+def _auto_activate_after_approve(user):
+    """Aktiv standard vid godkänn (Emil 2026-12-27): ägarens tryck på
+    aktiv-knappen är bekräftelsen av det som visades, men skarp
+    styrning slås på automatiskt först när bakgrundsverifieringen är
+    grön (inget blockerar, ingen varning väntar på ägarens ögon) och
+    provskrivningen är grön — exakt samma grind som skarpt-trycket.
+    Annars stannar huset i skuggläge och orsaken sägs rakt ut.
+    Overifierade enheter (pump_shadow m.fl.) förblir skuggade per
+    enhet även när huset blir skarpt; det namnges i svaret."""
+    import shadow
+    import verification
+    try:
+        cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        shadowed = shadow.shadowed_controls(cfg)
+    except Exception:
+        shadowed = []
+    base = {"shadowed_controls": shadowed}
+    if os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"):
+        return {**base, "state": "blocked", "ready": False,
+                "error": "Skuggläget är påslaget med SHADOW_MODE i miljön "
+                         "och kan inte stängas av härifrån"}
+    try:
+        items, saved, valid = _verification_state()
+        if valid and not shadow.active():
+            return {**base, "state": "already_sharp", "ready": True}
+        confirmed = set(verification.draft_answers(
+            ew_settings.get("sharp_verification_draft"), items))
+        confirmed |= set(verification.unchanged_answers(saved, items))
+        bg = verification.background_status(items, confirmed=confirmed)
+        if not bg["ready"]:
+            return {**base, "state": bg["state"], "ready": False,
+                    "blocked": [r["title"] for r in bg["blocked"]],
+                    "attention": [r["title"] for r in bg["attention"]]}
+        answers = [i["id"] for i in items]
+        err = verification.validate_answers(items, answers)
+        if err:
+            return {**base, "state": "blocked", "ready": False, "error": err}
+        code, payload = _start_sharp_activation(items, answers, user)
+    except Exception:
+        return {**base, "state": "failed", "ready": False,
+                "error": "Aktiv styrning kunde inte startas just nu."}
+    if payload.get("probing"):
+        return {**base, "state": "probing", "ready": False,
+                "message": payload.get("message")}
+    if payload.get("ok"):
+        return {**base, "state": "sharp", "ready": True,
+                "probe": payload.get("probe")}
+    return {**base, "state": "failed", "ready": False,
+            "error": payload.get("error") or
+                     "Aktiv styrning kunde inte startas just nu."}
+
+
 @app.post("/api/verification/activate")
 async def verification_activate(request: Request):
     """Starta skarp styrning (topp 3 punkt 3): bakgrundsverifieringen är
@@ -1679,49 +1779,11 @@ async def verification_activate(request: Request):
     err = verification.validate_answers(items, body.get("answers") or [])
     if err:
         return JSONResponse({"error": err}, status_code=409)
-    import shadow
-    was_shadow = shadow.active()
-    if not verification.probe_needed(was_shadow, ew_settings.load()):
-        rec = _finish_sharp_activation(items, user)
-        return {"ok": True, "receipt": rec}
-    picked = [t["id"] for t in _system_test_tests() if t["eligible"]]
-    if not picked:
-        # Ingen provskrivning finns för den här utrustningen: säg det i
-        # kvittot i stället för att låtsas att ett prov körts.
-        probe = verification.probe_verdict({"state": "done", "steps": []}, [])
-        rec = _finish_sharp_activation(items, user, probe)
-        return {"ok": True, "receipt": rec, "probe": probe}
-    if isinstance(ew_settings.get(_PROBE_PENDING), dict):
-        return JSONResponse(
-            {"error": "Provskrivningen pågår redan. "
-                      + ("Skuggläget är kvar tills den är klar."
-                         if was_shadow else
-                         "Verifieringen sparas när den är klar.")},
-            status_code=409)
-    pending = {"user": user, "ts": int(time.time()),
-               "fingerprint": verification.fingerprint(items),
-               "answers": list(body.get("answers") or []),
-               "was_shadow": was_shadow,
-               "tests": picked}
-    # Begär provet först: ett gammalt systemtest-resultat får aldrig
-    # räknas som domen för det här skarpt-trycket.
-    ok, error, code = _request_system_test(picked)
-    if not ok:
-        return JSONResponse(
-            {"error": error + (". Skarp styrning startades inte och "
-                               "skuggläget är kvar på." if was_shadow else
-                               ". Verifieringen sparades inte.")},
-            status_code=code)
-    ew_settings.update(**{_PROBE_PENDING: pending, _PROBE_RESULT: None})
-    threading.Thread(target=_watch_sharp_probe, daemon=True).start()
-    return JSONResponse(
-        {"ok": True, "probing": True,
-         "message": "Provskrivning pågår: EnergyWizard provar "
-                    "styrningen, läser tillbaka och sätter tillbaka "
-                    "allt. " + ("Skarp styrning slås på först när provet "
-                                "är grönt." if was_shadow else
-                                "Verifieringen sparas först när provet "
-                                "är grönt.")}, status_code=202)
+    code, payload = _start_sharp_activation(
+        items, body.get("answers") or [], user)
+    if code == 200:
+        return payload
+    return JSONResponse(payload, status_code=code)
 # Månadsrapport A Kvittot (#954): fryst arkiv under Historik → Månadsrapporter.
 @app.get("/api/monthly-reports")
 async def monthly_reports_list():
@@ -1824,7 +1886,13 @@ async def shadow_set(request: Request):
         if not valid:
             return JSONResponse({"error": verification.leave_shadow_error(_items, _saved, lang),
                                  "needs_verification": True}, status_code=409)
-    ew_settings.update(shadow_mode=new_active or None)
+    # Provenance (2026-12-27): uttryckligt val skiljs från gamla
+    # standarden framåt; befintliga hus beteende ändras inte.
+    ew_settings.update(
+        shadow_mode=new_active or None,
+        shadow_choice={"mode": "shadow" if new_active else "active",
+                       "via": "shadow_toggle", "at": int(time.time()),
+                       "explicit": True})
     if new_active and not was_active:
         ew_settings.update(**{_PROBE_PENDING: None, _PROBE_RESULT: None})
         import shadow_report
@@ -6251,11 +6319,56 @@ def _annotate_saved(result: dict) -> dict:
     return result
 
 
-def _save_approved(rows: list, via: str):
+def _approve_why(mode, activation, shadow_on, already_sharp=False):
+    """Ärlig klartext efter godkänn-trycket, mening för mening ur
+    språkkatalogen (Emil 2026-12-27: aktiv standard, skuggläge val)."""
+    parts = ["Sparat i house_config.yaml och bevisat genom att läsa "
+             "tillbaka filen."]
+    state = (activation or {}).get("state")
+    if already_sharp or state == "already_sharp":
+        parts.append("Skarp styrning var redan på och är oförändrad.")
+    elif mode == "active" and state == "sharp":
+        parts.append("Provskrivningen är grön och aktiv styrning är på.")
+        parts.append("Du kan slå på skuggläge när som helst.")
+    elif mode == "active" and state == "probing":
+        parts.append("Provskrivning pågår: skarp styrning slås på "
+                     "automatiskt först när provet är grönt. Tills dess "
+                     "gäller skuggläge.")
+    elif mode == "active":
+        parts.append("Aktiv styrning kunde inte startas än, så "
+                     "skuggläge gäller tills det som saknas är löst. "
+                     "Tryck Skarp styrning överst när det är klart.")
+    elif mode == "shadow":
+        parts.append("Skuggläge gäller, som du valde — inget styrs "
+                     "skarpt förrän du själv slår på det i "
+                     "verifieringen.")
+    else:
+        parts.append("Skuggläge gäller — inget styrs skarpt förrän du "
+                     "själv slår på det i verifieringen.")
+    if (activation or {}).get("shadowed_controls"):
+        parts.append("Overifierad värmepump förblir i skuggläge tills "
+                     "du bekräftar den.")
+    parts.append("Ångra återställer läget före trycket.")
+    return " ".join(parts)
+
+
+def _save_approved(rows: list, via: str, mode=None, user=None):
     """Samma sparflöde som guiden: bygg YAML ur sel, slå ihop med
     befintlig config utan att röra sektioner som inte godkänts,
     validera hela configen, skriv på plats, läs tillbaka och bevisa
-    att utrustningen finns. Returnerar (status, payload)."""
+    att utrustningen finns. Returnerar (status, payload).
+
+    mode (Emil 2026-12-27): "active" är standardvalet i godkänn-
+    kortet — spara, provskriv och slå på skarp styrning automatiskt
+    först när verifiering + prov är gröna. "shadow" är det synliga
+    uttryckliga skugglägesvalet och sparas med provenance
+    (shadow_choice) så det framåt går att skilja från gamla
+    standarden. Utan mode (gammal klient vars knapp lovade
+    skuggläge) gäller skuggläge som förut — aldrig aktivt bakom
+    ryggen på texten användaren tryckte på. Befintliga val rörs
+    inte: ett hus som redan styr skarpt med kvitto förblir skarpt
+    oavsett knapp, och ett hus i skuggläge flippas aldrig utan
+    ägarens eget aktiv-tryck."""
     import funnel
     cached = _cached_home_search()
     if not cached:
@@ -6287,16 +6400,27 @@ def _save_approved(rows: list, via: str):
         else:
             _todo.append(_row)
     if already_saved and not _todo:
+        activation = None
+        already_sharp = bool(ew_settings.get("sharp_verification")) and \
+            not ew_settings.get("shadow_mode")
+        if mode == "active" and not already_sharp:
+            activation = _auto_activate_after_approve(user)
+        elif mode == "shadow" and not already_sharp and \
+                not ew_settings.get("shadow_mode"):
+            ew_settings.update(
+                shadow_mode=True,
+                shadow_choice={"mode": "shadow", "via": via,
+                               "at": int(time.time()), "explicit": True})
+        shadow_now = bool(ew_settings.get("shadow_mode"))
         return 200, {
             "ok": True, "approved": 0, "saved_kinds": [],
             "already_saved": already_saved, "not_saved": [],
             "equipment_saved": funnel.has_equipment(_cfg_now),
-            "shadow": bool(ew_settings.get("shadow_mode")),
+            "shadow": shadow_now,
+            "activation": activation,
             "onboarding_missing": _onboarding_missing(),
-            "why": "Sparat i house_config.yaml och bevisat genom att läsa "
-                   "tillbaka filen. Skuggläge gäller — inget styrs skarpt "
-                   "förrän du själv slår på det i verifieringen. "
-                   "Ångra återställer läget före trycket."}
+            "why": _approve_why(mode, activation, shadow_now,
+                                 already_sharp=already_sharp)}
     rows = _todo
     sel, saved_kinds, not_saved = _approve_sel(rows, cached)
     if not saved_kinds:
@@ -6366,7 +6490,10 @@ def _save_approved(rows: list, via: str):
     snapshot = {"label": "före godkänn/spara", "at": int(time.time()),
                 "config": {"home_search_owners": owners_before},
                 "house_config": before_text,
-                "shadow_mode": ew_settings.get("shadow_mode")}
+                "shadow_mode": ew_settings.get("shadow_mode"),
+                "shadow_choice": ew_settings.get("shadow_choice"),
+                "sharp_verification":
+                    ew_settings.get("sharp_verification")}
     owners = dict(owners_before)
     for device_id, owner, sources, row in rows:
         if any(r.get("id") == device_id for r in not_saved):
@@ -6377,12 +6504,22 @@ def _save_approved(rows: list, via: str):
             "kind": str(row.get("kind") or "")[:32],
             "name": str(row.get("name") or "")[:80],
             "at": int(time.time()), "via": via}
-    # Skuggläge på för hus utan skarp-kvitto: godkänt är aldrig skarpt
-    # utan eget tryck i verifieringen. Redan skarpt hus rörs inte.
-    shadow_on = bool(ew_settings.get("shadow_mode"))
-    if not ew_settings.get("sharp_verification") and not shadow_on:
+    # Installationsfas (inget skarp-kvitto än) eller hus i skuggläge:
+    # skuggläge på under sparandet/provskrivningen, fail-closed.
+    # Aktiv-valet försöker sedan slå på skarpt automatiskt via samma
+    # verifiering+prov som skarpt-trycket; skugglägesvalet stannar.
+    # Redan skarpt hus med kvitto rörs aldrig av någon av knapparna.
+    was_shadow = bool(ew_settings.get("shadow_mode"))
+    already_sharp = bool(ew_settings.get("sharp_verification")) and \
+        not was_shadow
+    shadow_on = was_shadow
+    if not already_sharp and not shadow_on:
         ew_settings.update(shadow_mode=True)
         shadow_on = True
+    if mode in ("active", "shadow") and not already_sharp:
+        ew_settings.update(shadow_choice={
+            "mode": mode, "via": via, "at": int(time.time()),
+            "explicit": True})
     with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as f:
         f.write(yaml_text)
     # Bevis: läs tillbaka filen motorn läser. Saknas en godkänd
@@ -6406,6 +6543,10 @@ def _save_approved(rows: list, via: str):
         funnel.record_step("equipment_saved")
     if _section_present(written, "meter"):
         funnel.record_step("meter_selected")
+    activation = None
+    if mode == "active" and not already_sharp:
+        activation = _auto_activate_after_approve(user)
+        shadow_on = bool(ew_settings.get("shadow_mode"))
     if shadow_on:
         funnel.record_step("shadow")
     funnel.derive_steps(written, ew_settings.load())
@@ -6415,11 +6556,10 @@ def _save_approved(rows: list, via: str):
         "already_saved": already_saved,
         "equipment_saved": equipment_saved,
         "shadow": shadow_on,
+        "activation": activation,
         "onboarding_missing": _onboarding_missing(),
-        "why": "Sparat i house_config.yaml och bevisat genom att läsa "
-               "tillbaka filen. Skuggläge gäller — inget styrs skarpt "
-               "förrän du själv slår på det i verifieringen. "
-               "Ångra återställer läget före trycket."}
+        "why": _approve_why(mode, activation, shadow_on,
+                             already_sharp=already_sharp)}
 
 
 @app.post("/api/home-search")
@@ -6502,8 +6642,12 @@ async def api_home_search_owner_choice(request: Request):
         pass
     row = {"id": device_id, "owner": owner, "sources": sources,
            "kind": body.get("kind"), "name": body.get("name")}
+    # "Spara ändå i skuggläge" är ett uttryckligt skugglägesval för
+    # den osäkra enheten; provenance sparas, huset flippas aldrig.
+    _role, user = AUTH.session(request)
     status, payload = _save_approved(
-        [(device_id, owner, sources, row)], via="owner_choice")
+        [(device_id, owner, sources, row)], via="owner_choice",
+        mode="shadow", user=user)
     if status != 200:
         return JSONResponse(payload, status_code=status)
     return payload
@@ -6511,13 +6655,16 @@ async def api_home_search_owner_choice(request: Request):
 
 @app.post("/api/home-search/approve-all")
 async def api_home_search_approve_all(request: Request):
-    """Godkänn-allt (Emil 2026-12-24 punkt 1): ett tryck sparar de
-    rekommenderade enheterna i house_config med snapshot/ångra,
-    skuggläge på för hus utan skarp-kvitto, och ok först när filen
-    lästs tillbaka med utrustningen i. Osäkra enheter ingår aldrig
-    här — de sparas var för sig med "Spara ändå i skuggläge".
-    Exakt en ägare per enhet, aldrig dubbelstyrning, aldrig skarpt
-    utan eget tryck i verifieringen."""
+    """Godkänn-allt (Emil 2026-12-24 punkt 1, aktiv standard
+    2026-12-27): ett tryck sparar de rekommenderade enheterna i
+    house_config med snapshot/ångra, ok först när filen lästs
+    tillbaka med utrustningen i. mode="active" (standardknappen)
+    provskriver och slår på skarp styrning automatiskt först när
+    verifiering + prov är gröna; mode="shadow" är det synliga
+    skugglägesvalet. Utan mode gäller skuggläge som förut (gammal
+    klient). Osäkra enheter ingår aldrig här — de sparas var för
+    sig med "Spara ändå i skuggläge". Exakt en ägare per enhet,
+    aldrig dubbelstyrning."""
     if not _home_search_owner(request):
         return JSONResponse({"error": "Bara ägaren"}, status_code=403)
     import home_search
@@ -6552,7 +6699,12 @@ async def api_home_search_approve_all(request: Request):
             len(plan.get("uncertain") or []))
     except Exception:
         pass
-    status, payload = _save_approved(cleaned, via="approve_all")
+    mode = body.get("mode") if isinstance(body, dict) else None
+    if mode not in ("active", "shadow"):
+        mode = None
+    _role, user = AUTH.session(request)
+    status, payload = _save_approved(cleaned, via="approve_all",
+                                     mode=mode, user=user)
     if status != 200:
         return JSONResponse(payload, status_code=status)
     return payload
@@ -6595,6 +6747,16 @@ async def api_home_search_restore(request: Request):
                config.get("home_search_owners") or {}}
     if "shadow_mode" in snapshot:
         updates["shadow_mode"] = snapshot.get("shadow_mode") or None
+    if "shadow_choice" in snapshot:
+        updates["shadow_choice"] = snapshot.get("shadow_choice") or None
+    if "sharp_verification" in snapshot:
+        # Ångra efter aktiv aktivering: kvittot som trycket skapade
+        # följer med tillbaka, och ett väntande prov får aldrig
+        # slå på skarpt efter ångrat sparande.
+        updates["sharp_verification"] = \
+            snapshot.get("sharp_verification") or None
+        updates[_PROBE_PENDING] = None
+        updates[_PROBE_RESULT] = None
     ew_settings.update(**updates)
     return {"ok": True,
             "why": "Återställt till läget före ändringen.",

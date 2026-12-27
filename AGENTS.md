@@ -12,7 +12,8 @@ isländska, tyska, arabiska, indonesiska, vietnamesiska och portugisiska. Alla d
 - Nyckeltestet `tests/test_i18n_coverage.py` ska vara grönt — det
   kontrollerar att alla synliga texter finns på alla språk.
 - Platshållare (`#`, `{namn}`) behålls exakt i antal och namn.
-- Inga löften ändras i översättning: skuggläge först, gratis beta,
+- Inga löften ändras i översättning: aktiv styrning som standard med
+  skuggläge som synligt val (Emil 2026-12-27), gratis beta,
   låg avgift på sikt för premium, lås/larm/garage rörs aldrig.
 - fr/it/he/ja/ro/zh/is/de/ar/id/vi/pt är maskinöversatta (2026-12-20) och inte
   granskade av modersmålstalare; rättningar välkomnas via TRANSLATING.md.

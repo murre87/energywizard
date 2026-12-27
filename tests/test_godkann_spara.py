@@ -269,7 +269,8 @@ def test_ui_en_vag_oversikt_osaker_knapp_ewapp():
         encoding="utf-8")
     assert "approveslot" in js and "mountApproveCard" in js
     assert "Vi hittade" in js
-    assert "Ett tryck sparar allt och startar i skuggläge" in js
+    assert "Ett tryck sparar allt och startar aktiv styrning" in js
+    assert "Spara och starta i skuggläge i stället" in js
     assert "Spara ändå i skuggläge" in js
     assert "hs-save-anyway" in js
     ew = (ROOT / "ewapp" / "static" / "app.js").read_text(encoding="utf-8")
