@@ -110,3 +110,25 @@ def test_mejl_steg_skugglage_och_daglig_paminnelse_i_bada():
         assert "ew_premium_remind_dismissed" in src, rel
         assert "Stäng för idag" in src, rel
         assert "Vänlig påminnelse" in src, rel
+
+
+def test_snitt_per_manad_storst_totalt_under():
+    # Emil 2026-12-27: båda siffrorna, snitt/mån störst (mot 49 kr/mån).
+    for rel in ("webdashboard/static/app.js", "ewapp/static/app.js"):
+        src = (ROOT / rel).read_text(encoding="utf-8")
+        assert "premiumSavedInner(savedKr, benefit)" in src, rel
+        assert "steering_monthly_kr" in src and "steering_monthly_estimated_kr" in src, rel
+        assert "snitt sparat per månad med smartstyrning" in src, rel
+        assert "uppskattat snitt sparat per månad med smartstyrning" in src, rel
+        assert "sparat hittills totalt" in src, rel
+        assert "kr/mån" in src, rel
+    # nya texter på alla språk (14 filer + svenska källan)
+    import json
+    for lang in ("en", "fr", "it", "he", "ja", "ro", "zh", "is", "id",
+                 "ar", "vi", "de", "pt", "cs"):
+        d = json.loads((ROOT / "smartbox" / "i18n" / f"{lang}.json")
+                       .read_text(encoding="utf-8"))
+        for key in ("snitt sparat per månad med smartstyrning",
+                    "uppskattat snitt sparat per månad med smartstyrning",
+                    "sparat hittills totalt"):
+            assert d.get(key), (lang, key)

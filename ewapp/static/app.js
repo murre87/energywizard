@@ -779,10 +779,27 @@ function premiumStripeUrl(base, planner) {
     ? base + "?client_reference_id=" + encodeURIComponent(h)
     : base;
 }
-function premiumSavedInner(savedKr) {
-  if (savedKr != null && Number.isFinite(+savedKr) && +savedKr > 0) {
-    const txt = Math.round(+savedKr).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"));
-    return `<div style="font-size:2rem;font-weight:800;line-height:1.05;color:var(--ok,var(--acc));font-variant-numeric:tabular-nums"><span data-noi18n>${txt} kr</span></div><div class="note"><span>sparat med smartstyrning hittills</span></div>`;
+function premiumSavedInner(savedKr, benefit) {
+  // Emil 2026-12-27: snitt per månad störst (jämförs mot 49 kr/mån),
+  // totalt sparat under. Månadstakten är samma ärliga siffra som
+  // besparingskortet (savings.py): ingen månadssiffra under 30 räknade
+  // dygn, uppskattad 30-59 dygn, fast 60+ dygn, vintertakt märks.
+  const fmt = (v) => Math.round(+v).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"));
+  const b = benefit || null;
+  const est = b && (b.level === "estimated" || (b.level == null && b.days >= 30 && b.days < 60));
+  const monthly = b ? (est ? b.steering_monthly_estimated_kr : b.steering_monthly_kr) : null;
+  const suspect = b && b.steering_suspect;
+  const monthlyTxt = suspect && suspect.monthly_low_kr != null && suspect.monthly_high_kr != null
+    ? `≈ ${fmt(suspect.monthly_low_kr)}–${fmt(suspect.monthly_high_kr)} kr/mån`
+    : monthly != null && Number.isFinite(+monthly) && +monthly > 0 ? `≈ ${fmt(monthly)} kr/mån` : null;
+  const totalOk = savedKr != null && Number.isFinite(+savedKr) && +savedKr > 0;
+  if (monthlyTxt) {
+    return `<div style="font-size:2rem;font-weight:800;line-height:1.05;color:var(--ok,var(--acc));font-variant-numeric:tabular-nums"><span data-noi18n>${monthlyTxt}</span></div>`
+      + `<div class="note"><span>${est ? "uppskattat snitt sparat per månad med smartstyrning" : "snitt sparat per månad med smartstyrning"}</span>${b.winter_rate ? ` · <span>vintertakt — överskattar året</span>` : ""}</div>`
+      + (totalOk ? `<div class="note" style="margin-top:4px"><b data-noi18n>${fmt(savedKr)} kr</b> <span>sparat hittills totalt</span></div>` : "");
+  }
+  if (totalOk) {
+    return `<div style="font-size:2rem;font-weight:800;line-height:1.05;color:var(--ok,var(--acc));font-variant-numeric:tabular-nums"><span data-noi18n>${fmt(savedKr)} kr</span></div><div class="note"><span>sparat med smartstyrning hittills</span></div>`;
   }
   return `<div class="note"><span>Din besparing räknas ur husets egna mätvärden och visas här när den finns.</span></div>`;
 }
@@ -842,7 +859,7 @@ function premiumDailyReminderHtml(planner, savedKr) {
   </div>`;
 }
 
-function premiumSalesHtml(planner, savedKr) {
+function premiumSalesHtml(planner, savedKr, benefit) {
   if (!planner || planner.entitled || planner.opt_out) return "";
   const paused = planner.state === "payment_required" || planner.trial_state === "ended";
   const trial = planner.trial_state === "active" || planner.trial_state === "warn";
@@ -893,7 +910,7 @@ function premiumSalesHtml(planner, savedKr) {
     <div style="font-size:1.12rem;font-weight:800">${title}</div>
     <div class="note" style="margin-top:3px">${sub}</div>
     <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px">
-      <div data-premium-saved style="flex:1 1 160px;min-width:0">${premiumSavedInner(savedKr)}</div>
+      <div data-premium-saved style="flex:1 1 160px;min-width:0">${premiumSavedInner(savedKr, benefit)}</div>
       <div style="display:flex;align-items:center;gap:12px">${ring}
         <div>${days != null && !paused ? `<div style="font-weight:800"><span data-noi18n>${days}</span> <span>dagar kvar</span></div>` : ""}
         ${untilTxt ? `<div class="note"><span>Gratis till</span> <span data-noi18n>${untilTxt}</span></div>` : ""}</div>
@@ -941,7 +958,7 @@ function premiumStripHtml(planner) {
   const shadowHouse = planner.shadow_house ? `<div class="note" style="margin-top:4px"><span>Huset är i skuggläge: planen visas bara som simulering och inget styrs än.</span></div>` : "";
   const cloudOn = ["working", "waiting", "starting", "failed", "stale", "payment_required"].includes(st);
   const _svAll = (typeof SV !== "undefined" && SV && SV.ok && SV.periods) ? SV.periods.all : null;
-  const salesHtml = premiumSalesHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null);
+  const salesHtml = premiumSalesHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null, (typeof SV !== "undefined" && SV && SV.ok) ? SV.benefit : null);
   const cloudNote = cloudOn && !salesHtml
     ? `<div class="note" style="margin-top:4px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>` : "";
   // EN brytare (Emil 2026-12-27): aktiv styrning på kräver skarpt hus
