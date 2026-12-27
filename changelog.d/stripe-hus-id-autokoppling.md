@@ -1,1 +1,0 @@
-- Betalning låser nu upp rätt hus även via generisk länk: webhooken kopplar via e-post, påminnelsemejl och sajt bär hus-id i Stripe-länkarna.

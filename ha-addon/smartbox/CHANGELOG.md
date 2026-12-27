@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.444 (2026-12-27)
+- Betalning låser nu upp rätt hus även via generisk länk: webhooken kopplar via e-post, påminnelsemejl och sajt bär hus-id i Stripe-länkarna.
+
 ## 1.2.443 (2026-12-27)
 - **Värmepumpen saknar adress — nu säger EnergyWizard det rakt ut.** En Thermia/Husdata-pump som hittades i Home Assistant men aldrig fick adressen till Husdata-boxen fastnade förut tyst i skuggläge: onboarding sa "slå på skarp styrning", verifieringen bad om gatewayens registerlista och entitetshälsan sa "kontrollera gatewayen". Nu visar Översikt och appen kortet "Värmepumpen saknar adress" med knappen "Sök Husdata på nätverket" (adressen sparas automatiskt) och manuell IP-inmatning som reserv, nästa steg blir att koppla pumpen före skarp styrning, och godkänn-sparandet räknar aldrig en pump utan adress som sparad styrbar.
 
