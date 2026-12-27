@@ -45,6 +45,10 @@ ul{padding-inline-start:22px}li{margin:6px 0}
 <h1>EnergyWizard for Homey — changelog</h1>
 <p class="lead">All notable changes to EnergyWizard for Homey are documented here, in plain language, with dates. The same text is shown on the EnergyWizard website. From 0.7.0 this file is maintained by release-please from conventional commits; a GitHub Release is created per version when the release pull request is merged. The version number in the app always matches the release version.</p>
 <p><a href="homey.html">What is supported, honestly</a> · <a href="homey-guide.html">Install step by step</a></p>
+<h2>0.7.14 <span class="date">(2026-12-27)</span></h2>
+<h3>Features</h3><ul>
+<li>Active cloud control is now the default: safe devices are tested automatically for a short moment and controlled for real only if the test succeeds and a valid plan exists. Shadow mode is a choice at the top of the settings and stops all automation immediately. Uncertain devices, duplicates and outlets are never controlled automatically, and a device you turned off is never turned on automatically again. On error the device is released back to its own mode. Free during beta, a low fee later for premium planning. Locks, alarms and garage doors are never touched.</li>
+</ul>
 <h2>0.7.13 <span class="date">(2026-12-26)</span></h2>
 <h3>Features</h3><ul>
 <li>The guide now shows the shadow proof in kronor before the sharp tap: what the plan would have saved over recent days, honestly labelled an estimate — or that no honest estimate exists yet. The text around the button says plainly that you can turn it off at any time and that the device is released back if something goes wrong. The least risky device is suggested first, and the guide step shows anonymously in telemetry so we can see where houses stall. Free during beta, a low fee later for premium planning. Locks, alarms and garage doors are never touched.</li>
