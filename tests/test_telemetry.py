@@ -114,8 +114,10 @@ def test_driver_snapshot_skickar_bara_tillatna_falt(monkeypatch, tmp_path):
     assert all(r["flag"] in sanity_flags.ROLE_FLAGS[r["role"]]
                for r in payload["sanity"])
     assert set(payload["sanity"][0]) == {"role", "flag"}
-    assert set(payload["funnel"]["steps"]) <= {"installed", "equipment_saved"}
-    assert payload["funnel"]["mode"] in ("shadow", "sharp")
+    # Skuggläge av + styrbar utrustning = sharp-steget även utan
+    # verifieringskvitto (Skurup 2026-12-27, skilda milstolpar).
+    assert set(payload["funnel"]["steps"]) <= {"installed", "equipment_saved", "sharp"}
+    assert payload["funnel"]["mode"] == "sharp"
     assert "mode:shadow" in payload["drivers"] or "mode:sharp" in payload["drivers"]
     assert payload["house"] != "mitt-hus"  # hashat, inte klartext
     assert len(payload["house"]) == 16
