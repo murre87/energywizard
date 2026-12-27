@@ -708,13 +708,13 @@ function nextStepCard() {                       // exakt nästa steg (punkt 3), 
   return `<section class="card" style="border:1.5px solid var(--warn,#f59e0b)"><b>${r[0]} <span>${r[1]}</span></b><div class="note" style="margin-top:4px">${r[2]}</div>${pumpAction}</section>`;
 }
 function wireNextStep() {
-  const search = document.getElementById("pumpsearch");
-  const save = document.getElementById("pumpsave");
-  const input = document.getElementById("pumpip");
+  const search = $("#pumpsearch");
+  const save = $("#pumpsave");
+  const input = $("#pumpip");
   if (input) input.oninput = () => { window._pumpIp = input.value; };
   const done = (r) => { toast((r && r.message) || "Sparat"); window._pumpIp = ""; load(); };
   if (search) search.onclick = async () => {
-    const box = document.getElementById("pumpresult");
+    const box = $("#pumpresult");
     search.disabled = true;
     if (box) box.innerHTML = `<span>Söker på nätverket... (kan ta upp till en minut)</span>`;
     try {
