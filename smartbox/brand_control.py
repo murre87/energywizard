@@ -676,7 +676,9 @@ def install_card(brand, role, has_ha=True):
             "Slå på entiteterna nedan i integrationen (vissa är avstängda som standard).",
             "Docker: EnergyWizard kör utanför HA. Skapa en långlivad token i HA och "
             "klistra in den bara lokalt i EnergyWizard, aldrig i molnet.",
-            "Tryck Sök i mitt hem igen och godkänn förslaget. Styrning börjar i skuggläge.",
+            "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning "
+            "är standard när verifiering och provskrivning är gröna; "
+            "skuggläge går att välja i stället.",
         ]
     else:
         steps = [DIRECT_PATH.get(prof["path"],

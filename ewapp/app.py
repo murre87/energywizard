@@ -669,10 +669,18 @@ async def approve_scan_post(request: Request):
 
 @app.post("/api/approve-all")
 async def approve_all_post(request: Request):
-    """Ett tryck sparar allt och startar i skuggläge — samma endpoint
-    och bevis som Översikt. Raderna byggs ur senaste sökningen på
-    servern, så appen aldrig skickar egna enhetsdata."""
+    """Ett tryck sparar allt och startar aktiv styrning som standard
+    (Emil 2026-12-27), eller i skuggläge om ägaren valde det —
+    samma endpoint och bevis som Översikt. Raderna byggs ur senaste
+    sökningen på servern, så appen aldrig skickar egna enhetsdata."""
     _require_owner(request)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    mode = (body or {}).get("mode")
+    if mode not in ("active", "shadow"):
+        mode = None
     last = _wd_proxy("GET", "/api/home-search/last")
     try:
         data = json.loads(last.body)
@@ -691,7 +699,7 @@ async def approve_all_post(request: Request):
                       "Sök igen eller välj själv i webdashboarden."},
             status_code=409)
     return _wd_proxy("POST", "/api/home-search/approve-all",
-                     {"devices": rows})
+                     {"devices": rows, "mode": mode})
 
 
 @app.post("/api/approve-owner")
@@ -1939,7 +1947,11 @@ async def shadow_post(request: Request):
     if ew_settings is None:
         raise HTTPException(503, "Inställningarna är inte tillgängliga i den här versionen")
     was_active = bool(ew_settings.get("shadow_mode", False))
-    ew_settings.update(shadow_mode=True if active else None)
+    ew_settings.update(
+        shadow_mode=True if active else None,
+        shadow_choice={"mode": "shadow" if active else "active",
+                       "via": "ewapp_shadow_toggle",
+                       "at": int(time.time()), "explicit": True})
     if active and not was_active:
         import shadow_report
         shadow_report.start_period()   # utgångsdatum om 14 dygn: beslutskort + notis

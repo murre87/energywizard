@@ -996,7 +996,8 @@ const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar �
 // Godkänn/spara (Emil 2026-12-24 punkt 6): samma godkänn-kort som
 // Översikt, direkt i appen. Visas när ingen utrustning är sparad —
 // auto-skanning (bara Home Assistant, läsande) om ingen sökning
-// körts, ett tryck sparar allt och startar i skuggläge, ångra finns.
+// körts, ett tryck sparar allt och startar aktiv styrning som
+// standard (skuggläge synligt val bredvid), ångra finns.
 // Ingen återvändsgränd: osäkra enheter pekar till webdashboarden där
 // varje enhet har en Spara ändå i skuggläge-knapp.
 let APPR = null, APPRDone = false, APPRSaved = null;
@@ -1007,8 +1008,15 @@ const APPR_KIND = { heat_pump: "värmepump", solar: "solceller",
 function approveCard() {
   if (page !== "hem" || ER() !== "owner") return "";
   if (APPRSaved) {
-    return `<div class="card" id="approve-card" style="margin:12px"><b>✓ <span>Sparat i skuggläge</span></b>
+    const act = APPRSaved.activation || {};
+    const head = act.state === "probing" ? "Sparat — provskrivning pågår"
+      : (act.state === "sharp" || act.state === "already_sharp" || APPRSaved.shadow === false)
+        ? "Sparat — aktiv styrning på" : "Sparat i skuggläge";
+    const missingAct = [...(act.blocked || []), ...(act.attention || [])];
+    return `<div class="card" id="approve-card" style="margin:12px"><b>✓ <span>${esc(head)}</span></b>
       <div class="note" style="margin-top:4px"><span>${esc(APPRSaved.why || "")}</span></div>
+      ${missingAct.length ? `<div class="note" style="margin-top:4px">⚠️ <span>Det här saknas innan aktiv styrning kan starta:</span> ${missingAct.map((t) => esc(t)).join(", ")}</div>` : ""}
+      ${act.error ? `<div class="note" style="margin-top:4px">⚠️ ${esc(act.error)}</div>` : ""}
       ${(APPRSaved.not_saved || []).map((n) => `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(n.why)}</div>`).join("")}
       ${(() => { const titles = { utrustning: "Utrustning att styra saknas", lastmatare: "Elmätare saknas", sakring: "Huvudsäkringen är inte vald", innetemp: "Innetemperaturgivare saknas" };
         const left = (APPRSaved.onboarding_missing || []).filter((m) => titles[m.id]);
@@ -1024,7 +1032,7 @@ function approveCard() {
         if (!rec.length && !unc.length) return "";
         return `<div class="card" style="margin:12px"><b>🏠 <span>Vi hittade: ${esc([...new Set([...rec, ...unc].map((r) => APPR_KIND[r.kind] || "enhet"))].join(", "))}</span></b>`
           + rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b></div>`).join("")
-          + (rec.length ? `<div style="margin-top:10px"><button class="mini" id="approveall">Ett tryck sparar allt och startar i skuggläge</button></div>` : "")
+          + (rec.length ? `<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button class="mini" id="approveall">Ett tryck sparar allt och startar aktiv styrning</button><button class="mini" id="approveshadow">Spara och starta i skuggläge i stället</button></div>` : "")
           + unc.map((r) => `<div class="note" style="margin-top:8px">⚠️ <b>${esc(r.name)}</b>
               <button class="mini approve-save-anyway" data-id="${esc(r.id)}" style="margin-top:6px">Spara ändå i skuggläge</button></div>`).join("")
           + `</div>`; })();
@@ -1037,12 +1045,12 @@ function approveCard() {
   if (!rec.length && !unc.length) {
     if (!(plan.already_saved || []).length) return "";
     return `<div class="card" id="approve-card" style="margin:12px"><b>🏠 <span>Det vi hittade är redan sparat</span></b>
-      <div class="note" style="margin-top:4px"><span>Det vi hittade är redan sparat i skuggläge. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns.</span></div></div>`;
+      <div class="note" style="margin-top:4px"><span>Det vi hittade är redan sparat. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns och startar aktiv styrning.</span></div></div>`;
   }
   const kinds = [...new Set((rec.length ? rec : unc).map((r) => APPR_KIND[r.kind] || "enhet"))].join(", ");
   return `<div class="card" id="approve-card" style="margin:12px"><b>🏠 <span>Vi hittade: ${esc(kinds)}</span></b>
     <div class="note" style="margin-top:4px"><span>${esc(rec.length
-      ? "Ett tryck sparar allt och startar i skuggläge. Inget styrs skarpt förrän du själv slår på det i verifieringen."
+      ? "Aktiv styrning är standard: ett tryck sparar allt, provar styrningen och slår på skarp styrning automatiskt när provet är grönt. Vill du hellre bara se vad EnergyWizard hade gjort väljer du skuggläge — det kan slås på och av när som helst, och lås, larm och garage rörs aldrig."
       : "Enheterna är osäkra, så vi rekommenderar dem inte utan dina ögon. Tryck Spara ändå i skuggläge på den enhet som är din — den sparas då i skuggläge, annars styrs den inte alls.")}</span></div>
     ${rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}</div>`).join("")}
     ${rec.length && unc.length ? `<div class="note" style="margin-top:6px"><span>${esc("# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.".replace("#", unc.length))}</span></div>` : ""}
@@ -1050,7 +1058,8 @@ function approveCard() {
       ${(r.reasons || []).map((x) => `<div class="note"><span>${esc(x)}</span></div>`).join("")}
       <button class="mini approve-save-anyway" data-id="${esc(r.id)}" style="margin-top:6px">Spara ändå i skuggläge</button></div>`).join("")}
     ${rec.length ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
-      <button class="mini" id="approveall">Ett tryck sparar allt och startar i skuggläge</button></div>` : ""}
+      <button class="mini" id="approveall">Ett tryck sparar allt och startar aktiv styrning</button>
+      <button class="mini" id="approveshadow">Spara och starta i skuggläge i stället</button></div>` : ""}
     <div class="note" id="approvestatus"></div></div>`;
 }
 function wireApprove() {
@@ -1069,13 +1078,15 @@ function wireApprove() {
       }
     };
   });
-  const btn = $("#approveall");
-  if (btn) btn.onclick = async () => {
+  const approveWithMode = async (mode, btn) => {
     btn.disabled = true;
     try {
-      APPRSaved = await api("approve-all", {});
+      APPRSaved = await api("approve-all", { mode });
       try { APPR = await api("approve-card"); } catch (e) { APPR = null; }
-      toast("Sparat i skuggläge");
+      const act = (APPRSaved && APPRSaved.activation) || {};
+      toast(act.state === "probing" ? "Sparat — provskrivning pågår"
+        : (act.state === "sharp" || act.state === "already_sharp" || (APPRSaved && APPRSaved.shadow === false))
+          ? "Sparat — aktiv styrning på" : "Sparat i skuggläge");
       render();
     } catch (e) {
       btn.disabled = false;
@@ -1083,6 +1094,10 @@ function wireApprove() {
       if (st) st.textContent = e.message;
     }
   };
+  const btn = $("#approveall");
+  if (btn) btn.onclick = () => approveWithMode("active", btn);
+  const shadowBtn = $("#approveshadow");
+  if (shadowBtn) shadowBtn.onclick = () => approveWithMode("shadow", shadowBtn);
   const undo = $("#approveundo");
   if (undo) undo.onclick = async () => {
     try {
