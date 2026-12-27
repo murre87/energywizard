@@ -1855,6 +1855,20 @@ def _gr_state() -> dict:
             "events": grid_rewards.events()[-10:]}
 
 
+@app.post("/api/portal/register")
+async def portal_register(request: Request):
+    """Mejl/konto-steget i premiumkortet: samma registrering som WD
+    (portal_signup.register), bara ägaren. Ingen ny auth-väg."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren")
+    import portal_signup
+    body = await request.json() or {}
+    try:
+        return {"ok": True, **portal_signup.register(body.get("email"))}
+    except portal_signup.PortalError as e:
+        raise HTTPException(400, portal_signup.public_error_message(e))
+
+
 @app.get("/api/grid-rewards")
 def grid_rewards_get(request: Request):
     if _role(request) != "owner":
