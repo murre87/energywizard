@@ -26,7 +26,7 @@ def test_plug_and_play_hogt_upp_bada_sprak():
     for needle in ("102 drivrutiner provas läsande", "Verifiering före skarp styrning",
                    "Skuggrapport efter 14 dagar", "Aldrig dubbel styrning"):
         assert needle in sv, needle
-    for needle in ("98 drivers probed read-only", "Verification before sharp control",
+    for needle in ("102 drivers probed read-only", "Verification before sharp control",
                    "Shadow report after 14 days", "Never double control"):
         assert needle in en, needle
 
