@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "Ekki tókst að slökkva á skýjaáætluninni núna",
   "Molnplaneringen kunde inte kopplas på just nu": "Ekki tókst að tengja skýjaáætlunina núna",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "Ekki tókst að tengja skýjaáætlunina núna. Staðbundni grunnurinn stjórnar húsinu og EnergyWizard reynir aftur sjálfkrafa.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Skýjaáætlunin er slökkt í stillingum uppsetningarinnar og ekki hægt að kveikja á henni héðan."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Skýjaáætlunin er slökkt í stillingum uppsetningarinnar og ekki hægt að kveikja á henni héðan.",
+  "Elmätare hittades inte i skanningen": "Enginn rafmagnsmælir fannst í skönnuninni",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Veldu hann sjálfur í mælalistanum eða tengdu Pulse/P1-mæli í Home Assistant og leitaðu aftur."
 }

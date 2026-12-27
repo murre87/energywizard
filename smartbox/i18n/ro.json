@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "Planificarea în cloud nu a putut fi oprită acum",
   "Molnplaneringen kunde inte kopplas på just nu": "Planificarea în cloud nu a putut fi conectată acum",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "Planificarea în cloud nu a putut fi conectată acum. Baza locală controlează casa, iar EnergyWizard va încerca din nou automat.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Planificarea în cloud este oprită în setările instalării și nu poate fi pornită de aici."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Planificarea în cloud este oprită în setările instalării și nu poate fi pornită de aici.",
+  "Elmätare hittades inte i skanningen": "Nu a fost găsit niciun contor electric la scanare",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Alege-l singur din lista de contoare sau conectează un contor Pulse/P1 în Home Assistant și caută din nou."
 }

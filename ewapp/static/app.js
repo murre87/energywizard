@@ -654,6 +654,12 @@ function pageNyheter() {
 function nextStepCard() {                       // exakt nästa steg (punkt 3), bara ägaren via SV
   const step = ER() === "owner" && SV && SV.next_step;
   const rows = {
+    connect_meter: ["🔌", "Nästa steg: koppla elmätaren",
+      "Utan elmätare kan EnergyWizard inte skydda huvudsäkringen eller visa din verkliga besparing i kr."],
+    choose_fuse: ["⚡", "Nästa steg: välj huvudsäkringens storlek",
+      "Storleken är ett standardvärde som ingen valt för ert hus. Välj storleken som sitter i elcentralen — fel storlek ger fel skydd. Storlekarna finns i kortet nedan."],
+    verify_sharp: ["🧪", "Nästa steg: verifiera skarp styrning",
+      "Skarp styrning står på, men den har aldrig verifierats och inget kommando har bekräftats ännu. Gå igenom verifieringen — provskrivningen (skicka, läsa tillbaka, sätta tillbaka) ingår i trycket, så du ser exakt om styrningen når fram."],
     approve_equipment: ["🏠", "Nästa steg: godkänn din utrustning",
       "Ingen styrbar utrustning är godkänd ännu, så EnergyWizard kan inte styra något. Öppna webdashboarden, sök i ditt hem och godkänn det som hittas."],
     turn_sharp: ["⚡", "Nästa steg: slå på skarp styrning",

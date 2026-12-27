@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "לא ניתן היה לכבות את תכנון הענן כרגע",
   "Molnplaneringen kunde inte kopplas på just nu": "לא ניתן היה לחבר את תכנון הענן כרגע",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "לא ניתן היה לחבר את תכנון הענן כרגע. הבסיס המקומי שולט בבית, ו-EnergyWizard ינסה שוב אוטומטית.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "תכנון הענן כבוי בהגדרות ההתקנה ולא ניתן להפעילו מכאן."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "תכנון הענן כבוי בהגדרות ההתקנה ולא ניתן להפעילו מכאן.",
+  "Elmätare hittades inte i skanningen": "לא נמצא מונה חשמל בסריקה",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "בחר אותו בעצמך ברשימת המונים, או חבר מונה Pulse/P1 ב-Home Assistant וחפש שוב."
 }

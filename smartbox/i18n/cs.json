@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "Plánování v cloudu se teď nepodařilo vypnout",
   "Molnplaneringen kunde inte kopplas på just nu": "Plánování v cloudu se teď nepodařilo připojit",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "Plánování v cloudu se teď nepodařilo připojit. Dům řídí místní základ a EnergyWizard to zkusí znovu automaticky.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Plánování v cloudu je v nastavení instalace vypnuté a odtud ho zapnout nelze."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Plánování v cloudu je v nastavení instalace vypnuté a odtud ho zapnout nelze.",
+  "Elmätare hittades inte i skanningen": "Při skenování nebyl nalezen žádný elektroměr",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Vyberte jej sami v seznamu měřičů, nebo připojte měřič Pulse/P1 v Home Assistant a hledejte znovu."
 }

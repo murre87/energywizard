@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "目前無法關閉雲端規劃",
   "Molnplaneringen kunde inte kopplas på just nu": "目前無法連接雲端規劃",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "目前無法連接雲端規劃。本地基礎功能控制房屋，EnergyWizard 會自動重試。",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "雲端規劃在安裝設定中已關閉，無法從這裡開啟。"
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "雲端規劃在安裝設定中已關閉，無法從這裡開啟。",
+  "Elmätare hittades inte i skanningen": "掃描中未找到電表",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "請在電表清單中自行選擇，或在 Home Assistant 中連接 Pulse/P1 電表後重新搜尋。"
 }

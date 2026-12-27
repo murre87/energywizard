@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "تعذر إيقاف تخطيط السحابة الآن",
   "Molnplaneringen kunde inte kopplas på just nu": "تعذر توصيل تخطيط السحابة الآن",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "تعذر توصيل تخطيط السحابة الآن. القاعدة المحلية تتحكم في المنزل، وسيحاول EnergyWizard مرة أخرى تلقائيًا.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "تخطيط السحابة متوقف في إعدادات التثبيت ولا يمكن تشغيله من هنا."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "تخطيط السحابة متوقف في إعدادات التثبيت ولا يمكن تشغيله من هنا.",
+  "Elmätare hittades inte i skanningen": "لم يتم العثور على عداد كهرباء في المسح",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "اختره بنفسك من قائمة العدادات، أو صِل عداد Pulse/P1 في Home Assistant وابحث مرة أخرى."
 }

@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "Cloud planning could not be switched off right now",
   "Molnplaneringen kunde inte kopplas på just nu": "Cloud planning could not be connected right now",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "Cloud planning could not be connected right now. The local base controls the house, and EnergyWizard will try again automatically.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Cloud planning is switched off in the installation settings and cannot be switched on from here."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Cloud planning is switched off in the installation settings and cannot be switched on from here.",
+  "Elmätare hittades inte i skanningen": "No electricity meter was found in the scan",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Choose it yourself in the meter list, or connect a Pulse/P1 meter in Home Assistant and search again."
 }
