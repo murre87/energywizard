@@ -1268,6 +1268,13 @@ def _finish_sharp_activation(items, user, probe=None):
     ew_settings.update(sharp_verification=rec, shadow_mode=None,
                        sharp_verification_draft=None,
                        **{_PROBE_PENDING: None})
+    # Skarpt på = molnstyrning på direkt (Emil 2026-12-27), inte
+    # först vid nästa omstart. Uttrycklig avstängning respekteras.
+    try:
+        import planner_auto
+        planner_auto.ensure_on_sharp()
+    except Exception:
+        pass
     try:
         import funnel
         funnel.record_step("verification_approved")
@@ -1903,6 +1910,11 @@ async def shadow_set(request: Request):
     except Exception:
         pass
     if was_active and not new_active:
+        try:
+            import planner_auto
+            planner_auto.ensure_on_sharp()
+        except Exception:
+            pass
         def _report_live():
             try:
                 import telemetry

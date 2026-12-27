@@ -85,11 +85,38 @@ def test_skip_vid_opt_out():
     assert ew_settings.get("planner_token") is None
 
 
-def test_skip_vid_tidigare_nej():
-    ew_settings.update(portal_signup={"dismissed": True})
+def test_skip_vid_tidigare_nej_i_skugglage():
+    # Bortklickat mejlkort respekteras i skuggläge.
+    ew_settings.update(portal_signup={"dismissed": True}, shadow_mode=True)
     r = _ensure()
     assert r["reason"] == "dismissed"
     assert ew_settings.get("planner_token") is None
+
+
+def test_skarpt_hus_kopplas_trots_bortklickat_mejlkort():
+    # Emil 2026-12-27: alla skarpa hus ska ha molnstyrningen på.
+    # Det gamla mejlkortet var ett nej till mejl, inte till molnet.
+    ew_settings.update(portal_signup={"dismissed": True}, shadow_mode=None)
+    seen = {}
+    r = _ensure(post=_ok_post(seen))
+    assert r["connected"] is True
+    assert ew_settings.get("planner_token")
+
+
+def test_opt_out_stoppar_aven_skarpt_hus():
+    # Uttrycklig avstängning vinner alltid, skarpt eller inte.
+    ew_settings.update(planner_opt_out=True, shadow_mode=None)
+    r = _ensure()
+    assert r["reason"] == "opt_out"
+    assert ew_settings.get("planner_token") is None
+
+
+def test_telemetritagg_molnlage():
+    assert pa.telemetry_tag(environ={}) == "planner:waiting"
+    ew_settings.update(planner_token="x")
+    assert pa.telemetry_tag(environ={}) == "planner:connected"
+    ew_settings.update(planner_token=None, planner_opt_out=True)
+    assert pa.telemetry_tag(environ={}) == "planner:opt_out"
 
 
 def test_email_dismiss_blockerar_inte_molnet():
