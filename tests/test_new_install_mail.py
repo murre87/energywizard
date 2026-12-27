@@ -158,7 +158,11 @@ def test_onboarding_rapporterar_varje_timme_forsta_veckan(tmp_path, monkeypatch)
     # timrapporteringen fortsätter tills utrustning finns.
     assert funnel.onboarding_report_interval(t0 + 7300) == 3600.0
     funnel.record_step("equipment_saved", now=t0 + 7400)
-    assert funnel.onboarding_report_interval(t0 + 7500) == 86400.0
+    # Skarpt men overifierat (Skurup 2026-12-27): timrapporteringen
+    # fortsätter tills verifieringen är godkänd.
+    assert funnel.onboarding_report_interval(t0 + 7500) == 3600.0
+    funnel.record_step("verification_approved", now=t0 + 7600)
+    assert funnel.onboarding_report_interval(t0 + 7700) == 86400.0
 
 
 def test_mode_sharp_utan_verifiering_ar_inte_skarpt_och_text_i_duform(tmp_path):
@@ -189,8 +193,13 @@ def test_mode_sharp_utan_verifiering_ar_inte_skarpt_och_text_i_duform(tmp_path):
     assert "Vad har du för utrustning" in paste
     assert "Fråga vad hen" not in paste and "Hjälp hen" not in paste
 
-    # Utrustning+mätare sparade, mode sharp, men verifiering ej godkänd:
-    # ska stå vid verifieringen, inte "skarpt men inget bekräftat kommando".
+    # Utrustning+mätare sparade, mode sharp, verifiering ej godkänd
+    # (Skurup 0c0d2b22 2026-12-27, skarpt 09:12): huset ÄR skarpt, bara
+    # overifierat. Mejlet ska säga det rakt — aldrig "ännu inte skarpt" —
+    # och milstolpen Skarp styrning ska vara nådd trots att klienten
+    # aldrig rapporterade sharp-steget. Status shadow (uppföljning
+    # fortsätter) så länge inget annat strular; ok först med kvitto
+    # eller bekräftat kommando.
     h2 = "ee" * 8
     _ingest(mod, h2, ["country:SE", "heatpump:thermia", "meter:ha", "mode:sharp"],
             funnel={"steps": {"installed": 0, "equipment_saved": 60,
@@ -198,8 +207,32 @@ def test_mode_sharp_utan_verifiering_ar_inte_skarpt_och_text_i_duform(tmp_path):
                     "commands": {}, "mode": "sharp"})
     _set_first_seen(mod, h2, now - datetime.timedelta(hours=2))
     assert mod._new_install_tick(now, send=send) == [f"sent:{h2[:8]}:h1:shadow"]
-    assert "verifiering ej godkänd" in sent[1][0]
-    assert "skarpt men inget" not in sent[1][0]
+    subject, body = sent[1]
+    assert "skarpt men verifiering ej godkänd" in subject
+    assert "ännu inte skarpt" not in subject and "ännu inte skarpt" not in body
+    assert "Läge i systemet: skarpt (verifiering ej godkänd)" in body
+    assert "✓ Skarp styrning — på nu" in body
+    assert "· Verifiering godkänd — ej nått" in body
+
+    # Samma form med strulande lastmätare (Skurups entityhealth): 🆘 är
+    # rätt för felet, men rubriken ska fortfarande säga skarpt.
+    h3 = "0c0d2b22" + "0" * 8
+    _ingest(mod, h3, ["country:SE", "area:SE4", "city:Skurup",
+                      "car:generic_ev", "meter:ha", "mode:sharp",
+                      "entityhealth:lastmatare:unavailable"],
+            funnel={"steps": {"installed": 0, "scan_done": 103,
+                              "equipment_saved": 73747,
+                              "meter_selected": 73747,
+                              "verification_opened": 90, "shadow": 0},
+                    "commands": {}, "mode": "sharp"})
+    _set_first_seen(mod, h3, now - datetime.timedelta(days=1))
+    assert mod._new_install_tick(now, send=send) == [f"waiting-log:{h3[:8]}:d1"]
+    assert mod._new_install_tick(now + datetime.timedelta(minutes=31),
+                                 send=send) == [f"sent:{h3[:8]}:d1:stuck"]
+    subject, body = sent[2]
+    assert subject.startswith("🆘")
+    assert "skarpt men verifiering ej godkänd" in subject
+    assert "ännu inte skarpt" not in subject and "ännu inte skarpt" not in body
 
 
 def test_homey_godkand_utrustning_i_skugglage_larmar_inte_fastnat(tmp_path):

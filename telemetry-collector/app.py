@@ -884,17 +884,22 @@ def _assess_new_install(f: dict, now: datetime) -> dict:
     cmd_bad = sum(int(r.get(o, 0)) for r in f["commands"].values()
                   for o in ("rejected", "timeout"))
     cmd_ok = sum(int(r.get("confirmed", 0)) for r in f["commands"].values())
-    # mode:sharp betyder bara att skuggläget är avstängt — en ny installation
-    # har det av som standard, utan att någon godkänt verifieringen. Skarpt
-    # kräver bevis: sharp-steget (sätts bara med verifieringskvitto),
-    # godkänd verifiering med skuggläget av, eller ett bekräftat kommando
-    # (äldre hus från före verifieringen). Annars ljuger mejlet "sharp"
-    # om ett hus som inte ens sparat utrustning (hus 193c63d1, 2026-12-19).
+    # Tre skilda milstolpar, aldrig ihopblandade (Skurup 0c0d2b22
+    # 2026-12-27: utrustning+mätare sparade 09:12 och mode:sharp, men
+    # mejlet sa "verifiering ej godkänd (ännu inte skarpt)" — huset VAR
+    # skarpt, bara overifierat och utan bekräftat kommando):
+    #   sharp    = styrningen är på nu (skuggläge av + styrbar utrustning,
+    #              eller bekräftade kommandon som bevis)
+    #   verified = verifieringskvitto finns (verification_approved eller
+    #              sharp-steget, som äldre klienter satte först med kvittot)
+    # mode:sharp utan utrustning är fortfarande ingen styrning (hus
+    # 193c63d1, 2026-12-19): _house_facts normaliserar det till shadow
+    # och has_equipment_tags grindar här också.
     has_equipment_tags = any(t.startswith(CONTROLLABLE_TAG_PREFIXES)
                              for t in tags)
-    sharp = (cmd_ok > 0 or (has_equipment_tags and (
-        "sharp" in steps
-        or ("verification_approved" in steps and f["mode"] == "sharp"))))
+    verified = "verification_approved" in steps or "sharp" in steps
+    sharp = bool((has_equipment_tags and f["mode"] == "sharp")
+                 or (cmd_ok > 0 and f["mode"] != "shadow"))
     silent_h = ((now - f["last_seen"]).total_seconds() / 3600) if f["last_seen"] else None
     # Inklistringstexten till användaren skrivs i du-form, separat från den
     # interna hjälpen till Emil (help_sv/help_en) — den interna texten är
@@ -1054,6 +1059,28 @@ def _assess_new_install(f: dict, now: datetime) -> dict:
                     "you have a Tibber Pulse, HomeWizard P1 or a meter in "
                     "Home Assistant to pick? Tell me what you have and I "
                     "will help you onward.")
+    elif sharp and not verified and cmd_ok == 0:
+        stuck, help_sv, help_en = (
+            "skarpt men verifiering ej godkänd",
+            "Styrningen är på men verifieringen är inte godkänd och inget "
+            "kommando har bekräftats än. Hjälp hen öppna verifieringen — "
+            "provskrivningen ingår i det trycket och bevisar att "
+            "utrustningen svarar.",
+            "Control is on but verification is not approved and no command "
+            "has been confirmed yet. Help them open verification — the "
+            "test write is part of that tap and proves the equipment "
+            "answers.")
+        paste_sv = ("jag ser att din styrning är på skarpt, men att "
+                    "verifieringen inte är godkänd än och inget kommando "
+                    "bekräftats. Öppna verifieringen i appen — den "
+                    "provskriver mot utrustningen och bevisar att den "
+                    "svarar. Skriv vad som blockerar så hjälper jag dig "
+                    "vidare.")
+        paste_en = ("I can see your control is on sharp, but verification "
+                    "is not approved yet and no command has been "
+                    "confirmed. Open verification in the app — it test-"
+                    "writes to the equipment and proves it answers. Tell "
+                    "me what blocks and I will help you onward.")
     elif "verification_approved" not in steps and not sharp:
         stuck, help_sv, help_en = (
             "verifiering ej godkänd (ännu inte skarpt)",
@@ -1110,13 +1137,16 @@ def _assess_new_install(f: dict, now: datetime) -> dict:
         or (not sharp and not equipment_ok and not f["ping_only"]
             and homey is None)
         or (silent_h is not None and silent_h > 36))
-    if sharp and not (f["error_total"] or health or cmd_bad > cmd_ok):
+    # Ok först när skarpt är bevisat (kvitto eller bekräftat kommando):
+    # ett overifierat skarpt hus ska följas upp 1/7 dygn, inte tystna.
+    if sharp and (verified or cmd_ok) \
+            and not (f["error_total"] or health or cmd_bad > cmd_ok):
         status = "ok"
     elif trouble:
         status = "stuck"
     else:
         status = "shadow"
-    return {"sharp": sharp, "stuck": stuck, "help_sv": help_sv, "help_en": help_en,
+    return {"sharp": sharp, "verified": verified, "stuck": stuck, "help_sv": help_sv, "help_en": help_en,
             "paste_sv": paste_sv, "paste_en": paste_en,
             "health": health, "cmd_ok": cmd_ok, "cmd_bad": cmd_bad,
             "silent_h": silent_h, "trouble": trouble, "status": status,
@@ -1156,7 +1186,10 @@ def _new_install_mail(f: dict, a: dict, stage: str, now: datetime,
         + (f" — tyst i {a['silent_h']:.0f} h, kan ha stängt av/avinstallerat"
            if a["silent_h"] and a["silent_h"] > 36 else ""),
         "Läge i systemet: " + (
-            "skarpt (verifierat)" if a["sharp"] else
+            "skarpt (verifierat)" if a["sharp"] and a.get("verified") else
+            "skarpt (kommando bekräftat, verifiering ej godkänd)"
+            if a["sharp"] and a["cmd_ok"] else
+            "skarpt (verifiering ej godkänd)" if a["sharp"] else
             "skuggläge" if f["mode"] == "shadow" else
             "ännu inte skarpt (verifiering ej godkänd)"),
         "",
@@ -1199,6 +1232,15 @@ def _new_install_mail(f: dict, a: dict, stage: str, now: datetime,
             if step in f["steps"]:
                 lines.append(f"  ✓ {FUNNEL_STEP_LABELS[step]} — efter "
                              f"{_age_text(timedelta(seconds=int(f['steps'][step])))}")
+            elif step == "sharp" and a["sharp"]:
+                # Äldre klient registrerade sharp-steget först med
+                # verifieringskvittot (Skurup 2026-12-27): styrningen
+                # är på nu men tiden rapporterades aldrig — säg det,
+                # inte "ej nått".
+                suffix = ("tid ej rapporterad" if a.get("verified") else
+                          "verifiering ej godkänd, tid ej rapporterad")
+                lines.append(f"  ✓ {FUNNEL_STEP_LABELS[step]} — på nu "
+                             f"({suffix})")
             else:
                 lines.append(f"  · {FUNNEL_STEP_LABELS[step]} — ej nått")
     if a["cmd_ok"] or a["cmd_bad"]:

@@ -474,8 +474,12 @@ def derive_steps(cfg: dict | None, settings: dict | None, now: float | None = No
 
     För hus som fanns före mätningen blir tiden "när mätningen började" — det
     är ärligt märkt i samlarvyn (steg före mätstart kan inte återskapas).
-    sharp härleds bara med verifieringskvitto: skuggläge av utan kvitto är
-    inte bevis för skarp styrning (32 % av aktiva hus saknade lägestagg)."""
+    sharp härleds när styrningen faktiskt är på (skuggläge av + styrbar
+    utrustning), oavsett verifieringskvitto: verifieringen är en egen
+    milstolpe (verification_approved), inte beviset för att det styr.
+    Före 2026-12-27 krävdes kvitto för sharp-steget, så Skurup-huset som
+    gick skarpt 09:12 saknade steget och mejlet sa "ännu inte skarpt".
+    Utan styrbar utrustning styrs fortfarande ingenting."""
     try:
         now = time.time() if now is None else now
         cfg = cfg or {}
@@ -496,7 +500,7 @@ def derive_steps(cfg: dict | None, settings: dict | None, now: float | None = No
             # Utan styrbar utrustning styrs ingenting, även med ett gammalt
             # verifieringskvitto kvar (utrustningen kan ha tagits bort).
             record_step("shadow", now)
-        elif settings.get("sharp_verification"):
+        else:
             record_step("sharp", now)
         st = _load()
         start = st.get("installed_at")
@@ -512,7 +516,7 @@ def derive_steps(cfg: dict | None, settings: dict | None, now: float | None = No
 def onboarding_report_interval(now: float | None = None,
                                cfg: dict | None = None) -> float:
     """Sekunder mellan telemetrirapporter: varje timme första veckan tills
-    huset styr skarpt, så samlarens nyinstallationsmejl (efter 1 timme, sedan
+    huset styr verifierat skarpt, så samlarens nyinstallationsmejl (efter 1 timme, sedan
     uppföljning 1/7 dygn) ser färska funnelsteg och kan hjälpa fastnade
     användare igång. Därefter dygnsvis som förut."""
     now = time.time() if now is None else now
@@ -521,7 +525,10 @@ def onboarding_report_interval(now: float | None = None,
     steps = st.get("steps") or {}
     # Ett gammalt sharp-steg utan utrustning (före #1143) får inte stoppa
     # timrapporteringen: huset är fortfarande fast i installationen.
-    stuck = "sharp" not in steps or "equipment_saved" not in steps
+    # Skarpt men overifierat (Skurup 2026-12-27) rapporterar också varje
+    # timme tills verifieringen är godkänd, så uppföljningen ser det.
+    stuck = ("sharp" not in steps or "equipment_saved" not in steps
+             or "verification_approved" not in steps)
     if cfg is not None and not has_controllable(cfg):
         stuck = True
     if isinstance(start, (int, float)) and 0 <= now - start < 7 * 86400 and stuck:
