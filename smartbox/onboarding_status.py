@@ -16,11 +16,63 @@ lista lämnar modulen; texterna bor i webben (i18n, 15 språk).
 """
 from __future__ import annotations
 
+import os
+
 # Fast lista, i den ordning användaren ska ta dem: utrustning först
 # (utan den finns inget att styra), sedan mätare och säkring (blockerar
 # skarp styrning i verifieringen), sist innetemp (varnar, får godkännas
 # medvetet — men ska synas exakt, inte gömmas).
-MISSING_IDS = ("utrustning", "lastmatare", "sakring", "innetemp")
+MISSING_IDS = ("utrustning", "pumpadress", "lastmatare", "sakring",
+               "innetemp")
+
+
+def husdata_hosts(cfg: dict | None, env: dict | None = None) -> list:
+    """Adresser motorn faktiskt använder för en Husdata-pump.
+
+    PUMP_IP/PUMP_IP_FALLBACK i miljön vinner (configure() lämnar då
+    configen orörd, så en tyst config-adress skulle visa en annan
+    pump); annars heat_pump.connection.modbus_host. XXX är
+    guidens FYLL I-platshållare och räknas aldrig som adress.
+    Tom lista för andra drivrutiner och för avstängd pump.
+    """
+    hp = _d(_d(cfg).get("heat_pump"))
+    if hp.get("enabled") is False:
+        return []
+    if str(hp.get("driver") or "") != "thermia_husdata":
+        return []
+
+    def clean(candidates) -> list:
+        out = []
+        for candidate in candidates:
+            host = str(candidate or "").strip()
+            if (host and host.lower() not in ("none", "null")
+                    and "XXX" not in host and host not in out):
+                out.append(host)
+        return out
+
+    environ = os.environ if env is None else env
+    from_env = clean((environ.get("PUMP_IP", ""),
+                      environ.get("PUMP_IP_FALLBACK", "")))
+    if from_env:
+        return from_env
+    raw = _d(hp.get("connection")).get("modbus_host")
+    configured = [raw] if isinstance(raw, str) else list(raw or [])
+    return clean(configured)
+
+
+def pump_address_missing(cfg: dict | None, env: dict | None = None) -> bool:
+    """Thermia/Husdata påslagen men ingen adress någonstans.
+
+    Stockholm c8d9a0ed (2026-12-27): HA-skanningen sparade
+    drivrutinen thermia_husdata utan Modbus-IP, så motorn kunde
+    varken läsa eller styra pumpen och huset fastnade i skuggläge
+    i sju dygn utan att någon yta sa varför. Det är ett eget
+    blockerande tillstånd, skilt från "gatewayen svarar inte".
+    """
+    hp = _d(_d(cfg).get("heat_pump"))
+    return bool(hp and hp.get("enabled") is not False
+                and str(hp.get("driver") or "") == "thermia_husdata"
+                and not husdata_hosts(cfg, env))
 
 
 def _d(v) -> dict:
@@ -45,6 +97,12 @@ def missing(cfg: dict | None, settings: dict | None = None,
     controllable = funnel.has_controllable(cfg)
     if not controllable:
         out.append({"id": "utrustning", "blocking": True})
+
+    # Pump utan adress är sparad men ostyrbar: den blockerar lika
+    # hårt som saknad utrustning och ska namnges exakt, med
+    # sökknappen i samma kort — aldrig gömd bakom "slå på skarpt".
+    if pump_address_missing(cfg):
+        out.append({"id": "pumpadress", "blocking": True})
 
     pm = _d(cfg.get("power_meter"))
     if not (pm.get("entities") or pm.get("entity") or pm.get("driver")):
@@ -78,8 +136,9 @@ def missing(cfg: dict | None, settings: dict | None = None,
 # (med provskrivning), inte ett generiskt systemtest. Blockerande
 # mätare/säkring går före allt annat: utan dem är skyddet blint även
 # i ett hus som redan styr.
-NEXT_STEP_IDS = ("approve_equipment", "connect_meter", "choose_fuse",
-                 "turn_sharp", "verify_sharp", "system_test")
+NEXT_STEP_IDS = ("approve_equipment", "connect_pump", "connect_meter",
+                 "choose_fuse", "turn_sharp", "verify_sharp",
+                 "system_test")
 
 
 def next_step(cfg: dict | None, settings: dict | None = None,
@@ -90,6 +149,8 @@ def next_step(cfg: dict | None, settings: dict | None = None,
     motorn tid att skicka första kommandot innan vi jagar användaren).
 
     - ingen styrbar utrustning: godkänn utrustning
+    - Husdata-pump utan adress: koppla pumpen (sök på nätverket)
+      före allt annat — utan adress kan inget verifieras eller styras
     - elmätare/huvudsäkring saknas: koppla mätaren / välj säkringen
       (blockerar och gör skyddet blint, även i ett skarpt hus)
     - skuggläge med utrustning på plats: slå på skarp styrning
@@ -107,6 +168,8 @@ def next_step(cfg: dict | None, settings: dict | None = None,
     blocking = [m.get("id") for m in missing(cfg, settings,
                                              has_indoor=has_indoor)
                 if m.get("blocking") and m.get("id") != "utrustning"]
+    if "pumpadress" in blocking:
+        return {"id": "connect_pump"}
     if "lastmatare" in blocking:
         return {"id": "connect_meter"}
     if "sakring" in blocking:

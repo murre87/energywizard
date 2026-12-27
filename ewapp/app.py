@@ -736,6 +736,28 @@ async def approve_owner_post(request: Request):
         "name": row.get("name")})
 
 
+@app.post("/api/pump-search")
+async def pump_search_post(request: Request):
+    """Sök Husdata på nätverket från appen (pumpadress-kortet):
+    proxat till webdashboardens befintliga Modbus-sökning, bara
+    ägaren. Läsande probe, sparar inget i sig."""
+    _require_owner(request)
+    return _wd_proxy("POST", "/api/discover-modbus", {})
+
+
+@app.post("/api/pump-address")
+async def pump_address_post(request: Request):
+    """Spara Husdata-boxens adress från appen: proxat till
+    webdashboarden som validerar och skriver house_config."""
+    _require_owner(request)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    ip = str((body or {}).get("ip") or "")[:64]
+    return _wd_proxy("POST", "/api/house-config/husdata", {"ip": ip})
+
+
 @app.post("/api/approve-undo")
 async def approve_undo_post(request: Request):
     _require_owner(request)

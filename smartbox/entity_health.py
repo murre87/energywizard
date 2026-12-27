@@ -60,6 +60,14 @@ def _enabled(section: dict) -> bool:
     return bool(section) and section.get("enabled") is not False
 
 
+def _pump_address_missing(cfg) -> bool:
+    try:
+        import onboarding_status
+        return onboarding_status.pump_address_missing(cfg)
+    except Exception:
+        return False
+
+
 def _fmt(value, unit=""):
     try:
         v = float(value)
@@ -339,6 +347,18 @@ def collect(cfg, states, indoor_sensors=None, husdata=None, fuse_chosen=None,
                     for k, v in values.items())
                 out.append(_entry("varme", label, None, shown, "ok", [],
                                   [f"{label} svarar via Husdata."]))
+            elif _pump_address_missing(cfg):
+                # Ingen adress angiven (Stockholm c8d9a0ed): säg det,
+                # inte "kontrollera gatewayen" — det finns ingen
+                # adress att kontrollera gatewayen på än.
+                out.append(_entry(
+                    "varme", label, None, "saknar adress", "warn",
+                    ["unavailable"],
+                    [f"{label} saknar adress: ingen adress till "
+                     "Husdata-boxen är angiven, så EnergyWizard kan "
+                     "varken läsa eller styra pumpen. Sök Husdata på "
+                     "nätverket i kortet på Översikt, eller skriv in "
+                     "Husdata-boxens IP-adress där."]))
             else:
                 out.append(_entry(
                     "varme", label, None, "svarar inte", "warn", ["unavailable"],

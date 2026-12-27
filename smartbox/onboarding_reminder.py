@@ -23,6 +23,7 @@ DUE_AFTER_S = 24 * 3600
 # Nästa tryck per saknad sak, i onboarding_status ordning.
 NEXT_STEP = {
     "utrustning": "sok_i_mitt_hem",
+    "pumpadress": "sok_husdata",
     "lastmatare": "koppla_elmatare",
     "sakring": "valj_sakring",
     "innetemp": "valj_givare",

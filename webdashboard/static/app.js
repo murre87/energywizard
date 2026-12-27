@@ -1214,6 +1214,9 @@ function nextStepCardHtml(step) {
     approve_equipment: { icon: "🏠", title: "Nästa steg: godkänn din utrustning",
       desc: "Ingen styrbar utrustning är godkänd ännu, så EnergyWizard kan inte styra något. Sök i ditt hem och godkänn det som hittas.",
       btn: "Sök i mitt hem", target: "homesearchcard" },
+    connect_pump: { icon: "🌡️", title: "Nästa steg: värmepumpen saknar adress",
+      desc: "EnergyWizard hittade Thermia-pumpen men fick aldrig adressen till Husdata-boxen, så den kan varken läsa eller styra pumpen. Sök Husdata på nätverket i kortet nedan så sparas adressen automatiskt, eller skriv in Husdata-boxens IP-adress där.",
+      btn: "Sök Husdata på nätverket", target: "onboardingcard" },
     connect_meter: { icon: "🔌", title: "Nästa steg: koppla elmätaren",
       desc: "Utan elmätare kan EnergyWizard inte skydda huvudsäkringen eller visa din verkliga besparing i kr.",
       btn: "Koppla elmätare", target: "metercard" },
@@ -1303,6 +1306,9 @@ function onboardingCardHtml(missing) {
     utrustning: { icon: "🏠", title: "Utrustning att styra saknas",
       desc: "Ingen värmepump, laddbox, bil, batteri eller annan styrbar utrustning är sparad, så det finns ingenting att styra skarpt.",
       btn: "Sök i mitt hem", target: "homesearchcard" },
+    pumpadress: { icon: "🌡️", title: "Värmepumpen saknar adress",
+      desc: "EnergyWizard hittade Thermia-pumpen men fick aldrig adressen till Husdata-boxen, så den kan varken läsa eller styra pumpen. Sök Husdata på nätverket så sparas adressen automatiskt. Hittas den inte kan du skriva in Husdata-boxens IP-adress själv (den syns i routerns enhetslista).",
+      btn: "Sök Husdata på nätverket", target: "onboardingcard" },
     lastmatare: { icon: "🔌", title: "Elmätare saknas",
       desc: "Utan elmätare kan EnergyWizard inte visa din verkliga besparing i kr, skydda huvudsäkringen eller kapa effekttoppar. Vanligast är Tibber Pulse och HomeWizard P1.",
       btn: "Koppla elmätare", target: "metercard" },
@@ -1329,6 +1335,15 @@ function onboardingCardHtml(missing) {
         ${m.fuse.sizes.map((a) => `<button type="button" class="icobtn onboarding-fuse" data-amps="${a}" style="font-weight:700;min-width:64px">${a} A</button>`).join("")}
       </div>`;
     }
+    if (m.id === "pumpadress") {
+      action = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="icobtn onboarding-pump-search" style="font-weight:700">Sök Husdata på nätverket</button>
+        <input type="text" class="onboarding-pump-ip" inputmode="decimal" autocomplete="off"
+          placeholder="Husdata-boxens IP-adress" aria-label="Husdata-boxens IP-adress"
+          style="min-width:180px;padding:8px;border-radius:8px;border:1px solid var(--line,#ddd)">
+        <button type="button" class="icobtn onboarding-pump-save" style="font-weight:700">Spara adressen</button>
+      </div><div class="note onboarding-pump-result" style="margin-top:6px"></div>`;
+    }
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line,#ddd)">
       <div style="flex:1 1 260px">
         <b>${r.icon} <span>${esc(r.title)}</span></b>
@@ -1347,6 +1362,57 @@ function onboardingCardHtml(missing) {
 }
 
 function mountOnboardingCard() {
+  // Pumpadress: sök Husdata på nätverket (befintliga endpoints) eller
+  // skriv in IP-adressen manuellt som reserv. Bara ägaren, servern
+  // validerar adressen och sparar den i house_config.
+  document.querySelectorAll(".onboarding-pump-search").forEach((btn) => {
+    btn.onclick = async () => {
+      const box = btn.closest("div").parentElement
+        .querySelector(".onboarding-pump-result");
+      btn.disabled = true;
+      if (box) box.innerHTML = `<span>Söker på nätverket... (kan ta upp till en minut)</span>`;
+      try {
+        const d = await api("api/discover-modbus", { method: "POST" });
+        if (!d.ok) throw new Error(d.error || "Kunde inte söka på nätverket");
+        if (!d.found.length) {
+          if (box) box.innerHTML = `<span>Ingen Husdata-värmepump hittades på nätverket. Skriv in Husdata-boxens IP-adress själv i stället (den syns i routerns enhetslista).</span>`;
+          btn.disabled = false;
+          return;
+        }
+        if (box) {
+          box.innerHTML = d.found.map((f) =>
+            `<div style="margin-top:4px"><span>Husdata-pump hittad på</span> <b data-noi18n>${esc(f.ip)}</b>.
+             <button type="button" class="icobtn onboarding-pump-use" data-ip="${esc(f.ip)}" style="font-weight:700;margin-left:6px">Använd den här pumpen</button></div>`).join("");
+          box.querySelectorAll(".onboarding-pump-use").forEach((use) => {
+            use.onclick = async () => {
+              use.disabled = true;
+              try {
+                const r = await postJSON("api/house-config/husdata", { ip: use.dataset.ip });
+                toast(r.message || "Sparat");
+                if (currentPage === "oversikt") setTimeout(() => renderOversikt(), 600);
+              } catch (e) { use.disabled = false; toast(userErr(e)); }
+            };
+          });
+        }
+      } catch (e) {
+        if (box) box.textContent = userErr(e);
+        btn.disabled = false;
+      }
+    };
+  });
+  document.querySelectorAll(".onboarding-pump-save").forEach((btn) => {
+    btn.onclick = async () => {
+      const input = btn.closest("div").querySelector(".onboarding-pump-ip");
+      const ip = input ? input.value.trim() : "";
+      if (!ip) { toast("Skriv in Husdata-boxens IP-adress först."); if (input) input.focus(); return; }
+      btn.disabled = true;
+      try {
+        const r = await postJSON("api/house-config/husdata", { ip });
+        toast(r.message || "Sparat");
+        if (currentPage === "oversikt") setTimeout(() => renderOversikt(), 600);
+      } catch (e) { btn.disabled = false; toast(userErr(e)); }
+    };
+  });
   document.querySelectorAll(".onboarding-fuse").forEach((btn) => {
     btn.onclick = async () => {
       const amps = parseFloat(btn.dataset.amps);
