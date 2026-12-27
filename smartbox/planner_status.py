@@ -47,8 +47,18 @@ FALLBACK_VISIBLE_S = 86400
 def _parse(value):
     if not value:
         return None
+    # Planeraren lagrar trial_until som epoch-sekunder (INTEGER); ISO-text
+    # accepteras också. Okänt/ogiltigt blir None - aldrig en gissad tid.
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            return datetime.fromtimestamp(float(value), tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    text = str(value).strip()
+    if text.isdigit():
+        return _parse(int(text))
     try:
-        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
     except ValueError:
         return None
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
@@ -192,7 +202,24 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
                 state = prefix + "stale"
             else:
                 state = prefix + "waiting"
+        # Premiumkortet (Kombo A+B): gratisperiodens slut kommer bara från
+        # planeraren (planner_trial_until, sparad av bryggan/registreringen).
+        # Saknas den är fälten null och UI:t visar ingen nedräkning - det
+        # gissas aldrig ett slutdatum.
+        trial_until = _parse(get("planner_trial_until")
+                             or portal.get("trial_until"))
+        if trial_until is None:
+            trial_days_left, trial_state = None, None
+        else:
+            seconds_left = (trial_until - now).total_seconds()
+            trial_days_left = max(0, -(-int(seconds_left) // 86400)) \
+                if seconds_left > 0 else 0
+            trial_state = ("ended" if seconds_left <= 0
+                           else "warn" if trial_days_left <= 3 else "active")
         return {
+            "trial_until": trial_until.isoformat() if trial_until else None,
+            "trial_days_left": trial_days_left,
+            "trial_state": trial_state,
             "active": active,
             "status": status,
             "mode": mode,
@@ -219,7 +246,9 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             "env_locked": bool(env_mode),
         }
     except Exception:
-        return {"active": False, "status": "inactive", "mode": "local", "email": None,
+        return {"trial_until": None, "trial_days_left": None,
+                "trial_state": None,
+                "active": False, "status": "inactive", "mode": "local", "email": None,
                 "registered": False, "admin": False, "plan": None,
                 "entitled": False, "state": "inactive", "last_ok_at": None,
                 "last_fallback_at": None, "last_fallback_why": None,

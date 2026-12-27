@@ -371,6 +371,19 @@ class Bridge:
         export = getattr(engine, "export_state", None)
         return {"input": wire, "state": export()} if callable(export) else wire
 
+    def _store_trial_until(self, value):
+        """Sparar gratisperiodens slut från planeraren (premiumkortets
+        nedräkning). Bara när värdet faktiskt ändrats; saknas det rörs
+        ingenting och UI:t visar ärligt ingen nedräkning."""
+        if value in (None, ""):
+            return
+        try:
+            import ew_settings
+            if ew_settings.get("planner_trial_until") != value:
+                ew_settings.update(planner_trial_until=value)
+        except Exception:
+            pass
+
     def _set_planner_status(self, status: str):
         if getattr(self, "_last_saved_status", None) == status:
             return
@@ -408,6 +421,12 @@ class Bridge:
             remote = self._post("/decide", body)
         except urllib.error.HTTPError as e:
             if e.code == 402:
+                try:
+                    import json as _json
+                    self._store_trial_until(
+                        (_json.loads(e.read() or b"{}") or {}).get("trial_until"))
+                except Exception:
+                    pass
                 self._pause_until = self._clock() + 600.0
                 self._set_planner_status("payment_required")
                 self._rate_limited("402", "⚠️ Planerare: prenumeration inaktiv (HTTP 402) – lokalt basläge styr tills vidare.")
@@ -424,6 +443,10 @@ class Bridge:
                 self._error(f"{type(e).__name__}: {e}")
             self._fallback("tjänsten startar" if starting else f"{type(e).__name__}")
             return local_actions
+        if isinstance(remote, dict) and "trial_until" in remote:
+            # Metadata om gratisperioden, inte ett styrbeslut: tas bort
+            # före valideringen så beslutets form förblir exakt densamma.
+            self._store_trial_until(remote.pop("trial_until"))
         if isinstance(remote, dict) and set(local) - set(remote) == {"electric_heat_targets"} and not set(remote) - set(local):
             remote["electric_heat_targets"] = {}   # äldre planner (#926): enkel prisstyrning gäller
         problems = validate_remote_decision(remote, local)

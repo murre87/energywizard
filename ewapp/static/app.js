@@ -735,6 +735,143 @@ let planView = LS.get("ew_plan_view", "plan");
 
 // Premiumplaneringen syns (#1119): samma ärliga läge som webben
 // (planner_status.py). "Arbetar" bara när en färsk plan faktiskt räknats.
+
+// Premiumkort Kombo A+B (Emil 2026-12-27): A = besparingen störst som
+// bevis bredvid priset, B = nedräkning med ring + tidslinje nu ->
+// notis/mejl 3 dagar innan -> köp eller paus. Kortet visas bara när
+// planeraren faktiskt gett ett slutdatum för gratisperioden
+// (trial_until) eller svarat payment_required - aldrig en gissad
+// nedräkning, aldrig för admin/vip/beta (entitled) eller opt-out.
+const PREMIUM_STRIPE_MONTH = "https://buy.stripe.com/7sY7sL2Lt7MO25jc7x5c400";
+const PREMIUM_STRIPE_YEAR = "https://buy.stripe.com/6oU8wP85N2su25jb3t5c401";
+function premiumSavedInner(savedKr) {
+  if (savedKr != null && Number.isFinite(+savedKr) && +savedKr > 0) {
+    const txt = Math.round(+savedKr).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"));
+    return `<div style="font-size:2rem;font-weight:800;line-height:1.05;color:var(--ok,var(--acc));font-variant-numeric:tabular-nums"><span data-noi18n>${txt} kr</span></div><div class="note"><span>sparat med smartstyrning hittills</span></div>`;
+  }
+  return `<div class="note"><span>Din besparing räknas ur husets egna mätvärden och visas här när den finns.</span></div>`;
+}
+if (typeof document !== "undefined" && document.addEventListener && typeof window !== "undefined" && !window._premiumEmailWired) {
+  window._premiumEmailWired = true;
+  document.addEventListener("click", async (e) => {
+    const closeBtn = e.target.closest && e.target.closest("[data-premium-remind-close]");
+    if (closeBtn) {
+      try { localStorage.setItem("ew_premium_remind_dismissed", new Date().toISOString().slice(0, 10)); } catch (err) {}
+      document.querySelectorAll("[data-premium-remind]").forEach((el) => el.remove());
+      return;
+    }
+    const btn = e.target.closest && e.target.closest("[data-premium-email-btn]");
+    if (!btn) return;
+    const card = btn.closest("[data-premium-card]");
+    const input = card && card.querySelector("[data-premium-email-input]");
+    const msg = card && card.querySelector("[data-premium-email-msg]");
+    btn.disabled = true;
+    try {
+      const r = await fetch("api/portal/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: (input && input.value || "").trim() }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.detail || j.error || ("Fel " + r.status));
+      if (msg) msg.innerHTML = `<span>E-posten är sparad.</span>`;
+    } catch (err) {
+      if (msg) msg.textContent = err.message;
+      btn.disabled = false;
+    }
+  });
+}
+
+// Daglig schysst påminnelse under nedräkningen/betalfönstret (Emil
+// 2026-12-27): sparat belopp som bevis + vänlig ton, en gång per dag,
+// går att stänga för dagen (localStorage-datum). Aldrig för
+// admin/vip/beta eller opt-out, aldrig utanför trial/betalfönster.
+function premiumReminderDismissedToday() {
+  try {
+    return typeof localStorage !== "undefined"
+      && localStorage.getItem("ew_premium_remind_dismissed") === new Date().toISOString().slice(0, 10);
+  } catch (e) { return false; }
+}
+function premiumDailyReminderHtml(planner, savedKr) {
+  if (!planner || planner.entitled || planner.opt_out) return "";
+  const inWindow = planner.state === "payment_required"
+    || planner.trial_state === "active" || planner.trial_state === "warn"
+    || planner.trial_state === "ended";
+  if (!inWindow || premiumReminderDismissedToday()) return "";
+  const savedTxt = savedKr != null && Number.isFinite(+savedKr) && +savedKr > 0
+    ? `<span data-premium-remind-saved><span>Du har sparat</span> <b data-noi18n>${Math.round(+savedKr).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"))} kr</b> <span>med smartstyrning hittills.</span></span>`
+    : `<span data-premium-remind-saved><span>Din besparing räknas ur husets egna mätvärden.</span></span>`;
+  const daysTxt = planner.trial_days_left != null && planner.trial_days_left > 0
+    ? ` <span data-noi18n>${planner.trial_days_left}</span> <span>dagar kvar av gratisperioden.</span>` : "";
+  return `<div data-premium-remind style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-left:3px solid var(--ok,var(--acc));background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px">
+    <div style="flex:1;min-width:0"><b><span>Vänlig påminnelse</span></b>
+      <div class="note" style="margin-top:2px">${savedTxt}${daysTxt} <span>Det är bäst att fortsätta med Premium, så molnplaneringen fortsätter styra huset efter elpris, sol och väder.</span></div>
+    </div>
+    <button type="button" data-premium-remind-close aria-label="Stäng för idag" style="flex:none;background:none;border:1px solid var(--line);border-radius:8px;color:inherit;padding:6px 10px;font-weight:700;min-height:36px"><span>Stäng för idag</span></button>
+  </div>`;
+}
+
+function premiumSalesHtml(planner, savedKr) {
+  if (!planner || planner.entitled || planner.opt_out) return "";
+  const paused = planner.state === "payment_required" || planner.trial_state === "ended";
+  const trial = planner.trial_state === "active" || planner.trial_state === "warn";
+  if (!paused && !trial) return "";
+  const warn = planner.trial_state === "warn";
+  const days = planner.trial_days_left;
+  const until = planner.trial_until ? new Date(planner.trial_until) : null;
+  const untilTxt = until && Number.isFinite(+until)
+    ? new Intl.DateTimeFormat(((window.I18N && window.I18N.locale) || "sv-SE"), { day: "numeric", month: "short", year: "numeric" }).format(until) : "";
+  const pct = paused ? 0 : Math.max(0, Math.min(100, Math.round((days || 0) / 30 * 100)));
+  const ringCol = paused ? "var(--bad)" : warn ? "var(--warn)" : "var(--acc)";
+  const eur = (window.I18N && window.I18N.lang && window.I18N.lang !== "sv");
+  const mEur = eur ? "€4.40" : "€4,40", yEur = eur ? "€35.60" : "€35,60";
+  const priceBtn = (href, main, sub, best) => `<a href="${href}" target="_blank" rel="noopener" style="flex:1 1 140px;position:relative;display:block;border:2px solid ${best ? "var(--acc)" : "var(--line)"};border-radius:12px;padding:12px;text-decoration:none;color:inherit;background:var(--card)">
+      ${best ? `<span style="position:absolute;top:-10px;right:10px;background:var(--ok,var(--acc));color:#fff;font-size:.7rem;font-weight:800;border-radius:99px;padding:2px 9px"><span>Bäst värde · spara 189 kr</span></span>` : ""}
+      <span style="font-size:1.25rem;font-weight:800">${main}</span>
+      <span class="note" style="display:block;margin-top:2px">${sub}</span></a>`;
+  const prices = eur
+    ? priceBtn(PREMIUM_STRIPE_MONTH, `<span>${mEur}/mån cirka</span>`, `<span>debiteras 49 kr/mån</span>`, false)
+      + priceBtn(PREMIUM_STRIPE_YEAR, `<span>${yEur}/år cirka</span>`, `<span>debiteras 399 kr/år</span>`, true)
+    : priceBtn(PREMIUM_STRIPE_MONTH, `<span>49 kr/mån</span>`, `<span>cirka ${mEur}/mån</span>`, false)
+      + priceBtn(PREMIUM_STRIPE_YEAR, `<span>399 kr/år</span>`, `<span>cirka ${yEur}/år</span>`, true);
+  const title = paused ? `<span>Huset är i skuggläge</span>`
+    : warn ? `<span>Premium upphör snart</span>` : `<span>Premium är gratis just nu</span>`;
+  const sub = paused
+    ? `<span>Gratisperioden är slut</span>${untilTxt ? ` <span data-noi18n>(${untilTxt})</span>` : ""}. <span>Starta Premium igen</span>.`
+    : warn ? `<span>Köp månad eller år för att behålla molnplaneringen.</span>`
+    : `<span>Notis och mejl skickas 3 dagar innan gratisperioden upphör.</span>`;
+  const ring = `<div style="width:96px;height:96px;flex:none;border-radius:50%;background:conic-gradient(${ringCol} ${pct}%,var(--line) 0);display:grid;place-items:center"><div style="width:76px;height:76px;background:var(--card);border-radius:50%;display:grid;place-items:center;text-align:center"><div><b style="font-size:1.7rem;line-height:1" data-noi18n>${paused ? 0 : (days == null ? "–" : days)}</b><div class="note" style="font-size:.68rem;font-weight:700"><span>dagar kvar</span></div></div></div></div>`;
+  const tl = (label, sub2, col) => `<div style="flex:1;text-align:center;padding-top:16px;position:relative"><span style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid ${col}"></span><div style="font-weight:700;font-size:.78rem">${label}</div><div class="note" style="font-size:.72rem">${sub2}</div></div>`;
+  const timeline = `<div style="display:flex;gap:6px;margin-top:14px;position:relative"><span style="position:absolute;left:10%;right:10%;top:6px;height:3px;background:var(--line);border-radius:9px"></span>
+    ${tl(`<span>Nu</span>`, `<span>gratis pågår</span>`, "var(--acc)")}
+    ${tl(`<span>Mejl/konto</span>`, `<span>krävs för molnet</span>`, "var(--acc)")}
+    ${tl(`<span>3 dagar kvar</span>`, `<span>notis + mejl</span>`, "var(--warn)")}
+    ${tl(untilTxt ? `<span data-noi18n>${untilTxt}</span>` : `<span>Gratis till</span>`, `<span>betala eller skuggläge</span>`, "var(--bad)")}</div>`;
+  const account = `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+    <div style="font-weight:800"><span>Mejl/konto krävs för att fortsätta med molnplaneringen</span></div>
+    <div class="note" style="margin-top:3px"><span>Efter gratisperioden krävs e-post för att molnplaneringen ska fortsätta. Utan e-post går huset automatiskt över i skuggläge.</span></div>
+    ${planner.email
+      ? `<div class="note" style="margin-top:8px"><span>Konto</span>: <span data-noi18n>${esc(planner.email)}</span> · <span>Samma konto i appen och webbdashboarden. Betalningen kopplas till kontot.</span></div>`
+      : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <input type="email" inputmode="email" autocomplete="email" data-premium-email-input placeholder="din@epost.se" aria-label="E-postadress" style="flex:1 1 180px;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:1rem;color:inherit;background:var(--card)">
+          <button type="button" data-premium-email-btn style="background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:800;min-height:46px"><span>Spara e-post</span></button>
+        </div>
+        <div class="note" data-premium-email-msg style="margin-top:6px"><span>Samma konto i appen och webbdashboarden. Betalningen kopplas till kontot.</span></div>`}
+  </div>`;
+  return `<div data-premium-card style="border:2px solid ${ringCol};border-radius:14px;padding:14px;margin-top:12px;background:var(--card)">
+    <div style="font-size:1.12rem;font-weight:800">${title}</div>
+    <div class="note" style="margin-top:3px">${sub}</div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px">
+      <div data-premium-saved style="flex:1 1 160px;min-width:0">${premiumSavedInner(savedKr)}</div>
+      <div style="display:flex;align-items:center;gap:12px">${ring}
+        <div>${days != null && !paused ? `<div style="font-weight:800"><span data-noi18n>${days}</span> <span>dagar kvar</span></div>` : ""}
+        ${untilTxt ? `<div class="note"><span>Gratis till</span> <span data-noi18n>${untilTxt}</span></div>` : ""}</div>
+      </div>
+    </div>
+    ${timeline}
+    <div style="font-weight:700;margin-top:16px"><span>Välj månad eller år</span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${prices}</div>
+    <div class="note" style="margin-top:10px"><span>Ingen betalning under gratisperioden och ingen automatisk debitering — du väljer själv månad eller år.</span> <span>Betalar du inte går huset automatiskt över i skuggläge: molnplaneringen jämför bara, den styr inte. Lokal grund och säkerhet fortsätter alltid.</span></div>
+    ${account}
+  </div>`;
+}
+
 function premiumStripHtml(planner) {
   if (!planner || !planner.state) return "";
   const st = planner.entitled && !planner.opt_out && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
@@ -768,12 +905,14 @@ function premiumStripHtml(planner) {
   }
   const shadowHouse = planner.shadow_house ? `<div class="note" style="margin-top:4px"><span>Huset är i skuggläge: planen visas bara som simulering och inget styrs än.</span></div>` : "";
   const cloudOn = ["working", "waiting", "starting", "failed", "stale", "payment_required"].includes(st);
-  const cloudNote = cloudOn
+  const _svAll = (typeof SV !== "undefined" && SV && SV.ok && SV.periods) ? SV.periods.all : null;
+  const salesHtml = premiumSalesHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null);
+  const cloudNote = cloudOn && !salesHtml
     ? `<div class="note" style="margin-top:4px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>` : "";
   const optBtn = planner.env_locked || ER() !== "owner" ? ""
     : cloudOn ? `<button class="mini" data-a="planneroptout" style="margin-top:8px"><span>Stäng av molnplaneringen</span></button>`
     : st === "inactive" ? `<button class="mini" data-a="planneroptin" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>` : "";
-  return `<div style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"><b>${badge}</b><div style="margin-top:4px">${body}</div>${shadowHouse}${cloudNote}${optBtn}</div>`;
+  return `${premiumDailyReminderHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null)}<div style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"><b>${badge}</b><div style="margin-top:4px">${body}</div>${shadowHouse}${salesHtml}${cloudNote}${optBtn}</div>`;
 }
 function planList() {
   if (!PL) return `<div class="note" style="text-align:center">Laddar…</div>`;
