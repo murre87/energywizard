@@ -379,7 +379,7 @@ def test_installningar_last_las_fran_disk_inte_gammal_cache(monkeypatch, tmp_pat
     stale = dict(ew_settings._cache)
     path.write_text(json.dumps({"language": "sv", "telemetry_id": "x" * 32}))
     import os
-    os.utime(path, ns=(stale["mtime"], stale["mtime"]))                  # samma mtime: cachen tror att inget ändrats
+    os.utime(path, ns=(stale["mtime"][0], stale["mtime"][0]))                  # samma mtime: cachen tror att inget ändrats
     ew_settings.update(theme="dark")
     assert json.loads(path.read_text()) == {"language": "sv", "telemetry_id": "x" * 32, "theme": "dark"}
 
