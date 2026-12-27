@@ -33,9 +33,11 @@ def test_harledda_steg_ur_config_och_kvitto(funnel):
     p = funnel.payload(cfg, {"shadow_mode": True}, now=1000.0)
     assert {"installed", "equipment_saved", "meter_selected", "indoor_selected", "shadow"} <= set(p["steps"])
     assert "sharp" not in p["steps"] and p["mode"] == "shadow"
-    # Skuggläge av utan verifieringskvitto är inte bevis för skarp styrning
+    # Skuggläge av + styrbar utrustning ÄR skarpt, kvitto eller inte
+    # (Skurup 2026-12-27): verifieringen är en egen milstolpe.
     p = funnel.payload(cfg, {}, now=2000.0)
-    assert "sharp" not in p["steps"] and p["mode"] == "sharp"
+    assert "sharp" in p["steps"] and "verification_approved" not in p["steps"]
+    assert p["mode"] == "sharp"
     p = funnel.payload(cfg, {"sharp_verification": {"at": 1}}, now=3000.0)
     assert {"verification_approved", "sharp"} <= set(p["steps"])
 
