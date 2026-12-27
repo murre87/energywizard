@@ -678,6 +678,8 @@ function pageNyheter() {
 function nextStepCard() {                       // exakt nästa steg (punkt 3), bara ägaren via SV
   const step = ER() === "owner" && SV && SV.next_step;
   const rows = {
+    connect_pump: ["🌡️", "Nästa steg: värmepumpen saknar adress",
+      "EnergyWizard hittade Thermia-pumpen men fick aldrig adressen till Husdata-boxen, så den kan varken läsa eller styra pumpen. Sök Husdata på nätverket så sparas adressen automatiskt. Hittas den inte kan du skriva in Husdata-boxens IP-adress själv (den syns i routerns enhetslista)."],
     connect_meter: ["🔌", "Nästa steg: koppla elmätaren",
       "Utan elmätare kan EnergyWizard inte skydda huvudsäkringen eller visa din verkliga besparing i kr."],
     choose_fuse: ["⚡", "Nästa steg: välj huvudsäkringens storlek",
@@ -693,7 +695,60 @@ function nextStepCard() {                       // exakt nästa steg (punkt 3), 
   };
   const r = step && rows[step.id];
   if (!r) return "";
-  return `<section class="card" style="border:1.5px solid var(--warn,#f59e0b)"><b>${r[0]} <span>${r[1]}</span></b><div class="note" style="margin-top:4px">${r[2]}</div></section>`;
+  const pumpAction = step.id === "connect_pump"
+    ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <button class="mini" id="pumpsearch" style="font-weight:700">Sök Husdata på nätverket</button>
+        <input id="pumpip" type="text" inputmode="decimal" autocomplete="off"
+          placeholder="Husdata-boxens IP-adress" aria-label="Husdata-boxens IP-adress"
+          value="${esc(window._pumpIp || "")}"
+          style="flex:1 1 160px;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt)">
+        <button class="mini" id="pumpsave" style="font-weight:700">Spara adressen</button>
+      </div><div class="note" id="pumpresult" style="margin-top:6px"></div>`
+    : "";
+  return `<section class="card" style="border:1.5px solid var(--warn,#f59e0b)"><b>${r[0]} <span>${r[1]}</span></b><div class="note" style="margin-top:4px">${r[2]}</div>${pumpAction}</section>`;
+}
+function wireNextStep() {
+  const search = $("#pumpsearch");
+  const save = $("#pumpsave");
+  const input = $("#pumpip");
+  if (input) input.oninput = () => { window._pumpIp = input.value; };
+  const done = (r) => { toast((r && r.message) || "Sparat"); window._pumpIp = ""; load(); };
+  if (search) search.onclick = async () => {
+    const box = $("#pumpresult");
+    search.disabled = true;
+    if (box) box.innerHTML = `<span>Söker på nätverket... (kan ta upp till en minut)</span>`;
+    try {
+      const d = await api("pump-search", {});
+      if (!d.ok) throw new Error(d.error || "Kunde inte söka på nätverket");
+      if (!d.found.length) {
+        if (box) box.innerHTML = `<span>Ingen Husdata-värmepump hittades på nätverket. Skriv in Husdata-boxens IP-adress själv i stället (den syns i routerns enhetslista).</span>`;
+        search.disabled = false;
+        return;
+      }
+      if (box) {
+        box.innerHTML = d.found.map((f) =>
+          `<div style="margin-top:4px"><span>Husdata-pump hittad på</span> <b data-noi18n>${esc(f.ip)}</b>.
+           <button class="mini pump-use" data-ip="${esc(f.ip)}" style="font-weight:700;margin-left:6px">Använd den här pumpen</button></div>`).join("");
+        box.querySelectorAll(".pump-use").forEach((use) => {
+          use.onclick = async () => {
+            use.disabled = true;
+            try { done(await api("pump-address", { ip: use.dataset.ip })); }
+            catch (e) { use.disabled = false; toast(e.message); }
+          };
+        });
+      }
+    } catch (e) {
+      if (box) box.textContent = e.message;
+      search.disabled = false;
+    }
+  };
+  if (save) save.onclick = async () => {
+    const ip = input ? input.value.trim() : "";
+    if (!ip) { toast("Skriv in Husdata-boxens IP-adress först."); if (input) input.focus(); return; }
+    save.disabled = true;
+    try { done(await api("pump-address", { ip })); }
+    catch (e) { save.disabled = false; toast(e.message); }
+  };
 }
 function pageHem() {
   if (!EN) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
@@ -1215,7 +1270,7 @@ function approveCard() {
       ${missingAct.length ? `<div class="note" style="margin-top:4px">⚠️ <span>Det här saknas innan aktiv styrning kan starta:</span> ${missingAct.map((t) => esc(t)).join(", ")}</div>` : ""}
       ${act.error ? `<div class="note" style="margin-top:4px">⚠️ ${esc(act.error)}</div>` : ""}
       ${(APPRSaved.not_saved || []).map((n) => `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(n.why)}</div>`).join("")}
-      ${(() => { const titles = { utrustning: "Utrustning att styra saknas", lastmatare: "Elmätare saknas", sakring: "Huvudsäkringen är inte vald", innetemp: "Innetemperaturgivare saknas" };
+      ${(() => { const titles = { utrustning: "Utrustning att styra saknas", pumpadress: "Värmepumpen saknar adress", lastmatare: "Elmätare saknas", sakring: "Huvudsäkringen är inte vald", innetemp: "Innetemperaturgivare saknas" };
         const left = (APPRSaved.onboarding_missing || []).filter((m) => titles[m.id]);
         return left.length ? `<div class="note" style="margin-top:8px"><b><span>Installationen är inte klar än</span></b></div>`
           + left.map((m) => `<div class="note" style="margin-top:4px">⚠️ <span>${esc(titles[m.id])}</span></div>`).join("") : ""; })()}
@@ -1367,6 +1422,7 @@ function render() {
   const _off = $("#offretry"); if (_off) _off.onclick = () => load();
   wireApprove();
   wireReminder();
+  wireNextStep();
   if (!REMDone && ER() === "owner") { REMDone = true;
     api("onboarding-reminder").then((d) => { if (d && d.due) { REM = d; render(); } }).catch(() => {}); }
   applyEwOdo();

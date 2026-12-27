@@ -94,26 +94,15 @@ def _fmt_values(values) -> str:
 
 
 def _husdata_hosts(cfg) -> list:
-    """Adresser motorn faktiskt använder. PUMP_IP gör att configure() lämnar config orörd,
-    så en tyst config-adress skulle visa en annan pump. XXX är en platshållare."""
-    hp = _d(_d(cfg).get("heat_pump"))
-    if str(hp.get("driver") or "") != "thermia_husdata":
-        return []
+    """Adresser motorn faktiskt använder (onboarding_status.husdata_hosts
+    är enda sanningen: PUMP_IP vinner, XXX-platshållaren räknas aldrig)."""
+    import onboarding_status
+    return onboarding_status.husdata_hosts(cfg)
 
-    def clean(candidates) -> list:
-        out = []
-        for candidate in candidates:
-            host = str(candidate or "").strip()
-            if host and host.lower() not in ("none", "null") and "XXX" not in host and host not in out:
-                out.append(host)
-        return out
 
-    env = clean((os.environ.get("PUMP_IP", ""), os.environ.get("PUMP_IP_FALLBACK", "")))
-    if env:
-        return env
-    raw = _d(hp.get("connection")).get("modbus_host")
-    configured = [raw] if isinstance(raw, str) else list(raw or [])
-    return clean(configured)
+def _pump_address_missing(cfg) -> bool:
+    import onboarding_status
+    return onboarding_status.pump_address_missing(cfg)
 
 
 def husdata_snapshot(cfg):
@@ -245,8 +234,19 @@ def snapshot_for_verification(page) -> dict:
     }
 
 
-def _husdata_card(snap) -> tuple:
+def _husdata_card(snap, address_missing: bool = False) -> tuple:
     """(text att lägga efter värmepumpens beskrivning, varna, varningstext)."""
+    if address_missing:
+        # Ingen adress angiven är inte "gatewayen svarar inte":
+        # det finns ingen gateway att fråga än (Stockholm c8d9a0ed).
+        return (
+            " Värmepumpen saknar adress: EnergyWizard hittade pumpen "
+            "men fick aldrig adressen till Husdata-boxen, så den kan "
+            "varken läsa eller styra pumpen.",
+            True,
+            "Sök Husdata på nätverket i kortet på Översikt, eller "
+            "skriv in Husdata-boxens IP-adress där.",
+        )
     if not isinstance(snap, dict) or "trusted" not in snap:
         return (
             " Registerlistan på H66 kunde inte läsas härifrån. Vald karta och avlästa värden "
@@ -610,7 +610,10 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
         )
         warn, warn_note = False, ""
         if driver == "thermia_husdata":
-            extra, warn, warn_note = _husdata_card(facts.get("husdata"))
+            extra, warn, warn_note = _husdata_card(
+                facts.get("husdata"),
+                address_missing=(_pump_address_missing(cfg)
+                                 and not facts.get("husdata")))
             desc += extra
         items.append(_item(
             "varmepump", "Styr", f"Värmepump{via}", desc,
@@ -640,7 +643,31 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
     # kräver bekräftelse av värdena — det är skuggverifieringen av skrivvägarna.
     if _enabled(hp) and str(hp.get("driver") or "") == "thermia_husdata":
         hd = _d(facts.get("husdata"))
-        if not hd or hd.get("sharp_blocked") or hd.get("trusted") is False:
+        if _pump_address_missing(cfg) and not hd:
+            # Ingen adress (och inget snapshot som bevisar motsatsen):
+            # be aldrig om registerlistan — det finns
+            # ingen gateway att läsa den från än. Åtgärden är att
+            # hitta/skriva in adressen, sedan körs verifieringen igen.
+            items.append(_item(
+                "husdata_karta", "Styr", "Värmepumpen saknar adress",
+                "EnergyWizard hittade Thermia-pumpen men fick aldrig "
+                "adressen till Husdata-boxen, så den kan varken läsa "
+                "eller styra pumpen. Därför kan verifieringen aldrig "
+                "bli grön och huset stannar i skuggläge. Sök Husdata "
+                "på nätverket i kortet på Översikt så sparas adressen "
+                "automatiskt, eller skriv in Husdata-boxens IP-adress "
+                "där (den syns i routerns enhetslista).",
+                warn=True,
+                warn_note="Utan adress till Husdata-boxen blockeras "
+                          "skarp styrning. Det är inte gatewayen som "
+                          "inte svarar — ingen adress är angiven än.",
+                yes="Stämmer", no="Sök Husdata på nätverket",
+                confirmed="Värmepumpen saknar adress",
+                fix="Sök Husdata på nätverket i kortet på Översikt, "
+                    "eller skriv in Husdata-boxens IP-adress där, så "
+                    "kör vi verifieringen igen.",
+                blocking=True))
+        elif not hd or hd.get("sharp_blocked") or hd.get("trusted") is False:
             problems = "; ".join(str(p) for p in (hd.get("problems") or [])) or \
                 "registerlistan på Husdata-gatewayen gick inte att läsa"
             items.append(_item(

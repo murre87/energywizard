@@ -9,7 +9,10 @@ CFG = {
     "_fuse_in_file": True,
     "fuse": {"main_fuse_a": 20},
     "power_meter": {"driver": "tibber_pulse"},
-    "heat_pump": {"enabled": True, "driver": "thermia_husdata"},
+    # Adress finns: det här testet gäller registerkartan. Pump utan
+    # adress är ett eget tillstånd (test_pumpadress_husdata.py).
+    "heat_pump": {"enabled": True, "driver": "thermia_husdata",
+                  "connection": {"modbus_host": "192.168.1.50"}},
     "solar": {"enabled": False},
     "spa": {"enabled": False},
 }

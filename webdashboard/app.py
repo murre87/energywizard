@@ -6244,18 +6244,42 @@ def _discovery_item_for(device: dict, discovery: dict):
     return None, None
 
 
-def _approve_sel(rows: list, cached: dict):
+def _approve_sel(rows: list, cached: dict, cfg: dict | None = None):
     """Bygg guidens sel ur godkända kort + cachad discovery.
 
     Returnerar (sel, saved_kinds, not_saved) där not_saved är ärliga
     rader {name, why} för enheter som inte kan sparas i house_config
-    via den valda vägen — de räknas aldrig som sparade."""
+    via den valda vägen — de räknas aldrig som sparade.
+
+    HA-hittad Thermia/Husdata utan Modbus-IP är en sådan rad
+    (Stockholm c8d9a0ed): drivrutinen thermia_husdata ensam kan
+    varken läsa eller styra pumpen, så den sparas aldrig som
+    styrbar pump utan adress. Adress kan komma från en godkänd
+    Modbus-rad i samma tryck, från befintlig config/PUMP_IP, eller
+    från själva discovery-posten — annars not_saved med nästa steg
+    (sök Husdata på nätverket / skriv in IP i kortet på Översikt).
+    Auto-skanningen (ha_only) probear aldrig LAN utan samtycke, så
+    sökningen körs inte tyst här."""
     devices = {d.get("id"): d
                for d in (cached.get("result") or {}).get("devices") or []
                if isinstance(d, dict)}
     discovery = cached.get("discovery") or {}
     sel = {"cars": [], "chargers": []}
     saved_kinds, not_saved = [], []
+    # Godkänd Modbus-rad i samma tryck bär adressen, oavsett radordning.
+    approved_modbus_ip = None
+    for device_id, owner, _sources, row in rows:
+        device = devices.get(device_id) or {}
+        if (owner == "modbus"
+                and ((device.get("kind") or (row or {}).get("kind"))
+                     == "heat_pump")
+                and device.get("ip")):
+            approved_modbus_ip = device["ip"]
+    try:
+        import onboarding_status
+        known_hosts = onboarding_status.husdata_hosts(cfg or {})
+    except Exception:
+        known_hosts = []
     for device_id, owner, _sources, row in rows:
         device = devices.get(device_id)
         name = (device or {}).get("name") or row.get("name") or "Enhet"
@@ -6281,6 +6305,33 @@ def _approve_sel(rows: list, cached: dict):
                             "här enheten. Öppna guiden under Inställningar "
                             "→ Utrustning och välj den där."})
                 continue
+            if (key == "heat_pump"
+                    and str(item.get("driver") or "") == "thermia_husdata"
+                    and not approved_modbus_ip and not known_hosts
+                    and not item.get("ip")
+                    and not ((item.get("connection") or {})
+                             .get("modbus_host")
+                             if isinstance(item.get("connection"), dict)
+                             else None)):
+                not_saved.append(
+                    {"id": device_id, "name": name, "kind": kind,
+                     "why": "Värmepumpen hittades i Home Assistant, "
+                            "men adressen till Husdata-boxen saknas, "
+                            "så pumpen är inte sparad som styrbar. "
+                            "Sök Husdata på nätverket i kortet på "
+                            "Översikt så sparas adressen automatiskt, "
+                            "eller skriv in Husdata-boxens IP-adress "
+                            "där."})
+                continue
+            if (key == "heat_pump"
+                    and str(item.get("driver") or "") == "thermia_husdata"):
+                # Adressen discovery-posten själv bär sparas via
+                # husdata_adopt, inte som guidens XXX-platshållare.
+                _host = item.get("ip") or (
+                    (item.get("connection") or {}).get("modbus_host")
+                    if isinstance(item.get("connection"), dict) else None)
+                if _host and "XXX" not in str(_host):
+                    sel["_husdata_ip"] = str(_host)
             if key in ("cars", "chargers"):
                 if item not in sel[key]:
                     sel[key].append(item)
@@ -6325,7 +6376,19 @@ def _section_present(cfg: dict, kind: str) -> bool:
     cfg = cfg or {}
     if kind in ("heat_pump", "solar", "spa", "battery"):
         sec = cfg.get(kind) or {}
-        return bool(isinstance(sec, dict) and sec.get("enabled"))
+        if not (isinstance(sec, dict) and sec.get("enabled")):
+            return False
+        if kind == "heat_pump":
+            # Sparad drivrutin utan adress är inte en sparad styrbar
+            # pump (Stockholm c8d9a0ed): erbjud aldrig "redan sparad"
+            # för den, och bevisa aldrig ett sparande med den.
+            try:
+                import onboarding_status
+                if onboarding_status.pump_address_missing(cfg):
+                    return False
+            except Exception:
+                pass
+        return True
     if kind == "meter":
         pm = cfg.get("power_meter") or {}
         return bool(isinstance(pm, dict)
@@ -6486,7 +6549,8 @@ def _save_approved(rows: list, via: str, mode=None, user=None):
             "why": _approve_why(mode, activation, shadow_now,
                                  already_sharp=already_sharp)}
     rows = _todo
-    sel, saved_kinds, not_saved = _approve_sel(rows, cached)
+    sel, saved_kinds, not_saved = _approve_sel(rows, cached,
+                                               cfg=_cfg_now)
     if not saved_kinds:
         why = " ".join(r["why"] for r in not_saved) or \
             "Inga enheter kunde sparas."

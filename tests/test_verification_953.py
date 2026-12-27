@@ -177,7 +177,10 @@ def test_ortnamn_bredvid_koordinaterna(monkeypatch):
     assert "place_name" not in facts and "reservläge" in facts["place"]
 
 def _husdata_cfg():
+    # Adress finns: de här testerna gäller registerkartan/gatewayen.
+    # Pump utan adress är ett eget tillstånd (test_pumpadress_husdata.py).
     return {**FULL, "heat_pump": {"enabled": True, "driver": "thermia_husdata",
+                                  "connection": {"modbus_host": "192.168.1.50"},
                                   "entities": {"water_temp": "sensor.vv", "outdoor_temp": "sensor.ute"}}}
 
 
