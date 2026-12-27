@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.436 (2026-12-27)
+- **Skarpt, verifierat och första kommandot är tre skilda milstolpar.** Ett hus som styr skarpt men ännu inte godkänt verifieringen visas nu som just det i telemetrin och nyinstallationsmejlen, i stället för felaktigt som ännu inte skarpt.
+
 ## 1.2.435 (2026-12-27)
 - **Huvudmätaren föreslås i skanningen.** DSMR/HomeWizard/grid-power-mätare och mätareditorns förslag hittas nu av sökningen, godkänn-kortet säger rakt när ingen mätare hittades med nästa tryck, och appen visar alltid nästa steg när mätaren saknas.
 

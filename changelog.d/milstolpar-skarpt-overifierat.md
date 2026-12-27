@@ -1,1 +1,0 @@
-- **Skarpt, verifierat och första kommandot är tre skilda milstolpar.** Ett hus som styr skarpt men ännu inte godkänt verifieringen visas nu som just det i telemetrin och nyinstallationsmejlen, i stället för felaktigt som ännu inte skarpt.
