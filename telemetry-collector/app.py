@@ -311,6 +311,13 @@ def _db():
                     "INSERT OR IGNORE INTO new_install_mails (house, stage, claimed_at, sent_at, status) "
                     "SELECT house, ?, ?, ?, 'legacy' FROM known_houses WHERE first_seen < ?",
                     (_stage, _cut, _cut, _cut))
+        # Installationsmejl sammanfattas (Emil 2026-12-27: "får mail hela
+        # tiden"): förfallna h1/d1/d7 köas här och skickas som EN
+        # sammanfattning per dygn i stället för ett mejl per hus.
+        conn.execute("""CREATE TABLE IF NOT EXISTS new_install_digest (
+            house TEXT, stage TEXT, status TEXT, stuck TEXT, place TEXT,
+            help TEXT, queued_at TEXT, sent_at TEXT,
+            PRIMARY KEY (house, stage))""")
         # Installationsfunnel + kommandokvitto (2026-12-17, smartbox/funnel.py):
         # senaste rapporten per hus (steg -> sekunder sedan mätstart, räknare per
         # kommandotyp/utfall). Bara namn ur fasta listor lagras, se _clean_funnel.
@@ -712,6 +719,12 @@ def _store_funnel(c, house: str, version: str, raw) -> None:
 NEW_INSTALL_STAGES = (("h1", timedelta(hours=1)), ("d1", timedelta(days=1)),
                       ("d7", timedelta(days=7)))
 NEW_INSTALL_LOG_WAIT = timedelta(minutes=30)
+# Sammanfattning i stället för mejl per hus (Emil 2026-12-27). En push/mejl
+# per dygn efter klockan nedan (Europe/Stockholm), som molnkund-digesten.
+# EW_INSTALL_MAIL_DIGEST=0 återgår till ett mejl per hus direkt.
+INSTALL_MAIL_DIGEST = os.environ.get("EW_INSTALL_MAIL_DIGEST", "1") != "0"
+INSTALL_MAIL_DIGEST_HOUR = int(
+    os.environ.get("EW_INSTALL_MAIL_DIGEST_HOUR", "9") or 9)
 _STAGE_LABEL = {"h1": "efter 1 timme", "d1": "uppföljning efter 1 dygn",
                 "d7": "uppföljning efter 7 dygn"}
 
@@ -1291,7 +1304,101 @@ def _request_log_for_new_install(c, house: str, now: datetime) -> int | None:
     return int(cur.lastrowid)
 
 
-def _new_install_tick(now: datetime | None = None, send=None) -> list[str]:
+def _looks_like_test_house(f: dict) -> bool:
+    """Agenternas provkörningar på nucen startar smartbox med färsk
+    datamapp -> nytt telemetri-id -> "nytt hus" i samlaren. 2026-12-27
+    blev det 174 sådana hus på en dag och 155 h1-mejl till Emil.
+    Fingeravtrycket är omöjligt för ett riktigt hus: utrustning och
+    mätare "sparade" efter exakt 0 sekunder, generisk utrustning eller
+    planner:waiting, SE3 och ingen ort. Bara mejlet hoppas över; huset
+    följs fortfarande, och nästa steg (d1/d7) prövas på nytt om det
+    mot förmodan blivit ett riktigt hus med ort och riktiga tider."""
+    tags, steps = set(f["tags"]), f["steps"]
+    return bool(
+        {"equipment_saved", "meter_selected"} <= set(steps)
+        and all(int(v or 0) == 0 for v in steps.values())
+        and "area:SE3" in tags
+        and not any(t.startswith("city:") for t in tags)
+        and ("heatpump:generic_climate" in tags
+             or "planner:waiting" in tags))
+
+
+def _send_install_digest(now: datetime | None = None, send=None) -> list[str]:
+    """En sammanfattning per dygn av köade installationsmejl, efter
+    INSTALL_MAIL_DIGEST_HOUR Europe/Stockholm. Tom kö = inget mejl.
+    Markeras skickat först när SMTP tog emot det; annars ligger kön
+    kvar till nästa kontroll."""
+    now = now or datetime.now(timezone.utc)
+    send = send or _send_alert_email
+    try:
+        from zoneinfo import ZoneInfo
+        local = now.astimezone(ZoneInfo("Europe/Stockholm"))
+    except Exception:
+        local = now
+    if local.hour < INSTALL_MAIL_DIGEST_HOUR:
+        return []
+    with _db() as c:
+        rows = c.execute(
+            "SELECT d.house, d.stage, d.status, d.stuck, d.place, d.help, "
+            "lr.ref FROM new_install_digest d "
+            "LEFT JOIN new_install_mails m "
+            "ON m.house = d.house AND m.stage = d.stage "
+            "LEFT JOIN log_requests lr ON lr.id = m.log_request_id "
+            "WHERE d.sent_at IS NULL").fetchall()
+        sent_today = c.execute(
+            "SELECT MAX(sent_at) FROM new_install_digest "
+            "WHERE sent_at IS NOT NULL").fetchone()[0]
+    if not rows:
+        return []
+    last = _parse_ts(sent_today)
+    if last:
+        try:
+            from zoneinfo import ZoneInfo
+            if last.astimezone(ZoneInfo("Europe/Stockholm")).date() == local.date():
+                return []          # dagens sammanfattning redan skickad
+        except Exception:
+            pass
+    order = {"stuck": 0, "shadow": 1, "ok": 2}
+    rows.sort(key=lambda r: (order.get(r[2], 3), r[0]))
+    counts = {k: sum(1 for r in rows if r[2] == k) for k in order}
+    icons = {"stuck": "🆘", "shadow": "🌗", "ok": "✅"}
+    subject = (f"🌗 Installationsmejl sammanfattning: {len(rows)} hus "
+               f"({counts['stuck']} 🆘 fastnade, {counts['shadow']} 🌗 "
+               f"skuggläge, {counts['ok']} ✅ skarpt)")
+    lines = ["Ett mejl per dygn i stället för ett per hus. "
+             "Fastnade först, med nästa hjälp och loggnummer när loggen "
+             "hunnit in.", ""]
+    for status, title in (("stuck", "🆘 Fastnade — hjälp behövs"),
+                          ("shadow", "🌗 Skuggläge — uppföljning"),
+                          ("ok", "✅ Skarpt — klart")):
+        group = [r for r in rows if r[2] == status]
+        if not group:
+            continue
+        lines.append(f"{title} ({len(group)}):")
+        for house, stage, _st, stuck, place, help_sv, ref in group[:30]:
+            lines.append(f"  {icons[status]} {house[:8]} · {place} · "
+                         f"{_STAGE_LABEL[stage]} — {stuck}"
+                         + (f" · logg {ref}" if ref else ""))
+            if status == "stuck" and help_sv:
+                lines.append(f"      Nästa hjälp: {help_sv}")
+        if len(group) > 30:
+            lines.append(f"  …och {len(group) - 30} till — se kundportalen.")
+        lines.append("")
+    if not send(subject, "\n".join(lines) + "\n"):
+        return [f"digest-failed:{len(rows)}"]
+    with _db() as c:
+        for house, stage, status, *_rest in rows:
+            c.execute("UPDATE new_install_digest SET sent_at = ? "
+                      "WHERE house = ? AND stage = ?",
+                      (now.isoformat(), house, stage))
+            c.execute("UPDATE new_install_mails SET status = ?, sent_at = ? "
+                      "WHERE house = ? AND stage = ?",
+                      (status, now.isoformat(), house, stage))
+    return [f"digest-sent:{len(rows)}"]
+
+
+def _new_install_tick(now: datetime | None = None, send=None,
+                      digest: bool = False) -> list[str]:
     """En kontroll: skicka förfallna nyinstallationsmejl. Returnerar åtgärder
     (för tester/logg). Mejlet markeras skickat bara om SMTP tog emot det."""
     now = now or datetime.now(timezone.utc)
@@ -1338,11 +1445,19 @@ def _new_install_tick(now: datetime | None = None, send=None) -> list[str]:
         with _db() as c:
             f = _house_facts(c, house, first_seen)
         a = _assess_new_install(f, now, stage)
+        if _looks_like_test_house(f):
+            with _db() as c:
+                c.execute("INSERT OR IGNORE INTO new_install_mails "
+                          "(house, stage, claimed_at, sent_at, status) "
+                          "VALUES (?, ?, ?, ?, 'skipped')",
+                          (house, stage, now.isoformat(), now.isoformat()))
+            actions.append(f"test-skip:{house[:8]}:{stage}")
+            continue
         # Uppföljningar mejlas bara om det fortfarande behövs, eller om huset
         # gått skarpt efter att ha varit fast (så Emil ser att det löste sig).
         if stage != "h1" and a["status"] == "ok":
             prev = sent_rows.get((house, "h1")) or sent_rows.get((house, "d1"))
-            if not prev or prev[3] == "ok":
+            if not prev or prev[3] in ("ok", "queued:ok"):
                 with _db() as c:
                     c.execute("INSERT OR IGNORE INTO new_install_mails "
                               "(house, stage, claimed_at, sent_at, status) VALUES (?, ?, ?, ?, 'ok')",
@@ -1385,6 +1500,37 @@ def _new_install_tick(now: datetime | None = None, send=None) -> list[str]:
                                 "vid nästa kontakt, eller ägaren ska godkänna). "
                                 "Numret mejlas när den kommer.")
         subject, body = _new_install_mail(f, a, stage, now, log_line)
+        if digest:
+            tags = f["tags"]
+            def _tag(prefix):
+                return next((t[len(prefix):] for t in tags
+                             if t.startswith(prefix)), "")
+            place = (" · ".join(x for x in (_tag("city:"), _tag("country:"),
+                                            _tag("area:")) if x)
+                     or "okänd plats")
+            with _db() as c:
+                c.execute(
+                    "INSERT INTO new_install_digest (house, stage, status, "
+                    "stuck, place, help, queued_at, sent_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, NULL) "
+                    "ON CONFLICT(house, stage) DO UPDATE SET "
+                    "status = excluded.status, stuck = excluded.stuck, "
+                    "place = excluded.place, help = excluded.help, "
+                    "queued_at = excluded.queued_at, sent_at = NULL",
+                    (house, stage, a["status"], a["stuck"], place,
+                     a["help_sv"], now.isoformat()))
+                c.execute(
+                    "INSERT INTO new_install_mails (house, stage, claimed_at, "
+                    "sent_at, status, log_request_id, ref) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(house, stage) "
+                    "DO UPDATE SET sent_at = excluded.sent_at, "
+                    "status = excluded.status, "
+                    "log_request_id = excluded.log_request_id, "
+                    "ref = excluded.ref",
+                    (house, stage, now.isoformat(), now.isoformat(),
+                     f"queued:{a['status']}", log_id, log_ref))
+            actions.append(f"queued:{house[:8]}:{stage}:{a['status']}")
+            continue
         if not send(subject, body):
             actions.append(f"mail-failed:{house[:8]}:{stage}")
             continue                    # inte markerat: försök igen nästa kontroll
@@ -1403,7 +1549,10 @@ async def _new_install_loop():
     import asyncio
     while True:
         try:
-            await asyncio.to_thread(_new_install_tick)
+            await asyncio.to_thread(
+                _new_install_tick, digest=INSTALL_MAIL_DIGEST)
+            if INSTALL_MAIL_DIGEST:
+                await asyncio.to_thread(_send_install_digest)
         except Exception as e:
             print(f"❌ Nyinstallationsmejl-loopen: {e}")
         await asyncio.sleep(60)
