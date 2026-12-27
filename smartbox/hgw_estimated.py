@@ -9,7 +9,10 @@ ingen tillsats, hetgas > 65 °C):
 2. Mättad tank: tanktoppen redan hög och stabil (Emils livevärden 2026-12-24:
    58 °C platt, hetgas 72 °C, displayen visade HGW). En mättad tank kan inte
    stiga mer, så stigningskravet i väg 1 missar den alltid. Stabil hög topp
-   under pågående husvärme med varm hetgas räknas därför som HGW.
+   under pågående husvärme med varm hetgas räknas därför som HGW — men bara
+   när toppen ligger UNDER varmvattenmålet (water_setpoint). Ligger toppen på
+   eller över målet är tanken redan nöjd och står bara stilla; det falsktriggade
+   hos Emil 2026-12-27 (60 °C platt, mål 60 °C, hetgas 73 °C, ingen HGW).
 """
 import time
 
@@ -52,7 +55,7 @@ class HgwDetector:
         self._sat_min = None
         self._sat_max = None
 
-    def update(self, compressor_running, hotwater_valve, water_temp, hot_gas_temp=None, now_ts=None, aux_heat=False):
+    def update(self, compressor_running, hotwater_valve, water_temp, hot_gas_temp=None, now_ts=None, aux_heat=False, water_setpoint=None):
         """Returnerar 1 (HGW aktiv), 0 (ej aktiv) eller None (saknad grunddata)."""
         if compressor_running is None:
             return None
@@ -61,6 +64,7 @@ class HgwDetector:
         vv = bool(hotwater_valve) if hotwater_valve is not None else False
         w = _num(water_temp)
         hg = _num(hot_gas_temp)
+        wsp = _num(water_setpoint)
 
         if vv:
             self._last_vv_ts = ts
@@ -104,7 +108,7 @@ class HgwDetector:
             hg_ok = hg is not None and hg > MIN_HOT_GAS_C
             if hg_ok and w >= min_w + MIN_RISE_C and len(self._pts) >= 2:
                 self._active = True
-            elif hg_ok and w >= SATURATED_MIN_C:
+            elif hg_ok and w >= SATURATED_MIN_C and (wsp is None or w < wsp):
                 # Mättad tank: stabil hög topp, ingen stigning att se.
                 if self._sat_since is None:
                     self._sat_since, self._sat_min, self._sat_max = ts, w, w

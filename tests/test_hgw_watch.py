@@ -78,10 +78,10 @@ def test_thermia_h66_does_not_guess_hgw():
 
 
 
-def _feed(det, temps, hg=75.0, comp=1, valve=0, aux=False, t0=0.0):
+def _feed(det, temps, hg=75.0, comp=1, valve=0, aux=False, t0=0.0, wsp=None):
     r, t = None, t0
     for w in temps:
-        r = det.update(comp, valve, w, hg, now_ts=t, aux_heat=aux)
+        r = det.update(comp, valve, w, hg, now_ts=t, aux_heat=aux, water_setpoint=wsp)
         t += 60
     return r, t
 
@@ -168,3 +168,22 @@ def test_varmepump_av_släcker_tillsats_hgw_tills_de_slas_pa_var_for_sig(monkeyp
     notify_prefs.set_disabled(["varmepump", "hgw"])
     assert "tillsats" not in notify_prefs.disabled()
     assert "hgw" in notify_prefs.disabled()
+
+
+def test_hgw_mattad_tank_bara_under_varmvattenmalet():
+    from hgw_estimated import HgwDetector
+    # Emils falskträff 2026-12-27: topp 60 platt = mål 60, hetgas 73. Ingen HGW.
+    d = HgwDetector()
+    r, _ = _feed(d, [60] * 30, hg=73.0, wsp=60.0)
+    assert r == 0
+    d = HgwDetector()
+    r, _ = _feed(d, [61] * 30, hg=73.0, wsp=60.0)
+    assert r == 0
+    # Facit 2026-12-24: 58 platt under mål 60, displayen visade HGW.
+    d = HgwDetector()
+    r, _ = _feed(d, [58] * 25, hg=72.0, wsp=60.0)
+    assert r == 1
+    # Saknat mål: gamla beteendet kvar.
+    d = HgwDetector()
+    r, _ = _feed(d, [58] * 25, hg=72.0, wsp=None)
+    assert r == 1

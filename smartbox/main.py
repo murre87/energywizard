@@ -2386,7 +2386,8 @@ while True:
                     _hgw = _hgw_detector.update(
                         pump_data.get("compressor_running"), pump_data.get("hotwater_valve"),
                         pump_data.get("water_temp_top"), pump_data.get("hot_gas_temp"),
-                        aux_heat=bool(pump_data.get("add_heat_1") or pump_data.get("add_heat_2")))
+                        aux_heat=bool(pump_data.get("add_heat_1") or pump_data.get("add_heat_2")),
+                        water_setpoint=pump_data.get("water_setpoint"))
                     if _hgw is not None:
                         pump_data = dict(pump_data, hgw_running=_hgw, hgw_estimated=1)
             except Exception as _hde:
