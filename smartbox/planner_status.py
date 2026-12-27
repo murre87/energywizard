@@ -19,7 +19,9 @@ premium arbetar när den inte gör det (aldrig fake-success):
 active/status/mode/email behåller sina gamla betydelser (molnet styr
 faktiskt nu / varför inte annars) så befintliga vyer inte ändrar mening.
 """
+import hashlib
 import os
+import re
 from datetime import datetime, timezone
 
 # Bryggan sparar bevis högst var femte minut och motorn räknar varje minut,
@@ -62,6 +64,23 @@ def _parse(value):
     except ValueError:
         return None
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _house_hash(get):
+    """Husets anonyma id hos planeraren, för Stripe-knapparnas
+    client_reference_id: betalningen ska låsa upp just det här huset,
+    inte bli en generisk betalning utan hus (Emil 2026-12-27).
+    Registrerad hash (planner_house_hash, sparad vid registreringen)
+    vinner; annars härleds samma hash som telemetrin/registreringen
+    använder ur telemetry_id. Saknas båda: None, aldrig en gissning
+    (hash av "unknown" skulle peka på ett delat spökhus)."""
+    stored = str(get("planner_house_hash") or "").strip()
+    if re.fullmatch(r"[A-Za-z0-9_-]{8,64}", stored):
+        return stored
+    tid = get("telemetry_id")
+    if isinstance(tid, str) and tid.strip():
+        return hashlib.sha256(tid.strip().encode()).hexdigest()[:16]
+    return None
 
 
 def _why_category(why):
@@ -217,6 +236,7 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             trial_state = ("ended" if seconds_left <= 0
                            else "warn" if trial_days_left <= 3 else "active")
         return {
+            "house_hash": _house_hash(get),
             "trial_until": trial_until.isoformat() if trial_until else None,
             "trial_days_left": trial_days_left,
             "trial_state": trial_state,
@@ -246,7 +266,8 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             "env_locked": bool(env_mode),
         }
     except Exception:
-        return {"trial_until": None, "trial_days_left": None,
+        return {"house_hash": None,
+                "trial_until": None, "trial_days_left": None,
                 "trial_state": None,
                 "active": False, "status": "inactive", "mode": "local", "email": None,
                 "registered": False, "admin": False, "plan": None,

@@ -768,6 +768,17 @@ let planView = LS.get("ew_plan_view", "plan");
 // nedräkning, aldrig för admin/vip/beta (entitled) eller opt-out.
 const PREMIUM_STRIPE_MONTH = "https://buy.stripe.com/7sY7sL2Lt7MO25jc7x5c400";
 const PREMIUM_STRIPE_YEAR = "https://buy.stripe.com/6oU8wP85N2su25jb3t5c401";
+// Betalningen måste bära husets id (client_reference_id = house_hash),
+// annars vet planerarens Stripe-webhook inte vilket hus som ska låsas
+// upp och kunden betalar utan att molnet slås på (Emil 2026-12-27).
+// house_hash kommer från backendens planner-status (registrerad hash,
+// aldrig gissad i frontend); saknas den blir länken generisk som förut.
+function premiumStripeUrl(base, planner) {
+  const h = planner && typeof planner.house_hash === "string" ? planner.house_hash : "";
+  return /^[A-Za-z0-9_-]{8,64}$/.test(h)
+    ? base + "?client_reference_id=" + encodeURIComponent(h)
+    : base;
+}
 function premiumSavedInner(savedKr) {
   if (savedKr != null && Number.isFinite(+savedKr) && +savedKr > 0) {
     const txt = Math.round(+savedKr).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE"));
@@ -850,10 +861,10 @@ function premiumSalesHtml(planner, savedKr) {
       <span style="font-size:1.25rem;font-weight:800">${main}</span>
       <span class="note" style="display:block;margin-top:2px">${sub}</span></a>`;
   const prices = eur
-    ? priceBtn(PREMIUM_STRIPE_MONTH, `<span>${mEur}/mån cirka</span>`, `<span>debiteras 49 kr/mån</span>`, false)
-      + priceBtn(PREMIUM_STRIPE_YEAR, `<span>${yEur}/år cirka</span>`, `<span>debiteras 399 kr/år</span>`, true)
-    : priceBtn(PREMIUM_STRIPE_MONTH, `<span>49 kr/mån</span>`, `<span>cirka ${mEur}/mån</span>`, false)
-      + priceBtn(PREMIUM_STRIPE_YEAR, `<span>399 kr/år</span>`, `<span>cirka ${yEur}/år</span>`, true);
+    ? priceBtn(premiumStripeUrl(PREMIUM_STRIPE_MONTH, planner), `<span>${mEur}/mån cirka</span>`, `<span>debiteras 49 kr/mån</span>`, false)
+      + priceBtn(premiumStripeUrl(PREMIUM_STRIPE_YEAR, planner), `<span>${yEur}/år cirka</span>`, `<span>debiteras 399 kr/år</span>`, true)
+    : priceBtn(premiumStripeUrl(PREMIUM_STRIPE_MONTH, planner), `<span>49 kr/mån</span>`, `<span>cirka ${mEur}/mån</span>`, false)
+      + priceBtn(premiumStripeUrl(PREMIUM_STRIPE_YEAR, planner), `<span>399 kr/år</span>`, `<span>cirka ${yEur}/år</span>`, true);
   const title = paused ? `<span>Huset är i skuggläge</span>`
     : warn ? `<span>Premium upphör snart</span>` : `<span>Premium är gratis just nu</span>`;
   const sub = paused
