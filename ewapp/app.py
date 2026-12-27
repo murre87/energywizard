@@ -2231,8 +2231,17 @@ def savings_api(request: Request):
             funnel_steps=(funnel._load().get("steps") or {}))
     except Exception:
         next_step = None
+    # Auto-skarpt om 7 dagar (auto_sharp.py): nedräkningskortet på Hem,
+    # samma persisterade tillstånd som webdashboarden visar.
+    auto_sharp_state = None
+    try:
+        import auto_sharp
+        auto_sharp_state = auto_sharp.public_state()
+    except Exception:
+        auto_sharp_state = None
     return {"ok": True, "today": base.get("today"), "periods": base.get("periods"),
             "money": base.get("money"), "shadow_report": report,
+            "auto_sharp": auto_sharp_state,
             "next_step": next_step,
             "electricity_support_rule": _rule, "electricity_support_rule_error": _rule_err,
             "battery_vs_selfuse": battery, "benefit": base.get("benefit")}
@@ -2281,6 +2290,27 @@ def shadow_report_extend(request: Request):
         raise HTTPException(403, "Bara ägaren kan förlänga skuggläget")
     import shadow_report
     return {"ok": True, **shadow_report.extend()}
+
+
+@app.post("/api/auto-sharp/opt-out")
+def auto_sharp_opt_out(request: Request):
+    """'Stanna i skuggläge' i nedräkningskortet (auto_sharp.py):
+    permanent opt-out, samma tillstånd som webben."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan stanna i skuggläge")
+    import auto_sharp
+    return {"ok": True, **auto_sharp.opt_out("ewapp")}
+
+
+@app.post("/api/auto-sharp/activate-now")
+def auto_sharp_activate_now(request: Request):
+    """'Slå på skarpt nu' i nedräkningskortet: motorn kör
+    provskrivning + påslag vid nästa tick om kraven håller
+    (appen har ingen egen verifieringsväg att kringgå)."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan starta skarp styrning")
+    import auto_sharp
+    return {"ok": True, **auto_sharp.request_activate()}
 
 
 @app.get("/api/plan")

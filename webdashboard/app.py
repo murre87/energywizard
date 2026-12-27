@@ -1164,6 +1164,44 @@ async def shadow_report_extend(request: Request):
     return {"ok": True, **shadow_report.extend()}
 
 
+@app.get("/api/auto-sharp")
+async def auto_sharp_get():
+    """Auto-skarpt om 7 dagar (auto_sharp.py, Emil 2026-12-27): kortets
+    läge ur persisterat tillstånd. Nedräkningen tickas av motorn;
+    här visas den bara, så sidladdningen aldrig samlar fakta."""
+    import auto_sharp
+    import shadow
+    return {"ok": True, "active": shadow.active(),
+            **auto_sharp.public_state()}
+
+
+@app.post("/api/auto-sharp/opt-out")
+async def auto_sharp_opt_out(request: Request):
+    """'Stanna i skuggläge': permanent opt-out, nedräkningen startar
+    aldrig om automatiskt."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan stanna i skuggläge"}, status_code=403)
+    import auto_sharp
+    return {"ok": True, **auto_sharp.opt_out("webdashboard")}
+
+
+@app.post("/api/auto-sharp/activate-now")
+async def auto_sharp_activate_now(request: Request):
+    """'Slå på skarpt nu' i nedräkningskortet: samma grind som
+    godkänn-kortets aktiv-knapp (bakgrundsverifiering grön +
+    provskrivning grön, annars stannar skuggläget med orsaken synlig)."""
+    role, user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan starta skarp styrning"}, status_code=403)
+    import auto_sharp
+    activation = _auto_activate_after_approve(user)
+    if activation.get("state") in ("sharp", "already_sharp"):
+        auto_sharp.mark_manual_activation()
+    return {"ok": True, "activation": activation,
+            **auto_sharp.public_state()}
+
+
 def _verification_state():
     """#953: de 14 posterna för det här huset + om kvittot fortfarande gäller."""
     import verification
