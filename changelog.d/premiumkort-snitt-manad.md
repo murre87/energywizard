@@ -1,1 +1,0 @@
-- **Premiumkortet visar båda besparingarna.** Premiumkortet i appen och webbdashboarden visar nu båda besparingarna: snitt sparat per månad störst (så det går att jämföra mot 49 kr/mån) och totalt sparat hittills under. Månadssiffran är samma ärliga räkning som besparingskortet — uppskattad vid 30–59 räknade dygn, fast vid 60+, och ingen månadssiffra alls innan 30 dygn.

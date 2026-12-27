@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.442 (2026-12-27)
+- **Premiumkortet visar båda besparingarna.** Premiumkortet i appen och webbdashboarden visar nu båda besparingarna: snitt sparat per månad störst (så det går att jämföra mot 49 kr/mån) och totalt sparat hittills under. Månadssiffran är samma ärliga räkning som besparingskortet — uppskattad vid 30–59 räknade dygn, fast vid 60+, och ingen månadssiffra alls innan 30 dygn.
+
 ## 1.2.441 (2026-12-27)
 - **Premiumbetalningen låser upp rätt hus.** Månads- och årsknapparna i appen och webbdashboarden skickar nu med husets id till Stripe, så betalningen kopplas till just det huset och molnplaneringen slås på automatiskt.
 
