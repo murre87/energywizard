@@ -14,6 +14,16 @@ _cache = {"mtime": None, "data": {}}
 _failed_cache = {"mtime": None, "failed": False}
 
 
+def _stamp():
+    """Cache-nyckel för inställningsfilen: mtime ensamt räcker inte
+    när filen skrivs om snabbt (samma tidsstämpel på grova
+    filsystem) — storlek + inode skiljer omskrivningarna åt, så en
+    lagad/trasig fil aldrig läses ur gammal cache (flaky
+    fail-closed-test i CI 2026-12-27)."""
+    st = os.stat(PATH)
+    return (st.st_mtime_ns, st.st_size, st.st_ino)
+
+
 def load_failed() -> bool:
     """True när inställningsfilen finns men inte går att läsa som ett JSON-objekt.
 
@@ -21,7 +31,7 @@ def load_failed() -> bool:
     får aldrig tyst släcka skuggläget: shadow.active() frågar hit och stannar
     i skuggläge tills filen är lagad (fail-closed)."""
     try:
-        mtime = os.stat(PATH).st_mtime_ns
+        mtime = _stamp()
     except OSError:
         _failed_cache.update(mtime=None, failed=False)
         return False
@@ -39,7 +49,7 @@ def load_failed() -> bool:
 def load() -> dict:
     """Inställningarna, eller {} om filen saknas eller inte går att läsa."""
     try:
-        mtime = os.stat(PATH).st_mtime_ns
+        mtime = _stamp()
     except OSError:
         _cache.update(mtime=None, data={})
         return {}
