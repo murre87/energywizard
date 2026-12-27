@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.435 (2026-12-27)
+- **Huvudmätaren föreslås i skanningen.** DSMR/HomeWizard/grid-power-mätare och mätareditorns förslag hittas nu av sökningen, godkänn-kortet säger rakt när ingen mätare hittades med nästa tryck, och appen visar alltid nästa steg när mätaren saknas.
+
 ## 1.2.434 (2026-12-27)
 - **Tvättmaskin utan effektsensor räknas som känd last.** Vitvaror som Miele, som i Home Assistant bara ger status och energiräknare, får beräknad effekt ur räknaren (loads: energy + status) så tvätten inte längre larmar som oförklarad hög last.
 
