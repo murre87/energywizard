@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "Hiện không thể tắt lập kế hoạch đám mây",
   "Molnplaneringen kunde inte kopplas på just nu": "Hiện không thể kết nối lập kế hoạch đám mây",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "Hiện không thể kết nối lập kế hoạch đám mây. Nền tảng cục bộ điều khiển ngôi nhà, và EnergyWizard sẽ tự động thử lại.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Lập kế hoạch đám mây bị tắt trong cài đặt cài đặt và không thể bật từ đây."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Lập kế hoạch đám mây bị tắt trong cài đặt cài đặt và không thể bật từ đây.",
+  "Elmätare hittades inte i skanningen": "Không tìm thấy đồng hồ điện trong lần quét",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Hãy tự chọn trong danh sách đồng hồ, hoặc kết nối đồng hồ Pulse/P1 trong Home Assistant rồi tìm lại."
 }

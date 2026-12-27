@@ -93,7 +93,11 @@ BATTERY_MAKERS = re.compile(r"givenergy|powerwall|huawei luna|luna2000|pytes|fox
 # power_meter:-sektion (homeassistant.configure_power_meter): en Tibber Pulse med spänning +
 # ström per fas om en sådan finns, annars första nätmätarens effektsensor (power_w).
 # P1/HAN som hela ord: "A022KP1" (Fox-laddbox, #1029) är ingen P1-mätare.
-GRID = re.compile(r"tibber pulse|(?<![a-z0-9])p1\b|(?<![a-z0-9])han\b|power ?meter|elmätare|smart ?meter|nätimport|grid import|consumption", re.I)
+# Färjestaden/Krimpen 2026-12-27: hus fastnade utan huvudmätare för att
+# skanningen aldrig föreslog någon - GRID kände bara Pulse/P1/HAN/
+# consumption, inte DSMR ("Electricity currently delivered", NL:s
+# standard-P1), HomeWizard, "grid/net power" eller nederländska namn.
+GRID = re.compile(r"tibber pulse|(?<![a-z0-9])p1\b|(?<![a-z0-9])han\b|power ?meter|elmätare|smart ?meter|nätimport|grid import|consumption|homewizard|dsmr|slimme meter|grid ?power|net ?power|currently delivered|huidig verbruik|actueel verbruik|stroomverbruik|electricity meter", re.I)
 
 # Märke -> drivrutinsnyckel, bara för märken som FAKTISKT har en registrerad
 # drivrutin idag. Ett hittat märke som inte finns här flaggas som "ingen
@@ -2137,7 +2141,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     grid_meters = []
     # Delsensorer på samma mätare (t.ex. HomeWizard P1: "Power phase 1", "Battery group power", "Average demand")
     # är inte husets nettoeffekt - förut kunde den första av dem väljas.
-    not_total = re.compile(r"phase|fas\b|l[123]\b|battery|batteri|production|produktion|reactive|apparent|average|peak|demand|target|charging|charger|wallbox", re.I)
+    not_total = re.compile(r"phase|fas\b|l[123]\b|battery|batteri|production|produktion|reactive|apparent|average|peak|demand|target|charging|charger|wallbox|currently returned|teruglevering", re.I)
     # Emaldo (ha-emaldo): "Grid power" är nätet (+ = import, README), "Consumption" och "...load power" är husets last, inte nätet.
     emaldo_grid = re.compile(r"(^|\.)power_store_grid_power$", re.I)
     emaldo_load = re.compile(r"(^|\.)power_store_(consumption|additional_load_power|other_load_power)$", re.I)
@@ -2187,12 +2191,50 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                 if cur:
                     p1[f"current_l{ph}"] = cur
             break
+    # DSMR (NL P1): köp och sälj är två sensorer, ingen av dem är netto.
+    # Parets import blir grid_meter-kandidat (funnel/godkänn-kortet ser
+    # mätaren) och power_meter bär båda så tecknet blir rätt.
+    dsmr = None
+    _delivered = next((e for e in power if re.search(
+        r"currently[_ ]delivered|huidig[_ ]verbruik", e["e"] + " " + (e.get("n") or ""), re.I)), None)
+    _returned = next((e for e in power if re.search(
+        r"currently[_ ]returned|teruglevering", e["e"] + " " + (e.get("n") or ""), re.I)), None)
+    if _delivered and _returned and _delivered is not _returned:
+        dsmr = {"import_w": _delivered["e"], "export_w": _returned["e"]}
+        if not any(g["power_entity"] == _delivered["e"] for g in grid_meters):
+            grid_meters.append({"power_entity": _delivered["e"],
+                                "name": _delivered.get("dn") or _delivered.get("n"),
+                                "maker": _delivered.get("m"), "kind": "smartmätare",
+                                "power_w": _entity_power_w(_delivered)})
+    if not grid_meters:
+        # Samma förslag som mätareditorn (#974) skulle ge: skanningen får
+        # aldrig vara tyst om en mätare editorn rekommenderar. Bara
+        # nätmätar-källor (pulse/p1/grid, rank <= 2) - en vanlig
+        # effektplugg eller laddboxens mätare föreslås aldrig här.
+        try:
+            import meter_choice
+            _cands = [{"entity": e["e"], "name": e.get("n") or e["e"],
+                       "state_class": e.get("sc"), "unit": e.get("u"),
+                       "maker": f"{e.get('m') or ''} {e.get('dn') or ''}"}
+                      for e in power if e is not solar_e
+                      and not _has(e.get("n"), not_total)]
+            _rec = meter_choice.recommend_main(_cands)
+            if _rec and _rec.get("rank", 9) <= 2:
+                _e = next(e for e in power if e["e"] == _rec["entity"])
+                grid_meters.append({"power_entity": _e["e"],
+                                    "name": _e.get("dn") or _e.get("n"),
+                                    "maker": _e.get("m"), "kind": "smartmätare",
+                                    "power_w": _entity_power_w(_e)})
+        except Exception:
+            pass
     from homeassistant import detect_tibber_pulse
     pulse = detect_tibber_pulse([e["e"] for e in entities])
     if pulse:
         power_meter = {"driver": "tibber_pulse", "entities": pulse}
     elif p1:
         power_meter = {"driver": "power_w", "entities": p1}
+    elif dsmr:
+        power_meter = {"driver": "power_w", "entities": dsmr}
     elif grid_meters:
         power_meter = {"driver": "power_w", "entities": {"power_w": grid_meters[0]["power_entity"]}}
         # Strömmen per fas på samma mätare (HomeWizard P1/kWh-mätare: "Current phase 1-3", avstängda som standard

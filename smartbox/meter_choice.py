@@ -36,14 +36,14 @@ _WRONG = [
 ]
 # Ord som pekar på en riktig huvudmätare: nätmätare med momentan effekt.
 _MAIN_HINT = re.compile(
-    r"tibber pulse|pulse|p1\b|han\b|elmätare|smart ?meter|power ?meter|nät|grid|import|netto|förbrukning|consumption",
+    r"tibber pulse|pulse|p1\b|han\b|elmätare|smart ?meter|power ?meter|nät|grid|import|netto|förbrukning|consumption|dsmr|homewizard|currently delivered|verbruik|slimme meter",
     re.I)
 _PLAIN_POWER = re.compile(r"(^|[ _])(effekt|power|watt)(?![a-zåäö])", re.I)
 # Källan avgör rangordningen. Nätmätare sitter på inkommande el och ser
 # hela huset; växelriktaren ser sin egen produktion/förbrukning och
 # laddboxen bara bilen. Easee Equalizer är undantaget: den ÄR en nätmätare.
 _PULSE = re.compile(r"tibber pulse|pulse", re.I)
-_P1 = re.compile(r"\bp1\b|\bhan\b|homewizard|equalizer|kaifa|aidon|kamstrup|landis", re.I)
+_P1 = re.compile(r"\bp1\b|\bhan\b|homewizard|dsmr|slimme meter|equalizer|kaifa|aidon|kamstrup|landis", re.I)
 _INVERTER = re.compile(
     r"växelriktare|inverter|solaredge|huawei|fronius|sma\b|growatt|enphase|"
     r"goodwe|solis|sungrow|deye|victron|ferroamp|solax|kostal|apsystems|"

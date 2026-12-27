@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "Die Cloud-Planung konnte gerade nicht ausgeschaltet werden",
   "Molnplaneringen kunde inte kopplas på just nu": "Die Cloud-Planung konnte gerade nicht verbunden werden",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "Die Cloud-Planung konnte gerade nicht verbunden werden. Die lokale Basis steuert das Haus, und EnergyWizard versucht es automatisch erneut.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Die Cloud-Planung ist in den Installationseinstellungen ausgeschaltet und kann von hier nicht eingeschaltet werden."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Die Cloud-Planung ist in den Installationseinstellungen ausgeschaltet und kann von hier nicht eingeschaltet werden.",
+  "Elmätare hittades inte i skanningen": "Beim Scan wurde kein Stromzähler gefunden",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Wählen Sie ihn selbst in der Zählerliste aus oder verbinden Sie einen Pulse/P1-Zähler in Home Assistant und suchen Sie erneut."
 }

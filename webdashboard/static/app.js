@@ -1281,7 +1281,24 @@ async function mountApproveCard(d) {
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 600);
   };
   if (!rec.length && !unc.length) {
-    if (!needEquipment) return;   // mätare saknas men skanningen fann ingen osparad
+    if (!needEquipment && needMeter) {
+      // Färjestaden/Krimpen 2026-12-27: mätaren saknas och skanningen
+      // fann ingen att föreslå - säg det rakt med nästa tryck i samma
+      // kort i stället för tystnad (huset såg klart ut och fastnade).
+      slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+        <div style="font-size:1.1rem;font-weight:700">🔌 <span>Elmätare hittades inte i skanningen</span></div>
+        <div class="note" style="margin-top:4px"><span>Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.</span></div>
+        <button class="icobtn" id="approvemeter" style="font-weight:700;margin-top:10px">Koppla elmätare</button></div>`;
+      slot.querySelector("#approvemeter").onclick = () => {
+        openPage("installningar");
+        setTimeout(() => {
+          const el = document.getElementById("metercard");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 600);
+      };
+      return;
+    }
+    if (!needEquipment) return;
     const already = (plan.already_saved || []).length;
     slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
       <div style="font-size:1.1rem;font-weight:700">🏠 <span>${already ? "Det vi hittade är redan sparat" : "Vi hittade ingen utrustning än"}</span></div>
@@ -1308,6 +1325,9 @@ async function mountApproveCard(d) {
     ${rec.map((r) => `<div class="note" style="margin-top:4px">✓ <b>${esc(r.name)}</b>${r.live_value != null ? ` · ${esc(r.live_value)} ${esc(r.unit || "")}` : ""}</div>`).join("")}
     ${rec.length && unc.length ? `<div class="note" style="margin-top:6px">${esc(I18N.tr("# osäkra enheter sparas inte automatiskt. Tryck Spara ändå i skuggläge på varje enhet som är din.").replace("#", unc.length))}</div>` : ""}
     ${uncRows}
+    ${needMeter && ![...rec, ...unc].some((r) => r.kind === "meter") ? `<div class="note" style="margin-top:8px">🔌 <b>Elmätare hittades inte i skanningen</b>
+      <div class="note" style="margin-top:4px"><span>Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.</span></div>
+      <button class="icobtn" id="approvemeter" style="font-weight:700;margin-top:6px">Koppla elmätare</button></div>` : ""}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
       ${rec.length ? `<button class="icobtn" id="approveallbtn" style="font-weight:700">Ett tryck sparar allt och startar i skuggläge</button>` : ""}
       <button class="icobtn" id="approvegoto">${esc(I18N.tr("Visa varje enhet och välj själv"))}</button>
@@ -1315,6 +1335,14 @@ async function mountApproveCard(d) {
     <div class="note" id="approveerr" style="margin-top:6px"></div>
   </div>`;
   slot.querySelector("#approvegoto").onclick = gotoSettings;
+  const meterBtn = slot.querySelector("#approvemeter");
+  if (meterBtn) meterBtn.onclick = () => {
+    openPage("installningar");
+    setTimeout(() => {
+      const el = document.getElementById("metercard");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 600);
+  };
   const showSaved = (r) => {
     const notSaved = (r.not_saved || []).map((n) =>
       `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(I18N.tr(n.why))}</div>`).join("");

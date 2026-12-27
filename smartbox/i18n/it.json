@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "La pianificazione cloud non ha potuto essere disattivata ora",
   "Molnplaneringen kunde inte kopplas på just nu": "La pianificazione cloud non ha potuto essere collegata ora",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "La pianificazione cloud non ha potuto essere collegata ora. La base locale controlla la casa ed EnergyWizard riproverà automaticamente.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "La pianificazione cloud è disattivata nelle impostazioni dell'installazione e non può essere attivata da qui."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "La pianificazione cloud è disattivata nelle impostazioni dell'installazione e non può essere attivata da qui.",
+  "Elmätare hittades inte i skanningen": "Nessun contatore elettrico trovato nella scansione",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Sceglilo tu stesso nell'elenco dei contatori, oppure collega un contatore Pulse/P1 in Home Assistant e cerca di nuovo."
 }

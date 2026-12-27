@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "Não foi possível desligar o planeamento na nuvem agora",
   "Molnplaneringen kunde inte kopplas på just nu": "Não foi possível ligar o planeamento na nuvem agora",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "Não foi possível ligar o planeamento na nuvem agora. A base local controla a casa, e o EnergyWizard tentará novamente automaticamente.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "O planeamento na nuvem está desligado nas definições da instalação e não pode ser ligado daqui."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "O planeamento na nuvem está desligado nas definições da instalação e não pode ser ligado daqui.",
+  "Elmätare hittades inte i skanningen": "Nenhum medidor de eletricidade foi encontrado na verificação",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Escolha-o você mesmo na lista de medidores, ou conecte um medidor Pulse/P1 no Home Assistant e pesquise novamente."
 }

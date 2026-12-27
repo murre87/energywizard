@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "Perencanaan cloud tidak dapat dimatikan saat ini",
   "Molnplaneringen kunde inte kopplas på just nu": "Perencanaan cloud tidak dapat dihubungkan saat ini",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "Perencanaan cloud tidak dapat dihubungkan saat ini. Basis lokal mengendalikan rumah, dan EnergyWizard akan mencoba lagi secara otomatis.",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Perencanaan cloud dimatikan di pengaturan instalasi dan tidak dapat dinyalakan dari sini."
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "Perencanaan cloud dimatikan di pengaturan instalasi dan tidak dapat dinyalakan dari sini.",
+  "Elmätare hittades inte i skanningen": "Tidak ada meteran listrik yang ditemukan dalam pemindaian",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "Pilih sendiri di daftar meteran, atau hubungkan meteran Pulse/P1 di Home Assistant dan cari lagi."
 }

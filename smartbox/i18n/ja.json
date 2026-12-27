@@ -6379,5 +6379,7 @@
   "Molnplaneringen kunde inte stängas av just nu": "今はクラウド計画をオフにできませんでした",
   "Molnplaneringen kunde inte kopplas på just nu": "今はクラウド計画を接続できませんでした",
   "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.": "今はクラウド計画を接続できませんでした。ローカルの基本機能が家を制御し、EnergyWizard が自動で再試行します。",
-  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "クラウド計画はインストール設定でオフになっており、ここからはオンにできません。"
+  "Molnplaneringen är avstängd i installationens inställningar och kan inte slås på härifrån.": "クラウド計画はインストール設定でオフになっており、ここからはオンにできません。",
+  "Elmätare hittades inte i skanningen": "スキャンで電力メーターが見つかりませんでした",
+  "Välj den själv i mätarlistan eller koppla en Pulse/P1-mätare i Home Assistant och sök igen.": "メーター一覧から自分で選ぶか、Home AssistantでPulse/P1メーターを接続して再度検索してください。"
 }

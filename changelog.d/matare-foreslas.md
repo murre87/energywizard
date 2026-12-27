@@ -1,0 +1,1 @@
+- **Huvudmätaren föreslås i skanningen.** DSMR/HomeWizard/grid-power-mätare och mätareditorns förslag hittas nu av sökningen, godkänn-kortet säger rakt när ingen mätare hittades med nästa tryck, och appen visar alltid nästa steg när mätaren saknas.
