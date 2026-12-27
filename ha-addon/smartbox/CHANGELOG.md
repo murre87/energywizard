@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.441 (2026-12-27)
+- **Premiumbetalningen låser upp rätt hus.** Månads- och årsknapparna i appen och webbdashboarden skickar nu med husets id till Stripe, så betalningen kopplas till just det huset och molnplaneringen slås på automatiskt.
+
 ## 1.2.440 (2026-12-27)
 - **Aktiv styrning är en brytare, inte två.** Skarp styrning och molnplaneringen är nu samma sak: toppbaren visar en pill ("Aktiv styrning på" eller "Skuggläge"), plankortet och inställningarna i webben och appen har samma på/av, och stänger du av aktiv styrning stängs molnet av och huset går i skuggläge — aldrig skarpt utan moln. Är molnet avstängt eller prenumerationen pausad gäller skuggläge tills du slår på aktiv styrning igen (verifieringen krävs som förut). Molnplaneringen är fortfarande på från början, gratis under öppen beta med låg avgift på sikt, och lås, larm och garage rörs aldrig.
 - **Skarp styrning slås på automatiskt om 7 dagar om allt ser bra ut.** Kör huset i skuggläge men utrustningen är godkänd, verifieringen grön, elmätaren vald, huvudsäkringen bekräftad, alla enheter svarar och planen körs, meddelar EnergyWizard (notis + kort på Hem i webben och appen, e-post om husets egen mailtjänst finns) att skarp styrning slås på automatiskt om 7 dagar om du inte säger annat. "Stanna i skuggläge" är ett permanent nej och "Slå på skarpt nu" väntar inte. Efter 7 dagar kontrolleras allt igen och provskrivningen körs innan påslaget; håller kraven inte skjuts påslaget upp med orsaken synlig i kortet. Lås, larm och garage rörs aldrig.
