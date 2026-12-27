@@ -228,3 +228,24 @@ loadEquipment();
   }));
 })();
 
+
+// Betalningslänkarna måste bära husets id när det är känt: kommer
+// besökaren hit med ?house=<house_hash> (från app/mejl) sätts
+// client_reference_id på Stripe-knapparna, annars vet planerarens
+// webhook inte vilket hus som ska låsas upp (Jacob 2026-12-27).
+// Utan hus-id i URL:en lämnas länkarna generiska; webhooken kopplar
+// då via e-post i stället. Aldrig ett gissat id.
+(function () {
+  try {
+    var q = new URLSearchParams(window.location.search);
+    var house = q.get("house") || q.get("client_reference_id") || "";
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(house)) return;
+    var email = q.get("email") || "";
+    document.querySelectorAll('a[href^="https://buy.stripe.com/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      u.searchParams.set("client_reference_id", house);
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) u.searchParams.set("prefilled_email", email);
+      a.href = u.toString();
+    });
+  } catch (e) { /* generisk länk kvarstår, webhook kopplar via e-post */ }
+})();
