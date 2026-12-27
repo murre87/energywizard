@@ -1513,6 +1513,25 @@ async def battery_topup(request: Request):
     return {"ok": True, "msg": f"Toppar batteriet till {target} % - startar inom en minut" if target else "Toppningen avbruten - planen tar över"}
 
 
+@app.post("/api/battery/full-charge")
+async def battery_full_charge(request: Request):
+    """Periodisk full laddning: av eller var 14:e/30:e/90:e dag (ägaren)."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan ändra full laddning")
+    if ew_settings is None:
+        raise HTTPException(503, "Inställningar saknas")
+    body = await request.json()
+    v = body.get("interval_days")
+    if isinstance(v, bool) or v not in (0, 14, 30, 90):
+        raise HTTPException(400, "Full laddning ska vara av eller var 14:e, 30:e eller 90:e dag")
+    if v and battery_control_mode() != "styr":
+        raise HTTPException(409, "EnergyWizard styr inte batteriet - välj Styr under batteriet i installationen")
+    ew_settings.update(battery_full_charge_interval_days=int(v))
+    logact(request, f"Batteri: full laddning {'av' if not v else f'var {v}:e dag'}")
+    return {"ok": True, "interval_days": int(v),
+            "msg": "Full laddning avstängd" if not v else "Sparat - gäller från nästa plan (inom 15 min)"}
+
+
 @app.post("/api/car/{car}/action")
 async def action(car: str, request: Request):
     if car in CARS:
@@ -2851,7 +2870,27 @@ def energy():
             "solar_ev_kwh": num(st, "sensor.smartbox_elbil_solel"), "insights": safe_insights(st, ov, pr), "log": val(st, "sensor.smartbox_beslut"),
             "alerts": control_alerts(ov), "house": house,
             "battery": battery and {**battery, "control": battery_control_mode(), "topup_target": intval(ov.get("battery_topup_target")) or None,
+                                    "full_charge": _full_charge_status(ov),
                                     "plan": battery_plan_view(battery.get("soc"))}}
+
+
+def _full_charge_status(ov: dict) -> dict:
+    try:
+        status = json.loads(ov.get("battery_full_charge") or "{}") or {}
+    except (TypeError, ValueError):
+        status = {}
+    interval = ew_settings.get("battery_full_charge_interval_days") if ew_settings else None
+    if interval is None:
+        try:
+            interval = HC.battery_settings(
+                HC.load_house_config(HOUSE_CONFIG_PATH)).get("full_charge_interval_days", 0)
+        except Exception:
+            interval = 0
+    return {"interval_days": interval, "state": status.get("state"),
+            "text": status.get("text") or "", "target_soc": status.get("target_soc"),
+            "last_full_at": status.get("last_full_at"),
+            "next_due_at": status.get("next_due_at"),
+            "next_attempt_at": status.get("next_attempt_at")}
 
 
 def control_alerts(ov: dict) -> list:

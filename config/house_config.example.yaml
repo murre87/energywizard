@@ -269,6 +269,8 @@ spa:
 #   reversal_cost_sek: 0.0         # extra kr per fysisk riktningsändring, även via vila
 #   min_change_minutes: 5         # minsta tid mellan kommandobyten (minst 5); t.ex. 30
 #   plan: true                     # dygnsplan i läget styr (false = bara reglerna)
+#   # full_charge_interval_days: 30  # valfritt opt-in: full laddning minst var 14:e/30:e/90:e dag
+#                                  # (av som standard; kan också väljas i webben/appen)
 #   entities:
 #     soc: sensor.batteri_soc
 #     power: sensor.batteri_effekt               # + = laddar

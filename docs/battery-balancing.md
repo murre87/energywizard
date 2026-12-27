@@ -2,9 +2,20 @@
 
 EnergyWizard kan begära ett planerat balanseringsförsök när **färska laddnivåer
 från minst två moduler** skiljer sig åt. Funktionen är avstängd som standard.
-Den framtvingar inte en fulladdning var trettionde dag. Modulernas SOC-skillnad
-är en indikation för planeringen, inte ett bevis på cellobalans eller ett
-universellt tillverkarvillkor.
+Modulernas SOC-skillnad är en indikation för planeringen, inte ett bevis på
+cellobalans eller ett universellt tillverkarvillkor.
+
+Separat finns **periodisk full laddning** för ett vanligt aggregatbatteri
+(en laddnivå, inga moduler): ett uttryckligt opt-in i webben/appen eller
+`battery.full_charge_interval_days` i YAML — av som standard, eller full
+laddning minst var 14:e, 30:e eller 90:e dag. Batteriet laddas då till
+`max_soc` och hålls där i två timmar, planerat under de billigaste timmarna
+i den kända prishorisonten. En naturlig full laddning som håller målnivån i
+två timmar på färska mätvärden nollställer intervallet. Utan känd senaste
+fulla laddning är den första due direkt efter opt-in. Ett försök som inte
+blir klart inom 36 timmar markeras inte färdigt; nytt försök sker efter ett
+dygn. Skuggläge, samarbete/av, kalibrering, saknad/gammal laddnivå eller
+batteri utan ladd-/hållstöd ger ingen begäran — statusen säger varför.
 
 ## Planering och skydd
 
@@ -12,8 +23,11 @@ När skillnaden har bestått under bekräftelsetiden lägger dygnsplaneraren in 
 krav på målnivå och sammanhängande hålltid. Den väljer lägsta modellerade
 totalkostnad över kända priser, huslast, sol och elbilens plan; försöket behöver
 inte ge lönsam arbitrage. Den vanliga optimeringen fortsätter fram till och efter
-underhållet. `max_soc` är fortfarande vardagens laddtak; endast det begärda
-underhållet får planera upp till `balance.target_soc`.
+underhållet. Den normala laddgränsen (`normal_max_soc`, annars `max_soc`) är
+fortfarande vardagens laddtak; endast det begärda underhållet får planera upp
+till `balance.target_soc` respektive `max_soc` för periodisk full laddning.
+Begär båda samtidigt slås de ihop till en planeringsbegäran (högsta målnivå
+och hålltid, tidigaste deadline).
 
 EW måste styra batteriet (`control: styr`), ha dygnsplan och kapacitet samt
 verkligt stöd för både laddning och hålläge. Befintliga verifieringsspärrar för

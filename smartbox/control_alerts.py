@@ -22,6 +22,9 @@ def build(ov: dict, car_names: dict | None = None) -> list:
     balance = _j(ov.get("battery_balance"))
     if isinstance(balance, dict) and balance.get("text"):
         out.append({"device": "Husbatteriet", "title": "Balansering", "text": balance["text"], "hint": "", "level": "info"})
+    full = _j(ov.get("battery_full_charge"))
+    if isinstance(full, dict) and full.get("text"):
+        out.append({"device": "Husbatteriet", "title": "Full laddning", "text": full["text"], "hint": "", "level": "info"})
     d = _j(ov.get("battery_follow"))
     if isinstance(d, dict) and d.get("status") == "maintenance":
         out.append({"device": "Husbatteriet", "title": "Batteriunderhåll",

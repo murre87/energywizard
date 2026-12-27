@@ -13,6 +13,7 @@ från en riktig config (se tests/test_config_loader.py).
 """
 from __future__ import annotations
 
+import math
 import re
 
 import yaml
@@ -872,6 +873,10 @@ def battery_settings(cfg: dict) -> dict:
             "plan_style": plan_style,
             "allow_export": str(bat.get("allow_export", True)).lower() not in ("false", "0", "nej", "no"),
             "has_solar": has_solar(cfg),   # batteriplanen räknar ingen solel utan solceller (#734)
+            # Periodisk full laddning är uttryckligt opt-in: 0 (av), 14, 30 eller
+            # 90 dagar. Webben sparar samma val i ew_settings och vinner då.
+            "full_charge_interval_days": battery_balance.full_charge_interval(
+                bat.get("full_charge_interval_days")),
             "balance": battery_balance.settings(bat)}
 
 
@@ -1007,6 +1012,27 @@ def build_spa_driver(cfg: dict) -> SpaDriver:
     return driver_cls()
 
 
+def configure_maintenance_soc(driver, maintenance_soc):
+    """Set/clear a Ferroamp driver's verified maintenance ceiling in drift.
+
+    The driver file is vendored from energywizard-drivers and must not be
+    edited here, so the runtime opt-in (web full-charge interval) adjusts the
+    same attributes construction sets. None removes maintenance authority;
+    invalid values raise and never widen it. Drivers without a maintenance
+    ceiling are left untouched.
+    """
+    if not hasattr(driver, "_maintenance_soc"):
+        return False
+    if maintenance_soc is None:
+        driver._maintenance_soc = None
+        driver._maintenance = False
+        return True
+    if type(maintenance_soc) not in (int, float) or not math.isfinite(maintenance_soc) or not 50 <= maintenance_soc <= 100:
+        raise ValueError("Invalid maintenance SOC")
+    driver._maintenance_soc = float(maintenance_soc)
+    return True
+
+
 def build_battery_driver(cfg: dict) -> BatteryDriver:
     """Batteriets drivrutin. Besluten fattas i battery_control.py (se battery_settings)."""
     bat = (cfg.get("battery") or {})
@@ -1039,9 +1065,23 @@ def build_battery_driver(cfg: dict) -> BatteryDriver:
                           modes=(bat.get("modes") or {}), power_invert=bat.get("power_invert"),
                           keepalive_s=bat.get("keepalive_s"), max_power_w=bat.get("max_power_w"))
     if driver_cls is FerroampBatteryDriver:
-        import battery_limits, ew_settings
+        import battery_balance, battery_limits, ew_settings
         limits = battery_limits.resolve(battery_settings(cfg), ew_settings.load())
-        balance = battery_settings(cfg)['balance']
+        _bat_settings = battery_settings(cfg)
+        balance = _bat_settings['balance']
+        _full_interval = _bat_settings.get('full_charge_interval_days', 0)
+        try:
+            _web_interval = ew_settings.load().get('battery_full_charge_interval_days')
+            if _web_interval is not None:
+                _full_interval = battery_balance.full_charge_interval(_web_interval)
+        except Exception:
+            pass
+        _maintenance_targets = []
+        if balance['full_charge_verified'] and balance['standby_dwell_verified']:
+            if balance['enabled']:
+                _maintenance_targets.append(balance['target_soc'])
+            if _full_interval:
+                _maintenance_targets.append(_bat_settings.get('max_soc', 100.0))
         return FerroampBatteryDriver(modbus=bat.get("modbus"),
                                      control_enabled=str(bat.get("control", "samarbete")).strip().lower() == "styr",
                                      default_mode_verified=bat.get("default_mode_verified", False),
@@ -1052,7 +1092,7 @@ def build_battery_driver(cfg: dict) -> BatteryDriver:
                                      standby_reference_w=bat.get("standby_reference_w"),
                                      standby_verified=bat.get("standby_verified", False),
                                      module_telemetry=bat.get('module_telemetry'),
-                                     maintenance_soc=balance['target_soc'] if balance['enabled'] and balance['full_charge_verified'] and balance['standby_dwell_verified'] else None,
+                                     maintenance_soc=max(_maintenance_targets) if _maintenance_targets else None,
                                      max_power_w=bat.get("max_power_w", 5000),
                                      reserve_soc=bat.get("reserve_soc", 20), max_soc=bat.get("max_soc", 100),
                                      normal_max_soc=limits['normal_max_soc'],

@@ -5085,7 +5085,7 @@ async function mountBatteryPlanSettings() {
   };
   const floorNote = document.getElementById("batfloornote");
   if (floorNote) {
-    const tr = (t) => window.I18N ? I18N.tr(t) : t;
+    const tr = (t) => (typeof window !== "undefined" && window.I18N) ? I18N.tr(t) : t;
     if (d.device_min_soc != null && d.discharge_floor_source === "device") {
       floorNote.textContent = tr("Växelriktarens egen minsta laddnivå är") + " " + d.device_min_soc + " % (" +
         tr(d.device_min_soc_source === "driver" ? "rapporterad av drivrutinen" : "angiven i konfigurationen") + "). " +
@@ -5098,6 +5098,29 @@ async function mountBatteryPlanSettings() {
       floorNote.textContent = tr("Växelriktaren rapporterar ingen egen minsta laddnivå - reservnivån gäller. Kan den inte läsas kan den anges som device_min_soc under battery i house_config.yaml.");
     }
   }
+  const fullSel = document.getElementById("batfullcharge");
+  const fullStatus = document.getElementById("batfullstatus");
+  const drawFull = () => {
+    if (!fullSel || !fullStatus) return;
+    const fc = d.full_charge || {};
+    fullSel.value = String(fc.interval_days ?? 0);
+    const tr = (t) => (typeof window !== "undefined" && window.I18N) ? I18N.tr(t) : t;
+    const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString(((window.I18N && window.I18N.locale) || "sv-SE")) : null;
+    const parts = [];
+    if (fc.text) parts.push(tr(fc.text));
+    parts.push(fc.last_full_at ? `${tr("Senaste fulla laddning")}: ${fmtDate(fc.last_full_at)}` : tr("Ingen full laddning registrerad än"));
+    if (fc.interval_days && fc.next_due_at) parts.push(`${tr("Nästa fulla laddning")}: ${fmtDate(fc.next_due_at)}`);
+    fullStatus.textContent = parts.join(" · ");
+  };
+  drawFull();
+  if (fullSel) fullSel.onchange = async () => {
+    try {
+      const value = Number(fullSel.value);
+      await postJSON("api/battery-plan-settings", { full_charge_interval_days: value });
+      d.full_charge = { ...(d.full_charge || {}), interval_days: value };
+      drawFull(); toast("Sparat - gäller från nästa plan (inom 15 min)");
+    } catch (e) { drawFull(); toast(userErr(e)); }
+  };
   const wear = document.getElementById("batwearore");
   wear.value = d.wear_ore_per_kwh ?? "";
   wear.placeholder = d.wear_default_ore_per_kwh ?? "";
@@ -7388,6 +7411,15 @@ async function renderInstallningar() {
       <label style="display:block;margin-top:12px">Normal laddgräns (%)
         <input id="batnormalmax" type="number" min="1" max="100" step="1"></label>
       <div class="note">Gäller vanlig laddning. Balansering kan använda batteriets separata underhållsgräns.</div>
+      <label style="display:block;margin-top:12px">Full laddning minst var
+        <select id="batfullcharge">
+          <option value="0">Av</option>
+          <option value="14">Var 14:e dag</option>
+          <option value="30">Var 30:e dag</option>
+          <option value="90">Var 90:e dag</option>
+        </select></label>
+      <div class="note">Batteriet laddas till målnivån och hålls där i två timmar under de billigaste timmarna. En naturlig full laddning nollställer intervallet.</div>
+      <div class="note" id="batfullstatus"></div>
       <label style="display:block;margin-top:12px">Marginal över reservnivån (%)
         <input id="batreservebuffer" type="number" min="0" max="20" step="1"></label>
       <div class="note">Styrd urladdning stoppas vid reservnivån plus denna marginal.</div>
