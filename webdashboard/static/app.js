@@ -5105,7 +5105,7 @@ async function mountBatteryPlanSettings() {
     const fc = d.full_charge || {};
     fullSel.value = String(fc.interval_days ?? 0);
     const tr = (t) => (typeof window !== "undefined" && window.I18N) ? I18N.tr(t) : t;
-    const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString(((typeof window !== "undefined" && window.I18N && window.I18N.locale) || "sv-SE")) : null;
+    const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString(((window.I18N && window.I18N.locale) || "sv-SE")) : null;
     const parts = [];
     if (fc.text) parts.push(tr(fc.text));
     parts.push(fc.last_full_at ? `${tr("Senaste fulla laddning")}: ${fmtDate(fc.last_full_at)}` : tr("Ingen full laddning registrerad än"));

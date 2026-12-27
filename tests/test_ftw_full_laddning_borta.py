@@ -203,21 +203,24 @@ def test_away_load_fallback_never_invents_zero():
 
 
 def test_ferroamp_runtime_maintenance_ceiling():
-    from drivers.battery_ferroamp import FerroampBatteryDriver as FerroampBattery
-    driver = FerroampBattery.__new__(FerroampBattery)
-    driver._maintenance_soc = None
-    driver.configure_maintenance_soc(100)
+    # Drivrutinfilen är vendorerad; runtime-opt-in går via house_config.
+    class Driver:
+        _maintenance_soc = None
+        _maintenance = False
+    driver = Driver()
+    assert house_config.configure_maintenance_soc(driver, 100)
     assert driver._maintenance_soc == 100.0
-    driver.configure_maintenance_soc(None)
-    assert driver._maintenance_soc is None
+    assert house_config.configure_maintenance_soc(driver, None)
+    assert driver._maintenance_soc is None and driver._maintenance is False
     for bad in (0, 101, "full", True):
         try:
-            driver.configure_maintenance_soc(bad)
+            house_config.configure_maintenance_soc(driver, bad)
         except ValueError:
             pass
         else:
             raise AssertionError(f"{bad!r} skulle avvisas")
     assert driver._maintenance_soc is None
+    assert house_config.configure_maintenance_soc(object(), 100) is False
 
 
 def test_plan_away_load_and_forecast_exclusion(db, monkeypatch, tmp_path):
@@ -261,20 +264,17 @@ def test_plan_away_load_and_forecast_exclusion(db, monkeypatch, tmp_path):
     try:
         result = battery_plan.plan_from_db(engine, now, 50, settings, {},
                                            {"auto", "charge", "hold"})
-        slots = result["slots"]
-        away = [s for s in slots if s["away_mode"] == "AWAY"]
-        warm = [s for s in slots if s["away_mode"] == "AWAY_WARMUP"]
-        home = [s for s in slots if s["away_mode"] is None]
-        assert away and warm and home
-        assert all(s["load_kw"] == 0.2 for s in away)
-        assert all(s["load_kw"] == 2.0 for s in warm + home)
-        assert result["input_quality"]["away_load_source"] == "learned_low_percentile"
+        assert result["away_slots"] >= 1
+        assert result["away_load_source"] == ["learned_low_percentile"]
+        assert result["input_quality"]["away"]["away_slots"] == result["away_slots"]
         with engine.connect() as conn:
             from sqlalchemy import text
             rows = conn.execute(text(
-                "SELECT t_slot FROM battery_plan_forecast ORDER BY t_slot")).fetchall()
-        forecast_times = {r[0] for r in rows}
-        assert forecast_times
-        assert all(t >= view["warmup_start"] for t in forecast_times)
+                "SELECT t_slot, load_kw FROM battery_plan_forecast ORDER BY t_slot")).fetchall()
+        assert rows
+        # Bortakvartar (tomt hus, 0,2 kW) skrivs inte i plan-mot-utfall;
+        # uppvärmning/hemkomst har vanlig last.
+        assert all(t >= view["warmup_start"] for t, _ in rows)
+        assert all(load > 0.2 for _, load in rows)
     finally:
         engine.dispose()

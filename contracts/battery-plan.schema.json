@@ -3,7 +3,7 @@
   "$id": "https://github.com/murre87/energywizard/contracts/battery-plan.schema.json",
   "title": "Battery plan (planner -> core)",
   "description": "Batteriets plan i kvartsrutor (i dag battery_plan.plan_from_db): kostnad mot baslinjen, besparing, balanseringsläge och en rad per ruta. Facit är de planer som testerna bygger. Valfria nycklar finns bara i vissa planvarianter (jämförelse, simulering, styrning).",
-  "x-api-version": "1.6.0",
+  "x-api-version": "1.7.0",
   "type": "object",
   "required": ["allow_export", "balance_deferred", "baseline_cost", "cost", "input_quality", "reversal_cost_sek", "rows", "saving_kr", "style", "wear_cost_sek"],
   "additionalProperties": false,
@@ -29,6 +29,8 @@
     "support_credit_kr_per_kwh": {"type": "number", "minimum": 0},
     "terminal_value_sek_per_kwh": {"type": "number", "minimum": 0, "description": "Slutvärde per kWh kvar vid horisontens slut (nästa laddnings kostnad x urladdningsverkningsgrad)."},
     "terminal_value_source": {"type": "string", "enum": ["next_charge_history", "horizon_percentile"], "description": "Var slutvärdet kom ifrån: senaste veckans priser eller horisontens percentil (tunn historik)."},
+    "away_slots": {"type": "integer", "minimum": 0, "description": "Kvartsrutor i bortaläge före uppvärmning/hemkomst."},
+    "away_load_source": {"type": "array", "items": {"type": "string"}, "description": "Källa för tomt-hus-lasten i bortakvartarna."},
     "simulation_only": {"type": "boolean"},
     "plan_id": {"type": ["string", "null"]}
   },

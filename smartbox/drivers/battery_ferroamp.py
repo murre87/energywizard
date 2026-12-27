@@ -141,20 +141,6 @@ class FerroampBatteryDriver(BatteryDriver):
     def set_balancing(self, active):
         self._maintenance = active is True and self.supports_maintenance()
 
-    def configure_maintenance_soc(self, maintenance_soc):
-        """Set/clear the verified maintenance ceiling without a restart.
-
-        None removes maintenance authority. A value is accepted only in the
-        same 50..100 band as construction; invalid data never widens it.
-        """
-        if maintenance_soc is None:
-            self._maintenance_soc = None
-            self._maintenance = False
-            return
-        if type(maintenance_soc) not in (int, float) or not math.isfinite(maintenance_soc) or not 50 <= maintenance_soc <= 100:
-            raise ValueError('Invalid maintenance SOC')
-        self._maintenance_soc = float(maintenance_soc)
-
     def close(self):
         try:
             if self._modules is not None:

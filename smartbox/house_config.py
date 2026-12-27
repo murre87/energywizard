@@ -13,6 +13,7 @@ från en riktig config (se tests/test_config_loader.py).
 """
 from __future__ import annotations
 
+import math
 import re
 
 import yaml
@@ -1009,6 +1010,27 @@ def build_spa_driver(cfg: dict) -> SpaDriver:
         return HomeySpaDriver(device_id=_homey_device_id(spa),
                               control_unverified=bool(spa.get("control_unverified")))
     return driver_cls()
+
+
+def configure_maintenance_soc(driver, maintenance_soc):
+    """Set/clear a Ferroamp driver's verified maintenance ceiling in drift.
+
+    The driver file is vendored from energywizard-drivers and must not be
+    edited here, so the runtime opt-in (web full-charge interval) adjusts the
+    same attributes construction sets. None removes maintenance authority;
+    invalid values raise and never widen it. Drivers without a maintenance
+    ceiling are left untouched.
+    """
+    if not hasattr(driver, "_maintenance_soc"):
+        return False
+    if maintenance_soc is None:
+        driver._maintenance_soc = None
+        driver._maintenance = False
+        return True
+    if type(maintenance_soc) not in (int, float) or not math.isfinite(maintenance_soc) or not 50 <= maintenance_soc <= 100:
+        raise ValueError("Invalid maintenance SOC")
+    driver._maintenance_soc = float(maintenance_soc)
+    return True
 
 
 def build_battery_driver(cfg: dict) -> BatteryDriver:

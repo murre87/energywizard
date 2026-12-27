@@ -3931,7 +3931,7 @@ while True:
                 if _battery_settings.get("battery_full_charge_interval_days") is not None:
                     battery_cfg["full_charge_interval_days"] = battery_balance.full_charge_interval(
                         _battery_settings.get("battery_full_charge_interval_days"))
-                if hasattr(battery_driver, "configure_maintenance_soc"):
+                if hasattr(battery_driver, "_maintenance_soc"):
                     _maint_targets = []
                     if battery_cfg["balance"]["full_charge_verified"] and battery_cfg["balance"]["standby_dwell_verified"]:
                         if battery_cfg["balance"]["enabled"]:
@@ -3939,8 +3939,8 @@ while True:
                         if battery_cfg.get("full_charge_interval_days"):
                             _maint_targets.append(battery_cfg["max_soc"])
                     try:
-                        battery_driver.configure_maintenance_soc(
-                            max(_maint_targets) if _maint_targets else None)
+                        house_config.configure_maintenance_soc(
+                            battery_driver, max(_maint_targets) if _maint_targets else None)
                     except ValueError as _me:
                         print(f"⚠️ Underhållsgränsen kunde inte sättas i drivrutinen: {_me}")
                 for _bk, _bd in (("available_charge_w", "charge"), ("available_discharge_w", "discharge")):      # uppmätt av nattens batteriprov
