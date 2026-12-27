@@ -1308,14 +1308,14 @@ def _looks_like_test_house(f: dict) -> bool:
     """Agenternas provkörningar på nucen startar smartbox med färsk
     datamapp -> nytt telemetri-id -> "nytt hus" i samlaren. 2026-12-27
     blev det 174 sådana hus på en dag och 155 h1-mejl till Emil.
-    Fingeravtrycket är omöjligt för ett riktigt hus: utrustning och
-    mätare "sparade" efter exakt 0 sekunder, generisk utrustning eller
+    Fingeravtrycket är omöjligt för ett riktigt hus: tre eller fler
+    installationssteg "nådda" efter exakt 0 sekunder, generisk utrustning eller
     planner:waiting, SE3 och ingen ort. Bara mejlet hoppas över; huset
     följs fortfarande, och nästa steg (d1/d7) prövas på nytt om det
     mot förmodan blivit ett riktigt hus med ort och riktiga tider."""
     tags, steps = set(f["tags"]), f["steps"]
     return bool(
-        {"equipment_saved", "meter_selected"} <= set(steps)
+        len(steps) >= 3
         and all(int(v or 0) == 0 for v in steps.values())
         and "area:SE3" in tags
         and not any(t.startswith("city:") for t in tags)
