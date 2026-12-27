@@ -876,8 +876,12 @@ def _missing_exact(tags: list, steps: dict) -> list:
         missing.append("innetemperaturgivare")
     return missing
 
-def _assess_new_install(f: dict, now: datetime) -> dict:
-    """Var stoppar det, och vad hjälper? Ren funktion, testbar utan databas."""
+def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dict:
+    """Var stoppar det, och vad hjälper? Ren funktion, testbar utan databas.
+
+    stage är mejlsteget (h1/d1/d7). Vid h1 räknas entitetshälsa ensam
+    aldrig som strul (se trouble nedan); utan stage gäller den stränga
+    bedömningen, så direkta anrop/tester inte tystar ett verkligt fel."""
     steps, tags = f["steps"], f["tags"]
     homey = _homey_facts(tags)
     health = [t for t in tags if t.startswith("entityhealth:")]
@@ -1132,8 +1136,18 @@ def _assess_new_install(f: dict, now: datetime) -> dict:
                     or (homey is not None and homey["approved_total"] > 0))
     homey_trouble = bool(homey is not None and not f["ping_only"]
                          and (homey["errors"] or homey["approved_total"] == 0))
+    # Entitetshälsa ensam vid h1 är inget SOS (testhusen 7db86aa5/
+    # fd545c63 2026-12-27: skarpt, inga fel, inga avvisade kommandon,
+    # men givare som ännu inte svarat vid första rapporten gav 🆘 +
+    # automatisk loggbegäran + 30 min väntan). Med skarp styrning som
+    # standard är det normalt den första timmen — 36 av 45 skarpa hus
+    # hade en hälsotagg. Mejlet går direkt som 🌗 med hälsotaggarna
+    # listade, ingen logg begärs, och uppföljningen fortsätter: kvarstår
+    # taggarna vid d1/d7 är det strul på riktigt och 🆘 (Skurup-fallet).
+    # Fel och avvisade kommandon larmar fortfarande direkt vid h1.
+    health_trouble = bool(health) and stage != "h1"
     trouble = bool(
-        f["error_total"] or health or cmd_bad > cmd_ok or homey_trouble
+        f["error_total"] or health_trouble or cmd_bad > cmd_ok or homey_trouble
         or (not sharp and not equipment_ok and not f["ping_only"]
             and homey is None)
         or (silent_h is not None and silent_h > 36))
@@ -1323,7 +1337,7 @@ def _new_install_tick(now: datetime | None = None, send=None) -> list[str]:
             continue
         with _db() as c:
             f = _house_facts(c, house, first_seen)
-        a = _assess_new_install(f, now)
+        a = _assess_new_install(f, now, stage)
         # Uppföljningar mejlas bara om det fortfarande behövs, eller om huset
         # gått skarpt efter att ha varit fast (så Emil ser att det löste sig).
         if stage != "h1" and a["status"] == "ok":

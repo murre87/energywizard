@@ -1,0 +1,1 @@
+- **Entitetshälsa ensam larmar inte längre SOS första timmen.** Nyinstallationsmejlet går direkt som vanligt lägesmejl när bara givare ännu inte svarat, utan automatisk loggbegäran; kvarstår taggarna vid dygnsuppföljningen, eller finns fel/avvisade kommandon, larmar det fortfarande.

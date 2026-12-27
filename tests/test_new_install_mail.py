@@ -313,3 +313,81 @@ def test_homey_godkand_med_fel_rapporteras_och_okanda_taggar_kastas(tmp_path):
     assert "lock" not in body and "personuppgift" not in body
     with mod._db() as c:
         assert c.execute("SELECT COUNT(*) FROM log_requests").fetchone()[0] == 0
+
+
+def test_entitetshalsa_ensam_vid_h1_ar_inte_sos_men_kvarstaende_vid_d1_ar_det(tmp_path):
+    """Testhusen 7db86aa5/fd545c63 2026-12-27: skarpt, inga fel, inga
+    avvisade kommandon — bara givare som ännu inte svarat vid första
+    rapporten. Det gav 🆘 + automatisk loggbegäran. Vid h1 ska mejlet
+    gå direkt som 🌗 utan loggbegäran; kvarstår hälsotaggarna vid
+    dygnsuppföljningen är det strul på riktigt och 🆘 (Skurup)."""
+    mod = _mod(tmp_path, "tc_new_install_health_h1")
+    sent = []
+    send = lambda s, b: sent.append((s, b)) or True
+    now = datetime.datetime.now(UTC)
+    h = "7db86aa5" + "0" * 8
+    _ingest(mod, h, ["country:SE", "area:SE3", "heatpump:generic",
+                     "solar:generic", "battery:generic", "meter:ha",
+                     "mode:sharp",
+                     "entityhealth:lastmatare:unavailable",
+                     "entityhealth:innetemp:unavailable",
+                     "entityhealth:sakring:default_unconfirmed"],
+            funnel={"steps": {"installed": 0, "equipment_saved": 60,
+                              "meter_selected": 120},
+                    "commands": {}, "mode": "sharp"})
+    first = now - datetime.timedelta(hours=2)
+    _set_first_seen(mod, h, first)
+    # h1: direkt 🌗, ingen väntan på logg, ingen loggbegäran.
+    assert mod._new_install_tick(now, send=send) == [f"sent:{h[:8]}:h1:shadow"]
+    subject, body = sent[0]
+    assert subject.startswith("🌗")
+    assert "skarpt men verifiering ej godkänd" in subject
+    assert "Entitetshälsa" in body and "lastmatare:unavailable" in body
+    assert "ingen begärd" in body
+    with mod._db() as c:
+        assert c.execute("SELECT COUNT(*) FROM log_requests").fetchone()[0] == 0
+    # d1 med samma hälsotaggar kvar: nu är det strul — logg begärs och
+    # mejlet blir 🆘 när väntetiden löpt ut.
+    t1 = first + datetime.timedelta(days=1, hours=1)
+    assert mod._new_install_tick(t1, send=send) == [f"waiting-log:{h[:8]}:d1"]
+    assert mod._new_install_tick(t1 + datetime.timedelta(minutes=31),
+                                 send=send) == [f"sent:{h[:8]}:d1:stuck"]
+    assert sent[-1][0].startswith("🆘")
+
+
+def test_verifierat_skarpt_med_bara_halsa_vid_h1_och_avvisade_kommandon_larmar(tmp_path):
+    """fd545c63-formen: verifierat skarpt, inget bekräftat kommando än,
+    bara hälsotaggar — 🌗 vid h1, inte 🆘. Avvisade kommandon däremot
+    är verkligt strul och larmar direkt även vid h1."""
+    mod = _mod(tmp_path, "tc_new_install_health_h1b")
+    sent = []
+    send = lambda s, b: sent.append((s, b)) or True
+    now = datetime.datetime.now(UTC)
+    h = "fd545c63" + "0" * 8
+    _ingest(mod, h, ["country:SE", "area:SE3", "heatpump:generic",
+                     "meter:ha", "mode:sharp",
+                     "entityhealth:lastmatare:unavailable"],
+            funnel={"steps": {"installed": 0, "equipment_saved": 60,
+                              "meter_selected": 120,
+                              "verification_approved": 180, "sharp": 180},
+                    "commands": {}, "mode": "sharp"})
+    _set_first_seen(mod, h, now - datetime.timedelta(hours=2))
+    assert mod._new_install_tick(now, send=send) == [f"sent:{h[:8]}:h1:shadow"]
+    assert sent[0][0].startswith("🌗")
+    assert "skarpt men inget bekräftat kommando än" in sent[0][0]
+    with mod._db() as c:
+        assert c.execute("SELECT COUNT(*) FROM log_requests").fetchone()[0] == 0
+
+    h2 = "ab" * 8
+    _ingest(mod, h2, ["country:SE", "heatpump:generic", "meter:ha",
+                      "mode:sharp", "entityhealth:lastmatare:unavailable"],
+            funnel={"steps": {"installed": 0, "equipment_saved": 60,
+                              "meter_selected": 120,
+                              "verification_approved": 180, "sharp": 180},
+                    "commands": {"switch_on": {"rejected": 2, "confirmed": 0}},
+                    "mode": "sharp"})
+    _set_first_seen(mod, h2, now - datetime.timedelta(hours=2))
+    assert mod._new_install_tick(now, send=send) == [f"waiting-log:{h2[:8]}:h1"]
+    assert mod._new_install_tick(now + datetime.timedelta(minutes=31),
+                                 send=send) == [f"sent:{h2[:8]}:h1:stuck"]
+    assert sent[-1][0].startswith("🆘")
