@@ -464,6 +464,30 @@ function benefitSheet() {
     ${supportRuleText()}
     <button class="mini" data-a="closesheet">Stäng</button>`);
 }
+function autoSharpCard() {                            // auto-skarpt om 7 dagar (auto_sharp.py), bara ägaren via SV
+  const st = ER() === "owner" && SV && SV.auto_sharp;
+  if (!st || !st.visible) return "";
+  const when = st.due_at ? new Date(st.due_at * 1000).toLocaleDateString() : "";
+  const reasons = (st.reason_texts || []).map((t) => `<div><span>${esc(t)}</span></div>`).join("");
+  let body;
+  if (st.probe_running) {
+    body = `<div class="note" style="margin-top:6px"><span>Provskrivning pågår. Skarp styrning slås på först när provet är grönt.</span></div>`;
+  } else if (st.state === "postponed") {
+    body = `<div class="note" style="margin-top:6px"><span>Allt ser inte bra ut just nu, så skarp styrning slogs inte på. EnergyWizard försöker igen när det är löst.</span></div>
+      <div class="note" style="margin-top:6px">${reasons}</div>`;
+  } else {
+    body = `<div class="note" style="margin-top:6px"><span>Allt ser bra ut. Skarp styrning slås på automatiskt om 7 dagar om du inte säger annat.</span> (<b data-noi18n>${esc(when)}</b>)</div>
+      <div class="note" style="margin-top:6px"><span>EnergyWizard har kontrollerat utrustningen, elmätaren, huvudsäkringen och planen. Ingenting styrs skarpt förrän dess, och provskrivningen körs innan påslaget. Lås, larm och garage rörs aldrig.</span></div>
+      ${reasons ? `<div class="note" style="margin-top:6px">${reasons}</div>` : ""}`;
+  }
+  const pumpNote = (st.shadowed_controls || []).length
+    ? `<div class="note" style="margin-top:6px"><span>Overifierad värmepump förblir i skuggläge tills du bekräftar den.</span></div>` : "";
+  return `<section class="card"><h4>⚡ <span>Skarp styrning slås på automatiskt</span></h4>${body}${pumpNote}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="mini" data-a="autosharpnow" style="font-weight:700">Slå på skarpt nu</button>
+      <button class="mini" data-a="autosharpoptout" style="font-weight:700">Stanna i skuggläge</button>
+    </div></section>`;
+}
 function shadowReportCard() {                            // beslutet efter 14 dygn + skugglägesrapport 30/60 (shadow_report.py), bara ägaren via SV
   const st = ER() === "owner" && SV && SV.shadow_report;
   if (st && !st.dismissed && st.decision) return shadowDecisionCard(st);
@@ -678,7 +702,7 @@ function pageHem() {
     ? `<section class="card" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`
     : `<section class="card"><b><span class="alertdot ${a.level === "info" ? "info" : ""}"></span><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div></section>`).join("");
   // Planklockan/Skyline ligger bara under Plan (Emil 2026-11-08: framsidan visar vad som händer just nu)
-  return `<div class="page">${alerts}${typeof nextStepCard === "function" ? nextStepCard() : ""}${typeof svLine === "function" ? svLine() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
+  return `<div class="page">${alerts}${typeof nextStepCard === "function" ? nextStepCard() : ""}${typeof svLine === "function" ? svLine() : ""}${typeof autoSharpCard === "function" ? autoSharpCard() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
 }
 async function spaBathSheet() {                           // badtider (smartbox/spa_bath.py) - samma som webben
   if (!H || !H.spa || !H.spa.bath_windows) { try { H = await api("home"); } catch (e) { toast(e.message); return; } }
@@ -1783,6 +1807,8 @@ document.addEventListener("click", async (e) => {
   if (a === "benefit") return benefitSheet();
   if (a === "supportrule") return supportRuleSheet();
   if (a === "awayreturn" || a === "awayreturnclear") { buzz(); try { const ret = a === "awayreturnclear" ? null : (($("#away-return") || {}).value || null); const r = await api("home/away_return", { return_at: ret }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } return; }
+  if (a === "autosharpoptout") { try { const r = await api("auto-sharp/opt-out", {}); if (SV) SV.auto_sharp = r; toast("Du stannar i skuggläge. Skarp styrning slås inte på automatiskt igen — du slår på den själv när du vill."); render(); } catch (er) { toast(er.message); } return; }
+  if (a === "autosharpnow") { try { const r = await api("auto-sharp/activate-now", {}); if (SV) SV.auto_sharp = r; toast("Skarp styrning slås på efter provskrivningen om allt fortfarande ser bra ut."); render(); } catch (er) { toast(er.message); } return; }
   if (a === "shadowreportx") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, dismissed: true, report: null }; render(); api("shadow-report/dismiss", {}).catch(() => {}); return; }
   if (a === "shadowreportextend") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, decision: null }; render(); api("shadow-report/extend", {}).catch(() => {}); return; }
   if (a === "closesheet") return closeSheet();
