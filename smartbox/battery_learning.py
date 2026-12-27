@@ -285,6 +285,27 @@ def median_load_profile(rows, min_days=3):
     return {k: round(_median(v), 3) for k, v in by.items() if len(v) >= min_days}
 
 
+def low_load_profile(rows, percentile=10, min_samples=7):
+    """rows = [(veckodag, timme, kW)] hourly house load -> {hour: kW}.
+
+    The empty-house load for away mode: a low percentile of what this house
+    actually drew at that hour, never an invented zero. Only positive
+    samples count (a zero hour is missing/export-covered data, not proof
+    the house drew nothing), and an hour needs a week of samples before it
+    is used. Hours without enough evidence are absent, not guessed.
+    """
+    by = {}
+    for _dow, hour, kw in rows or []:
+        try:
+            hour, kw = int(hour), float(kw)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= hour <= 23 and math.isfinite(kw) and kw > 0:
+            by.setdefault(hour, []).append(kw)
+    return {h: round(_pct(v, percentile), 3)
+            for h, v in by.items() if len(v) >= min_samples and _pct(v, percentile) > 0}
+
+
 # Plan mot utfall: planens dygnsprognos för förbrukning och sol jämförs med det som sedan mättes.
 # Ett systematiskt fel blir en rättningsfaktor - bara när det finns underlag nog, och inom gränser,
 # så att en enstaka konstig vecka (semester, snö på panelerna) aldrig vänder planen helt.
@@ -366,6 +387,8 @@ def model_to_dict(model, now=None):
         use["charge_taper_kw"] = {str(b): v for b, v in use["charge_taper_kw"].items()}
     if isinstance(use.get("load_profile"), dict):
         use["load_profile"] = {f"{dow},{hour}": v for (dow, hour), v in use["load_profile"].items()}
+    if isinstance(use.get("away_load_profile"), dict):
+        use["away_load_profile"] = {str(h): v for h, v in use["away_load_profile"].items()}
     return {"measurement_revision": MEASUREMENT_REVISION,
             "saved_at": (now or datetime.now()).isoformat(),
             "use": use, "learned": (model or {}).get("learned") or {}}
@@ -393,6 +416,13 @@ def model_from_dict(data, now=None):
                 dow, hour = key.split(",")
                 profile[(int(dow), int(hour))] = float(v)
             use["load_profile"] = profile
+        if isinstance(use.get("away_load_profile"), dict):
+            away_profile = {}
+            for key, v in use["away_load_profile"].items():
+                hour, kw = int(key), float(v)
+                if 0 <= hour <= 23 and math.isfinite(kw) and kw > 0:
+                    away_profile[hour] = kw
+            use["away_load_profile"] = away_profile
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
     if not use:
@@ -422,6 +452,7 @@ def apply(settings, model, power_test=None, now=None):
     out["charge_taper_kw"] = use.get("charge_taper_kw") or {}
     out["solar_factor"] = use.get("solar_factor") or {}
     out["load_profile"] = use.get("load_profile") or {}
+    out["away_load_profile"] = use.get("away_load_profile") or {}
     out["load_bias"] = use.get("load_bias") or 1.0
     out["solar_bias"] = use.get("solar_bias") or 1.0
     return out
@@ -530,6 +561,11 @@ def learn_from_db(engine, configured, days=21, *, as_of=None):
     model["learned"]["load_profile_hours"] = len(prof)
     if len(prof) >= 24:                     # minst ett dygns timmar täckta
         model["use"]["load_profile"] = prof
+    # Bortalägets tomt-hus-last: låg percentil av samma uppmätta timmar.
+    away_prof = low_load_profile([(d, h, f(kw)) for d, h, kw in load])
+    model["learned"]["away_load_profile_hours"] = len(away_prof)
+    if len(away_prof) >= 12:                # minst halva dygnet bevisat
+        model["use"]["away_load_profile"] = away_prof
     yrows = []
     for i, (ts, net, bat, price) in enumerate(y):
         dt = (float(y[i + 1][0]) - float(ts)) if i + 1 < len(y) else 60.0

@@ -148,3 +148,24 @@ def apply_to_battery_slots(slots, forecast, *, include_hot_water=True):
         out.append({**slot, "load_kw": slot["load_kw"] + spa + water,
                     "spa_kw": spa, "flex_hot_water_kw": water})
     return out
+
+def filter_away(entries, away_view, tz=SWE):
+    """Drop spa/hot-water quarters while the house is away (not warmup).
+
+    Away mode blocks spa heating and hot water in gpm.py, so reserving those
+    quarters in the EV/battery budget would plan for loads that will not run.
+    Quarters from warmup/return onwards are kept: preparation for coming
+    home is a real load again. Entry times are naive local wall time.
+    """
+    if not away_view:
+        return list(entries or [])
+    import away_recovery
+    out = []
+    for e in entries or []:
+        t = e["t"]
+        aware = t.replace(tzinfo=tz) if isinstance(t, datetime) and t.tzinfo is None else t
+        if away_recovery.plan_mode_at(aware, away_view) == "AWAY":
+            continue
+        out.append(e)
+    return out
+

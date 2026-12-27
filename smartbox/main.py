@@ -413,6 +413,8 @@ except Exception as _ble:
     print(f"⚠️ Batteriinlärningen kunde inte återställas, lär om från historiken: {_ble}")
 _battery_follow = battery_follow.FollowWatch()
 _battery_balance = battery_balance.Monitor()
+_battery_full_charge = battery_balance.FullChargeMonitor()
+_away_plan_state = {"key": None, "force_ev": False}
 _battery_commands = battery_commands.Tracker()
 _battery_recovery = battery_recovery.RecoveryCoordinator()
 _guest_state, _guest_price = {}, {}
@@ -2801,7 +2803,8 @@ while True:
                     force_ev_plan_recalc = True
                 _last_ready_sig[0] = _ready_sig
             # EV Plan
-            if ev_charge_plan is None or now.minute % 15 == 0 or force_ev_plan_recalc:
+            if ev_charge_plan is None or now.minute % 15 == 0 or force_ev_plan_recalc or _away_plan_state["force_ev"]:
+                _away_plan_state["force_ev"] = False
                 last_ev_plan_time = now
                 print("🧠 Beräknar ny EV-laddningsplan...")
                 car_data_for_plan = {}
@@ -3310,8 +3313,19 @@ while True:
                     )
                     last_spa_schedule_eval_time = now
                     # #782: publicera värmekvartarna i flexprognosen så elbilen sprids runt dem.
-                    _update_flex_plan("spa", flex_load_forecast.quarter_entries(
-                        "spa", _spa_quarters, _spa_heater_kw(cfg, spa_power_w)))
+                    # Bortaläge blockerar spavärme: reservera inga kvartar före uppvärmning/hemkomst.
+                    _spa_entries = flex_load_forecast.quarter_entries(
+                        "spa", _spa_quarters, _spa_heater_kw(cfg, spa_power_w))
+                    if away_mode_enabled:
+                        _ret = away_return_date
+                        if _ret is not None and getattr(_ret, "tzinfo", None) is None:
+                            _ret = _ret.replace(tzinfo=now.tzinfo)
+                        _spa_entries = flex_load_forecast.filter_away(
+                            _spa_entries,
+                            away_recovery.view(True, _ret, cfg.get("away_target_temp"),
+                                               indoor_temp, cfg.get("temp_cheap", 21.0), now),
+                            tz=now.tzinfo)
+                    _update_flex_plan("spa", _spa_entries)
             else:
                 spa_should_heat_now = False
                 _update_flex_plan("spa", [])   # ingen spa-plan: inga reserverade kvartar (#782)
@@ -3336,6 +3350,21 @@ while True:
             away_recovering, away_mode_enabled = _evaluate_away_recovery(
                 now, cfg, away_mode_enabled, away_return_date, indoor_temp, outdoor_temp, wind_speed
             )
+            _away_ret = away_return_date
+            if _away_ret is not None and getattr(_away_ret, "tzinfo", None) is None:
+                _away_ret = _away_ret.replace(tzinfo=now.tzinfo)
+            away_view = away_recovery.view(
+                away_mode_enabled, _away_ret, cfg.get("away_target_temp"),
+                indoor_temp, cfg.get("temp_cheap", 21.0), now)
+            # Borta på/av/hemkomst ändrar batteriplanens last direkt, inte först
+            # nästa kvart; EV-planen räknas om nästa varv (flexkvartarna ändras).
+            _away_key = (bool(away_mode_enabled), bool(away_recovering),
+                         away_view["return_at"].isoformat() if away_view and away_view.get("return_at") else None,
+                         away_view["warmup_start"].isoformat() if away_view and away_view.get("warmup_start") else None)
+            if _away_plan_state["key"] is not None and _away_plan_state["key"] != _away_key:
+                _battery.update(plan=None, plan_at=None)
+                _away_plan_state["force_ev"] = True
+            _away_plan_state["key"] = _away_key
             
             dynamic_base_load_profile = learning.get_base_load_profile()
 
@@ -3899,6 +3928,21 @@ while True:
                                                      device_min_soc=battery_state.get("min_soc_pct"))  # #927
                 battery_cfg["control"] = control_owners.battery_mode() or battery_cfg["control"]  # "Vem styr vad?": wd-valet vinner
                 battery_cfg["control"] = grid_rewards.battery_control_override(battery_cfg["control"], _gr_config(), time.time())  # #930
+                if _battery_settings.get("battery_full_charge_interval_days") is not None:
+                    battery_cfg["full_charge_interval_days"] = battery_balance.full_charge_interval(
+                        _battery_settings.get("battery_full_charge_interval_days"))
+                if hasattr(battery_driver, "configure_maintenance_soc"):
+                    _maint_targets = []
+                    if battery_cfg["balance"]["full_charge_verified"] and battery_cfg["balance"]["standby_dwell_verified"]:
+                        if battery_cfg["balance"]["enabled"]:
+                            _maint_targets.append(battery_cfg["balance"]["target_soc"])
+                        if battery_cfg.get("full_charge_interval_days"):
+                            _maint_targets.append(battery_cfg["max_soc"])
+                    try:
+                        battery_driver.configure_maintenance_soc(
+                            max(_maint_targets) if _maint_targets else None)
+                    except ValueError as _me:
+                        print(f"⚠️ Underhållsgränsen kunde inte sättas i drivrutinen: {_me}")
                 for _bk, _bd in (("available_charge_w", "charge"), ("available_discharge_w", "discharge")):      # uppmätt av nattens batteriprov
                     if battery_state.get(_bk) is None:
                         _bm = battery_power_test.measured_w(_battery_settings.get(battery_power_test.SETTING_RESULT), _bd)
@@ -3933,26 +3977,48 @@ while True:
                     _hw_window = hot_water_reservations.planned_window(_hot_water_runtime, house_cfg, time.time())
                 except Exception:
                     _hw_window = None
-                _update_flex_plan("hot_water", flex_load_forecast.window_entries(
+                _hw_entries = flex_load_forecast.window_entries(
                     "hot_water", _hw_window["start"], _hw_window["end"], _hw_window["power_kw"],
-                    tz=now.tzinfo) if _hw_window else [])
+                    tz=now.tzinfo) if _hw_window else []
+                if away_view:
+                    _hw_entries = flex_load_forecast.filter_away(_hw_entries, away_view, tz=now.tzinfo)
+                _update_flex_plan("hot_water", _hw_entries)
                 _water_key = hot_water_reservations.identity(_water_reservation)
                 if _battery.get('water_key') != _water_key:
                     _battery.update(plan=None, plan_at=None, water_key=_water_key)
                 if ((house_cfg.get("battery") or {}).get("shadow_plan") or {}).get("enabled") is True:
                     _battery_shadow_monitor.submit(house_cfg["battery"]["shadow_plan"],
-                        battery_learning.apply(battery_cfg, _battery["model"]), battery_state, dynamic_base_load_profile,
+                        dict(battery_learning.apply(battery_cfg, _battery["model"]), away=away_view),
+                        battery_state, dynamic_base_load_profile,
                         now=now, shadow=shadow.active())
                 _bplan, _bdec = None, None
-                _balance = _battery_balance.update(battery_state, battery_cfg["balance"], time.time(),
+                _maint_permitted = (
                     battery_cfg["control"] == "styr" and battery_cfg.get("plan") and
                     bool(battery_cfg.get("capacity_kwh")) and
                     battery_driver.supports_maintenance() and
-                    (not shadow.active() or getattr(battery_driver, '_live_in_shadow', False) is True),
+                    (not shadow.active() or getattr(battery_driver, '_live_in_shadow', False) is True))
+                _balance = _battery_balance.update(battery_state, battery_cfg["balance"], time.time(),
+                    _maint_permitted,
                     active=_battery.get("balance_active", False))
+                _full_blocked = ("calibrating" if battery_state.get("calibrating")
+                                 else "shadow" if shadow.active() and not getattr(battery_driver, '_live_in_shadow', False)
+                                 else None)
+                _full_charge = _battery_full_charge.update(
+                    battery_state, battery_cfg.get("full_charge_interval_days", 0),
+                    battery_cfg["max_soc"], time.time(),
+                    _maint_permitted and not battery_state.get("calibrating"),
+                    active=_battery.get("balance_active", False),
+                    blocked_reason=_full_blocked)
+                _maintenance_request = battery_balance.combine_requests(_balance, _full_charge)
                 # A trigger, completion or loss of fresh module data invalidates
                 # the cached maintenance plan immediately, not next quarter.
-                _balance_key = (_balance["request"], _balance.get("hold_slots"))
+                _balance_key = (_maintenance_request.get("request"),
+                                _maintenance_request.get("target_soc"),
+                                _maintenance_request.get("hold_slots"),
+                                _maintenance_request.get("deadline_slots"),
+                                tuple(_maintenance_request.get("kinds") or ()),
+                                battery_cfg.get("full_charge_interval_days", 0),
+                                _away_plan_state["key"])
                 if _battery.get("balance_key") != _balance_key:
                     _battery.update(plan=None, plan_at=None, balance_key=_balance_key)
                 if solar_data is not None:
@@ -3986,7 +4052,8 @@ while True:
                             try:
                                 from database_engine import engine as _peng
                                 _battery["plan"] = battery_plan.plan_from_db(_peng, now, battery_state.get("soc_pct"),
-                                                                             dict(battery_learning.apply(battery_cfg, _battery["model"], _ew_settings.get(battery_power_test.SETTING_RESULT)), balance_request=_balance,
+                                                                             dict(battery_learning.apply(battery_cfg, _battery["model"], _ew_settings.get(battery_power_test.SETTING_RESULT)), balance_request=_maintenance_request,
+                                                                                 away=away_view,
                                                                                  grid_limit_kw=_plan_grid_limit_kw(),
                                                                                  **_capacity_peak_settings(now)),
                                                                              dynamic_base_load_profile, battery_driver.supported_intents(),
@@ -4029,8 +4096,8 @@ while True:
                         "planned_action": (_bplan or {}).get("action_now"), "plan_saving_kr": (_bplan or {}).get("saving_kr"),
                         "planned_power_w": (_bplan or {}).get("power_now_w"),
                         "support_credit_kr_per_kwh": (_bplan or {}).get("support_credit_kr_per_kwh"),
-                        "balance_target_soc": (_bplan or {}).get("balance_target_soc") if _balance["request"] else None,
-                        "balance_hold_now": (_bplan or {}).get("balance_hold_now") if _balance["request"] else False,
+                        "balance_target_soc": (_bplan or {}).get("balance_target_soc") if _maintenance_request["request"] else None,
+                        "balance_hold_now": (_bplan or {}).get("balance_hold_now") if _maintenance_request["request"] else False,
                         "learned_note": _battery_note(_battery["model"], (_bplan or {}).get("live_charge_note")),
                         "fuse_charge_cap_w": _battery_fuse_cap_w(battery_state.get("power_w")),
                         "topup_target": _tu_t or None,
@@ -4135,10 +4202,28 @@ while True:
                                            f"{_txt} Batteriet har inte sagt varför - kolla dess app eller display. "
                                            f"EnergyWizard fortsätter försöka.", key="batteri")
                 _balance_text = battery_balance.display(_balance, _bplan, _bdec, _battery.get("last")) if battery_cfg["balance"]["enabled"] else ""
-                _battery["balance_active"] = _balance_text == battery_balance.MESSAGES["active"]
+                _full_text = battery_balance.display_full(_full_charge, _bplan, _bdec, _battery.get("last")) if battery_cfg.get("full_charge_interval_days") else ""
+                _battery["balance_active"] = (_balance_text == battery_balance.MESSAGES["active"]
+                                              or _full_text == battery_balance.FULL_MESSAGES["active"])
                 if _battery.get("balance_text") != _balance_text:
                     logger.set_override("battery_balance", json.dumps({"text": _balance_text}, ensure_ascii=False))
                     _battery["balance_text"] = _balance_text
+                _full_payload = {"text": _full_text if _full_charge.get("state") in (
+                                     "requested", "unsupported", "shadow", "calibrating",
+                                     "missing_data", "storage_error", "timeout") or _full_text in (
+                                     battery_balance.FULL_MESSAGES["active"],
+                                     battery_balance.FULL_MESSAGES["paused"],
+                                     battery_balance.FULL_MESSAGES["deferred"]) else "",
+                                 "state": _full_charge.get("state"),
+                                 "interval_days": battery_cfg.get("full_charge_interval_days", 0),
+                                 "target_soc": _full_charge.get("target_soc"),
+                                 "last_full_at": _full_charge.get("last_full_at"),
+                                 "next_due_at": _full_charge.get("next_due_at"),
+                                 "next_attempt_at": _full_charge.get("next_attempt_at")}
+                _full_json = json.dumps(_full_payload, ensure_ascii=False)
+                if _battery.get("full_charge_json") != _full_json:
+                    logger.set_override("battery_full_charge", _full_json)
+                    _battery["full_charge_json"] = _full_json
             except Exception as _be:
                 print(f"⚠️ Batteribeslutet hoppade över: {_be}")
             ai_thoughts_list = gpm_actions["log"].copy()

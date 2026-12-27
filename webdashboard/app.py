@@ -831,9 +831,12 @@ async def api_battery_plan_settings():
     limits = battery_limits.resolve(bs, st)
     # #927: motorn publicerar den effektiva urladdningsgränsen (drivrutinens
     # rapporterade min-SoC kan ligga över reserven); configvärdet är reservväg.
+    _full_status = {}
     try:
         with ENGINE.connect() as c:
-            _floor = json.loads(_overrides(c, ("battery_floor_status",)).get("battery_floor_status") or "null")
+            _ov = _overrides(c, ("battery_floor_status", "battery_full_charge"))
+            _floor = json.loads(_ov.get("battery_floor_status") or "null")
+            _full_status = json.loads(_ov.get("battery_full_charge") or "{}") or {}
         if isinstance(_floor, dict):
             limits.update({k: _floor[k] for k in
                            ('user_reserve_soc', 'device_min_soc', 'device_min_soc_source',
@@ -859,6 +862,16 @@ async def api_battery_plan_settings():
             # Slitage öre/kWh genomströmning (#801): None = standard (cycle_cost per urladdad kWh)
             "wear_ore_per_kwh": st.get("battery_wear_ore_per_kwh", bs.get("wear_ore_per_kwh")),
             "wear_default_ore_per_kwh": round(float(bs.get("cycle_cost", 0.30)) * 100),
+            "full_charge": {
+                "interval_days": (st.get("battery_full_charge_interval_days")
+                                  if st.get("battery_full_charge_interval_days") is not None
+                                  else bs.get("full_charge_interval_days", 0)),
+                "state": _full_status.get("state"),
+                "text": _full_status.get("text") or "",
+                "target_soc": _full_status.get("target_soc"),
+                "last_full_at": _full_status.get("last_full_at"),
+                "next_due_at": _full_status.get("next_due_at"),
+                "next_attempt_at": _full_status.get("next_attempt_at")},
             "styles": list(battery_plan.PLAN_STYLES), "has_battery": bs.get("control", "av") != "av"}
 
 
@@ -964,6 +977,11 @@ async def api_battery_plan_settings_save(request: Request):
             if isinstance(body["wear_ore_per_kwh"], bool) or not 0.0 <= v <= 500.0:
                 return JSONResponse({"detail": "Slitagekostnaden ska vara 0–500 öre/kWh"}, status_code=400)
             upd["battery_wear_ore_per_kwh"] = v
+    if "full_charge_interval_days" in body:
+        v = body["full_charge_interval_days"]
+        if isinstance(v, bool) or v not in (0, 14, 30, 90):
+            return JSONResponse({"detail": "Full laddning ska vara av eller var 14:e, 30:e eller 90:e dag"}, status_code=400)
+        upd["battery_full_charge_interval_days"] = int(v)
     if "support_arbitrage" in body:
         if type(body["support_arbitrage"]) is not bool:
             return JSONResponse({"detail": "Ogiltigt värde"}, status_code=400)

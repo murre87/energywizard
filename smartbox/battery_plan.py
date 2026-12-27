@@ -682,6 +682,47 @@ def _next_charge_buy(history_prices, terminal_pct, tz, tariff_model=None):
     return max(0.0, buys[min(len(buys) - 1, int(len(buys) * terminal_pct / 100))])
 
 
+def _away_load_kw(settings, base_profile, when, raw_load):
+    """Empty-house load (kW, source) for an away quarter, or (None, source).
+
+    Learned evidence only, in order: the low-percentile away profile, the
+    low end of the learned median profile for that hour, then the low end
+    of the base-load profile. Never an invented zero: without evidence the
+    ordinary forecast stands and the source says so. The away load never
+    exceeds the ordinary expectation for the same quarter.
+    """
+    def positive(values):
+        out = []
+        for v in values or []:
+            try:
+                v = float(v)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(v) and v > 0:
+                out.append(v)
+        return sorted(out)
+
+    def low(values):
+        vals = positive(values)
+        if not vals:
+            return None
+        return vals[max(0, min(len(vals) - 1, int(round(0.10 * (len(vals) - 1)))))]
+
+    away_profile = settings.get("away_load_profile") or {}
+    if isinstance(away_profile, dict):
+        kw = low([away_profile.get(when.hour, away_profile.get(str(when.hour)))])
+        if kw is not None:
+            return (min(kw, raw_load) if raw_load > 0 else kw), "learned_low_percentile"
+    for profile, source in ((settings.get("load_profile") or {}, "learned_profile_low"),
+                            (base_profile or {}, "base_profile_low")):
+        if isinstance(profile, dict):
+            kw = low([v for (dow, hour), v in profile.items()
+                      if isinstance(dow, int) and hour == when.hour])
+            if kw is not None:
+                return (min(kw, raw_load) if raw_load > 0 else kw), source
+    return None, "unavailable"
+
+
 def plan_from_db(engine, now, soc_pct, settings, base_profile, supported, *, soc_evidence=None, comparison=False, pv_forecast=None, tariff_model=None, hot_water=None, support_fuse_a=None, flex_rows=None):
     """Bygger kvartarna från nu till slutet av kända elpriser och kör optimize(). Sparar planen i
     battery_plan_slots. Returnerar resultatet + 'action_now' för pågående kvart.
@@ -801,6 +842,9 @@ def plan_from_db(engine, now, soc_pct, settings, base_profile, supported, *, soc
         return solar_cache[h]
 
     slots, last_p, forecast = [], None, []
+    import away_recovery
+    away_view = settings.get("away") if isinstance(settings.get("away"), dict) else None
+    away_slots, away_sources = 0, set()
     load_bias = float(settings.get("load_bias") or 1.0)        # plan mot utfall (battery_learning.outcome_bias)
     solar_bias = float(settings.get("solar_bias") or 1.0)
     end = max(quarters) + timedelta(minutes=15)
@@ -822,11 +866,24 @@ def plan_from_db(engine, now, soc_pct, settings, base_profile, supported, *, soc
         _prof = (settings.get("load_profile") or {}).get((t.weekday(), t.hour))
         src_count["load_profile" if _prof else "load_model"] += 1
         raw_load = _prof or learning.predict_base_load(t, base_profile)
+        # Bortaläge når planen (FTW 0.207-klassen): före uppvärmning/hemkomst
+        # förväntar sig planen ett tomt hus (inlärd låg last), från uppvärmning
+        # gäller den vanliga profilen igen. Utan inlärd låg last står den
+        # vanliga prognosen kvar - ingen påhittad nolla.
+        away_mode = away_recovery.plan_mode_at(t, away_view) if away_view else None
+        slot_load_bias = load_bias
+        if away_mode == "AWAY":
+            away_slots += 1
+            away_kw, away_source = _away_load_kw(settings, base_profile, t, raw_load)
+            away_sources.add(away_source)
+            if away_kw is not None:
+                raw_load = away_kw
+                slot_load_bias = 1.0   # utfallsbiasen är inlärd på bebott hus
         raw_solar = solar_at(t)
-        forecast.append((t, raw_load, raw_solar))          # prognosen som den är, före stil och utfallsrättning
+        forecast.append((t, raw_load, raw_solar, away_mode))  # prognosen som den är, före stil och utfallsrättning
         buy, sell = comparison_tariff.prices(tariff_model, p) if tariff_model is not None else (nordpool.full_buy_cost(p, t), nordpool.full_sell_income(p, t))
-        slots.append({"t": t, "buy": buy, "sell": sell, "spot": p,
-                      "load_kw": raw_load * load_bias * load_mult, "solar_kw": raw_solar * solar_bias * solar_mult,
+        slots.append({"t": t, "buy": buy, "sell": sell, "spot": p, "away_mode": away_mode,
+                      "load_kw": raw_load * slot_load_bias * load_mult, "solar_kw": raw_solar * solar_bias * solar_mult,
                       "ev_kw": ev_kw.get(t, 0.0)})
         t += timedelta(minutes=15)
     if not slots:
@@ -836,8 +893,14 @@ def plan_from_db(engine, now, soc_pct, settings, base_profile, supported, *, soc
             raise ValueError('Live hot-water reservations cannot feed comparison models implicitly')
         import hot_water_reservations
         water_background = hot_water_reservations.off_profile(engine, now)
+        _away_loads = {slot["t"]: slot["load_kw"] for slot in slots if slot.get("away_mode") == "AWAY"}
         slots = hot_water_reservations.apply(slots, hot_water, water_background, now.timestamp())
-        forecast = [(t, slots[i]['load_kw'], solar) for i, (t, _, solar) in enumerate(forecast)]
+        for slot in slots:
+            if slot["t"] in _away_loads:
+                slot["load_kw"] = _away_loads[slot["t"]]
+                slot["hot_water_kw"] = 0.0
+                slot["background_load_kw"] = _away_loads[slot["t"]]
+        forecast = [(t, slots[i]['load_kw'], solar, mode) for i, (t, _, solar, mode) in enumerate(forecast)]
     # Gemensam flexlastprognos (#782): spabadets planerade värmekvartar läggs på lastprognosen
     # (profilen smetar annars ut dem över dygnet). Varmvatten bara när reservationen ovan inte
     # redan lagt boostfönstret - annars dubbelräknas det. Prognosen som sparas för
@@ -845,7 +908,10 @@ def plan_from_db(engine, now, soc_pct, settings, base_profile, supported, *, soc
     _flex_forecast = []
     if flex_rows:
         import flex_load_forecast
-        _flex_forecast = flex_load_forecast.merge(flex_load_forecast.from_rows(flex_rows))
+        _flex_entries = flex_load_forecast.from_rows(flex_rows)
+        if away_view:
+            _flex_entries = flex_load_forecast.filter_away(_flex_entries, away_view, tz=now.tzinfo)
+        _flex_forecast = flex_load_forecast.merge(_flex_entries)
         slots = flex_load_forecast.apply_to_battery_slots(
             slots, _flex_forecast, include_hot_water=hot_water is None)
     slots = apply_import_discount(slots, now, support_rate)
@@ -946,6 +1012,14 @@ def plan_from_db(engine, now, soc_pct, settings, base_profile, supported, *, soc
                  "coverage": round(src_count["load_profile"] / n, 3)},
         "soc": soc_input_quality(soc_pct, soc_evidence, now.timestamp()),
     }
+    if away_view:
+        quality["away"] = {"enabled": True,
+                           "return_at": away_view["return_at"].isoformat() if away_view.get("return_at") else None,
+                           "warmup_start": away_view["warmup_start"].isoformat() if away_view.get("warmup_start") else None,
+                           "away_slots": away_slots,
+                           "load_source": sorted(away_sources)}
+    r["away_slots"] = away_slots
+    r["away_load_source"] = sorted(away_sources)
     r["input_quality"] = quality
     if _flex_forecast:
         quality['flex_load'] = {'source': 'flex_plan_slots',
@@ -1011,7 +1085,8 @@ def plan_from_db(engine, now, soc_pct, settings, base_profile, supported, *, soc
                            "ADD COLUMN IF NOT EXISTS made_at TIMESTAMPTZ DEFAULT now()"))
             c.execute(text("INSERT INTO battery_plan_forecast (t_slot, load_kw, solar_kw) VALUES (:t, :l, :s) "
                            "ON CONFLICT (t_slot) DO NOTHING"),
-                      [{"t": t_, "l": round(l_, 4), "s": round(s_, 4)} for t_, l_, s_ in forecast])
+                      [{"t": t_, "l": round(l_, 4), "s": round(s_, 4)}
+                       for t_, l_, s_, mode_ in forecast if mode_ != "AWAY"])
             c.execute(text("DELETE FROM battery_plan_forecast WHERE t_slot < now() - interval '30 days'"))
             c.execute(text("INSERT INTO battery_plan_slots (t_slot, action, soc_pct, battery_kw, spot, saving_kr, grid_kw, balance) "
                            "VALUES (:t, :a, :s, :b, :p, :sv, :g, :balance)"),

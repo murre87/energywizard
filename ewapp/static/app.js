@@ -1499,11 +1499,32 @@ function batterySheet() {
   const bt = (EN && EN.battery) || {}, soc = bt.soc, styr = bt.control === "styr" && can("battery");
   const tg = [60, 80, 100].filter((t) => soc == null || t > soc);
   const now = soc == null ? "Laddnivån är okänd just nu." : `Batteriet har ${soc} %${bt.w != null && Math.abs(bt.w) > 30 ? (bt.w > 0 ? `, laddar ${f1(bt.w / 1000)} kW` : `, laddar ur ${f1(-bt.w / 1000)} kW`) : ""}.`;
-  sheet(`<h3>Husbatteriet</h3><div class="note">${now}</div>${batteryPlanHtml(bt.plan)}
+  const fc = bt.full_charge || {};
+  const tr = (t) => (window.I18N ? I18N.tr(t) : t);
+  const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString(((window.I18N && window.I18N.locale) || "sv-SE")) : null;
+  const fullParts = [];
+  if (fc.text) fullParts.push(tr(fc.text));
+  fullParts.push(fc.last_full_at ? `${tr("Senaste fulla laddning")}: ${fmtDate(fc.last_full_at)}` : tr("Ingen full laddning registrerad än"));
+  if (fc.interval_days && fc.next_due_at) fullParts.push(`${tr("Nästa fulla laddning")}: ${fmtDate(fc.next_due_at)}`);
+  const fullHtml = ER() === "owner" ? `<div style="margin-top:12px"><label class="note"><span>Full laddning minst var</span>
+    <select id="batfullcharge">
+      <option value="0"${!fc.interval_days ? " selected" : ""}>Av</option>
+      <option value="14"${fc.interval_days === 14 ? " selected" : ""}>Var 14:e dag</option>
+      <option value="30"${fc.interval_days === 30 ? " selected" : ""}>Var 30:e dag</option>
+      <option value="90"${fc.interval_days === 90 ? " selected" : ""}>Var 90:e dag</option>
+    </select></label>
+    <div class="note">Batteriet laddas till målnivån och hålls där i två timmar under de billigaste timmarna. En naturlig full laddning nollställer intervallet.</div>
+    <div class="note">${esc(fullParts.join(" · "))}</div></div>` : "";
+  sheet(`<h3>Husbatteriet</h3><div class="note">${now}</div>${batteryPlanHtml(bt.plan)}${fullHtml}
     ${bt.topup_target ? `<div class="note" style="margin-top:6px">Toppar till ${bt.topup_target} %. Sedan tar planen över.</div><button class="mini" data-x="cancel" style="width:100%;margin-top:10px">Avbryt toppning</button>`
       : styr && soc != null && tg.length ? `<div class="note" style="margin-top:6px">Toppa nu: laddar direkt, inom säkringen, tills målet. Bra före ett oväder eller en dyr kväll.</div><div class="cn-tg">${tg.map((t) => `<button class="mini" data-x="${t}">Toppa till ${t} %</button>`).join("")}</div>`
       : styr ? "" : `<div class="note" style="margin-top:6px">EnergyWizard läser batteriet men styr det inte. Det ändras under batteriet i installationen.</div>`}
     <button class="mini" data-x="no" style="width:100%;margin-top:8px">Stäng</button>`);
+  const fullSel = $("#batfullcharge");
+  if (fullSel) fullSel.onchange = async () => {
+    buzz(); try { const r = await api("battery/full-charge", { interval_days: Number(fullSel.value) }); toast(r.msg); EN = await api("energy"); }
+    catch (er) { toast(er.message); fullSel.value = String(fc.interval_days || 0); }
+  };
   $("#sheet").onclick = async (e) => { const b = e.target.closest("[data-x]"); if (!b) { if (e.target.id === "sheet") closeSheet(); return; } closeSheet(); if (b.dataset.x === "no") return;
     buzz(); try { const r = await api("battery/topup", { target: b.dataset.x === "cancel" ? 0 : +b.dataset.x }); toast(r.msg); EN = await api("energy"); render(); } catch (er) { toast(er.message); } };
 }
