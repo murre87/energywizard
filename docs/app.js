@@ -241,11 +241,18 @@ loadEquipment();
     var house = q.get("house") || q.get("client_reference_id") || "";
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(house)) return;
     var email = q.get("email") || "";
+    var known = {
+      "https://buy.stripe.com/7sY7sL2Lt7MO25jc7x5c400": true,
+      "https://buy.stripe.com/6oU8wP85N2su25jb3t5c401": true
+    };
     document.querySelectorAll('a[href^="https://buy.stripe.com/"]').forEach(function (a) {
-      var u = new URL(a.href);
-      u.searchParams.set("client_reference_id", house);
-      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) u.searchParams.set("prefilled_email", email);
-      a.href = u.toString();
+      var base = a.href.split("?")[0];
+      if (!known[base]) return;
+      var href = base + "?client_reference_id=" + encodeURIComponent(house);
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        href += "&prefilled_email=" + encodeURIComponent(email);
+      }
+      a.href = href;
     });
   } catch (e) { /* generisk länk kvarstår, webhook kopplar via e-post */ }
 })();
