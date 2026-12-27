@@ -1,1 +1,0 @@
-- **Hemsidan: premiumvillkoren uppdaterade på alla 15 språk.** 49 kr/månad eller 399 kr/år, minst 30 dagar gratis för alla med 7 dagar skuggläge först och sedan aktiv styrning automatiskt om allt ser bra ut; efter 30 dagar krävs e-postadress och betalning, annars går systemet tillbaka till skuggläge. Gamla \"gratis i beta\"-texter borttagna.

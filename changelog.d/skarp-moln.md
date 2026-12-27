@@ -1,1 +1,0 @@
-- **Skarp styrning har alltid molnplaneringen på.** Slår du på skarpt kopplas molnplaneringen direkt, inte först vid nästa omstart, och ett gammalt bortklickat e-postkort stoppar inte längre ett hus som styr skarpt. Har du uttryckligen stängt av molnplaneringen respekteras det fortfarande alltid.
