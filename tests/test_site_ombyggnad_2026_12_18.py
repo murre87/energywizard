@@ -38,7 +38,9 @@ def test_premiumtabell_grunden_aldrig_stympad():
     assert "The base is enough to control. Premium plans smarter." in en
     assert "Gratis för alltid (AGPL)" in sv
     assert "Free forever (AGPL)" in en
-    assert "gratis i beta" in sv.lower() and "free in beta" in en.lower()
+    # Premiumvillkor 2026-12-27: minst 30 dagar gratis, sedan 49 kr/mån.
+    assert "30 dagar gratis" in sv.lower() and "30 days free" in en.lower()
+    assert "gratis i beta" not in sv.lower() and "free in beta" not in en.lower()
     # Grid Rewards: lämnas ifred utan premium, opt-in med premium
     assert "Lämnas ifred, utom säkringsskydd" in sv
     assert "Left alone, except fuse protection" in en
