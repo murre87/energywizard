@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-26",
- "installations": 102,
+ "updated": "2026-12-27",
+ "installations": 108,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 18
+    "n": 19
    },
    {
     "name": "Thermia",
@@ -31,7 +31,11 @@
    },
    {
     "name": "Gecko",
-    "n": 3
+    "n": 2
+   },
+   {
+    "name": "Bestway",
+    "n": 1
    }
   ],
   "solar": [
@@ -41,7 +45,7 @@
    },
    {
     "name": "Growatt",
-    "n": 4
+    "n": 3
    },
    {
     "name": "SolaX",
@@ -90,10 +94,6 @@
     "n": 3
    },
    {
-    "name": "Solis",
-    "n": 3
-   },
-   {
     "name": "Sungrow",
     "n": 3
    },
@@ -103,6 +103,14 @@
    },
    {
     "name": "SolaX",
+    "n": 2
+   },
+   {
+    "name": "Solis",
+    "n": 2
+   },
+   {
+    "name": "Victron",
     "n": 2
    },
    {
@@ -124,10 +132,6 @@
    {
     "name": "Sonnen",
     "n": 1
-   },
-   {
-    "name": "Victron",
-    "n": 1
    }
   ],
   "charger": [
@@ -137,15 +141,15 @@
    },
    {
     "name": "Zaptec",
-    "n": 6
+    "n": 9
+   },
+   {
+    "name": "Charge Amps",
+    "n": 2
    },
    {
     "name": "Garo",
     "n": 2
-   },
-   {
-    "name": "Charge Amps",
-    "n": 1
    },
    {
     "name": "go-e",
@@ -155,18 +159,18 @@
   "car": [
    {
     "name": "Tesla",
-    "n": 14
+    "n": 16
    },
    {
     "name": "Volvo",
-    "n": 8
-   },
-   {
-    "name": "Volkswagen",
-    "n": 6
+    "n": 9
    },
    {
     "name": "Kia",
+    "n": 6
+   },
+   {
+    "name": "Volkswagen",
     "n": 5
    },
    {
@@ -186,30 +190,34 @@
     "n": 2
    },
    {
+    "name": "Škoda",
+    "n": 2
+   },
+   {
     "name": "Audi",
     "n": 1
    },
    {
-    "name": "Škoda",
+    "name": "Polestar",
+    "n": 1
+   },
+   {
+    "name": "Renault",
     "n": 1
    }
   ],
   "meter": [
    {
     "name": "Tibber",
-    "n": 28
+    "n": 31
    },
    {
     "name": "HomeWizard",
-    "n": 7
+    "n": 8
    },
    {
-    "name": "Solis",
+    "name": "Victron",
     "n": 2
-   },
-   {
-    "name": "Growatt",
-    "n": 1
    },
    {
     "name": "IAMMETER",
@@ -228,11 +236,11 @@
     "n": 1
    },
    {
-    "name": "Sonnen",
+    "name": "Solis",
     "n": 1
    },
    {
-    "name": "Victron",
+    "name": "Sonnen",
     "n": 1
    }
   ]
