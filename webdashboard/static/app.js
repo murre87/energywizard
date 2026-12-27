@@ -5085,7 +5085,7 @@ async function mountBatteryPlanSettings() {
   };
   const floorNote = document.getElementById("batfloornote");
   if (floorNote) {
-    const tr = (t) => window.I18N ? I18N.tr(t) : t;
+    const tr = (t) => (typeof window !== "undefined" && window.I18N) ? I18N.tr(t) : t;
     if (d.device_min_soc != null && d.discharge_floor_source === "device") {
       floorNote.textContent = tr("Växelriktarens egen minsta laddnivå är") + " " + d.device_min_soc + " % (" +
         tr(d.device_min_soc_source === "driver" ? "rapporterad av drivrutinen" : "angiven i konfigurationen") + "). " +
@@ -5101,10 +5101,11 @@ async function mountBatteryPlanSettings() {
   const fullSel = document.getElementById("batfullcharge");
   const fullStatus = document.getElementById("batfullstatus");
   const drawFull = () => {
+    if (!fullSel || !fullStatus) return;
     const fc = d.full_charge || {};
     fullSel.value = String(fc.interval_days ?? 0);
-    const tr = (t) => window.I18N ? I18N.tr(t) : t;
-    const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString(((window.I18N && window.I18N.locale) || "sv-SE")) : null;
+    const tr = (t) => (typeof window !== "undefined" && window.I18N) ? I18N.tr(t) : t;
+    const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString(((typeof window !== "undefined" && window.I18N && window.I18N.locale) || "sv-SE")) : null;
     const parts = [];
     if (fc.text) parts.push(tr(fc.text));
     parts.push(fc.last_full_at ? `${tr("Senaste fulla laddning")}: ${fmtDate(fc.last_full_at)}` : tr("Ingen full laddning registrerad än"));
@@ -5112,7 +5113,7 @@ async function mountBatteryPlanSettings() {
     fullStatus.textContent = parts.join(" · ");
   };
   drawFull();
-  fullSel.onchange = async () => {
+  if (fullSel) fullSel.onchange = async () => {
     try {
       const value = Number(fullSel.value);
       await postJSON("api/battery-plan-settings", { full_charge_interval_days: value });
