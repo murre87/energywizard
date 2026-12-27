@@ -572,49 +572,55 @@
   }
   function retryOk(key) { retryCounts[key] = 0; }
 
+  // EN brytare (Emil 2026-12-27): "Aktiv styrning" bara när huset styrs
+  // skarpt OCH molnplaneringen är aktiv; annars "Skuggläge" (även moln
+  // av/inaktiv/betalning pausad). Ingen separat Moln-pill längre.
   function refreshButton() {
     var btn = document.getElementById("sharpbtn");
     if (!btn) return;
-    fetch("api/verification", { credentials: "same-origin" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d) { unknownButton(btn, "⚡ " + tr("Skarp ?"),
+    var get = function (u) {
+      return fetch(u, { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    };
+    Promise.all([get("api/verification"), get("api/planner/status")])
+      .then(function (res) {
+        var d = res[0], cloud = res[1];
+        if (!d || !cloud) { unknownButton(btn, "⚡ " + tr("Aktiv styrning") + " ?",
           tr("Skarp styrning kunde inte läsas - läget är okänt. Tryck för att försöka igen."));
           scheduleRetry("sharp", refreshButton); return; }
         retryOk("sharp");
         btn.hidden = false;
-        btn.classList.toggle("shadow", !!d.active || !!d.no_equipment);
-        // Mobil toppbar A (Emil 2026-12-18): kort etikett ("Skarp på") på smal
-        // skärm så sidtiteln syns hel; full text på dator. aria-label nedan
-        // bär alltid hela förklaringen.
+        var aktiv = !d.active && !d.no_equipment && !!cloud.active;
+        btn.classList.toggle("shadow", !aktiv);
+        // Mobil toppbar: kort etikett på smal skärm så sidtiteln syns hel;
+        // full text på dator. aria-label bär alltid hela förklaringen.
         // Utan styrbar utrustning styrs ingenting: knappen får aldrig
-        // säga "Skarp styrning på" (Hoevelaken 4115abf3, 2026-12-20).
+        // säga att aktiv styrning är på (Hoevelaken 4115abf3, 2026-12-20).
         var full = d.no_equipment ? tr("Ingen utrustning än")
-          : d.active ? tr("Skarp styrning")
           : d.needs_reverification ? tr("Verifiera igen")
-          : tr("Skarp styrning på");
-        var short = d.no_equipment ? tr("Skarp av")
-          : d.active ? tr("Skarp av")
+          : aktiv ? tr("Aktiv styrning på")
+          : tr("Skuggläge");
+        var short = d.no_equipment ? tr("Skuggläge")
           : d.needs_reverification ? tr("Verifiera")
-          : tr("Skarp på");
-        btn.innerHTML = (d.needs_reverification && !d.active ? "⚠ " : "⚡ ")
+          : aktiv ? tr("Aktiv styrning")
+          : tr("Skuggläge");
+        btn.innerHTML = (d.needs_reverification ? "⚠ " : aktiv ? "⚡ " : "🕶️ ")
           + '<span class="tb-full">' + full + '</span><span class="tb-short">' + short + "</span>";
         btn.classList.toggle("ready",
-          !!(d.active && d.background && d.background.state === "green"));
+          !!(d.active && cloud.active && d.background && d.background.state === "green"));
         btn.title = d.no_equipment
           ? tr("Ingen utrustning att styra än — tryck för att se vad som saknas")
-          : d.active && d.background && d.background.state === "green"
+          : d.needs_reverification
+          ? tr("Utrustningen har ändrats sedan verifieringen — tryck för att bekräfta igen")
+          : aktiv
+          ? tr("Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen")
+          : d.active && d.background && d.background.state === "green" && cloud.active
           ? tr("Verifieringen är grön — tryck för att starta skarp styrning. Provskrivning ingår i trycket.")
           : d.active
           ? tr("Skuggläge — tryck för att verifiera och starta skarp styrning")
-          : d.needs_reverification
-            ? tr("Utrustningen har ändrats sedan verifieringen — tryck för att bekräfta igen")
-            : tr("Skarp styrning är på — tryck för att se verifieringen");
+          : tr("Skuggläge gäller tills du slår på aktiv styrning.");
         btn.setAttribute("aria-label", btn.title);
-      }).catch(function () {
-        unknownButton(btn, "⚡ " + tr("Skarp ?"),
-          tr("Skarp styrning kunde inte läsas - läget är okänt. Tryck för att försöka igen."));
-        scheduleRetry("sharp", refreshButton);
       });
   }
 
@@ -628,41 +634,14 @@
     btn.setAttribute("aria-label", title);
   }
 
-  function refreshCloud() {
-    var btn = document.getElementById("cloudbtn");
-    if (!btn) return;
-    fetch("api/planner/status", { credentials: "same-origin" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d) { unknownButton(btn, "☁️ " + tr("Moln ?"),
-          tr("Molnoptimeraren kunde inte läsas - läget är okänt."));
-          scheduleRetry("cloud", refreshCloud); return; }
-        retryOk("cloud");
-        btn.hidden = false;
-        btn.classList.toggle("shadow", !d.active);
-        btn.textContent = d.active ? "☁️ " + tr("Moln på") : "☁️ " + tr("Moln av");
-        btn.title = d.active
-          ? tr("Molnoptimeraren är på — tryck för att se vad den gör")
-          : tr("Molnoptimeraren är av — tryck för att se fördelarna och koppla in den");
-        btn.setAttribute("aria-label", btn.title);
-      }).catch(function () {
-        unknownButton(btn, "☁️ " + tr("Moln ?"),
-          tr("Molnoptimeraren kunde inte läsas - läget är okänt."));
-        scheduleRetry("cloud", refreshCloud);
-      });
-  }
-
   function init() {
     var btn = document.getElementById("sharpbtn");
     if (btn) btn.onclick = open;
-    var cloud = document.getElementById("cloudbtn");
-    if (cloud) cloud.onclick = function () { if (window.openPage) window.openPage("om"); };
-    refreshCloud();
     refreshButton();
     // Skuggläget kan ändras från Inställningar: håll knappen aktuell utan att störa.
     setInterval(function () {
       var shell = document.getElementById("shell");
-      if (shell && shell.classList.contains("on") && overlay().hidden) { refreshButton(); refreshCloud(); }
+      if (shell && shell.classList.contains("on") && overlay().hidden) { refreshButton(); }
     }, 30000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

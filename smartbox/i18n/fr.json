@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "Seul le propriétaire peut contrôler chaque appareil, les autres voies sont la lecture et la réserve.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "Le contrôle actif est le réglage par défaut : le contrôle réel s'active automatiquement seulement quand la vérification et l'écriture de test sont vertes.",
   "Skuggläge går att välja i stället.": "Le mode ombre peut être choisi à la place.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Appuyez à nouveau sur Rechercher dans mon logement et approuvez la suggestion. Le contrôle actif est le réglage par défaut quand la vérification et l'écriture de test sont vertes ; le mode ombre peut être choisi à la place."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Appuyez à nouveau sur Rechercher dans mon logement et approuvez la suggestion. Le contrôle actif est le réglage par défaut quand la vérification et l'écriture de test sont vertes ; le mode ombre peut être choisi à la place.",
+  "Aktiv styrning på": "Contrôle actif activé",
+  "Aktiv styrning är av": "Contrôle actif désactivé",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "Le mode ombre s'applique jusqu'à l'activation du contrôle actif.",
+  "Slå på aktiv styrning": "Activer le contrôle actif",
+  "Stäng av aktiv styrning": "Désactiver le contrôle actif",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "Le contrôle actif est désactivé. La maison est en mode ombre et rien n'est contrôlé.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "La planification cloud est activée. Vérifiez pour démarrer le contrôle actif.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "Activé : la maison est contrôlée pour de vrai avec la planification cloud. Désactivé : mode ombre — EnergyWizard calcule et affiche mais n'envoie rien aux appareils.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "Le contrôle actif est activé : la maison est contrôlée pour de vrai avec la planification cloud — touchez pour voir la vérification",
+  "Prenumerationen är inaktiv.": "L'abonnement est inactif.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "Elle s'active normalement automatiquement, de façon anonyme et sans e-mail, gratuite pendant la bêta ouverte avec un faible tarif ensuite. Chez vous, elle est désactivée ou en pause dans les réglages."
 }

@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "Só o proprietário pode controlar cada dispositivo, os outros caminhos são leitura e reserva.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "O controlo ativo é o padrão: o controlo real liga-se automaticamente apenas quando a verificação e a escrita de teste estão verdes.",
   "Skuggläge går att välja i stället.": "Em vez disso pode ser escolhido o modo sombra.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Toque novamente em Procurar na minha casa e aprove a sugestão. O controlo ativo é o padrão quando a verificação e a escrita de teste estão verdes; em vez disso pode ser escolhido o modo sombra."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Toque novamente em Procurar na minha casa e aprove a sugestão. O controlo ativo é o padrão quando a verificação e a escrita de teste estão verdes; em vez disso pode ser escolhido o modo sombra.",
+  "Aktiv styrning på": "Controlo ativo ligado",
+  "Aktiv styrning är av": "Controlo ativo desligado",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "O modo sombra aplica-se até ligares o controlo ativo.",
+  "Slå på aktiv styrning": "Ligar o controlo ativo",
+  "Stäng av aktiv styrning": "Desligar o controlo ativo",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "O controlo ativo está desligado. A casa está em modo sombra e nada é controlado.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "O planeamento na nuvem está ligado. Verifica para iniciar o controlo ativo.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "Ligado: a casa é controlada a sério com o planeamento na nuvem. Desligado: modo sombra — o EnergyWizard calcula e mostra, mas não envia nada aos dispositivos.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "O controlo ativo está ligado: a casa é controlada a sério com o planeamento na nuvem — toca para ver a verificação",
+  "Prenumerationen är inaktiv.": "A subscrição está inativa.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "Normalmente liga-se automaticamente, de forma anónima e sem e-mail, grátis durante a beta aberta com uma taxa baixa depois. Em tua casa está desligada ou em pausa nas definições."
 }

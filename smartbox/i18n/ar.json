@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "المالك فقط يمكنه التحكم في كل جهاز، والمسارات الأخرى هي القراءة والاحتياطي.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "التحكم النشط هو الافتراضي: التحكم الحقيقي يعمل تلقائياً فقط عندما يكون التحقق وكتابة الاختبار أخضرين.",
   "Skuggläge går att välja i stället.": "يمكن اختيار وضع الظل بدلاً من ذلك.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "انقر البحث في منزلي مرة أخرى ووافق على الاقتراح. التحكم النشط هو الافتراضي عندما يكون التحقق وكتابة الاختبار أخضرين؛ يمكن اختيار وضع الظل بدلاً من ذلك."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "انقر البحث في منزلي مرة أخرى ووافق على الاقتراح. التحكم النشط هو الافتراضي عندما يكون التحقق وكتابة الاختبار أخضرين؛ يمكن اختيار وضع الظل بدلاً من ذلك.",
+  "Aktiv styrning på": "التحكم النشط مفعّل",
+  "Aktiv styrning är av": "التحكم النشط متوقف",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "يسري وضع الظل حتى تشغّل التحكم النشط.",
+  "Slå på aktiv styrning": "تشغيل التحكم النشط",
+  "Stäng av aktiv styrning": "إيقاف التحكم النشط",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "التحكم النشط متوقف. المنزل في وضع الظل ولا يتم التحكم في أي شيء.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "تخطيط السحابة مفعّل. تحقق لبدء التحكم النشط.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "مفعّل: يتم التحكم في المنزل فعليًا بتخطيط السحابة. متوقف: وضع الظل — يحسب EnergyWizard ويعرض لكنه لا يرسل شيئًا إلى الأجهزة.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "التحكم النشط مفعّل: يتم التحكم في المنزل فعليًا بتخطيط السحابة — اضغط لعرض التحقق",
+  "Prenumerationen är inaktiv.": "الاشتراك غير نشط.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "يتم تشغيله عادةً تلقائيًا، بشكل مجهول وبدون بريد إلكتروني، مجانًا خلال النسخة التجريبية المفتوحة مع رسم منخفض لاحقًا. عندك هو متوقف أو متوقف مؤقتًا في الإعدادات."
 }

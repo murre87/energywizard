@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "各デバイスを制御できるのは所有者だけです。他の経路は読み取りと予備です。",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "アクティブ制御が標準です。実際の制御は、確認とテスト書き込みがグリーンのときにだけ自動的にオンになります。",
   "Skuggläge går att välja i stället.": "代わりにシャドーモードを選べます。",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "もう一度「家を検索」をタップして提案を承認してください。確認とテスト書き込みがグリーンのときアクティブ制御が標準です。代わりにシャドーモードを選べます。"
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "もう一度「家を検索」をタップして提案を承認してください。確認とテスト書き込みがグリーンのときアクティブ制御が標準です。代わりにシャドーモードを選べます。",
+  "Aktiv styrning på": "アクティブ制御オン",
+  "Aktiv styrning är av": "アクティブ制御はオフです",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "アクティブ制御をオンにするまでシャドウモードが適用されます。",
+  "Slå på aktiv styrning": "アクティブ制御をオンにする",
+  "Stäng av aktiv styrning": "アクティブ制御をオフにする",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "アクティブ制御はオフです。家はシャドウモードで、何も制御されていません。",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "クラウド計画はオンです。アクティブ制御を開始するには確認してください。",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "オン：クラウド計画で家を実際に制御します。オフ：シャドウモード — EnergyWizardは計算して表示しますが、機器には何も送りません。",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "アクティブ制御はオンです：クラウド計画で家を実際に制御しています — タップして確認を表示",
+  "Prenumerationen är inaktiv.": "サブスクリプションは無効です。",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "通常は自動で、匿名・メールなしでオンになり、オープンベータ中は無料で、将来は低額料金です。あなたの家では設定でオフまたは一時停止されています。"
 }
