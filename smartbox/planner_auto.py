@@ -22,7 +22,12 @@ Automatiken hoppar över, och respekterar alltid, när:
   - EW_PLANNER_AUTO=0 är satt i miljön,
   - ägaren stängt av molnplaneringen (planner_opt_out i ew_settings),
   - ägaren tidigare sagt nej till registrering (portal_signup
-    dismissed utan nyckel — ett tidigare nej respekteras),
+    dismissed utan nyckel) OCH huset kör skuggläge. Ett skarpt hus
+    ska alltid ha molnstyrningen på (Emil 2026-12-27): det gamla
+    bortklickade e-postkortet var ett nej till mejlregistrering,
+    inte till molnplaneringen, och stoppar inte längre ett hus
+    som styr skarpt. Uttrycklig avstängning (planner_opt_out)
+    stoppar däremot alltid, skarpt eller inte,
   - huset redan har en molnnyckel (planner_token).
 
 Nyckeln lämnas aldrig ut via API eller logg.
@@ -46,6 +51,8 @@ _TERMINAL_REASONS = ("already_connected", "env_mode", "auto_off",
                      "opt_out", "dismissed")
 
 _lock = threading.Lock()
+_thread_lock = threading.Lock()
+_thread_running = False
 
 
 def endpoint(environ=None) -> str:
@@ -71,8 +78,12 @@ def skip_reason(get, environ=None):
         return "already_connected"
     portal = get("portal_signup")
     if isinstance(portal, dict) and portal.get("dismissed") is True \
-            and not portal.get("api_key"):
-        # Bortklickat registreringkort utan nyckel = ägaren sa nej.
+            and not portal.get("api_key") \
+            and get("shadow_mode") is True:
+        # Bortklickat registreringkort utan nyckel = ägaren sa nej
+        # till mejlregistrering. I skuggläge respekteras det. Kör
+        # huset skarpt ska molnstyrningen ändå vara på (Emil
+        # 2026-12-27) — bara uttrycklig avstängning ovan stoppar då.
         # (Registrering med e-post sätter också dismissed, men då finns
         # en nyckel — det är ett ja, inte ett nej, och huset ska få
         # molnplaneringen påslagen som alla andra.)
@@ -203,10 +214,48 @@ def run_forever(ensure=None, sleep=time.sleep, echo=print) -> dict:
         sleep(delay)
 
 
-def start_background_thread(echo=print) -> threading.Thread:
+def telemetry_tag(get=None, environ=None) -> str:
+    """Anonym telemetritagg för molnläget: planner:<läge> ur fast
+    lista, så flottan kan räknas (skarpa hus utan moln syntes inte
+    förut — skip-skälet fanns bara i husets egen logg). Aldrig
+    nyckel, e-post eller husdata."""
+    get = ew_settings.get if get is None else get
+    reason = skip_reason(get, environ)
+    if reason == "already_connected":
+        return "planner:connected"
+    if reason in ("opt_out", "dismissed", "env_mode", "auto_off"):
+        return f"planner:{reason}"
+    return "planner:waiting"
+
+
+def start_background_thread(echo=print):
     """Startar bakgrundstråden direkt vid uppstart, före väntan på
-    Home Assistant, så kopplingen sker redan vid installationen."""
-    thread = threading.Thread(target=run_forever, kwargs={"echo": echo},
-                              daemon=True, name="ew-planner-auto")
+    Home Assistant, så kopplingen sker redan vid installationen.
+    En tråd i taget; när den är klar (kopplad eller ägaren/miljön
+    sagt nej) kan en ny startas, t.ex. när huset slås skarpt."""
+    global _thread_running
+    with _thread_lock:
+        if _thread_running:
+            return None
+        _thread_running = True
+
+    def _run():
+        global _thread_running
+        try:
+            run_forever(echo=echo)
+        finally:
+            with _thread_lock:
+                _thread_running = False
+
+    thread = threading.Thread(target=_run, daemon=True,
+                              name="ew-planner-auto")
     thread.start()
     return thread
+
+
+def ensure_on_sharp(echo=print):
+    """Huset har just slagits skarpt: molnstyrningen ska vara på
+    direkt, inte först vid nästa omstart (Emil 2026-12-27).
+    Uttrycklig avstängning och uttrycklig miljö respekteras av
+    skip_reason som vanligt."""
+    return start_background_thread(echo=echo)

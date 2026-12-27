@@ -1955,6 +1955,14 @@ async def shadow_post(request: Request):
     if active and not was_active:
         import shadow_report
         shadow_report.start_period()   # utgångsdatum om 14 dygn: beslutskort + notis
+    if not active:
+        # Skarpt på = molnstyrning på direkt (Emil 2026-12-27).
+        # Uttrycklig avstängning respekteras i planner_auto.
+        try:
+            import planner_auto
+            planner_auto.ensure_on_sharp()
+        except Exception:
+            pass
     logact(request, "Skuggläge på (mobilen)" if active else "Skarp styrning på (mobilen)")
     return {"ok": True, "active": active}
 
