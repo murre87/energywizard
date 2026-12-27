@@ -161,3 +161,10 @@ ev_planning:
     kw_per_degree: auto
     max_base_kw: 10
     window_days: 30
+
+# Kända laster utan effektsensor: Miele tvättmaskin ger bara status + energiräknare
+# i HA. Effekten beräknas ur räknaren så tvätten inte larmar som oförklarad last.
+loads:
+  - name: Tvättmaskin
+    energy: sensor.tvattmaskin_energiforbrukning
+    status: sensor.tvattmaskin

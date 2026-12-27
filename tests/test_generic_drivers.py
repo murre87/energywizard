@@ -209,8 +209,8 @@ def test_egna_laster_ur_installationen():
                      {"name": "Bastu", "power": ["sensor.bastu_l1", "sensor.bastu_l2", "inte_en_entitet"]},
                      {"name": "tvättmaskin", "power": "sensor.annan"}, {"name": "", "power": "sensor.x"},
                      {"name": "Utan sensor"}, "skräp"]}
-    assert custom_loads(cfg) == [{"name": "Tvättmaskin", "entities": ["sensor.tvatt_power"]},
-                                 {"name": "Bastu", "entities": ["sensor.bastu_l1", "sensor.bastu_l2"]}]
+    assert custom_loads(cfg) == [{"name": "Tvättmaskin", "entities": ["sensor.tvatt_power"], "energy": None, "status": None},
+                                 {"name": "Bastu", "entities": ["sensor.bastu_l1", "sensor.bastu_l2"], "energy": None, "status": None}]
     assert custom_loads({}) == []
 
 

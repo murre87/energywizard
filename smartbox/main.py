@@ -48,6 +48,7 @@ import ha_publisher      # Publicerar härledda värden (priser, effektfördelni
 import health            # Sensor-/länkövervakning (varnar när en sensor tystnat, sammanfattar HA-avbrott)
 import learning         # AI-modeller för temperatur och avsvalning
 import mpc               # Prediktiv förvärmnings-planerare (skuggläge + veckovis självvalidering)
+import appliance_load  # vitvaror utan effektsensor: beräknad effekt ur energiräknare
 import house_config      # EnergyWizard Open: drivrutinsarkitektur (bil/laddare/värmepump/sol/spa)
 import ocpp_server       # Inbyggd OCPP 1.6J-server: laddboxen kopplar direkt hit, utan HA-integration
 import smart_plugs
@@ -1181,6 +1182,7 @@ _cached_outdoor_avg_time = None
 last_summer_switch_notify = None  # strypning av sommarläge-notiser
 last_spa_safety_notify = None     # strypning av spa-säkerhetsnotiser
 last_unexplained_start = None     # oförklarad last: när den började överstiga tröskeln
+_appliance_estimators = {}        # energiräknare -> EnergyPowerEstimator (Miele m.fl.)
 last_unexplained_notify = None    # strypning av oförklarad-last-notiser
 last_spa_solar_boost_active = False
 last_spa_boost_start_time = None
@@ -1971,6 +1973,14 @@ def _run_load_breakdown_and_alerts(now, _charger_list, car_charger_data, avg_tot
             _vals = [v for v in _vals if isinstance(v, (int, float)) and math.isfinite(v)]
             if _vals:
                 _extra.append({"name": _ld["name"], "w": round(max(0.0, sum(_vals)))})
+            elif _ld.get("energy"):
+                # Vitvara utan effektsensor (Miele): beräknad effekt ur energiräknaren,
+                # så tvätt/tork förklaras i stället för att larma som oförklarad last.
+                _est = _appliance_estimators.setdefault(_ld["energy"], appliance_load.EnergyPowerEstimator())
+                _w = _est.update(time.time(), homeassistant.get_energy_kwh(_ld["energy"]),
+                                 homeassistant.get_state_str(_ld["status"]) if _ld.get("status") else None)
+                if _w > 0:
+                    _extra.append({"name": _ld["name"], "w": round(_w)})
             _used_power.update(_ld["entities"])
         _extra.extend(electric_heat.measured(
             (house_cfg or {}).get("electric_heat"),
