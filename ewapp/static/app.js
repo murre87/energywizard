@@ -464,6 +464,30 @@ function benefitSheet() {
     ${supportRuleText()}
     <button class="mini" data-a="closesheet">Stäng</button>`);
 }
+function autoSharpCard() {                            // auto-skarpt om 7 dagar (auto_sharp.py), bara ägaren via SV
+  const st = ER() === "owner" && SV && SV.auto_sharp;
+  if (!st || !st.visible) return "";
+  const when = st.due_at ? new Date(st.due_at * 1000).toLocaleDateString() : "";
+  const reasons = (st.reason_texts || []).map((t) => `<div><span>${esc(t)}</span></div>`).join("");
+  let body;
+  if (st.probe_running) {
+    body = `<div class="note" style="margin-top:6px"><span>Provskrivning pågår. Skarp styrning slås på först när provet är grönt.</span></div>`;
+  } else if (st.state === "postponed") {
+    body = `<div class="note" style="margin-top:6px"><span>Allt ser inte bra ut just nu, så skarp styrning slogs inte på. EnergyWizard försöker igen när det är löst.</span></div>
+      <div class="note" style="margin-top:6px">${reasons}</div>`;
+  } else {
+    body = `<div class="note" style="margin-top:6px"><span>Allt ser bra ut. Skarp styrning slås på automatiskt om 7 dagar om du inte säger annat.</span> (<b data-noi18n>${esc(when)}</b>)</div>
+      <div class="note" style="margin-top:6px"><span>EnergyWizard har kontrollerat utrustningen, elmätaren, huvudsäkringen och planen. Ingenting styrs skarpt förrän dess, och provskrivningen körs innan påslaget. Lås, larm och garage rörs aldrig.</span></div>
+      ${reasons ? `<div class="note" style="margin-top:6px">${reasons}</div>` : ""}`;
+  }
+  const pumpNote = (st.shadowed_controls || []).length
+    ? `<div class="note" style="margin-top:6px"><span>Overifierad värmepump förblir i skuggläge tills du bekräftar den.</span></div>` : "";
+  return `<section class="card"><h4>⚡ <span>Skarp styrning slås på automatiskt</span></h4>${body}${pumpNote}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="mini" data-a="autosharpnow" style="font-weight:700">Slå på skarpt nu</button>
+      <button class="mini" data-a="autosharpoptout" style="font-weight:700">Stanna i skuggläge</button>
+    </div></section>`;
+}
 function shadowReportCard() {                            // beslutet efter 14 dygn + skugglägesrapport 30/60 (shadow_report.py), bara ägaren via SV
   const st = ER() === "owner" && SV && SV.shadow_report;
   if (st && !st.dismissed && st.decision) return shadowDecisionCard(st);
@@ -678,7 +702,7 @@ function pageHem() {
     ? `<section class="card" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`
     : `<section class="card"><b><span class="alertdot ${a.level === "info" ? "info" : ""}"></span><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div></section>`).join("");
   // Planklockan/Skyline ligger bara under Plan (Emil 2026-11-08: framsidan visar vad som händer just nu)
-  return `<div class="page">${alerts}${typeof nextStepCard === "function" ? nextStepCard() : ""}${typeof svLine === "function" ? svLine() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
+  return `<div class="page">${alerts}${typeof nextStepCard === "function" ? nextStepCard() : ""}${typeof svLine === "function" ? svLine() : ""}${typeof autoSharpCard === "function" ? autoSharpCard() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
 }
 async function spaBathSheet() {                           // badtider (smartbox/spa_bath.py) - samma som webben
   if (!H || !H.spa || !H.spa.bath_windows) { try { H = await api("home"); } catch (e) { toast(e.message); return; } }
@@ -889,10 +913,10 @@ function premiumStripHtml(planner) {
     body = `<span>Ingen plan har räknats än. Den lokala grunden styr huset tills första planen är klar.</span>`;
   } else if (st === "payment_required") {
     badge = "⚠️ Premiumplaneringen är pausad";
-    body = `<span>Prenumerationen är inaktiv. Den lokala grunden styr huset som vanligt.</span>`;
+    body = `<span>Prenumerationen är inaktiv.</span> <span>Skuggläge gäller tills du slår på aktiv styrning.</span>`;
   } else if (planner.opt_out) {
     badge = "✨ Molnplaneringen är avstängd";
-    body = `<span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span>`;
+    body = `<span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span> <span>Skuggläge gäller tills du slår på aktiv styrning.</span>`;
   } else if (st === "inactive" && planner.auto_pending) {
     badge = "✨ Premiumplaneringen";
     body = `<span>Molnplaneringen kopplas på automatiskt, anonymt och utan e-post. Den är inte kopplad än, så ingen molnplan finns än — den lokala grunden styr huset och EnergyWizard försöker igen automatiskt.</span>`;
@@ -909,10 +933,16 @@ function premiumStripHtml(planner) {
   const salesHtml = premiumSalesHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null);
   const cloudNote = cloudOn && !salesHtml
     ? `<div class="note" style="margin-top:4px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>` : "";
+  // EN brytare (Emil 2026-12-27): aktiv styrning på kräver skarpt hus
+  // OCH aktiv molnplanering, annars skuggläge.
+  const aktiv = cloudOn && st !== "payment_required" && !planner.shadow_house;
+  const aktivBadge = aktiv
+    ? `<span class="chip ok">⚡ <span>Aktiv styrning på</span></span>`
+    : `<span class="chip">🕶️ <span>Aktiv styrning är av</span></span>`;
   const optBtn = planner.env_locked || ER() !== "owner" ? ""
-    : cloudOn ? `<button class="mini" data-a="planneroptout" style="margin-top:8px"><span>Stäng av molnplaneringen</span></button>`
-    : st === "inactive" ? `<button class="mini" data-a="planneroptin" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>` : "";
-  return `${premiumDailyReminderHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null)}<div style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"><b>${badge}</b><div style="margin-top:4px">${body}</div>${shadowHouse}${salesHtml}${cloudNote}${optBtn}</div>`;
+    : cloudOn ? `<button class="mini" data-a="planneroptout" style="margin-top:8px"><span>Stäng av aktiv styrning</span></button>`
+    : st === "inactive" ? `<button class="mini" data-a="planneroptin" style="margin-top:8px"><span>Slå på aktiv styrning</span></button>` : "";
+  return `${premiumDailyReminderHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null)}<div style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${aktivBadge}<b>${badge}</b></div><div style="margin-top:4px">${body}</div>${shadowHouse}${salesHtml}${cloudNote}${optBtn}</div>`;
 }
 function planList() {
   if (!PL) return `<div class="note" style="text-align:center">Laddar…</div>`;
@@ -1735,7 +1765,7 @@ async function settingsSheet() {
         ${(GRD.devices || []).map(dev).join("") || `<div class="note">Ingen bil eller batteri registrerad.</div>`}
         ${GRD.shift && GRD.shift.active ? `<div class="note" style="margin-top:8px">${esc(GRD.shift.reason)} Värme och spabad flyttas undan inom dina komfortgränser; Tibbers enhet rörs aldrig.</div>` : ""}
         <div class="note" style="margin-top:8px">${esc(GRD.info.premium)} ${esc(GRD.info.likely_label)} ${esc(GRD.info.no_password)}</div>
-        <div class="setrow" style="margin-top:10px"><span>Skuggläge<div class="note">${SHD && SHD.active ? (Array.isArray(SHD.scoped_controls) && SHD.scoped_controls.length ? `Övriga enheter planeras bara, men ${SHD.scoped_controls.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : s).join(" och ")} styrs SKARPT även i skuggläge (separat intygat).` : "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden.") : (Array.isArray(SHD && SHD.shadowed_controls) && SHD.shadowed_controls.includes("heat_pump") ? "Skarp styrning är på, men värmepumpen väntar på bekräftelse i webdashboarden och styrs inte skarpt än." : "Skarp styrning är på.")}</div></span><button class="sw${SHD && SHD.active ? " on" : ""}" data-s="gr:shadow" aria-label="Skuggläge"></button></div>`;
+        <div class="setrow" style="margin-top:10px"><span>Aktiv styrning<div class="note">På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.</div><div class="note">${SHD && SHD.active ? (Array.isArray(SHD.scoped_controls) && SHD.scoped_controls.length ? `Övriga enheter planeras bara, men ${SHD.scoped_controls.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : s).join(" och ")} styrs SKARPT även i skuggläge (separat intygat).` : "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden.") : !(SHD && SHD.planner_cloud && SHD.planner_cloud.active) ? "Skuggläge gäller tills du slår på aktiv styrning." : (Array.isArray(SHD && SHD.shadowed_controls) && SHD.shadowed_controls.includes("heat_pump") ? "Skarp styrning är på, men värmepumpen väntar på bekräftelse i webdashboarden och styrs inte skarpt än." : "Skarp styrning är på.")}</div></span><button class="sw${SHD && !SHD.active && SHD.planner_cloud && SHD.planner_cloud.active ? " on" : ""}" data-s="gr:shadow" aria-label="Aktiv styrning"></button></div>`;
     },
     notiser: () => pushTestRow() + (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
       + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${row("notify_spa_open", "Avisera: spalocket öppet")}`
@@ -1763,7 +1793,26 @@ async function settingsSheet() {
         else if (parts[1] === "owner") GRD = await api("grid-rewards", { action: "owner", device: parts[2], owner: parts[3] });
         else if (parts[1] === "takeover") GRD = await api("grid-rewards", { action: "takeover", device: parts[2], minutes: 120 });
         else if (parts[1] === "handback") GRD = await api("grid-rewards", { action: "hand_back", device: parts[2] });
-        else if (parts[1] === "shadow") { SHD = await api("shadow", { active: !(SHD && SHD.active), lang: I18N.lang }); }
+        else if (parts[1] === "shadow") {
+          const aktivNu = SHD && !SHD.active && SHD.planner_cloud && SHD.planner_cloud.active;
+          if (aktivNu) {
+            SHD = await api("shadow", { active: true, lang: I18N.lang });
+            toast("Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.");
+          } else {
+            // På: molnet först — aldrig skarpt utan moln. Går molnet
+            // inte att koppla (t.ex. pausad prenumeration) stannar
+            // skuggläget på och det sägs rakt ut.
+            if (!(SHD && SHD.planner_cloud && SHD.planner_cloud.active)) {
+              const r = await api("planner/opt-in", {});
+              if (!(r && r.planner_cloud && r.planner_cloud.active)) {
+                toast("Skuggläge gäller tills du slår på aktiv styrning.", 5000);
+                SHD = await api("shadow").catch(() => SHD);
+                settingsSheet(); return;
+              }
+            }
+            SHD = await api("shadow", { active: false, lang: I18N.lang });
+          }
+        }
       } catch (er) { toast(er.message, 5000); } settingsSheet(); return; }
     if (s.startsWith("sec:")) { setSec = s.slice(4); if (setSec === "grid") GRD = null; if (setSec === "notiser") NL = null; if (setSec === "logg") { LG = null; LOGREQ = null; } settingsSheet(); return; }
     if (s.startsWith("lg:")) { LGL = s.slice(3); LG = null; settingsSheet(); return; }
@@ -1922,6 +1971,8 @@ document.addEventListener("click", async (e) => {
   if (a === "benefit") return benefitSheet();
   if (a === "supportrule") return supportRuleSheet();
   if (a === "awayreturn" || a === "awayreturnclear") { buzz(); try { const ret = a === "awayreturnclear" ? null : (($("#away-return") || {}).value || null); const r = await api("home/away_return", { return_at: ret }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } return; }
+  if (a === "autosharpoptout") { try { const r = await api("auto-sharp/opt-out", {}); if (SV) SV.auto_sharp = r; toast("Du stannar i skuggläge. Skarp styrning slås inte på automatiskt igen — du slår på den själv när du vill."); render(); } catch (er) { toast(er.message); } return; }
+  if (a === "autosharpnow") { try { const r = await api("auto-sharp/activate-now", {}); if (SV) SV.auto_sharp = r; toast("Skarp styrning slås på efter provskrivningen om allt fortfarande ser bra ut."); render(); } catch (er) { toast(er.message); } return; }
   if (a === "shadowreportx") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, dismissed: true, report: null }; render(); api("shadow-report/dismiss", {}).catch(() => {}); return; }
   if (a === "shadowreportextend") { if (SV && SV.shadow_report) SV.shadow_report = { ...SV.shadow_report, decision: null }; render(); api("shadow-report/extend", {}).catch(() => {}); return; }
   if (a === "closesheet") return closeSheet();
@@ -1939,7 +1990,7 @@ document.addEventListener("click", async (e) => {
     buzz();
     try {
       await api("planner/" + (a === "planneroptout" ? "opt-out" : "opt-in"), {});
-      toast(a === "planneroptout" ? "Molnplaneringen är avstängd. Den lokala grunden styr huset." : "Molnplaneringen är påslagen. Första planen hämtas nu.");
+      toast(a === "planneroptout" ? "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs." : "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.");
       PL = await api("plan").catch(() => PL);
       render();
     } catch (er) { toast(er.message); }

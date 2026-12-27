@@ -1164,6 +1164,44 @@ async def shadow_report_extend(request: Request):
     return {"ok": True, **shadow_report.extend()}
 
 
+@app.get("/api/auto-sharp")
+async def auto_sharp_get():
+    """Auto-skarpt om 7 dagar (auto_sharp.py, Emil 2026-12-27): kortets
+    läge ur persisterat tillstånd. Nedräkningen tickas av motorn;
+    här visas den bara, så sidladdningen aldrig samlar fakta."""
+    import auto_sharp
+    import shadow
+    return {"ok": True, "active": shadow.active(),
+            **auto_sharp.public_state()}
+
+
+@app.post("/api/auto-sharp/opt-out")
+async def auto_sharp_opt_out(request: Request):
+    """'Stanna i skuggläge': permanent opt-out, nedräkningen startar
+    aldrig om automatiskt."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan stanna i skuggläge"}, status_code=403)
+    import auto_sharp
+    return {"ok": True, **auto_sharp.opt_out("webdashboard")}
+
+
+@app.post("/api/auto-sharp/activate-now")
+async def auto_sharp_activate_now(request: Request):
+    """'Slå på skarpt nu' i nedräkningskortet: samma grind som
+    godkänn-kortets aktiv-knapp (bakgrundsverifiering grön +
+    provskrivning grön, annars stannar skuggläget med orsaken synlig)."""
+    role, user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan starta skarp styrning"}, status_code=403)
+    import auto_sharp
+    activation = _auto_activate_after_approve(user)
+    if activation.get("state") in ("sharp", "already_sharp"):
+        auto_sharp.mark_manual_activation()
+    return {"ok": True, "activation": activation,
+            **auto_sharp.public_state()}
+
+
 def _verification_state():
     """#953: de 14 posterna för det här huset + om kvittot fortfarande gäller."""
     import verification
@@ -1268,6 +1306,13 @@ def _finish_sharp_activation(items, user, probe=None):
     ew_settings.update(sharp_verification=rec, shadow_mode=None,
                        sharp_verification_draft=None,
                        **{_PROBE_PENDING: None})
+    # Skarpt på = molnstyrning på direkt (Emil 2026-12-27), inte
+    # först vid nästa omstart. Uttrycklig avstängning respekteras.
+    try:
+        import planner_auto
+        planner_auto.ensure_on_sharp()
+    except Exception:
+        pass
     try:
         import funnel
         funnel.record_step("verification_approved")
@@ -1903,6 +1948,11 @@ async def shadow_set(request: Request):
     except Exception:
         pass
     if was_active and not new_active:
+        try:
+            import planner_auto
+            planner_auto.ensure_on_sharp()
+        except Exception:
+            pass
         def _report_live():
             try:
                 import telemetry
@@ -1984,9 +2034,9 @@ async def planner_register(request: Request):
 
 @app.post("/api/planner/opt-out")
 async def planner_opt_out(request: Request):
-    """Ägaren stänger av molnplaneringen (Emil 2026-12-26): nyckeln tas
-    bort, bryggan tappar den inom 30 s och den lokala grunden styr.
-    Skugg-/skarpläget ändras inte. Bara ägaren."""
+    """Ägaren stänger av aktiv styrning (Emil 2026-12-27: skarp och moln
+    är samma sak): molnnyckeln tas bort OCH huset sätts i skuggläge —
+    ej moln = skuggläge, aldrig skarpt utan moln. Bara ägaren."""
     role, _ = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"error": "Bara ägaren kan stänga av molnplaneringen"}, status_code=403)
@@ -1994,15 +2044,28 @@ async def planner_opt_out(request: Request):
         import planner_auto
     except ImportError:
         return JSONResponse({"error": "Molnplaneringen kunde inte stängas av just nu"}, status_code=503)
+    was_shadow = bool(ew_settings.get("shadow_mode", False))
     result = planner_auto.opt_out()
-    return {"ok": True, **result, "planner_cloud": _planner_cloud_status()}
+    ew_settings.update(
+        shadow_mode=True,
+        shadow_choice={"mode": "shadow", "via": "planner_opt_out",
+                       "at": int(time.time()), "explicit": True})
+    if not was_shadow:
+        try:
+            import shadow_report
+            shadow_report.start_period()
+        except Exception:
+            pass
+    return {"ok": True, **result, "shadow": True,
+            "planner_cloud": _planner_cloud_status()}
 
 
 @app.post("/api/planner/opt-in")
 async def planner_opt_in(request: Request):
     """Ägaren slår på molnplaneringen igen: tidigare nej rensas och
-    kopplingen görs direkt, anonymt utan e-post. Ärligt svar om det
-    inte går — då försöker bakgrundstråden igen, aldrig fake-success."""
+    kopplingen görs direkt, anonymt utan e-post. Slår INTE på skarpt
+    själv — aktiv styrning startas först efter verifieringen, så
+    skuggläget ligger kvar tills dess. Ärligt svar om det inte går."""
     role, _ = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"error": "Bara ägaren kan slå på molnplaneringen"}, status_code=403)

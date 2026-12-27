@@ -55,9 +55,9 @@
     <a class="icobtn" href="mobile/" style="text-decoration:none">📱 <span>Mobilappen</span></a>
     <button class="icobtn" id="themebtn" title="Växla ljust/mörkt tema" aria-label="Växla tema"></button>
     <button class="icobtn" id="logoutbtn">Logga ut</button>
-    <!-- #955: skarp styrning alltid längst upp till höger; grå men klickbar i skuggläge (#953) -->
-    <button class="icobtn shadow" id="cloudbtn" type="button" hidden>☁️ Moln av</button>
-    <button class="icobtn shadow" id="sharpbtn" type="button" hidden>⚡ Skarp styrning</button>
+    <!-- EN brytare (Emil 2026-12-27): aktiv styrning = skarpt+moln, annars
+         skuggläge. Alltid längst upp till höger; grå men klickbar i skuggläge. -->
+    <button class="icobtn shadow" id="sharpbtn" type="button" hidden>⚡ <span>Aktiv styrning</span></button>
   </div>
   <nav class="sidebar" id="sidebar"></nav>
   <div id="sidebarbackdrop"></div>

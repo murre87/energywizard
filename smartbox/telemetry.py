@@ -437,6 +437,13 @@ def _setup_summary(cfg: dict) -> list[str]:
         out.append(f"mode:{funnel.mode(cfg=cfg)}")
     except Exception:
         pass
+    # Molnläget anonymt (2026-12-27): skarpa hus utan moln gick
+    # inte att räkna förut. Fast lista, ingen nyckel/e-post.
+    try:
+        import planner_auto
+        out.append(planner_auto.telemetry_tag())
+    except Exception:
+        pass
     return out
 
 

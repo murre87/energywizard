@@ -24,8 +24,8 @@ def test_felbanners_forsoks_igen_och_rensas_vid_svar():
     assert APP.count("e.message !== \"not authed\"") >= 2
 
 
-def test_moln_och_skarp_forsoker_igen_snart():
+def test_aktiv_pill_forsoker_igen_snart():
+    # EN brytare (Emil 2026-12-27): en pill, ingen separat Moln-pill.
     assert "scheduleRetry(\"sharp\", refreshButton)" in VER
-    assert "scheduleRetry(\"cloud\", refreshCloud)" in VER
     assert "retryOk(\"sharp\")" in VER
-    assert "retryOk(\"cloud\")" in VER
+    assert "refreshCloud" not in VER and "cloudbtn" not in VER

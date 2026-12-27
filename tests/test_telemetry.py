@@ -56,8 +56,8 @@ def test_tom_endpoint_betyder_standardadressen(monkeypatch):
 
 
 def _equipment(items):
-    """Bara utrustningen - inställningarna (pris, land, läge) testas för sig."""
-    return [x for x in items if not x.startswith(("price:", "country:", "mode:", "area:", "city:", "entityhealth:"))]
+    """Bara utrustningen - inställningarna (pris, land, läge, moln) testas för sig."""
+    return [x for x in items if not x.startswith(("price:", "country:", "mode:", "area:", "city:", "entityhealth:", "planner:"))]
 
 
 def test_marke_fran_enhetsregistret_men_aldrig_entiteten(monkeypatch):
@@ -119,6 +119,8 @@ def test_driver_snapshot_skickar_bara_tillatna_falt(monkeypatch, tmp_path):
     assert set(payload["funnel"]["steps"]) <= {"installed", "equipment_saved", "sharp"}
     assert payload["funnel"]["mode"] == "sharp"
     assert "mode:shadow" in payload["drivers"] or "mode:sharp" in payload["drivers"]
+    # Molnläget anonymt ur fast lista (2026-12-27), aldrig nyckel/e-post.
+    assert any(x.startswith("planner:") for x in payload["drivers"])
     assert payload["house"] != "mitt-hus"  # hashat, inte klartext
     assert len(payload["house"]) == 16
     assert set(_equipment(payload["drivers"])) == {"solar:solaredge", "heatpump:husdata", "car:tesla"}

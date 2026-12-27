@@ -2315,6 +2315,11 @@ while True:
             except Exception:
                 pass
             try:
+                import auto_sharp
+                auto_sharp.maybe_tick(house_cfg)            # skarpt automatiskt om 7 dagar om allt ser bra ut (Emil 2026-12-27, opt-out i kortet)
+            except Exception:
+                pass
+            try:
                 import monthly_report
                 monthly_report.maybe_send_due()             # månadsrapport Kvittot (#954): frys förra månaden den 2:a, notis + mail
             except Exception:

@@ -111,7 +111,10 @@ def test_meter_editor_fail_closed_on_api_error():
 def test_warnings_and_buttons_survive_api_errors():
     assert "Kontrollvarningar kunde inte läsas" in APP_JS
     assert "Skuggläget kunde inte läsas" in APP_JS
-    assert "Skarp ?" in VERIF_JS and "Moln ?" in VERIF_JS
+    # EN brytare (Emil 2026-12-27): okänt läge visas som "Aktiv styrning ?",
+    # ingen separat Skarp/Moln-pill längre.
+    assert 'tr("Aktiv styrning") + " ?"' in VERIF_JS
+    assert "Skarp ?" not in VERIF_JS and "Moln ?" not in VERIF_JS
     assert "function toggleAction" in APP_JS
     assert APP_JS.count("toggleAction(e.target") >= 5
     assert "cb.checked = true; }" not in APP_JS.split("mountSupportDiag")[1][:600]

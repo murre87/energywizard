@@ -209,4 +209,4 @@ def test_compose_planner_env_nar_motor_och_webb():
 def test_topbar_hus_id_trunkeras_inte_over_knappar():
     css = (ROOT / "webdashboard/static/verification.css").read_text(encoding="utf-8")
     assert "#house-id" in css and "text-overflow:ellipsis" in css
-    assert "#cloudbtn { margin-left:auto" in css
+    assert "#sharpbtn { margin-left:auto" in css  # EN pill längst till höger

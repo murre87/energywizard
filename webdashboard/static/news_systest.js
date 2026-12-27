@@ -208,6 +208,62 @@ async function shadowDecisionCard(slot, st) {
   }
 }
 
+// Auto-skarpt om 7 dagar (auto_sharp.py, Emil 2026-12-27): allt ser bra ut i
+// skuggläge, så skarp styrning slås på automatiskt om 7 dagar om ägaren inte
+// säger annat. Kortet visar datumet, varför ett påslag sköts upp och de två
+// valen: stanna i skuggläge (permanent) eller slå på skarpt nu.
+async function autoSharpCard() {
+  const slot = document.getElementById("autosharpslot");
+  if (!slot || document.getElementById("autosharpcard")) return;
+  let st;
+  try { st = await api("api/auto-sharp"); } catch (e) { return; }
+  if (!st || !st.visible) return;
+  const when = st.due_at ? new Date(st.due_at * 1000).toLocaleDateString() : "";
+  const reasons = (st.reason_texts || []).map((t) => `<div><span>${esc(t)}</span></div>`).join("");
+  let body;
+  if (st.probe_running) {
+    body = `<div class="note" style="margin-bottom:8px"><span>Provskrivning pågår. Skarp styrning slås på först när provet är grönt.</span></div>`;
+  } else if (st.state === "postponed") {
+    body = `<div class="note" style="margin-bottom:8px"><span>Allt ser inte bra ut just nu, så skarp styrning slogs inte på. EnergyWizard försöker igen när det är löst.</span></div>
+      <div class="note" style="margin-bottom:8px">${reasons}</div>`;
+  } else {
+    body = `<div class="note" style="margin-bottom:8px"><span>Allt ser bra ut. Skarp styrning slås på automatiskt om 7 dagar om du inte säger annat.</span> (<b data-noi18n>${esc(when)}</b>)</div>
+      <div class="note" style="margin-bottom:8px"><span>EnergyWizard har kontrollerat utrustningen, elmätaren, huvudsäkringen och planen. Ingenting styrs skarpt förrän dess, och provskrivningen körs innan påslaget. Lås, larm och garage rörs aldrig.</span></div>
+      ${reasons ? `<div class="note" style="margin-bottom:8px">${reasons}</div>` : ""}`;
+  }
+  const pumpNote = (st.shadowed_controls || []).length
+    ? `<div class="note" style="margin-bottom:8px"><span>Overifierad värmepump förblir i skuggläge tills du bekräftar den.</span></div>` : "";
+  slot.innerHTML = `<div class="card" id="autosharpcard" style="margin-bottom:16px;border-color:var(--acc)">
+    <h2 style="margin:0 0 8px">⚡ <span>Skarp styrning slås på automatiskt</span></h2>
+    ${body}${pumpNote}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="icobtn" id="autosharpnow" style="font-weight:700;background:var(--primary);color:#fff;border-color:var(--acc)"><span>Slå på skarpt nu</span></button>
+      <button class="icobtn" id="autosharpoptout" style="font-weight:700"><span>Stanna i skuggläge</span></button>
+    </div>
+    <div class="note" id="autosharpmsg" style="margin-top:8px"></div>
+  </div>`;
+  const msg = document.getElementById("autosharpmsg");
+  document.getElementById("autosharpoptout").onclick = async () => {
+    try {
+      await postJSON("api/auto-sharp/opt-out", {});
+      slot.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="note">🕶️ <span>Du stannar i skuggläge. Skarp styrning slås inte på automatiskt igen — du slår på den själv när du vill.</span></div></div>`;
+    } catch (e) { if (msg) msg.textContent = e.message; }
+  };
+  document.getElementById("autosharpnow").onclick = async () => {
+    try {
+      const r = await postJSON("api/auto-sharp/activate-now", {});
+      const a = r.activation || {};
+      if (a.state === "sharp" || a.state === "already_sharp") {
+        slot.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="note">⚡ <span>Skarp styrning är på. EnergyWizard styr nu värme, laddning och varmvatten efter elpriset. Du kan slå på skuggläge när som helst.</span></div></div>`;
+      } else if (a.state === "probing") {
+        if (msg) msg.innerHTML = `<span>Provskrivning pågår. Skarp styrning slås på först när provet är grönt.</span>`;
+      } else if (msg) {
+        msg.textContent = a.error || "";
+      }
+    } catch (e) { if (msg) msg.textContent = e.message; }
+  };
+}
+
 // Skugglägesrapporten (shadow_report.py): efter 30 räknade dygn i skuggläge, uppdaterad
 // vid 60. Samma siffror som Sparat-kortet: styrningen är huvudvärdet, total nytta inkl.
 // solel separat, solel/elstöd egna poster. Klarspråk, aldrig "MPC". Döljbar med "Inte nu".
