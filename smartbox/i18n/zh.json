@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "只有擁有者可以控制每台設備，其他路徑是讀取和備用。",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "主動控制是預設：實際控制只會在驗證和測試寫入為綠色時自動開啟。",
   "Skuggläge går att välja i stället.": "可以改選影子模式。",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "再次點按搜尋我的家並核准建議。驗證和測試寫入為綠色時，主動控制是預設；可以改選影子模式。"
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "再次點按搜尋我的家並核准建議。驗證和測試寫入為綠色時，主動控制是預設；可以改選影子模式。",
+  "Aktiv styrning på": "主動控制已開啟",
+  "Aktiv styrning är av": "主動控制已關閉",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "在您開啟主動控制之前，影子模式有效。",
+  "Slå på aktiv styrning": "開啟主動控制",
+  "Stäng av aktiv styrning": "關閉主動控制",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "主動控制已關閉。房屋處於影子模式，不控制任何設備。",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "雲端規劃已開啟。請驗證以啟動主動控制。",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "開啟：房屋以雲端規劃實際受控。關閉：影子模式 — EnergyWizard 會計算並顯示，但不向設備傳送任何指令。",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "主動控制已開啟：房屋以雲端規劃實際受控 — 點按以查看驗證",
+  "Prenumerationen är inaktiv.": "訂閱未啟用。",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "它通常會自動開啟，匿名且無需電子郵件，公開測試期間免費，之後收取低額費用。在您家，它在設定中已關閉或暫停。"
 }

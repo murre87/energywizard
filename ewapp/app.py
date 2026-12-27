@@ -1919,10 +1919,18 @@ def shadow_get(request: Request):
     except Exception:
         scopes = None          # okänt påstås aldrig vara "inget styrs"
         shadowed = None
+    try:
+        import planner_status
+        planner_cloud = planner_status.cloud_status(
+            ew_settings.get if ew_settings else (lambda k, d=None: d),
+            shadow_house=shadow.active())
+    except Exception:
+        planner_cloud = None
     return {"ok": True, "active": shadow.active(), "verified": valid,
             "no_equipment": any(i["id"] == "utrustning" for i in _items),
             "scoped_controls": scopes,
             "shadowed_controls": shadowed,
+            "planner_cloud": planner_cloud,
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower()
             in ("1", "true", "ja", "yes")}
 

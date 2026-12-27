@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "Doar proprietarul poate controla fiecare dispozitiv, celelalte căi sunt citire și rezervă.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "Controlul activ este implicit: controlul real pornește automat doar când verificarea și scrierea de test sunt verzi.",
   "Skuggläge går att välja i stället.": "În schimb poate fi ales modul umbră.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Atinge din nou Caută în casa mea și aprobă sugestia. Controlul activ este implicit când verificarea și scrierea de test sunt verzi; în schimb poate fi ales modul umbră."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Atinge din nou Caută în casa mea și aprobă sugestia. Controlul activ este implicit când verificarea și scrierea de test sunt verzi; în schimb poate fi ales modul umbră.",
+  "Aktiv styrning på": "Control activ pornit",
+  "Aktiv styrning är av": "Controlul activ este oprit",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "Modul umbră se aplică până pornești controlul activ.",
+  "Slå på aktiv styrning": "Pornește controlul activ",
+  "Stäng av aktiv styrning": "Oprește controlul activ",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "Controlul activ este oprit. Casa este în modul umbră și nimic nu este controlat.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "Planificarea în cloud este pornită. Verifică pentru a porni controlul activ.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "Pornit: casa este controlată real cu planificarea în cloud. Oprit: modul umbră — EnergyWizard calculează și arată, dar nu trimite nimic dispozitivelor.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "Controlul activ este pornit: casa este controlată real cu planificarea în cloud — atinge pentru a vedea verificarea",
+  "Prenumerationen är inaktiv.": "Abonamentul este inactiv.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "Normal se pornește automat, anonim și fără e-mail, gratuit în beta deschisă cu o taxă mică mai târziu. La tine este oprită sau în pauză în setări."
 }

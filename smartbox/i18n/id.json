@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "Hanya pemilik yang boleh mengontrol setiap perangkat, jalur lain adalah membaca dan cadangan.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "Kontrol aktif adalah bawaan: kontrol nyata menyala otomatis hanya saat verifikasi dan penulisan uji hijau.",
   "Skuggläge går att välja i stället.": "Mode bayangan dapat dipilih sebagai gantinya.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Ketuk Cari di rumah saya lagi dan setujui sarannya. Kontrol aktif adalah bawaan saat verifikasi dan penulisan uji hijau; mode bayangan dapat dipilih sebagai gantinya."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Ketuk Cari di rumah saya lagi dan setujui sarannya. Kontrol aktif adalah bawaan saat verifikasi dan penulisan uji hijau; mode bayangan dapat dipilih sebagai gantinya.",
+  "Aktiv styrning på": "Kontrol aktif menyala",
+  "Aktiv styrning är av": "Kontrol aktif mati",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "Mode bayangan berlaku sampai Anda menyalakan kontrol aktif.",
+  "Slå på aktiv styrning": "Nyalakan kontrol aktif",
+  "Stäng av aktiv styrning": "Matikan kontrol aktif",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "Kontrol aktif mati. Rumah dalam mode bayangan dan tidak ada yang dikontrol.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "Perencanaan cloud menyala. Verifikasi untuk memulai kontrol aktif.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "Menyala: rumah dikontrol sungguhan dengan perencanaan cloud. Mati: mode bayangan — EnergyWizard menghitung dan menampilkan tetapi tidak mengirim apa pun ke perangkat.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "Kontrol aktif menyala: rumah dikontrol sungguhan dengan perencanaan cloud — ketuk untuk melihat verifikasi",
+  "Prenumerationen är inaktiv.": "Langganan tidak aktif.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "Biasanya menyala otomatis, anonim dan tanpa email, gratis selama beta terbuka dengan biaya rendah nanti. Di rumah Anda, ini mati atau dijeda di pengaturan."
 }

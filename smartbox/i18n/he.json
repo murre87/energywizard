@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "רק הבעלים יכול לשלוט בכל מכשיר, נתיבים אחרים הם קריאה וגיבוי.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "בקרה פעילה היא ברירת המחדל: בקרה אמיתית מופעלת אוטומטית רק כשהאימות וכתיבת הבדיקה ירוקים.",
   "Skuggläge går att välja i stället.": "אפשר לבחור במצב צל במקום זאת.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "הקישו שוב על חיפוש בבית שלי ואשרו את ההצעה. בקרה פעילה היא ברירת המחדל כשהאימות וכתיבת הבדיקה ירוקים; אפשר לבחור במצב צל במקום זאת."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "הקישו שוב על חיפוש בבית שלי ואשרו את ההצעה. בקרה פעילה היא ברירת המחדל כשהאימות וכתיבת הבדיקה ירוקים; אפשר לבחור במצב צל במקום זאת.",
+  "Aktiv styrning på": "הבקרה הפעילה מופעלת",
+  "Aktiv styrning är av": "הבקרה הפעילה כבויה",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "מצב צל חל עד שתפעיל את הבקרה הפעילה.",
+  "Slå på aktiv styrning": "הפעל בקרה פעילה",
+  "Stäng av aktiv styrning": "כבה בקרה פעילה",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "הבקרה הפעילה כבויה. הבית במצב צל ושום דבר לא נשלט.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "תכנון הענן מופעל. אמת כדי להתחיל בקרה פעילה.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "מופעל: הבית נשלט באמת עם תכנון ענן. כבוי: מצב צל — EnergyWizard מחשב ומציג אבל לא שולח כלום למכשירים.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "הבקרה הפעילה מופעלת: הבית נשלט באמת עם תכנון ענן — הקש כדי לראות את האימות",
+  "Prenumerationen är inaktiv.": "המנוי לא פעיל.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "היא מופעלת בדרך כלל אוטומטית, באופן אנונימי וללא דוא\"ל, בחינם בבטא פתוחה עם תשלום נמוך בהמשך. אצלך היא כבויה או מושהית בהגדרות."
 }

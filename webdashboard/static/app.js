@@ -600,10 +600,10 @@ function premiumStripHtml(planner, items) {
     body = `<div style="margin-top:6px">${st.endsWith("stale") ? premiumTimeHtml(planner.last_ok_at, "Senaste plan räknades kl {tid}.") + " " : ""}<span>Den lokala grunden styr huset just nu, och säkerhetsspärrarna är alltid lokala.</span></div><div class="note" style="margin-top:6px">${premiumTimeHtml(planner.last_fallback_at, "Föll tillbaka till den lokala grunden kl {tid}.")} ${premiumFallbackCauseHtml(planner)}</div>`;
   } else if (st === "payment_required") {
     badge = `<span class="badge warn">⚠️ <span>Premiumplaneringen är pausad</span></span>`;
-    body = `<div style="margin-top:6px"><span>Prenumerationen är inaktiv. Den lokala grunden styr huset som vanligt.</span></div>`;
+    body = `<div style="margin-top:6px"><span>Prenumerationen är inaktiv.</span> <span>Skuggläge gäller tills du slår på aktiv styrning.</span></div>`;
   } else if (planner.opt_out) {
     badge = `<span class="badge off">✨ <span>Molnplaneringen är avstängd</span></span>`;
-    body = `<div style="margin-top:6px"><span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span></div>`;
+    body = `<div style="margin-top:6px"><span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span> <span>Skuggläge gäller tills du slår på aktiv styrning.</span></div>`;
   } else if (st === "inactive" && planner.auto_pending) {
     badge = `<span class="badge off">✨ <span>Premiumplaneringen</span></span>`;
     body = `<div style="margin-top:6px"><span>Molnplaneringen kopplas på automatiskt, anonymt och utan e-post. Den är inte kopplad än, så ingen molnplan finns än — den lokala grunden styr huset och EnergyWizard försöker igen automatiskt.</span></div>`;
@@ -615,20 +615,29 @@ function premiumStripHtml(planner, items) {
   const cloudOn = ["working", "waiting", "starting", "failed", "stale", "payment_required"].includes(st);
   const cloudNote = cloudOn
     ? `<div class="note" style="margin-top:6px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>` : "";
+  // EN brytare (Emil 2026-12-27): statusen är aktiv styrning på/av —
+  // på kräver skarpt hus OCH aktiv molnplanering, annars skuggläge.
+  const aktiv = cloudOn && st !== "payment_required" && !planner.shadow_house;
+  const aktivBadge = aktiv
+    ? `<span class="badge on">⚡ <span>Aktiv styrning på</span></span>`
+    : `<span class="badge off">🕶️ <span>Aktiv styrning är av</span></span>`;
   const optBtn = planner.env_locked ? ""
-    : cloudOn ? `<button class="icobtn" data-planner-opt="opt-out" style="margin-top:8px"><span>Stäng av molnplaneringen</span></button>`
-    : st === "inactive" ? `<button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>` : "";
+    : cloudOn ? `<button class="icobtn" data-planner-opt="opt-out" style="margin-top:8px"><span>Stäng av aktiv styrning</span></button>`
+    : st === "inactive" ? `<button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på aktiv styrning</span></button>` : "";
   return `<div id="premiumstrip" style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft);border-radius:10px;padding:10px 12px;margin:4px 0 12px;overflow-wrap:anywhere">
-    <div>${badge}</div>${body}${shadowHouse}${cloudNote}${optBtn}</div>`;
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${aktivBadge}${badge}</div>${body}${shadowHouse}${cloudNote}${optBtn}</div>`;
 }
 
-// Ägarens på/av för molnplaneringen (Emil 2026-12-26). Servern kräver
-// ägarroll; felet visas ärligt i stället för låtsad framgång.
+// Ägarens EN brytare (Emil 2026-12-27): av = moln av + skuggläge
+// (servern sätter båda), på = molnet kopplas på och verifieringen
+// startar aktiv styrning — opt-in ensam slår aldrig på skarpt.
 async function plannerOptToggle(action, btn) {
   btn.disabled = true;
   try {
     await api("api/planner/" + action, { method: "POST", body: "{}" });
-    toast(action === "opt-out" ? "Molnplaneringen är avstängd. Den lokala grunden styr huset." : "Molnplaneringen är påslagen. Första planen hämtas nu.");
+    toast(action === "opt-out" ? "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs." : "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.");
+    if (window.refreshSharpButton) window.refreshSharpButton();
+    if (action === "opt-in" && window.openVerification) { window.openVerification(); return; }
     if (currentPage === "om") renderOm();
     else if (currentPage === "oversikt") renderOversikt();
     else location.reload();
@@ -1704,10 +1713,10 @@ async function renderOversikt() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div style="flex:1 1 260px">
           <b>✨ <span>Molnplaneringen är inte påslagen</span></b>
-          <div class="note" style="margin-top:4px"><span>Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna. Den lokala grunden styr huset under tiden, och säkerhetsspärrarna är alltid lokala.</span> <a href="#om" id="planneromlink" style="color:var(--acc)"><span>Läs mer under Om EnergyWizard</span></a>.</div>
+          <div class="note" style="margin-top:4px"><span>Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.</span> <span>Skuggläge gäller tills du slår på aktiv styrning.</span> <a href="#om" id="planneromlink" style="color:var(--acc)"><span>Läs mer under Om EnergyWizard</span></a>.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="icobtn" data-planner-opt="opt-in" style="font-weight:700;background:var(--primary);color:#fff;border-color:var(--acc)"><span>Slå på molnplaneringen</span></button>
+          <button class="icobtn" data-planner-opt="opt-in" style="font-weight:700;background:var(--primary);color:#fff;border-color:var(--acc)"><span>Slå på aktiv styrning</span></button>
           <button class="icobtn" id="plannerdismiss"><span>Visa inte igen</span></button>
         </div>
       </div>
@@ -3953,29 +3962,45 @@ function shadowedControlsText(data) {
 }
 
 async function mountShadow() {
-  let d;
+  let d, cloud = null;
   const t0 = document.getElementById("shadowtoggle"), list0 = document.getElementById("shadowlist");
-  try { d = await api("api/shadow"); } catch (e) {
+  try { d = await api("api/shadow"); cloud = await api("api/planner/status").catch(() => null); } catch (e) {
     if (t0) t0.disabled = true;
     if (list0) list0.innerHTML = `<div class="note" role="alert">Skuggläget kunde inte läsas (${esc(userErr(e))}). Brytaren är avstängd tills servern svarar - läget är okänt, inte av.</div>`;
     return;
   }
   const t = t0, list = list0;
   if (!t) return;
-  t.checked = d.active;
+  // EN brytare: på bara när skarpt OCH molnet aktivt; moln av/pausad
+  // visas som av (skuggläge) även om skuggflaggan råkar vara av.
+  const aktiv = !d.active && !!(cloud && cloud.active);
+  t.checked = aktiv;
   t.disabled = d.forced_by_env;
   t.onchange = async () => {
-    // #953: att stänga av skuggläget = starta skarp styrning via verifieringen.
-    if (!t.checked && d.active && window.openVerification) {
-      t.checked = true;
-      window.openVerification();
+    if (t.checked) {
+      // På: koppla molnet först om det är av, sedan verifieringen som
+      // startar skarpt (#953) — aldrig skarpt utan moln.
+      t.checked = aktiv;
+      try {
+        if (!(cloud && cloud.active)) {
+          const r = await api("api/planner/opt-in", { method: "POST", body: "{}" });
+          if (!(r && r.planner_cloud && r.planner_cloud.active)) {
+            toast("Skuggläge gäller tills du slår på aktiv styrning."); mountShadow(); return;
+          }
+          toast("Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.");
+        }
+      } catch (e) { toast(userErr(e)); mountShadow(); return; }
+      if (window.openVerification) window.openVerification();
+      mountShadow();
       return;
     }
-    try { await postJSON("api/shadow", { active: t.checked }); toast("Skuggläget har uppdaterats"); mountShadow(); if (window.refreshSharpButton) window.refreshSharpButton(); }
+    // Av: skuggläge (molnet får jämföra vidare; stäng av helt i plankortet).
+    try { await postJSON("api/shadow", { active: true }); toast("Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs."); mountShadow(); if (window.refreshSharpButton) window.refreshSharpButton(); }
     catch (e) { t.checked = !t.checked; toast(userErr(e)); }
   };
   list.innerHTML = (d.forced_by_env ? `<div class="note">Påslaget med SHADOW_MODE i miljön.</div>` : "")
     + (d.active ? `<div class="note">${esc(I18N.tr(shadowScopeText(d)))}</div>` : "")
+    + (!d.active && !(cloud && cloud.active) ? `<div class="note"><span>Skuggläge gäller tills du slår på aktiv styrning.</span></div>` : "")
     + (shadowedControlsText(d) ? `<div class="note">${esc(I18N.tr(shadowedControlsText(d)))}</div>` : "")
     + ((d.actions || []).length ? `<div class="note" style="margin-bottom:6px">Hade gjort (senaste först):</div>` + (d.actions || []).slice(0, 30).map((a) =>
       `<div style="display:flex;flex-wrap:wrap;column-gap:12px;padding:6px 0;border-top:1px solid var(--line)"><span class="note" style="min-width:120px">${esc(a.ts)}</span>
@@ -7154,8 +7179,8 @@ async function renderInstallningar() {
     </div>
     <div class="card" style="margin-bottom:16px" id="shadowcard">
       <div class="togglerow" style="align-items:flex-start;gap:14px"><div>
-        <div style="font-size:1.1rem;font-weight:700">🕶️ Skuggläge${helpBtn("sharp")}</div>
-        <div class="note" style="margin-top:4px;line-height:1.5">${esc(I18N.tr("Skuggläge låter dig prova planeringen utan enhetskommandon. Separat godkända lokala styrundantag visas nedan."))}</div></div>
+        <div style="font-size:1.1rem;font-weight:700">⚡ <span>Aktiv styrning</span>${helpBtn("sharp")}</div>
+        <div class="note" style="margin-top:4px;line-height:1.5">${esc(I18N.tr("På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna."))}</div></div>
         <label class="switch" style="flex:0 0 auto"><input type="checkbox" id="shadowtoggle"><span class="slider"></span></label></div>
       <div id="shadowlist" style="margin-top:10px"></div>
     </div>
@@ -8614,12 +8639,12 @@ async function renderOm() {
         <b>✅ Molnoptimeraren är aktiv (Gratis öppen beta)</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
         <div class="note" style="margin-top:4px">${st.state === "working" ? premiumTimeHtml(st.last_ok_at, "Premiumplaneringen arbetar. Senaste plan räknades kl {tid}.") : st.state === "waiting" || st.state === "starting" ? "<span>Premiumplaneringen är påslagen, men ingen plan har räknats än. Den lokala grunden styr huset tills första planen är klar.</span>" : "<span>Premiumplaneringen svarar inte just nu. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span>"}</div>
         <div class="note" style="margin-top:4px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>
-        ${st.env_locked ? "" : `<button class="icobtn" data-planner-opt="opt-out" style="margin-top:8px"><span>Stäng av molnplaneringen</span></button>`}
+        ${st.env_locked ? "" : `<button class="icobtn" data-planner-opt="opt-out" style="margin-top:8px"><span>Stäng av aktiv styrning</span></button>`}
       </div>`
     : st.status === "payment_required"
     ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--warn,#f59e0b)">
         <b>⚠️ Molnoptimeraren är registrerad men prenumerationen är inaktiv</b>${st.email ? ` <span class="note">· ${esc(st.email)}</span>` : ""}
-        <div class="note" style="margin-top:4px">Lokal basstyrning gäller tills prenumerationen är aktiv igen.</div>${sendLogBtn()}
+        <div class="note" style="margin-top:4px"><span>Skuggläge gäller tills du slår på aktiv styrning.</span></div>${sendLogBtn()}
       </div>`
     : st.status === "shadow"
     ? `<div style="margin:14px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)">
@@ -8630,8 +8655,8 @@ async function renderOm() {
     : st.opt_out
     ? `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--line)">
         <b>✨ <span>Molnplaneringen är avstängd</span></b>
-        <div class="note" style="margin-top:4px"><span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span></div>
-        <button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>
+        <div class="note" style="margin-top:4px"><span>Du har stängt av molnplaneringen. Den lokala grunden styr huset, och säkerhetsspärrarna är alltid lokala.</span> <span>Skuggläge gäller tills du slår på aktiv styrning.</span></div>
+        <button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på aktiv styrning</span></button>
       </div>`
     : st.auto_pending
     ? `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--acc,#10b981)">
@@ -8640,8 +8665,8 @@ async function renderOm() {
       </div>`
     : `<div style="margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--acc,#10b981)">
         <b>✨ <span>Molnplaneringen är inte påslagen</span></b>
-        <div class="note" style="margin-top:4px"><span>Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna. Den lokala grunden styr huset under tiden, och säkerhetsspärrarna är alltid lokala.</span></div>
-        ${st.env_locked ? "" : `<button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på molnplaneringen</span></button>`}
+        <div class="note" style="margin-top:4px"><span>Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.</span> <span>Skuggläge gäller tills du slår på aktiv styrning.</span></div>
+        ${st.env_locked ? "" : `<button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på aktiv styrning</span></button>`}
       </div>`;
   main.innerHTML = `
     <div class="card" style="max-width:780px;line-height:1.6">

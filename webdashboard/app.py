@@ -1984,9 +1984,9 @@ async def planner_register(request: Request):
 
 @app.post("/api/planner/opt-out")
 async def planner_opt_out(request: Request):
-    """Ägaren stänger av molnplaneringen (Emil 2026-12-26): nyckeln tas
-    bort, bryggan tappar den inom 30 s och den lokala grunden styr.
-    Skugg-/skarpläget ändras inte. Bara ägaren."""
+    """Ägaren stänger av aktiv styrning (Emil 2026-12-27: skarp och moln
+    är samma sak): molnnyckeln tas bort OCH huset sätts i skuggläge —
+    ej moln = skuggläge, aldrig skarpt utan moln. Bara ägaren."""
     role, _ = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"error": "Bara ägaren kan stänga av molnplaneringen"}, status_code=403)
@@ -1994,15 +1994,28 @@ async def planner_opt_out(request: Request):
         import planner_auto
     except ImportError:
         return JSONResponse({"error": "Molnplaneringen kunde inte stängas av just nu"}, status_code=503)
+    was_shadow = bool(ew_settings.get("shadow_mode", False))
     result = planner_auto.opt_out()
-    return {"ok": True, **result, "planner_cloud": _planner_cloud_status()}
+    ew_settings.update(
+        shadow_mode=True,
+        shadow_choice={"mode": "shadow", "via": "planner_opt_out",
+                       "at": int(time.time()), "explicit": True})
+    if not was_shadow:
+        try:
+            import shadow_report
+            shadow_report.start_period()
+        except Exception:
+            pass
+    return {"ok": True, **result, "shadow": True,
+            "planner_cloud": _planner_cloud_status()}
 
 
 @app.post("/api/planner/opt-in")
 async def planner_opt_in(request: Request):
     """Ägaren slår på molnplaneringen igen: tidigare nej rensas och
-    kopplingen görs direkt, anonymt utan e-post. Ärligt svar om det
-    inte går — då försöker bakgrundstråden igen, aldrig fake-success."""
+    kopplingen görs direkt, anonymt utan e-post. Slår INTE på skarpt
+    själv — aktiv styrning startas först efter verifieringen, så
+    skuggläget ligger kvar tills dess. Ärligt svar om det inte går."""
     role, _ = AUTH.session(request)
     if role != "owner":
         return JSONResponse({"error": "Bara ägaren kan slå på molnplaneringen"}, status_code=403)

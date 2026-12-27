@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "Nur der Besitzer darf jedes Gerät steuern, andere Wege sind Lesen und Reserve.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "Aktive Steuerung ist Standard: Die echte Steuerung schaltet sich automatisch erst ein, wenn Verifizierung und Testschreiben grün sind.",
   "Skuggläge går att välja i stället.": "Stattdessen kann der Schattenmodus gewählt werden.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Tippen Sie erneut auf Mein Zuhause durchsuchen und genehmigen Sie den Vorschlag. Aktive Steuerung ist Standard, wenn Verifizierung und Testschreiben grün sind; stattdessen kann der Schattenmodus gewählt werden."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Tippen Sie erneut auf Mein Zuhause durchsuchen und genehmigen Sie den Vorschlag. Aktive Steuerung ist Standard, wenn Verifizierung und Testschreiben grün sind; stattdessen kann der Schattenmodus gewählt werden.",
+  "Aktiv styrning på": "Aktive Steuerung ein",
+  "Aktiv styrning är av": "Aktive Steuerung ist aus",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "Der Schattenmodus gilt, bis du die aktive Steuerung einschaltest.",
+  "Slå på aktiv styrning": "Aktive Steuerung einschalten",
+  "Stäng av aktiv styrning": "Aktive Steuerung ausschalten",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "Die aktive Steuerung ist ausgeschaltet. Das Haus ist im Schattenmodus und nichts wird gesteuert.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "Die Cloud-Planung ist eingeschaltet. Verifiziere, um die aktive Steuerung zu starten.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "Ein: Das Haus wird mit Cloud-Planung wirklich gesteuert. Aus: Schattenmodus — EnergyWizard rechnet und zeigt, sendet aber nichts an die Geräte.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "Aktive Steuerung ist ein: Das Haus wird mit Cloud-Planung wirklich gesteuert — tippe, um die Verifizierung zu sehen",
+  "Prenumerationen är inaktiv.": "Das Abonnement ist inaktiv.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "Sie schaltet sich normalerweise automatisch ein, anonym und ohne E-Mail, kostenlos in der offenen Beta mit später niedriger Gebühr. Bei dir ist sie in den Einstellungen ausgeschaltet oder pausiert."
 }

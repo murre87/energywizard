@@ -188,11 +188,12 @@ def test_mobil_toppbar_a_2026_12_18():
     assert "fallbackCopy" in wd2 and 'execCommand("copy")' in wd2
     assert ".w2-houseid-empty { display:none !important; }" in css
     # Piller + kort Skarp-etikett på mobil, full text på dator
-    assert "html.w2m #cloudbtn, html.w2m #sharpbtn { border-radius:99px" in css
+    assert "html.w2m #sharpbtn { border-radius:99px" in css
     assert "html.w2m #sharpbtn .tb-full { display:none; }" in css
     ver = _read("webdashboard/static/verification.js")
     assert 'class="tb-full"' in ver and 'class="tb-short"' in ver
-    assert 'tr("Skarp på")' in ver and 'tr("Skarp styrning på")' in ver
+    assert 'tr("Aktiv styrning")' in ver and 'tr("Aktiv styrning på")' in ver
+    assert 'tr("Skuggläge")' in ver and "cloudbtn" not in ver
     vcss = _read("webdashboard/static/verification.css")
     assert ".tb-short { display:none; }" in vcss
     # Titeln kläms inte av knapparna: brand-block får sin bredd, knappar fasta

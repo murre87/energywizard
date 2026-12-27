@@ -5,8 +5,7 @@
 .topbar .brand-block { min-width:0; overflow:hidden; }
 #house-id { font-size:.55rem; opacity:.45; display:block; max-width:100%; white-space:nowrap; overflow:hidden;
   text-overflow:ellipsis; text-align:left; }
-#cloudbtn { margin-left:auto; white-space:nowrap; flex:none; }
-#sharpbtn { font-weight:700; white-space:nowrap; flex:none;
+#sharpbtn { margin-left:auto; font-weight:700; white-space:nowrap; flex:none;
   background:#1D6FB8; border:1px solid #1D6FB8; color:#fff; }
 #sharpbtn.shadow { background:#e8edf3; border-color:#c4cfdb; color:#5b6b7f; }
 #sharpbtn.shadow.ready { background:#1D6FB8; border-color:#1D6FB8; color:#fff; }
@@ -17,7 +16,7 @@
 .tb-short { display:none; }
 @media (max-width:860px) {
   .topbar { padding:0 10px; gap:6px; }
-  #sharpbtn, #cloudbtn { padding:0 10px; font-size:.8rem; }
+  #sharpbtn { padding:0 10px; font-size:.8rem; }
   .topbar a.icobtn span { display:none; }
   #logoutbtn { padding:0 8px; font-size:.8rem; }
   #sharpbtn .tb-full { display:none; }

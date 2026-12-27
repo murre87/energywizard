@@ -187,7 +187,7 @@ html.w2m .brand-block { min-width:0; flex:0 1 auto; }
 html.w2m .brand { min-width:0; overflow:hidden; gap:7px; }
 html.w2m #pagetitle { font-size:.98rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.w2m .topbar .icobtn { padding:0 8px; height:44px; min-width:44px; font-size:.8rem; white-space:nowrap; flex:none; }
-html.w2m #cloudbtn, html.w2m #sharpbtn { border-radius:99px; padding:0 9px; font-size:.78rem; }
+html.w2m #sharpbtn { border-radius:99px; padding:0 9px; font-size:.78rem; }
 html.w2m #sharpbtn .tb-full { display:none; }
 html.w2m #sharpbtn .tb-short { display:inline; }
 html.w2m .w2-morebtn { min-width:40px; padding:0 6px; }

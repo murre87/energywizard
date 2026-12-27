@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "Chỉ chủ sở hữu mới có thể điều khiển mỗi thiết bị, các đường khác là đọc và dự phòng.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "Điều khiển chủ động là mặc định: điều khiển thật chỉ tự động bật khi xác minh và ghi thử xanh.",
   "Skuggläge går att välja i stället.": "Có thể chọn chế độ bóng thay vào đó.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Chạm lại Tìm trong nhà của tôi và phê duyệt đề xuất. Điều khiển chủ động là mặc định khi xác minh và ghi thử xanh; có thể chọn chế độ bóng thay vào đó."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Chạm lại Tìm trong nhà của tôi và phê duyệt đề xuất. Điều khiển chủ động là mặc định khi xác minh và ghi thử xanh; có thể chọn chế độ bóng thay vào đó.",
+  "Aktiv styrning på": "Điều khiển chủ động đang bật",
+  "Aktiv styrning är av": "Điều khiển chủ động đang tắt",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "Chế độ bóng áp dụng cho đến khi bạn bật điều khiển chủ động.",
+  "Slå på aktiv styrning": "Bật điều khiển chủ động",
+  "Stäng av aktiv styrning": "Tắt điều khiển chủ động",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "Điều khiển chủ động đã tắt. Nhà ở chế độ bóng và không điều khiển gì cả.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "Lập kế hoạch đám mây đã bật. Xác minh để bắt đầu điều khiển chủ động.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "Bật: nhà được điều khiển thật bằng lập kế hoạch đám mây. Tắt: chế độ bóng — EnergyWizard tính toán và hiển thị nhưng không gửi gì tới thiết bị.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "Điều khiển chủ động đang bật: nhà được điều khiển thật bằng lập kế hoạch đám mây — chạm để xem xác minh",
+  "Prenumerationen är inaktiv.": "Gói đăng ký không hoạt động.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "Nó thường tự bật, ẩn danh và không cần email, miễn phí trong beta mở với phí thấp sau này. Tại nhà bạn, nó đang tắt hoặc tạm dừng trong cài đặt."
 }

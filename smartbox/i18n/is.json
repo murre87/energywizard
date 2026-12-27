@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "Aðeins eigandinn má stýra hverju tæki, aðrar leiðir eru lestur og varaleið.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "Virk stýring er sjálfgefin: raunveruleg stýring kviknar sjálfkrafa aðeins þegar staðfesting og prófskrif eru græn.",
   "Skuggläge går att välja i stället.": "Hægt er að velja skuggaham í staðinn.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Smelltu aftur á Leita á heimili mínu og samþykktu tillöguna. Virk stýring er sjálfgefin þegar staðfesting og prófskrif eru græn; hægt er að velja skuggaham í staðinn."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Smelltu aftur á Leita á heimili mínu og samþykktu tillöguna. Virk stýring er sjálfgefin þegar staðfesting og prófskrif eru græn; hægt er að velja skuggaham í staðinn.",
+  "Aktiv styrning på": "Virk stýring á",
+  "Aktiv styrning är av": "Virk stýring er af",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "Skuggahamur gildir þar til þú kveikir á virkri stýringu.",
+  "Slå på aktiv styrning": "Kveikja á virkri stýringu",
+  "Stäng av aktiv styrning": "Slökkva á virkri stýringu",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "Virk stýring er slökkt. Húsið er í skuggaham og ekkert er stýrt.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "Skýjaáætlun er á. Staðfestu til að hefja virka stýringu.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "Á: húsinu er stýrt í alvöru með skýjaáætlun. Af: skuggahamur — EnergyWizard reiknar og sýnir en sendir ekkert til tækjanna.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "Virk stýring er á: húsinu er stýrt í alvöru með skýjaáætlun — ýttu til að sjá staðfestinguna",
+  "Prenumerationen är inaktiv.": "Áskriftin er óvirk.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "Hún kviknar venjulega sjálfkrafa, nafnlaust og án tölvupósts, ókeypis í opinni beta með lágu gjaldi síðar. Hjá þér er hún slökkt eða í bið í stillingunum."
 }

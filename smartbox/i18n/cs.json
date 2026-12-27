@@ -6406,5 +6406,16 @@
   "Bara ägaren får styra varje enhet, övriga vägar är läsning och reserv.": "Každé zařízení smí řídit jen vlastník, ostatní cesty jsou čtení a rezerva.",
   "Aktiv styrning är standard: skarp styrning slås på automatiskt först när verifiering och provskrivning är gröna.": "Aktivní řízení je výchozí: skutečné řízení se automaticky zapne až tehdy, když jsou ověření a zkušební zápis zelené.",
   "Skuggläge går att välja i stället.": "Místo toho lze zvolit režim stínu.",
-  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Znovu klepněte na Prohledat můj domov a schvalte návrh. Aktivní řízení je výchozí, když jsou ověření a zkušební zápis zelené; místo toho lze zvolit režim stínu."
+  "Tryck Sök i mitt hem igen och godkänn förslaget. Aktiv styrning är standard när verifiering och provskrivning är gröna; skuggläge går att välja i stället.": "Znovu klepněte na Prohledat můj domov a schvalte návrh. Aktivní řízení je výchozí, když jsou ověření a zkušební zápis zelené; místo toho lze zvolit režim stínu.",
+  "Aktiv styrning på": "Aktivní řízení zapnuto",
+  "Aktiv styrning är av": "Aktivní řízení je vypnuto",
+  "Skuggläge gäller tills du slår på aktiv styrning.": "Režim stínu platí, dokud nezapnete aktivní řízení.",
+  "Slå på aktiv styrning": "Zapnout aktivní řízení",
+  "Stäng av aktiv styrning": "Vypnout aktivní řízení",
+  "Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.": "Aktivní řízení je vypnuto. Dům je v režimu stínu a nic se neřídí.",
+  "Molnplaneringen är påslagen. Verifiera för att starta aktiv styrning.": "Plánování v cloudu je zapnuto. Ověřte pro spuštění aktivního řízení.",
+  "På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.": "Zapnuto: dům je skutečně řízen plánováním v cloudu. Vypnuto: režim stínu — EnergyWizard počítá a zobrazuje, ale nic neposílá zařízením.",
+  "Aktiv styrning är på: huset styrs skarpt med molnplaneringen — tryck för att se verifieringen": "Aktivní řízení je zapnuto: dům je skutečně řízen plánováním v cloudu — klepněte pro zobrazení ověření",
+  "Prenumerationen är inaktiv.": "Předplatné je neaktivní.",
+  "Den kopplas normalt på automatiskt, anonymt och utan e-post, gratis under öppen beta med låg avgift på sikt. Hos dig är den avstängd eller pausad i inställningarna.": "Normálně se zapíná automaticky, anonymně a bez e-mailu, zdarma během otevřené bety s nízkým poplatkem později. U vás je v nastavení vypnutá nebo pozastavená."
 }
