@@ -1,1 +1,0 @@
-- **Inställningsfilens cache luras inte av snabba omskrivningar.** En lagad eller trasig energywizard.json läses nu alltid färskt när filen ändrats, så skugglägets fail-closed-skydd aldrig fastnar i ett gammalt läge.

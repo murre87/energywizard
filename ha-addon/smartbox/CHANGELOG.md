@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.437 (2026-12-27)
+- **Aktiv styrning är standard vid installation, skuggläge är ett val.** Godkänn-kortet (Översikt, Inställningar och appen) sparar med ett tryck, provskriver styrningen med återläsning och återställning, och slår på skarp styrning automatiskt först när verifiering och prov är gröna — molnplaneringen är på från början som förut. Vill du hellre bara se vad EnergyWizard hade gjort väljer du "Spara och starta i skuggläge i stället"; skuggläge kan slås på och av när som helst. Befintliga hus ändras inte: den som kör i skuggläge stannar där tills den själv trycker aktivt, och skarpa hus förblir skarpa. Overifierade enheter förblir skuggade tills de bekräftats, och lås, larm och garage rörs aldrig.
+- **Inställningsfilens cache luras inte av snabba omskrivningar.** En lagad eller trasig energywizard.json läses nu alltid färskt när filen ändrats, så skugglägets fail-closed-skydd aldrig fastnar i ett gammalt läge.
+
 ## 1.2.436 (2026-12-27)
 - **Skarpt, verifierat och första kommandot är tre skilda milstolpar.** Ett hus som styr skarpt men ännu inte godkänt verifieringen visas nu som just det i telemetrin och nyinstallationsmejlen, i stället för felaktigt som ännu inte skarpt.
 
