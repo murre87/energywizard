@@ -897,6 +897,23 @@ _ENERGY_UNITS = {"Wh", "kWh", "MWh", "GWh"}
 _warned_energy_entities = set()
 
 
+def get_state_str(entity_id):
+    """Status som text (t.ex. Miele sensor.tvattmaskin = in_use), None om okänd/saknas."""
+    if not _states_cache:
+        update_states()
+    st = (_states_cache.get(entity_id) or {}).get("state")
+    return None if st in (None, "", "unavailable", "unknown") else str(st)
+
+
+def get_energy_kwh(entity_id):
+    """Energiräknare i kWh (Wh/MWh räknas om), None om saknas. För vitvaror utan effektsensor."""
+    v = _get_numeric_state(entity_id)
+    if v is None:
+        return None
+    unit = str(((_states_cache.get(entity_id) or {}).get("attributes") or {}).get("unit_of_measurement") or "").strip()
+    return v * {"Wh": 0.001, "MWh": 1000.0}.get(unit, 1.0)
+
+
 def get_power_w(entity_id):
     """Effekt i watt oavsett vilken enhet sensorn har (W, kW, MW enligt unit_of_measurement). En batteri- eller
     mätarsensor i kW lästes förut som watt (#139). En energigivare (kWh, device_class energy) vald som

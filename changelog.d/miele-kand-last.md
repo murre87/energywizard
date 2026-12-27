@@ -1,0 +1,1 @@
+- **Tvättmaskin utan effektsensor räknas som känd last.** Vitvaror som Miele, som i Home Assistant bara ger status och energiräknare, får beräknad effekt ur räknaren (loads: energy + status) så tvätten inte längre larmar som oförklarad hög last.
