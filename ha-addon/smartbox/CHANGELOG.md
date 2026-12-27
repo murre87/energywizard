@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.445 (2026-12-27)
+- **Installationsmejlen sammanfattas — ett mejl per dygn i stället för ett per hus.** Nyinstallationsmejlen (efter 1 timme, uppföljning efter 1 och 7 dygn) köas nu och skickas som en enda sammanfattning per dygn efter klockan 09:00, fastnade hus först med nästa hjälp och loggnummer. Loggen begärs fortfarande automatiskt direkt när ett hus fastnar. Dessutom känns provkörningshus igen (generisk utrustning, ingen ort, alla installationssteg på exakt 0 sekunder — sådant som våra egna tester på servern skapar) och får inga installationsmejl alls; den 27 december blev det 155 sådana mejl på en dag.
+
 ## 1.2.444 (2026-12-27)
 - Betalning låser nu upp rätt hus även via generisk länk: webhooken kopplar via e-post, påminnelsemejl och sajt bär hus-id i Stripe-länkarna.
 
