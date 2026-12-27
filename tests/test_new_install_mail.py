@@ -391,3 +391,77 @@ def test_verifierat_skarpt_med_bara_halsa_vid_h1_och_avvisade_kommandon_larmar(t
     assert mod._new_install_tick(now + datetime.timedelta(minutes=31),
                                  send=send) == [f"sent:{h2[:8]}:h1:stuck"]
     assert sent[-1][0].startswith("🆘")
+def test_installationsmejl_sammanfattas_en_gang_per_dygn(tmp_path):
+    """Emil 2026-12-27: "får mail hela tiden" — förfallna h1/d1/d7 köas och
+    skickas som EN sammanfattning per dygn efter 09:00, inte ett mejl
+    per hus. Loggbegäran sker fortfarande direkt vid förfallotiden."""
+    mod = _mod(tmp_path, "tc_new_install_digest")
+    sent = []
+    send = lambda s, b: sent.append((s, b)) or True
+    # Tidig morgon: huset förfaller, köas, inget mejl direkt.
+    now = datetime.datetime(2026, 12, 28, 6, 0, tzinfo=UTC)  # 07:00 CET
+    h = "ab" * 8
+    _ingest(mod, h, ["country:SE", "area:SE4", "city:Kalmar",
+                     "heatpump:thermia", "meter:ha", "mode:shadow"],
+            funnel={"steps": {"installed": 0, "scan_done": 600,
+                              "equipment_saved": 36000,
+                              "meter_selected": 36600, "shadow": 37200},
+                    "commands": {}, "mode": "shadow"})
+    _set_first_seen(mod, h, now - datetime.timedelta(days=7))
+    assert mod._new_install_tick(now, send=send, digest=True) == \
+        [f"queued:{h[:8]}:d7:shadow"]
+    assert sent == []
+    # Före 09:00: fortfarande inget.
+    assert mod._send_install_digest(now, send=send) == []
+    morning = datetime.datetime(2026, 12, 28, 7, 30, tzinfo=UTC)  # 08:30 CET
+    assert mod._send_install_digest(morning, send=send) == []
+    assert sent == []
+    # Efter 09:00 CET: en sammanfattning med huset, sedan tyst.
+    after = datetime.datetime(2026, 12, 28, 8, 30, tzinfo=UTC)  # 09:30 CET
+    assert mod._send_install_digest(after, send=send) == ["digest-sent:1"]
+    assert len(sent) == 1
+    assert "sammanfattning: 1 hus" in sent[0][0]
+    assert h[:8] in sent[0][1] and "Kalmar" in sent[0][1]
+    assert "uppföljning efter 7 dygn" in sent[0][1]
+    assert mod._send_install_digest(after, send=send) == []
+    assert len(sent) == 1
+    with mod._db() as c:
+        row = c.execute("SELECT status FROM new_install_mails WHERE house = ? AND stage = 'd7'",
+                        (h,)).fetchone()
+    assert row[0] == "shadow"          # queued:shadow -> shadow efter sändning
+
+
+def test_provkorning_hus_far_inget_installationsmejl(tmp_path):
+    """2026-12-27: agenternas provkörningar på nucen skapade 174 "nya hus"
+    (generisk utrustning, SE3, ingen ort, alla funnelsteg på exakt
+    0 sekunder) och 155 h1-mejl. Sådana hus hoppas över; ett riktigt hus
+    med samma taggar men riktiga tider mejlas som vanligt."""
+    mod = _mod(tmp_path, "tc_new_install_testhouse")
+    sent = []
+    send = lambda s, b: sent.append((s, b)) or True
+    now = datetime.datetime(2026, 12, 27, 20, 0, tzinfo=UTC)
+    h = "cd" * 8
+    _ingest(mod, h, ["country:SE", "area:SE3", "heatpump:generic_climate",
+                     "solar:generic_number", "battery:generic", "meter:ha",
+                     "mode:sharp"],
+            funnel={"steps": {"installed": 0, "equipment_saved": 0,
+                              "meter_selected": 0, "verification_approved": 0,
+                              "sharp": 0},
+                    "commands": {}, "mode": "sharp"})
+    _set_first_seen(mod, h, now - datetime.timedelta(hours=2))
+    assert mod._new_install_tick(now, send=send, digest=True) == \
+        [f"test-skip:{h[:8]}:h1"]
+    assert sent == []
+    with mod._db() as c:
+        assert c.execute("SELECT COUNT(*) FROM log_requests").fetchone()[0] == 0
+        assert c.execute("SELECT COUNT(*) FROM new_install_digest").fetchone()[0] == 0
+    # Riktigt hus, samma taggar men riktiga stegtider: köas som vanligt.
+    h2 = "ef" * 8
+    _ingest(mod, h2, ["country:SE", "area:SE3", "heatpump:generic_climate",
+                      "meter:ha", "mode:shadow"],
+            funnel={"steps": {"installed": 0, "equipment_saved": 900,
+                              "meter_selected": 1200, "shadow": 1500},
+                    "commands": {}, "mode": "shadow"})
+    _set_first_seen(mod, h2, now - datetime.timedelta(hours=2))
+    assert mod._new_install_tick(now, send=send, digest=True) == \
+        [f"queued:{h2[:8]}:h1:shadow"]
