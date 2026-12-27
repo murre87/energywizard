@@ -62,12 +62,32 @@ def test_ogiltigt_trial_until_blir_null_inte_gissning():
     assert out["trial_until"] is None and out["trial_state"] is None
 
 
+def test_house_hash_till_stripe_client_reference_id():
+    import hashlib
+    # Registrerad hash vinner (exakt den planeraren känner huset på).
+    out = _status(_house(planner_house_hash="aabbccdd11223344",
+                         telemetry_id="f" * 32))
+    assert out["house_hash"] == "aabbccdd11223344"
+    # Utan registrerad hash: samma härledning som telemetrin.
+    out = _status(_house(telemetry_id="f" * 32))
+    assert out["house_hash"] == hashlib.sha256(("f" * 32).encode()).hexdigest()[:16]
+    # Inget id alls: None, aldrig hash av "unknown" (delat spökhus).
+    assert _status(_house())["house_hash"] is None
+    # Trasig lagrad hash används inte; härledningen tar över.
+    out = _status(_house(planner_house_hash="inte en hash!",
+                         telemetry_id="f" * 32))
+    assert out["house_hash"] == hashlib.sha256(("f" * 32).encode()).hexdigest()[:16]
+
+
 def test_kortet_finns_i_app_och_wd_med_stripe_och_entitled_guard():
     for rel in ("webdashboard/static/app.js", "ewapp/static/app.js"):
         src = (ROOT / rel).read_text(encoding="utf-8")
         assert "premiumSalesHtml" in src, rel
         assert "buy.stripe.com/7sY7sL2Lt7MO25jc7x5c400" in src, rel
         assert "buy.stripe.com/6oU8wP85N2su25jb3t5c401" in src, rel
+        # Båda knapparna bär husets id, annars låser betalningen inget hus.
+        assert "client_reference_id=" in src, rel
+        assert src.count("premiumStripeUrl(PREMIUM_STRIPE_") == 4, rel
         # admin/vip/beta ser aldrig säljkortet, opt-out likaså
         assert "planner.entitled || planner.opt_out" in src, rel
         # bara verklig besparing: ärlig text utan siffra när data saknas

@@ -112,9 +112,10 @@ def ensure_connected(get=None, update=None, environ=None, post=None,
                     "status": "waiting" if connected else "skipped",
                     "reason": reason}
         url = endpoint(environ)
+        hh = house_hash()
         try:
             r = post(f"{url}/register",
-                     json={"house_hash": house_hash()}, timeout=15)
+                     json={"house_hash": hh}, timeout=15)
         except Exception as e:
             echo(f"🧭 Molnplaneringen kunde inte kopplas på automatiskt "
                  f"({type(e).__name__}). Den lokala grunden styr, och "
@@ -151,6 +152,7 @@ def ensure_connected(get=None, update=None, environ=None, post=None,
             planner_url=url,
             planner_status="waiting",
             planner_auto=True,
+            planner_house_hash=hh,
             **({"planner_trial_until": data["trial_until"]}
                if data.get("trial_until") else {}),
             portal_signup={"api_key": key, "plan": plan, "email": email,

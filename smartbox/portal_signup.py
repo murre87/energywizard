@@ -83,9 +83,10 @@ def register(email: str) -> dict:
     email = str(email or "").strip().lower()
     if not news_signup.valid_email(email):
         raise PortalError(_INVALID_EMAIL)
+    hh = telemetry.house_hash()
     try:
         r = requests.post(f"{ENDPOINT}/register",
-                          json={"house_hash": telemetry.house_hash(), "email": email}, timeout=15)
+                          json={"house_hash": hh, "email": email}, timeout=15)
     except Exception:
         raise PortalError(_UNREACHABLE)
     if r.status_code == 400:
@@ -99,6 +100,7 @@ def register(email: str) -> dict:
     # molnplaneringen (planner_opt_out) ska inte ligga kvar och
     # motsäga den.
     ew_settings.update(planner_opt_out=False,
+                       planner_house_hash=hh,
                        **({"planner_trial_until": j["trial_until"]}
                           if j.get("trial_until") else {}),
                        **{KEY: {"email": email, "plan": j.get("plan") or "beta_free",

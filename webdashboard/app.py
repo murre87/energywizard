@@ -2022,6 +2022,7 @@ async def planner_register(request: Request):
     ew_settings.update(
         planner_mode="remote",
         planner_url=url,
+        planner_house_hash=hid,
         planner_token=key,
         planner_email=email,
         planner_status="waiting",

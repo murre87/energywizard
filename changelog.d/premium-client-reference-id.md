@@ -1,0 +1,1 @@
+- **Premiumbetalningen låser upp rätt hus.** Månads- och årsknapparna i appen och webbdashboarden skickar nu med husets id till Stripe, så betalningen kopplas till just det huset och molnplaneringen slås på automatiskt.
