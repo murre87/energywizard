@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.459 (2026-12-28)
+- **Flyttbara kort på skärmen, Kommande körningar och modulärt widget-underlag.** Håll in på ett kort (eller tryck *Anpassa*) i appen för att dra korten i önskad ordning och slå på/av valfria kort som *Kommande körningar* (mini-tidslinje över planerade körningar) och *Prisgraf*. `/api/widget/summary` levererar nu även timstaplar, billigaste fönster och kommande körningar till hemskärmswidgetarna, samt direktlänk till senaste Android-APK vid uppdatering.
+
 ## 1.2.458 (2026-12-28)
 - **Stilarna Platt och Klassisk fungerar igen.** Efter det nya utseendet saknade Platt och Klassisk layout för bland annat priskortet och energiflödet (jätteikon och pris som knapp). Nu har alla tre stilarna samma layout med egna ytor, och spotpriset i Soft Nordisk är läsbart i både ljust och mörkt tema.
 
