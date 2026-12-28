@@ -1334,9 +1334,9 @@ def api_monthly_report(month: str):
 
 @app.get("/api/update-status")
 def api_update_status():
-    """Finns en nyare EnergyWizard? (smartbox/update_check.py) - samma i appen och webben. None = inte känt än."""
+    """Finns en nyare EnergyWizard eller Android-app? (smartbox/update_check.py) - samma i appen och webben."""
     import update_check
-    return {"ok": True, "status": update_check.status(block=True)}   # väntar bara när svaret är äldre än sex timmar
+    return {"ok": True, "status": update_check.status(block=True), "android": update_check.android_status(block=True)}
 
 
 @app.get("/api/control-journal")
