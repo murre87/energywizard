@@ -3275,6 +3275,26 @@ async def me(request: Request):
 # värden landar på F Raka ledningar, som är standard i webbläsaren (Emil 2026-12-21).
 # Sparat eget val (E eller F) vinner alltid över standarden.
 HOUSE_VARIANTS = ("e", "f")
+OVERSIKT_BLOCKS = ("kpis", "savings", "house_plan", "runs", "devices")
+
+
+def _clean_oversikt_order(raw) -> list[str]:
+    seen: list[str] = []
+    for k in (raw if isinstance(raw, list) else []):
+        if isinstance(k, str) and k in OVERSIKT_BLOCKS and k not in seen:
+            seen.append(k)
+    for k in OVERSIKT_BLOCKS:
+        if k not in seen:
+            seen.append(k)
+    return seen
+
+
+def _clean_oversikt_hidden(raw) -> list[str]:
+    out: list[str] = []
+    for k in (raw if isinstance(raw, list) else []):
+        if isinstance(k, str) and k in OVERSIKT_BLOCKS and k not in out:
+            out.append(k)
+    return out
 
 
 def _ui_pref_key(request: Request) -> str:
@@ -3287,7 +3307,13 @@ async def api_ui_prefs(request: Request):
     prefs = ew_settings.get("ui_prefs") or {}
     mine = prefs.get(_ui_pref_key(request)) or {}
     variant = mine.get("house_variant") if mine.get("house_variant") in HOUSE_VARIANTS else "f"
-    return {"ok": True, "house_variant": variant, "house_paused": bool(mine.get("house_paused"))}
+    return {
+        "ok": True,
+        "house_variant": variant,
+        "house_paused": bool(mine.get("house_paused")),
+        "oversikt_order": _clean_oversikt_order(mine.get("oversikt_order")),
+        "oversikt_hidden": _clean_oversikt_hidden(mine.get("oversikt_hidden")),
+    }
 
 
 @app.post("/api/ui-prefs")
@@ -3296,13 +3322,27 @@ async def api_ui_prefs_save(request: Request):
     if not role:
         return JSONResponse({"detail": "Logga in först"}, status_code=401)
     body = await request.json()
-    variant = body.get("house_variant")
-    if variant not in HOUSE_VARIANTS:
-        return JSONResponse({"detail": "house_variant ska vara e eller f"}, status_code=400)
     prefs = dict(ew_settings.get("ui_prefs") or {})
-    prefs[_ui_pref_key(request)] = {"house_variant": variant, "house_paused": bool(body.get("house_paused"))}
+    key = _ui_pref_key(request)
+    prev = dict(prefs.get(key) or {})
+    if "house_variant" in body:
+        variant = body.get("house_variant")
+        if variant not in HOUSE_VARIANTS:
+            return JSONResponse({"detail": "house_variant ska vara e eller f"}, status_code=400)
+    else:
+        variant = prev.get("house_variant") if prev.get("house_variant") in HOUSE_VARIANTS else "f"
+    paused = bool(body["house_paused"]) if "house_paused" in body else bool(prev.get("house_paused"))
+    order = _clean_oversikt_order(body["oversikt_order"] if "oversikt_order" in body else prev.get("oversikt_order"))
+    hidden = _clean_oversikt_hidden(body["oversikt_hidden"] if "oversikt_hidden" in body else prev.get("oversikt_hidden"))
+    saved = {
+        "house_variant": variant,
+        "house_paused": paused,
+        "oversikt_order": order,
+        "oversikt_hidden": hidden,
+    }
+    prefs[key] = saved
     ew_settings.update(ui_prefs=prefs)
-    return {"ok": True, "house_variant": variant, "house_paused": bool(body.get("house_paused"))}
+    return {"ok": True, **saved}
 
 
 @app.get("/api/ping")

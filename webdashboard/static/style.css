@@ -4,18 +4,67 @@
    Designspråket höjt genomgående (2026): alla fyra ursprungliga sidorna delar samma
    .card/.navitem/.topbar-primitiv som de nio nya, så hela ytan känns som EN produkt
    utan att varje sidas HTML behövde skrivas om. */
-/* #955 Nordisk blå (Figma): platt, ingen glass/gradient. bg #F4F7FA, panel vit, text #142433,
-   primary #1D6FB8, deep #0F4C81, soft #E3EEF7, line #D6E2EC, amber varning, grönt bara status. */
-:root {
+/* #955 Nordisk blå (Platt, aktiv när html[data-flat] är satt) + Soft Nordisk som standard (2026-12-28):
+   samma visuella familj som ewapp och Android-appen. Kombo-regeln i Soft Nordisk: läsytor är släta och mjukt
+   upphöjda kort i samma färg som bakgrunden; tryckbara knappar och reglageknoppar har 3D-välvning; spår, piller,
+   aktiv menyrad och textfält är mjukt nedsänkta. */
+:root, :root[data-flat] {
   --bg:#F4F7FA; --card:#FFFFFF; --card2:#FFFFFF; --line:#D6E2EC; --soft:#E3EEF7;
   --txt:#142433; --mut:#52697D; --acc:#1D6FB8; --acc2:#0F4C81; --primary:#1D6FB8; --deep:#0F4C81;
-  --ok:#1E7A4C; --warn:#B45309; --flowline:#f97316; --accent:#f97316; --raise2:#F4F5F9; --amber:#D97706; --bad:#B91C1C;
+  --ok:#1E7A4C; --warn:#B45309; --flowline:#1D6FB8; --accent:#1D6FB8; --raise2:#E3EEF7; --amber:#D97706; --bad:#B91C1C;
+  --warn-bg:#FEF3C7; --bad-bg:#FEE2E2; --onacc:#FFFFFF;
   --r:14px; --r-sm:10px; --sidebar-w:252px; --shadow:0 1px 3px rgba(20,36,51,.08);
   color-scheme: light;
 }
-:root[data-theme=dark] { --bg:#0C1B29; --card:#12293D; --card2:#16324A; --line:#24455F; --soft:#16324A;
+:root[data-theme=dark], :root[data-flat][data-theme=dark] {
+  --bg:#0C1B29; --card:#12293D; --card2:#16324A; --line:#24455F; --soft:#16324A;
   --txt:#EAF2F9; --mut:#9DB4C9; --acc:#4C9BDD; --acc2:#7DB8EC; --primary:#4C9BDD; --deep:#7DB8EC;
-  --ok:#3FB68B; --warn:#F5C86B; --flowline:#8b5cf6; --accent:#a78bfa; --raise2:#1E1E29; --amber:#F5C86B; --bad:#F87171; --shadow:none; color-scheme: dark; }
+  --ok:#3FB68B; --warn:#F5C86B; --flowline:#4C9BDD; --accent:#4C9BDD; --raise2:#16324A; --amber:#F5C86B; --bad:#F87171;
+  --warn-bg:rgba(245,181,68,.16); --bad-bg:rgba(248,113,113,.16); --onacc:#0B1A28; --shadow:none; color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-flat]:not([data-theme=light]) {
+    --bg:#0C1B29; --card:#12293D; --card2:#16324A; --line:#24455F; --soft:#16324A;
+    --txt:#EAF2F9; --mut:#9DB4C9; --acc:#4C9BDD; --acc2:#7DB8EC; --primary:#4C9BDD; --deep:#7DB8EC;
+    --ok:#3FB68B; --warn:#F5C86B; --flowline:#4C9BDD; --accent:#4C9BDD; --raise2:#16324A; --amber:#F5C86B; --bad:#F87171;
+    --warn-bg:rgba(245,181,68,.16); --bad-bg:rgba(248,113,113,.16); --onacc:#0B1A28; --shadow:none; color-scheme: dark;
+  }
+}
+
+/* Soft Nordisk (standard när html inte har data-flat) */
+:root:not([data-flat]), :root:not([data-flat])[data-theme=light] {
+  --bg:#E4EBF1; --card:#E4EBF1; --card2:#E4EBF1; --soft:#D2E2F0; --line:rgba(20,36,51,.075);
+  --txt:#142433; --mut:#4F6579; --acc:#1D6FB8; --acc2:#0F4C81; --primary:#1D6FB8; --deep:#0F4C81;
+  --ok:#1E7A4C; --warn:#B45309; --flowline:#1D6FB8; --accent:#1D6FB8; --raise2:#D7E2EC; --amber:#B45309; --bad:#B42318;
+  --warn-bg:#E4EBF1; --bad-bg:#E4EBF1; --onacc:#FFFFFF;
+  --cvx:#ECF2F7; --sd:rgba(146,165,188,.58); --sl:rgba(255,255,255,.94); --emb:rgba(255,255,255,.92); --sd-in:rgba(146,165,188,.35);
+  --r:20px; --r-sm:13px;
+  --sn-up:6px 6px 14px var(--sd), -6px -6px 14px var(--sl);
+  --sn-up-sm:3px 3px 8px var(--sd), -3px -3px 8px var(--sl);
+  --sn-in:inset 3px 3px 8px var(--sd), inset -3px -3px 8px var(--sl);
+  --sn-in-sm:inset 2px 2px 5px var(--sd), inset -2px -2px 5px var(--sl);
+  --sn-dome:var(--sn-up-sm), inset 1.5px 1.5px 3px var(--emb), inset -1.5px -1.5px 4px var(--sd-in);
+  --shadow:var(--sn-up);
+  color-scheme: light;
+}
+:root:not([data-flat])[data-theme=dark] {
+  --bg:#18222E; --card:#18222E; --card2:#18222E; --soft:#1F3A54; --line:rgba(255,255,255,.065);
+  --txt:#E8EFF6; --mut:#9DB0C2; --acc:#6CB2E4; --acc2:#9CCCF0; --primary:#6CB2E4; --deep:#9CCCF0;
+  --ok:#4CC38A; --warn:#F5B544; --flowline:#6CB2E4; --accent:#6CB2E4; --raise2:#131C26; --amber:#F5B544; --bad:#FF8A7A;
+  --warn-bg:#18222E; --bad-bg:#18222E; --onacc:#0B1A28;
+  --cvx:#1E2A38; --sd:rgba(4,8,13,.78); --sl:rgba(255,255,255,.045); --emb:rgba(255,255,255,.075); --sd-in:rgba(4,8,13,.55);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-flat]):not([data-theme=light]) {
+    --bg:#18222E; --card:#18222E; --card2:#18222E; --soft:#1F3A54; --line:rgba(255,255,255,.065);
+    --txt:#E8EFF6; --mut:#9DB0C2; --acc:#6CB2E4; --acc2:#9CCCF0; --primary:#6CB2E4; --deep:#9CCCF0;
+    --ok:#4CC38A; --warn:#F5B544; --flowline:#6CB2E4; --accent:#6CB2E4; --raise2:#131C26; --amber:#F5B544; --bad:#FF8A7A;
+    --warn-bg:#18222E; --bad-bg:#18222E; --onacc:#0B1A28;
+    --cvx:#1E2A38; --sd:rgba(4,8,13,.78); --sl:rgba(255,255,255,.045); --emb:rgba(255,255,255,.075); --sd-in:rgba(4,8,13,.55);
+    color-scheme: dark;
+  }
+}
 
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body { margin:0; min-height:100%; overflow-x:clip; background:var(--bg); color:var(--txt); font:15px/1.45 "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Roboto, sans-serif; -webkit-font-smoothing:antialiased; }
@@ -45,7 +94,7 @@ h1, h2, h3 { font-family:inherit; letter-spacing:-.01em; }
 .sidebar { grid-area:side; border-right:1px solid var(--line); background:var(--card); padding:16px 12px; display:flex; flex-direction:column; gap:3px; overflow-y:auto; }
 .navgroup { margin:14px 8px 2px; font-size:.68rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
 .navgroup:first-child { margin-top:0; }
-.navitem { display:flex; align-items:center; gap:11px; min-height:44px; padding:10px 13px; border-radius:var(--r-sm); color:var(--mut); cursor:pointer; font-size:.91rem; font-weight:500; border:none; background:none; text-align:left; width:100%; font-family:inherit; position:relative; transition:background .15s, color .15s; }
+.navitem { display:flex; align-items:center; gap:11px; min-height:44px; padding:10px 13px; border-radius:var(--r-sm); color:var(--mut); cursor:pointer; font-size:.91rem; font-weight:500; border:none; background:none; text-align:left; width:100%; font-family:inherit; position:relative; transition:background .15s, color .15s, box-shadow .15s; }
 .navitem:hover { background:var(--line); color:var(--txt); }
 .navitem.on { background:var(--soft); color:var(--deep); font-weight:700; }
 .navitem.on::before { content:""; position:absolute; left:-12px; top:8px; bottom:8px; width:3px; border-radius:3px; background:var(--acc); }
@@ -57,7 +106,7 @@ main > *:first-child { animation:fadeUp .3s ease both; }
 details.ov-details { margin-bottom:16px; }
 details.ov-details > summary { cursor:pointer; font-weight:700; padding:4px 0 8px; min-height:44px; display:flex; align-items:center; }
 .card h2 { margin:0 0 6px; font-size:1.02rem; font-weight:700; } .card .note { color:var(--mut); font-size:.85rem; line-height:1.5; }
-.icobtn { display:inline-flex; align-items:center; gap:6px; place-items:center; min-width:44px; min-height:44px; height:44px; padding:0 14px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--card2); color:var(--txt); font-size:.85rem; font-weight:600; cursor:pointer; transition:transform .12s, border-color .12s, background .12s; }
+.icobtn { display:inline-flex; align-items:center; gap:6px; place-items:center; min-width:44px; min-height:44px; height:44px; padding:0 14px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--card2); color:var(--txt); font-size:.85rem; font-weight:600; cursor:pointer; transition:transform .12s, border-color .12s, background .12s, box-shadow .12s; }
 .icobtn:hover { border-color:var(--primary); }
 .icobtn:active { transform:translateY(0); }
 .placeholder { color:var(--mut); font-size:.9rem; padding:46px 20px; text-align:center; border:1px dashed var(--line); border-radius:var(--r); }
@@ -77,8 +126,8 @@ details.ov-details > summary { cursor:pointer; font-weight:700; padding:4px 0 8p
 .badge { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:999px; font-size:.78rem; font-weight:700; background:var(--line); color:var(--txt); }
 .badge.on { background:var(--soft); color:var(--ok); }
 .badge.off { background:var(--soft); color:var(--mut); }
-.badge.warn { background:#FEF3C7; color:var(--warn); }
-.badge.bad { background:#FEE2E2; color:var(--bad); }
+.badge.warn { background:var(--warn-bg); color:var(--warn); }
+.badge.bad { background:var(--bad-bg); color:var(--bad); }
 .barrow { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
 .barrow:last-child { border-bottom:none; }
 .barrow .name { flex:0 0 150px; font-size:.86rem; color:var(--mut); }
@@ -97,6 +146,28 @@ details.ov-details > summary { cursor:pointer; font-weight:700; padding:4px 0 8p
 .switch input:checked + .slider::before { transform:translateX(18px); }
 .togglerow { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 2px; border-bottom:1px solid var(--line); font-size:.88rem; }
 .togglerow:last-child { border-bottom:none; }
+
+/* Soft Nordisk kombo-regel för bas-primitiv i WD */
+html:not([data-flat]) .navitem:hover { background:transparent; color:var(--txt); }
+html:not([data-flat]) .navitem.on { background:var(--bg); color:var(--deep); box-shadow:var(--sn-in-sm); }
+html:not([data-flat]) .navitem.on::before { display:none; }
+html:not([data-flat]) .icobtn, html:not([data-flat]) .seg button, html:not([data-flat]) .setnavbtn, html:not([data-flat]) .helpbtn { background:var(--cvx); border:1px solid var(--line); box-shadow:var(--sn-dome); }
+html:not([data-flat]) .icobtn:active:not([disabled]), html:not([data-flat]) .seg button:active:not([disabled]), html:not([data-flat]) .setnavbtn:active:not([disabled]) { background:var(--bg); box-shadow:var(--sn-in-sm); transform:scale(.985); }
+html:not([data-flat]) .seg button.on, html:not([data-flat]) .setnavbtn.on, html:not([data-flat]) .icobtn.on { background:var(--bg); color:var(--deep); border-color:transparent; box-shadow:var(--sn-in-sm); }
+html:not([data-flat]) .badge { background:var(--bg); box-shadow:var(--sn-in-sm); }
+html:not([data-flat]) .barrow .track, html:not([data-flat]) .heatbatt .tank { background:var(--bg); border-color:transparent; box-shadow:var(--sn-in-sm); }
+html:not([data-flat]) .switch .slider { background:var(--bg); box-shadow:var(--sn-in-sm); }
+html:not([data-flat]) .switch .slider::before { background:var(--cvx); box-shadow:2px 2px 4px var(--sd), inset 1px 1px 2px var(--emb); }
+html:not([data-flat]) .switch input:checked + .slider { background:var(--bg); }
+html:not([data-flat]) .switch input:checked + .slider::before { background:var(--acc); }
+html:not([data-flat]) select, html:not([data-flat]) textarea,
+html:not([data-flat]) input:not([type]), html:not([data-flat]) input[type=text], html:not([data-flat]) input[type=search],
+html:not([data-flat]) input[type=password], html:not([data-flat]) input[type=email], html:not([data-flat]) input[type=url],
+html:not([data-flat]) input[type=tel], html:not([data-flat]) input[type=number], html:not([data-flat]) input[type=time],
+html:not([data-flat]) input.hhmm, html:not([data-flat]) input[type=date], html:not([data-flat]) input[type=datetime-local] {
+  background-color:var(--bg); border-color:transparent; box-shadow:var(--sn-in);
+}
+html:not([data-flat]) .loginbox button { background:var(--primary); color:var(--onacc); border-radius:14px; box-shadow:var(--sn-up-sm); }
 
 /* -- inloggning -- */
 #login { display:flex; min-height:100dvh; align-items:center; justify-content:center; padding:20px; }

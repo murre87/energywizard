@@ -44,8 +44,8 @@ html.w2m #w2-skeleton { padding:12px 10px 44px; }
 @media (prefers-reduced-motion: reduce) { .w2-skel-card b, .w2-skel-card span, .w2-skel-status i { animation:none; } }
 .w2-status { display:flex; align-items:flex-start; gap:14px; margin-bottom:16px; }
 .w2-dot { width:12px; height:12px; border-radius:50%; margin-top:7px; flex:none; background:var(--mut); }
-.w2-dot.cheap { background:var(--ok); box-shadow:0 0 0 5px var(--soft); }
-.w2-dot.exp { background:var(--amber); box-shadow:0 0 0 5px #FEF3C7; }
+.w2-dot.cheap { background:var(--ok); box-shadow:0 0 0 5px color-mix(in srgb, var(--ok) 22%, transparent); }
+.w2-dot.exp { background:var(--amber); box-shadow:0 0 0 5px color-mix(in srgb, var(--amber) 22%, transparent); }
 .w2-status h1 { margin:0; font-size:1.35rem; line-height:1.25; font-weight:750; }
 .w2-status .sub { color:var(--mut); font-size:.88rem; margin-top:3px; }
 .w2-sub-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
@@ -131,8 +131,8 @@ html.w2m .w2-chips { display:flex; }
 .w2-dev .st { font-size:.78rem; color:var(--mut); }
 .pill { display:inline-block; font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:99px; white-space:nowrap; }
 .pill.ok { background:var(--soft); color:var(--ok); }
-.pill.warn { background:#FEF3C7; color:var(--warn); }
-.pill.bad { background:#FEE2E2; color:var(--bad); }
+.pill.warn { background:var(--warn-bg); color:var(--warn); }
+.pill.bad { background:var(--bad-bg); color:var(--bad); }
 .pill.na { background:var(--line); color:var(--mut); }
 .w2-dev .rcpt { grid-column:1 / -1; font-size:.82rem; color:var(--mut); padding:6px 0 0; }
 .w2-link { background:none; border:0; color:var(--acc2); cursor:pointer; font:inherit; font-size:.8rem; padding:0; font-weight:600; }
@@ -329,3 +329,66 @@ html.w2m .numfield input[type=number] { max-width:76px; }
 .w2-gsub{font-size:.82rem;color:var(--mut);width:110px;flex:none;text-align:right}
 .w2-grest{font-size:.88rem;color:var(--mut);padding-top:12px}
 .w2-gnote{font-size:.82rem;line-height:1.5;color:var(--mut);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+
+/* ---------- Soft Nordisk i wd2 + Kommande körningar & Anpassa Översikten (2026-12-28) ---------- */
+html.w2m #w2-stylebtn { display:none; }
+html:not([data-flat]) .beta-pill, html:not([data-flat]) .pill, html:not([data-flat]) .w2-sav-pill,
+html:not([data-flat]) .w2-sub-chips > span, html:not([data-flat]) .w2-hdr-temps, html:not([data-flat]) .w2-chip.on {
+  background:var(--bg); border-color:transparent; box-shadow:var(--sn-in-sm);
+}
+html:not([data-flat]) .w2-why .body, html:not([data-flat]) .kl-ins { background:var(--bg); box-shadow:var(--sn-in-sm); }
+html:not([data-flat]) .w2-bar, html:not([data-flat]) .w2-gtrack { background:var(--bg); box-shadow:var(--sn-in-sm); }
+html:not([data-flat]) .kl-days button, html:not([data-flat]) .kl-tog,
+html:not([data-flat]) .w2-housechoice button, html:not([data-flat]) .w2-housepause {
+  background:var(--cvx); border:1px solid var(--line); box-shadow:var(--sn-dome);
+}
+html:not([data-flat]) .kl-days button.on, html:not([data-flat]) .kl-tog.on,
+html:not([data-flat]) .w2-housechoice button.on {
+  background:var(--bg); color:var(--deep); border-color:transparent; box-shadow:var(--sn-in-sm);
+}
+html:not([data-flat]) .w2-clockcard .ewpc svg { border-radius:50%; box-shadow:inset 5px 5px 12px var(--sd), inset -5px -5px 12px var(--sl); }
+html:not([data-flat]) .w2-clockcard .ewpc-panel { background:var(--bg); border-color:transparent; box-shadow:var(--sn-in-sm); }
+html:not([data-flat]) .w2-clockcard .ewpc-now, html:not([data-flat]) .w2-clockcard .ewpc-play { background:var(--cvx); border:1px solid var(--line); box-shadow:var(--sn-dome); opacity:1; color:var(--txt); }
+html.w2m:not([data-flat]) .bnav button.on { background:var(--bg); color:var(--deep); box-shadow:var(--sn-in-sm); }
+
+/* Kommande körningar (12 h mini-tidslinje som syns på alla skärmbredder utan att låsa scroll) */
+.w2-runscard { margin-bottom:16px; cursor:pointer; display:grid; gap:10px; }
+.w2-runshead { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.w2-runshead-l { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.w2-runshead h2 { margin:0; }
+.w2-runhdr { display:grid; grid-template-columns:minmax(130px, 180px) 1fr 88px; gap:10px; align-items:center; font-size:.74rem; color:var(--mut); font-weight:650; }
+.w2-runticks { display:flex; justify-content:space-between; padding:0 2px; font-variant-numeric:tabular-nums; }
+.w2-runslist { display:grid; gap:8px; }
+.w2-runrow { display:grid; grid-template-columns:minmax(130px, 180px) 1fr 88px; gap:10px; align-items:center; font-size:.88rem; }
+.w2-runlbl { display:flex; align-items:center; gap:7px; min-width:0; font-weight:650; }
+.w2-runlbl span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.w2-runtrk { position:relative; height:10px; border-radius:99px; background:var(--soft); overflow:hidden; }
+html:not([data-flat]) .w2-runtrk { background:var(--bg); box-shadow:var(--sn-in-sm); }
+.w2-runtrk i { position:absolute; top:1.5px; bottom:1.5px; border-radius:99px; min-width:8px; }
+.w2-runwin { text-align:right; font-size:.8rem; color:var(--mut); font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
+html.w2m .w2-runhdr, html.w2m .w2-runrow { grid-template-columns:minmax(98px, 120px) 1fr 76px; gap:8px; font-size:.82rem; }
+
+/* Anpassa & flytta block på WD:s Översikt */
+.w2-status { justify-content:space-between; }
+.w2-status-main { display:flex; align-items:flex-start; gap:14px; min-width:0; flex:1; }
+.w2-editbtn { flex:none; min-height:38px; height:38px; padding:0 12px; font-size:.8rem; }
+.w2-editbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:16px; border-style:dashed; border-color:var(--primary); }
+.w2-editbar-b { display:flex; gap:8px; flex-wrap:wrap; }
+@keyframes w2Jiggle { 0%, 100% { transform:rotate(-.18deg); } 50% { transform:rotate(.18deg); } }
+.w2-editing .w2-editblk:not(.dragging) { animation:w2Jiggle .38s ease-in-out infinite; }
+@media (prefers-reduced-motion:reduce) { .w2-editing .w2-editblk { animation:none !important; } }
+.w2-editblk { margin-bottom:16px; user-select:none; -webkit-user-select:none; transition:opacity .15s, transform .15s; }
+.w2-editblk.dim { opacity:.52; }
+.w2-editblk.dragging { z-index:20; opacity:.94; }
+.w2-editblk.drop-target { outline:2px dashed var(--primary); outline-offset:3px; }
+.w2-edithdr { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; margin-bottom:12px; border-bottom:1px solid var(--line); }
+.w2-dragh { display:flex; align-items:center; gap:8px; min-width:0; flex:1; cursor:grab; }
+.w2-dragh:active { cursor:grabbing; }
+.w2-dragh b { font-size:.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.w2-grip { flex:none; padding:3px 8px; border-radius:9px; font-size:.8rem; color:var(--mut); background:var(--soft); }
+html:not([data-flat]) .w2-grip { background:var(--bg); box-shadow:var(--sn-in-sm); }
+.w2-editctl { display:flex; align-items:center; gap:6px; flex:none; }
+.w2-mvbtn { min-width:34px; width:34px; min-height:34px; height:34px; padding:0; justify-content:center; border-radius:50%; }
+.w2-editbody { pointer-events:none; }
+.w2-editbody > .w2-kpis, .w2-editbody > .w2-two, .w2-editbody > .w2-devcard, .w2-editbody > .w2-runscard { margin-bottom:0; }
+
