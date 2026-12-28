@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.453 (2026-12-28)
+- **Nya gränssnittet syns nu på riktigt i appen.** Flödet på Hem är ombyggt till den godkända A-designen med cirkelnoder och huset i mitten; förut låg gamla rektangelkorten kvar. Inga flödeslinjer går över text.
+- **Hela appen i A-designen.** Alla skärmar (Hem, Bil, Hus, Plan, Historik, Nyheter, ark och inställningar) har nu samma svarta 3D-stil som mocken: upphöjda kort och knappar, 3D-ratt på Bil, flytande pill-meny och gradientnamn.
+
 ## 1.2.452 (2026-12-28)
 - **Ny Hem-skärm "Flöden först" i svart 3D-design.** Just nu-flödet ligger först med upphöjda kort, djupa skuggor, blå/cyan kontrast och lite lila accent; grönt för sparat och aktiv styrning, gult bara för spotpris och varning. Inga flödeslinjer går över text. Allt befintligt innehåll finns kvar: pris, väder, sparat, varningar, premiumkort och bottennav.
 - **Alla texter översatta till alla 15 språk.** Cirka 1 800 tidigare engelsk-/svenskidentiska värden är nu översatta i alla kataloger, saknade ewapp-texter är inlagda, veckodagarna är rättade på alla språk och en ny testvakt fäller flerordiga oöversatta värden så det inte återkommer.
