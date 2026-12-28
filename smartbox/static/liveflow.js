@@ -70,7 +70,7 @@
   const inward = (n) => n.role === "source" || (n.role === "grid" && (n.w || 0) > 50) || (n.role === "battery" && (n.w || 0) < -30);
 
 
-  // Variant A "Flöden först" (Emil 2026-12-28, godkänd mock): cirkelnoder med
+  // Variant A (Emil 2026-12-28, godkänd mock): cirkelnoder med
   // linjeikon, huset som stor blå cirkel i mitten, prickade linjer kant-till-kant.
   // Texten står ovanför källcirklarna och under förbrukarcirklarna, så en linje
   // aldrig går över någon text (Emils inringade fel i mocken). Klassisk stil
