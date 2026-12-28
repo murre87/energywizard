@@ -6628,5 +6628,7 @@
   "cirka # €/år": "asi # €/rok",
   "# €/mån cirka": "# €/měsíc přibližně",
   "# €/år cirka": "# €/rok přibližně",
-  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Odešle celý protokol (# dní, očištěný) vývojářům EnergyWizard. Po # dnech se smaže a mohou ho číst pouze oni. Pokračovat?"
+  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Odešle celý protokol (# dní, očištěný) vývojářům EnergyWizard. Po # dnech se smaže a mohou ho číst pouze oni. Pokračovat?",
+  "Sålt från batteriet": "Prodáno z baterie",
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "Elektřina prodaná z baterie se počítá zvlášť a není součástí přínosu solárních panelů."
 }

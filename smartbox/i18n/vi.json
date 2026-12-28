@@ -6628,5 +6628,7 @@
   "cirka # €/år": "khoảng # €/năm",
   "# €/mån cirka": "# €/tháng khoảng",
   "# €/år cirka": "# €/năm khoảng",
-  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Gửi nhật ký đầy đủ (# ngày, đã làm sạch) tới nhà phát triển EnergyWizard. Nhật ký bị xóa sau # ngày và chỉ họ mới đọc được. Tiếp tục?"
+  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Gửi nhật ký đầy đủ (# ngày, đã làm sạch) tới nhà phát triển EnergyWizard. Nhật ký bị xóa sau # ngày và chỉ họ mới đọc được. Tiếp tục?",
+  "Sålt från batteriet": "Bán từ pin lưu trữ",
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "Điện bán từ pin lưu trữ được tính riêng và không nằm trong lợi ích của tấm pin mặt trời."
 }

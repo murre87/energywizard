@@ -107,6 +107,7 @@ _schema_retry_at = 0.0
 
 
 _missing_log_columns: set = set()
+_minute_saved = False      # förra minuten sparades: då säger loggen inget om nästa (larsfrisk 2026-12-28)
 
 
 def _heal_schema(now: float | None = None) -> bool:
@@ -400,6 +401,7 @@ def log_status(
     price_source: str = None,
     price_date: str = None
 ):
+    global _minute_saved
     try:
         now = datetime.now(_local_tz())
         p   = pump     or {}
@@ -609,8 +611,12 @@ def log_status(
                       f"{' och migreringen är omkörd' if healed else ', migreringen provas igen senare'}.")
                 if healed:
                     _missing_log_columns.discard(col)
-        print("💾 1-minutslogg sparad.")
+        # Bara första gången efter start och efter ett fel: raden varje minut dränkte resten av loggen.
+        if not _minute_saved:
+            print("💾 1-minutslogg sparad.")
+        _minute_saved = True
     except Exception as e:
+        _minute_saved = False
         # DiskFull är värdproblem, inte programfel (#250) — ⚠️ så Admin inte räknar det rött.
         if e.__class__.__name__ == "DiskFull" or getattr(e, "sqlstate", None) == "53100":
             print(f"⚠️ Disken full – hoppar över 1-minutsloggen ({e.__class__.__name__}).")

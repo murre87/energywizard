@@ -6628,5 +6628,7 @@
   "cirka # €/år": "sekitar # €/tahun",
   "# €/mån cirka": "# €/bulan sekitar",
   "# €/år cirka": "# €/tahun sekitar",
-  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Mengirim log lengkap (# hari, dibersihkan) ke pengembang EnergyWizard. Log dihapus setelah # hari dan hanya dapat dibaca oleh mereka. Lanjutkan?"
+  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Mengirim log lengkap (# hari, dibersihkan) ke pengembang EnergyWizard. Log dihapus setelah # hari dan hanya dapat dibaca oleh mereka. Lanjutkan?",
+  "Sålt från batteriet": "Dijual dari baterai",
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "Listrik yang dijual dari baterai dihitung terpisah dan tidak termasuk dalam manfaat panel surya."
 }

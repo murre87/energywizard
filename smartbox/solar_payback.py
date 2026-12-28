@@ -9,6 +9,10 @@ Nyttan per månad är summan av tre delar:
 
     egenanvänd kWh = producerat - sålt
 
+I EnergyWizards egna mätvärden är "sålt" bara solelen: högst det solcellerna ger just då. Resten av exporten kommer
+från batteriet, visas för sig (``battery_sold_kwh``, ``battery_income_kr``) och ingår inte i solcellernas nytta
+(larsfrisk/energywizard 2026-12-28).
+
 Elstödet (#606) är en fjärde rad som läggs på efteråt (``apply_support``) och skrivs inte in i de frysta
 månaderna. Den är negativ: egenanvänd el som ryms under taket för köpt el får inget stöd. Timpriserna
 som styrningen använder ändras inte.
@@ -25,7 +29,8 @@ Två källor, och en månad med uppgifter inskrivna för hand går alltid före:
      underskattas. Skalningen är märkt i svaret.
 
 Färdiga månader från EnergyWizards egna mätvärden fryses (``solar_payback_months``), så att en senare ändring av
-avgifter inte skriver om historiken. Den pågående månaden räknas om varje gång.
+avgifter inte skriver om historiken. Enda undantaget är månader som frystes innan batteriets export skildes ut: de
+rättas en gång, om mätvärdena finns kvar (``freeze``). Den pågående månaden räknas om varje gång.
 
 Dygn och månader räknas i installationens tidszon. DB-delen ligger sist; resten är rena funktioner (tests/test_solar_payback.py).
 """
@@ -196,6 +201,7 @@ def summarize(months, investment_kr):
         y["months"] += 1
         for k in ("produced_kwh", "sold_kwh", "own_kwh", "saving_kr", "income_kr", "tax_credit_kr", "benefit_kr"):
             y[k] += r[k]
+        y["battery_sold_kwh"] = y.get("battery_sold_kwh", 0.0) + float(r.get("battery_sold_kwh") or 0.0)
         series.append({"month": r["month"], "benefit_kr": round(r["benefit_kr"], 2), "cumulative_kr": round(acc, 2)})
     for y in years.values():
         # Solandelen kan aldrig överstiga 100 % (kalibrering/frysta rader
@@ -284,13 +290,16 @@ WITH r AS (
     AND timestamp >= :since)
 SELECT to_char(timestamp AT TIME ZONE __EW_TIMEZONE__, 'YYYY-MM') AS month,
        sum(GREATEST(pv, 0) * dt) / 3.6e6 AS produced_kwh,
-       sum(GREATEST(-n, 0) * dt) / 3.6e6 AS sold_kwh,
+       sum(LEAST(GREATEST(-n, 0), GREATEST(pv, 0)) * dt) / 3.6e6 AS sold_kwh,
        sum(GREATEST(n, 0) * dt) / 3.6e6 AS bought_kwh,
        sum(GREATEST(GREATEST(pv, 0) - GREATEST(-n, 0), 0) * dt) / 3.6e6 AS own_pos_kwh,
        sum(GREATEST(GREATEST(pv, 0) - GREATEST(-n, 0), 0) * dt * {buy}) / 3.6e6 AS own_pos_value,
-       sum(GREATEST(-n, 0) * dt * {sell}) / 3.6e6 AS sold_value,
-       sum(GREATEST(-n, 0) * dt * {sell_extra}) / 3.6e6 AS sold_extra_value,
-       sum(dt) AS seconds
+       sum(LEAST(GREATEST(-n, 0), GREATEST(pv, 0)) * dt * {sell}) / 3.6e6 AS sold_value,
+       sum(LEAST(GREATEST(-n, 0), GREATEST(pv, 0)) * dt * {sell_extra}) / 3.6e6 AS sold_extra_value,
+       sum(dt) AS seconds,
+       sum(GREATEST(GREATEST(-n, 0) - GREATEST(pv, 0), 0) * dt) / 3.6e6 AS battery_kwh,
+       sum(GREATEST(GREATEST(-n, 0) - GREATEST(pv, 0), 0) * dt * {sell}) / 3.6e6 AS battery_value,
+       sum(GREATEST(GREATEST(-n, 0) - GREATEST(pv, 0), 0) * dt * {sell_extra}) / 3.6e6 AS battery_extra_value
 FROM r WHERE dt IS NOT NULL
 GROUP BY 1 ORDER BY 1"""
 
@@ -327,10 +336,13 @@ def ew_raw(conn, since, today_month):
         # Äldre frågeform utan extra-kolumnen tolereras (0 = okänt ingår).
         sold_extra_val = float(row[7] or 0) if len(row) > 8 else 0.0
         seconds = float(row[8] or 0) if len(row) > 8 else float(row[7] or 0)
+        batt, batt_val, batt_extra = (float(x or 0) for x in row[9:12]) if len(row) > 11 else (0.0, 0.0, 0.0)
         cov = min(1.0, seconds / month_seconds(month))
         out.append({"month": month, "produced_kwh": prod, "sold_kwh": sold, "bought_kwh": bought, "coverage": cov,
                     "buy_kr_kwh": own_val / own_pos if own_pos > 0 else 0.0, "sell_kr_kwh": sold_val / sold if sold > 0 else 0.0,
                     "sell_extra_kr_kwh": sold_extra_val / sold if sold > 0 else 0.0,
+                    "battery_sold_kwh": batt, "battery_sell_kr_kwh": batt_val / batt if batt > 0 else 0.0,
+                    "battery_sell_extra_kr_kwh": batt_extra / batt if batt > 0 else 0.0,
                     "open": month >= today_month})
     return out
 
@@ -347,7 +359,8 @@ def calibrate(raws, history_rows):
     Solens och nätets mätare läses inte exakt som växelriktarens och nätägarens (några procent åt vardera håll), och
     egenanvänd el är skillnaden mellan de två: 3 % fel på vardera ger 20 % fel på egenanvänd el en sommarmånad.
     Faktorerna är summan inskrivet delat med summan uppmätt över månader som finns i båda. Färre än CAL_MIN_MONTHS
-    månader, eller en faktor utanför CAL_RANGE, ger (1, 1, n) - då korrigeras ingenting."""
+    månader, eller en faktor utanför CAL_RANGE, ger (1, 1, n) - då korrigeras ingenting.
+    Såld el jämförs som hela exporten (solel + batteri), för det är den nätbolaget mäter."""
     hist = {h["month"]: h for h in history_rows}
     hp = rp = hs = rs = 0.0
     n = 0
@@ -355,7 +368,8 @@ def calibrate(raws, history_rows):
         h = hist.get(r["month"])
         if not h or r["open"] or r["coverage"] < CAL_MIN_COVERAGE or h["produced_kwh"] <= 0:
             continue
-        p, s_, _b, _k = _full(r)
+        p, s_, _b, k = _full(r)
+        s_ += float(r.get("battery_sold_kwh") or 0.0) * k
         hp, rp, hs, rs, n = hp + h["produced_kwh"], rp + p, hs + h["sold_kwh"], rs + s_, n + 1
     if n < CAL_MIN_MONTHS or rp <= 0 or rs <= 0:
         return 1.0, 1.0, n
@@ -401,7 +415,14 @@ def estimate(raw, kp, ks, nn_ore, tax_ore, tax_last_date):
         included_nn = max(0.0, float(raw.get("sell_extra_kr_kwh") or 0.0))
         income = s_ * (raw["sell_kr_kwh"] + max(0.0, nn / 100 - included_nn))
     credit = s_ * tax_ore / 100 if tax_credit_applies(raw["month"], tax_last_date) else 0.0
-    return {"month": raw["month"], "produced_kwh": p, "sold_kwh": s_, "bought_kwh": b, "own_kwh": own,
+    # Batteriets sålda el visas för sig och ingår aldrig i nyttan ovan.
+    batt = float(raw.get("battery_sold_kwh") or 0.0) * k * ks
+    batt_income = batt * float(raw.get("battery_sell_kr_kwh") or 0.0)
+    if nn_ore is not None:
+        nn = nn_ore(raw["month"]) if callable(nn_ore) else nn_ore
+        batt_income += batt * max(0.0, nn / 100 - max(0.0, float(raw.get("battery_sell_extra_kr_kwh") or 0.0)))
+    return {"month": raw["month"], "battery_sold_kwh": batt, "battery_income_kr": batt_income,
+            "produced_kwh": p, "sold_kwh": s_, "bought_kwh": b, "own_kwh": own,
             "saving_kr": saving, "income_kr": income, "tax_credit_kr": credit, "benefit_kr": saving + income + credit,
             "source": "ew", "coverage": round(raw["coverage"], 3), "scaled": k > 1.0, "open": raw["open"],
             "calibrated": (kp, ks) != (1.0, 1.0)}
@@ -418,14 +439,21 @@ def ew_months(conn, since, today_month, tax_ore, tax_last_date, nn_ore=0.0, hist
 _SCHEMA = """CREATE TABLE IF NOT EXISTS solar_payback_months (
     month TEXT PRIMARY KEY, produced_kwh DOUBLE PRECISION, sold_kwh DOUBLE PRECISION, bought_kwh DOUBLE PRECISION,
     own_kwh DOUBLE PRECISION, saving_kr DOUBLE PRECISION, income_kr DOUBLE PRECISION, tax_credit_kr DOUBLE PRECISION,
-    benefit_kr DOUBLE PRECISION, coverage DOUBLE PRECISION, scaled BOOLEAN, computed_at TIMESTAMPTZ DEFAULT now())"""
+    benefit_kr DOUBLE PRECISION, coverage DOUBLE PRECISION, scaled BOOLEAN, computed_at TIMESTAMPTZ DEFAULT now(),
+    battery_sold_kwh DOUBLE PRECISION, battery_income_kr DOUBLE PRECISION)"""
 _FROZEN_COLS = ("month", "produced_kwh", "sold_kwh", "bought_kwh", "own_kwh", "saving_kr", "income_kr", "tax_credit_kr",
-                "benefit_kr", "coverage", "scaled")
+                "benefit_kr", "coverage", "scaled", "battery_sold_kwh", "battery_income_kr")
+BATTERY_MIN_KWH = 0.5       # mindre export från batteriet än så är mätbrus och ändrar ingen fryst månad
 
 
 def load_frozen(conn):
     from sqlalchemy import text
     conn.execute(text(_SCHEMA))
+    # Äldre installationer saknar batterikolumnerna. ALTER låser tabellen, så den körs bara när det behövs.
+    if not conn.execute(text("SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('solar_payback_months') "
+                             "AND attname = 'battery_income_kr' AND NOT attisdropped")).fetchone():
+        conn.execute(text("ALTER TABLE solar_payback_months ADD COLUMN IF NOT EXISTS battery_sold_kwh DOUBLE PRECISION, "
+                          "ADD COLUMN IF NOT EXISTS battery_income_kr DOUBLE PRECISION"))
     rows = conn.execute(text(f"SELECT {', '.join(_FROZEN_COLS)} FROM solar_payback_months ORDER BY month")).fetchall()
     out = {}
     for r in rows:
@@ -437,13 +465,19 @@ def load_frozen(conn):
 
 
 def freeze(conn, rows):
-    """Sparar färdiga månader (ej den pågående). ON CONFLICT DO NOTHING: en fryst månad skrivs aldrig över."""
+    """Sparar färdiga månader (ej den pågående). En fryst månad skrivs inte över, med ett undantag: den frystes innan
+    batteriets export skildes från solelen (battery_sold_kwh är NULL), batteriet sålde el den månaden, och loggen är
+    fortfarande lika hel. Då rättas den en gång; sedan är battery_sold_kwh satt och månaden rörs aldrig igen."""
     from sqlalchemy import text
     for r in rows:
         if r.get("open"):
             continue
         conn.execute(text(f"INSERT INTO solar_payback_months ({', '.join(_FROZEN_COLS)}) VALUES "
-                          f"({', '.join(':' + c for c in _FROZEN_COLS)}) ON CONFLICT (month) DO NOTHING"),
+                          f"({', '.join(':' + c for c in _FROZEN_COLS)}) ON CONFLICT (month) DO UPDATE SET "
+                          f"{', '.join(f'{c} = EXCLUDED.{c}' for c in _FROZEN_COLS if c != 'month')}, computed_at = now() "
+                          "WHERE solar_payback_months.battery_sold_kwh IS NULL "
+                          f"AND EXCLUDED.battery_sold_kwh >= {BATTERY_MIN_KWH} "
+                          "AND EXCLUDED.coverage >= solar_payback_months.coverage - 0.01"),
                      {c: r.get(c) for c in _FROZEN_COLS})
 
 
@@ -484,6 +518,8 @@ def build(conn, settings, today, freeze_months=True):
     live, cal = ew_months(conn, since, today_month, tax_ore, last, None, hist_cmp)
     if freeze_months:
         freeze(conn, [r for r in live if r["month"] not in history])
+        if frozen:                                            # en äldre månad kan ha rättats nu
+            frozen = {m: r for m, r in load_frozen(conn).items() if m in frozen}
     merged = {}
     for r in live:
         merged[r["month"]] = frozen.get(r["month"], r) if not r.get("open") else r

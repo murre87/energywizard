@@ -366,6 +366,7 @@ def total_benefit(conn, today):
     solar_check = {"bad_days": {}, "suspect": False, "reasons": []}
     try:
         import nordpool
+        import solar_export
         import solar_validation
         # Timaggregat i lokal tid: egenanvänd solel (minutkap 60 kW som förut) plus
         # underlaget för solgivar-valideringen (#913) - en ackumulerad energigivare
@@ -374,7 +375,7 @@ def total_benefit(conn, today):
         rows = conn.execute(text(local_sql(f"""
             SELECT date_trunc('hour', timestamp AT TIME ZONE __EW_TIMEZONE__) AS h,
                    sum(CASE WHEN pv_power_w > 0 AND pv_power_w <= 60000
-                            THEN (pv_power_w + LEAST(net_power, 0)) * ew_w_min ELSE 0 END) / 60000.0 AS kwh,
+                            THEN GREATEST(pv_power_w + LEAST(net_power, 0), 0) * ew_w_min ELSE 0 END) / 60000.0 AS kwh,
                    sum(price * ew_w_min) / NULLIF(sum(ew_w_min), 0) AS p,
                    sum(pv_power_w * ew_w_min) / NULLIF(sum(ew_w_min), 0) AS pv_avg_w,
                    sum(GREATEST(pv_power_w, 0) * ew_w_min) / 60000.0 AS pv_kwh,
@@ -410,9 +411,10 @@ def total_benefit(conn, today):
             good_clause, good_params = day_clause, day_params
         if kwh > 1:
             items.append({"key": "solar_self", "kr": round(kr, 0), "kwh": round(kwh, 0)})
+        # Batteriets export är inte solel (solar_export): högst det solcellerna ger just då.
         sold = conn.execute(text(local_sql(f"""
-            SELECT sum(GREATEST(-net_power, 0) * {nordpool.sql_sell_income_expr('price', 'timestamp')} * ew_w_min) / 60000.0,
-                   sum(GREATEST(-net_power, 0) * ew_w_min) / 60000.0
+            SELECT sum({solar_export.solar_export_sql()} * {nordpool.sql_sell_income_expr('price', 'timestamp')} * ew_w_min) / 60000.0,
+                   sum({solar_export.solar_export_sql()} * ew_w_min) / 60000.0
             FROM {row_weight.weighted_sensor_log()} WHERE net_power IS NOT NULL AND price IS NOT NULL AND net_power >= -60000{day_clause}""")), day_params).fetchone()
         if sold and sold[1] and float(sold[1]) > 1:
             items.append({"key": "solar_sold", "kr": round(float(sold[0] or 0), 0), "kwh": round(float(sold[1]), 0)})
