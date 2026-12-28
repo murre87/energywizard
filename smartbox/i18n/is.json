@@ -2370,6 +2370,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "Prio # (SPA): Sólarafgangur, en heiti potturinn hvílist (kæling) til að vernda liðana.",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "Prio # (THERMAL BATTERY): Ókeypis afl / sólarafgangur! Hámarka vatnshitarann í #°C",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "Prio # (THERMAL BATTERY): Ókeypis afl / sólarafgangur! Hámarka vatnshitarann í #°C.",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (HITAGEYMIR): Tankurinn náði ekki #°C (nú #°C). Farið aftur í venjulega heitavatnsstýringu svo þjappan hringrásist ekki.",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (HITAGEYMIR): Tankurinn náði ekki #°C (nú #°C). Farið aftur í venjulega heitavatnsstýringu svo þjappan hringrásist ekki.",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "Prio # (FORCED HEAT): Handvirk yfirskrifun -> Hita heita pottinn strax",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "Prio # (FORCED HEAT): Handvirk yfirskrifun -> Hita heita pottinn strax.",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "Prio # (HOT WATER FAILSAFE): Vatnið er hættulega kalt (#°C). Þvinga heitt vatn óháð verði og aflþaki",

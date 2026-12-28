@@ -2370,6 +2370,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "Prio #(SPA):ソーラースループラス、スパはリレーを保護するために(クールダウン)休息します。",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "プリオ#(THERMAL BATTERY): 無料電源/ソーラー剰余! # °Cに給湯器を最大化",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "プリオ#(THERMAL BATTERY):フリーパワー/ソーラー剰余金! # °Cに給湯器を最大化します。",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (蓄熱バッテリー): タンクが #°C に達しませんでした (現在 #°C)。圧縮機の短周期運転を避けるため、通常の給湯制御に戻します。",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (蓄熱バッテリー): タンクが #°C に達しませんでした (現在 #°C)。圧縮機の短周期運転を避けるため、通常の給湯制御に戻します。",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "Prio # (炉端の座席): 手動過ride - > すぐに鉱泉を熱して下さい",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "Prio #(FORCED HEAT): 手動オーバーライド - > すぐにスパを加熱します。",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "Prio # (熱間FAILSAFE): 水は極めて涼しい(# °C)です。価格および力の帽子にもかかわらず熱湯を強制して下さい",

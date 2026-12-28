@@ -2370,6 +2370,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "Prioritas # (SPA): Kelebihan surya, tetapi spa beristirahat (cooldown) untuk melindungi relai.",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "Prio # AvertherMAL BATTERYAY : Free power / solar surplus! Maximizing the water warer to # ASAC",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "Prio # AvertherMAL BATTERYAY : Surplus daya / surya ! memaksimalkan pemanas air ke # NC",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (BATERAI TERMAL): Tangki tidak mencapai #°C (sekarang #°C). Kembali ke kontrol air panas biasa agar kompresor tidak hidup-mati cepat.",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (BATERAI TERMAL): Tangki tidak mencapai #°C (sekarang #°C). Kembali ke kontrol air panas biasa agar kompresor tidak hidup-mati cepat.",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "Prio # Dipasrahkan HEatlas : Manual override -AboHeating the spa segera",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "Prio # Dipasrahkan HEathord : Manual override -AboHeat spa segera .",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "Prioritas # (FAILSAFE AIR PANAS): Air sangat dingin (#°C). Memaksa air panas terlepas dari harga dan batas daya",

@@ -167,5 +167,5 @@
   ],
   "title": "Driver adapter declaration",
   "type": "object",
-  "x-api-version": "1.7.0"
+  "x-api-version": "1.8.0"
 }

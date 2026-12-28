@@ -2370,6 +2370,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "Prio # (SPA): Sobreviver solar, mas o spa está descansando (refrigerar) para proteger os relés.",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "Prio # (BATERY THERMAL): Energia livre / excedente solar! Maximizando o aquecedor de água para # °C",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "Prio # (BATERY THERMAL): Energia livre / excedente solar! Maximizando o aquecedor de água para # °C.",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (BATERIA TÉRMICA): O depósito não atingiu #°C (agora #°C). Regresso ao controlo normal da água quente para o compressor não fazer ciclos curtos.",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (BATERIA TÉRMICA): O depósito não atingiu #°C (agora #°C). Regresso ao controlo normal da água quente para o compressor não fazer ciclos curtos.",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "Prio # (COR FORCED): Sobreposição manual -> Aquecimento do spa imediatamente",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "Prio # (COR FORCED HEAT): Sobreposição manual -> Aquecimento do spa imediatamente.",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "Prio # (HOT WATER FAILSAFE): A água é criticamente fresca (# °C). Forçando água quente, independentemente do preço e da tampa de energia",

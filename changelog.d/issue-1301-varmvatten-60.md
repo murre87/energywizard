@@ -1,0 +1,1 @@
+- **Varmvatten vid minuspris kortcyklar inte kompressorn (#1301).** Vid gratis el höjdes beredaren till 60 °C även när pumpen inte nådde dit, så en Nibe F1245 larmade och startade om. Står temperaturen still under målet i en timme återgår styrningen till vanlig varmvattennivå. Legionella begär fortfarande sin egen temperatur.
