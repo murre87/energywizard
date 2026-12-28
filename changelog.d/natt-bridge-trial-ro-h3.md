@@ -1,1 +1,0 @@
-- **Molnplaneringen styr igen.** Planerarens svar bär gratisperiodens nedräkning som metadata; bryggan tog bara bort en av tre nycklar och avvisade därför varje remote-beslut (lokal väg styrde). Alla tre tas nu bort före valideringen och nyckeldiffen loggas vid avvisning. Rumänska sajtens 27 tomma rubriker (och en fransk) är ifyllda.

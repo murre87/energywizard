@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.447 (2026-12-28)
+- **Molnplaneringen styr igen.** Planerarens svar bär gratisperiodens nedräkning som metadata; bryggan tog bara bort en av tre nycklar och avvisade därför varje remote-beslut (lokal väg styrde). Alla tre tas nu bort före valideringen och nyckeldiffen loggas vid avvisning. Rumänska sajtens 27 tomma rubriker (och en fransk) är ifyllda.
+
 ## 1.2.446 (2026-12-27)
 - **Full laddning minst var 14:e/30:e/90:e dag (opt-in).** Ett vanligt husbatteri kan nu väljas att laddas till målnivån och hållas där i två timmar med valt intervall, planerat under de billigaste timmarna i webben och appen. En naturlig full laddning nollställer intervallet, och statusen visar senaste och nästa fulla laddning.
 - **Bortaläget når batteriplanen.** Före uppvärmning och hemkomst räknar batteriplanen med husets inlärda låga tomt-hus-last i stället för att förvänta sig folk hemma, och spa-/varmvattenkvartar reserveras inte medan huset är borta. Från uppvärmningen gäller den vanliga profilen igen.
