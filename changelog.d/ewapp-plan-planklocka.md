@@ -1,1 +1,0 @@
-- **Planen i appen.** Planklockan krymps inte längre ihop på Plan-sidan (sidan scrollar i stället, även i Klassisk stil), Skyline/Klocka-knapparna ligger inte längre över klockans Spela upp-knapp, och "imorgon" upprepas inte på varje rad i planlistan.

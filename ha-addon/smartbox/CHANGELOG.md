@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.462 (2026-12-28)
+- **Planen i appen.** Planklockan krymps inte längre ihop på Plan-sidan (sidan scrollar i stället, även i Klassisk stil), Skyline/Klocka-knapparna ligger inte längre över klockans Spela upp-knapp, och "imorgon" upprepas inte på varje rad i planlistan.
+
 ## 1.2.461 (2026-12-28)
 - **GitHub-releaser.** När en versionstagg (v*) pushas skapas nu en GitHub-release med ändringsloggens avsnitt för samma version, så släppen syns och går att följa även utanför Home Assistant-tillägget.
 
