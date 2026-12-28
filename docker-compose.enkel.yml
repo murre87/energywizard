@@ -23,6 +23,12 @@ services:
       # Din tidszon. Standard Europe/Stockholm; sätt TZ i miljön/.env om du bor annanstans
       # (t.ex. TZ=Australia/Perth), annars planerar EnergyWizard efter svensk tid.
       - TZ=${TZ:-Europe/Stockholm}
+      # Husdata-pumpens Modbus-adress, om pumpen styrs direkt (inte via HA):
+      # sätt PUMP_IP i .env bredvid den här filen. Utan raden når adressen
+      # aldrig containern och appen visar felaktigt "värmepumpen saknar
+      # adress" trots att pumpen fungerar (Emil 2026-12-28). Tom = ingen pump.
+      - PUMP_IP=${PUMP_IP:-}
+      - PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK:-}
     labels:
       - com.centurylinklabs.watchtower.enable=true
 

@@ -75,3 +75,22 @@ def test_compose_skickar_pump_ip_till_webben():
         block = block.split("\n  #", 1)[0]
         assert "PUMP_IP=${PUMP_IP" in block, service
         assert "PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK" in block, service
+
+
+def test_enkel_compose_skickar_pump_ip_till_containern():
+    """Emil 2026-12-28: ewapp visade "värmepumpen saknar adress" trots att
+    pumpen styrdes — PUMP_IP fanns i smartbox/webdashboard men inte i
+    ewapp-processen. Huvud-composen är redan vaktad ovan; enkel-composen
+    (en container för allt) släppte aldrig in PUMP_IP ur .env alls, så
+    samma falska kort (och ostyrd pump) väntade där. Båda raderna ska
+    finnas med tom default, så installationer utan pump inte bryts."""
+    from pathlib import Path
+    enkel = (Path(__file__).parent.parent
+             / "docker-compose.enkel.yml").read_text(encoding="utf-8")
+    assert "PUMP_IP=${PUMP_IP:-}" in enkel
+    assert "PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK:-}" in enkel
+    compose = (Path(__file__).parent.parent
+               / "docker-compose.yml").read_text(encoding="utf-8")
+    ewapp = compose.split("\n  ewapp:\n", 1)[1].split("\n  #", 1)[0]
+    assert "PUMP_IP=${PUMP_IP:-}" in ewapp
+    assert "PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK:-}" in ewapp
