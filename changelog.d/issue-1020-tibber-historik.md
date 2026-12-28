@@ -1,0 +1,1 @@
+- **Importerad historik från Tibber Pulse (#1020).** Saknar energipanelen nätimport kan översikten visa husets köpta el ur Tibber Pulse ackumulerade förbrukning i Home Assistant. Flera Pulse-mätare gissas inte, och timsensorn som nollställs varje timme används inte.

@@ -94,9 +94,65 @@ def test_fetch_laser_timstatistik_och_token_stannar_i_auth():
     assert sum("hemlig" in json.dumps(m) for m in ws.sent) == 1
 
 
+class _ListWS:
+    def __init__(self, listed, rows=None):
+        self.sent, self.listed, self.rows = [], listed, rows or []
+        self.queue = [{"type": "auth_required"}, {"type": "auth_ok"}]
+        self._stats = False
+
+    def recv(self):
+        return json.dumps(self.queue.pop(0))
+
+    def send(self, raw):
+        msg = json.loads(raw)
+        self.sent.append(msg)
+        if msg.get("type") == "recorder/list_statistic_ids":
+            self.queue.append({"id": 1, "type": "result", "success": True, "result": self.listed})
+        elif msg.get("type") == "recorder/statistics_during_period":
+            sid = (msg.get("statistic_ids") or ["sensor.m"])[0]
+            self.queue.append({"id": 2, "type": "result", "success": True, "result": {sid: self.rows}})
+
+    def close(self):
+        pass
+
+
 def test_utan_energipanel_ingen_gissning():
-    out = history_import.fetch(url="ws://x", token="t", connect=lambda u: None, tz=TZ, today=TODAY, prefs_reader=lambda: {})
+    ws = _ListWS([
+        {"statistic_id": "sensor.random_energy", "unit_of_measurement": "kWh", "has_sum": True, "source": "recorder"},
+        {"statistic_id": "sensor.hemma_accumulated_consumption_current_hour",
+         "unit_of_measurement": "kWh", "has_sum": True, "source": "recorder"},
+    ])
+    out = history_import.fetch(url="ws://x", token="t", connect=lambda u: ws, tz=TZ, today=TODAY, prefs_reader=lambda: {})
     assert out == {"ok": False, "why": "no_grid_in_energy_panel"}
+
+
+def test_tibber_livstidssumma_nar_energipanelen_saknar_nat():
+    sid = "sensor.hemma_accumulated_consumption"
+    listed = [
+        {"statistic_id": sid, "unit_of_measurement": "kWh", "has_sum": True, "source": "recorder"},
+        {"statistic_id": "sensor.hemma_accumulated_consumption_current_hour",
+         "unit_of_measurement": "kWh", "has_sum": True, "source": "recorder"},
+    ]
+    rows = _hours(6, lambda h: 1.0)
+    first, second = _ListWS(listed, rows=rows), _ListWS(listed, rows=rows)
+    conns = [first, second]
+
+    out = history_import.fetch(url="ws://ha/api/websocket", token="hemlig", connect=lambda u: conns.pop(0),
+                               tz=TZ, today=TODAY, prefs_reader=lambda: {})
+    assert out["ok"] and out["source"] == "tibber_pulse"
+    assert out["statistic_ids"] == [sid]
+    assert sum("hemlig" in json.dumps(m) for m in first.sent + second.sent) == 2
+
+
+def test_flera_tibber_matare_gissas_inte():
+    ws = _ListWS([
+        {"statistic_id": "sensor.a_accumulated_consumption", "unit_of_measurement": "kWh",
+         "has_sum": True, "source": "recorder"},
+        {"statistic_id": "sensor.b_ackumulerad_forbrukning", "unit_of_measurement": "kWh",
+         "has_sum": True, "source": "recorder"},
+    ])
+    out = history_import.fetch(url="ws://x", token="t", connect=lambda u: ws, tz=TZ, today=TODAY, prefs_reader=lambda: {})
+    assert out == {"ok": False, "why": "ambiguous_tibber"}
 
 
 def test_kortet_ar_markt_som_importerat_och_flyttas_i_wd2():
