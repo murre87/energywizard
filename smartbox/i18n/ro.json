@@ -6630,5 +6630,14 @@
   "# €/år cirka": "# €/an aproximativ",
   "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Trimite jurnalul complet (# zile, curățat) dezvoltatorilor EnergyWizard. Este șters după # zile și poate fi citit doar de ei. Continuați?",
   "Sålt från batteriet": "Vândut din baterie",
-  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "Electricitatea vândută din baterie este calculată separat și nu face parte din beneficiul panourilor solare."
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "Electricitatea vândută din baterie este calculată separat și nu face parte din beneficiul panourilor solare.",
+  "Mer just nu": "Mai mult acum",
+  "Måltemperatur": "Temperatură țintă",
+  "Ditt hus": "Casa ta",
+  "Energiflöden": "Fluxuri de energie",
+  "med avgifter": "cu taxe",
+  "Nästa steg": "Pasul următor",
+  "Laddning styrs efter pris och avresa": "Încărcarea urmează prețul și plecarea",
+  "Pris per timme och vad huset gör": "Preț pe oră și ce face casa",
+  "Vad styrningen och solen har gett": "Ce au adus controlul și soarele"
 }

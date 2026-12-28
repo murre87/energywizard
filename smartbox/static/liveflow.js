@@ -70,73 +70,113 @@
   const inward = (n) => n.role === "source" || (n.role === "grid" && (n.w || 0) > 50) || (n.role === "battery" && (n.w || 0) < -30);
 
 
-  // Variant A (Emil 2026-12-28, godkänd mock): cirkelnoder med
-  // linjeikon, huset som stor blå cirkel i mitten, prickade linjer kant-till-kant.
-  // Texten står ovanför källcirklarna och under förbrukarcirklarna, så en linje
-  // aldrig går över någon text (Emils inringade fel i mocken). Klassisk stil
-  // (icons:true från ewapp) och webbens breda vy behåller rektangelkorten.
+  // Mocken exakt (Emil 2026-12-28): solida nodkort med linjeikon, huset som
+  // stor cirkel i mitten, prickade linjer bakom korten kant-till-kant så de
+  // aldrig går över någon text. Klassisk stil (icons:true från ewapp) och
+  // webbens breda vy behåller de gamla rektangelkorten.
   function glyph(n, col, x, y) {
     const st = `transform="translate(${x},${y})" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`;
     if (n.key === "sol") return `<g ${st}><circle r="5.5"/>${[0,45,90,135,180,225,270,315].map((a) => { const r = a * Math.PI / 180; return `<path d="M${(Math.cos(r) * 8.5).toFixed(1)} ${(Math.sin(r) * 8.5).toFixed(1)} L${(Math.cos(r) * 11.5).toFixed(1)} ${(Math.sin(r) * 11.5).toFixed(1)}"/>`; }).join("")}</g>`;
     if (n.key === "nat") return `<g ${st}><path d="M-4 -11 V-4 M4 -11 V-4 M-7 -4 H7 V2 a7 7 0 0 1 -14 0 Z M0 9 V13"/></g>`;
     if (n.key === "batteri") return `<g ${st}><rect x="-11" y="-6" width="19" height="12" rx="3"/><path d="M11 -2.5 V2.5"/><path d="M-1 -3.5 L-4.5 1 H-0.5 L-2.5 4.5 L2.5 -1 H-1.5 Z" fill="${col}" stroke="none"/></g>`;
     if (n.key === "varmepump") return `<g ${st}><circle r="10.5"/><path d="M0 0 C3 -6 8 -6 9 -2 C5 1 2 1 0 0 Z M0 0 C6 3 6 8 2 9 C-1 5 -1 2 0 0 Z M0 0 C-3 6 -8 6 -9 2 C-5 -1 -2 -1 0 0 Z M0 0 C-6 -3 -6 -8 -2 -9 C1 -5 1 -2 0 0 Z"/></g>`;
-    if (n.key === "varmvatten" || n.key === "spabad") return `<g ${st}><path d="M0 -11 C4 -5 7 -1.5 7 3 a7 7 0 1 1 -14 0 C-7 -1.5 -4 -5 0 -11 Z"/></g>`;
+    if (n.key === "spabad") return `<g ${st}><path d="M-11 -3c3-3 6-3 9 0s6 3 9 0 4-2.4 6-1M-11 4c3-3 6-3 9 0s6 3 9 0 4-2.4 6-1"/></g>`;
+    if (n.key === "varmvatten") return `<g ${st}><path d="M0 -11 C4 -5 7 -1.5 7 3 a7 7 0 1 1 -14 0 C-7 -1.5 -4 -5 0 -11 Z"/></g>`;
     if (n.key.startsWith("ev_")) return `<g ${st}><path d="M-11 4 L-9 -3 a3 3 0 0 1 3 -2.2 H5 a3 3 0 0 1 3 2.2 L10.5 4 M-11 4 H11 M-11 4 V8 M11 4 V8"/><circle cx="-6.5" cy="8" r="2.2"/><circle cx="6.5" cy="8" r="2.2"/></g>`;
     return `<path transform="translate(${x},${y})" d="M1.5 -11 L-6 1.5 H-0.5 L-2.5 11 L7 -2.5 H1.5 Z" fill="${col}"/>`;
   }
 
   function svgA(d, opts) {
-    const W = 336, R = 27, hub = { x: W / 2, y: 168, r: 35 };
+    // Mocken exakt (Emil 2026-12-28 "Som mock exakt"): upphöjda solida
+    // nodkort (40 % breda, rund ikoncirkel, namn, stor siffra, status),
+    // huset som stor cirkel i mitten med accentring, prickade linjer
+    // BAKOM korten kant-till-kant - de syns bara i mellanrummen och
+    // går aldrig över någon text. I appen (opts.mock) står värmepump +
+    // spabad i flödet och resten i "Mer just nu" som mocken; webbens
+    // mobilvy visar alla förbrukare i samma kortform, två per rad.
+    const W = 336, CW = 134, CH = 126, hub = { x: W / 2, y: 202, r: 61 };
     const nodes = d.nodes.filter((n) => n.key !== "hus"), house = d.nodes.find((n) => n.key === "hus");
-    const sources = nodes.filter((n) => ["source", "grid", "battery"].includes(n.role));
-    const loads = nodes.filter((n) => n.role === "load").slice(0, 6);
-    const spread = (count) => count <= 1 ? [W / 2] : count === 2 ? [88, 248] : [56, 168, 280];
+    const sources = nodes.filter((n) => ["source", "grid", "battery"].includes(n.role)).slice(0, 3);
+    let loads = nodes.filter((n) => n.role === "load");
+    if (opts.mock) {
+      const first = loads.filter((n) => ["varmepump", "spabad"].includes(n.key));
+      loads = (first.length ? first : loads).slice(0, 2);
+    } else loads = loads.slice(0, 6);
+    const xs = (count) => count <= 1 ? [(W - CW) / 2] : count === 2 ? [3, W - CW - 3] : [0, (W - CW) / 2, W - CW];
     const placed = [];
-    sources.slice(0, 3).forEach((n, i) => placed.push({ ...n, x: spread(Math.min(sources.length, 3))[i], y: 96, src: true }));
-    const rows = loads.length <= 3 ? [loads] : [loads.slice(0, 3), loads.slice(3)];
-    rows.forEach((row, ri) => row.forEach((n, i) => placed.push({ ...n, x: spread(row.length)[i], y: 262 + ri * 108, src: false })));
-    const H = loads.length === 0 ? 232 : rows.length === 1 ? 352 : 460;
+    sources.forEach((n, i) => placed.push({ ...n, x: xs(sources.length)[i], y: 2, src: true }));
+    const rows = [];
+    for (let i = 0; i < loads.length; i += 2) rows.push(loads.slice(i, i + 2));
+    rows.forEach((row, ri) => row.forEach((n, i) => placed.push({ ...n, x: xs(row.length)[i], y: 292 + ri * (CH + 14), src: false })));
+    const H = loads.length === 0 ? 272 : 292 + rows.length * CH + (rows.length - 1) * 14 + 4;
     const motion = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const kwA = (w) => w == null ? "–" : Math.abs(w) >= 1000 ? `${f1(Math.abs(w) / 1000)}<tspan font-size="9.5" font-weight="600"> kW</tspan>`
-      : `${Math.round(Math.abs(w))}<tspan font-size="9.5" font-weight="600"> W</tspan>`;
+    const kwA = (w) => w == null ? "–" : Math.abs(w) >= 1000 ? `${f1(Math.abs(w) / 1000)}<tspan font-size="10.5" font-weight="600"> kW</tspan>`
+      : `${Math.round(Math.abs(w))}<tspan font-size="10.5" font-weight="600"> W</tspan>`;
     let paths = "", dots = "", cards = "";
     placed.forEach((n, i) => {
-      const col = color(n), id = `fla${i}`;
-      const dx = hub.x - n.x, dy = hub.y - n.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-      const sx = n.x + ux * (R + 2), sy = n.y + uy * (R + 2), ex = hub.x - ux * (hub.r + 2), ey = hub.y - uy * (hub.r + 2);
-      paths += `<path data-flow-key="path-${esc(n.key)}" id="${id}" d="M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${n.active ? 2.2 : 1.6}" stroke-linecap="round" stroke-dasharray="0.1 6" opacity="${n.active ? .85 : .35}"/>`;
+      const col = color(n), id = `fla${i}`, cx = n.x + CW / 2, cy = n.y + CH / 2;
+      // Linjen från kortets kant mot hubbens kant, ritad före korten.
+      const dx = hub.x - cx, dy = hub.y - cy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      const tCard = Math.min(Math.abs(ux) > 0.01 ? (CW / 2) / Math.abs(ux) : 1e9, Math.abs(uy) > 0.01 ? (CH / 2) / Math.abs(uy) : 1e9);
+      const sx = cx + ux * (tCard + 2), sy = cy + uy * (tCard + 2);
+      const ex = hub.x - ux * (hub.r + 3), ey = hub.y - uy * (hub.r + 3);
+      paths += `<path data-flow-key="path-${esc(n.key)}" id="${id}" d="M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="var(--flowline, #8b5cf6)" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="0.1 5" opacity="${n.active ? .95 : .45}"/>`;
       if (n.active && motion) {
         const k = Math.abs(n.w || 1000) / 1000, dur = Math.max(0.8, 3.2 - k * 0.35).toFixed(2), cnt = k > 3 ? 3 : 2;
-        for (let j = 0; j < cnt; j++) dots += `<circle data-flow-key="dot-${esc(n.key)}-${j}" r="${(2.6 + Math.min(2, k / 2)).toFixed(1)}" fill="${col}"><animateMotion dur="${dur}s" begin="${(-j * dur / cnt).toFixed(2)}s" repeatCount="indefinite" keyPoints="${inward(n) ? "0;1" : "1;0"}" keyTimes="0;1" calcMode="linear"><mpath href="#${id}"/></animateMotion></circle>`;
+        for (let j = 0; j < cnt; j++) dots += `<circle data-flow-key="dot-${esc(n.key)}-${j}" r="${(2.6 + Math.min(2, k / 2)).toFixed(1)}" fill="var(--flowline, #8b5cf6)"><animateMotion dur="${dur}s" begin="${(-j * dur / cnt).toFixed(2)}s" repeatCount="indefinite" keyPoints="${inward(n) ? "0;1" : "1;0"}" keyTimes="0;1" calcMode="linear"><mpath href="#${id}"/></animateMotion></circle>`;
       }
       const at = opts.attrs ? opts.attrs(n) : "";
       const fixed = flowFixed(n), name = flowName(n);
       const shown = (!n.src && !fixed) ? String(name).split(" ")[0] : name;
       const noi = fixed ? "" : " data-noi18n=\"\"";
       const st = status(n, true), cn = corner(n, true);
-      const maxW = 104;
-      const nameFs = fs_(shown, 12, maxW), valFs = 15;
-      const small = [cn, st].filter(Boolean);
-      // Källa: text ovanför cirkeln. Förbrukare: text under cirkeln.
-      // Linjen går kant-till-kant på andra sidan, så den aldrig korsar text.
-      let ty = n.src ? n.y - R - 12 - (small.length * 13) - 18 : n.y + R + 17;
-      let texts = `<text${noi} x="${n.x}" y="${ty}" text-anchor="middle" font-size="${nameFs}" font-weight="700" fill="${n.active ? col : "var(--mut)"}">${esc(shown)}</text>`;
-      ty += 18;
-      texts += `<text x="${n.x}" y="${ty}" text-anchor="middle" font-size="${valFs}" font-weight="800" fill="var(--txt)">${kwA(n.w)}</text>`;
-      small.forEach((t) => { ty += 13; texts += `<text x="${n.x}" y="${ty}" text-anchor="middle" font-size="${fs_(t, 9.5, maxW)}" fill="var(--mut)">${esc(t)}</text>`; });
-      cards += `<g data-flow-key="card-${esc(n.key)}" ${at} style="cursor:pointer" opacity="${n.active ? 1 : .82}">`
-        + (n.active ? `<circle cx="${n.x}" cy="${n.y}" r="${R + 5}" fill="${col}" opacity=".14"/>` : "")
-        + `<circle cx="${n.x}" cy="${n.y}" r="${R}" fill="var(--card2, #171F2E)" stroke="${n.active ? col : "var(--line)"}" stroke-width="${n.active ? 1.8 : 1.2}"/>`
-        + `${texts}${glyph(n, n.active ? col : "var(--mut)", n.x, n.y)}</g>`;
+      // Mockens statusrader, del för del i egna tspans så översättningen
+      // träffar varje ord (producerar/köper/säljer/huset/vilar ...).
+      // Innetemperatur och "ingen tillsats" hör inte hemma i pumprutan,
+      // och laddnivå/temperatur upprepas aldrig från detail-texten.
+      const norm = (x) => String(x).replace(/(\d)\.(\d)/g, "$1,$2").trim().toLowerCase();
+      const detail = parts_(n).filter((x) => {
+        const v = norm(x);
+        if (cn && v === norm(cn)) return false;
+        if (/^(går|vilar|värms|köper|säljer|producerar|laddar|laddar ur|laddar inte|ladda nu|i balans|varmvatten)$/.test(v)) return false;
+        if (/^laddar\s/.test(v) || /^inne\b/.test(v) || /^ingen tillsats$/.test(v) || /tillsats/.test(v)) return false;
+        if (/^\d+ %$/.test(v) && (cn.endsWith("%") || (n.key === "sol" && !/^producerar\b/i.test(n.detail || "")))) return false;
+        if (n.key === "nat" && /kr/.test(v)) return false;
+        return true;
+      }).map((x) => x.replace(/(\d)\.(\d)/g, "$1,$2"));
+      let lines;
+      if (n.key === "sol" && st === "producerar") lines = [["producerar", "→", "huset"], detail.slice(0, 1)];
+      else if (n.key === "nat" && st !== "i balans") lines = [[st, st === "säljer" ? "←" : "→", "huset"]];
+      else if (cn.endsWith("%")) lines = [[st], [cn]];            // batteri/bil: status och laddnivå var för sig
+      else lines = [[cn, st].filter(Boolean), detail.slice(0, 2)];
+      lines = lines.filter((l) => l.length).slice(0, 2);
+      let ty = n.y + 74;
+      let texts = `<text${noi} x="${cx}" y="${ty}" text-anchor="middle" font-size="${fs_(shown, 13.5, CW - 12)}" font-weight="700" fill="var(--txt)">${esc(shown)}</text>`;
+      ty += 21;
+      texts += `<text x="${cx}" y="${ty}" text-anchor="middle" font-size="17" font-weight="900" fill="var(--txt)">${kwA(n.w)}</text>`;
+      lines.forEach((parts) => {
+        ty += 14;
+        const sep = parts.includes("→") || parts.includes("←") ? " " : " · ";
+        const joined = parts.join(sep);
+        const inner = parts.length === 1 ? esc(parts[0])
+          : parts.map((t) => `<tspan>${esc(t)}</tspan>`).join(`<tspan>${sep}</tspan>`);
+        texts += `<text x="${cx}" y="${ty}" text-anchor="middle" font-size="${fs_(joined, 10.5, CW - 10)}" fill="var(--mut)">${inner}</text>`;
+      });
+      cards += `<g data-flow-key="card-${esc(n.key)}" ${at} style="cursor:pointer" opacity="${n.active ? 1 : .88}">`
+        + `<rect x="${n.x}" y="${n.y}" width="${CW}" height="${CH}" rx="24" fill="var(--card2, #171F2E)" stroke="var(--line)" stroke-width="1" filter="url(#flshadow)"/>`
+        + `<circle cx="${cx}" cy="${n.y + 34}" r="22" fill="var(--raise2, var(--card2, #1b1b27))" stroke="var(--line)" stroke-width="1"/>`
+        + `${texts}${glyph(n, col, cx, n.y + 34)}</g>`;
     });
     const hubW = house && house.w != null ? house.w : null;
     const hk = hubW == null ? "–" : Math.abs(hubW) >= 1000 ? `${f1(hubW / 1000)} kW` : `${Math.round(hubW)} W`;
-    const hubSvg = `<defs><radialGradient id="flhub" cx="38%" cy="30%" r="80%"><stop offset="0%" stop-color="#2E8FD6"/><stop offset="100%" stop-color="#0B3D66"/></radialGradient></defs>`
-      + `<g data-flow-key="hub" ${opts.hubAttrs || ""} style="cursor:pointer"><circle cx="${hub.x}" cy="${hub.y}" r="${hub.r + 6}" fill="#38BDF8" opacity=".16"/>`
-      + `<circle cx="${hub.x}" cy="${hub.y}" r="${hub.r}" fill="url(#flhub)" stroke="#38BDF8" stroke-width="1.8"/>`
-      + `<path d="M${hub.x - 13} ${hub.y - 4} L${hub.x} ${hub.y - 17} L${hub.x + 13} ${hub.y - 4} V${hub.y + 7} H${hub.x - 13} Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>`
-      + `<text x="${hub.x}" y="${hub.y + 24}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#FFFFFF">${hk}</text></g>`;
+    const hubName = house ? flowName(house) : "Huset";
+    const hubSvg = `<defs><filter id="flshadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000000" flood-opacity="0.45"/></filter></defs>`
+      + `<g data-flow-key="hub" ${opts.hubAttrs || ""} style="cursor:pointer">`
+      + `<circle cx="${hub.x}" cy="${hub.y}" r="${hub.r}" fill="var(--card2, #171F2E)" stroke="var(--flowline, #8b5cf6)" stroke-width="3" filter="url(#flshadow)"/>`
+      + `<circle cx="${hub.x}" cy="${hub.y - 30}" r="20" fill="var(--raise2, var(--card2, #1b1b27))" stroke="var(--line)" stroke-width="1"/>`
+      + `<path d="M${hub.x - 10} ${hub.y - 27} L${hub.x} ${hub.y - 40} L${hub.x + 10} ${hub.y - 27} V${hub.y - 17} H${hub.x - 10} Z" fill="none" stroke="var(--flowline, #8b5cf6)" stroke-width="2" stroke-linejoin="round"/>`
+      + `<text x="${hub.x}" y="${hub.y + 12}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--txt)">${esc(hubName === "Hemmet" ? "Huset" : hubName)}</text>`
+      + `<text x="${hub.x}" y="${hub.y + 38}" text-anchor="middle" font-size="22" font-weight="900" fill="var(--txt)">${hk}</text></g>`;
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Elen just nu">${paths}${dots}${hubSvg}${cards}</svg>`;
   }
 

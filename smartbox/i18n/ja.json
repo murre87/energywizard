@@ -6630,5 +6630,14 @@
   "# €/år cirka": "# €/年 約",
   "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "完全なログ（#日分、サニタイズ済み）をEnergyWizardの開発者に送ります。#日後に削除され、開発者だけが読めます。続けますか？",
   "Sålt från batteriet": "バッテリーからの売電",
-  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "バッテリーから売った電気は別に計算され、太陽光パネルの利益には含まれません。"
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "バッテリーから売った電気は別に計算され、太陽光パネルの利益には含まれません。",
+  "Mer just nu": "今のその他の状況",
+  "Måltemperatur": "目標温度",
+  "Ditt hus": "あなたの家",
+  "Energiflöden": "エネルギーの流れ",
+  "med avgifter": "手数料込み",
+  "Nästa steg": "次のステップ",
+  "Laddning styrs efter pris och avresa": "充電は価格と出発に合わせて制御",
+  "Pris per timme och vad huset gör": "時間ごとの価格と家の動き",
+  "Vad styrningen och solen har gett": "制御と太陽光の成果"
 }
