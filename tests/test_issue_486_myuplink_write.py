@@ -35,7 +35,9 @@ def _no_states():
 def _get_then_readback(state):
     """Första GET (läs-före-skriv/validering) svarar inte; återläsningen
     efter skrivningen visar värdet (kommandokvittot, planner-lärdom 2)."""
-    return chain([_no_states(), _no_states()],
+    # Bara läs-före-skriv svarar inte: läs-backoffen stoppar valideringens
+    # extra hämtning, så nästa GET är återläsningen efter skrivningen.
+    return chain([_no_states()],
                  repeat(_resp(200, {"entity_id": "x.y", "state": state,
                                     "attributes": {}})))
 

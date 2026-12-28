@@ -17,7 +17,9 @@ Byggd mot FTW:s dokumenterade säkerhetsmodell (github.com/srcfl/ftw, docs/safet
   - START av en bil som står still: räknar på avläsningen som den är (+ den nya strömmen); den
     filtrerade strömmen spärrar bara medan den själv ligger över gränsen.
   - En fas som EXPORTERAR (negativ ström från Tibber) stryps aldrig för - mindre bil-last
-    skulle bara öka exporten. Den räknas utan sin värme vid ökning/start.
+    skulle bara öka exporten. Den räknas utan sin värme vid ökning/start. Export över
+    säkringen rapporteras ändå separat av check() ("export_overload"), så den syns utan
+    att ge EV-trip eller strypning.
 
 Avsteg från FTW, medvetet: FTW ser gammal mätardata som ett skäl att stoppa all laddning. Här
 laddar bilen vidare, så att ett Tibber-avbrott inte stoppar nattens laddning - men försiktigt
@@ -94,27 +96,39 @@ class FuseThermalModel:
         return float(fuse_a) - max(0.0, float(margin_a or 0.0))
 
     def check(self, fuse_a, margin_a=0.0, ts=None):
-        """('ok'|'overload'|'trip'|'unknown', överskott i A). Bara IMPORTERANDE
-        faser räknas. trip = enskild avläsning över 1,2 × märkvärdet (agera
-        direkt i 10-sekundersloopen). overload = filtrerad ström över
-        arbetsgränsen. Ingen färsk mätdata är "unknown", aldrig "ok"."""
+        """('ok'|'overload'|'trip'|'export_overload'|'unknown', överskott i A).
+        trip = enskild IMPORTERANDE avläsning över 1,2 × märkvärdet (agera
+        direkt i 10-sekundersloopen). overload = filtrerad importström över
+        arbetsgränsen. export_overload = samma överskott åt exporthållet
+        (enskild avläsning över 1,2 × märkvärdet, eller filtrerad ström över
+        arbetsgränsen medan fasen exporterar): rapporteras separat och ger
+        aldrig EV-trip eller strypning - mindre bil-last skulle bara öka
+        exporten. Import går före export när båda finns. Ingen färsk
+        mätdata är "unknown", aldrig "ok"."""
         if not self._last or not self.is_fresh(ts):
             return ("unknown", 0.0)
         limit = self._limit(fuse_a, margin_a)
         trip_level = self.trip_factor * float(fuse_a)
         trip_excess = 0.0
         over_excess = 0.0
+        export_excess = 0.0
         for inst, filt in zip(self._last, self.filtered_a()):
-            if inst <= 0:
-                continue   # exporterande fas - aldrig strypning för den
-            if inst > trip_level:
-                trip_excess = max(trip_excess, inst - limit)
-            if filt > limit:
-                over_excess = max(over_excess, filt - limit)
+            if inst > 0:
+                if inst > trip_level:
+                    trip_excess = max(trip_excess, inst - limit)
+                if filt > limit:
+                    over_excess = max(over_excess, filt - limit)
+            elif inst < 0:
+                if inst < -trip_level:
+                    export_excess = max(export_excess, -inst - limit)
+                elif filt > limit:
+                    export_excess = max(export_excess, filt - limit)
         if trip_excess > 0:
             return ("trip", trip_excess)
         if over_excess > 0:
             return ("overload", over_excess)
+        if export_excess > 0:
+            return ("export_overload", export_excess)
         return ("ok", 0.0)
 
     def mark_cut(self, ts=None):

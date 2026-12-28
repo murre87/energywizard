@@ -404,3 +404,9 @@ def test_solar_can_limit_export_homey(shadow):
         assert house_config.solar_can_limit_export({"solar": sol}) is False, missing
     assert house_config.solar_can_limit_export(
         {"solar": {**base, "nominal_w": None, "max_export_w": 8000}}) is True
+
+
+def test_varmepump_exponerar_rumsborvarde_i_read_sensors():
+    pump = HomeyHeatPumpDriver(device_id="pump", client=_client(FakeHomey()))
+    assert pump.read_sensors()["room_temp_setpoint"] == 21.0
+    assert pump.WATER_STOP_SUPPORTED is False and pump.WATER_START_SUPPORTED is False

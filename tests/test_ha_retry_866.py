@@ -52,8 +52,10 @@ def test_set_switch_retries_on_connection_error():
 def test_set_climate_temperature_retries_on_503():
     ha._states_cache["climate.spa"] = {"entity_id": "climate.spa", "state": "heat", "attributes": {}}
     calls = [_resp(503), _resp(200)]
+    # Läs-före-skriv ser gamla börvärdet (37), återläsningen efter POST det nya (38).
+    gets = [_resp(200, attrs={"temperature": 37.0}), _resp(200)]
     with patch.object(ha.requests, "post", side_effect=calls) as post_mock, \
-         patch.object(ha.requests, "get", return_value=_resp(200)), \
+         patch.object(ha.requests, "get", side_effect=gets), \
          patch.object(ha.time, "sleep"):
         assert ha.set_climate_temperature("climate.spa", 38.0) is True
     assert post_mock.call_count == 2

@@ -971,13 +971,86 @@ def equipment_present(cfg: dict) -> dict:
     }
 
 
+def _ftw_with_user_limits(cfg: dict, ftw: dict, bat: dict) -> dict:
+    """FTW-drivrutinen får användarens upplösta batterigränser i ftw.config.
+
+    Bara Deye och Ferroamp har kända gränsnycklar i sina Lua-drivrutiner
+    (deye.lua: soc_max/soc_min i procent; ferroamp.lua:
+    charge_ceil_soc/discharge_floor_soc som andel 0..1) - andra FTW-
+    drivrutiner lämnas orörda. Ett värde användaren själv satt i ftw.config
+    (i batteri- eller solsektionen) vinner alltid; originalconfigen muteras
+    inte. Utan injiceringen gällde drivrutinernas egna standardvärden
+    (Deye 20-100 %, Ferroamp 15-95 %) oavsett användarens gränser.
+    """
+    ftw = dict(ftw or {})
+    driver = str(ftw.get("driver") or "").strip().lower()
+    if driver not in ("deye", "ferroamp"):
+        return ftw
+    import battery_limits, ew_settings
+    limits = battery_limits.resolve(battery_settings(cfg), ew_settings.load())
+    config = dict(ftw.get("config") or {})
+    # Explicit värde i batterisektionens ftw.config räknas även när den
+    # delade enheten byggs via solgrenen först (se build_solar_driver).
+    bat_config = ((bat or {}).get("ftw") or {}).get("config") or {}
+    limit_keys = ("soc_max", "soc_min") if driver == "deye" else \
+        ("charge_ceil_soc", "discharge_floor_soc")
+    for key in limit_keys:
+        if config.get(key) in (None, "") and bat_config.get(key) not in (None, ""):
+            config[key] = bat_config[key]
+
+    def inject(key, value):
+        if config.get(key) in (None, ""):
+            config[key] = value
+
+    if driver == "deye":
+        # soc_max sätts till underhållstaket max_soc, INTE vardagstaket
+        # normal_max_soc: deye.lua har ingen balanseringsförbifart (soc_max
+        # skrivs som SoC-mål vid laddning), så normal_max_soc som soc_max
+        # skulle blockera balansering/full laddning upp till max_soc.
+        # Vardagstaket upprätthålls i stället av EnergyWizards beslut
+        # (battery_control: idle/soc_limit vid normal_max_soc, även för
+        # auto med solöverskott när taket är explicit).
+        inject("soc_max", limits["max_soc"])
+        inject("soc_min", limits["discharge_floor_soc"])
+    else:
+        # ferroamp.lua släpper förbi charge_ceil_soc vid balansering
+        # (pack_at_limit), så taket kan vara vardagstaket.
+        inject("charge_ceil_soc", limits["normal_max_soc"] / 100.0)
+        # Sänk aldrig det injicerade golvet under drivrutinens/enhetens
+        # 0,15 utan bevis för att Ferroamp verkligen laddar ur lägre
+        # (#927: den stoppar vid 15 %) - ett lägre golv skulle räkna med
+        # energi som aldrig levereras. Explicit användarvärde ovan vinner.
+        inject("discharge_floor_soc",
+               max(0.15, limits["discharge_floor_soc"] / 100.0))
+    ftw["config"] = config
+    return ftw
+
+
+def _same_ftw_device(a: dict, b: dict) -> bool:
+    """Samma delade FTW-enhet? Speglar cache-nyckeln i ftw_device.device()."""
+    def key(ftw):
+        ftw = ftw or {}
+        return (str(ftw.get("driver") or ""), str(ftw.get("host") or ""),
+                int(ftw.get("port") or 502), int(ftw.get("unit_id") or 1))
+    return key(a) == key(b)
+
+
 def build_solar_driver(cfg: dict) -> SolarDriver:
     sol = (cfg.get("solar") or {})
     if not sol.get("enabled"):
         return NullSolarDriver()
     if sol.get("driver") == "ftw":                     # Sourcefuls FTW-drivrutin direkt mot växelriktaren (ftw_device.py)
         from drivers.ftw_device import FtwSolarDriver
-        return FtwSolarDriver(sol.get("ftw") or {}, control_unverified=bool(sol.get("control_unverified")))
+        ftw = sol.get("ftw") or {}
+        bat = cfg.get("battery") or {}
+        # Delad hybridväxelriktare byggs oftast via solgrenen först och
+        # cachas på (drivrutin, host, port, unit) utan config i nyckeln
+        # (ftw_device.device) - batteriets användargränser måste därför
+        # injiceras redan här, annars når de aldrig Lua-drivrutinen.
+        if bat.get("enabled") and bat.get("driver") == "ftw" \
+                and _same_ftw_device(ftw, bat.get("ftw") or {}):
+            ftw = _ftw_with_user_limits(cfg, ftw, bat)
+        return FtwSolarDriver(ftw, control_unverified=bool(sol.get("control_unverified")))
     driver_cls = SOLAR_DRIVER_REGISTRY.get(sol.get("driver"), NullSolarDriver)
     if driver_cls is GenericNumberSolarDriver:
         return GenericNumberSolarDriver(entities=(sol.get("entities") or {}))
@@ -1040,7 +1113,8 @@ def build_battery_driver(cfg: dict) -> BatteryDriver:
         return NullBatteryDriver()
     if bat.get("driver") == "ftw":                     # Sourcefuls FTW-drivrutin direkt mot batteriet (ftw_device.py)
         from drivers.ftw_device import FtwBatteryDriver
-        return FtwBatteryDriver(bat.get("ftw") or {}, capacity_kwh=bat.get("capacity_kwh"),
+        return FtwBatteryDriver(_ftw_with_user_limits(cfg, bat.get("ftw") or {}, bat),
+                                capacity_kwh=bat.get("capacity_kwh"),
                                 control=str(bat.get("control", "samarbete")).strip().lower(),
                                 control_unverified=bool(bat.get("control_unverified")), max_power_w=bat.get("max_power_w", 5000))
     # Befintliga Huawei-configar (generiska förinställningen, preset huawei_solar eller

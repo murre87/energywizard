@@ -97,7 +97,9 @@ def test_esphome_p1_phase_only_discovery_and_reading():
     cache = {e["e"]: {"attributes": {"unit_of_measurement": e["u"]}} for e in entities}
     _with(mapping["entities"], values)
     with patch.object(ha, "_get_numeric_state", _num), patch.object(ha, "_states_cache", cache):
-        assert ha.read_power_meter() == dict(net_power_w=-500, l1_a=1, l2_a=2, l3_a=3,
+        # Fasströmmen tecknas med faseffekten: L2 exporterar (-2 A) trots
+        # osignerad RMS, L3 på 0 W behåller beloppet.
+        assert ha.read_power_meter() == dict(net_power_w=-500, l1_a=1, l2_a=-2, l3_a=3,
                                              l1_w=1500, l2_w=-2000, l3_w=0, meter_age_s=None, meter_slow=False)
     ha.configure_power_meter({})
 
@@ -140,6 +142,55 @@ def test_phase_only_discovery_refuses_incomplete_or_cross_device_or_duplicate_ph
             target["u"] = "kWh"
         result = discover_house(entities)["power_meter"]
         assert not result or "import_l1_w" not in result["entities"]
+
+
+def test_osignerad_fasstrom_tecknas_med_nettot_utan_faseffekt():
+    # RMS-mätare (alla strömmar >= 0) utan faseffekt: nettotecknet gäller
+    # alla faser, annars ser export ut som import för säkringsskyddet.
+    _with({"import_w": "s.imp", "export_w": "s.exp",
+           "current_l1": "s.i1", "current_l2": "s.i2", "current_l3": "s.i3"},
+          {"s.imp": 0, "s.exp": 6900, "s.i1": 10, "s.i2": 10, "s.i3": 10})
+    with patch.object(ha, "_get_numeric_state", _num):
+        r = ha.read_power_meter()
+    assert r["net_power_w"] == -6900
+    assert (r["l1_a"], r["l2_a"], r["l3_a"]) == (-10, -10, -10)
+    # Netto 0 W behåller beloppet.
+    _with({"import_w": "s.imp", "export_w": "s.exp", "current_l1": "s.i1"},
+          {"s.imp": 500, "s.exp": 500, "s.i1": 4})
+    with patch.object(ha, "_get_numeric_state", _num):
+        assert ha.read_power_meter()["l1_a"] == 4
+    ha.configure_power_meter({})
+
+
+def test_faseffektens_tecken_gar_fore_nettot():
+    # Blandade faser: L1 importerar, L2 exporterar, L3 står på 0 W, fast
+    # nettot är import. Varje fas tecknas med sin egen effekt.
+    entities = {"import_w": "s.imp", "export_w": "s.exp",
+                "current_l1": "s.i1", "current_l2": "s.i2", "current_l3": "s.i3",
+                "import_l1_w": "s.iw1", "export_l1_w": "s.ew1",
+                "import_l2_w": "s.iw2", "export_l2_w": "s.ew2",
+                "import_l3_w": "s.iw3", "export_l3_w": "s.ew3"}
+    _with(entities, {"s.imp": 2300, "s.exp": 1150,
+                     "s.i1": 10, "s.i2": 5, "s.i3": -4,
+                     "s.iw1": 2300, "s.ew1": 0, "s.iw2": 0, "s.ew2": 1150,
+                     "s.iw3": 0, "s.ew3": 0})
+    with patch.object(ha, "_get_numeric_state", _num):
+        r = ha.read_power_meter()
+    assert (r["l1_w"], r["l2_w"], r["l3_w"]) == (2300, -1150, 0)
+    assert (r["l1_a"], r["l2_a"], r["l3_a"]) == (10, -5, 4)   # 0 W: beloppet kvar
+    ha.configure_power_meter({})
+
+
+def test_redan_tecknad_matare_vands_inte_utan_faseffekt():
+    # En ström är redan negativ = mätaren tecknar själv. Utan faseffekt
+    # rörs ingenting, även om nettot går åt andra hållet.
+    _with({"import_w": "s.imp", "export_w": "s.exp",
+           "current_l1": "s.i1", "current_l2": "s.i2", "current_l3": "s.i3"},
+          {"s.imp": 0, "s.exp": 1000, "s.i1": -2, "s.i2": 5, "s.i3": 5})
+    with patch.object(ha, "_get_numeric_state", _num):
+        r = ha.read_power_meter()
+    assert (r["l1_a"], r["l2_a"], r["l3_a"]) == (-2, 5, 5)
+    ha.configure_power_meter({})
 
 
 def test_mataren_svarar_inte():

@@ -100,11 +100,42 @@ def test_start_spärras_medan_fasen_ar_for_varm():
 
 def test_exporterande_fas_stryps_aldrig():
     """Negativ ström = export (Tibber). -35 A på L1 är över 1,2 × säkringen i belopp, men mindre
-    bil-last skulle bara öka exporten - ingen strypning."""
+    bil-last skulle bara öka exporten - ingen strypning. Exportöverlasten
+    rapporteras separat ("export_overload") i stället för att döljas som "ok"."""
     m = FuseThermalModel()
     t = _feed(m, [-35, 5, 5], 300)
-    assert m.check(FUSE, ts=t) == ("ok", 0.0)
+    assert m.check(FUSE, ts=t) == ("export_overload", 10.0)
+    assert fast_trip_limits(m, FUSE, {"tesla": 16}, ts=t) == {}     # ingen EV-trip
+    assert m.ev_cap_a(FUSE, [6, 6, 6], ts=t) == 6 + (FUSE - 5)      # ingen strypning
+    assert not m.in_recovery(ts=t)                                  # ingen strypning registrerad
+
+
+def test_exportoverlast_termisk_utan_trip():
+    """Ihållande export över märkvärdet men under 1,2 ×: export_overload med
+    det filtrerade överskottet, fortfarande ingen nödbroms eller strypning."""
+    m = FuseThermalModel()
+    t = _feed(m, [-28, 5, 5], 600)
+    state, excess = m.check(FUSE, ts=t)
+    assert state == "export_overload" and abs(excess - 3.0) < 0.01
+    assert fast_trip_limits(m, FUSE, {"tesla": 16}, ts=t) == {}
     assert m.ev_cap_a(FUSE, [6, 6, 6], ts=t) == 6 + (FUSE - 5)
+
+
+def test_importoverlast_gar_fore_exportoverlast():
+    """Båda riktningarna över gränsen samtidigt: importen styr, för det är
+    den bilen kan strypas för."""
+    m = FuseThermalModel()
+    m.update([-35, 33, 5], ts=1000.0)
+    assert m.check(FUSE, ts=1000.0) == ("trip", 8.0)
+
+
+def test_urladdningstak_vid_export_under_sakringen():
+    """-14 A export per fas på 16 A säkring lämnar 2 A per fas till
+    batteriurladdning: 2 × 230 × 3 = 1380 W, och ingen exportöverlast."""
+    m = FuseThermalModel()
+    m.update([-14, -14, -14], ts=1000.0)
+    assert m.check(16, ts=1000.0) == ("ok", 0.0)
+    assert m.battery_discharge_cap_w(16, 0, ts=1000.0) == 1380
 
 
 def test_obalans_varsta_fasen_styr():

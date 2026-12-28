@@ -4024,7 +4024,10 @@ while True:
                 if solar_data is not None:
                     solar_data["battery_soc"] = battery_state.get("soc_pct")
                     solar_data["battery_power_w"] = battery_state.get("power_w")
-                if battery_cfg["control"] != "av" and battery_state.get("soc_pct") is not None:
+                # SOC=None ska nå decide() nedan (stale -> auto släpper
+                # styrningen till växelriktaren): beslutsblocket grindas
+                # inte på SOC, bara plan och toppning längre ner gör det.
+                if battery_cfg["control"] != "av":
                     # Elbilen räknas som laddande när laddboxarna faktiskt drar ström - inte när ström bara är beordrad
                     # (#174: ett laddtvång på en frånkopplad Tesla höll batteriet borta från planens urladdning i timmar)
                     _ev_on = ev_kw_now > 1.0
@@ -4048,7 +4051,7 @@ while True:
                             except Exception as _le:
                                 print(f"⚠️ Batteriinlärningen hoppade över: {_le}")
                             _battery["model_at"] = now
-                        if _battery["plan_at"] is None or now.minute % 15 == 0 or (now - _battery["plan_at"]) > timedelta(minutes=16):
+                        if battery_state.get("soc_pct") is not None and (_battery["plan_at"] is None or now.minute % 15 == 0 or (now - _battery["plan_at"]) > timedelta(minutes=16)):
                             try:
                                 from database_engine import engine as _peng
                                 _battery["plan"] = battery_plan.plan_from_db(_peng, now, battery_state.get("soc_pct"),
@@ -4071,6 +4074,8 @@ while True:
                         _tu_t = 0
                     _tu_t = min(_tu_t, battery_cfg['normal_max_soc'])
                     _tu_soc = battery_state.get("soc_pct")
+                    if _tu_soc is None:
+                        _tu_t = 0   # toppning kräver känd SOC; målet ligger kvar tills SOC är tillbaka
                     if _tu_t and (battery_cfg["control"] != "styr" or (_tu_soc is not None and _tu_soc >= min(_tu_t, battery_cfg.get("max_soc", 100)))
                                   or (timed_override.until(all_overrides, "battery_topup") or 0) <= time.time()):
                         if _tu_soc is not None and _tu_soc >= _tu_t:

@@ -1,0 +1,1 @@
+- **Batteriets gränser gäller nu även äldre inställningar och FTW-drivrutiner.** Ett laddtak under 100 % utan separat vardagstak stoppar nu laddningen vid taket även vid solöverskott, Deye och Ferroamp via FTW får användarens reserv- och laddgränser om inga egna värden satts i ftw.config, och jämförelsen mot självförbrukning räknas inom samma gränser som styrningen får använda.

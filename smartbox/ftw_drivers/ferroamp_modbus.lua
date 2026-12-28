@@ -12,6 +12,7 @@
 --
 -- Sign convention (site/EMS):
 --   meter.w  : positive = importing from grid, negative = exporting
+--   meter.l*_a: signed the same way (RMS magnitude signed by l*_w)
 --   pv.w     : always <= 0 (generation)
 --   battery.w: positive = charging (into battery), negative = discharging
 --   Ferroamp reports battery power as positive = discharging, so we negate
@@ -23,7 +24,7 @@ DRIVER = {
   id           = "ferroamp_modbus",
   name         = "Ferroamp EnergyHub (Modbus)",
   manufacturer = "Ferroamp",
-  version      = "2.2.4",
+  version      = "2.2.5",
   protocols    = { "modbus" },
   capabilities = { "meter", "pv", "battery" },
   read_only    = true,
@@ -221,12 +222,15 @@ local function poll_once()
 
     -- Grid RMS current L1/L2/L3: input 3136/3140/3144, float32, Arms, never
     -- negative. This is the whole current, which the fuse carries. Up to 2.2.3
-    -- the driver sent the active current, which leaves out the reactive part.
+    -- the driver sent the active current, which leaves out the reactive part;
+    -- 2.2.4 sent the RMS magnitude unsigned, so an exporting phase looked
+    -- like an importing one to the fuse guard.
+    local rms = {}
     local rms_regs = probe_read(3136, 10, "input")
     if complete(rms_regs, 10) then
-        meter.l1_a = f32_at(rms_regs, 1, 1)   -- 3136-3137
-        meter.l2_a = f32_at(rms_regs, 5, 1)   -- 3140-3141
-        meter.l3_a = f32_at(rms_regs, 9, 1)   -- 3144-3145
+        rms.l1 = f32_at(rms_regs, 1, 1)   -- 3136-3137
+        rms.l2 = f32_at(rms_regs, 5, 1)   -- 3140-3141
+        rms.l3 = f32_at(rms_regs, 9, 1)   -- 3144-3145
     end
 
     -- Per-phase power: V * grid active current (input 3112/3116/3120, float32,
@@ -237,6 +241,16 @@ local function poll_once()
         for i, phase in ipairs({ "l1", "l2", "l3" }) do
             local v, a = meter[phase .. "_v"], f32_at(active_regs, i * 4 - 3, 1)
             if v ~= nil and a ~= nil then meter[phase .. "_w"] = v * a end
+        end
+    end
+
+    -- Sign the RMS magnitude with the phase power (0 W keeps the magnitude).
+    -- Without phase power the direction is unknown, so l*_a is left out
+    -- entirely, never sent as 0: unknown direction is not zero current.
+    for _, phase in ipairs({ "l1", "l2", "l3" }) do
+        local w, a = meter[phase .. "_w"], rms[phase]
+        if w ~= nil and a ~= nil then
+            meter[phase .. "_a"] = w < 0 and -math.abs(a) or math.abs(a)
         end
     end
 

@@ -36,7 +36,7 @@ class LuaDriver:
                  secrets=None, on_secret=None, read_cache=None):
         from lupa import LuaRuntime
         self.path, self.allow_write, self._log = path, bool(allow_write), log
-        self.emits, self.metrics, self.info = {}, {}, {}
+        self.emits, self.emit_at, self.metrics, self.info = {}, {}, {}, {}
         self._read_cache = read_cache
         self.secrets, self._on_secret = dict(secrets or {}), (on_secret or (lambda k, v: None))
         self._mqtt, self._mqtt_buf, self._ws, self._ws_buf, self._tcp, self._http_s = None, [], None, [], None, None
@@ -134,7 +134,11 @@ class LuaDriver:
 
     def _emit(self, der_type, data):
         with self._lock:
-            self.emits[str(der_type)] = self._to_py(data) or {}
+            kind = str(der_type)
+            self.emits[kind] = self._to_py(data) or {}
+            # Åldern räknas per DER-typ från senaste emit: en poll som
+            # inte emittar typen (backoff, tyst enhet) förnyar den inte.
+            self.emit_at[kind] = time.time()
 
     def _client(self):
         if self._mb is None:

@@ -1170,7 +1170,10 @@ def read_power_meter(for_control=True):
     värdet bara duger för läsning/historik} - None om mätaren
     inte är konfigurerad eller inte svarar. Utan power_meter: i configen letas en Tibber Pulse
     upp automatiskt (en gång), så befintliga installationer fortsätter fungera.
-    Configured active phase pairs also return signed l1_w/l2_w/l3_w (None if unavailable)."""
+    Configured active phase pairs also return signed l1_w/l2_w/l3_w (None if unavailable).
+    Phase currents are signed at this boundary (+ import, - export), see
+    meter_frame.sign_currents: RMS-only meters otherwise look like they
+    import while exporting."""
     global _meter_stale_warned_at
     e = POWER_METER
     if e.get('frame_timestamp'):
@@ -1274,6 +1277,10 @@ def read_power_meter(for_control=True):
             # Långsam mätare: nettot duger för historik, fasströmmar aldrig för säkring.
             cur = [None, None, None]
             phase_power = {k: None for k in phase_power}
+        else:
+            import meter_frame
+            cur = meter_frame.sign_currents(
+                cur, [phase_power.get(f"l{i}_w") for i in (1, 2, 3)], net)
         return {"net_power_w": net, "l1_a": cur[0], "l2_a": cur[1], "l3_a": cur[2],
                 "meter_age_s": age, "meter_slow": slow, **phase_power}
     except Exception as ex:
@@ -1463,7 +1470,15 @@ def set_climate_temperature(entity_id: str, target_c: float) -> bool:
     """Genuint generisk climate.set_temperature på en valfri entitet - samma
     HA-tjänst set_car_climate() redan använder, men utan bilspecifik loggning/
     hvac_mode-växling. Återanvänds av generiska drivrutiner (t.ex. värmepump).
-    #866: går via _call_service() för omprövning vid tillfällig HA-timeout/502-504."""
+    #866: går via _call_service() för omprövning vid tillfällig HA-timeout/502-504.
+    Läs före skriv som set_number: står börvärdet redan rätt (samma
+    tolerans som återläsningen, enheten rundar till 0,5 °C) kvitteras det
+    utan POST - samma värde skrivs inte om varje varv."""
+    if _already(entity_id, target_c, field="temperature", tol=0.51):
+        if not _shadow_active():
+            _guard_success(entity_id, "climate/set_temperature",
+                           {"entity_id": entity_id, "temperature": target_c})
+        return True
     return _call_service(entity_id, "climate/set_temperature",
                          {"entity_id": entity_id, "temperature": target_c})
 
@@ -1506,9 +1521,12 @@ def call_service(domain: str, service: str, data: dict) -> bool:
     return _call_service(target, f"{domain}/{service}", data)
 
 
-def _already(entity_id: str, want, force: bool = False) -> bool:
+def _already(entity_id: str, want, force: bool = False, field: str = "state",
+             tol: float | None = None) -> bool:
     """Läs före skriv (#194): står entiteten redan på värdet skrivs det inte igen. Många växelriktare och batterier
-    sparar number/select-värden i flashminne som tål ett begränsat antal skrivningar."""
+    sparar number/select-värden i flashminne som tål ett begränsat antal skrivningar.
+    field="temperature" läser attributet i stället för state (climate-börvärde);
+    tol sätter den numeriska toleransen (standard: numbers snäva)."""
     if not force and (not _ha_probe_due() or _read_blocked(entity_id)):
         return False   # HA/integrationen svarade nyss inte: läs-backoff, ingen timeout-spam varje varv
     # force = återläsning efter timeout (_landed): kvittot på om
@@ -1526,10 +1544,14 @@ def _already(entity_id: str, want, force: bool = False) -> bool:
             # (rensad efter ett HA-avbrott). Annars skickades t.ex. select "Low"
             # ovaliderat och HA svarade 400 (telemetri 16-17 dec 2026).
             _states_cache[entity_id] = data
-        cur = data.get("state")
+        if str(data.get("state") or "").lower() in ("unavailable", "unknown", ""):
+            return False   # offline: gamla attribut är inget kvitto
+        cur = data.get("state") if field == "state" \
+            else (data.get("attributes") or {}).get(field)
         if isinstance(want, (int, float)) and not isinstance(want, bool):
             c = float(cur)
-            return abs(c - float(want)) <= max(0.01, abs(float(want)) * 0.005)
+            return abs(c - float(want)) <= (tol if tol is not None
+                                            else max(0.01, abs(float(want)) * 0.005))
         # Skiftläge ensamt är samma läge ("low" på entiteten, "Low" begärt -
         # Balboa 16-17 dec 2026): annars skrivs samma värde om i onödan.
         return str(cur).casefold() == str(want).casefold()
@@ -1577,14 +1599,31 @@ def _expected_readback(entity_id: str, service: str, payload: dict):
     return None
 
 
-def _readback_matches(entity_id: str, service: str, payload: dict):
+# Återläsningens pauser mellan läsningarna. Börvärden (number/climate/
+# water_heater) läses vid 0/2/5/10 s: långsamma integrationer (molnpumpar,
+# spa) hinner ofta inte uppdatera attributet på 2 s, och ett för tidigt
+# "stämmer inte" gav falska fel + guard-stopp fast kommandot landat.
+# Bara läsningar förlängs - kommandot skickas aldrig om här. Övriga
+# tjänster behåller 0/2 s. Injicerbart (delays/sleep) så tester inte sover.
+_READBACK_DELAYS_S = {"number/set_value": (2, 3, 5),
+                      "climate/set_temperature": (2, 3, 5),
+                      "water_heater/set_temperature": (2, 3, 5)}
+_READBACK_DEFAULT_DELAYS_S = (2,)
+
+
+def _readback_matches(entity_id: str, service: str, payload: dict,
+                      delays=None, sleep=None):
     """True: återläst värde stämmer. False: det stämmer inte (eller går
     inte att läsa). None: tjänsten har inget återläsbart värde."""
     expected = _expected_readback(entity_id, service, payload)
     if expected is None:
         return None
     field, want = expected
-    for attempt in (1, 2):
+    if delays is None:
+        delays = _READBACK_DELAYS_S.get(service, _READBACK_DEFAULT_DELAYS_S)
+    if sleep is None:
+        sleep = time.sleep
+    for attempt in range(len(delays) + 1):
         try:
             r = requests.get(f"{_BASE}/states/{entity_id}", headers=_HEADERS,
                              timeout=5, verify=_VERIFY)
@@ -1592,8 +1631,11 @@ def _readback_matches(entity_id: str, service: str, payload: dict):
                 data = r.json()
                 if isinstance(data, dict) and data.get("entity_id"):
                     _states_cache[entity_id] = data
-                cur = data.get("state") if field == "state" \
-                    else (data.get("attributes") or {}).get(field)
+                if str(data.get("state") or "").lower() in ("unavailable", "unknown", ""):
+                    cur = None   # offline: gamla attribut bekräftar ingenting
+                else:
+                    cur = data.get("state") if field == "state" \
+                        else (data.get("attributes") or {}).get(field)
                 if isinstance(want, (int, float)) and not isinstance(want, bool) \
                         or (isinstance(want, str) and field == "state"
                             and service == "number/set_value"):
@@ -1610,9 +1652,8 @@ def _readback_matches(entity_id: str, service: str, payload: dict):
                     return True
         except Exception:
             _note_read_failure(entity_id)
-            continue          # GET-fel: prova direkt igen, ingen paus
-        if attempt == 1:
-            time.sleep(2)     # långsam integration får en chans att hinna ikapp
+        if attempt < len(delays):
+            sleep(delays[attempt])   # nästa läsning enligt schemat ovan
     return False
 
 

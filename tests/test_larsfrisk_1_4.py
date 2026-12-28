@@ -22,9 +22,12 @@ NOW = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
 # --- 1) batterihåll -------------------------------------------------------
 def test_hall_fornyas_under_alla_regler_utom_gammal_data():
     hold = {"intent": "hold", "power_w": None, "rule": "soc_limit"}
-    for rule in ("soc_limit", "peak", "fuse", "fuse_cap", "reserve", "plan", None):
+    for rule in ("soc_limit", "peak", "fuse", "fuse_cap", "reserve", "plan"):
         assert keepalive_allowed(rule, hold), rule
     assert not keepalive_allowed("stale", hold)
+    # Inget beslut det här varvet (rule=None, t.ex. SOC saknas) förnyar
+    # aldrig ett gammalt kommando, inte ens ett håll.
+    assert not keepalive_allowed(None, hold)
 
 
 def test_laddning_urladdning_fornyas_aldrig_under_sakerhetsregler():

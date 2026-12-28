@@ -65,8 +65,16 @@ def periods(conn, cfg, today: date, tz):
     cap = cfg.get("capacity_kwh")
     if not cap:
         return None
-    reserve = cap * cfg.get("reserve_soc", 20.0) / 100.0
-    max_kwh = cap * cfg.get("max_soc", 100.0) / 100.0
+    # Upplösta gränser, inte rå reserve_soc/max_soc: självförbruknings-
+    # baslinjen ska räknas inom samma fönster som styrningen faktiskt får
+    # använda - urladdningsgolvet (reserv + buffert, växelriktarens egen
+    # minnivå) och vardagstaket normal_max_soc (inkl. legacy max_soc < 100
+    # och webbval), inte underhållstaket max_soc. Annars jämförs
+    # styrningen mot ett batteri som får gå både lägre och högre än den.
+    import battery_limits, ew_settings
+    limits = battery_limits.resolve(cfg, ew_settings.load())
+    reserve = cap * limits["discharge_floor_soc"] / 100.0
+    max_kwh = cap * limits["normal_max_soc"] / 100.0
     pc = (cfg.get("max_charge_w") or cfg.get("max_power_w") or 5000.0) / 1000.0
     pd = (cfg.get("max_discharge_w") or cfg.get("max_power_w") or 5000.0) / 1000.0
     eff = cfg.get("efficiency", 0.9)

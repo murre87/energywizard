@@ -267,6 +267,10 @@ class HomeyHeatPumpDriver(_HomeyAdapter, HeatPumpDriver):
     innetemperatur via measure_temperature. Värmekurva och varmvatten har ingen
     generisk Homey-capability - de svarar ärligt False (som generic_climate)."""
 
+    # Deklarerat ostött: water_setpoints skriver/varnar då aldrig för varmvatten här.
+    WATER_STOP_SUPPORTED = False
+    WATER_START_SUPPORTED = False
+
     def read_sensors(self) -> dict:
         if self._device() is None:
             return {}
@@ -282,6 +286,9 @@ class HomeyHeatPumpDriver(_HomeyAdapter, HeatPumpDriver):
             "compressor_power_kw": round(power_w / 1000.0, 3) if power_w is not None else None,
             "compressor_power_w": power_w,
             "operating_mode": None,
+            # Rumsbörvärdet pumpen/termostaten har nu: main.py:s fördröjda
+            # kontroll verifierar set_room_temp-skrivningen mot det här värdet.
+            "room_temp_setpoint": self.read_room_target(),
         }
 
     def read_room_target(self):

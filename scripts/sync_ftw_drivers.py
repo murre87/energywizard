@@ -8,7 +8,9 @@ Usage:
   python3 scripts/sync_ftw_drivers.py --source-repo upstream-ftw --check
 
 Keeps EnergyWizard's local additions on ferroamp.lua (#343 module SoC,
-MQTT receipt timestamps, and cmd.balance == true override), blocks removed
+MQTT receipt timestamps, cmd.balance == true override, and signed
+per-phase meter current) and ferroamp_modbus.lua (signed per-phase meter
+current), blocks removed
 fabricated drivers (easee.lua, zaptec.lua), updates UPSTREAM-* files and
 NOTICE.md, and validates Lua syntax/load across all synced drivers.
 """
@@ -56,6 +58,8 @@ påstod att Sourceful gett sitt OK. Det var en övertolkning av ett vänligt sva
 | `ferroamp.lua` | 2026-11-14 | EnergyWizard: preserve aggregate SOC receipt time independently of power; latched EnergyHub SOC keeps its own receipt and ESO aggregates use the oldest contributing receipt. No control changes. | |
 | `ferroamp.lua` | 2026-11-14 | EnergyWizard: propagate oldest contributing MQTT receipt time for battery power; cached polls and unknown/retained receipts never acquire new timestamps. | |
 | `ferroamp.lua` | 2026-11-13 | EnergyWizard #343: source-dated per-ESO SOC telemetry and explicit scheduled-maintenance charge context above the normal 95% dispatch margin. Default dispatch and BMS protection remain unchanged. | |
+| `ferroamp.lua` | 2026-12-28 | EnergyWizard: signed per-phase meter current (iext RMS magnitude signed by phase power; a missing phase or phase power omits l*_a instead of sending 0). Local version bump 2.3.0 -> 2.3.1. | |
+| `ferroamp_modbus.lua` | 2026-12-28 | EnergyWizard: signed per-phase meter current (RMS magnitude signed by phase power; without phase power l*_a is omitted, never 0). Local version bump 2.2.4 -> 2.2.5. | |
 | `deye-svk.lua` | 2026-11-09 | Tidigare lokal ändring (nu uppströms i 0.2.3/0.2.4): skydd mot nil-SoC (#215, [srcfl/device-drivers#224](https://github.com/srcfl/device-drivers/pull/224)) och skydd mot nil-tabell i `modbus_read` (#297, [srcfl/device-drivers#350](https://github.com/srcfl/device-drivers/pull/350)). | |
 | `saj.lua` | 2026-12-05 | Tidigare lokal ändring (nu uppströms i 1.4.0/1.4.1): reservavläsning via växelriktarens batterispänning på H2/HS3 när BMS-blocket bara svarar nollor ([srcfl/device-drivers#351](https://github.com/srcfl/device-drivers/pull/351)). | |
 | `heishamon.lua` | 2026-11-10 | Tidigare lokal ändring (nu uppströms i 0.8.2): `control: false` för rent läsläge ([srcfl/device-drivers#238](https://github.com/srcfl/device-drivers/pull/238)). | |
@@ -73,7 +77,7 @@ Copyright 2026 Sourceful Labs AB and contributors, commit `{short_sha}` (fetched
 distributed under the upstream license, **GNU AGPL-3.0 only**, with the terms and notices in the upstream files that
 are included here unchanged (`UPSTREAM-LICENSE`, `UPSTREAM-NOTICE`, `UPSTREAM-LICENSING.md`,
 `UPSTREAM-THIRD_PARTY_NOTICES.md`). No separate permission from Sourceful exists or is claimed beyond the license.
-Remaining local changes from upstream are carried on `ferroamp.lua` as listed in the table above (previous local fixes
+Remaining local changes from upstream are carried on `ferroamp.lua` and `ferroamp_modbus.lua` as listed in the table above (previous local fixes
 for `deye-svk.lua`, `saj.lua`, and `heishamon.lua` have been merged upstream), and fixes are sent upstream as pull requests.
 """
 
@@ -82,15 +86,173 @@ def _git(repo: Path, *args: str) -> str:
     return subprocess.check_output(["git", "-C", str(repo), *args], text=True)
 
 
-def _replace_once(text: str, anchor: str, replacement: str, check_present: str, label: str) -> str:
+def _replace_once(text: str, anchor: str, replacement: str, check_present: str, label: str,
+                  filename: str = "ferroamp.lua") -> str:
     if check_present in text:
         return text
     count = text.count(anchor)
     if count != 1:
         raise RuntimeError(
-            f"ferroamp.lua patch failed on '{label}': expected anchor 1 time, found {count}"
+            f"{filename} patch failed on '{label}': expected anchor 1 time, found {count}"
         )
     return text.replace(anchor, replacement, 1)
+
+
+def _bump_patch_version(text: str, filename: str, markers: tuple) -> str:
+    """Lokal patch höjer patchversionen en gång (2.3.0 -> 2.3.1), så att
+    den patchade drivrutinen går att skilja från upstream. Redan patchad
+    text (alla markörer finns) rörs inte - patchen är idempotent. Saknas
+    versionsraden stannar synken högljutt i stället för att gissa."""
+    if all(marker in text for marker in markers):
+        return text
+    m = re.search(r'(version\s*=\s*")(\d+)\.(\d+)\.(\d+)(")', text)
+    if not m:
+        raise RuntimeError(f"{filename} patch failed on 'version bump': no version line found")
+    bumped = f"{m.group(1)}{m.group(2)}.{m.group(3)}.{int(m.group(4)) + 1}{m.group(5)}"
+    return text[:m.start()] + bumped + text[m.end():]
+
+
+# Teckenfixen (2026-12-28): Ferroamp rapporterar fasström som RMS-belopp
+# utan riktning. Osignerad såg en exporterande fas ut som import för
+# säkringsskyddet. Båda drivrutinerna tecknar nu beloppet med faseffekten
+# (0 W behåller beloppet); saknas faseffekten är riktningen okänd och
+# l*_a utelämnas helt, aldrig 0. Fixen bärs som lokal patch vid synk
+# tills den landat upstream - då försvinner ankarna och synken stannar
+# högljutt så patchen kan tas bort medvetet, inte tyst.
+_FERROAMP_SIGNED_MARKERS = ("Meter l*_a: signed the same way",
+                            "A missing phase is nil, never 0",
+                            "iext is an RMS magnitude without direction")
+_FERROAMP_MODBUS_SIGNED_MARKERS = ("meter.l*_a: signed the same way",
+                                   "local rms = {}",
+                                   "Sign the RMS magnitude with the phase power")
+
+
+def _patch_ferroamp_signed_current(src: str) -> str:
+    text = _bump_patch_version(src, "ferroamp.lua", _FERROAMP_SIGNED_MARKERS)
+    text = _replace_once(
+        text,
+        "--   Meter w:   positive = import, negative = export\n",
+        "--   Meter w:   positive = import, negative = export\n"
+        "--   Meter l*_a: signed the same way (iext RMS magnitude signed by l*_w)\n",
+        _FERROAMP_SIGNED_MARKERS[0],
+        "signed current sign convention",
+    )
+    text = _replace_once(
+        text,
+        "-- Get a specific phase value from {\"L1\":..,\"L2\":..,\"L3\":..} or array [1,2,3].\n"
+        "local function phase_val(val, phase)\n"
+        "    if val == nil then return 0 end\n"
+        "    if type(val) ~= \"table\" then return 0 end\n"
+        "    -- Named key (e.g. \"L1\")\n"
+        "    if val[phase] then return tonumber(val[phase]) or 0 end\n"
+        "    -- Numeric index fallback (L1=1, L2=2, L3=3)\n"
+        "    local idx = ({L1=1, L2=2, L3=3})[phase]\n"
+        "    if idx and val[idx] then return tonumber(val[idx]) or 0 end\n"
+        "    return 0\n"
+        "end\n",
+        "-- Get a specific phase value from {\"L1\":..,\"L2\":..,\"L3\":..} or array [1,2,3].\n"
+        "-- A missing phase is nil, never 0: 0 W / 0 A / 0 V would look like a real\n"
+        "-- measurement of a phase the hub did not report.\n"
+        "local function phase_val(val, phase)\n"
+        "    if type(val) ~= \"table\" then return nil end\n"
+        "    -- Named key (e.g. \"L1\")\n"
+        "    if val[phase] ~= nil then return tonumber(val[phase]) end\n"
+        "    -- Numeric index fallback (L1=1, L2=2, L3=3)\n"
+        "    local idx = ({L1=1, L2=2, L3=3})[phase]\n"
+        "    if idx and val[idx] ~= nil then return tonumber(val[idx]) end\n"
+        "    return nil\n"
+        "end\n",
+        _FERROAMP_SIGNED_MARKERS[1],
+        "phase_val nil for missing phase",
+    )
+    text = _replace_once(
+        text,
+        "        -- Per-phase grid current (from service-entrance CTs, consistent\n"
+        "        -- with pext above — previously read il by mistake, which is\n"
+        "        -- inverter AC current).\n"
+        "        meter.l1_a = phase_val(iext, \"L1\")\n"
+        "        meter.l2_a = phase_val(iext, \"L2\")\n"
+        "        meter.l3_a = phase_val(iext, \"L3\")\n",
+        "        -- Per-phase grid current (from service-entrance CTs, consistent\n"
+        "        -- with pext above — previously read il by mistake, which is\n"
+        "        -- inverter AC current). iext is an RMS magnitude without direction,\n"
+        "        -- so sign it with the phase power (0 W keeps the magnitude).\n"
+        "        -- Without phase power the direction is unknown and l*_a is left\n"
+        "        -- out entirely, never sent as 0.\n"
+        "        for _, phase in ipairs({ \"l1\", \"l2\", \"l3\" }) do\n"
+        "            local w = meter[phase .. \"_w\"]\n"
+        "            local a = phase_val(iext, string.upper(phase))\n"
+        "            if w ~= nil and a ~= nil then\n"
+        "                meter[phase .. \"_a\"] = w < 0 and -math.abs(a) or math.abs(a)\n"
+        "            end\n"
+        "        end\n",
+        _FERROAMP_SIGNED_MARKERS[2],
+        "signed per-phase current",
+    )
+    return text
+
+
+def patch_ferroamp_modbus(src: str) -> str:
+    """Apply EnergyWizard's local signed-current fix onto upstream
+    ferroamp_modbus.lua (synkas från upstream som alla andra; patchen
+    ovanför _FERROAMP_MODBUS_SIGNED_MARKERS är motiveringen)."""
+    text = _bump_patch_version(src, "ferroamp_modbus.lua",
+                               _FERROAMP_MODBUS_SIGNED_MARKERS)
+    text = _replace_once(
+        text,
+        "--   meter.w  : positive = importing from grid, negative = exporting\n",
+        "--   meter.w  : positive = importing from grid, negative = exporting\n"
+        "--   meter.l*_a: signed the same way (RMS magnitude signed by l*_w)\n",
+        _FERROAMP_MODBUS_SIGNED_MARKERS[0],
+        "signed current sign convention",
+        filename="ferroamp_modbus.lua",
+    )
+    text = _replace_once(
+        text,
+        "    -- Grid RMS current L1/L2/L3: input 3136/3140/3144, float32, Arms, never\n"
+        "    -- negative. This is the whole current, which the fuse carries. Up to 2.2.3\n"
+        "    -- the driver sent the active current, which leaves out the reactive part.\n"
+        "    local rms_regs = probe_read(3136, 10, \"input\")\n"
+        "    if complete(rms_regs, 10) then\n"
+        "        meter.l1_a = f32_at(rms_regs, 1, 1)   -- 3136-3137\n"
+        "        meter.l2_a = f32_at(rms_regs, 5, 1)   -- 3140-3141\n"
+        "        meter.l3_a = f32_at(rms_regs, 9, 1)   -- 3144-3145\n"
+        "    end\n",
+        "    -- Grid RMS current L1/L2/L3: input 3136/3140/3144, float32, Arms, never\n"
+        "    -- negative. This is the whole current, which the fuse carries. Up to 2.2.3\n"
+        "    -- the driver sent the active current, which leaves out the reactive part;\n"
+        "    -- 2.2.4 sent the RMS magnitude unsigned, so an exporting phase looked\n"
+        "    -- like an importing one to the fuse guard.\n"
+        "    local rms = {}\n"
+        "    local rms_regs = probe_read(3136, 10, \"input\")\n"
+        "    if complete(rms_regs, 10) then\n"
+        "        rms.l1 = f32_at(rms_regs, 1, 1)   -- 3136-3137\n"
+        "        rms.l2 = f32_at(rms_regs, 5, 1)   -- 3140-3141\n"
+        "        rms.l3 = f32_at(rms_regs, 9, 1)   -- 3144-3145\n"
+        "    end\n",
+        _FERROAMP_MODBUS_SIGNED_MARKERS[1],
+        "RMS magnitude held aside",
+        filename="ferroamp_modbus.lua",
+    )
+    text = _replace_once(
+        text,
+        "    -- Grid energy: export at 3064, import at 3068, float32, kWh (8 regs, two values)\n",
+        "    -- Sign the RMS magnitude with the phase power (0 W keeps the magnitude).\n"
+        "    -- Without phase power the direction is unknown, so l*_a is left out\n"
+        "    -- entirely, never sent as 0: unknown direction is not zero current.\n"
+        "    for _, phase in ipairs({ \"l1\", \"l2\", \"l3\" }) do\n"
+        "        local w, a = meter[phase .. \"_w\"], rms[phase]\n"
+        "        if w ~= nil and a ~= nil then\n"
+        "            meter[phase .. \"_a\"] = w < 0 and -math.abs(a) or math.abs(a)\n"
+        "        end\n"
+        "    end\n"
+        "\n"
+        "    -- Grid energy: export at 3064, import at 3068, float32, kWh (8 regs, two values)\n",
+        _FERROAMP_MODBUS_SIGNED_MARKERS[2],
+        "signed per-phase current",
+        filename="ferroamp_modbus.lua",
+    )
+    return text
 
 
 def patch_ferroamp(src: str) -> str:
@@ -384,7 +546,13 @@ def patch_ferroamp(src: str) -> str:
         "driver_command send_battery balance",
     )
 
-    return text
+    return _patch_ferroamp_signed_current(text)
+
+
+_NOTICE_SIGNED_CURRENT_ROWS = (
+    "| `ferroamp.lua` | 2026-12-28 | EnergyWizard: signed per-phase meter current (iext RMS magnitude signed by phase power; a missing phase or phase power omits l*_a instead of sending 0). Local version bump 2.3.0 -> 2.3.1. | |",
+    "| `ferroamp_modbus.lua` | 2026-12-28 | EnergyWizard: signed per-phase meter current (RMS magnitude signed by phase power; without phase power l*_a is omitted, never 0). Local version bump 2.2.4 -> 2.2.5. | |",
+)
 
 
 def render_notice(existing_notice: str | None, count: int, full_sha: str, date_str: str) -> str:
@@ -403,6 +571,22 @@ def render_notice(existing_notice: str | None, count: int, full_sha: str, date_s
             f"commit `{short_sha}` (fetched {date_str})",
             text,
         )
+        # Lokala patchar som tillkommit sedan NOTICE skrevs (teckenfixen
+        # 2026-12-28) ska synas i tabellen även när filen bevaras.
+        for row in reversed(_NOTICE_SIGNED_CURRENT_ROWS):
+            if row in text:
+                continue
+            lines = text.split("\n")
+            anchor = next((i for i, line in enumerate(lines)
+                           if line.startswith("| `ferroamp.lua` | 2026-11-13")), None)
+            if anchor is None:
+                text = text.replace("\n\nDrivrutinerna körs", f"\n{row}\n\nDrivrutinerna körs", 1)
+            else:
+                lines.insert(anchor + 1, row)
+                text = "\n".join(lines)
+        text = text.replace(
+            "Remaining local changes from upstream are carried on `ferroamp.lua` as listed",
+            "Remaining local changes from upstream are carried on `ferroamp.lua` and `ferroamp_modbus.lua` as listed")
         return text
     return DEFAULT_NOTICE_TEMPLATE.format(count=count, short_sha=short_sha, full_sha=full_sha, date=date_str)
 
@@ -569,6 +753,8 @@ def sync_from_repo(repo: Path, ref: str, target_dir: Path, check_only: bool, upd
         raw = _git(repo, "show", f"{ref}:{rel}")
         if name == "ferroamp.lua":
             raw = patch_ferroamp(raw)
+        elif name == "ferroamp_modbus.lua":
+            raw = patch_ferroamp_modbus(raw)
         upstream_lua[name] = raw
 
     desired: dict[str, bytes] = {}

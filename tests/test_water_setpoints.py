@@ -163,3 +163,65 @@ def test_växelventilen_loggas():
     import logger
     assert ("hotwater_valve", "SMALLINT") in logger._SENSOR_LOG_COLUMNS
     assert '"hotwater_valve": p.get("hotwater_valve")' in lg
+
+
+class DeclaredPump:
+    """Deklarerat stöd per fält, utan tillbakaläsare."""
+    def __init__(self, stop_supported=True, start_supported=True, stop_ok=True, start_ok=True):
+        self.WATER_STOP_SUPPORTED = stop_supported
+        self.WATER_START_SUPPORTED = start_supported
+        self.stop_ok, self.start_ok = stop_ok, start_ok
+        self.writes = []
+
+    def set_water_stop_temp(self, v):
+        self.writes.append(("stop", v))
+        return self.stop_ok
+
+    def set_water_start_temp(self, v):
+        self.writes.append(("start", v))
+        return self.start_ok
+
+
+def test_stött_fält_som_svarar_nej_utan_läsare_försöks_igen_och_varnar(capsys):
+    p, s = DeclaredPump(stop_ok=False), ws.WaterSetpoints()
+    for _ in range(5):
+        assert s.apply(p, 40.0) is False
+    # MAX_TRIES skrivförsök totalt, sedan tyst stopp tills målet ändras
+    assert sum(1 for w in p.writes if w[0] == "stop") == ws.MAX_TRIES
+    out = capsys.readouterr().out
+    assert out.count("stopp 40 °C kunde inte skrivas") == ws.MAX_TRIES
+    assert out.count("Försöker igen nästa kvart") == ws.MAX_TRIES - 1
+    assert out.count("Slutar försöka") == 1
+    p.stop_ok = True
+    assert s.apply(p, 50.0) is True                     # nytt mål: nya försök
+
+
+def test_ostött_fält_skrivs_aldrig_och_varnar_aldrig(capsys):
+    p, s = DeclaredPump(start_supported=False, start_ok=False), ws.WaterSetpoints()
+    assert s.apply(p, 40.0) is True                     # stoppet gick igenom: klart
+    assert p.writes == [("stop", 40.0)]                 # starten anropades aldrig
+    assert capsys.readouterr().out == ""
+    p2, s2 = DeclaredPump(stop_supported=False, start_supported=False,
+                          stop_ok=False, start_ok=False), ws.WaterSetpoints()
+    assert s2.apply(p2, 40.0) is True
+    assert p2.writes == [] and capsys.readouterr().out == ""
+
+
+def test_ostött_fält_kontrolleras_inte_vid_tillbakaläsning(capsys):
+    class PartialPump(DeclaredPump):
+        def read_water_setpoints(self):
+            return (40.0, None)                         # bara stopp mappat (myUplink-formen)
+    p, s = PartialPump(start_supported=False), ws.WaterSetpoints()
+    assert s.apply(p, 40.0) is False                    # skrivet, kontrolleras nästa kvart
+    assert s.apply(p, 40.0) is True                     # starten (None) fäller inte kontrollen
+    assert capsys.readouterr().out == ""
+
+
+def test_känd_drivrutin_utan_attribut_får_stöd_ur_reservtabellen(capsys):
+    class ThermIQHeatPumpDriver(DeclaredPump):
+        def __init__(self):
+            super().__init__(stop_ok=False)
+            del self.WATER_STOP_SUPPORTED, self.WATER_START_SUPPORTED
+    p, s = ThermIQHeatPumpDriver(), ws.WaterSetpoints()
+    assert s.apply(p, 40.0) is False
+    assert "kunde inte skrivas" in capsys.readouterr().out

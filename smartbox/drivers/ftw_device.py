@@ -122,7 +122,7 @@ class FtwDevice:
         path, own = resolve(name)
         if own:
             print(f"🔌 FTW {name}: egen drivrutin från {user_dir()} (inte provad av EnergyWizard)")
-        self.name, self.emits, self.ok_at, self.error = name, {}, None, None
+        self.name, self.emits, self.emit_at, self.ok_at, self.error = name, {}, {}, None, None
         self.own = own
         self.host, self.port = host, port
         self.drv = lua_host.LuaDriver(path, host=host, port=port, unit_id=unit_id, config=config or {}, allow_write=allow_write)
@@ -136,7 +136,10 @@ class FtwDevice:
             try:
                 with self._cmd_lock:
                     em, nxt = self.drv.poll()
-                self.emits, self.ok_at, self.error = em, time.time(), None
+                    emit_at = dict(getattr(self.drv, "emit_at", None) or {})
+                # ok_at = senaste lyckade poll; färskheten per typ avgörs
+                # av emit_at, så en poll utan emit förnyar inga värden.
+                self.emits, self.emit_at, self.ok_at, self.error = em, emit_at, time.time(), None
             except Exception as e:
                 self.error = f"{type(e).__name__}: {e}"
                 print(f"⚠️ FTW {self.name}: {self.error}")
@@ -144,8 +147,18 @@ class FtwDevice:
                 nxt = 15000
             time.sleep(max(1.0, min(60.0, nxt / 1000.0)))
 
-    def fresh(self, max_age=120):
-        return self.ok_at is not None and time.time() - self.ok_at < max_age
+    def fresh(self, kind=None, max_age=120):
+        """Färsk = typen har emittats inom max_age sekunder. Utan typ: någon
+        typ. En lyckad poll utan emit förnyar ingenting - gamla värden åldras
+        per DER-typ tills de räknas som saknad data."""
+        if isinstance(kind, (int, float)) and not isinstance(kind, bool):
+            kind, max_age = None, kind          # äldre anrop: fresh(120)
+        emit_at = getattr(self, "emit_at", None) or {}
+        now = time.time()
+        if kind is not None:
+            at = emit_at.get(kind)
+            return at is not None and 0 <= now - at < max_age
+        return any(at is not None and 0 <= now - at < max_age for at in emit_at.values())
 
     def command(self, action, power_w=0, balance=False):
         from drivers.host import shadow
@@ -212,7 +225,7 @@ def status() -> list:
                     # notisen ska synas även när enheten svarar fint.
                     "calibrating": bool(info.get("calibrating"))
                     or bool(fault[0] and fault[1] and "calibrat" in str(fault[1]).lower()),
-                    "has": sorted(k for k in ("pv", "battery", "meter") if (d.emits or {}).get(k))})
+                    "has": sorted(k for k in ("pv", "battery", "meter") if (d.emits or {}).get(k) and d.fresh(k))})
     return out
 
 
@@ -249,7 +262,7 @@ class FtwBatteryDriver(BatteryDriver):
 
     def read_state(self) -> dict:
         b = (getattr(self._dev, "emits", {}) or {}).get("battery") or {}
-        if not self._dev.fresh():
+        if not self._dev.fresh("battery"):
             return {"soc_pct": None, "power_w": None, "capacity_kwh": self.capacity_kwh, "mode": None,
                     "calibrating": bool((getattr(getattr(self._dev, "drv", None), "info", {}) or {}).get("calibrating"))}
         soc = b.get("soc")
@@ -330,9 +343,9 @@ class FtwSolarDriver(SolarDriver):
         self._limit = None
 
     def read_production(self) -> dict:
-        pv = self._dev.emits.get("pv") or {}
-        if not self._dev.fresh():
+        if not self._dev.fresh("pv"):
             return {"pv_power_w": None, "today_kwh": None, "status": None}
+        pv = self._dev.emits.get("pv") or {}
         w = pv.get("w", pv.get("W"))
         return {"pv_power_w": abs(w) if isinstance(w, (int, float)) else None,          # FTW: negativt = produktion
                 "today_kwh": None, "status": None}

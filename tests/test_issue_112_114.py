@@ -22,7 +22,9 @@ def test_export_syns_med_kop_och_salj(monkeypatch):
     monkeypatch.setattr(ha, "_get_numeric_state", lambda e: vals.get(e))
     monkeypatch.setattr(ha, "POWER_METER", ha.detect_tibber_pulse(LARS))
     r = ha.read_power_meter()
-    assert r["net_power_w"] == -2400.0 and r["l1_a"] == 3.5          # U x I hade gett +2400 (köper)
+    # U x I hade gett +2400 (köper). Fasströmmen saknar tecken hos Pulse,
+    # så den tecknas med nettot: export ger negativ ström till säkringsskyddet.
+    assert r["net_power_w"] == -2400.0 and r["l1_a"] == -3.5 and r["l2_a"] == -3.4 and r["l3_a"] == -3.6
 
 
 def test_operating_mode_text_loggas_inte_i_sifferkolumnen():

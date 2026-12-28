@@ -48,6 +48,7 @@
         "ev_solar",
         "fuse",
         "fuse_cap",
+        "fuse_export",
         "negative",
         "peak",
         "plan",
