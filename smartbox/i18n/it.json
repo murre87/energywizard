@@ -6681,5 +6681,21 @@
   "Förvärm hus": "Preriscalda casa",
   "Disk och tvätt": "Lavastoviglie e bucato",
   "Använd batteri": "Usa batteria",
-  "Prisgraf": "Grafico prezzi"
+  "Prisgraf": "Grafico prezzi",
+  "Adressen styrs av miljön och ändras där.": "L'indirizzo è gestito dall'ambiente e si cambia lì.",
+  "svarar inte på": "non risponde su",
+  "Leta efter enheten": "Cerca il dispositivo",
+  "En enhet svarar inte på den sparade adressen": "Un dispositivo non risponde all'indirizzo salvato",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "Il router potrebbe averle dato un nuovo IP. Cerca lo stesso dispositivo in rete. L'indirizzo cambia solo quando premi.",
+  "Enheten svarar redan på den sparade adressen.": "Il dispositivo risponde già all'indirizzo salvato.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "Nessuna corrispondenza certa. Controlla che il dispositivo sia acceso e sulla stessa rete.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "Un dispositivo risponde sulla stessa porta. Controlla che sia la stessa apparecchiatura prima di cambiare.",
+  "Hittade samma enhet på": "Stesso dispositivo trovato su",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "L'indirizzo è cambiato. Il motore lo legge entro un minuto.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "Rispondono più dispositivi. EnergyWizard non indovina quale sia il tuo.",
+  "Bara ägaren kan ändra adressen": "Solo il proprietario può cambiare l'indirizzo",
+  "Adressen styrs av miljön (.env) och ändras där.": "L'indirizzo è gestito dall'ambiente (.env) e si cambia lì.",
+  "Adressen är inget lokalt IP-nummer.": "L'indirizzo non è un IP locale.",
+  "Den nya adressen svarar inte. Inget sparades.": "Il nuovo indirizzo non risponde. Non è stato salvato nulla.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "Questa installazione non salva dal web. Cambia l'indirizzo in house_config.yaml."
 }

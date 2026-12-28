@@ -6681,5 +6681,21 @@
   "Förvärm hus": "חימום מקדים לבית",
   "Disk och tvätt": "מדיח וכביסה",
   "Använd batteri": "שימוש בסוללה",
-  "Prisgraf": "גרף מחירים"
+  "Prisgraf": "גרף מחירים",
+  "Adressen styrs av miljön och ändras där.": "הכתובת נקבעת בסביבה ומשנים אותה שם.",
+  "svarar inte på": "לא מגיב ב",
+  "Leta efter enheten": "לחפש את ההתקן",
+  "En enhet svarar inte på den sparade adressen": "התקן לא מגיב בכתובת השמורה",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "ייתכן שהנתב נתן כתובת IP חדשה. חפשו את אותו התקן ברשת. הכתובת מתחלפת רק אחרי לחיצה.",
+  "Enheten svarar redan på den sparade adressen.": "ההתקן כבר מגיב בכתובת השמורה.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "לא נמצאה התאמה בטוחה. בדקו שההתקן פועל ובאותה רשת.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "התקן מגיב באותה יציאה. בדקו שזה אותו ציוד לפני ההחלפה.",
+  "Hittade samma enhet på": "אותו התקן נמצא ב",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "הכתובת הוחלפה. המנוע קורא אותה תוך דקה.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "כמה התקנים מגיבים. EnergyWizard לא מנחש מי מהם שלכם.",
+  "Bara ägaren kan ändra adressen": "רק הבעלים יכולים לשנות את הכתובת",
+  "Adressen styrs av miljön (.env) och ändras där.": "הכתובת נקבעת בסביבה (.env) ומשנים אותה שם.",
+  "Adressen är inget lokalt IP-nummer.": "הכתובת אינה מספר IP מקומי.",
+  "Den nya adressen svarar inte. Inget sparades.": "הכתובת החדשה לא מגיבה. דבר לא נשמר.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "ההתקנה הזו לא שומרת מהרשת. שנו את הכתובת ב-house_config.yaml."
 }

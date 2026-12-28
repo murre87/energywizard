@@ -1,0 +1,1 @@
+- **Enhet som bytt IP hittas på nätet (#1021).** När värmepump, batteri, sol, MQTT-broker eller innegivare tystnar på den sparade adressen kan ägaren leta efter samma enhet. Träff på MAC, serienummer eller Husdata-signatur föreslås, och adressen byts först efter tryck. Flera träffar gissas inte. PUMP_IP i miljön lämnas orörd.

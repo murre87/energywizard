@@ -6681,5 +6681,21 @@
   "Förvärm hus": "Panaskan rumah lebih awal",
   "Disk och tvätt": "Cuci piring & pakaian",
   "Använd batteri": "Gunakan baterai",
-  "Prisgraf": "Grafik harga"
+  "Prisgraf": "Grafik harga",
+  "Adressen styrs av miljön och ändras där.": "Alamat dikendalikan oleh lingkungan dan diubah di sana.",
+  "svarar inte på": "tidak merespons di",
+  "Leta efter enheten": "Cari perangkat",
+  "En enhet svarar inte på den sparade adressen": "Sebuah perangkat tidak merespons di alamat tersimpan",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "Router mungkin memberi IP baru. Cari perangkat yang sama di jaringan. Alamat baru diganti setelah Anda mengetuk.",
+  "Enheten svarar redan på den sparade adressen.": "Perangkat sudah merespons di alamat tersimpan.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "Tidak ada kecocokan yang pasti. Pastikan perangkat menyala dan di jaringan yang sama.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "Sebuah perangkat merespons di porta yang sama. Pastikan itu peralatan yang sama sebelum mengganti.",
+  "Hittade samma enhet på": "Perangkat yang sama ditemukan di",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "Alamat sudah diganti. Mesin membacanya dalam satu menit.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "Beberapa perangkat merespons. EnergyWizard tidak menebak mana yang milik Anda.",
+  "Bara ägaren kan ändra adressen": "Hanya pemilik yang dapat mengubah alamat",
+  "Adressen styrs av miljön (.env) och ändras där.": "Alamat dikendalikan oleh lingkungan (.env) dan diubah di sana.",
+  "Adressen är inget lokalt IP-nummer.": "Alamat itu bukan nomor IP lokal.",
+  "Den nya adressen svarar inte. Inget sparades.": "Alamat baru tidak merespons. Tidak ada yang disimpan.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "Instalasi ini tidak menyimpan dari web. Ubah alamat di house_config.yaml."
 }

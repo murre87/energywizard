@@ -6681,5 +6681,21 @@
   "Förvärm hus": "Forhita hús",
   "Disk och tvätt": "Uppþvottur og þvottur",
   "Använd batteri": "Nota rafhlöðu",
-  "Prisgraf": "Verðlínurit"
+  "Prisgraf": "Verðlínurit",
+  "Adressen styrs av miljön och ändras där.": "Vistfangið stjórnast af umhverfinu og er breytt þar.",
+  "svarar inte på": "svarar ekki á",
+  "Leta efter enheten": "Leita að tækinu",
+  "En enhet svarar inte på den sparade adressen": "Tæki svarar ekki á vistaða vistfanginu",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "Beinirinn kann að hafa gefið því nýtt IP. Leitaðu að sama tæki á netinu. Vistfangið breytist aðeins þegar þú ýtir.",
+  "Enheten svarar redan på den sparade adressen.": "Tækið svarar þegar á vistaða vistfanginu.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "Engin örugg samsvörun fannst. Athugaðu að tækið sé í gangi og á sama neti.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "Tæki svarar á sama tengi. Athugaðu að þetta sé sami búnaður áður en þú skiptir.",
+  "Hittade samma enhet på": "Sama tæki fannst á",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "Vistfanginu er breytt. Vélin les það innan mínútu.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "Fleiri tæki svara. EnergyWizard giskar ekki á hvert er þitt.",
+  "Bara ägaren kan ändra adressen": "Aðeins eigandinn getur breytt vistfanginu",
+  "Adressen styrs av miljön (.env) och ändras där.": "Vistfangið stjórnast af umhverfinu (.env) og er breytt þar.",
+  "Adressen är inget lokalt IP-nummer.": "Vistfangið er ekki staðbundið IP-númer.",
+  "Den nya adressen svarar inte. Inget sparades.": "Nýja vistfangið svarar ekki. Ekkert var vistað.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "Þessi uppsetning vistar ekki af vefnum. Breyttu vistfanginu í house_config.yaml."
 }

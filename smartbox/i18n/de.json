@@ -6681,5 +6681,21 @@
   "Förvärm hus": "Haus vorheizen",
   "Disk och tvätt": "Geschirr & Wäsche",
   "Använd batteri": "Batterie nutzen",
-  "Prisgraf": "Preisdiagramm"
+  "Prisgraf": "Preisdiagramm",
+  "Adressen styrs av miljön och ändras där.": "Die Adresse wird von der Umgebung gesteuert und dort geändert.",
+  "svarar inte på": "antwortet nicht unter",
+  "Leta efter enheten": "Gerät suchen",
+  "En enhet svarar inte på den sparade adressen": "Ein Gerät antwortet nicht unter der gespeicherten Adresse",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "Der Router hat vielleicht eine neue IP vergeben. Suche dasselbe Gerät im Netz. Die Adresse ändert sich erst, wenn du tippst.",
+  "Enheten svarar redan på den sparade adressen.": "Das Gerät antwortet bereits unter der gespeicherten Adresse.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "Kein sicherer Treffer. Prüfe, ob das Gerät an ist und im selben Netz hängt.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "Ein Gerät antwortet auf demselben Port. Prüfe vor dem Wechsel, ob es dieselbe Anlage ist.",
+  "Hittade samma enhet på": "Dasselbe Gerät gefunden unter",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "Die Adresse ist geändert. Die Engine liest sie innerhalb einer Minute.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "Mehrere Geräte antworten. EnergyWizard rät nicht, welches deins ist.",
+  "Bara ägaren kan ändra adressen": "Nur der Besitzer kann die Adresse ändern",
+  "Adressen styrs av miljön (.env) och ändras där.": "Die Adresse wird von der Umgebung (.env) gesteuert und dort geändert.",
+  "Adressen är inget lokalt IP-nummer.": "Die Adresse ist keine lokale IP-Nummer.",
+  "Den nya adressen svarar inte. Inget sparades.": "Die neue Adresse antwortet nicht. Nichts wurde gespeichert.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "Diese Installation speichert nicht aus dem Web. Ändere die Adresse in house_config.yaml."
 }

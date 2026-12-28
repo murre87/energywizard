@@ -6681,5 +6681,21 @@
   "Förvärm hus": "Pré-aquecer casa",
   "Disk och tvätt": "Loiça e roupa",
   "Använd batteri": "Usar bateria",
-  "Prisgraf": "Gráfico de preços"
+  "Prisgraf": "Gráfico de preços",
+  "Adressen styrs av miljön och ändras där.": "O endereço é controlado pelo ambiente e altera-se lá.",
+  "svarar inte på": "não responde em",
+  "Leta efter enheten": "Procurar o dispositivo",
+  "En enhet svarar inte på den sparade adressen": "Um dispositivo não responde no endereço guardado",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "O router pode ter dado um IP novo. Procure o mesmo dispositivo na rede. O endereço só muda quando carrega.",
+  "Enheten svarar redan på den sparade adressen.": "O dispositivo já responde no endereço guardado.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "Nenhuma correspondência segura. Confirme que o dispositivo está ligado e na mesma rede.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "Um dispositivo responde na mesma porta. Confirme que é o mesmo equipamento antes de mudar.",
+  "Hittade samma enhet på": "O mesmo dispositivo foi encontrado em",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "O endereço foi mudado. O motor lê-o dentro de um minuto.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "Vários dispositivos respondem. O EnergyWizard não adivinha qual é o seu.",
+  "Bara ägaren kan ändra adressen": "Só o proprietário pode alterar o endereço",
+  "Adressen styrs av miljön (.env) och ändras där.": "O endereço é controlado pelo ambiente (.env) e altera-se lá.",
+  "Adressen är inget lokalt IP-nummer.": "O endereço não é um IP local.",
+  "Den nya adressen svarar inte. Inget sparades.": "O novo endereço não responde. Nada foi guardado.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "Esta instalação não guarda a partir da web. Altere o endereço em house_config.yaml."
 }

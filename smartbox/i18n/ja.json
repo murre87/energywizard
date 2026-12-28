@@ -6681,5 +6681,21 @@
   "Förvärm hus": "家を予熱",
   "Disk och tvätt": "食洗機・洗濯",
   "Använd batteri": "蓄電池を使用",
-  "Prisgraf": "価格グラフ"
+  "Prisgraf": "価格グラフ",
+  "Adressen styrs av miljön och ändras där.": "アドレスは環境変数で決まり、そこで変更します。",
+  "svarar inte på": "次のアドレスで応答しません",
+  "Leta efter enheten": "機器を探す",
+  "En enhet svarar inte på den sparade adressen": "保存したアドレスで機器が応答しません",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "ルーターが新しい IP を付けた可能性があります。同じ機器をネットワークで探します。アドレスは押したときだけ変わります。",
+  "Enheten svarar redan på den sparade adressen.": "機器は保存したアドレスで既に応答しています。",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "確かな一致は見つかりませんでした。機器が起動していて同じネットワークにあるか確認してください。",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "同じポートで機器が応答しています。変更する前に同じ設備か確認してください。",
+  "Hittade samma enhet på": "同じ機器が見つかりました",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "アドレスを変更しました。エンジンは1分以内に読み込みます。",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "複数の機器が応答しています。どれがご自宅のものかは推測しません。",
+  "Bara ägaren kan ändra adressen": "アドレスを変更できるのは所有者だけです",
+  "Adressen styrs av miljön (.env) och ändras där.": "アドレスは環境 (.env) で決まり、そこで変更します。",
+  "Adressen är inget lokalt IP-nummer.": "アドレスはローカル IP ではありません。",
+  "Den nya adressen svarar inte. Inget sparades.": "新しいアドレスが応答しません。何も保存していません。",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "このインストールはウェブから保存しません。house_config.yaml でアドレスを変えてください。"
 }
