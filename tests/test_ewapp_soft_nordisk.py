@@ -17,6 +17,9 @@ def test_soft_nordisk_tokens_och_kombo_regel():
     assert "--sn-cvx:linear-gradient(145deg, var(--g1), var(--g2))" in css
     # Platt och Klassisk finns kvar som val utan att krocka med Soft Nordisk.
     assert ":not([data-classic]):not([data-flat]):not([data-glass])" in css
+    # Platt/Klassisk har egen yta men samma komponentlayout (skärmtest 2026-12-28)
+    assert ":root[data-flat]" in css and ":root[data-classic]" in css
+    assert ".pricecard .big { background:none" in css
 
 
 def test_vernewer_och_android_uppdatering_via_node():
@@ -26,7 +29,7 @@ def test_vernewer_och_android_uppdatering_via_node():
     assert 'data-s="style:flat"' in js and "Mjuk (standard)" in js
     assert "murre87.github.io/energywizard/downloads/energywizard-android.apk" in js
     sw = SW.read_text(encoding="utf-8")
-    assert '"ew-shell-v74"' in sw
+    assert '"ew-shell-v75"' in sw
 
     # Kör verNewer direkt i Node så versionsjämförelsen (0.3.10 > 0.3.9, v-prefix, -beta) testas på riktigt.
     start = js.index("function verNewer(")
