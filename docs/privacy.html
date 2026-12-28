@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="lang-choice.js?v=1" defer></script>
+<link rel="stylesheet" href="style.css?v=3">
+<title>EnergyWizard – Privacy Policy / Integritetspolicy</title>
+<meta name="description" content="Privacy policy for the EnergyWizard app and service.">
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:46rem;margin:0 auto;padding:2rem 1.25rem 4rem;line-height:1.6;color:#14202e;background:#fff}
+h1{font-size:1.9rem;line-height:1.2}h2{margin-top:2rem;font-size:1.25rem}h3{margin-top:1.4rem}
+a{color:#0b5fa5}.meta{color:#5a6b7a}hr{border:0;border-top:1px solid #d7e0e8;margin:3rem 0}
+</style>
+</head>
+<body>
+<h1>EnergyWizard Privacy Policy</h1>
+<p class="meta">Last updated: 28 December 2026 · Applies to the EnergyWizard Android app
+(<code>se.energywizard.app</code>), the EnergyWizard home server software and the optional
+EnergyWizard cloud planning / Premium service. Provider: Take Mountain Invest AB, Sweden.
+Contact: <a href="mailto:axfors+energywizard@gmail.com">axfors+energywizard@gmail.com</a></p>
+
+<h2>How EnergyWizard works</h2>
+<p>EnergyWizard runs on a server in your own home (for example Home Assistant or a small
+home computer). The Android app is a client for <em>your own</em> EnergyWizard server: you pair
+the app with your server by scanning a QR code or entering a pairing token. The pairing token
+is stored on your phone and is only sent to your own server. There is no EnergyWizard user
+account in the app itself.</p>
+
+<h2>Data stored on your phone and in your home</h2>
+<p>Settings, pairing information and widget data are stored on your phone. Energy data,
+equipment settings, temperatures, charging plans and history are stored on your own home
+server, under your control. We cannot access your home server.</p>
+
+<h2>Telemetry from the home server</h2>
+<p>EnergyWizard's own builds send a daily diagnostic report from your home server to our
+collector at <code>energywizzard.profitalgos.com</code>. It contains a hashed random
+installation ID, equipment types/brands/models, price area and town name (never coordinates
+or address), approximate battery/car sizes, main fuse size, indoor/outdoor temperature rounded
+to whole degrees, rounded monthly savings and bought-energy totals, installation progress
+steps, command outcome counts, error types (never error messages) and the software version.
+It never contains names, addresses, entity IDs or minute-by-minute measurements. A sanitised
+support log is sent only when you press the send button or an administrator has requested it
+(you can require the app to ask first in Settings); it is kept for 7 days. The exact fields
+are documented in the open source code (<code>smartbox/telemetry.py</code> and
+<a href="en/telemetry.md">the telemetry description</a>). EnergyWizard is free software under
+AGPL-3.0; you may modify the code, including removing telemetry.</p>
+
+<h2>Optional cloud planning and Premium</h2>
+<p>If you enable cloud planning, your home server sends the data needed to compute a plan to
+our planner service: equipment and its limits, temperatures, energy use and production
+forecasts, prices and your settings. If you register an e-mail address for Premium or
+reminders, we store that e-mail address together with a house identifier and your
+subscription status. Payments are handled by Stripe; we never see or store your card details.
+Stripe processes your payment data under its own privacy policy.</p>
+
+<h2>Push notifications</h2>
+<p>Notifications use UnifiedPush with a distributor app you choose (for example ntfy). The
+notification endpoint you register is stored on your own home server and used only to deliver
+your notifications.</p>
+
+<h2>What we do not do</h2>
+<p>No advertising, no advertising ID, no analytics or tracking SDKs in the app, and we never
+sell personal data.</p>
+
+<h2>Retention and deletion</h2>
+<p>Telemetry is kept to follow equipment support and errors over time; support logs are kept
+for 7 days. Cloud-planning and Premium data is kept while the service is active for your
+house. To request deletion of cloud/Premium data or your e-mail address, contact
+<a href="mailto:axfors+energywizard@gmail.com">axfors+energywizard@gmail.com</a> and we will
+delete it. Data on your phone is deleted by uninstalling the app or disconnecting the server
+in the app; data in your home is deleted by removing your EnergyWizard installation.</p>
+
+<h2>Your rights</h2>
+<p>Under the GDPR you may request access to, correction of, or deletion of personal data we
+hold about you, and object to its processing. Contact us at the address above.</p>
+
+<h2>Children</h2>
+<p>EnergyWizard is intended for adults who manage a home's energy equipment; it is not
+directed at children.</p>
+
+<h2>Changes</h2>
+<p>We update this page when the processing changes and note the date at the top.</p>
+
+<hr>
+<h1 lang="sv">EnergyWizard integritetspolicy</h1>
+<p class="meta" lang="sv">Senast uppdaterad: 28 december 2026 · Gäller EnergyWizards Android-app
+(<code>se.energywizard.app</code>), serverprogramvaran i hemmet och den valfria
+molnplaneringen/Premium. Leverantör: Take Mountain Invest AB, Sverige.
+Kontakt: <a href="mailto:axfors+energywizard@gmail.com">axfors+energywizard@gmail.com</a></p>
+
+<div lang="sv">
+<h2>Så fungerar EnergyWizard</h2>
+<p>EnergyWizard körs på en server i ditt eget hem (till exempel Home Assistant eller en liten
+hemserver). Android-appen är en klient mot <em>din egen</em> EnergyWizard-server: du parar appen
+med servern via QR-kod eller parningstoken. Token lagras på telefonen och skickas bara till din
+egen server. Appen har inget EnergyWizard-användarkonto.</p>
+<h2>Data på telefonen och i hemmet</h2>
+<p>Inställningar, parning och widgetdata lagras på telefonen. Energidata, utrustning,
+temperaturer, laddplaner och historik lagras på din egen hemserver under din kontroll. Vi kan
+inte nå din hemserver.</p>
+<h2>Telemetri från hemservern</h2>
+<p>EnergyWizards egna byggen skickar en daglig diagnosrapport från hemservern till vår insamlare
+på <code>energywizzard.profitalgos.com</code>: ett hashat slumpmässigt installations-id,
+utrustningstyper/märken/modeller, elområde och ortnamn (aldrig koordinater eller adress),
+ungefärliga batteri-/bilstorlekar, huvudsäkring, inne-/utetemperatur avrundad till hela grader,
+avrundade månadssummor för besparing och köpt el, installationssteg, kommandoutfall, feltyper
+(aldrig felmeddelanden) och programversion. Aldrig namn, adresser, entitets-id eller
+minutmätningar. En sanerad supportlogg skickas bara när du trycker på skicka-knappen eller en
+administratör bett om den (du kan kräva att appen frågar först i Inställningar); den sparas i
+7 dagar. Exakta fält finns i den öppna källkoden. EnergyWizard är fri programvara under
+AGPL-3.0; du får ändra koden, även ta bort telemetrin.</p>
+<h2>Valfri molnplanering och Premium</h2>
+<p>Slår du på molnplanering skickar hemservern de data som behövs för att räkna fram en plan
+till vår planeringstjänst: utrustning och gränser, temperaturer, förbrukning och
+produktionsprognoser, priser och inställningar. Registrerar du en e-postadress för Premium
+eller påminnelser lagrar vi den tillsammans med ett hus-id och prenumerationsstatus.
+Betalningar hanteras av Stripe; vi ser eller lagrar aldrig dina kortuppgifter.</p>
+<h2>Pushnotiser</h2>
+<p>Notiser använder UnifiedPush med en distributörsapp du själv väljer (till exempel ntfy).
+Notisadressen lagras på din egen hemserver och används bara för dina notiser.</p>
+<h2>Det vi inte gör</h2>
+<p>Ingen reklam, inget annons-id, inga analys- eller spårnings-SDK:er i appen, och vi säljer
+aldrig personuppgifter.</p>
+<h2>Lagring och radering</h2>
+<p>Supportloggar sparas 7 dagar. Moln-/Premiumdata sparas så länge tjänsten är aktiv för ditt
+hus. Begär radering av molndata eller e-postadress via
+<a href="mailto:axfors+energywizard@gmail.com">axfors+energywizard@gmail.com</a>. Data på
+telefonen raderas genom att avinstallera appen eller koppla från servern i appen; data i hemmet
+raderas genom att ta bort installationen.</p>
+<h2>Dina rättigheter</h2>
+<p>Enligt GDPR kan du begära tillgång, rättelse eller radering av personuppgifter vi har om dig
+och invända mot behandlingen. Kontakta oss på adressen ovan.</p>
+<h2>Barn</h2>
+<p>EnergyWizard riktar sig till vuxna som sköter hemmets energiutrustning, inte till barn.</p>
+<h2>Ändringar</h2>
+<p>Vi uppdaterar sidan när behandlingen ändras och anger datum överst.</p>
+</div>
+<p><a href="./">← EnergyWizard</a></p>
+<script src="chat-widget.js?v=3" defer></script>
+</body>
+</html>
