@@ -366,6 +366,20 @@ def _is_comfort_candidate(e) -> bool:
 _DEGREE_MIN = re.compile(r"degree.?minutes|gradminuter|gradminutter|astemin|[(_](40940|43005)\b", re.I)
 
 
+def _nibe_control_note(bt: dict) -> str:
+    """Ärlig styrväg i söknotisen — aldrig "styr via kurvförskjutning"
+    när varken börvärde eller förskjutning hittades (Karlskrona)."""
+    if bt.get("room_target"):
+        return ("NIBE-preset: styr via rumsbörvärde, skuggläge tills "
+                "du bekräftar aktiv styrning.")
+    if bt.get("curve_offset"):
+        return ("NIBE-preset: styr via kurvförskjutning, skuggläge "
+                "tills du bekräftar aktiv styrning.")
+    return ("NIBE-preset: inget rumsbörvärde eller kurvförskjutning "
+            "hittades, så pumpen kan bara läsas tills du väljer "
+            "börvärdesentiteten under Inställningar → Utrustning.")
+
+
 def _nibe_bt_entities(ents) -> dict:
     """#158: värmepumpens entiteter ur NIBE:s givarkoder (BT1 ute, BT2 framledning, BT3 retur, BT7/BT6/BT5
     varmvatten, BT50 rum) och gradminuter. #938/#945: BT7/BT6/BT5 var för sig (topp/laddning/startgivare)
@@ -398,7 +412,7 @@ def _nibe_bt_entities(ents) -> dict:
     # #200: värmekurvans förskjutning (NIBE 47011 / "Heating offset climate system 1" / "Värmeförskjutning") - styr
     # pumpen när det inte finns något rumsbörvärde
     off = next((x["e"] for x in ents if x["e"].startswith("number.")
-                and re.search(r"47011|heat(ing)?.?offset|v[äa]rmef[öo]rskjutning|kurvf[öo]rskjutning|offset.{0,20}(climate|klimat).?system.?1|f[öo]rskjutning.{0,12}v[äa]rmekurva",
+                and re.search(r"47011|heat(ing)?.?offset|v[äa]rmef[öo]rskjutning|kurvf[öo]rskjutning|curve.?offset|offset.{0,20}(climate|klimat).?system.?1|f[öo]rskjutning.{0,12}v[äa]rmekurva",
                               f"{x.get('n') or ''} {x['e']}", re.I)), None)
     if off:
         out["curve_offset"] = off
@@ -410,6 +424,39 @@ def _nibe_bt_entities(ents) -> dict:
         _temp_roles.add("water_temp")
     if len(_temp_roles) < 2:
         return {}
+    # Karlskrona 8741750c: pumpen sparades utan room_target och utan
+    # curve_offset och kunde bara läsa. Rumsbörvärdet kopplas nu när
+    # det är entydigt: NIBE 47398 ("Room setpoint"), number-entitet
+    # som namnger rumsbörvärde, eller pumpens egen climate-entitet.
+    # Extern givaringång, varmvatten och beräknad framledning skrivs
+    # aldrig. Tvetydigt = ingen koppling, då säger onboarding-kortet
+    # exakt vad som saknas i stället för att gissa en skrivväg.
+    def _blob2(x):
+        return f"{x.get('n') or ''} {x['e'].replace('_', ' ')}"
+    _room_excl = re.compile(
+        r"external|extern|water|varmvatten|flow|framledning|supply|"
+        r"calc|ber[äa]knad|curve|kurv|offset|f[öo]rskjutning", re.I)
+    room = next((x["e"] for x in ents if x["e"].startswith("number.")
+                 and re.search(r"[(_]47398\b", _blob2(x))), None)
+    if not room:
+        room = next((x["e"] for x in ents if x["e"].startswith("number.")
+                     and re.search(r"room.{0,16}(setpoint|target)|"
+                                   r"rum.{0,16}b[öo]rv[äa]rde|"
+                                   r"b[öo]rv[äa]rde.{0,16}rum|desired room|"
+                                   r"rumsb[öo]rv[äa]rde", _blob2(x), re.I)
+                     and not _room_excl.search(_blob2(x))), None)
+    if not room:
+        climates = [x for x in ents if x["e"].startswith("climate.")
+                    and not _room_excl.search(_blob2(x))]
+        named = [x for x in climates
+                 if re.search(r"heat|v[äa]rme|room|rum|climate system|"
+                              r"klimatsystem", _blob2(x), re.I)]
+        if len(named) == 1:
+            room = named[0]["e"]
+        elif len(climates) == 1:
+            room = climates[0]["e"]
+    if room:
+        out["room_target"] = room
     # #938: varmvattnets start/stopp (number) och komfortläge (select, 47041). Bara när pumpen
     # redan känns igen på givarkoderna - annars kan en främmande number-entitet kopplas fel.
     for key, reg in _NIBE_WATER.items():
@@ -2326,8 +2373,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
                 heat_pump.update({"driver": "ha_entities", "driver_known": True, "entities": bt,
                                   "preset": "nibe_f730", "unverified": True,
                                   "note": f"{heat_pump['device_name']} via Home Assistant ({len(ents)} entiteter). Läser "
-                                          f"{', '.join(sorted(bt))}. NIBE-preset: styr via "
-                                          "kurvförskjutning, skuggläge tills du bekräftar aktiv styrning."})
+                                          f"{', '.join(sorted(bt))}. " + _nibe_control_note(bt)})
             elif driver is None:
                 preset = _heatpump_preset_for(head)
                 if preset:
@@ -2383,14 +2429,15 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     if heat_pump is None:
         # #162: NIBE-entiteterna kan ligga på en enhet vars namn/tillverkare inte avslöjar en värmepump - leta givarkoder
         # och myUplink-parameternummer bland ALLA temperaturgivare innan vi ger upp
-        bt = _nibe_bt_entities([x for x in entities if _is_temperature(x) or x["e"].startswith(("number.", "select."))
+        bt = _nibe_bt_entities([x for x in entities if _is_temperature(x)
+                                or x["e"].startswith(("number.", "select.", "climate."))
                                 or re.search(r"kompressor|compressor", f"{x.get('n') or ''} {x['e']}", re.I)])
         if bt:
             heat_pump = {"device_name": "NIBE (Home Assistant)", "maker": "NIBE", "driver": "ha_entities",
                          "driver_known": True, "entities": bt, "entity_count": len(bt),
                          "preset": "nibe_f730", "unverified": True,
-                         "note": f"NIBE via Home Assistant. Läser {', '.join(sorted(bt))}. NIBE-preset: "
-                                 "styr via kurvförskjutning, skuggläge tills du bekräftar aktiv styrning."}
+                         "note": f"NIBE via Home Assistant. Läser {', '.join(sorted(bt))}. "
+                                 + _nibe_control_note(bt)}
     if heat_pump is None:
         # #600: Ohmigo / OhmOnWiFi / falsk utetemperatur i Home Assistant (number.* eller input_number.*)
         ohm_re = re.compile(r"ohmigo|ohmonwifi|fake[ _-]?outdoor", re.I)

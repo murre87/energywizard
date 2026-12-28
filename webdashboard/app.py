@@ -6262,6 +6262,20 @@ def _discovery_item_for(device: dict, discovery: dict):
     return None, None
 
 
+def _svk_model_proven(ftw: dict) -> bool:
+    """Enhetens egen modell (ur provkörningen) matchar SvK-
+    drivrutins testade modeller — annars är det ett hembatteri."""
+    try:
+        import ftw_discovery
+        meta = next((m for m in ftw_discovery.catalog()
+                     if m["driver"] == ftw.get("driver")), None)
+        values = ftw.get("values") if isinstance(ftw.get("values"), dict) else {}
+        return bool(meta and ftw_discovery.svk_model_proven(
+            meta, values.get("model")))
+    except Exception:
+        return False
+
+
 def _approve_sel(rows: list, cached: dict, cfg: dict | None = None):
     """Bygg guidens sel ur godkända kort + cachad discovery.
 
@@ -6342,6 +6356,24 @@ def _approve_sel(rows: list, cached: dict, cfg: dict | None = None):
                             "där."})
                 continue
             if (key == "heat_pump"
+                    and str(item.get("driver") or "") == "ha_entities"
+                    and not ((item.get("entities") or {}).get("room_target")
+                             or (item.get("entities") or {}).get("curve_offset"))):
+                # Karlskrona 8741750c: pump utan börvärde/kurv-
+                # förskjutning kan bara läsas. Spara den aldrig som
+                # styrbar utrustning med ett tryck.
+                not_saved.append(
+                    {"id": device_id, "name": name, "kind": kind,
+                     "why": "Värmepumpen hittades i Home Assistant, "
+                            "men inget rumsbörvärde eller "
+                            "kurvförskjutning hittades, så "
+                            "EnergyWizard kan bara läsa den — den är "
+                            "inte sparad som styrbar. Välj pumpens "
+                            "rumsbörvärde (number eller climate) "
+                            "under Inställningar → Utrustning, så "
+                            "kan värmen styras."})
+                continue
+            if (key == "heat_pump"
                     and str(item.get("driver") or "") == "thermia_husdata"):
                 # Adressen discovery-posten själv bär sparas via
                 # husdata_adopt, inte som guidens XXX-platshållare.
@@ -6366,6 +6398,20 @@ def _approve_sel(rows: list, cached: dict, cfg: dict | None = None):
         elif owner == "modbus" and kind == "heat_pump" and device.get("ip"):
             sel["_husdata_ip"] = device["ip"]
             saved_kinds.append(kind)
+        elif owner == "ftw" and isinstance(path.get("ftw"), dict) \
+                and kind in ("battery", "solar") \
+                and str(path["ftw"].get("driver") or "").startswith(
+                    ("50-125k-svk", "konja-261-svk")) \
+                and not _svk_model_proven(path["ftw"]):
+            # Karlskrona: C&I/SvK-drivrutin sparas aldrig för ett
+            # hembatteri utan att enhetens modell bevisar den.
+            not_saved.append(
+                {"id": device_id, "name": name, "kind": kind,
+                 "why": "Drivrutinen som svarade är för kommersiella "
+                        "SvK-anläggningar (50–125 kW / 261 kWh), inte "
+                        "ett vanligt hembatteri, så den är inte "
+                        "sparad. Sök i mitt hem igen så föreslås "
+                        "hembatteridrivrutinen för ditt märke."})
         elif owner == "ftw" and isinstance(path.get("ftw"), dict) \
                 and kind in ("battery", "solar"):
             ftw = dict(path["ftw"])
@@ -6400,9 +6446,22 @@ def _section_present(cfg: dict, kind: str) -> bool:
             # Sparad drivrutin utan adress är inte en sparad styrbar
             # pump (Stockholm c8d9a0ed): erbjud aldrig "redan sparad"
             # för den, och bevisa aldrig ett sparande med den.
+            # Samma för pump utan börvärde (Karlskrona 8741750c):
+            # en ny sökning som hittar börvärdet ska erbjudas.
             try:
                 import onboarding_status
                 if onboarding_status.pump_address_missing(cfg):
+                    return False
+                if onboarding_status.pump_setpoint_missing(cfg):
+                    return False
+            except Exception:
+                pass
+        if kind == "battery":
+            # Hembatteri med C&I/SvK-drivrutin är inte sparat klart
+            # (Karlskrona): erbjud hembatteridrivrutinen i stället.
+            try:
+                import onboarding_status
+                if onboarding_status.battery_driver_mismatch(cfg):
                     return False
             except Exception:
                 pass

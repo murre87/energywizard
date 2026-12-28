@@ -94,7 +94,40 @@ _KNOWN_PORTS = {
 # användaren ska veta rätt Unit ID eller variant i förväg.
 _VARIANT_RANK = {"solaredge": 0, "solaredge_pv": 1,
                  "solaredge_legacy": 2, "fronius": 0,
-                 "fronius_smart_meter": 1, "sma": 0, "sma_pv": 1}
+                 "fronius_smart_meter": 1, "sma": 0, "sma_pv": 1,
+                 "solis": 0, "solis_string": 1, "deye": 0,
+                 "deye_micro": 1}
+
+# SvK-varianterna är för kommersiella anläggningar / snabb frekvens-
+# styrning (50-125k-svk = Solis S6 50-125 kW C&I, konja-261-svk =
+# 261 kWh-skåp, deye-svk = lean fast-poll). Karlskrona 8741750c:
+# märkesledtråden "Solis" gav alla Solis-drivrutiner samma rang och
+# alfabetet provade 50-125k-svk före solis mot ett 10-15 kWh
+# hembatteri, som sedan sparades med en drivrutin som aldrig svarar
+# (serial number INIT FAIL). SvK provas därför alltid sist och får
+# aldrig stark träff utan att enhetens egen modell bevisar den.
+_SVK_MARK = "-svk"
+
+
+def is_svk_driver(driver: str) -> bool:
+    return _SVK_MARK in str(driver or "")
+
+
+def is_ci_svk_driver(driver: str) -> bool:
+    """C&I-storlek (50-125 kW / 261 kWh), aldrig ett hembatteri."""
+    return str(driver or "").startswith(("50-125k-svk", "konja-261-svk"))
+
+
+def svk_model_proven(meta: dict, model) -> bool:
+    """Enhetens egen modell matchar drivrutins testade modeller."""
+    model = re.sub(r"[^a-z0-9]", "", str(model or "").lower())
+    if not model:
+        return False
+    for tested in meta.get("tested_models") or []:
+        t = re.sub(r"[^a-z0-9]", "", str(tested).lower())
+        if t and (model.startswith(t) or t.startswith(model)):
+            return True
+    return False
 # Tålmodig provning av långsam logger: första värden efter >8 s ska
 # accepteras. Snabba varvet ger varje kandidat en kort chans först.
 _PATIENT_WAIT_S = 12.0
@@ -188,6 +221,7 @@ def parse_driver(name: str, src: str) -> dict:
         "setup_hint": _field(src, "setup_hint") or "",
         "verification": _field(src, "verification_status") or "experimental",
         "description": _field(src, "description") or "",
+        "tested_models": _list_field(src, "tested_models"),
         # #1049: läs-stubbar (t.ex. ferroamp_modbus.lua) ska aldrig se ut som
         # styrning. Namnkrocken är verklig: EnergyWizards egen ferroamp_modbus
         # styr, FTW-filmen med samma namn läser bara.
@@ -321,7 +355,16 @@ def score_emits(emits: dict, meta: dict, info: dict | None = None) -> dict:
     matched = [c for c in found if c in caps or (c == "pv" and "pv" in caps)]
     if found and matched:
         score += 5 * len(matched)
-    return {"score": score, "strong": score >= 45 and bool(found),
+    strong = score >= 45 and bool(found)
+    if is_svk_driver(meta.get("driver")) and not svk_model_proven(
+            meta, info.get("model")):
+        # SvK/C&I utan modellbevis: värdena kan vara en vanlig
+        # hembatteriväxelriktare som råkar svara på samma register.
+        # Aldrig stark — provningen fortsätter till hembatteri-
+        # drivrutinen, och förslaget märks osäkert.
+        strong = False
+        score = min(score, 44)
+    return {"score": score, "strong": strong,
             "values": values, "found": found}
 
 
@@ -377,8 +420,22 @@ def _hint_rank(meta: dict, hints: list[str]) -> int:
     return 100
 
 
+def _svk_rank(meta: dict, hints: list[str]) -> int:
+    """0 för vanliga drivrutiner; SvK sist om inte ledtråden namnger
+    exakt drivrutinen eller en av dess testade modeller."""
+    if not is_svk_driver(meta.get("driver")):
+        return 0
+    blob = " ".join(hints or []).lower()
+    if meta["driver"].lower() in blob:
+        return 0
+    if any(str(t).lower() in blob for t in meta.get("tested_models") or []):
+        return 0
+    return 1
+
+
 def order_drivers(metas: list[dict], hints: list[str]) -> list[dict]:
-    return sorted(metas, key=lambda m: (_hint_rank(m, hints),
+    return sorted(metas, key=lambda m: (_svk_rank(m, hints),
+                                        _hint_rank(m, hints),
                                         0 if m["verification"] in
                                         ("production", "tested") else 1,
                                         _VARIANT_RANK.get(m["driver"], 0),
@@ -644,6 +701,8 @@ def probe_host(host: str, open_ports: list[int], metas: list[dict],
 
     def identified(meta) -> bool:
         """Märket är känt (ledtråd eller SunSpec-block): värd att vänta på."""
+        if _svk_rank(meta, hints):
+            return False      # SvK/C&I: märket ensamt identifierar inte
         if _hint_rank(meta, hints) == 0:
             return True
         maker = makers.get((int(meta["port"]), int(meta["unit_id"])))
@@ -732,7 +791,13 @@ def proposal(hit: dict) -> dict:
                  if hit["driver"] == "ferroamp_modbus" else
                  "Styrning kräver en annan väg för det här märket.")
               if hit.get("read_only") else
-              "Styrning är av tills du själv slår på den."))
+              "Styrning är av tills du själv slår på den.")
+           + (" OBS: det här är en SvK-drivrutin för kommersiella "
+              "anläggningar (50–125 kW / 261 kWh), inte ett vanligt "
+              "hembatteri. Spara den bara om din anläggning verkligen "
+              "är en sådan — annars sök igen så föreslås "
+              "hembatteridrivrutinen."
+              if is_ci_svk_driver(hit["driver"]) else ""))
     return {
         "driver": hit["driver"], "name": hit["name"],
         "read_only": bool(hit.get("read_only")),

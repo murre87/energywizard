@@ -680,6 +680,8 @@ function nextStepCard() {                       // exakt nästa steg (punkt 3), 
   const rows = {
     connect_pump: ["🌡️", "Nästa steg: värmepumpen saknar adress",
       "EnergyWizard hittade Thermia-pumpen men fick aldrig adressen till Husdata-boxen, så den kan varken läsa eller styra pumpen. Sök Husdata på nätverket så sparas adressen automatiskt. Hittas den inte kan du skriva in Husdata-boxens IP-adress själv (den syns i routerns enhetslista)."],
+    connect_pump_setpoint: ["🌡️", "Nästa steg: värmepumpen saknar börvärde",
+      "EnergyWizard läser värmepumpen, men inget rumsbörvärde eller kurvförskjutning är vald, så värmen kan inte styras ännu. Öppna webdashboarden, sök i mitt hem igen, eller välj pumpens rumsbörvärde (number eller climate) under Inställningar → Utrustning."],
     connect_meter: ["🔌", "Nästa steg: koppla elmätaren",
       "Utan elmätare kan EnergyWizard inte skydda huvudsäkringen eller visa din verkliga besparing i kr."],
     choose_fuse: ["⚡", "Nästa steg: välj huvudsäkringens storlek",
@@ -1270,7 +1272,7 @@ function approveCard() {
       ${missingAct.length ? `<div class="note" style="margin-top:4px">⚠️ <span>Det här saknas innan aktiv styrning kan starta:</span> ${missingAct.map((t) => esc(t)).join(", ")}</div>` : ""}
       ${act.error ? `<div class="note" style="margin-top:4px">⚠️ ${esc(act.error)}</div>` : ""}
       ${(APPRSaved.not_saved || []).map((n) => `<div class="note" style="margin-top:4px">⚠️ <b>${esc(n.name)}</b>: ${esc(n.why)}</div>`).join("")}
-      ${(() => { const titles = { utrustning: "Utrustning att styra saknas", pumpadress: "Värmepumpen saknar adress", lastmatare: "Elmätare saknas", sakring: "Huvudsäkringen är inte vald", innetemp: "Innetemperaturgivare saknas" };
+      ${(() => { const titles = { utrustning: "Utrustning att styra saknas", pumpadress: "Värmepumpen saknar adress", pumpborvarde: "Värmepumpen saknar börvärde", batteridrivrutin: "Batteriet har fel drivrutin", lastmatare: "Elmätare saknas", sakring: "Huvudsäkringen är inte vald", innetemp: "Innetemperaturgivare saknas" };
         const left = (APPRSaved.onboarding_missing || []).filter((m) => titles[m.id]);
         return left.length ? `<div class="note" style="margin-top:8px"><b><span>Installationen är inte klar än</span></b></div>`
           + left.map((m) => `<div class="note" style="margin-top:4px">⚠️ <span>${esc(titles[m.id])}</span></div>`).join("") : ""; })()}

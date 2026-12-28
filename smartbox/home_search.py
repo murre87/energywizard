@@ -938,6 +938,16 @@ def approval_plan(devices: list) -> dict:
             if owner.get("live_value") is None:
                 reasons.append("Inget aktuellt värde syns ännu — vi kan "
                                "inte se att det är rätt enhet.")
+            _ftw = owner.get("ftw") if isinstance(owner.get("ftw"), dict) else {}
+            if str(_ftw.get("driver") or "").startswith(
+                    ("50-125k-svk", "konja-261-svk")):
+                # Karlskrona: C&I/SvK-drivrutin rekommenderas aldrig
+                # med ett tryck för ett hembatteri.
+                reasons.append(
+                    "Drivrutinen är för kommersiella SvK-anläggningar "
+                    "(50–125 kW / 261 kWh), inte ett vanligt "
+                    "hembatteri. Spara bara om anläggningen verkligen "
+                    "är en sådan.")
         row = _approval_row({**device, "recommendation": rec}, reasons)
         (uncertain if reasons else recommended).append(row)
     # Flera av en sort där bara en kan gälla (Emil 2026-12-24 punkt 3):

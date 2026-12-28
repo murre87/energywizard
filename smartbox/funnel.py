@@ -459,9 +459,33 @@ def has_controllable(cfg: dict | None) -> bool:
     for key in ("heat_pump", "spa", "battery", "electric_heat"):
         sec = cfg.get(key) or {}
         if isinstance(sec, dict) and sec.get("enabled"):
+            if key == "heat_pump" and str(sec.get("driver") or "") == "ha_entities":
+                # Karlskrona: ha_entities utan room_target/curve_offset
+                # (och utan varmvattenskrivväg) läser bara — aldrig
+                # styrbar på papperet.
+                ents = sec.get("entities") if isinstance(
+                    sec.get("entities"), dict) else {}
+                if not (ents.get("room_target") or ents.get("curve_offset")
+                        or ents.get("water_start") or ents.get("water_stop")
+                        or ents.get("water_heater")):
+                    continue
             if key == "battery" and not (sec.get("driver") or sec.get("capacity_kwh")
                                          or sec.get("entities")):
                 continue          # tomt batteriskal är inget batteri
+            if key == "battery" and str(sec.get("control") or "") == "samarbete":
+                continue          # någon annan styr; EW läser bara
+            if key == "battery" and str(sec.get("driver") or "") == "ftw":
+                # C&I/SvK-drivrutin mot hembatteri svarar inte
+                # (Karlskrona 50-125k-svk) — inte styrbar.
+                ftw = sec.get("ftw") if isinstance(sec.get("ftw"), dict) else {}
+                if str(ftw.get("driver") or "").startswith(
+                        ("50-125k-svk", "konja-261-svk")):
+                    try:
+                        capacity = float(sec.get("capacity_kwh"))
+                    except (TypeError, ValueError):
+                        capacity = 0.0
+                    if capacity < 50:
+                        continue
             if key == "electric_heat" and not sec.get("zones"):
                 continue
             return True
