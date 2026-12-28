@@ -1,0 +1,1 @@
+- **Molnplaneringen tystnar inte längre när e-post läggs till.** Registreringen roterar nyckeln på servern; nu sparas den nya nyckeln också där planeringsbryggan läser den, och hus som redan fastnat med gammal nyckel självläker vid uppdatering.

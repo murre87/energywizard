@@ -86,3 +86,19 @@ def test_remote_url_unauthorized_falls_back_to_local():
         assert br.stats["remote"] == 0
     finally:
         srv.shutdown()
+
+
+def test_saved_config_heals_rotated_portal_key(tmp_path, monkeypatch):
+    # Hus som la till e-post före fixen: nya nyckeln i portal_signup,
+    # gammal död i planner_token. Bryggan ska använda den nyaste.
+    import ew_settings
+    monkeypatch.setattr(ew_settings, "PATH", str(tmp_path / "energywizard.json"))
+    ew_settings._cache.update(mtime=None, data={})
+    ew_settings.update(planner_token="gammal-dod", planner_mode="remote",
+                       portal_signup={"api_key": "ny-giltig", "email": "a@b.se"})
+    mode, url, tok = planner_bridge._saved_remote_config()
+    assert tok == "ny-giltig"
+    # Opt-out vinner alltid: ingen självläkning tillbaka på.
+    ew_settings.update(planner_opt_out=True)
+    assert planner_bridge._saved_remote_config() is None
+    ew_settings._cache.update(mtime=None, data={})
