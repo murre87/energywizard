@@ -31,3 +31,27 @@ for (const compact of [true, false]) for (const icons of [true, false]) {
   assert.doesNotMatch(idle, /NaN|undefined|null|textLength/);
 }
 console.log('Every load card shows power in W, temperatures in the corner, long text shrinks instead of overlapping');
+
+// Variant A (Emil 2026-12-28): compact = cirkelnoder, inga rektangelkort, linjer kant-till-kant
+{
+  const html = flow.svg({ nodes: [
+    { key: 'sol', label: 'Sol', role: 'source', w: 76, active: true, detail: '' },
+    { key: 'nat', label: 'Elnät', role: 'grid', w: 3500, active: true, detail: '' },
+    { key: 'hus', label: 'Hemmet', role: 'house', w: 3600, active: true, detail: '' },
+    ...nodes(2800, 'ingen tillsats'),
+    { key: 'ev_nissan', label: 'Nissan', role: 'load', w: 0, active: false, detail: 'Laddar inte · 99 %' },
+    { key: 'ev_tesla', label: 'Tesla', role: 'load', w: 0, active: false, detail: 'Laddar inte · 83 %' },
+  ] }, { compact: true, icons: false });
+  assert.ok(!html.includes('<rect'), 'A har inga rektangelkort');
+  assert.match(html, /data-flow-key="hub"/);
+  assert.match(html, />3,6 kW<\/text>/, 'husets effekt i hubben');
+  assert.match(html, />Sol<\/text>/); assert.match(html, />Elnät<\/text>/);
+  assert.match(html, />99 %<\/text>/); assert.match(html, />83 %<\/text>/);
+  // Källtext ovanför cirkeln (y < cirkelns topp 69), förbrukartext under: linjen korsar aldrig text
+  const solCard = card(html, 'sol');
+  const solYs = Array.from(solCard.matchAll(/<text[^>]* y="([\d.]+)"/g), (m) => +m[1]);
+  assert.ok(solYs.length >= 2 && Math.max(...solYs) < 69, 'soltext ovanför cirkeln');
+  const pumpYs = Array.from(card(html, 'varmepump').matchAll(/<text[^>]* y="([\d.]+)"/g), (m) => +m[1]);
+  assert.ok(Math.min(...pumpYs) > 289, 'pumptext under cirkeln');
+  console.log('Variant A circle flow passed');
+}

@@ -1,0 +1,1 @@
+- **Nya gränssnittet syns nu på riktigt i appen.** Flödet på Hem är ombyggt till den godkända A-designen med cirkelnoder och huset i mitten; förut låg gamla rektangelkorten kvar. Inga flödeslinjer går över text.
