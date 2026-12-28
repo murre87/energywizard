@@ -14,7 +14,7 @@
  */
 (function () {
   "use strict";
-  const COL = { sol: "#D97706", nat: "#1D6FB8", natut: "#1E7A4C", batteri: "#0F4C81", varmepump: "#D97706", varmvatten: "#4C9BDD", spabad: "#52697D", ev: "#1D6FB8" };   // #955 Nordisk blå
+  const COL = { sol: "#2DD4BF", nat: "#38BDF8", natut: "#34D399", batteri: "#818CF8", varmepump: "#38BDF8", varmvatten: "#22D3EE", spabad: "#A78BFA", ev: "#A78BFA" };   // variant A: Nordisk blå/cyan, lite lila, grönt bara såld el; gult aldrig i flödet
   // Namn ur nodens nyckel (live_flow.py), inte ur den svenska etiketten. En bil som heter Sol ska inte bli Solar.
   // Samma ord som i smartbox/i18n. Okänt språk faller tillbaka på svenska. Statusorden översätts som förut.
   const FLOW_NAME = {
@@ -107,9 +107,12 @@
       const labFs = fs_(label, G.fs.rlab, inner - cnW);
       const bigW = tw(n.w == null ? "–" : (Math.abs(n.w) >= 1000 ? f1(Math.abs(n.w) / 1000) : String(Math.round(Math.abs(n.w)))), G.fs.rbig) + tw(" kW", G.fs.unit);
       const stFs = fs_(stRaw, G.fs.rst, inner - bigW - gap);
+      // Kortytan är alltid solid (--card2 med solid reserv): linjer och prickar
+      // ritas före korten och får aldrig synas genom ett kort över texten.
+      const labFsL = fs_((opts.icons === false ? "" : n.icon + " ") + name, G.fs.lab, inner - (stRaw ? tw(stRaw, G.fs.st) + gap : 0));
       cards += `<g data-flow-key="card-${esc(n.key)}" ${at} transform="translate(${n.x},${(n.y - n.h / 2).toFixed(1)})" style="cursor:pointer">
-        <rect width="${w}" height="${n.h}" rx="${c ? 12 : 16}" fill="var(--card2, var(--card))" stroke="${n.active ? col : "var(--line)"}" stroke-width="${n.active ? 1.6 : 1}"/>`
-        + (isL ? `<text${noi} x="${p}" y="${c ? 20 : 26}" font-size="${G.fs.lab}" fill="${col}" font-weight="700">${opts.icons === false ? "" : esc(n.icon) + " "}${esc(name)}</text>
+        <rect width="${w}" height="${n.h}" rx="${c ? 12 : 16}" fill="var(--card2, #171F2E)" stroke="${n.active ? col : "var(--line)"}" stroke-width="${n.active ? 1.6 : 1}"/>`
+        + (isL ? `<text${noi} x="${p}" y="${c ? 20 : 26}" font-size="${labFsL}" fill="${col}" font-weight="700">${opts.icons === false ? "" : esc(n.icon) + " "}${esc(name)}</text>
         <text x="${p}" y="${c ? 42 : 55}" font-size="${G.fs.big}" font-weight="800" fill="var(--txt)">${kw(n.w)}</text>
         <text x="${w - p + 2}" y="${c ? 20 : 55}" font-size="${G.fs.st}" fill="var(--mut)" text-anchor="end">${st}</text>
         ${soc ? `<text x="${w - p + 2}" y="${c ? 42 : 26}" font-size="${G.fs.st}" fill="var(--txt)" text-anchor="end">${esc(soc[1])}</text>` : ""}`
@@ -121,7 +124,7 @@
     const hubW = house && house.w != null ? house.w : null;
     const hk = hubW == null ? "–" : Math.abs(hubW) >= 1000 ? `${f1(hubW / 1000)} kW` : `${Math.round(hubW) === 0 && hubW !== 0 ? (hubW < 0 ? -1 : 1) : Math.round(hubW)} W`;
     const s = G.hub * 2;
-    const hubSvg = `<g data-flow-key="hub" ${opts.hubAttrs || ""} style="cursor:pointer" transform="translate(${hub.x - G.hub},${hub.y - G.hub})"><rect width="${s}" height="${s}" rx="${c ? 18 : 26}" fill="var(--card2, var(--card))" stroke="var(--acc)" stroke-width="${c ? 1.6 : 2}"/>
+    const hubSvg = `<g data-flow-key="hub" ${opts.hubAttrs || ""} style="cursor:pointer" transform="translate(${hub.x - G.hub},${hub.y - G.hub})"><rect width="${s}" height="${s}" rx="${c ? 18 : 26}" fill="var(--card2, #171F2E)" stroke="var(--acc)" stroke-width="${c ? 1.6 : 2}"/>
       <path d="M${s * .32} ${s * .47} L${s / 2} ${s * .31} L${s * .68} ${s * .47} V${s * .68} H${s * .32} Z" fill="none" stroke="var(--acc)" stroke-width="${c ? 2 : 2.5}" stroke-linejoin="round"/>
       <text x="${s / 2}" y="${s * .9}" text-anchor="middle" font-size="${G.fs.hub}" font-weight="800" fill="var(--txt)">${hk}</text></g>`;
     return `<svg viewBox="0 0 ${G.W} ${H}" style="width:100%;height:auto;display:block${c ? "" : `;max-width:${G.W * 1.1}px;margin:0 auto`}" role="img" aria-label="Elen just nu">${paths}${dots}${hubSvg}${cards}</svg>`;

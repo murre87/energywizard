@@ -403,12 +403,12 @@ function savPills(b, u) {
   const stYr = est ? b.steering_yearly_estimated_kr : b.steering_yearly_kr;
   const suspect = b.steering_suspect;
   const stMonTxt = suspect && suspect.monthly_low_kr != null
-    ? `${f1(suspect.monthly_low_kr, 0)}–${f1(suspect.monthly_high_kr, 0)} ${u}/mån`
-    : stMon != null ? `≈ ${f1(stMon, 0)} ${u}/mån` : "";
+    ? `${f1(suspect.monthly_low_kr, 0)}–${f1(suspect.monthly_high_kr, 0)} ${u}`
+    : stMon != null ? `≈ ${f1(stMon, 0)} ${u}` : "";
   return `<div class="sv-pills">
-    ${stMonTxt ? `<span class="sv-pill"><span>${est ? "Uppskattad styrningsbesparing" : "Styrningsbesparing"}</span> <span data-noi18n>${stMonTxt}</span></span>` : ""}
-    ${stYr != null ? `<span class="sv-pill mut" data-noi18n>≈ ${f1(stYr, 0)} ${u}/år</span>` : ""}
-    ${totMon != null && (stMon == null || Math.round(totMon) !== Math.round(stMon)) ? `<span class="sv-pill mut"><span>${est ? "total nytta inkl. solel (uppskattad)" : "total nytta inkl. solel"}</span> <span data-noi18n>≈ ${f1(totMon, 0)} ${u}/mån</span></span>` : ""}
+    ${stMonTxt ? `<span class="sv-pill"><span>${est ? "Uppskattad styrningsbesparing" : "Styrningsbesparing"}</span> <span><span data-noi18n>${stMonTxt}</span><span>/mån</span></span></span>` : ""}
+    ${stYr != null ? `<span class="sv-pill mut"><span data-noi18n>≈ ${f1(stYr, 0)} ${u}</span><span>/år</span></span>` : ""}
+    ${totMon != null && (stMon == null || Math.round(totMon) !== Math.round(stMon)) ? `<span class="sv-pill mut"><span>${est ? "total nytta inkl. solel (uppskattad)" : "total nytta inkl. solel"}</span> <span><span data-noi18n>≈ ${f1(totMon, 0)} ${u}</span><span>/mån</span></span></span>` : ""}
     ${est ? `<span class="sv-pill mut">${b.days} räknade dygn</span>` : ""}
     ${b.winter_rate ? `<span class="sv-pill mut">vintertakt — överskattar året</span>` : ""}
   </div>`;
@@ -433,7 +433,7 @@ function svLine() {                                       // besparingen på en 
   // Saknas köpta kWh är avg_net null och raden visas inte (aldrig 0); negativt visas ärligt.
   const avgNet = SV.money && SV.money[svPeriod] ? SV.money[svPeriod].avg_net : null;
   const avgNetHtml = avgNet == null ? "" : `<div class="note" style="flex-basis:100%"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
-  return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--acc)" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>
+  return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--ok, var(--acc))" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>
     <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${avgNetHtml}${pills}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
@@ -443,7 +443,7 @@ function svSince() {                                      // sparat sedan Energy
   if (b && savPills(b, moneyUnit())) return "";  // redan visat i sv-pills ovan
   const hasSup = Boolean(b && b.items && b.items.some((it) => it.key === "support"));
   const v = b ? b.total_kr : a.saved_kr, lbl = b ? (hasSup ? "Total nytta inkl. solel och elstöd sedan start" : "Total nytta inkl. solel sedan start") : "Sedan start";
-  return `<div class="note" style="flex-basis:100%">${lbl}${a.since ? " (" + a.since + ")" : ""}: <b style="color:${v >= 0 ? "var(--acc)" : "var(--bad)"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${moneyUnit()}</b>${b ? ` <button class="link" data-a="benefit">Se alla poster</button>` : ""}</div>`;
+  return `<div class="note" style="flex-basis:100%">${lbl}${a.since ? " (" + a.since + ")" : ""}: <b style="color:${v >= 0 ? "var(--ok, var(--acc))" : "var(--bad)"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${moneyUnit()}</b>${b ? ` <button class="link" data-a="benefit">Se alla poster</button>` : ""}</div>`;
 }
 const BEN_LBL = { timing: ["Prisstyrning av köpt el", "mot vanligt hushåll + kvällsladdning (17–21)"], solar_self: ["Solel som huset använt", "värderad till fullt köppris (nät, skatt, moms)"], solar_sold: ["Såld solel", "intäkt för el som exporterats"], spa_eco: ["Spabadets eco-styrning", "sparade kWh vid badtider (inkl. nät, skatt, moms)"], neg_export: ["Undviken minusprisexport", "strypt export när spotpriset var negativt"], support: ["Uppskattat elstöd", "ersättning för köpt el, betalas ut separat"] };
 function benefitSheet() {
@@ -539,7 +539,7 @@ function svBattery() {                                   // #398: vad styrningen
 }
 function planNow() {                                   // vad görs nu och varför (per enhet, ur motorns beslut) + nästa steg i planen
   const now = (EN && EN.now) || [], nxt = PL ? (PL.items || []).find((i) => !i.active) : null;
-  if (!now.length && !nxt) return PL ? `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${premiumStripHtml(PL.planner_cloud)}<div class="note">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div></section>` : "";
+  if (!now.length && !nxt) return PL ? `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${premiumStripHtml(PL.planner_cloud, true)}<div class="note">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div></section>` : "";
   // unslop 2026-11: etikett till vänster, hela meningen till höger (ingen emoji, inget "…")
   const rows = CL()
     ? now.slice(0, 3).map((i) => `<div class="pnrow"><span class="pnl">${esc(i.icon)}</span><span><b>${esc(i.label)}</b><span class="note"> ${esc(i.text)}</span></span></div>`).join("")
@@ -547,7 +547,7 @@ function planNow() {                                   // vad görs nu och varf�
   const later = !nxt ? "" : CL()
     ? `<div class="pnrow"><span class="pnl pnl-t">Sen</span><span><b>${esc(nxt.title.replace(/^[^\p{L}\p{N}]+/u, ""))}</b><span class="note"> ${esc(nxt.when)}</span></span></div>`
     : `<div class="pnrow2"><span class="pnk">Sen</span><span>${esc(nxt.title.replace(/^[^\p{L}\p{N}]+/u, ""))} <span class="note">${esc(nxt.when)}</span></span></div>`;
-  return `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${premiumStripHtml(PL && PL.planner_cloud)}${rows}${later}</section>`;
+  return `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${premiumStripHtml(PL && PL.planner_cloud, true)}${rows}${later}</section>`;
 }
 async function roomsSheet() {                            // "alla rum": de valda innegivarna, live (api/rooms)
   sheet(`<h3>Rum</h3><div class="note">Laddar…</div>`);
@@ -618,7 +618,7 @@ function quickGrid(s, g, net, flowShown) {             // flowShown: nät och so
   if (ER() === "owner" && SV && SV.ok) {                  // besparingen som ruta; tryck = nästa period (idag → 7 d → månad)
     const ks = SVP.map(([k]) => k), i = Math.max(0, ks.indexOf(svPeriod)), p = SV.periods[svPeriod] || SV.periods.week, nxt = ks[(i + 1) % ks.length];
     const lbl = (SVP.find(([k]) => k === svPeriod) || [, ""])[1], shown = svShown(p);
-    tiles.push(qt(`data-a="svp" data-v="${nxt}"`, `Sparat · ${lbl}`, `<span style="color:${shown.kr >= 0 ? "var(--acc)" : "var(--bad)"}">${shown.kr > 0 ? "+" : shown.kr < 0 ? "−" : ""}${f1(Math.abs(shown.kr), 0)}</span><small> ${moneyUnit()}</small>`,
+    tiles.push(qt(`data-a="svp" data-v="${nxt}"`, `Sparat · ${lbl}`, `<span style="color:${shown.kr >= 0 ? "var(--ok, var(--acc))" : "var(--bad)"}">${shown.kr > 0 ? "+" : shown.kr < 0 ? "−" : ""}${f1(Math.abs(shown.kr), 0)}</span><small> ${moneyUnit()}</small>`,
       svBattery() || (p.pct != null ? (p.pct > 0 ? `+${f1(p.pct, 0)} % billigare` : p.pct < 0 ? `${f1(-p.pct, 0)} % dyrare` : "samma pris") : "")));
   }
   if (EN && EN.today_kwh != null) tiles.push(qt('data-a="tab" data-v="historik"', "Idag", `${f1(EN.today_kwh, 0)}<small> kWh</small>`, "förbrukat hittills"));
@@ -756,10 +756,14 @@ function pageHem() {
   if (!EN) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
   const s = EN.solar, g = EN.grid, net = g.net_w;
   const alerts = (EN.alerts || []).map((a) => CL()
-    ? `<section class="card" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`
-    : `<section class="card"><b><span class="alertdot ${a.level === "info" ? "info" : ""}"></span><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div></section>`).join("");
+    ? `<section class="card alertcard${a.level === "info" ? " info" : ""}" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`
+    : `<section class="card alertcard${a.level === "info" ? " info" : ""}"><b><span class="alertdot ${a.level === "info" ? "info" : ""}"></span><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`).join("");
+  // Variant A (Emil 2026-12-28): Just nu-flödet överst,
+  // sedan Sparat; varningar kompakta överst med hela texten och åtgärden
+  // kvar, nästa-steg/auto-skarpt/skuggrapport, premium/plan, rutor,
+  // bilar, lampor och veckobrev — inget befintligt tappas.
   // Planklockan/Skyline ligger bara under Plan (Emil 2026-11-08: framsidan visar vad som händer just nu)
-  return `<div class="page">${alerts}${typeof nextStepCard === "function" ? nextStepCard() : ""}${typeof svLine === "function" ? svLine() : ""}${typeof autoSharpCard === "function" ? autoSharpCard() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${flowCard()}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
+  return `<div class="page">${alerts}${flowCard()}${typeof svLine === "function" ? svLine() : ""}${typeof nextStepCard === "function" ? nextStepCard() : ""}${typeof autoSharpCard === "function" ? autoSharpCard() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
 }
 async function spaBathSheet() {                           // badtider (smartbox/spa_bath.py) - samma som webben
   if (!H || !H.spa || !H.spa.bath_windows) { try { H = await api("home"); } catch (e) { toast(e.message); return; } }
@@ -981,7 +985,23 @@ function premiumSalesHtml(planner, savedKr, benefit) {
   </div>`;
 }
 
-function premiumStripHtml(planner) {
+// Aktiv styrning på/av ur samma tillstånd som premiumremsan visar
+// (premiumStripHtml) — pillen på Hem får aldrig säga annat än remsan.
+function aktivState(planner) {
+  if (!planner || !planner.state) return null;
+  const st = planner.entitled && !planner.opt_out && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state;
+  const cloudOn = ["working", "waiting", "starting", "failed", "stale", "payment_required"].includes(st);
+  return cloudOn && st !== "payment_required" && !planner.shadow_house;
+}
+function aktivPill() {
+  if (page !== "hem") return "";
+  const aktiv = aktivState(PL && PL.planner_cloud);
+  if (aktiv == null) return "";
+  return aktiv
+    ? `<span class="aktivpill">⚡ <span>Aktiv styrning på</span></span>`
+    : `<span class="aktivpill off">🕶️ <span>Aktiv styrning är av</span></span>`;
+}
+function premiumStripHtml(planner, hideAktiv) {
   if (!planner || !planner.state) return "";
   const st = planner.entitled && !planner.opt_out && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
   const tid = planner.last_ok_at ? new Date(planner.last_ok_at) : null;
@@ -1020,8 +1040,8 @@ function premiumStripHtml(planner) {
     ? `<div class="note" style="margin-top:4px"><span>Molnplaneringen är på från början, anonymt och utan e-post. Gratis under öppen beta, låg avgift på sikt.</span> <span>Säkerhetsspärrarna körs alltid lokalt hemma hos dig, och lås, larm och garage rörs aldrig.</span></div>` : "";
   // EN brytare (Emil 2026-12-27): aktiv styrning på kräver skarpt hus
   // OCH aktiv molnplanering, annars skuggläge.
-  const aktiv = cloudOn && st !== "payment_required" && !planner.shadow_house;
-  const aktivBadge = aktiv
+  const aktiv = aktivState(planner);
+  const aktivBadge = hideAktiv ? "" : aktiv
     ? `<span class="chip ok">⚡ <span>Aktiv styrning på</span></span>`
     : `<span class="chip">🕶️ <span>Aktiv styrning är av</span></span>`;
   const optBtn = planner.env_locked || ER() !== "owner" ? ""
@@ -1444,7 +1464,7 @@ function render() {
   // Scrollar sidan (stor text, tscroll) ska omritningen var 5:e sekund inte kasta en tillbaka till toppen
   const _oldPg = document.querySelector(".page"), _keepScroll = _oldPg && _oldPg.dataset.p === page ? _oldPg.scrollTop : 0;
   const _oldDay = document.querySelector(".dayscroll"), _keepDay = _oldDay ? _oldDay.scrollLeft : null;
-  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet"><b><span class="dot ${ok ? "" : "off"}"></span>${esc(GR ? (CL() ? GR.hello : GR.hello.replace(/!+$/, "")) : "EnergyWizard")}</b>${priceLine()}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR ? `<span class="gl">${esc(GR.weather || "")}</span>` : ""}`}${verBadge()}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${approveCard()}${reminderCard()}${body}`;
+  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet"><b><span class="dot ${ok ? "" : "off"}"></span>${esc(GR ? (CL() ? GR.hello : GR.hello.replace(/!+$/, "")) : "EnergyWizard")}</b>${aktivPill()}${priceLine()}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR ? `<span class="gl">${esc(GR.weather || "")}</span>` : ""}`}${verBadge()}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${approveCard()}${reminderCard()}${body}`;
   const _off = $("#offretry"); if (_off) _off.onclick = () => load();
   wireApprove();
   wireReminder();
@@ -2063,7 +2083,7 @@ document.addEventListener("click", async (e) => {
     settingsSheet(); return;
   }
   if (a === "logsend" || a === "logdeny") {
-    if (a === "logsend" && !confirm("Skickar den fullständiga loggen (14 dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter 7 dagar och kan bara läsas av dem. Fortsätta?")) return;
+    if (a === "logsend" && !confirm(window.I18N ? I18N.tr("Skickar den fullständiga loggen (14 dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter 7 dagar och kan bara läsas av dem. Fortsätta?") : "Skickar den fullständiga loggen (14 dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter 7 dagar och kan bara läsas av dem. Fortsätta?")) return;
     try {
       const r = await api("support/request", { decision: a === "logsend" ? "send" : "deny" });
       LOGREQ = { ...(LOGREQ || {}), pending: null };
