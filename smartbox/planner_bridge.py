@@ -63,9 +63,20 @@ def _saved_remote_config():
     """Läser sparad molnoptimerare ur ew_settings (från 1-klicksregistreringen i dashboarden)."""
     try:
         import ew_settings
+        if ew_settings.get("planner_opt_out") is True:
+            return None          # avstängt är avstängt, även om en nyckel ligger kvar
         tok = str(ew_settings.get("planner_token") or "").strip()
         if not tok:
             return None
+        # Självläkning för hus som redan roterat via e-postregistreringen:
+        # nya nyckeln sparades då bara i portal_signup.api_key medan
+        # planner_token blev kvar gammal/död. Skiljer de sig är portal-
+        # nyckeln den nyaste (auto-registreringen sparar alltid samma i
+        # båda). Avstängd molnplanering (opt-out) respekteras alltid.
+        portal = ew_settings.get("portal_signup")
+        portal_key = str(portal.get("api_key") or "").strip() if isinstance(portal, dict) else ""
+        if portal_key and portal_key != tok:
+            tok = portal_key
         mode = str(ew_settings.get("planner_mode") or "remote").strip().lower()
         url = str(ew_settings.get("planner_url") or DEFAULT_CLOUD_PLANNER_URL).strip().rstrip("/")
         return (mode if mode in MODES else "remote", url, tok)

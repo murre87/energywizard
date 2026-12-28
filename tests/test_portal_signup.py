@@ -70,3 +70,16 @@ def test_register_serverfel(monkeypatch):
 def test_dismiss_doljer_kortet():
     assert ps.dismiss()["dismissed"] is True
     assert ps.state()["registered"] is False
+
+
+def test_register_synkar_nyckeln_till_bryggan(monkeypatch):
+    # /register roterar nyckeln: bryggan läser planner_token, så den måste
+    # uppdateras i samma skrivning annars blir huset tyst i planeraren.
+    ew_settings.update(planner_token="gammal-nyckel", planner_mode="remote")
+    monkeypatch.setattr(ps.requests, "post",
+                        lambda *a, **k: _Resp(200, {"ok": True, "plan": "pro",
+                                                    "api_key": "ny-nyckel"}))
+    ps.register("test@example.se")
+    assert ew_settings.get("planner_token") == "ny-nyckel"
+    assert ew_settings.get("planner_mode") == "remote"
+    assert ew_settings.get(ps.KEY)["api_key"] == "ny-nyckel"

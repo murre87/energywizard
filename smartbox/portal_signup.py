@@ -99,7 +99,17 @@ def register(email: str) -> dict:
     # Aktiv registrering är ett ja: en tidigare avstängning av
     # molnplaneringen (planner_opt_out) ska inte ligga kvar och
     # motsäga den.
+    # Nyckeln MÅSTE också till planner_token: /register roterar nyckeln på
+    # servern, och planeringsbryggan läser bara planner_token. Sparades den
+    # bara i portal_signup satt bryggan kvar med den gamla, döda nyckeln och
+    # huset blev tyst i planeraren (Daniel-huset 2026-12-26, skarpt utan
+    # molnplan i 48 h). Uttrycklig EW_PLANNER_MODE i miljön vinner ändå i
+    # bryggan, så planner_mode här tvingar ingenting på den som valt lokalt.
     ew_settings.update(planner_opt_out=False,
+                       planner_token=j["api_key"],
+                       planner_mode="remote",
+                       planner_url=ENDPOINT,
+                       planner_status="waiting",
                        planner_house_hash=hh,
                        **({"planner_trial_until": j["trial_until"]}
                           if j.get("trial_until") else {}),
