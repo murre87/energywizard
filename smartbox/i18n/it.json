@@ -6630,5 +6630,14 @@
   "# €/år cirka": "# €/anno circa",
   "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Invia il registro completo (# giorni, ripulito) agli sviluppatori di EnergyWizard. Viene eliminato dopo # giorni e può essere letto solo da loro. Continuare?",
   "Sålt från batteriet": "Venduto dalla batteria",
-  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "L'elettricità venduta dalla batteria è conteggiata a parte e non rientra nel beneficio dei pannelli solari."
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "L'elettricità venduta dalla batteria è conteggiata a parte e non rientra nel beneficio dei pannelli solari.",
+  "Mer just nu": "Altro adesso",
+  "Måltemperatur": "Temperatura obiettivo",
+  "Ditt hus": "La tua casa",
+  "Energiflöden": "Flussi di energia",
+  "med avgifter": "tasse incluse",
+  "Nästa steg": "Prossimo passo",
+  "Laddning styrs efter pris och avresa": "La ricarica segue prezzo e partenza",
+  "Pris per timme och vad huset gör": "Prezzo per ora e cosa fa la casa",
+  "Vad styrningen och solen har gett": "Cosa hanno dato controllo e sole"
 }

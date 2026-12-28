@@ -6630,5 +6630,14 @@
   "# €/år cirka": "# €/年 約",
   "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "將完整日誌（# 天，已清理）傳送給 EnergyWizard 開發人員。日誌會在 # 天後刪除，且只有他們能閱讀。要繼續嗎？",
   "Sålt från batteriet": "從電池售出",
-  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "從電池售出的電力另外計算，不計入太陽能板的效益。"
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "從電池售出的電力另外計算，不計入太陽能板的效益。",
+  "Mer just nu": "当前更多",
+  "Måltemperatur": "目标温度",
+  "Ditt hus": "你的房子",
+  "Energiflöden": "能量流",
+  "med avgifter": "含费用",
+  "Nästa steg": "下一步",
+  "Laddning styrs efter pris och avresa": "充电按价格和出发时间控制",
+  "Pris per timme och vad huset gör": "每小时价格与房屋动态",
+  "Vad styrningen och solen har gett": "控制与太阳能的收益"
 }

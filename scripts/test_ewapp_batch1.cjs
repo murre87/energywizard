@@ -52,7 +52,7 @@ assert.equal(vm.runInContext('verBadge()', ctx), '', 'webbläsare: ingen version
 assert.match(vm.runInContext('versionFooter()', ctx), /EnergyWizard v1\.2\.3/, 'versionen står i Inställningar');
 assert.match(vm.runInContext('newsLine()', ctx), /Anmäl/);
 
-// --- fit(): Hem, Bil och Hus scrollar (tscroll) utan t1-t5; Plan krymper som förut ---
+// --- fit(): nya stilen (mock exakt) scrollar på alla skärmar; klassisk krymper Plan som förut ---
 let r = makeCtx(BROWSER_UA);
 vm.runInContext('page = "hem"; fit();', r.ctx);
 assert.ok(r.classes.has('tscroll'), 'Hem: scrollar vid overflow');
@@ -65,7 +65,10 @@ for (const name of ['bil', 'hus']) {
 }
 r = makeCtx(BROWSER_UA);
 vm.runInContext('page = "plan"; fit();', r.ctx);
-assert.ok(r.classes.has('t1') && r.classes.has('tscroll'), 'Plan: krymper som förut');
+assert.ok(r.classes.has('tscroll') && !r.classes.has('t1'), 'Plan (ny stil): scrollar, gömmer inget');
+r = makeCtx(BROWSER_UA);
+vm.runInContext('LS.get = (k, d) => k === "ew_style" ? "classic" : d; page = "plan"; fit();', r.ctx);
+assert.ok(r.classes.has('t1') && r.classes.has('tscroll'), 'Plan (klassisk): krymper som förut');
 
 // En ensam bil ska rita Bil-fliken. compact(undefined) kastade och lämnade fliken tom.
 r = makeCtx(BROWSER_UA);

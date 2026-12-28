@@ -22,7 +22,10 @@ for (const compact of [true, false]) for (const icons of [true, false]) {
   const vv = texts(card(idle, 'varmvatten'));
   assert.ok(vv.some((x) => x.t === '0 W') && vv.some((x) => x.t === '57 °C'));
   const spa = texts(card(idle, 'spabad'));
-  assert.ok(spa.some((x) => x.t === '3,0 kW') && spa.some((x) => x.t === '38,5 °C') && spa.some((x) => x.t === 'värms'));
+  assert.ok(spa.some((x) => x.t === '3,0 kW'));
+  // Mocken: temperatur och status på samma rad, delarna i egna tspans för översättningen
+  assert.ok(compact && !icons ? spa.some((x) => x.t === '38,5 °C · värms')
+                    : spa.some((x) => x.t === '38,5 °C') && spa.some((x) => x.t === 'värms'));
   const aux = texts(card(flow.svg({ nodes: nodes(2718, 'tillsats 1 + 2 100 %') }, { compact, icons }), 'varmepump'));
   assert.ok(aux.some((x) => x.t === '2,7 kW'));
   assert.ok(aux.some((x) => x.t === (compact ? 'tills. 1+2' : 'tillsats 1 + 2 100 %')));
@@ -32,26 +35,36 @@ for (const compact of [true, false]) for (const icons of [true, false]) {
 }
 console.log('Every load card shows power in W, temperatures in the corner, long text shrinks instead of overlapping');
 
-// Variant A (Emil 2026-12-28): compact = cirkelnoder, inga rektangelkort, linjer kant-till-kant
+// Mocken exakt (Emil 2026-12-28 "Som mock exakt"): compact = solida nodkort,
+// huset som cirkel i mitten, pricklinjer bakom korten - aldrig över text.
 {
   const html = flow.svg({ nodes: [
-    { key: 'sol', label: 'Sol', role: 'source', w: 76, active: true, detail: '' },
+    { key: 'sol', label: 'Sol', role: 'source', w: 76, active: true, detail: 'producerar · 8 %' },
     { key: 'nat', label: 'Elnät', role: 'grid', w: 3500, active: true, detail: '' },
     { key: 'hus', label: 'Hemmet', role: 'house', w: 3600, active: true, detail: '' },
     ...nodes(2800, 'ingen tillsats'),
     { key: 'ev_nissan', label: 'Nissan', role: 'load', w: 0, active: false, detail: 'Laddar inte · 99 %' },
     { key: 'ev_tesla', label: 'Tesla', role: 'load', w: 0, active: false, detail: 'Laddar inte · 83 %' },
   ] }, { compact: true, icons: false });
-  assert.ok(!html.includes('<rect'), 'A har inga rektangelkort');
+  assert.match(html, /<rect[^>]+rx="24" fill="var\(--card2/, 'solitt nodkort med mockens radie');
   assert.match(html, /data-flow-key="hub"/);
+  assert.match(html, />Huset<\/text>/, 'hubben heter Huset som mocken');
   assert.match(html, />3,6 kW<\/text>/, 'husets effekt i hubben');
   assert.match(html, />Sol<\/text>/); assert.match(html, />Elnät<\/text>/);
   assert.match(html, />99 %<\/text>/); assert.match(html, />83 %<\/text>/);
-  // Källtext ovanför cirkeln (y < cirkelns topp 69), förbrukartext under: linjen korsar aldrig text
-  const solCard = card(html, 'sol');
-  const solYs = Array.from(solCard.matchAll(/<text[^>]* y="([\d.]+)"/g), (m) => +m[1]);
-  assert.ok(solYs.length >= 2 && Math.max(...solYs) < 69, 'soltext ovanför cirkeln');
-  const pumpYs = Array.from(card(html, 'varmepump').matchAll(/<text[^>]* y="([\d.]+)"/g), (m) => +m[1]);
-  assert.ok(Math.min(...pumpYs) > 289, 'pumptext under cirkeln');
-  console.log('Variant A circle flow passed');
+  assert.match(html, /<tspan>producerar<\/tspan><tspan> <\/tspan><tspan>→<\/tspan><tspan> <\/tspan><tspan>huset<\/tspan>/,
+    'solens statusrad del för del för översättningen');
+  assert.ok(html.indexOf('data-flow-key="path-sol"') < html.indexOf('data-flow-key="card-sol"'),
+    'flödeslinjen ritas före (bakom) det solida nodkortet');
+  // I appen (mock-läge) står bara värmepump + spabad i flödet, resten i Mer just nu
+  const app = flow.svg({ nodes: [
+    { key: 'sol', label: 'Sol', role: 'source', w: 76, active: true, detail: 'producerar · 8 %' },
+    { key: 'nat', label: 'Elnät', role: 'grid', w: 3500, active: true, detail: '' },
+    { key: 'hus', label: 'Hemmet', role: 'house', w: 3600, active: true, detail: '' },
+    ...nodes(2800, 'ingen tillsats'),
+    { key: 'ev_tesla', label: 'Tesla', role: 'load', w: 0, active: false, detail: 'Laddar inte · 83 %' },
+  ] }, { compact: true, icons: false, mock: true });
+  assert.ok(app.includes('Värmepump') && app.includes('Spabad'), 'pump och spa i flödet');
+  assert.ok(!app.includes('Varmvatten') && !app.includes('Tesla'), 'varmvatten och bil i Mer just nu');
+  console.log('Mock-exakt flow passed');
 }
