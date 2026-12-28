@@ -179,6 +179,7 @@ function reportNativeTab() {
   try { window.EnergyWizardNative.onNativeTab(page, warnings, TABS[ER()].join(",")); } catch {}
 }
 function switchTab(v) {
+  cardEditMode = false;
   if (!TABS[ER()].includes(v)) { _nativeReported = ""; reportNativeTab(); return; }   // rollen saknar fliken: native markering snäpper tillbaka
   if (!$("#sheet").hidden) $("#sheet").hidden = true;
   if (v !== page) { try { history.pushState({ page: v }, ""); } catch (e) {} }
@@ -1109,7 +1110,7 @@ function upcomingRunsCard() {
     const nm = r.isCar ? `<span data-noi18n>${esc(r.label)}</span>` : `<span>${esc(r.label)}</span>`;
     return `<div class="runrow"><div class="runlbl"><span>${r.icon}</span>${nm}</div><div class="runtrk"><i style="left:${left}%;width:${width}%;background:${r.col}"></i></div><div class="runwin" data-noi18n>${fmtH(r.st)}–${fmtH(r.en)}</div></div>`;
   }).join("");
-  return `<section class="card runscard" data-a="tab" data-v="plan"><div class="runshead"><b>Kommande körningar</b>${best ? `<span class="chip ok"><span>Lägst</span> ${fmtH(best.t)} · ${f1(best.avg, 2)} ${moneyUnit()}</span>` : ""}</div><div class="runhdr"><span>Planerad styrning</span><div class="runticks" data-noi18n>${ticks}</div><span></span></div><div class="runslist">${body}</div></section>`;
+  return `<section class="card runscard" data-a="tab" data-v="plan" role="button" tabindex="0"><div class="runshead"><b>Kommande körningar</b>${best ? `<span class="chip ok"><span>Lägst</span> ${fmtH(best.t)} · ${f1(best.avg, 2)} ${moneyUnit()}</span>` : ""}</div><div class="runhdr"><span>Planerad styrning</span><div class="runticks" data-noi18n>${ticks}</div><span></span></div><div class="runslist">${body}</div></section>`;
 }
 function hemPriceGraphCard() {
   const sl = (PC && PC.slots) || [];
@@ -2518,7 +2519,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
   const a = b.dataset.a, c = b.dataset.c, v = b.dataset.v;
   if (!can(a)) { toast(ER() === "guest" ? "Gästläge – du kan bara titta" : "Det här kan bara administratören ändra"); return; }
-  if (a === "tab") { cardEditMode = false; return switchTab(v); }
+  if (a === "tab") return switchTab(v);
   if (a === "planlist") return planSheet(c);
   if (a === "power") return powerSheet(c);
   if (a === "swap") { LS.set("ew_primary", c); return render(); }
