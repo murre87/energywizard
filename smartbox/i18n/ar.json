@@ -6666,5 +6666,12 @@
   "Uppdatera Android-appen": "تحديث تطبيق Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "يمكنك التبديل بين ناعم ومسطح وكلاسيكي من الإعدادات ← التطبيق ← النمط.",
   "Byt till platt stil": "التبديل إلى النمط المسطح",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "النمط المسطح – التغيير من الإعدادات ← التطبيق ← النمط"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "النمط المسطح – التغيير من الإعدادات ← التطبيق ← النمط",
+  "Komfort vid lågt elpris": "الراحة عندما تكون الكهرباء رخيصة",
+  "Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.": "تحت سعر السوق هذا لا يُخفض التدفئة لمجرد أن الربع أغلى من أرخص ربع في اليوم. 0 يوقف. فارغ = نفس حد اليوم الرخيص.",
+  "Prisgräns": "حد السعر",
+  "Prisgränsen ska vara ett tal": "يجب أن يكون حد السعر رقماً",
+  "Prisgränsen ska vara 0–100": "يجب أن يكون حد السعر 0–100",
+  "Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.": "الوضع الأساسي: يوم رخيص – راحة متساوية. مضخة الحرارة والماء الساخن في التشغيل العادي.",
+  "Grundläge: Lågt elpris ({current} {currency} <= {limit} {currency}) – komfort före en relativt dyrare kvart.": "الوضع الأساسي: سعر كهرباء منخفض ({current} {currency} <= {limit} {currency}) – الراحة قبل ربع أغلى نسبياً."
 }

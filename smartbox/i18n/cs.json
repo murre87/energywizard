@@ -6666,5 +6666,12 @@
   "Uppdatera Android-appen": "Aktualizovat aplikaci pro Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Mezi styly Měkký, Plochý a Klasický můžete přepínat v Nastavení → Aplikace → Styl.",
   "Byt till platt stil": "Přepnout na plochý styl",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Plochý styl – změňte v Nastavení → Aplikace → Styl"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Plochý styl – změňte v Nastavení → Aplikace → Styl",
+  "Komfort vid lågt elpris": "Komfort při nízké ceně elektřiny",
+  "Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.": "Pod touto spotovou cenou se topení nesnižuje jen proto, že čtvrthodina je dražší než nejlevnější čtvrthodina dne. 0 vypne. Prázdné = stejný limit jako levný den.",
+  "Prisgräns": "Cenový limit",
+  "Prisgränsen ska vara ett tal": "Cenový limit musí být číslo",
+  "Prisgränsen ska vara 0–100": "Cenový limit musí být 0–100",
+  "Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.": "Základní režim: Levný den – stálý komfort. Tepelné čerpadlo a teplá voda v běžném provozu.",
+  "Grundläge: Lågt elpris ({current} {currency} <= {limit} {currency}) – komfort före en relativt dyrare kvart.": "Základní režim: Nízká cena elektřiny ({current} {currency} <= {limit} {currency}) – komfort před relativně dražší čtvrthodinou."
 }

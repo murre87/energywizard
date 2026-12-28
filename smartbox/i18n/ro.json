@@ -6666,5 +6666,12 @@
   "Uppdatera Android-appen": "Actualizează aplicația Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Poți comuta între Moale, Plat și Clasic în Setări → Aplicație → Stil.",
   "Byt till platt stil": "Treci la stilul plat",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Stil plat – schimbă în Setări → Aplicație → Stil"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Stil plat – schimbă în Setări → Aplicație → Stil",
+  "Komfort vid lågt elpris": "Confort când electricitatea este ieftină",
+  "Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.": "Sub acest preț spot încălzirea nu se reduce doar pentru că sfertul de oră este mai scump decât cel mai ieftin al zilei. 0 oprește. Gol = aceeași limită ca o zi ieftină.",
+  "Prisgräns": "Limită de preț",
+  "Prisgränsen ska vara ett tal": "Limita de preț trebuie să fie un număr",
+  "Prisgränsen ska vara 0–100": "Limita de preț trebuie să fie 0–100",
+  "Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.": "Mod de bază: Zi ieftină – confort uniform. Pompa de căldură și apa caldă în funcționare normală.",
+  "Grundläge: Lågt elpris ({current} {currency} <= {limit} {currency}) – komfort före en relativt dyrare kvart.": "Mod de bază: Preț mic al electricității ({current} {currency} <= {limit} {currency}) – confort înaintea unui sfert relativ mai scump."
 }

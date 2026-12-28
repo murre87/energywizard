@@ -487,7 +487,31 @@ class GlobalPriorityManager:
                 self.last_price_mode = "CHEAP"
             elif price_cmp >= (dyn_limit + hysteresis):
                 self.last_price_mode = "EXPENSIVE"
-            
+
+        # #1296: planen visade "Jämn komfort hela dygnet" medan styrningen
+        # fortfarande sänkte värmen på en relativt dyrare kvart. En billig dag
+        # och ett absolut lågt spotpris håller komfort, även när kvarten ligger
+        # över dygnets billigaste. Saknad gräns (äldre anrop, facit) lämnar
+        # den relativa regeln orörd. Komfortgolv, bortaläge och säkerhet går före.
+        comfort_hold = False
+        comfort_why = None
+        comfort_lim = None
+        if price_known:
+            if state.get("day_strategy_mode") == "comfort":
+                comfort_hold = True
+                comfort_why = "day"
+            else:
+                try:
+                    _cl = state.get("comfort_below_price")
+                    comfort_lim = float(_cl) if _cl is not None else None
+                except (TypeError, ValueError):
+                    comfort_lim = None
+                if comfort_lim is not None and comfort_lim == comfort_lim and comfort_lim > 0 and price_cmp <= comfort_lim:
+                    comfort_hold = True
+                    comfort_why = "price"
+        if comfort_hold:
+            self.last_price_mode = "CHEAP"
+
         base_pump_mode = self.last_price_mode
         
         # --- Bilarna: valfritt antal, egenskaper ur installationen (car_specs) ---
@@ -522,7 +546,7 @@ class GlobalPriorityManager:
             "water_target_temp": max(state.get('water_target_normal', 50.0) if base_pump_mode == "CHEAP" else (state.get('water_target_normal', 50.0) - 10.0),
                                      hw_floor_target or 0.0),
             "pump_mode": base_pump_mode,
-            "space_heat_price_high": current_price is not None and price_cmp >= dyn_limit + hysteresis,
+            "space_heat_price_high": current_price is not None and not comfort_hold and price_cmp >= dyn_limit + hysteresis,
             "spa_solar_boost_active": False,
             "pump_run_water": False,
             "solar_limit_pct": 100,
@@ -541,6 +565,10 @@ class GlobalPriorityManager:
         _pt = f"{price_cmp:.3f} {symbol}" + (f" inkl. tidstariff {tou_now:.2f}" if tou_now else "")
         if not price_known:
             actions["log"].append(f"⚠️ Grundläge: Elpriset är okänt just nu (prislucka). Ligger kvar i läge '{base_pump_mode}' i stället för att anta gratis el.")
+        elif comfort_hold and comfort_why == "day":
+            actions["log"].append("🟢 Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.")
+        elif comfort_hold and comfort_why == "price":
+            actions["log"].append(f"🟢 Grundläge: Lågt elpris ({_pt} <= {comfort_lim:.2f} {symbol}) – komfort före en relativt dyrare kvart.")
         elif base_pump_mode == "CHEAP" and price_cmp <= dyn_limit - hysteresis:
             actions["log"].append(f"🟢 Grundläge: Billig el ({_pt} <= {dyn_limit - hysteresis:.2f} {symbol}). Värmepump och Varmvatten i normaldrift.")
         elif price_cmp < (dyn_limit + hysteresis):

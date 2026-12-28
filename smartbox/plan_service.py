@@ -76,5 +76,6 @@ def compute(conn, now=None):
                                    int(ch[0]) if ch and ch[0] else 8, mode_row[0] if mode_row else None,
                                    battery_rows=[tuple(r) for r in bat_rows], currency=cost["currency"], symbol=cost["symbol"],
                                    hot_water=water, heat=show_heat, car_names=car_names,
-                                   away=away_recovery.load_view(conn, now) if show_heat else None)
+                                   away=away_recovery.load_view(conn, now) if show_heat else None,
+                                   comfort_below_price=nordpool.comfort_below_price() or None)
     return {**brief, "solar_days": sun}

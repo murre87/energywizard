@@ -153,7 +153,8 @@ def load(conn, now=None, cars=None):
             q_today = conn.execute(text("SELECT time_start, sek_per_kwh FROM elpriser WHERE time_start >= :a ORDER BY time_start"),
                                    {"a": q0.replace(hour=0, minute=0)}).fetchall()
             for it in plan_brief.heat_items([(t, float(p)) for t, p in q_today if p is not None], now,
-                                            nordpool.calculate_day_strategy, int(cheap), mode_now):
+                                            nordpool.calculate_day_strategy, int(cheap), mode_now,
+                                            comfort_below_price=nordpool.comfort_below_price() or None):
                 s, e = datetime.fromisoformat(it["start"]), datetime.fromisoformat(it["end"])
                 s = s.replace(minute=0, second=0, microsecond=0)
                 while s < e:

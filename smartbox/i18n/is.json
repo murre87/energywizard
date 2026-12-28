@@ -6666,5 +6666,12 @@
   "Uppdatera Android-appen": "Uppfæra Android-appið",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Þú getur skipt á milli Mjúkt, Flatt og Klassískt undir Stillingar → Appið → Stíll.",
   "Byt till platt stil": "Skipta í flatan stíl",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Flatur stíll – breyttu undir Stillingar → Appið → Stíll"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Flatur stíll – breyttu undir Stillingar → Appið → Stíll",
+  "Komfort vid lågt elpris": "Þægindi þegar rafmagn er ódýrt",
+  "Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.": "Undir þessu spottverði er hitunin ekki lækkuð bara af því að korterið er dýrara en það ódýrasta dagsins. 0 slekkur. Tómt = sama mörk og ódýr dagur.",
+  "Prisgräns": "Verðmörk",
+  "Prisgränsen ska vara ett tal": "Verðmörkin þurfa að vera tala",
+  "Prisgränsen ska vara 0–100": "Verðmörkin þurfa að vera 0–100",
+  "Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.": "Grunnstilling: Ódýr dagur – jöfn þægindi. Varmadæla og heitt vatn í venjulegri notkun.",
+  "Grundläge: Lågt elpris ({current} {currency} <= {limit} {currency}) – komfort före en relativt dyrare kvart.": "Grunnstilling: Lágt rafmagnsverð ({current} {currency} <= {limit} {currency}) – þægindi á undan tiltölulega dýrara korteri."
 }

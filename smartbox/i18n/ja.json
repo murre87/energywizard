@@ -6666,5 +6666,12 @@
   "Uppdatera Android-appen": "Android アプリを更新",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "設定 → アプリ → スタイルから、ソフト・フラット・クラシックを切り替えられます。",
   "Byt till platt stil": "フラットスタイルに切り替え",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "フラットスタイル – 設定 → アプリ → スタイルで変更できます"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "フラットスタイル – 設定 → アプリ → スタイルで変更できます",
+  "Komfort vid lågt elpris": "電気が安いときの快適さ",
+  "Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.": "このスポット価格を下回ると、その15分が一日で最も安い時間より高いという理由だけで暖房は下げられません。0でオフ。空欄＝安い日と同じ上限。",
+  "Prisgräns": "価格の上限",
+  "Prisgränsen ska vara ett tal": "価格の上限は数値である必要があります",
+  "Prisgränsen ska vara 0–100": "価格の上限は0–100である必要があります",
+  "Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.": "基本モード: 安い日 – 均一な快適さ。ヒートポンプと給湯は通常運転。",
+  "Grundläge: Lågt elpris ({current} {currency} <= {limit} {currency}) – komfort före en relativt dyrare kvart.": "基本モード: 低い電気料金 ({current} {currency} <= {limit} {currency}) – 相対的に高い15分より快適さを優先。"
 }

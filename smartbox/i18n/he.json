@@ -6666,5 +6666,12 @@
   "Uppdatera Android-appen": "עדכן את אפליקציית Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "ניתן להחליף בין רך, שטוח וקלאסי תחת הגדרות ← אפליקציה ← סגנון.",
   "Byt till platt stil": "עבור לסגנון שטוח",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "סגנון שטוח – ניתן לשנות בהגדרות ← אפליקציה ← סגנון"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "סגנון שטוח – ניתן לשנות בהגדרות ← אפליקציה ← סגנון",
+  "Komfort vid lågt elpris": "נוחות כשהחשמל זול",
+  "Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.": "מתחת למחיר הספוט הזה החימום לא יורד רק כי הרבע יקר מהזול ביותר ביום. 0 מכבה. ריק = אותו סף כמו יום זול.",
+  "Prisgräns": "מגבלת מחיר",
+  "Prisgränsen ska vara ett tal": "מגבלת המחיר חייבת להיות מספר",
+  "Prisgränsen ska vara 0–100": "מגבלת המחיר חייבת להיות 0–100",
+  "Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.": "מצב בסיס: יום זול – נוחות אחידה. משאבת חום ומים חמים בפעולה רגילה.",
+  "Grundläge: Lågt elpris ({current} {currency} <= {limit} {currency}) – komfort före en relativt dyrare kvart.": "מצב בסיס: מחיר חשמל נמוך ({current} {currency} <= {limit} {currency}) – נוחות לפני רבע יקר יחסית."
 }

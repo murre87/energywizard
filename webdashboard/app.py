@@ -764,8 +764,13 @@ def _heat_feedback_status(st):
 async def api_heat_feedback():
     """Rumsåterkoppling för värmepumpen (gpm.py Prio 5b): av / skugga / på."""
     st = ew_settings.load()
+    import nordpool
+    saved = st.get("comfort_below_price")
     return {"mode": st.get("heat_feedback") or "av", "min_sp": st.get("heat_feedback_min_sp"), "max_sp": st.get("heat_feedback_max_sp"),
             "lead_min": st.get("heat_lead_minutes"), "lead_up_min": st.get("heat_lead_up_minutes"),
+            "comfort_below_price": saved if saved not in (None, "") else None,
+            "comfort_below_price_effective": nordpool.comfort_below_price(),
+            "comfort_below_price_default": nordpool.cheap_day_avg_limit(),
             **_heat_feedback_status(st)}
 
 
@@ -812,6 +817,18 @@ async def api_heat_feedback_save(request: Request):
             if not 0.0 <= v <= 240.0:
                 return JSONResponse({"detail": "Ledtiden ska vara 0–240 minuter"}, status_code=400)
             upd[key] = v
+    if "comfort_below_price" in body:   # #1296: absolut pris där komfort går före. Tomt = standard, 0 = av
+        v = body["comfort_below_price"]
+        if v in (None, ""):
+            upd["comfort_below_price"] = None
+        else:
+            try:
+                v = float(str(v).replace(",", "."))
+            except (TypeError, ValueError):
+                return JSONResponse({"detail": "Prisgränsen ska vara ett tal"}, status_code=400)
+            if not math.isfinite(v) or v < 0 or v > 100:
+                return JSONResponse({"detail": "Prisgränsen ska vara 0–100"}, status_code=400)
+            upd["comfort_below_price"] = v
     lo, hi = upd.get("heat_feedback_min_sp", ew_settings.get("heat_feedback_min_sp")), upd.get("heat_feedback_max_sp", ew_settings.get("heat_feedback_max_sp"))
     if lo is not None and hi is not None and lo > hi:
         return JSONResponse({"detail": "Lägsta börvärdet kan inte vara högre än högsta"}, status_code=400)

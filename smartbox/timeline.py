@@ -281,7 +281,8 @@ def load(conn, now=None, cars=None, has_spa=None, has_heat=None):
         import away_recovery
         items = plan_brief.heat_items([(t, float(p)) for t, p in q_today if p is not None], now,
                                       nordpool.calculate_day_strategy, int(cheap), mode_now,
-                                      away=away_recovery.load_view(conn, now))
+                                      away=away_recovery.load_view(conn, now),
+                                      comfort_below_price=nordpool.comfort_below_price() or None)
         for it in items:
             s, e = _hour(datetime.fromisoformat(it["start"])), datetime.fromisoformat(it["end"])
             while s < e:

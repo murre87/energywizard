@@ -148,7 +148,7 @@ class Controller:
         self.mode = None
         self._sent = {}          # entity -> (mål, tid) spam-skydd vid okänt börvärde
 
-    def _mode(self, price, limit, hysteresis):
+    def _mode(self, price, limit, hysteresis, comfort_below_price=None, day_strategy_mode=None):
         if not _finite(price) or not _finite(limit):
             return None
         hyst = hysteresis if _finite(hysteresis) and hysteresis >= 0 else 0.10
@@ -156,10 +156,16 @@ class Controller:
             self.mode = "CHEAP"
         elif price >= limit + hyst:
             self.mode = "EXPENSIVE"
+        # #1296: samma komfortregel som värmepumpen. Billig dag eller lågt
+        # absolut pris sänker inte elvärmen bara för att kvarten är relativt dyr.
+        if day_strategy_mode == "comfort" or (
+                _finite(comfort_below_price) and comfort_below_price > 0 and price <= comfort_below_price):
+            self.mode = "CHEAP"
         return self.mode
 
     def tick(self, now, price, limit, hysteresis, avg_net, summer, away, fallback, read, write, record, shadow,
-             planner_targets=None, fuse_headroom_w=None, read_mode=None, write_mode=None):
+             planner_targets=None, fuse_headroom_w=None, read_mode=None, write_mode=None,
+             comfort_below_price=None, day_strategy_mode=None):
         """read(entity) -> börvärde eller None. write/record bara vid verklig skillnad.
 
         planner_targets: {entity: °C} från premiumplaneringen (kläms till bandet).
@@ -168,7 +174,7 @@ class Controller:
         """
         if not self.zones or fallback:
             return []
-        mode = self._mode(price, limit, hysteresis)
+        mode = self._mode(price, limit, hysteresis, comfort_below_price, day_strategy_mode)
         solar = _finite(avg_net) and avg_net < SOLAR_SURPLUS_W
         targets = planner_targets if isinstance(planner_targets, dict) else {}
         headroom = float(fuse_headroom_w) if _finite(fuse_headroom_w) else None

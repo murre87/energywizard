@@ -8,9 +8,11 @@ Bygger INTE en ny plan, den beskriver bara det motorn redan bestämt eller komme
   - Värmepumpen: grundläget per kvart enligt exakt samma regel som gpm.py använder -
     nordpool.calculate_day_strategy() ger dygnets prisgräns (det N:te billigaste kvarts-
     priset) och hysteres; billigt om priset <= gräns - hysteres, dyrt om >= gräns +
-    hysteres, gråzonen behåller föregående läge. Det är GRUNDLÄGET: gpm.py höjer gränsen
-    när huset svalnar snabbt, och högre prioriteter (komfortgolv, varmvatten, effektvakt,
-    spärrtid för kompressorn) kan överstyra i stunden. Texten säger det, den lovar inte mer.
+    hysteres, gråzonen behåller föregående läge. En billig dag (mode comfort) och ett
+    absolut pris under komfortgränsen (#1296) håller värmen, även om kvarten är relativt
+    dyr. Det är GRUNDLÄGET: gpm.py höjer gränsen när huset svalnar snabbt, och högre
+    prioriteter (komfortgolv, varmvatten, effektvakt, spärrtid för kompressorn) kan
+    överstyra i stunden. Texten säger det, den lovar inte mer.
 
 Rena funktioner utan I/O - testas i tests/test_plan_brief.py.
 """
@@ -167,7 +169,8 @@ def _away_heat_items(now, away):
     return items
 
 
-def heat_items(prices, now, strategy_fn, cheap_hours_count=8, current_mode=None, currency="SEK", symbol="kr", away=None):
+def heat_items(prices, now, strategy_fn, cheap_hours_count=8, current_mode=None, currency="SEK", symbol="kr", away=None,
+               comfort_below_price=None):
     """Värmepumpens grundläge per sammanhängande period, enligt gpm.py:s prisregel."""
     now = _local(now)
     pts, _ = _price_lookup(prices)
@@ -204,6 +207,10 @@ def heat_items(prices, now, strategy_fn, cheap_hours_count=8, current_mode=None,
                 mode = "EXPENSIVE"
             elif mode is None:
                 mode = "CHEAP" if p <= lim else "EXPENSIVE"
+            # #1296: lågt absolut pris håller komfort även när kvarten är relativt dyr.
+            if (comfort_below_price is not None and comfort_below_price > 0
+                    and p <= comfort_below_price):
+                mode = "CHEAP"
             end = day_pts[i + 1][0] if i + 1 < len(day_pts) else t + SLOT
             if end <= now:
                 continue
@@ -326,14 +333,15 @@ def hot_water_items(status, now):
              "detail": "Planerat tidsfönster för varmvatten."}]
 
 
-def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_mode=None, battery_rows=None, currency="SEK", symbol="kr", *, hot_water=None, heat=True, car_names=None, away=None):
+def build_brief(now, prices, ev_rows, strategy_fn, cheap_hours_count=8, current_mode=None, battery_rows=None, currency="SEK", symbol="kr", *, hot_water=None, heat=True, car_names=None, away=None, comfort_below_price=None):
     """{'headline': str, 'items': [...], 'note': str}. items sorterade på starttid, de som
     pågår nu markerade active=True.
 
     heat=False: installationen har ingen värmepump. Värmeperioderna ("Värmen sänks", "Huset laddas med värme") räknas
     bara ur elpriset och skulle beskriva något som inte händer, så de och noten om värmepumpen utelämnas."""
     now = _local(now)
-    heat_rows = heat_items(prices, now, strategy_fn, cheap_hours_count, current_mode, currency, symbol, away=away) if heat else []
+    heat_rows = heat_items(prices, now, strategy_fn, cheap_hours_count, current_mode, currency, symbol, away=away,
+                           comfort_below_price=comfort_below_price) if heat else []
     items = ev_items(ev_rows, prices, now, currency, symbol, car_names=car_names) + heat_rows \
         + battery_items(battery_rows, now, currency, symbol) + hot_water_items(hot_water, now)
     items = [i for i in items if datetime.fromisoformat(i["start"]) < now + HORIZON]

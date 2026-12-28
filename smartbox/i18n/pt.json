@@ -6666,5 +6666,12 @@
   "Uppdatera Android-appen": "Atualizar aplicação Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Pode alternar entre Suave, Plano e Clássico em Definições → Aplicação → Estilo.",
   "Byt till platt stil": "Mudar para o estilo plano",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Estilo plano – altere em Definições → Aplicação → Estilo"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Estilo plano – altere em Definições → Aplicação → Estilo",
+  "Komfort vid lågt elpris": "Conforto quando a eletricidade está barata",
+  "Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.": "Abaixo deste preço spot o aquecimento não baixa só porque o quarto de hora é mais caro do que o mais barato do dia. 0 desliga. Vazio = o mesmo limite de um dia barato.",
+  "Prisgräns": "Limite de preço",
+  "Prisgränsen ska vara ett tal": "O limite de preço tem de ser um número",
+  "Prisgränsen ska vara 0–100": "O limite de preço tem de ser 0–100",
+  "Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.": "Modo base: Dia barato – conforto uniforme. Bomba de calor e água quente em funcionamento normal.",
+  "Grundläge: Lågt elpris ({current} {currency} <= {limit} {currency}) – komfort före en relativt dyrare kvart.": "Modo base: Preço baixo da eletricidade ({current} {currency} <= {limit} {currency}) – conforto antes de um quarto de hora relativamente mais caro."
 }

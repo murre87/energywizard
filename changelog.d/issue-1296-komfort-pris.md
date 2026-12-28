@@ -1,0 +1,1 @@
+- **Komfort när elen är billig (#1296).** En billig dag med liten prisskillnad sänker inte längre värmen bara för att en kvart är dyrare än dygnets billigaste. Under en valbar prisgräns, samma 0,50 kr som redan räknas som billig dag om inget annat anges, hålls komfort även när kvarten är relativt dyr. 0 stänger av gränsen. Ett verkligt högt pris styr som förut.

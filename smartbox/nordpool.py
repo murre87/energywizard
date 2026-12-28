@@ -1457,6 +1457,47 @@ def forecast_price_at(dt):
 # smartbox/ eller smartdashboard/ utanför denna fil).
 
 
+# Samma gräns som "billig dag": under den är en kvart så billig att relativ
+# dyr-klassning inte ska sänka komforten (#1296). Skalas med moms och valuta.
+CHEAP_DAY_AVG_KR = 0.50
+CHEAP_DAY_SPREAD_KR = 0.30
+
+
+def cheap_day_avg_limit(scale=None):
+    """Spotprisgränsen för en billig dag, i installationens prisbas och valuta."""
+    if scale is None:
+        try:
+            scale = price_scale()
+        except Exception:
+            scale = 1.0
+    vat_scale = (VAT_FACTOR if prices_include_vat() else 1.0) * scale
+    return CHEAP_DAY_AVG_KR * vat_scale
+
+
+def comfort_below_price(scale=None):
+    """Absolut spotpris där värmen prioriterar komfort (#1296).
+
+    Standard är samma gräns som en billig dag. Ägaren kan sätta ett eget tal
+    i ew_settings comfort_below_price. 0 stänger av den absoluta gränsen;
+    dygnets comfort-läge gäller fortfarande."""
+    default = cheap_day_avg_limit(scale)
+    raw = None
+    try:
+        import ew_settings
+        raw = ew_settings.get("comfort_below_price")
+    except Exception:
+        raw = None
+    if raw in (None, ""):
+        return default
+    try:
+        value = float(str(raw).replace(",", "."))
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(value) or value < 0:
+        return default
+    return value
+
+
 def calculate_day_strategy(all_prices, cheap_hours_count, symbol="kr", scale=None):
     """
     Räknar ut dagens regleringsstrategi baserat på prisbilden.
@@ -1500,7 +1541,7 @@ def calculate_day_strategy(all_prices, cheap_hours_count, symbol="kr", scale=Non
         except Exception:
             scale = 1.0
     vat_scale = (VAT_FACTOR if prices_include_vat() else 1.0) * scale
-    if avg_p < 0.50 * vat_scale and spread < 0.30 * vat_scale:
+    if avg_p < CHEAP_DAY_AVG_KR * vat_scale and spread < CHEAP_DAY_SPREAD_KR * vat_scale:
         return {
             "mode": "comfort",
             "hysteresis": 0.0,

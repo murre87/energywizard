@@ -3847,6 +3847,8 @@ while True:
                 'outdoor_temp': outdoor_temp,              # FIX: saknades → Prio 9-watchdog antog alltid "kallt ute"
                 'heat_stop_outdoor': (pump_data.get('heat_stop_outdoor') if pump_data else None),  # pumpens egen värmestopp-tröskel (reg 19) → GPM samverkar i stället för hårdkodad gräns
                 'hysteresis': strategy.get("hysteresis", 0.10), 'dynamic_limit': dynamic_limit if dynamic_limit else 99.0,
+                'day_strategy_mode': (strategy or {}).get("mode"),   # #1296: comfort = jämn värme hela dygnet
+                'comfort_below_price': nordpool.comfort_below_price(),   # #1296: absolut pris där komfort går före
                 'all_prices_tou': strategy.get("prices_tou"),    # spot + tidstariff per kvart (#179), för pumpens prisval
                 'prices_tomorrow_tou': nordpool.tomorrow_prices_tou(now),   # morgondagens dito när de är publicerade, annars None (varmvatten-ML över midnatt)
                 'max_fuse_a': cfg.get('fuse_size_a', decisions.MAX_FUSE_A), 'house_load_a': house_load_excluding_ev_a, 'ev_actual_a': 0,
@@ -5131,7 +5133,9 @@ while True:
                         planner_targets=(gpm_actions or {}).get("electric_heat_targets"),
                         fuse_headroom_w=_eh_headroom,
                         read_mode=homeassistant._get_raw_state,
-                        write_mode=homeassistant.set_climate_hvac_mode)
+                        write_mode=homeassistant.set_climate_hvac_mode,
+                        comfort_below_price=nordpool.comfort_below_price(),
+                        day_strategy_mode=(strategy or {}).get("mode"))
                     if electric_heat_run and _electric_heat.control and not shadow.active():
                         print("Elvärme: " + "; ".join(electric_heat_run))
                 except Exception as _ehe:

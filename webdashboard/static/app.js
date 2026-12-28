@@ -5314,6 +5314,11 @@ async function renderVarmepump() {
         <span style="white-space:nowrap">Sänk <input type="number" id="hfleaddn" step="5" min="0" max="240" placeholder="0"> min före dyr el</span>
         <span style="white-space:nowrap">Höj <input type="number" id="hfleadup" step="5" min="0" max="240" placeholder="0"> min före billig el</span>
         <button class="icobtn" id="hfleadsave">Spara</button></div>
+      <h3 style="margin:16px 0 4px;font-size:15px">Komfort vid lågt elpris</h3>
+      <div class="note">Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.</div>
+      <div class="numfield" style="margin-top:8px">
+        <span style="white-space:nowrap"><span>Prisgräns</span> <input type="number" id="comfortprice" step="0.01" min="0" max="100" placeholder="0.50"> <span>kr/kWh</span></span>
+        <button class="icobtn" id="comfortpricesave">Spara</button></div>
     </div>`;
   document.querySelectorAll("#heatseg button").forEach(b => b.onclick = () => postAction("api/home-action/heat", { value: b.dataset.m }).then(renderVarmepump));
   document.querySelectorAll("#awayseg button").forEach(b => b.onclick = () => postAction("api/home-action/away", b.dataset.m === "away" ? { value: "away", return_at: (document.getElementById("away-return") || {}).value || null } : { value: b.dataset.m }).then(renderVarmepump).catch(e => toast(userErr(e))));
@@ -5333,7 +5338,12 @@ async function renderVarmepump() {
   };
   api("api/heat-feedback").then((r) => { document.querySelectorAll("#hfseg button").forEach((b) => b.classList.toggle("on", b.dataset.hf === r.mode));
     if (r.min_sp != null) document.getElementById("hfmin").value = r.min_sp; if (r.max_sp != null) document.getElementById("hfmax").value = r.max_sp;
-    if (r.lead_min != null) document.getElementById("hfleaddn").value = r.lead_min; if (r.lead_up_min != null) document.getElementById("hfleadup").value = r.lead_up_min; }).catch(() => {});
+    if (r.lead_min != null) document.getElementById("hfleaddn").value = r.lead_min; if (r.lead_up_min != null) document.getElementById("hfleadup").value = r.lead_up_min;
+    const comfortPrice = document.getElementById("comfortprice");
+    if (comfortPrice) {
+      if (r.comfort_below_price != null) comfortPrice.value = r.comfort_below_price;
+      if (r.comfort_below_price_default != null) comfortPrice.placeholder = String(r.comfort_below_price_default);
+    } }).catch(() => {});
   mountHeatFeedbackBox(document.getElementById("hfbox"), true, renderVarmepump);
   loadPumpModes();
   document.getElementById("hfsave").onclick = async () => {
@@ -5341,6 +5351,9 @@ async function renderVarmepump() {
     catch (e) { toast(userErr(e)); } };
   document.getElementById("hfleadsave").onclick = async () => {
     try { await postJSON("api/heat-feedback", { lead_min: document.getElementById("hfleaddn").value, lead_up_min: document.getElementById("hfleadup").value }); toast("Sparat - gäller från nästa beslut (inom 15 min)"); }
+    catch (e) { toast(userErr(e)); } };
+  document.getElementById("comfortpricesave").onclick = async () => {
+    try { await postJSON("api/heat-feedback", { comfort_below_price: document.getElementById("comfortprice").value }); toast("Sparat - gäller från nästa beslut (inom 15 min)"); }
     catch (e) { toast(userErr(e)); } };
   document.querySelectorAll("#hfseg button").forEach((b) => b.onclick = async () => {
     try { await postJSON("api/heat-feedback", { mode: b.dataset.hf }); document.querySelectorAll("#hfseg button").forEach((x) => x.classList.toggle("on", x === b)); toast("Sparat - gäller från nästa beslut (inom 15 min)"); }

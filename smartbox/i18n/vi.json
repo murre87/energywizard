@@ -6666,5 +6666,12 @@
   "Uppdatera Android-appen": "Cập nhật ứng dụng Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Bạn có thể chuyển giữa Mềm, Phẳng và Cổ điển trong Cài đặt → Ứng dụng → Kiểu.",
   "Byt till platt stil": "Chuyển sang kiểu phẳng",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Kiểu phẳng – đổi trong Cài đặt → Ứng dụng → Kiểu"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Kiểu phẳng – đổi trong Cài đặt → Ứng dụng → Kiểu",
+  "Komfort vid lågt elpris": "Tiện nghi khi điện giá rẻ",
+  "Under det här spotpriset sänks inte värmen bara för att kvarten är dyrare än dygnets billigaste. 0 stänger av. Tomt = samma gräns som en billig dag.": "Dưới giá giao ngay này, hệ thống không hạ nhiệt chỉ vì quý đó đắt hơn quý rẻ nhất trong ngày. 0 để tắt. Để trống = cùng ngưỡng như ngày rẻ.",
+  "Prisgräns": "Giới hạn giá",
+  "Prisgränsen ska vara ett tal": "Giới hạn giá phải là một số",
+  "Prisgränsen ska vara 0–100": "Giới hạn giá phải là 0–100",
+  "Grundläge: Billig dag – jämn komfort. Värmepump och varmvatten i normaldrift.": "Chế độ cơ bản: Ngày rẻ – tiện nghi đều. Bơm nhiệt và nước nóng chạy bình thường.",
+  "Grundläge: Lågt elpris ({current} {currency} <= {limit} {currency}) – komfort före en relativt dyrare kvart.": "Chế độ cơ bản: Giá điện thấp ({current} {currency} <= {limit} {currency}) – tiện nghi trước một quý tương đối đắt hơn."
 }
