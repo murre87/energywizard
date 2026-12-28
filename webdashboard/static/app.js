@@ -1922,7 +1922,7 @@ async function renderOversikt() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div>
           <b>📱 EnergyWizard finns som Android-app</b>
-          <div class="note" style="margin-top:4px">Följ huset i realtid, styr elbil och värme direkt från mobilen och koppla enkelt ihop med QR-kod under fliken <b>App</b>.</div>
+          <div class="note" style="margin-top:4px"><span>Tre skalbara hemskärmswidgets (elpris och 24h-graf, kommande körningar och elbil), direktuppdatering via avisering och enkel QR-parning under fliken</span> <b>App</b>.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="icobtn" id="androidpromoopen">Öppna fliken App</button>
@@ -6190,9 +6190,26 @@ async function renderApp() {
     <div class="card" style="margin-bottom:16px">
       <div style="font-size:1.2rem;font-weight:700">📱 EnergyWizard för Android</div>
       <div class="note" style="margin-top:6px;line-height:1.5">
-        Följ husets elflöde i realtid, styr elbilsladdning, värmepump och spabad, se elpriser och få snabb åtkomst med hemskärmswidget och automatisk växling mellan hemma-WiFi och mobilnät.
+        Följ husets elflöde i realtid, anpassa och flytta kort direkt på skärmen, styr elbilsladdning, värmepump och spabad och växla automatiskt mellan hemma-WiFi och mobilnät. När en ny version släpps får du en avisering som uppdaterar appen med ett tryck.
       </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <div class="grid" style="margin-top:12px">
+        <div class="stat">
+          <div class="l">Widget 1 · 2×2 till 4×4</div>
+          <b>Elpris och 24h-prisgraf</b>
+          <div class="note">Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.</div>
+        </div>
+        <div class="stat">
+          <div class="l">Widget 2 · 2×2 till 4×4</div>
+          <b>Kommande körningar</b>
+          <div class="note">12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.</div>
+        </div>
+        <div class="stat">
+          <div class="l">Widget 3 · 2×2 till 4×2</div>
+          <b>Elbil och snabbladdning</b>
+          <div class="note">Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <a class="icobtn" href="${ANDROID_APK_URL}" target="_blank" rel="noopener" style="text-decoration:none;font-weight:700">⬇️ Ladda ner senaste APK</a>
         <a class="icobtn" href="${ANDROID_RELEASES_URL}" target="_blank" rel="noopener" style="text-decoration:none">Alla versioner på GitHub</a>
         <a class="icobtn" href="mobile/" style="text-decoration:none">🌐 Öppna mobilvyn i webbläsaren</a>

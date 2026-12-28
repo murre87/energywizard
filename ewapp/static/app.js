@@ -2358,7 +2358,7 @@ if (isNativeApp()) {
     if (q === "light" || q === "dark") { nativeTheme = q; applyThemeAttr(q); }
   } catch {}
 }
-function themeMode() { if (nativeTheme) return nativeTheme; try { const t = localStorage.getItem("ew_theme"); return t === "light" || t === "dark" ? t : "auto"; } catch { return "auto"; } }
+function themeMode() { if (nativeTheme) return nativeTheme; try { const t = localStorage.getItem("ew_theme") || localStorage.getItem("ew_wd2_theme"); return t === "light" || t === "dark" ? t : "auto"; } catch { return "auto"; } }
 function themeIcon() {
   const m = themeMode(), S = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
   return m === "light" ? S + '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
@@ -2368,7 +2368,10 @@ function themeIcon() {
 function cycleTheme() {
   if (isNativeApp()) return;   // temat väljs native i Android-appen (knappen är dold där)
   const n = { auto: "light", light: "dark", dark: "auto" }[themeMode()];
-  try { n === "auto" ? localStorage.removeItem("ew_theme") : localStorage.setItem("ew_theme", n); } catch {}
+  try {
+    if (n === "auto") { localStorage.removeItem("ew_theme"); localStorage.removeItem("ew_wd2_theme"); }
+    else { localStorage.setItem("ew_theme", n); localStorage.setItem("ew_wd2_theme", n); }
+  } catch {}
   if (n === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", n);
   const dark = n === "dark" || (n === "auto" && !matchMedia("(prefers-color-scheme: light)").matches);
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = dark ? "#0F2233" : "#F4F7FA";
