@@ -1,0 +1,1 @@
+- **Komfortdag sänker inte värmen (#1296).** När dygnet är billigt och prisskillnaden liten visar planen jämn komfort. Styrningen följer nu samma läge: en kvart som bara är dyr jämfört med dygnets övriga ören sänker inte börvärdet.
