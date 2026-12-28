@@ -6681,5 +6681,10 @@
   "Förvärm hus": "Preîncălzește casa",
   "Disk och tvätt": "Vase și rufe",
   "Använd batteri": "Folosește bateria",
-  "Prisgraf": "Grafic prețuri"
+  "Prisgraf": "Grafic prețuri",
+  "Prognos per förbrukare": "Prognoză pe consumator",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "Niciun consumator nu are încă suficiente date pentru o prognoză anuală.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "Prognoza pe consumator compară lunile încheiate din acest an cu aceleași luni din anii anteriori. Costul anual scalează costul de până acum al acestui an cu acea prognoză. Dacă lipsește un an anterior sau prețul, câmpul rămâne gol.",
+  "uppskattning": "estimare",
+  "inskriven": "introdus"
 }

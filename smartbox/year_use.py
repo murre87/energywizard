@@ -15,6 +15,11 @@ Köpt el och kostnad per del (elbil, värmepump, spabad, varmvatten, övrigt) f�
 minuter: den minutens andel av husets el som köptes, gånger vad en köpt kWh kostade då.
 En minut utan pris lämnar kostnaden tom. Pris noll är ett riktigt pris. Varmvatten kommer
 från sin egen mätare och tas ur övrigt, så det inte räknas två gånger.
+
+Årsprognosen per förbrukare använder samma jämförelse som husets prognos: årets färdiga
+månader mot samma månader tidigare år. Saknas tidigare år är prognosen tom, inte en
+uppräkning av årets månader. Årskostnaden skalar årets kostnad hittills med kWh-prognosen.
+Saknas priset är årskostnaden tom.
 """
 import csv
 import io
@@ -190,6 +195,44 @@ def forecast_span(monthly, year, now):
     if not estimates:
         return None
     return {"low": round(min(estimates), 1), "high": round(max(estimates), 1), "years": len(estimates)}
+
+
+def cost_forecast(kwh_span, ytd_kwh, ytd_cost):
+    """Årskostnad ur kWh-prognosen. Saknas pris, kWh hittills eller prognos är svaret tomt."""
+    if not kwh_span or ytd_kwh is None or ytd_cost is None:
+        return None
+    try:
+        used = float(ytd_kwh)
+        cost = float(ytd_cost)
+    except (TypeError, ValueError):
+        return None
+    if used <= 0 or cost != cost or used != used:
+        return None
+    return {"low": round(cost * float(kwh_span["low"]) / used, 2),
+            "high": round(cost * float(kwh_span["high"]) / used, 2)}
+
+
+def part_forecasts(kwh_maps, year, now, costs=None):
+    """Prognos per förbrukare. En del utan tidigare år blir None, inte noll."""
+    costs = costs or {}
+    out = {}
+    for name in _COST_PARTS:
+        span = forecast_span(kwh_maps.get(name) or {}, year, now)
+        if span is None:
+            out[name] = None
+            continue
+        ytd = None
+        present = [kwh_maps[name][key] for key in ((year, month) for month in range(1, 13))
+                   if name in kwh_maps and key in kwh_maps[name]]
+        if present:
+            ytd = round(sum(present), 1)
+        money = cost_forecast(span, ytd, (costs.get(name) or {}).get("cost_kr"))
+        item = dict(span)
+        if money:
+            item["cost_low"] = money["low"]
+            item["cost_high"] = money["high"]
+        out[name] = item
+    return out
 
 
 def winters(monthly, year, sources=None):
@@ -384,6 +427,20 @@ def _parts_sql():
         FROM s GROUP BY 1 ORDER BY 1"""
 
 
+def _hot_sql():
+    """Månadsvis varmvatten ur den egna mätaren. Samma tidsvikt som husets förbrukning."""
+    finite = ("hot_water_power_w IS NOT NULL AND "
+              "hot_water_power_w::float8 NOT IN ('Infinity','-Infinity','NaN')")
+    return f"""
+        WITH s AS (
+            SELECT timestamp, GREATEST(hot_water_power_w::float8, 0) AS hot, {_DT} AS dt
+            FROM sensor_log
+            WHERE timestamp >= :start AND timestamp < :end AND {_OK} AND {finite}
+        )
+        SELECT {_MONTH} AS month, sum(hot * dt) / 3.6e6
+        FROM s GROUP BY 1 ORDER BY 1"""
+
+
 def _month_key(value):
     if value is None:
         return None
@@ -393,21 +450,31 @@ def _month_key(value):
     return value.year, value.month
 
 
-def _apply_hot_water(part_maps, valued, year):
-    """Byter ut övrigt mot övrigt utan varmvatten de månader varmvatten är mätt."""
-    hot_map = {}
-    if not valued:
-        return hot_map
-    for month in range(1, 13):
-        key = (year, month)
-        cell = valued.get(key) or {}
-        hot = cell.get("hot_water")
-        if not hot or hot.get("kwh") is None:
+def _apply_hot_water(part_maps, valued, year, hot_prior=None):
+    """Byter ut övrigt mot övrigt utan varmvatten de månader varmvatten är mätt.
+
+    Innevarande år tar övrigt ur kostnadsfrågan när den finns, så visningen och
+    kostnaden hör ihop. Tidigare år drar varmvattnets kWh från övrigt, så
+    årsprognosen inte jämför övrigt med varmvatten mot övrigt utan.
+    """
+    hot_map = dict(hot_prior or {})
+    valued_other = set()
+    if valued:
+        for month in range(1, 13):
+            key = (year, month)
+            cell = valued.get(key) or {}
+            hot = cell.get("hot_water")
+            if not hot or hot.get("kwh") is None:
+                continue
+            hot_map[key] = hot["kwh"]
+            other = cell.get("other")
+            if other and other.get("kwh") is not None:
+                part_maps["other"][key] = other["kwh"]
+                valued_other.add(key)
+    for key, hot_kwh in hot_map.items():
+        if key in valued_other or hot_kwh is None or key not in part_maps["other"]:
             continue
-        hot_map[key] = hot["kwh"]
-        other = cell.get("other")
-        if other and other.get("kwh") is not None:
-            part_maps["other"][key] = other["kwh"]
+        part_maps["other"][key] = round(max(0.0, float(part_maps["other"][key]) - float(hot_kwh)), 1)
     return hot_map
 
 
@@ -417,7 +484,7 @@ def _month_costs(valued, key):
             for name in _COST_PARTS if (entry := cell.get(name))}
 
 
-def assemble(meter, parts, year, now, history=None, valued=None):
+def assemble(meter, parts, year, now, history=None, valued=None, hot_rows=None):
     """Bygger svaret ur månadsraderna. meter: (månad, använd, köpt). parts: (månad, elbil, pump, spa, övrigt).
 
     history är inskrivna månader. De fyller luckor och skriver över fält som har ett tal.
@@ -426,9 +493,16 @@ def assemble(meter, parts, year, now, history=None, valued=None):
 
     valued är value_samples: köpt el, kostnad och varmvatten per månad. Utan den saknas de, de blir inte noll.
     En inskriven månad har ingen kostnad, så årets kostnad för en del blir tom om en sådan månad har energi.
+    hot_rows är månadsvis varmvatten ur mätaren, så tidigare år kan bära varmvattnets och övrigts prognos.
     """
     now = now.astimezone(SWE)
     valued = valued or {}
+    hot_prior = {}
+    for row in hot_rows or []:
+        key = _month_key(row[0])
+        value = _kwh(row[1] if len(row) > 1 else None)
+        if key is not None and value is not None:
+            hot_prior[key] = value
     used = {}
     bought = {}
     for row in meter:
@@ -448,7 +522,7 @@ def assemble(meter, parts, year, now, history=None, valued=None):
             value = _kwh(row[index + 1])
             if value is not None:
                 part_maps[name][key] = value
-    hot_measured = _apply_hot_water(part_maps, valued, year)
+    hot_measured = _apply_hot_water(part_maps, valued, year, hot_prior)
     measured = _measured_before(used, bought, part_maps)
     for key in hot_measured:
         measured.setdefault(key, set()).add("hot_water")
@@ -483,6 +557,9 @@ def assemble(meter, parts, year, now, history=None, valued=None):
         return round(sum(present), 1) if present else None
     kwh_maps = {**part_maps, "hot_water": hot}
     years = sorted({key[0] for key in used} | {key[0] for key in touched} | {year})
+    costs = {name: {"bought_kwh": _money_total(valued, year, name, "bought_kwh", kwh_maps[name]),
+                    "cost_kr": _money_total(valued, year, name, "cost_kr", kwh_maps[name])}
+             for name in _COST_PARTS}
     return {
         "ok": True,
         "year": year,
@@ -492,12 +569,11 @@ def assemble(meter, parts, year, now, history=None, valued=None):
         "parts": {
             **{f"{name}_kwh": year_sum(part_maps[name]) for name in _PARTS},
             "hot_water_kwh": year_sum(hot),
-            "costs": {name: {"bought_kwh": _money_total(valued, year, name, "bought_kwh", kwh_maps[name]),
-                             "cost_kr": _money_total(valued, year, name, "cost_kr", kwh_maps[name])}
-                      for name in _COST_PARTS},
+            "costs": costs,
         },
         "months": months,
         "forecast": forecast_span(used, year, now),
+        "part_forecasts": part_forecasts(kwh_maps, year, now, costs),
         "winters": winters(used, year, sources),
     }
 
@@ -696,6 +772,16 @@ def load(conn, year, now=None, history=None, warm=False):
         except Exception:
             pass
     try:
+        sql = _hot_sql()
+        hot_rows = _fetch_split(conn, "hot", sql, parts_start, end, split,
+                                lambda a, b: _rows(conn, sql, a, b), warm=warm)
+    except Exception:
+        hot_rows = []
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+    try:
         valued = _fetch_split(conn, "valued", _valued_sql(), year_start, end, split,
                               lambda a, b: _valued(conn, a, b), warm=warm)
     except Exception:
@@ -704,4 +790,4 @@ def load(conn, year, now=None, history=None, warm=False):
             conn.rollback()
         except Exception:
             pass
-    return assemble(meter, parts, year, now, history, valued)
+    return assemble(meter, parts, year, now, history, valued, hot_rows)

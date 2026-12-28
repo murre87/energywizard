@@ -6681,5 +6681,10 @@
   "Förvärm hus": "تدفئة مسبقة للمنزل",
   "Disk och tvätt": "غسيل الأطباق والملابس",
   "Använd batteri": "استخدام البطارية",
-  "Prisgraf": "مخطط الأسعار"
+  "Prisgraf": "مخطط الأسعار",
+  "Prognos per förbrukare": "التوقع حسب المستهلك",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "لا يوجد مستهلك لديه بيانات كافية لتوقع سنوي بعد.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "يقارن التوقع حسب المستهلك الأشهر المكتملة من هذا العام بالأشهر نفسها في السنوات السابقة. التكلفة السنوية تقيس تكلفة هذا العام حتى الآن بذلك التوقع. إذا نقصت سنة سابقة أو السعر يبقى الحقل فارغًا.",
+  "uppskattning": "تقدير",
+  "inskriven": "مُدخل"
 }

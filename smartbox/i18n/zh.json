@@ -6681,5 +6681,10 @@
   "Förvärm hus": "預熱房屋",
   "Disk och tvätt": "洗碗與洗衣",
   "Använd batteri": "使用電池",
-  "Prisgraf": "電價圖表"
+  "Prisgraf": "電價圖表",
+  "Prognos per förbrukare": "各用電設備預測",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "目前沒有任何用電設備具備足夠資料可做年度預測。",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "各用電設備的預測會把今年已結束的月份與往年相同月份比較。年度費用會用該預測放大今年到目前的費用。若缺少往年或價格，欄位會保持空白。",
+  "uppskattning": "估算",
+  "inskriven": "已填入"
 }

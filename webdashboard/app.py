@@ -4646,7 +4646,8 @@ def _consumption_history():
 @app.get("/api/consumption-year")
 async def api_consumption_year(request: Request, year: int = 0):
     """Årets förbrukning (#603): köpt och använd el per månad, fördelning, kostnad per del och ett spann för hela året.
-    Inskrivna månader från fakturorna går före mätningen i de fält som är ifyllda."""
+    Inskrivna månader från fakturorna går före mätningen i de fält som är ifyllda.
+    Prognosen per förbrukare (#1336) kräver tidigare år; saknas underlaget är den tom."""
     import year_use
     role, _ = AUTH.session(request)
     history = _consumption_history()

@@ -1,0 +1,1 @@
+- **Årsprognos per förbrukare (#1336).** Årets förbrukning visar en uppskattad årsförbrukning och årskostnad för elbil, värmepump, varmvatten, spabad och övrigt när tidigare år räcker. Saknas underlag eller pris är rutan tom, inte noll.

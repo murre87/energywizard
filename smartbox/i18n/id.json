@@ -6681,5 +6681,10 @@
   "Förvärm hus": "Panaskan rumah lebih awal",
   "Disk och tvätt": "Cuci piring & pakaian",
   "Använd batteri": "Gunakan baterai",
-  "Prisgraf": "Grafik harga"
+  "Prisgraf": "Grafik harga",
+  "Prognos per förbrukare": "Perkiraan per konsumen",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "Belum ada konsumen yang punya data cukup untuk perkiraan tahunan.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "Perkiraan per konsumen membandingkan bulan yang sudah selesai tahun ini dengan bulan yang sama pada tahun sebelumnya. Biaya tahunan menskalakan biaya tahun ini sejauh ini dengan perkiraan itu. Jika tahun sebelumnya atau harga tidak ada, kolom tetap kosong.",
+  "uppskattning": "perkiraan",
+  "inskriven": "dimasukkan"
 }

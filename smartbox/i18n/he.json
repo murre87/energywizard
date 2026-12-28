@@ -6681,5 +6681,10 @@
   "Förvärm hus": "חימום מקדים לבית",
   "Disk och tvätt": "מדיח וכביסה",
   "Använd batteri": "שימוש בסוללה",
-  "Prisgraf": "גרף מחירים"
+  "Prisgraf": "גרף מחירים",
+  "Prognos per förbrukare": "תחזית לפי צרכן",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "לאף צרכן אין עדיין מספיק נתונים לתחזית שנתית.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "התחזית לפי צרכן משווה את החודשים שהסתיימו השנה לאותם חודשים בשנים קודמות. העלות השנתית מכפילה את עלות השנה עד כה בתחזית זו. אם חסרה שנה קודמת או מחיר, השדה נשאר ריק.",
+  "uppskattning": "הערכה",
+  "inskriven": "הוזן"
 }
