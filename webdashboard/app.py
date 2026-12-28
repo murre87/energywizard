@@ -4652,10 +4652,62 @@ async def api_consumption_year(request: Request, year: int = 0):
     history = _consumption_history()
     with ENGINE.connect() as c:
         out = year_use.load(c, year or None, history=history)
+    cars, has_spa, has_heat = _house_parts()
+    view = year_use.normalize_view(ew_settings.get("consumption_view"))
+    out = year_use.apply_consumers(out, view)
+    try:
+        loads = house_config.custom_loads(house_config.load_house_config(HOUSE_CONFIG_FILE))
+    except Exception:
+        loads = []
     out.update(owner=(role == "owner"), csv_columns=year_use.CSV_COLUMNS, history_months=len(history),
                imported_history_months=len(history),
-               has_spa=_house_parts()[1])             # None = okänt -> visa allt, False = inget spa i huset
+               has_spa=has_spa,                       # None = okänt -> visa allt, False = inget spa i huset
+               has_ev=None if cars is None else bool(cars),
+               has_heat=has_heat,
+               loads=[{"name": item["name"], "entities": item["entities"]} for item in loads],
+               can_save_loads=_config_writable())
     return out
+
+
+@app.post("/api/consumption-year/view")
+async def api_consumption_year_view(request: Request):
+    """Sparar vilka förbrukare som syns under Elförbrukning (#1336). Bara ägaren."""
+    import year_use
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren kan spara visningen"}, status_code=403)
+    body = await request.json()
+    view = year_use.normalize_view(body if isinstance(body, dict) else {})
+    ew_settings.update(consumption_view=view)
+    return {"ok": True, "view": view}
+
+
+@app.post("/api/consumption-year/loads")
+async def api_consumption_year_loads(request: Request):
+    """Lägger en egen last med en eller flera effektsensorer (#1336). Motorn läser om vid omstart."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"detail": "Bara ägaren kan lägga till en last"}, status_code=403)
+    if not _config_writable():
+        return JSONResponse({"detail": "Installationen sparar inte laster från webben. Lägg dem under loads: i house_config.yaml."},
+                            status_code=409)
+    body = await request.json()
+    name = str(body.get("name") or "").strip()
+    powers = body.get("power") or body.get("entities") or []
+    if isinstance(powers, str):
+        powers = [part.strip() for part in powers.split(",")]
+    try:
+        with open(HOUSE_CONFIG_FILE, encoding="utf-8") as handle:
+            original = handle.read()
+        updated = house_config.append_custom_load(original, name, powers)
+        house_config.custom_loads(house_config.yaml.safe_load(updated) or {})
+    except ValueError:
+        return JSONResponse({"detail": "Skriv ett namn och minst en effektsensor."}, status_code=400)
+    except Exception:
+        return JSONResponse({"detail": "Det gick inte att spara. Ingenting har ändrats — försök igen."}, status_code=409)
+    with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as handle:
+        handle.write(updated)
+    return {"ok": True, "name": name, "restart": True}
 
 
 @app.post("/api/consumption-year/history")

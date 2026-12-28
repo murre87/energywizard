@@ -114,11 +114,13 @@ def test_year_use_fonster_per_fraga():
     # tidigaste start per slag är fönstret, sista anropet är december.
     earliest = {}
     for c in calls:
-        kind = "meter" if "net_power" in c[0] else "parts" if c[0] != "valued" else "valued"
+        kind = ("valued" if c[0] == "valued" else "extras" if "extra_w" in c[0]
+                else "meter" if "net_power" in c[0] else "parts")
         earliest[kind] = min(earliest.get(kind, c[1]), c[1])
     assert earliest["meter"].year == 2022          # prognos: 4 år bakåt
     assert (earliest["parts"].year, earliest["parts"].month) == (2024, 11)
     assert earliest["valued"].year == 2026         # köpt/kostnad: bara valt år
+    assert earliest["extras"].year == 2026         # egna laster: bara valt år
     # Historikfrågan går en dag förbi månadsskiftet (lead()-dt), aktuell till nu.
     assert all(c[2] in (now, datetime(2026, 12, 2, tzinfo=year_use.SWE)) for c in calls)
 
