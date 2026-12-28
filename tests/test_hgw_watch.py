@@ -179,6 +179,12 @@ def test_hgw_mattad_tank_bara_under_varmvattenmalet():
     d = HgwDetector()
     r, _ = _feed(d, [61] * 30, hg=73.0, wsp=60.0)
     assert r == 0
+    # Emils falskträff 2026-12-28: topp 59 platt, bara 1 °C under mål 60,
+    # hetgas 73, husvärme 30 min. Tanken hade svalnat 64 -> 59 under
+    # förmiddagen och stod stilla av sig själv. Ingen HGW, ingen notis.
+    d = HgwDetector()
+    r, _ = _feed(d, [59] * 30, hg=73.0, wsp=60.0)
+    assert r == 0
     # Facit 2026-12-24: 58 platt under mål 60, displayen visade HGW.
     d = HgwDetector()
     r, _ = _feed(d, [58] * 25, hg=72.0, wsp=60.0)
