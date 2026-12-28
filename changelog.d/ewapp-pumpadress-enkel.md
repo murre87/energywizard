@@ -1,0 +1,1 @@
+- **Mobilappen säger inte längre felaktigt att värmepumpen saknar adress.** Pumpens adress (PUMP_IP) når nu även enkel-installationens container, och ett test vaktar att alla ytor — motor, webb och mobilapp — alltid får samma pumpadress, så kortet "värmepumpen saknar adress" bara visas när adressen verkligen saknas.
