@@ -320,9 +320,9 @@ html[data-glass] .card.qt, html[data-glass] .card.cr { border-color:rgba(255,255
 :root[data-theme=light][data-glass] .card.qt, :root[data-theme=light][data-glass] .card.cr { border-color:rgba(255,255,255,.55); box-shadow:none; background:rgba(255,255,255,.42); }
 @media (prefers-color-scheme: light) { :root:not([data-theme])[data-glass] .card.qt, :root:not([data-theme])[data-glass] .card.cr { border-color:rgba(255,255,255,.55); box-shadow:none; background:rgba(255,255,255,.42); } }
 .page.t5 .pccard .ewpc-strip { margin-top:4px; } .page.t5 .qt { padding:6px 10px 5px; } .page.t5 .card.cr { padding:6px 11px; }
-/* Skyline/Klocka-knapparna i kortets övre hörn i stället för på en egen rad (sparar ~40 px, 2026-11-06) */
+/* Skyline/Klocka-knapparna på egen rad ovanför vyn: absolut placering lade dem över klockans Spela upp-knapp */
 .pccard { position:relative; }
-.pccard .ewpv-seg { position:absolute; top:10px; right:12px; z-index:2; margin:0; }
+.pccard .ewpv-seg { margin:0 0 8px; }
 .pccard .ewpv-seg button { padding:4px 10px; font-size:.72rem; }
 
 /* "Just nu" på Hem (2026-11-07) */

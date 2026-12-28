@@ -52,7 +52,7 @@ assert.equal(vm.runInContext('verBadge()', ctx), '', 'webbläsare: ingen version
 assert.match(vm.runInContext('versionFooter()', ctx), /EnergyWizard v1\.2\.3/, 'versionen står i Inställningar');
 assert.match(vm.runInContext('newsLine()', ctx), /Anmäl/);
 
-// --- fit(): nya stilen (mock exakt) scrollar på alla skärmar; klassisk krymper Plan som förut ---
+// --- fit(): nya stilen (mock exakt) scrollar på alla skärmar; klassisk Plan scrollar också (planklockan kollapsade i t5) ---
 let r = makeCtx(BROWSER_UA);
 vm.runInContext('page = "hem"; fit();', r.ctx);
 assert.ok(r.classes.has('tscroll'), 'Hem: scrollar vid overflow');
@@ -68,7 +68,17 @@ vm.runInContext('page = "plan"; fit();', r.ctx);
 assert.ok(r.classes.has('tscroll') && !r.classes.has('t1'), 'Plan (ny stil): scrollar, gömmer inget');
 r = makeCtx(BROWSER_UA);
 vm.runInContext('LS.get = (k, d) => k === "ew_style" ? "classic" : d; page = "plan"; fit();', r.ctx);
-assert.ok(r.classes.has('t1') && r.classes.has('tscroll'), 'Plan (klassisk): krymper som förut');
+assert.ok(r.classes.has('tscroll') && !r.classes.has('t1'), 'Plan (klassisk): scrollar, planklockan krymps inte');
+
+// --- Planlistan: "imorgon" sägs en gång (rubriken), inte på varje rad ---
+r = makeCtx(BROWSER_UA);
+vm.runInContext(`PL = { headline: "Härnäst imorgon 02:00–05:00: Tesla laddar.", headline_parts: ["Härnäst ", "imorgon 02:00–05:00", ": ", "Tesla laddar", "."],
+  note: "", items: [
+    { active: false, when: "imorgon 02:00–05:00", title: "Tesla laddar", detail: "" },
+    { active: false, when: "imorgon 05:00–07:00", title: "Varmvatten", detail: "" }] };`, r.ctx);
+const planHtml = vm.runInContext('planListCard()', r.ctx);
+assert.equal((planHtml.match(/imorgon/g) || []).length, 1, 'imorgon står bara i rubriken, inte dubbelt på raderna');
+assert.match(planHtml, /02:00–05:00/, 'tiderna står kvar utan upprepad dag');
 
 // En ensam bil ska rita Bil-fliken. compact(undefined) kastade och lämnade fliken tom.
 r = makeCtx(BROWSER_UA);

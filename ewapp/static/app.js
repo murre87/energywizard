@@ -1456,7 +1456,13 @@ function planList() {
 function planListCard() {
   if (!PL) return "";
   const items = PL.items || [];
-  return `<section class="card planlist"><div class="planhead">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div>${items.slice(0, 5).map((i) => `<div class="plrow ${i.active ? "on" : ""}"><div class="plw">${i.active ? '<span class="chip ok">Nu</span> ' : ""}${esc(i.when)}</div><div><b>${esc(i.title)}</b><div class="note">${esc(i.detail)}</div></div></div>`).join("")}${items.length > 5 ? `<button class="link" data-a="planall" style="padding:0;font-size:.82rem;text-align:left">+${items.length - 5} till</button>` : ""}<div class="note plnote">${esc(PL.note)}</div></section>`;
+  let daySaid = (PL.headline || "").includes("imorgon");   // rubriken har redan sagt dagen - raderna upprepar inte "imorgon"
+  const rows = items.slice(0, 5).map((i) => {
+    let when = i.when || "";
+    if (when.startsWith("imorgon ")) { if (daySaid) when = when.slice(8); else daySaid = true; }
+    return `<div class="plrow ${i.active ? "on" : ""}"><div class="plw">${i.active ? '<span class="chip ok">Nu</span> ' : ""}${esc(when)}</div><div><b>${esc(i.title)}</b><div class="note">${esc(i.detail)}</div></div></div>`;
+  }).join("");
+  return `<section class="card planlist"><div class="planhead">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div>${rows}${items.length > 5 ? `<button class="link" data-a="planall" style="padding:0;font-size:.82rem;text-align:left">+${items.length - 5} till</button>` : ""}<div class="note plnote">${esc(PL.note)}</div></section>`;
 }
 function planClockCard() { return window.EWPlanView && PC && PC.slots && PC.slots.length ? `<section class="card pccard"><div id="pcslot"></div></section>` : ""; }
 function planSunCard() {
@@ -1996,8 +2002,8 @@ function fit() {                                           // krymper innehålle
   const pg = document.querySelector(".page"); if (!pg) return;
   const st = pg.scrollTop;                                 // omräkningen får inte nollställa scrollen
   pg.classList.remove("t1", "t2", "t3", "t4", "t5", "tscroll");   // t5 också: annars satt den kvar och dolde "Just nu"-raderna
-  if (!CL() || page === "hem" || page === "bil" || page === "hus") {
-    // Hem, Bil och Hus scrollar hellre än att krympa (#774). På Bil försvann Resplan, Auto
+  if (!CL() || page === "hem" || page === "bil" || page === "hus" || page === "plan") {
+    // Hem, Bil, Hus och Plan scrollar hellre än att krympa (#774). På Bil försvann Resplan, Auto
     // och Lås, och priskortet, när t1–t5 tog bort rader eller hero klipptes. På Hus försvann
     // tillsatsvarningen och lägesknapparna. Kontroller stannar; sidan scrollar.
     if (overflows(pg)) pg.classList.add("tscroll");
