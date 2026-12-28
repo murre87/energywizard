@@ -92,3 +92,14 @@ def test_arets_forbrukning_skickar_med_om_huset_har_spa(monkeypatch):
     for parts, expected in (((None, False, True), False), ((None, True, True), True), ((None, None, None), None)):
         monkeypatch.setattr(mod, "_house_parts", lambda parts=parts: parts)
         assert asyncio.run(mod.api_consumption_year(Req(), 2026))["has_spa"] is expected
+
+
+def test_bara_agaren_sparar_visningen(monkeypatch):
+    mod = _mod(monkeypatch)
+    mod._role = "guest"
+    resp = asyncio.run(mod.api_consumption_year_view(Req({"hidden": ["ev"]})))
+    assert resp.status_code == 403 and "consumption_view" not in mod._store
+    mod._role = "owner"
+    saved = asyncio.run(mod.api_consumption_year_view(Req({"hidden": ["ev", "garage"], "hidden_extras": ["Server"]})))
+    assert saved["ok"] is True and saved["view"]["hidden"] == ["ev"]
+    assert mod._store["consumption_view"]["hidden_extras"] == ["Server"]

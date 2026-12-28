@@ -1,0 +1,1 @@
+- **Valbara förbrukare under Elförbrukning (#1336).** Egna laster med effektsensor syns i staplarna och månadstabellen med kWh, andel och kostnad. Avmarkerade förbrukare räknas in i Övrigt, och visningen sparas.

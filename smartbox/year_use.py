@@ -704,4 +704,249 @@ def load(conn, year, now=None, history=None, warm=False):
             conn.rollback()
         except Exception:
             pass
-    return assemble(meter, parts, year, now, history, valued)
+    try:
+        extras = _fetch_split(conn, "extras", _extras_sql(), year_start, end, split,
+                              lambda a, b: _extras(conn, a, b), warm=warm)
+    except Exception:
+        extras = {}
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+    out = assemble(meter, parts, year, now, history, valued)
+    out["extra_months"] = _extras_json(extras, year)
+    return out
+
+
+# Egna laster (#1336) ligger i load_breakdown.extra_w och är redan borträknade
+# från unexplained_w. Årsvyn visar dem separat när ägaren vill, annars läggs
+# de tillbaka i övrigt så ingen kWh försvinner och ingen räknas två gånger.
+_DEFAULT_PARTS = ("ev", "pump", "spa", "hot_water")
+_PART_KWH = {"ev": "ev_kwh", "pump": "pump_kwh", "spa": "spa_kwh", "hot_water": "hot_water_kwh"}
+_MAX_GROUPS = 20
+_MAX_GROUP_MEMBERS = 12
+
+
+def _extras_sql():
+    """kWh och kostnad per namngiven last i extra_w. Samma köpandel och pris som value_samples."""
+    import nordpool
+    buy = nordpool.sql_buy_cost_expr("sl.price", "items.timestamp")
+    month = "date_trunc('month', items.timestamp AT TIME ZONE __EW_TIMEZONE__)"
+    return f"""
+        WITH lb AS (
+            SELECT timestamp, extra_w, {_DT} AS dt
+            FROM load_breakdown
+            WHERE timestamp >= :start AND timestamp < :end
+        ),
+        items AS (
+            SELECT lb.timestamp, lb.dt, elem->>'name' AS name,
+                   GREATEST((elem->>'w')::float8, 0) AS w
+            FROM lb
+            CROSS JOIN LATERAL jsonb_array_elements(
+                CASE WHEN extra_w ~ '^\\s*\\[' THEN extra_w::jsonb ELSE '[]'::jsonb END
+            ) AS elem
+            WHERE extra_w IS NOT NULL
+              AND elem->>'name' IS NOT NULL AND length(elem->>'name') BETWEEN 1 AND 40
+              AND (elem->>'w') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+              AND (elem->>'w')::float8 NOT IN ('Infinity'::float8, '-Infinity'::float8, 'NaN'::float8)
+        ),
+        sl AS (
+            SELECT date_trunc('minute', timestamp) AS minute,
+                   avg(price::float8) FILTER (WHERE price IS NOT NULL) AS price,
+                   avg(GREATEST(({_HOUSE})::float8, 0)) AS used,
+                   avg(GREATEST(net_power::float8, 0)) AS bought
+            FROM sensor_log
+            WHERE timestamp >= :start AND timestamp < :end AND {_OK}
+              AND timestamp >= (SELECT date_trunc('minute', min(timestamp)) FROM lb)
+              AND timestamp < (SELECT date_trunc('minute', max(timestamp)) + interval '1 minute' FROM lb)
+            GROUP BY 1
+        ),
+        j AS (
+            SELECT {month} AS month, items.name, items.w, items.dt,
+                   (sl.minute IS NOT NULL) AS known,
+                   CASE WHEN sl.used > 0 AND sl.bought > 0 THEN LEAST(1.0, sl.bought / sl.used) ELSE 0 END AS frac,
+                   sl.price AS price,
+                   ({buy}) AS buy
+            FROM items
+            LEFT JOIN sl ON sl.minute = date_trunc('minute', items.timestamp)
+        )
+        SELECT month, name,
+               sum(w * dt),
+               sum(w * dt) FILTER (WHERE known),
+               sum(w * dt * frac) FILTER (WHERE known AND price IS NOT NULL),
+               sum(w * dt * frac * buy) FILTER (WHERE known AND price IS NOT NULL),
+               sum(w * dt * frac) FILTER (WHERE known AND price IS NULL AND frac > 0),
+               count(*)
+        FROM j GROUP BY 1, 2 ORDER BY 1, 2"""
+
+
+def _extras(conn, start, end):
+    out = {}
+    for row in _rows(conn, _extras_sql(), start, end):
+        key = _month_key(row[0])
+        name = str(row[1] or "").strip()
+        if key is None or not name or not int(row[7] or 0):
+            continue
+        out.setdefault(key, {})[name] = finish_part(
+            row[2], row[3], row[4], row[5], row[6], True)
+    return out
+
+
+def _extras_json(extras, year):
+    months = []
+    for month in range(1, 13):
+        cell = extras.get((year, month)) or {}
+        months.append({name: dict(part) for name, part in cell.items() if part})
+    return months
+
+
+def normalize_view(raw):
+    """Visningen: dolda standarddelar, dolda egna laster och grupper. Okänt hoppas över."""
+    raw = raw if isinstance(raw, dict) else {}
+    hidden = []
+    for name in raw.get("hidden") or []:
+        if name in _DEFAULT_PARTS and name not in hidden:
+            hidden.append(name)
+    hidden_extras = []
+    for name in raw.get("hidden_extras") or []:
+        text_in = str(name or "").strip()[:40]
+        if text_in and text_in not in hidden_extras:
+            hidden_extras.append(text_in)
+    groups = []
+    seen = set()
+    for item in raw.get("groups") or []:
+        if not isinstance(item, dict) or len(groups) >= _MAX_GROUPS:
+            continue
+        name = str(item.get("name") or "").strip()[:40]
+        members = []
+        for member in item.get("members") or []:
+            text_in = str(member or "").strip()[:40]
+            if text_in and text_in not in members and text_in not in seen:
+                members.append(text_in)
+            if len(members) >= _MAX_GROUP_MEMBERS:
+                break
+        if not name or len(members) < 2 or name.lower() in {g["name"].lower() for g in groups}:
+            continue
+        seen.update(members)
+        groups.append({"name": name, "members": members})
+    return {"hidden": hidden, "hidden_extras": hidden_extras, "groups": groups}
+
+
+def _part_energy(kwh, cost):
+    if kwh is None and not cost:
+        return None
+    cost = cost or {}
+    return {"kwh": kwh, "bought_kwh": cost.get("bought_kwh"), "cost_kr": cost.get("cost_kr")}
+
+
+def _add_energy(left, right):
+    """Lägger ihop två delar. Saknad kostnad på en del med energi gör summans kostnad tom."""
+    if right is None or right.get("kwh") is None:
+        return left
+    if left is None:
+        left = {"kwh": 0.0, "bought_kwh": 0.0, "cost_kr": 0.0}
+    kwh = (left.get("kwh") or 0.0) + float(right["kwh"])
+    bought_l, bought_r = left.get("bought_kwh"), right.get("bought_kwh")
+    cost_l, cost_r = left.get("cost_kr"), right.get("cost_kr")
+    bought = None if bought_l is None or bought_r is None else round(bought_l + bought_r, 1)
+    if float(right["kwh"]) <= 0 and (left.get("kwh") or 0) <= 0:
+        cost = 0.0 if cost_l == 0 and cost_r == 0 else (cost_l if cost_r is None else cost_r)
+    elif cost_l is None or cost_r is None:
+        cost = None
+    else:
+        cost = round(cost_l + cost_r, 2)
+    return {"kwh": round(kwh, 1), "bought_kwh": bought, "cost_kr": cost}
+
+
+def _share(kwh, used):
+    if kwh is None or used is None or used <= 0:
+        return None
+    return round(100.0 * float(kwh) / float(used), 1)
+
+
+def apply_consumers(out, view=None):
+    """Väljer vilka förbrukare som syns. Avmarkerade läggs i övrigt. Grupper summerar namngivna laster."""
+    view = normalize_view(view)
+    extra_months = out.pop("extra_months", None) or [{} for _ in range(12)]
+    hidden = set(view["hidden"])
+    hidden_extras = set(view["hidden_extras"])
+    grouped = {member: group["name"] for group in view["groups"] for member in group["members"]}
+    year = out.get("year")
+    raw_names = []
+    consumers = []
+    year_extras = {}
+    for index, month in enumerate(out.get("months") or []):
+        extras = extra_months[index] if index < len(extra_months) else {}
+        shown = {}
+        folded = None
+        for name, part in extras.items():
+            if name not in raw_names:
+                raw_names.append(name)
+            if name in hidden_extras:
+                folded = _add_energy(folded, part)
+                continue
+            label = grouped.get(name, name)
+            shown[label] = _add_energy(shown.get(label), part)
+        costs = dict(month.get("costs") or {})
+        other = _part_energy(month.get("other_kwh"), costs.get("other"))
+        for part_name in _DEFAULT_PARTS:
+            if part_name not in hidden:
+                continue
+            other = _add_energy(other, _part_energy(month.get(_PART_KWH[part_name]), costs.get(part_name)))
+            month[_PART_KWH[part_name]] = None
+            costs.pop(part_name, None)
+        other = _add_energy(other, folded)
+        if other is not None:
+            month["other_kwh"] = other.get("kwh")
+            costs["other"] = {"bought_kwh": other.get("bought_kwh"), "cost_kr": other.get("cost_kr")}
+        month["costs"] = costs
+        month["extras"] = {
+            name: {**part, "share": _share(part.get("kwh"), month.get("used_kwh"))}
+            for name, part in shown.items()
+        }
+        for name, part in shown.items():
+            year_extras[name] = _add_energy(year_extras.get(name), part)
+        for name in shown:
+            if name not in consumers:
+                consumers.append(name)
+    parts = out.setdefault("parts", {})
+    costs = dict(parts.get("costs") or {})
+    other = _part_energy(parts.get("other_kwh"), costs.get("other"))
+    # Årssumman byggs om från månaderna så dolda delar och tillbakalagda laster följer samma regel.
+    rebuilt = {name: None for name in _DEFAULT_PARTS}
+    other_year = None
+    used_any = False
+    for month in out.get("months") or []:
+        used_any = used_any or month.get("used_kwh") is not None
+        for part_name in _DEFAULT_PARTS:
+            rebuilt[part_name] = _add_energy(
+                rebuilt[part_name], _part_energy(month.get(_PART_KWH[part_name]), (month.get("costs") or {}).get(part_name)))
+        other_year = _add_energy(other_year, _part_energy(month.get("other_kwh"), (month.get("costs") or {}).get("other")))
+    if used_any or other_year is not None:
+        for part_name in _DEFAULT_PARTS:
+            cell = rebuilt[part_name]
+            parts[_PART_KWH[part_name]] = None if cell is None else cell.get("kwh")
+            if cell is None:
+                costs.pop(part_name, None)
+            else:
+                costs[part_name] = {"bought_kwh": cell.get("bought_kwh"), "cost_kr": cell.get("cost_kr")}
+        if other_year is not None:
+            parts["other_kwh"] = other_year.get("kwh")
+            costs["other"] = {"bought_kwh": other_year.get("bought_kwh"), "cost_kr": other_year.get("cost_kr")}
+        elif other is not None:
+            parts["other_kwh"] = other.get("kwh")
+    parts["costs"] = costs
+    used = out.get("used_kwh")
+    parts["extras"] = {
+        name: {**part, "share": _share(part.get("kwh"), used)}
+        for name, part in year_extras.items()
+    }
+    parts["shares"] = {
+        **{part_name: _share(parts.get(_PART_KWH[part_name]), used) for part_name in _DEFAULT_PARTS},
+        "other": _share(parts.get("other_kwh"), used),
+    }
+    out["view"] = view
+    out["consumers"] = consumers
+    out["extra_names"] = raw_names
+    out["year"] = year
+    return out

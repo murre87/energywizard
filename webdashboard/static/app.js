@@ -3075,18 +3075,51 @@ function yearUseHtml(d) {
   };
   const parts = d.parts || {};
   const costs = parts.costs || {};
-  const showHot = (d.months || []).some((m) => m.hot_water_kwh != null) || parts.hot_water_kwh != null;
+  const hidden = new Set((d.view && d.view.hidden) || []);
+  const extras = parts.extras || {};
+  const extraNames = Object.keys(extras);
+  const showHot = !hidden.has("hot_water") && ((d.months || []).some((m) => m.hot_water_kwh != null) || parts.hot_water_kwh != null);
   // Inget spabad i huset: dölj raden och kolumnen, men visa dem om det ändå finns spabadsdata (inskriven eller uppmätt).
-  const showSpa = d.has_spa !== false || (parts.spa_kwh || 0) > 0 || (d.months || []).some((m) => (m.spa_kwh || 0) > 0);
+  const showSpa = !hidden.has("spa") && (d.has_spa !== false || (parts.spa_kwh || 0) > 0 || (d.months || []).some((m) => (m.spa_kwh || 0) > 0));
+  const showEv = !hidden.has("ev") && (d.has_ev !== false || (parts.ev_kwh || 0) > 0 || (d.months || []).some((m) => (m.ev_kwh || 0) > 0));
+  const showPump = !hidden.has("pump") && (d.has_heat !== false || (parts.pump_kwh || 0) > 0 || (d.months || []).some((m) => (m.pump_kwh || 0) > 0));
+  const shareText = (share) => share == null ? "" : ` · ${fmt(share, 0, " %")}`;
   const rows = [...(d.months || [])].sort((a, b) => b.month - a.month).map((m) => {
     const c = m.costs || {};
+    const extraCells = extraNames.map((name) => {
+      const part = (m.extras || {})[name];
+      return `<td data-label="${esc(name)}">${part ? partCell(part.kwh, part) : "–"}</td>`;
+    }).join("");
     return `<tr>
     <td class="month">${_MONTHS[m.month - 1]}</td><td data-label="Använt">${cell(m.used_kwh)}</td><td data-label="Köpt">${cell(m.bought_kwh)}</td>
-    <td data-label="Elbil">${partCell(m.ev_kwh, c.ev)}</td><td data-label="Värmepump">${partCell(m.pump_kwh, c.pump)}</td>${showHot ? `<td data-label="Varmvatten">${partCell(m.hot_water_kwh, c.hot_water)}</td>` : ""}
-    ${showSpa ? `<td data-label="Spabad">${partCell(m.spa_kwh, c.spa)}</td>` : ""}<td data-label="Övrigt">${partCell(m.other_kwh, c.other)}</td><td data-label="Källa">${m.source ? _YEAR_SOURCE[m.source] || "" : "–"}</td></tr>`;
+    ${showEv ? `<td data-label="Elbil">${partCell(m.ev_kwh, c.ev)}</td>` : ""}${showPump ? `<td data-label="Värmepump">${partCell(m.pump_kwh, c.pump)}</td>` : ""}${showHot ? `<td data-label="Varmvatten">${partCell(m.hot_water_kwh, c.hot_water)}</td>` : ""}
+    ${showSpa ? `<td data-label="Spabad">${partCell(m.spa_kwh, c.spa)}</td>` : ""}${extraCells}<td data-label="Övrigt">${partCell(m.other_kwh, c.other)}</td><td data-label="Källa">${m.source ? _YEAR_SOURCE[m.source] || "" : "–"}</td></tr>`;
   }).join("");
-  const partKeys = ["ev_kwh", "pump_kwh", "other_kwh"].concat(showSpa ? ["spa_kwh"] : []).concat(showHot ? ["hot_water_kwh"] : []);
-  const partSum = partKeys.reduce((s, k) => s + (parts[k] || 0), 0) || 1;
+  const partKeys = ["other_kwh"].concat(showEv ? ["ev_kwh"] : []).concat(showPump ? ["pump_kwh"] : []).concat(showSpa ? ["spa_kwh"] : []).concat(showHot ? ["hot_water_kwh"] : []);
+  const partSum = partKeys.reduce((s, k) => s + (parts[k] || 0), 0) + extraNames.reduce((s, name) => s + (extras[name].kwh || 0), 0) || 1;
+  const knownExtras = [...new Set([...(d.extra_names || []), ...((d.loads || []).map((item) => item.name))])];
+  const hiddenExtras = new Set((d.view && d.view.hidden_extras) || []);
+  const picker = `<details style="margin-top:12px"><summary>Välj förbrukare</summary>
+      <div class="note" style="margin-top:8px">Kryssa i vilka förbrukare som ska synas i diagrammet och tabellen. Avmarkerade räknas in i Övrigt, så inget räknas två gånger.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">
+        ${[["ev", "Elbil"], ["pump", "Värmepump"], ["hot_water", "Varmvatten"], ["spa", "Spabad"]].map(([id, label]) =>
+          `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="yupart" data-part="${id}" ${hidden.has(id) ? "" : "checked"}> ${label}</label>`).join("")}
+        ${knownExtras.map((name) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="yuextra" data-name="${esc(name)}" ${hiddenExtras.has(name) ? "" : "checked"}> <span data-noi18n>${esc(name)}</span></label>`).join("")}
+      </div>
+      ${d.owner ? `<div class="note" style="margin-top:10px">Gruppera förbrukare</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center">
+        <input type="text" id="yugroup" maxlength="40" placeholder="Namn på gruppen" style="min-width:12em">
+        <button class="icobtn" id="yugroupbtn" type="button">Lägg till grupp</button></div>
+      <div class="note" id="yugrouphint">Markera minst två ikryssade egna laster och ge gruppen ett namn. De visas sedan som en förbrukare.</div>
+      <div class="note" style="margin-top:10px">Egna laster</div>
+      <div class="note">Namn</div>
+      <input type="text" id="yuloadname" maxlength="40" style="width:100%;max-width:24em">
+      <div class="note" style="margin-top:6px">Effektsensorer, åtskilda med komma</div>
+      <input type="text" id="yuloadpower" style="width:100%" placeholder="sensor.example_power">
+      <div style="margin-top:8px"><button class="icobtn" id="yuloadbtn" type="button">Lägg till last</button></div>
+      <div class="note" id="yumsg" style="margin-top:6px">${d.can_save_loads ? "Nya laster syns i historiken efter att motorn startat om och börjat logga dem." : "Installationen sparar inte laster från webben. Lägg dem under loads: i house_config.yaml."}</div>
+      <div style="margin-top:8px"><button class="icobtn" id="yuviewsave" type="button">Spara visningen</button></div>` : `<div class="note" style="margin-top:8px">Bara ägaren kan spara visningen</div>`}
+    </details>`;
   const winterMark = (m) => m.source === "entered" ? " inskriven" : m.source === "mixed" ? " båda" : "";
   const winter = (d.winters || []).map((w) => `<div class="note">${esc(w.label)}: ${w.months.map((m) => `${_MONTHS[m.month - 1]} ${cell(m.used_kwh)}${winterMark(m)}`).join(" · ")}</div>`).join("");
   const written = d.history_months ? ` ${d.history_months} månader är inskrivna.` : "";
@@ -3108,15 +3141,17 @@ function yearUseHtml(d) {
     </div>
     <div class="note" style="margin-top:8px">En månad utan uppgift är tom, inte noll. Uppmätt kommer från EnergyWizard. Inskriven kommer från fakturorna och går före mätningen i de fält som är ifyllda. Båda betyder att månaden har både mätning och inskrivna tal. Prognosen är en uppskattning: den jämför årets färdiga månader med samma månader tidigare år och visar lägsta och högsta. Köpt el och kostnad per del följer priset de minuterna EnergyWizard mätte. Saknas priset är kostnaden tom. Varmvatten med egen mätare tas ur övrigt.<span>${written}</span></div>
     <div style="margin-top:10px">
-      ${barRow("🚗 Elbil", (parts.ev_kwh || 0) / partSum * 100, partLabel(parts.ev_kwh, costs.ev))}
-      ${barRow("♨️ Värmepump", (parts.pump_kwh || 0) / partSum * 100, partLabel(parts.pump_kwh, costs.pump))}
-      ${showHot ? barRow("🚿 Varmvatten", (parts.hot_water_kwh || 0) / partSum * 100, partLabel(parts.hot_water_kwh, costs.hot_water)) : ""}
-      ${showSpa ? barRow("🛁 Spabad", (parts.spa_kwh || 0) / partSum * 100, partLabel(parts.spa_kwh, costs.spa)) : ""}
-      ${barRow("❓ Övrigt", (parts.other_kwh || 0) / partSum * 100, partLabel(parts.other_kwh, costs.other))}
+      ${showEv ? barRow("🚗 Elbil", (parts.ev_kwh || 0) / partSum * 100, partLabel(parts.ev_kwh, costs.ev) + shareText((parts.shares || {}).ev)) : ""}
+      ${showPump ? barRow("♨️ Värmepump", (parts.pump_kwh || 0) / partSum * 100, partLabel(parts.pump_kwh, costs.pump) + shareText((parts.shares || {}).pump)) : ""}
+      ${showHot ? barRow("🚿 Varmvatten", (parts.hot_water_kwh || 0) / partSum * 100, partLabel(parts.hot_water_kwh, costs.hot_water) + shareText((parts.shares || {}).hot_water)) : ""}
+      ${showSpa ? barRow("🛁 Spabad", (parts.spa_kwh || 0) / partSum * 100, partLabel(parts.spa_kwh, costs.spa) + shareText((parts.shares || {}).spa)) : ""}
+      ${extraNames.map((name) => barRow("🔌 " + esc(name), (extras[name].kwh || 0) / partSum * 100, partLabel(extras[name].kwh, extras[name]) + shareText(extras[name].share))).join("")}
+      ${barRow("❓ Övrigt", (parts.other_kwh || 0) / partSum * 100, partLabel(parts.other_kwh, costs.other) + shareText((parts.shares || {}).other))}
     </div>
     <table class="datatable yeartable">
-      <thead><tr><th></th><th>Använt</th><th>Köpt</th><th>Elbil</th><th>Värmepump</th>${showHot ? "<th>Varmvatten</th>" : ""}${showSpa ? "<th>Spabad</th>" : ""}<th>Övrigt</th><th>Källa</th></tr></thead>
+      <thead><tr><th></th><th>Använt</th><th>Köpt</th>${showEv ? "<th>Elbil</th>" : ""}${showPump ? "<th>Värmepump</th>" : ""}${showHot ? "<th>Varmvatten</th>" : ""}${showSpa ? "<th>Spabad</th>" : ""}${extraNames.map((name) => `<th data-noi18n>${esc(name)}</th>`).join("")}<th>Övrigt</th><th>Källa</th></tr></thead>
       <tbody>${rows}</tbody></table>
+    ${picker}
     ${form}
     <h2 style="margin-top:14px">Vinter, november till mars</h2>
     ${winter || `<div class="note">Ingen vinter är loggad än.</div>`}
@@ -3130,6 +3165,40 @@ async function mountYearUse(year) {
   if (!d || !d.ok) { slot.innerHTML = `<div class="note">Kunde inte läsa årets förbrukning.</div>`; return; }
   slot.innerHTML = yearUseHtml(d);
   slot.querySelectorAll("#yearpick button").forEach((b) => { b.onclick = () => mountYearUse(b.dataset.y); });
+  const viewMsg = slot.querySelector("#yumsg");
+  const collectView = () => ({
+    hidden: [...slot.querySelectorAll(".yupart")].filter((box) => !box.checked).map((box) => box.dataset.part),
+    hidden_extras: [...slot.querySelectorAll(".yuextra")].filter((box) => !box.checked).map((box) => box.dataset.name),
+    groups: ((d.view && d.view.groups) || []).slice(),
+  });
+  const saveView = async (view) => {
+    const r = await postJSON("api/consumption-year/view", view);
+    toast("Visningen är sparad.");
+    mountYearUse(d.year);
+    return r;
+  };
+  const saveBtn = slot.querySelector("#yuviewsave");
+  if (saveBtn) saveBtn.onclick = () => saveView(collectView()).catch((e) => { if (viewMsg) viewMsg.textContent = userErr(e); });
+  const groupBtn = slot.querySelector("#yugroupbtn");
+  if (groupBtn) groupBtn.onclick = () => {
+    const name = (slot.querySelector("#yugroup").value || "").trim();
+    const members = [...slot.querySelectorAll(".yuextra")].filter((box) => box.checked).map((box) => box.dataset.name);
+    if (!name || members.length < 2) { if (viewMsg) viewMsg.textContent = "Gruppen behöver ett namn och minst två förbrukare."; return; }
+    const view = collectView();
+    view.groups = view.groups.filter((group) => group.name !== name).concat([{ name, members }]);
+    saveView(view).catch((e) => { if (viewMsg) viewMsg.textContent = userErr(e); });
+  };
+  const loadBtn = slot.querySelector("#yuloadbtn");
+  if (loadBtn) loadBtn.onclick = async () => {
+    try {
+      await postJSON("api/consumption-year/loads", {
+        name: slot.querySelector("#yuloadname").value,
+        power: slot.querySelector("#yuloadpower").value,
+      });
+      if (viewMsg) viewMsg.textContent = "Förbrukaren är tillagd. Motorn loggar den efter omstart.";
+      mountYearUse(d.year);
+    } catch (e) { if (viewMsg) viewMsg.textContent = userErr(e); }
+  };
   const csvBox = slot.querySelector("#yuhcsv");
   if (!csvBox) return;
   const msg = slot.querySelector("#yuhmsg");

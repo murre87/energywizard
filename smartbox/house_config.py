@@ -1207,6 +1207,50 @@ def custom_loads(cfg: dict) -> list:
     return out
 
 
+_LOAD_ENTITY = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
+
+
+def append_custom_load(text: str, name: str, powers) -> str:
+    """Lägger en egen last sist under loads: och lämnar övriga rader orörda.
+
+    Namnet och varje sensor måste vara enkla. En last med samma namn skrivs inte in igen.
+    Flera sensorer summeras, samma form som custom_loads redan läser."""
+    name = str(name or "").strip()
+    if not name or len(name) > 40 or any(ch in name for ch in "\n\r:#"):
+        raise ValueError("name")
+    ents = []
+    for item in powers or []:
+        entity = str(item or "").strip()
+        if not _LOAD_ENTITY.fullmatch(entity):
+            raise ValueError("power")
+        if entity not in ents:
+            ents.append(entity)
+    if not ents:
+        raise ValueError("power")
+    loaded = yaml.safe_load(text) or {}
+    if not isinstance(loaded, dict):
+        raise ValueError("config")
+    if any(item["name"].lower() == name.lower() for item in custom_loads(loaded)):
+        raise ValueError("duplicate")
+    power = ents[0] if len(ents) == 1 else "[" + ", ".join(ents) + "]"
+    block = f"  - name: {name}\n    power: {power}\n"
+    lines = text.splitlines(keepends=True)
+    loads_at = next((i for i, line in enumerate(lines) if re.match(r"^loads:\s*(?:#.*)?$", line)), None)
+    if loads_at is None:
+        prefix = text if text.endswith("\n") or not text else text + "\n"
+        return prefix + ("\n" if prefix and not prefix.endswith("\n\n") else "") + "loads:\n" + block
+    insert_at = loads_at + 1
+    while insert_at < len(lines):
+        stripped = lines[insert_at].strip()
+        if stripped and not lines[insert_at][:1].isspace() and not stripped.startswith("#"):
+            break
+        insert_at += 1
+    if insert_at > 0 and lines[insert_at - 1] and not lines[insert_at - 1].endswith("\n"):
+        lines[insert_at - 1] += "\n"
+    lines.insert(insert_at, block)
+    return "".join(lines)
+
+
 _SOC_ENTITY = re.compile(r"sensor\.[a-z0-9_]{1,128}")
 _CAR_ID_LINE = re.compile(r"^-\s+id:\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s#]+))")
 _SOC_VALUE = re.compile(r"^(\s*soc\s*:\s*)(?:\"[^\"]*\"|'[^']*'|[^\s#]+)")
