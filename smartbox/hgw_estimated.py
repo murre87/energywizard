@@ -10,9 +10,13 @@ ingen tillsats, hetgas > 65 °C):
    58 °C platt, hetgas 72 °C, displayen visade HGW). En mättad tank kan inte
    stiga mer, så stigningskravet i väg 1 missar den alltid. Stabil hög topp
    under pågående husvärme med varm hetgas räknas därför som HGW — men bara
-   när toppen ligger UNDER varmvattenmålet (water_setpoint). Ligger toppen på
+   när toppen ligger minst 2 °C UNDER varmvattenmålet (water_setpoint). Ligger toppen på
    eller över målet är tanken redan nöjd och står bara stilla; det falsktriggade
    hos Emil 2026-12-27 (60 °C platt, mål 60 °C, hetgas 73 °C, ingen HGW).
+   Även 1 °C under målet räcker inte: en välisolerad tank står stilla av sig
+   själv där (Emil 2026-12-28: 59 °C platt efter timmars avkylning 64 -> 59 °C,
+   mål 60 °C, hetgas 73 °C, ingen HGW). Det äkta fallet 2026-12-24 låg 2-3 °C
+   under målet.
 """
 import time
 
@@ -24,6 +28,7 @@ MIN_HOT_GAS_C = 65.0        # hetgasen måste vara varm nog för HGW-växlaren
 SATURATED_MIN_C = 56.0       # tanktopp så här hög räknas som mättad (Emil: 58 °C platt)
 SATURATED_RANGE_C = 1.0      # toppen får variera högst så här mycket = stabil
 SATURATED_HOLD_S = 1200.0    # stabil hög topp så här länge under husvärme = HGW
+SATURATED_BELOW_SETPOINT_C = 2.0  # toppen måste ligga minst så här långt under varmvattenmålet
 
 
 def _num(v):
@@ -108,7 +113,7 @@ class HgwDetector:
             hg_ok = hg is not None and hg > MIN_HOT_GAS_C
             if hg_ok and w >= min_w + MIN_RISE_C and len(self._pts) >= 2:
                 self._active = True
-            elif hg_ok and w >= SATURATED_MIN_C and (wsp is None or w < wsp):
+            elif hg_ok and w >= SATURATED_MIN_C and (wsp is None or w <= wsp - SATURATED_BELOW_SETPOINT_C):
                 # Mättad tank: stabil hög topp, ingen stigning att se.
                 if self._sat_since is None:
                     self._sat_since, self._sat_min, self._sat_max = ts, w, w
