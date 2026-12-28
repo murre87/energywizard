@@ -6681,5 +6681,16 @@
   "Förvärm hus": "Forhita hús",
   "Disk och tvätt": "Uppþvottur og þvottur",
   "Använd batteri": "Nota rafhlöðu",
-  "Prisgraf": "Verðlínurit"
+  "Prisgraf": "Verðlínurit",
+  "Värmepump och batteri": "Varmadæla og rafhlaða",
+  "Värmepump och bil": "Varmadæla og bíll",
+  "Sol utan batteri": "Sól án rafhlöðu",
+  "Föreslagen hustyp": "Tillögð húsgerð",
+  "Hustypen gissas inte. Välj den som stämmer.": "Húsgerð er ekki giskuð. Veldu þá sem passar.",
+  "Förslag för ditt hus": "Tillaga fyrir húsið þitt",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "Þægindabil, hleðslutími og öryggi eru útfyllt. Ekkert breytist fyrr en þú staðfestir.",
+  "Bilen klar": "Bíllinn tilbúinn",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "Tillagan er vistuð. Þú getur breytt gildunum undir Stillingar.",
+  "Komfort": "Þægindi",
+  "Säkring": "Öryggi"
 }

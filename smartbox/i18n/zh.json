@@ -6681,5 +6681,16 @@
   "Förvärm hus": "預熱房屋",
   "Disk och tvätt": "洗碗與洗衣",
   "Använd batteri": "使用電池",
-  "Prisgraf": "電價圖表"
+  "Prisgraf": "電價圖表",
+  "Värmepump och batteri": "熱泵與電池",
+  "Värmepump och bil": "熱泵與汽車",
+  "Sol utan batteri": "無電池的太陽能",
+  "Föreslagen hustyp": "建議的房屋類型",
+  "Hustypen gissas inte. Välj den som stämmer.": "不會猜測房屋類型。請選擇符合的項目。",
+  "Förslag för ditt hus": "給您房屋的建議",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "舒適區間、充電時間與保險絲已預填。確認前不會變更任何設定。",
+  "Bilen klar": "車輛就緒",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "建議已儲存。您可以在設定中更改這些值。",
+  "Komfort": "舒適",
+  "Säkring": "保險絲"
 }

@@ -6681,5 +6681,16 @@
   "Förvärm hus": "Pre-heat home",
   "Disk och tvätt": "Dishwasher & laundry",
   "Använd batteri": "Use battery",
-  "Prisgraf": "Price chart"
+  "Prisgraf": "Price chart",
+  "Värmepump och batteri": "Heat pump and battery",
+  "Värmepump och bil": "Heat pump and car",
+  "Sol utan batteri": "Solar without battery",
+  "Föreslagen hustyp": "Suggested house type",
+  "Hustypen gissas inte. Välj den som stämmer.": "The house type is not guessed. Choose the one that matches.",
+  "Förslag för ditt hus": "Suggestion for your house",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "Comfort band, charging time and fuse are prefilled. Nothing changes until you confirm.",
+  "Bilen klar": "Car ready",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "The suggestion is saved. You can change the values under Settings.",
+  "Komfort": "Comfort",
+  "Säkring": "Fuse"
 }

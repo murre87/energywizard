@@ -6681,5 +6681,16 @@
   "Förvärm hus": "Làm ấm nhà trước",
   "Disk och tvätt": "Rửa bát & giặt giũ",
   "Använd batteri": "Dùng pin",
-  "Prisgraf": "Biểu đồ giá"
+  "Prisgraf": "Biểu đồ giá",
+  "Värmepump och batteri": "Bơm nhiệt và pin",
+  "Värmepump och bil": "Bơm nhiệt và xe",
+  "Sol utan batteri": "Điện mặt trời không pin",
+  "Föreslagen hustyp": "Loại nhà được đề xuất",
+  "Hustypen gissas inte. Välj den som stämmer.": "Không đoán loại nhà. Hãy chọn loại phù hợp.",
+  "Förslag för ditt hus": "Gợi ý cho nhà bạn",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "Dải tiện nghi, giờ sạc và cầu chì đã được điền sẵn. Không gì thay đổi cho đến khi bạn xác nhận.",
+  "Bilen klar": "Xe sẵn sàng",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "Gợi ý đã được lưu. Bạn có thể đổi các giá trị trong Cài đặt.",
+  "Komfort": "Tiện nghi",
+  "Säkring": "Cầu chì"
 }

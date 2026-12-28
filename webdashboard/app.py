@@ -6112,6 +6112,60 @@ async def api_storage_health():
 _CONNECTION_CACHE: dict = {}
 
 
+@app.get("/api/autopilot-profiles")
+async def api_autopilot_profiles(request: Request):
+    """#1020: föreslagen hustyp med förifyllda gränser. Sparar ingenting."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"error": "Bara ägaren"}, status_code=403)
+    import autopilot_profiles
+    cfg = _ev_house_cfg()
+    fuse = (cfg.get("fuse") or {}).get("main_fuse_a")
+    out = autopilot_profiles.catalog(cfg, fuse)
+    saved = ew_settings.get("autopilot_profile")
+    out["ok"] = True
+    out["confirmed"] = saved if isinstance(saved, dict) else None
+    return out
+
+
+@app.post("/api/autopilot-profiles/confirm")
+async def api_autopilot_confirm(request: Request):
+    """#1020: ägaren bekräftar profilen. Först då sparas komfort, biltid och säkring."""
+    role, user = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan ändra komfortgränserna"}, status_code=403)
+    import autopilot_profiles
+    import verification
+    body = await request.json()
+    if not isinstance(body, dict):
+        return JSONResponse({"error": "Ogiltigt"}, status_code=400)
+    try:
+        payload = autopilot_profiles.confirm_payload(body.get("id"), body.get("fuse_a"))
+        limits = verification.clean_comfort_limits(payload)
+        amps = verification.clean_fuse_choice({"a": payload["fuse_a"]})
+    except ValueError:
+        return JSONResponse({"error": "Ogiltigt förslag"}, status_code=400)
+    merged = {**(ew_settings.get("comfort_limits") or {}), **limits}
+    ew_settings.update(
+        comfort_limits=merged,
+        fuse_choice={"a": amps, "user": user, "ts": int(time.time())},
+        autopilot_profile={"id": body.get("id"), "ts": int(time.time()),
+                           "indoor_min": limits.get("indoor_min"),
+                           "indoor_max": limits.get("indoor_max"),
+                           "car_ready_time": limits.get("car_ready_time"),
+                           "fuse_a": amps},
+    )
+    try:
+        with ENGINE.connect() as c:
+            c.execute(text(
+                "UPDATE system_settings SET indoor_min = :lo, indoor_max = :hi, "
+                "fuse_size_a = :fuse WHERE id = 1"),
+                {"lo": limits["indoor_min"], "hi": limits["indoor_max"], "fuse": amps})
+            c.commit()
+    except Exception:
+        pass
+    return {"ok": True, "comfort_limits": merged, "fuse_a": amps}
+
+
 @app.get("/api/connection-health")
 async def api_connection_health():
     """#1021: kvitto per koppling i UI - svarar elmätare/bil/laddbox/sol just nu?

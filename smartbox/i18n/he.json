@@ -6681,5 +6681,16 @@
   "Förvärm hus": "חימום מקדים לבית",
   "Disk och tvätt": "מדיח וכביסה",
   "Använd batteri": "שימוש בסוללה",
-  "Prisgraf": "גרף מחירים"
+  "Prisgraf": "גרף מחירים",
+  "Värmepump och batteri": "משאבת חום וסוללה",
+  "Värmepump och bil": "משאבת חום ורכב",
+  "Sol utan batteri": "סולארי בלי סוללה",
+  "Föreslagen hustyp": "סוג הבית המוצע",
+  "Hustypen gissas inte. Välj den som stämmer.": "סוג הבית לא מנוחש. בחרו את המתאים.",
+  "Förslag för ditt hus": "הצעה לבית שלכם",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "טווח הנוחות, זמן הטעינה והנתיך ממולאים מראש. שום דבר לא משתנה עד שתאשרו.",
+  "Bilen klar": "הרכב מוכן",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "ההצעה נשמרה. אפשר לשנות את הערכים תחת הגדרות.",
+  "Komfort": "נוחות",
+  "Säkring": "נתיך"
 }

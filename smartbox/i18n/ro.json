@@ -6681,5 +6681,16 @@
   "Förvärm hus": "Preîncălzește casa",
   "Disk och tvätt": "Vase și rufe",
   "Använd batteri": "Folosește bateria",
-  "Prisgraf": "Grafic prețuri"
+  "Prisgraf": "Grafic prețuri",
+  "Värmepump och batteri": "Pompă de căldură și baterie",
+  "Värmepump och bil": "Pompă de căldură și mașină",
+  "Sol utan batteri": "Solar fără baterie",
+  "Föreslagen hustyp": "Tipul de casă propus",
+  "Hustypen gissas inte. Välj den som stämmer.": "Tipul casei nu este ghicit. Alegeți-l pe cel potrivit.",
+  "Förslag för ditt hus": "Sugestie pentru casa ta",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "Banda de confort, ora de încărcare și siguranța sunt precompletate. Nimic nu se schimbă până confirmați.",
+  "Bilen klar": "Mașina gata",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "Sugestia este salvată. Puteți schimba valorile la Setări.",
+  "Komfort": "Confort",
+  "Säkring": "Siguranță"
 }

@@ -6681,5 +6681,16 @@
   "Förvärm hus": "家を予熱",
   "Disk och tvätt": "食洗機・洗濯",
   "Använd batteri": "蓄電池を使用",
-  "Prisgraf": "価格グラフ"
+  "Prisgraf": "価格グラフ",
+  "Värmepump och batteri": "ヒートポンプと蓄電池",
+  "Värmepump och bil": "ヒートポンプと車",
+  "Sol utan batteri": "蓄電池なしの太陽光",
+  "Föreslagen hustyp": "提案された住宅タイプ",
+  "Hustypen gissas inte. Välj den som stämmer.": "住宅タイプは推測しません。合うものを選んでください。",
+  "Förslag för ditt hus": "ご自宅への提案",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "快適範囲、充電時刻、ブレーカーは事前入力されています。確認するまで何も変わりません。",
+  "Bilen klar": "車の準備完了",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "提案を保存しました。設定で値を変更できます。",
+  "Komfort": "快適",
+  "Säkring": "ブレーカー"
 }
