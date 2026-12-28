@@ -895,8 +895,8 @@ def get_storage_info():
     db_total_gb     : Total databasstorlek (GB)
     sensor_log_gb   : Storleken på sensor_log-tabellen (GB)
     """
-    import shutil
-    disk            = shutil.disk_usage("/")
+    import storage_watch
+    disk            = storage_watch.measure_disk()
     disk_total_gb   = disk.total / 1e9
     disk_used_gb    = disk.used  / 1e9
     disk_free_gb    = disk.free  / 1e9
