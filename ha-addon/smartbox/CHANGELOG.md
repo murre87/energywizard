@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.451 (2026-12-28)
+- **Mobilappen säger inte längre felaktigt att värmepumpen saknar adress.** Pumpens adress (PUMP_IP) når nu även enkel-installationens container, och ett test vaktar att alla ytor — motor, webb och mobilapp — alltid får samma pumpadress, så kortet "värmepumpen saknar adress" bara visas när adressen verkligen saknas.
+
 ## 1.2.450 (2026-12-28)
 - **Börvärden kontrolleras mot pumpen, inte bara skickas.** myUplink och Homey visar nu rumsbörvärdet pumpen faktiskt har, myUplink läser tillbaka varmvattnets start/stopp, och HeishaMon visar värmekurvans verkliga förskjutning. En varmvatten-skrivning som pumpen säger nej till försöks igen nästa kvart med varning i loggen, medan fält pumpen saknar (till exempel separat starttemperatur) inte längre ger varningar.
 - **Börvärden som landar långsamt räknas inte längre som fel.** Efter en skrivning till Home Assistant (number, climate, water_heater) läses värdet tillbaka vid 0, 2, 5 och 10 sekunder i stället för att ge upp efter 2 — långsamma integrationer hinner ikapp utan att kommandot skickas om. Står ett climate-börvärde redan rätt kvitteras det direkt utan att skickas igen.
