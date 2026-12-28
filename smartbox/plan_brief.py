@@ -61,7 +61,7 @@ def _span(start, end, now):
     if e_local.hour == 0 and e_local.minute == 0 and e_local.date() > _local(start).date():
         # Ett pass som slutar vid midnatt slutar med sin dag: "06:00–24:00", inte "imorgon 00:00".
         if e_local.date() - _local(now).date() > timedelta(days=1):
-            return f"{s}–imorgon 24:00"
+            return f"{s}–24:00" if s.startswith("imorgon ") else f"{s}–imorgon 24:00"
         return f"{s}–24:00"
     e = _clock(end, now)
     # "imorgon 02:00–imorgon 05:00" -> "imorgon 02:00–05:00"

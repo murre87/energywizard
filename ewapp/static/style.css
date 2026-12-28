@@ -261,13 +261,13 @@ html[data-ambient][data-tod=night] body { background: radial-gradient(900px 520p
 .page.t3 .ljquick .mini:nth-child(3) { display:none; } .page.t3 .ljquick { grid-template-columns:repeat(3, minmax(0, 1fr)); } .page.t3 .plrow:nth-of-type(n+5) { display:none; }
 .page.t4 :not(.planlist) > .plrow:nth-of-type(n+4),
 .page.t4 .planlist > .plrow ~ .plrow ~ .plrow { display:none; }
-.pccard .ewpc{max-width:min(300px,72vw,28dvh)} .pccard .ewpc-strip{margin-top:8px} .pccard .ewpc-legend{margin-top:6px}
+.pccard .ewpc{width:100%;max-width:clamp(220px,min(300px,72vw,calc(28 * var(--u, 1vh))),300px)} .pccard .ewpc-strip{margin-top:8px} .pccard .ewpc-legend{margin-top:6px}
 /* 2026-11-06: klockan krympte med kompaktnivåerna och texten i mitten hade minsta storlekar i rem (som växer med
    telefonens textstorlek) - den blev liten och texten trängdes ut över ringen. Nu: storlek efter skärmens bredd och
    höjd, och texten i mitten helt proportionell mot klockan (cqw), oberoende av textstorleken. */
 .pccard .ewpc .ewpc-mid{padding:0 24%}
-.pccard .ewpc .ewpc-day{font-size:3.2cqw} .pccard .ewpc .ewpc-time{font-size:15cqw} .pccard .ewpc .ewpc-price{font-size:3.6cqw;white-space:nowrap}
-.pccard .ewpc .ewpc-act{font-size:3.3cqw;margin-top:1.5cqw} .pccard .ewpc .ewpc-now{font-size:3cqw}
+.pccard .ewpc .ewpc-day{font-size:clamp(.55rem,3.2cqw,.75rem)} .pccard .ewpc .ewpc-time{font-size:clamp(1.6rem,15cqw,3.1rem)} .pccard .ewpc .ewpc-price{font-size:clamp(.6rem,3.6cqw,.8rem);white-space:nowrap}
+.pccard .ewpc .ewpc-act{font-size:clamp(.55rem,3.3cqw,.75rem);margin-top:1.5cqw} .pccard .ewpc .ewpc-now{font-size:clamp(.55rem,3cqw,.7rem)}
 /* 2026-11-06: med stor text i telefonen fick inte allt plats - kompaktnivåerna gömde detaljer men planklockan låg kvar
    i full storlek, och sol-/nätrutorna kläms till höjden noll bakom besparingsraden. Nu krymper planen med nivåerna,
    rutorna har en minsta höjd, och får det ändå inte plats scrollar sidan (tscroll) i stället för att något göms. */
@@ -309,7 +309,7 @@ html[data-ambient][data-tod=night] body { background: radial-gradient(900px 520p
 .page.t3 .qt .qv { font-size:1.3rem; } .page.t3 .qt { padding:7px 11px 6px; }
 .page.t4 .pccard .ewpc-strip .h { display:none; }
 /* t5 (stor text): mindre klocka och legend, bara två beslutsrader, lägre knappar - innan sidan får scrolla */
-.page.t5 .pccard .ewpc { max-width:min(220px,58vw,20.5dvh); } .page.t5 .pccard .ewsk svg { max-height:15.5vh; }
+.page.t5 .pccard .ewpc { max-width:clamp(160px,min(220px,58vw,calc(20.5 * var(--u, 1vh))),220px); } .page.t5 .pccard .ewsk svg { max-height:15.5vh; }
 .page.t5 .pccard .ewpc-legend, .page.t5 .pccard .ewsk-leg { display:none; }
 .page.t5 .ljquick .mini { min-height:36px; }
 .page.t5 .qt .qs { font-size:.68rem; }
@@ -320,9 +320,9 @@ html[data-glass] .card.qt, html[data-glass] .card.cr { border-color:rgba(255,255
 :root[data-theme=light][data-glass] .card.qt, :root[data-theme=light][data-glass] .card.cr { border-color:rgba(255,255,255,.55); box-shadow:none; background:rgba(255,255,255,.42); }
 @media (prefers-color-scheme: light) { :root:not([data-theme])[data-glass] .card.qt, :root:not([data-theme])[data-glass] .card.cr { border-color:rgba(255,255,255,.55); box-shadow:none; background:rgba(255,255,255,.42); } }
 .page.t5 .pccard .ewpc-strip { margin-top:4px; } .page.t5 .qt { padding:6px 10px 5px; } .page.t5 .card.cr { padding:6px 11px; }
-/* Skyline/Klocka-knapparna på egen rad ovanför vyn: absolut placering lade dem över klockans Spela upp-knapp */
+/* Skyline/Klocka-knapparna i kortets övre högra hörn i normalt flöde så de aldrig krockar med klocka eller spelknapp */
 .pccard { position:relative; }
-.pccard .ewpv-seg { margin:0 0 8px; }
+.pccard .ewpv-seg { position:static; margin:0 0 10px; }
 .pccard .ewpv-seg button { padding:4px 10px; font-size:.72rem; }
 
 /* "Just nu" på Hem (2026-11-07) */
@@ -337,7 +337,7 @@ html[data-glass] .card.qt, html[data-glass] .card.cr { border-color:rgba(255,255
 .page.t5 .pccard .ewsk .pill { display:none; } .page.t5 .pccard .ewsk .t { font-size:1.35rem; }
 /* (flödets max-height-tak borttagna: full bredd, Hem scrollar) */
 .page.t4 .pccard .ewsk svg { max-height:16vh; } .page.t5 .pccard .ewsk svg { max-height:11vh; }
-.page.t5 .pccard .ewpc { max-width:min(190px,50vw,17dvh); }
+.page.t5 .pccard .ewpc { max-width:clamp(160px,min(190px,50vw,calc(17 * var(--u, 1vh))),190px); }
 /* (beslutstextens line-clamp borttagen: den radbryts hel och Hem scrollar) */
 /* "Just nu" full bredd: höjden följer bredden (SVG:ns proportioner), med ett läsbart golv */
 .flowcard svg { min-height:min(210px, 56vw); max-width:min(100%, 560px); margin-inline:auto; }   /* full bredd på telefon; breddtak (inte höjdtak) på stor skärm så proportionerna behålls */
@@ -808,7 +808,7 @@ html .plrow, html .pnrow2, html .insr {
   display:flex; align-items:center; gap:12px; padding:12px 2px; border:0;
 }
 html .plrow + .plrow, html .pnrow2 + .pnrow2 { border-top:1px solid rgba(128,134,160,.18); }
-html .plw { font-weight:900; font-size:14px; white-space:nowrap; }
+html .plw { flex:0 0 112px; width:112px; font-weight:800; font-size:13.5px; white-space:normal; line-height:1.3; }
 html .planhead { font-size:16px; font-weight:800; }
 html .kc {
   border-radius:20px; padding:13px; background:var(--sunken-bg); box-shadow:var(--sunken-shadow); border:0;
@@ -927,7 +927,8 @@ html[data-theme=light] .svline .v { color:#15803d; }
 html .greet .gl { white-space:normal; overflow:visible; text-overflow:clip; }
 html .plrow.on b { color:var(--txt); }
 html .plrow .note { display:block; }
-html .tile .seg button { font-size:10.5px; padding:9px 0; letter-spacing:-.2px; }
+html .tile .seg { gap:4px; }
+html .tile .seg button { font-size:10px; padding:9px 2px; letter-spacing:-.2px; }
 html .sw, html .sw.on { box-shadow:var(--sunken-shadow); }
 
 /* Kortval: Ändra kort-knapp + redigeringsrader i samma design */

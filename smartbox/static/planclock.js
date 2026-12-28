@@ -12,7 +12,7 @@
 (function () {
   "use strict";
   const COL = { discharge: "#B45309", export: "#0F4C81", charge: "#1D6FB8", hold: "#52697D", idle: "#94A9BB", car: ["#1D6FB8", "#0F4C81", "#4C9BDD", "#52697D"],
-                cheap: "#1E7A4C", mid: "#1D6FB8", dear: "#D97706", sun: "#D97706", heat: "#D97706", hw: "#4C9BDD", spa: "#52697D", disk: "#7DB8EC" };   // #955 Nordisk blå
+                cheap: "#1E7A4C", mid: "#1D6FB8", dear: "#D97706", sun: "#FBBF24", heat: "#F97316", hw: "#4C9BDD", spa: "#52697D", disk: "#7DB8EC" };   // #955 Nordisk blå
   const T = {
     sv: { next12: "Hela planen · totalpris", now: "Nu", today: "Idag", tomorrow: "Imorgon", until: "till", discharge: "Laddar ur", export: "Laddar ur · säljer", charge: "Laddar", hold: "Sparas",
           idle: "Vilar", auto: "Självförbrukning", balance: "Balansering", charges: "laddar", sun: "Sol", nothing: "Inget planerat",
@@ -52,8 +52,9 @@
     styled = true;
     const css = document.createElement("style");
     css.textContent = `
-.ewpc{position:relative;max-width:400px;margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:none;container-type:inline-size}
-.ewpc svg{width:100%;height:auto;display:block;overflow:visible}
+.ewpc{position:relative;width:100%;max-width:400px;margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:none;container-type:inline-size}
+.ewpc-dial{position:relative;width:100%}
+.ewpc svg{width:100%;height:auto;aspect-ratio:1/1;display:block;overflow:visible}
 .ewpc .ewpc-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:0 29%}
 .ewpc .ewpc-day{font-size:clamp(.55rem,2.4cqw,.66rem);letter-spacing:.22em;text-transform:uppercase;opacity:.5;min-height:1.1em}
 .ewpc .ewpc-time{font-size:clamp(1.9rem,13cqw,3.3rem);font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.02;margin:2px 0}
@@ -72,7 +73,7 @@
 .ewpc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;opacity:.65;margin-top:10px}
 .ewpc-legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:2px}
 .ewpc .ewpc-why{font-size:clamp(.54rem,2.4cqw,.68rem);margin-top:5px;line-height:1.4;opacity:.75}
-.ewpc-play{position:absolute;right:0;top:0;min-height:44px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:3px 12px;font:inherit;font-size:.7rem;cursor:pointer}
+.ewpc-play{display:flex;align-items:center;justify-content:center;margin:10px auto 0;min-height:40px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:.74rem;cursor:pointer;white-space:nowrap}
 .ewpc-panel{max-width:520px;margin:10px auto 0;padding:10px 14px;border:1px solid var(--line,#D6E2EC);border-radius:14px;background:var(--soft,#E3EEF7);font-size:.86rem;line-height:1.55;text-align:left;overflow-wrap:anywhere}
 .ewpc-panel b{font-variant-numeric:tabular-nums}`;
     document.head.appendChild(css);
@@ -189,8 +190,8 @@
       .concat(slots.some((s) => s.bat === "export") ? [[COL.export, L.legExport]] : [])
       .concat(cars.filter((c) => slots.some((s) => (s.ev || {})[c.id] > 0.05)).map((c) => [c.col, c.name]))
       .concat(slots.some((s) => s.sun_w) ? [[COL.sun, L.legend[3]]] : []);
-    el.innerHTML = `<div class="ewpc">${svg}<div class="ewpc-mid"><div class="ewpc-day"></div><div class="ewpc-time"></div><div class="ewpc-price"></div><div class="ewpc-act"></div><div class="ewpc-why"></div></div>
-      <button class="ewpc-now" type="button" hidden>${esc(L.now)}</button><button class="ewpc-play" type="button" aria-pressed="false">▶ ${esc(L.play)}</button></div><div class="ewpc-panel" aria-live="polite"></div>
+    el.innerHTML = `<div class="ewpc"><div class="ewpc-dial">${svg}<div class="ewpc-mid"><div class="ewpc-day"></div><div class="ewpc-time"></div><div class="ewpc-price"></div><div class="ewpc-act"></div><div class="ewpc-why"></div></div>
+      <button class="ewpc-now" type="button" hidden>${esc(L.now)}</button></div><button class="ewpc-play" type="button" aria-pressed="false">▶ ${esc(L.play)}</button></div><div class="ewpc-panel" aria-live="polite"></div>
       <div class="ewpc-strip"><div class="h"><span>${esc(L.next12)}</span><b class="ewpc-pnow"></b></div>${strip}</div>
       <div class="ewpc-legend">${legend.filter((x, i) => legend.findIndex((y) => y[1] === x[1]) === i).map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join("")}</div>`;
     const root = el.querySelector(".ewpc"), svgEl = root.querySelector("svg"), hl = root.querySelector(".ewpc-hl"), hk = root.querySelector(".ewpc-hk");
