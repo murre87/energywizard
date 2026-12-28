@@ -1,0 +1,1 @@
+- **Systemsidans ruta heter nu Planernas ögonblicksbilder (#1211).** Kameran och ordet Planbilder fick det att se ut som uppladdade bilder av husets planlösning. Rutan visar samma sparade batteriplan som kortet längre ner, utan att be om några foton.
