@@ -1,1 +1,0 @@
-- **Appen säger till när skanningen hittar ingenting.** Hittade sökningen ingen utrustning visade appen ingenting alls; nu visas samma kort som i webdashboarden — "Vi hittade ingen utrustning än", en förklaring om att det inte betyder att den saknas och en "Sök i mitt hem"-knapp.

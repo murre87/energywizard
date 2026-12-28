@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.448 (2026-12-28)
+- **Appen säger till när skanningen hittar ingenting.** Hittade sökningen ingen utrustning visade appen ingenting alls; nu visas samma kort som i webdashboarden — "Vi hittade ingen utrustning än", en förklaring om att det inte betyder att den saknas och en "Sök i mitt hem"-knapp.
+
 ## 1.2.447 (2026-12-28)
 - **Molnplaneringen styr igen.** Planerarens svar bär gratisperiodens nedräkning som metadata; bryggan tog bara bort en av tre nycklar och avvisade därför varje remote-beslut (lokal väg styrde). Alla tre tas nu bort före valideringen och nyckeldiffen loggas vid avvisning. Rumänska sajtens 27 tomma rubriker (och en fransk) är ifyllda.
 
