@@ -134,14 +134,14 @@ async function api(path, body) {
   return j;
 }
 const ICON = {
-  bil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M3 13l2-6h14l2 6v4h-2a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H3z"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/></svg>',
-  hus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>',
+  bil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2A2 2 0 0 1 18.5 10L20 16M4 16h16M4 16v3M20 16v3"/><circle cx="7.5" cy="16.5" r="1.4"/><circle cx="16.5" cy="16.5" r="1.4"/></svg>',
+  hus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>',
   schema: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
   ljus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V18h6v-1.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>',
   energi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
-  hem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
-  plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 14h3M8 17h6"/></svg>',
-  historik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>',
+  hem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/></svg>',
+  plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  historik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2"/></svg>',
   grafer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></svg>',
   nyheter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg>',
   gear: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
@@ -153,7 +153,7 @@ function showLogin(msg) {
   $("#lf").onsubmit = async (e) => { e.preventDefault(); try { await api("login", { user: $("#un").value, password: $("#pw").value }); start(); } catch (er) { if (isOfflineErr(er)) showOffline(); else showLogin(er.message); } };
 }
 const ER = () => (ROLE === "owner" && VIEWAS) ? VIEWAS : ROLE;                    // effektiv roll: ägaren kan förhandsgranska Elins vy och gästläget
-const CAN = { family: ["battery", "theme", "ser", "refreshsoc", "installapp", "tab", "swap", "power", "start", "stop", "auto", "heat_on", "heat_off", "access", "cardata", "lights", "trip", "sch", "schcar", "schtime", "schclock", "clim", "climclock", "climall", "rooms", "greet", "log", "health", "settings", "hp", "hr", "bigchart", "bigrange", "planall", "planview", "histview", "solarsheet", "insights", "peaks", "closesheet", "nowsheet"],
+const CAN = { family: ["cards", "battery", "theme", "ser", "refreshsoc", "installapp", "tab", "swap", "power", "start", "stop", "auto", "heat_on", "heat_off", "access", "cardata", "lights", "trip", "sch", "schcar", "schtime", "schclock", "clim", "climclock", "climall", "rooms", "greet", "log", "health", "settings", "hp", "hr", "bigchart", "bigrange", "planall", "planview", "histview", "solarsheet", "insights", "peaks", "closesheet", "nowsheet"],
               guest: ["theme", "ser", "tab", "health", "settings", "swap", "schcar", "cardata", "rooms", "greet", "log", "report", "hp", "hr", "bigchart", "bigrange", "planall", "planview", "histview", "solarsheet", "insights", "peaks", "closesheet", "nowsheet"] };
 const can = (a) => ER() === "owner" || (ROLE === "owner" && a === "viewas") || (CAN[ER()] || []).includes(a);   // ägaren kan alltid byta tillbaka från förhandsvisningen
 const TABS = { owner: ["hem", "bil", "hus", "plan", "historik", "nyheter"], family: ["hem", "bil", "plan", "nyheter"], guest: ["hem", "bil", "hus", "plan", "historik", "nyheter"] };
@@ -217,7 +217,7 @@ function statusInfo(c) {
   const sw = c.soc != null && c.soc >= 98 ? null : sunWindow(S && S.price);
   return { t: c.mode === "manual" ? "Väntar på start" : (p ? "Planerad: " + p : sw ? `☀ Solladdning väntas ca ${sw.txt}` : "Ingen laddning planerad"), plan: true };
 }
-function ring(pct, color) { const r = 84, C = 2 * Math.PI * r, v = pct == null ? 0 : pct; return `<svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="95" cy="95" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * v) / 100} ${C}"/></svg>`; }
+function ring(pct, color) { const r = 84, C = 2 * Math.PI * r, v = pct == null ? 0 : pct; return `<svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="${r}" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="95" cy="95" r="${r}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * v) / 100} ${C}"/></svg>`; }
 function actions(c, big) {
   const can = c.home && c.plugged;
   if (c.charging || c.mode === "manual") return `<button class="${big ? "big stop" : "mini"}" data-a="stop" data-c="${c.key}">${big ? "Stoppa laddning" : "Stoppa"}</button>`;
@@ -254,10 +254,10 @@ function planList(c) {
   return `<div class="plist"><div class="phead"><b>Laddplan</b><span>${pa.blocks.length} block · ${f1(pa.kwh)} kWh</span></div>${rows}${fl}</div>`;
 }
 function hero(c) {
-  const si = statusInfo(c), color = c.soc == null ? "var(--mut)" : c.soc < 20 ? "var(--bad)" : c.soc < 40 ? "var(--warn)" : "var(--acc)";
+  const si = statusInfo(c), color = c.soc == null ? "var(--mut)" : c.soc < 20 ? "var(--bad)" : c.soc < 40 ? "var(--warn)" : typeof CL === "function" && CL() ? "var(--acc)" : "var(--accent)";
   const chips = [`<span class="chip ${c.home ? "ok" : ""}">${c.home ? "Hemma" : "Borta" + (c.away && c.away.car_km_from_home != null ? ` · ${c.away.car_km_from_home} km hemifrån` : "")}</span>`, c.home ? `<span class="chip ${c.plugged ? "ok" : "warn"}">${c.plugged ? "Kabel i" : "Ingen kabel"}</span>` : "", staleChip(c), chargerStaleChip(c), c.soc_stale ? `<span class="chip warn" title="Bilen svarar inte just nu – visar senast kända värden">Senast kända värde</span>` : "", heatChip(c), c.mode === "manual" ? `<span class="chip warn">${c.charge_now_target ? `Laddar till ${c.charge_now_target} % · ` : "Manuellt "}${c.amps} A${c.phases ? " · " + c.phases + "-fas" : ""}</span>` : "", ...(c.facts || []).slice(0, 2).map((f) => `<span class="chip">${esc(f)}</span>`)].join("");
   return `<section class="card hero${c.climate_on ? " heating" : ""}"><div class="carname">${esc(c.name)} ${ER() === "family" ? "" : `<button class="link" data-a="cardata" data-c="${c.key}">Alla data</button>`}</div><div class="ring">${ring(c.soc, color)}<div class="pct" role="button" tabindex="0" data-a="refreshsoc" data-c="${c.key}" title="Tryck för att uppdatera"><b>${c.soc == null ? "–" : c.soc}<small style="font-size:.45em">%</small></b><span>batteri</span></div></div>
-  <div class="chips">${chips}</div>${c.limit_note ? `<div class="note limnote">${esc(c.limit_note)}</div>` : ""}${c.goal_risk ? `<div class="note limnote">${esc(c.goal_risk)}</div>` : ""}${stopNote(c)}<div class="stat">${planLink(c, si.t)}${c.away && c.away.km ? ` <span class="note">· ${c.away.km} km kvar</span>` : ""}</div>${c.home && c.plugged ? `<div class="note sunline${c.solar && c.solar.active ? " on" : ""}">${esc(solarText(c))}</div>` : ""}${c.home ? actions(c, true) : ""}
+  <div class="chips">${chips}</div>${typeof CL === "function" && CL() ? "" : `<div class="kv"><div class="cell"><span class="small mut">Mål</span><b>${c.plan_all && c.plan_all.summary && c.plan_all.summary.soc1 != null ? c.plan_all.summary.soc1 + " %" : "–"}</b></div><div class="cell"><span class="small mut">Plan</span><b>${c.plan_all && c.plan_all.summary ? c.plan_all.summary.start + "–" + c.plan_all.summary.end : "–"}</b></div></div><div class="sliderrow"><div class="slider" aria-hidden="true"><i style="width:${c.soc ?? 0}%"></i><em style="left:${c.soc ?? 0}%"></em></div><b>${c.soc ?? "–"} %</b></div>`}${c.limit_note ? `<div class="note limnote">${esc(c.limit_note)}</div>` : ""}${c.goal_risk ? `<div class="note limnote">${esc(c.goal_risk)}</div>` : ""}${stopNote(c)}<div class="stat">${planLink(c, si.t)}${c.away && c.away.km ? ` <span class="note">· ${c.away.km} km kvar</span>` : ""}</div>${c.home && c.plugged ? `<div class="note sunline${c.solar && c.solar.active ? " on" : ""}">${esc(solarText(c))}</div>` : ""}${c.home ? actions(c, true) : ""}
   ${c.guest ? `<div class="chips"><button class="chip ok" data-a="guest" data-c="${c.key}">Gästbil: ${c.guest.kwh} kWh${c.guest.until ? " · klar " + hhmm(c.guest.until) : " · laddar direkt"}</button></div>` : ""}
   <div class="chips crowline">${ER() !== "guest" ? `<button class="mini" data-a="guest" data-c="${c.key}" title="Ladda en bil som inte är din på den här laddboxen">Gästbil</button>` : ""}${c.has_climate && !c.driving ? `<button class="mini${c.climate_on ? " on heat" : ""}" data-a="${c.climate_on ? "heat_off" : "heat_on"}" data-c="${c.key}" title="${c.climate_on ? "Stoppa värme" : "Starta värme"}" aria-label="${c.climate_on ? "Stoppa värme" : "Starta värme"}">${c.climate_on ? "🔥 Värme" : "Värme"}</button>` : ""}${c.home && c.plugged ? `<button class="mini" data-a="power" data-c="${c.key}" title="Välj laddeffekt" aria-label="Välj effekt">Effekt</button>` : ""}${c.home && c.plugged ? `<button class="mini" data-a="trip" data-c="${c.key}">Resplan</button>` : ""}${c.mode !== "auto" ? `<button class="mini" data-a="auto" data-c="${c.key}">Auto</button>` : ""}${c.access ? `<button class="mini${c.access.locked ? "" : " warnb"}" data-a="access" title="Lås och luckor" aria-label="Lås och luckor">${c.access.locked ? "Lås" : "Olåst"}</button>` : ""}</div></section>`;
 }
@@ -293,16 +293,154 @@ function planChart(p, cars) {
   <div class="pc-lanes">${lanes}</div><div class="hrs pc-hrs">${hs.map((h, k) => `<span>${k % 4 === 0 ? h.t : ""}</span>`).join("")}</div>
   <div class="pc-legend"><span><i style="background:var(--line)"></i>elpris</span><span><i style="background:var(--acc)"></i>billig timme</span>${hasSun ? `<span><i style="background:rgba(251,191,36,.5)"></i>sol</span>` : ""}<span>· heldragen linje = bekräftad laddning</span><span>· randig linje = väntad solladdning, ej bekräftad</span></div></section>`;
 }
+
+// ---- Kortval (Emil 2026-12-28): vilka kort som visas var -----------------
+// Varje skärms kort registreras med id, titel och byggfunktion. Användaren
+// kan dölja/visa, flytta upp/ner och flytta kort till en annan skärm.
+// Valet sparas per roll+användare i localStorage (samma prefs-mekanism som
+// tema/stil/huvudbil), så familj/gäst aldrig kan förstöra ägarens layout.
+// Gäst kan inte ändra (bara titta), ägarens förhandsvisning ändrar inget.
+// Standard (inga prefs) = dagens ordning och innehåll exakt.
+let CARD_DEFS = {}, CARD_SEQ = 0;
+const canCards = () => !VIEWAS && can("cards");
+const cardPrefsKey = () => "ew_cards_" + ER() + "_" + (ME || "");
+function cardPrefs() { try { const v = JSON.parse(LS.get(cardPrefsKey(), "{}")); return v && typeof v === "object" ? v : {}; } catch { return {}; } }
+function saveCardPrefs(p) { LS.set(cardPrefsKey(), JSON.stringify(p)); }
+function registerCards(home, defs) {
+  defs.forEach(([id, title, build, when, locked, half]) => {
+    if (when === false) return;
+    CARD_DEFS[id] = { home, title, build, locked: !!locked, half: !!half, seq: CARD_SEQ++ };
+  });
+}
+function allCardDefs() {
+  CARD_DEFS = {}; CARD_SEQ = 0;
+  [hemCardDefs, bilCardDefs, husCardDefs, planCardDefs, historikCardDefs, nyheterCardDefs]
+    .forEach((f) => { try { f(); } catch {} });
+  return CARD_DEFS;
+}
+const cardScreen = (id, prefs) => (prefs[id] && prefs[id].screen) || CARD_DEFS[id].home;
+function cardsOnScreen(screen, prefs) {
+  return Object.keys(CARD_DEFS)
+    .filter((id) => cardScreen(id, prefs) === screen && TABS[ER()].includes(screen))
+    .sort((a, b) => {
+      const oa = prefs[a] && prefs[a].order, ob = prefs[b] && prefs[b].order;
+      if (oa != null && ob != null) return oa - ob;
+      if (oa != null) return -1;
+      if (ob != null) return 1;
+      return CARD_DEFS[a].seq - CARD_DEFS[b].seq;
+    });
+}
+function cardsHtml(screen) {
+  allCardDefs();
+  const prefs = cardPrefs();
+  const parts = cardsOnScreen(screen, prefs)
+    .filter((id) => !(prefs[id] && prefs[id].hidden) || CARD_DEFS[id].locked)
+    .map((id) => { try { return [id, CARD_DEFS[id].build() || ""]; } catch { return [id, ""]; } })
+    .filter(([, h]) => h);
+  let html = "";
+  for (let i = 0; i < parts.length; i++) {
+    const [id, h] = parts[i], next = parts[i + 1];
+    if (CARD_DEFS[id].half && next && CARD_DEFS[next[0]].half) {
+      html += `<div class="grid2">${h}${next[1]}</div>`; i++;
+    } else html += h;
+  }
+  const btn = canCards() ? `<button class="mini cardeditbtn" data-a="cards">Ändra kort</button>` : "";
+  return html + btn;
+}
+function cardsSheet() {
+  if (!canCards()) { toast(ER() === "guest" ? "Gästläge – du kan bara titta" : "Det här kan bara administratören ändra"); return; }
+  allCardDefs();
+  const prefs = cardPrefs();
+  const screens = TABS[ER()];
+  const row = (id) => {
+    const d = CARD_DEFS[id], p = prefs[id] || {}, scr = cardScreen(id, prefs);
+    const opts = screens.map((k) => `<option value="${esc(k)}"${k === scr ? " selected" : ""}>${TABNAME[k]}</option>`).join("");
+    return `<div class="cardrow${p.hidden && !d.locked ? " dim" : ""}">
+      <div class="cardrow-t"><b>${d.title}</b>${p.hidden && !d.locked ? ` <span class="note">Dolt</span>` : ""}</div>
+      <div class="cardrow-c">
+        ${d.locked ? "" : `<button class="mini" data-card="eye" data-id="${id}">${p.hidden ? "Visa" : "Dölj"}</button>`}
+        <button class="mini" data-card="up" data-id="${id}" aria-label="Flytta upp">↑</button>
+        <button class="mini" data-card="down" data-id="${id}" aria-label="Flytta ner">↓</button>
+        <label class="note"><span>Visas på</span> <select data-card-screen="${id}" aria-label="Visas på">${opts}</select></label>
+      </div></div>`;
+  };
+  const body = screens.map((k) => {
+    const ids = cardsOnScreen(k, prefs);
+    return ids.length ? `<div class="small mut" style="margin-top:10px">${TABNAME[k]}</div>${ids.map(row).join("")}` : "";
+  }).join("");
+  sheet(`<h3>Ändra kort</h3><div class="note">Välj vilka kort som visas, i vilken ordning och på vilken skärm. Valet sparas på den här enheten för din användare.</div>${body}
+    <div class="crow" style="margin-top:14px"><button class="mini" data-card="reset">Återställ korten</button><button class="mini" data-card="close">Stäng</button></div>`);
+  $("#sheet").onclick = (e) => {
+    if (e.target.id === "sheet") return closeSheet();
+    const sel = e.target.closest("[data-card-screen]");
+    if (sel) return;   // select hanteras i onchange nedan
+    const b = e.target.closest("[data-card]"); if (!b) return;
+    const act = b.dataset.card, id = b.dataset.id;
+    const prefs2 = cardPrefs();
+    if (act === "close") return closeSheet();
+    if (act === "reset") { saveCardPrefs({}); toast("Korten är återställda"); render(); return cardsSheet(); }
+    if (!CARD_DEFS[id]) return;
+    prefs2[id] = prefs2[id] || {};
+    if (act === "eye" && !CARD_DEFS[id].locked) prefs2[id].hidden = !prefs2[id].hidden;
+    if (act === "up" || act === "down") {
+      const scr = cardScreen(id, prefs2), ids = cardsOnScreen(scr, prefs2);
+      const i = ids.indexOf(id), j = act === "up" ? i - 1 : i + 1;
+      if (j < 0 || j >= ids.length) return;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      ids.forEach((x, n) => { prefs2[x] = prefs2[x] || {}; prefs2[x].order = n; });
+    }
+    saveCardPrefs(prefs2); render(); cardsSheet();
+  };
+  $("#sheet").onchange = (e) => {
+    const sel = e.target.closest("[data-card-screen]"); if (!sel) return;
+    const id = sel.dataset.cardScreen, prefs2 = cardPrefs();
+    prefs2[id] = prefs2[id] || {};
+    prefs2[id].screen = sel.value;
+    const ids = cardsOnScreen(sel.value, prefs2).filter((x) => x !== id);
+    prefs2[id].order = ids.length;   // sist på nya skärmen
+    saveCardPrefs(prefs2); render(); cardsSheet(); load();
+  };
+}
+async function loadMovedCards() {
+  // Kort flyttade hit från en annan skärm behöver sin data även här.
+  try {
+    allCardDefs();
+    const prefs = cardPrefs();
+    const homes = new Set(Object.keys(CARD_DEFS)
+      .filter((id) => cardScreen(id, prefs) === page && CARD_DEFS[id].home !== page)
+      .map((id) => CARD_DEFS[id].home));
+    for (const h of homes) {
+      if (h === "hus" && !H) H = await api("home").catch(() => H);
+      if (h === "hem") { if (!EN) EN = await api("energy").catch(() => EN); if (!FL) FL = await api("flow").catch(() => FL); loadSavings(); loadLights(); }
+      if (h === "plan" && !PL) PL = await api("plan").catch(() => PL);
+      if (h === "historik" && !HX) HX = await api("energyhistory?range=" + hxRange).catch(() => HX);
+      if (h === "nyheter" && !NF) NF = await api("news/issues?lang=" + I18N.lang).then((d) => d.issues).catch(() => NF);
+    }
+  } catch {}
+}
 function pageBil() {
   if (!S) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
   if (!S.cars.length) {
     if (S.ok === false) return `<div class="page"><section class="card"><div class="note">${esc(S.error || (S.health || []).join(" · ") || "Kunde inte hämta bilar.")}</div><button class="mini" data-a="retry" style="margin-top:10px">Försök igen</button><button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button></section></div>`;
     return `<div class="page"><section class="card"><b>Inga bilar hittades</b><div class="note" style="margin-top:4px">Lägg till en bil i webbens inställningar (Utrustning → Entitetsväljare) om du vill styra elbilsladdning.</div><button class="mini" data-a="tab" data-v="hem" style="margin-top:10px">Gå till Hem</button></section></div>`;
   }
-  const p = primary(), main = S.cars.find((c) => c.key === p) || S.cars[0], other = S.cars.find((c) => c !== main), simple = LS.get("ew_simple", "") === "1";
-  const carseg = `<div class="seg carseg">${S.cars.map((c) => `<button data-a="swap" data-c="${c.key}" class="${c.key === main.key ? "on" : ""}">${esc(c.name.split(" ")[0])} · ${c.soc ?? "–"} %</button>`).join("")}</div>`;
-  const ec = EC && window.EWJournal ? EWJournal.evCostHtml(EC, { compact: true, unit: moneyUnit() }) : "";     // laddat och vad det kostade (ev_cost.py)
-  return `<div class="page">${carseg}${hero(main)}${!simple && other ? compact(other) : ""}${planChart(S.price, S.cars)}${ec && !simple ? `<section class="card">${ec}</section>` : ""}</div>`;
+  const carseg = `<div class="seg carseg">${S.cars.map((c) => `<button data-a="swap" data-c="${c.key}" class="${c.key === (S.cars.find((x) => x.key === primary()) || S.cars[0]).key ? "on" : ""}">${esc(c.name.split(" ")[0])} · ${c.soc ?? "–"} %</button>`).join("")}</div>`;
+  return `<div class="page">${carseg}${cardsHtml("bil")}</div>`;
+}
+
+function bilCardDefs() {
+  if (!S || !S.cars || !S.cars.length) return;
+  const main = S.cars.find((c) => c.key === primary()) || S.cars[0];
+  const other = S.cars.find((c) => c !== main), simple = LS.get("ew_simple", "") === "1";
+  registerCards("bil", [
+    ["bil-huvud", "Huvudbil", () => hero(main)],
+    ["bil-andra", "Andra bilen", () => (!simple && other ? compact(other) : ""), !!other],
+    ["bil-prisgraf", "Elpris och laddning", () => planChart(S.price, S.cars)],
+    ["bil-kostnad", "Laddat och vad det kostade", () => {
+      const ec = EC && window.EWJournal ? EWJournal.evCostHtml(EC, { compact: true, unit: moneyUnit() }) : "";
+      return ec && !simple ? `<section class="card">${ec}</section>` : "";
+    }],
+  ]);
 }
 // ---- Hus -------------------------------------------------------------------------------------------------------------------------
 const MODE = { auto: "Auto", on: "Till", off: "Från" };
@@ -329,22 +467,63 @@ function awayNote(H) {
   if (H.away_why === "shadow") return "Skuggläge är på. Läget sparas, men börvärdena skickas inte.";
   return `Borta frostskyddar huset till ${H.away_target ?? 15} °C, stänger varmvatten och låter spabadet svalna. Hemma följer planen igen.`;
 }
-function pageHus() {
-  if (!H) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
+function dialCard(h) {
+  // Mockens ratt: nedsänkt ränna med tick-märken, upphöjd inre skiva, ring-knopp.
+  // Mitten visar måltemperaturen, bågen innertemperaturen; +/− är Varm/Sänkt
+  // (samma riktiga lägen som chipsen under, aldrig en påhittad börvärdesskrivning).
+  const frac = h.target == null ? 0 : Math.max(0, Math.min(1, (h.target - 16) / 10));
+  const C = 2 * Math.PI * 79, ang = (135 + frac * 270) * Math.PI / 180;
+  const kx = (Math.cos(ang) * 79).toFixed(1), ky = (Math.sin(ang) * 79).toFixed(1);
+  const modeTxt = h.mode === "on" ? "Varm" : h.mode === "off" ? "Sänkt" : "Auto";
+  return `<section class="card tile wide dialcard"><div class="rowh"><b>Måltemperatur</b><span class="small mut">Inne ${f1(h.inside)}° · ute ${f1(h.outside, 0)}°</span></div>
+  <div class="dialwrap"><button class="rbtn" data-a="home" data-k="heat" data-v="off" aria-label="Sänkt" title="Sänkt">−</button>
+  <div class="dial"><svg viewBox="0 0 204 204"><circle class="ticks" cx="102" cy="102" r="90"/><circle class="arc" cx="102" cy="102" r="79" transform="rotate(135 102 102)" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - frac * 0.75)).toFixed(1)}"/></svg>
+  <div class="knob" style="transform:translate(${kx}px,${ky}px)"></div>
+  <div class="inner"><div class="small mut">Måltemperatur</div><div class="temp">${f1(h.target)}°</div><div class="sub2">${modeTxt} · pump ${h.pump_w != null ? effekt(h.pump_w) : "–"}${h.until ? ` · Auto om ${hwLeft(h.until)}` : ""}</div></div></div>
+  <button class="rbtn" data-a="home" data-k="heat" data-v="on" aria-label="Varm" title="Varm">+</button></div>
+  ${auxNote(h.aux)}${seg("heat", h.mode, [["auto", "Auto"], ["on", "Varm"], ["off", "Sänkt"]])}
+  <div class="tilelink"><button class="link" data-a="rooms" style="padding:0;font-size:.82rem"><span>Värme inne</span> · <span>alla rum</span></button></div></section>`;
+}
+function husTiles() {
+  if (!H) return null;
   const h = H.heat, w = H.water, sp = H.spa, pw = H.power;
   const pct = pw.limit_kw && pw.total_w != null ? Math.min(100, (pw.total_w / 1000 / pw.limit_kw) * 100) : 0;
-  return `<div class="page"><div class="grid2">
-  <section class="card tile wide"><h4>Hemma eller borta</h4><div class="note">${awayNote(H)}</div>${seg("away", H.away ? "away" : "home", [["home", "Hemma"], ["away", "Borta"]])}
+  const spaLinks = `<div class="tilelink"><button class="link" data-a="spaready" style="padding:0;font-size:.82rem">${sp.ready_at ? `Klart ${esc(sp.ready_at)} (${f1(sp.ready_temp)}°) – ändra` : "Ställ in: klart kl…"}</button>${ROLE !== "guest" ? ` · <button class="link" data-a="spabath" style="padding:0;font-size:.82rem">Badtider${(sp.bath_windows || []).some((x) => x.on) ? ` (${(sp.bath_windows || []).filter((x) => x.on).length})` : ""}</button>` : ""}</div><div class="seg"><button data-a="spa" data-k="spa_auto" data-v="1" class="${!sp.force_heat && !sp.eco ? "on" : ""}" title="Följer sitt eget schema, som Home Assistant styr">Auto</button><button data-a="spa" data-k="spa_heat" data-v="${sp.force_heat ? 0 : 1}" class="${sp.force_heat ? "on" : ""}">Värm nu</button><button data-a="spa" data-k="spa_eco" data-v="${sp.eco ? 0 : 1}" class="${sp.eco ? "on" : ""}">Eco</button></div>`;
+  const spaNote = `Mål ${f1(sp.target)}° · ${esc(sp.heater || "")}${sp.error && !/^(none|ok|null|unknown|unavailable)$/i.test(String(sp.error).trim()) ? ` · ${esc(sp.error)}` : ""}${sp.eco_actual && !sp.eco_manual ? " · Eco på (automatisk)" : ""}${sp.force_heat_until ? ` · Auto om ${hwLeft(sp.force_heat_until)}` : sp.eco_until ? ` · Auto om ${hwLeft(sp.eco_until)}` : ""}`;
+  const away = `<section class="card tile wide"><h4>Hemma eller borta</h4><div class="note">${awayNote(H)}</div>${seg("away", H.away ? "away" : "home", [["home", "Hemma"], ["away", "Borta"]])}
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><label class="note"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return" value="${esc(H.away_return || "")}" style="max-width:100%"></label>
   <button class="mini" data-a="awayreturn">Spara hemkomst</button>${H.away_return ? `<button class="mini" data-a="awayreturnclear">Ta bort hemkomst</button>` : ""}</div>
-  <div class="note">Huset värms upp i tid före hemkomsten.</div></section>
-  <section class="card tile"><h4>Värme inne <button class="link" data-a="rooms" style="padding:0 0 0 6px;font-size:.8rem">alla rum</button></h4><div class="v">${f1(h.inside)}<small> °C</small></div><div class="note">Mål ${f1(h.target)}° · ute ${f1(h.outside, 0)}° · pump ${h.pump_w != null ? Math.round(h.pump_w) : "–"} W${h.until ? ` · Auto om ${hwLeft(h.until)}` : ""}</div>${auxNote(h.aux)}${seg("heat", h.mode, [["auto", "Auto"], ["on", "Varm"], ["off", "Sänkt"]])}</section>
-  <section class="card tile"><h4>Varmvatten</h4><div class="v">${f1(w.temp, 0)}<small> °C</small></div><div class="note">COP ${f1(h.cop)}${w.until ? ` · Auto om ${hwLeft(w.until)}` : ""}</div>${seg("hotwater", w.mode, [["auto", "Auto"], ["on", "Till"], ["off", "Från"]])}</section>
-  <section class="card tile wide"><h4>Spabad</h4><div class="v">${f1(sp.temp)}<small> °C</small></div><div class="note">Mål ${f1(sp.target)}° · ${esc(sp.heater || "")}${sp.error && !/^(none|ok|null|unknown|unavailable)$/i.test(String(sp.error).trim()) ? ` · ${esc(sp.error)}` : ""}${sp.eco_actual && !sp.eco_manual ? " · Eco på (automatisk)" : ""}${sp.force_heat_until ? ` · Auto om ${hwLeft(sp.force_heat_until)}` : sp.eco_until ? ` · Auto om ${hwLeft(sp.eco_until)}` : ""}</div>
-    <div class="tilelink"><button class="link" data-a="spaready" style="padding:0;font-size:.82rem">${sp.ready_at ? `Klart ${esc(sp.ready_at)} (${f1(sp.ready_temp)}°) – ändra` : "Ställ in: klart kl…"}</button>${ROLE !== "guest" ? ` · <button class="link" data-a="spabath" style="padding:0;font-size:.82rem">Badtider${(sp.bath_windows || []).some((w) => w.on) ? ` (${(sp.bath_windows || []).filter((w) => w.on).length})` : ""}</button>` : ""}</div><div class="seg"><button data-a="spa" data-k="spa_auto" data-v="1" class="${!sp.force_heat && !sp.eco ? "on" : ""}" title="Följer sitt eget schema, som Home Assistant styr">Auto</button><button data-a="spa" data-k="spa_heat" data-v="${sp.force_heat ? 0 : 1}" class="${sp.force_heat ? "on" : ""}">Värm nu</button><button data-a="spa" data-k="spa_eco" data-v="${sp.eco ? 0 : 1}" class="${sp.eco ? "on" : ""}">Eco</button></div></section>
-  <section class="card tile wide"><div style="display:flex;justify-content:space-between;align-items:baseline"><h4>Effekt nu</h4><span class="note">${pw.peak_enabled ? `Effektvakt på · gräns ${f1(pw.limit_kw)} kW${pw.peak_near_limit ? " · nära gränsen" : ""}` : "Effektvakt av"}</span></div><div class="v">${pw.total_w != null ? effektHtml(pw.total_w) : "–"}</div>${pw.total_w == null && pw.error ? `<div class="note">${esc(pw.error)}</div>` : ""}
-    <div class="meter" ${pw.peak_enabled ? "" : 'style="opacity:.35"'}><i class="${pct > 85 ? "hi" : ""}" style="width:${pw.peak_enabled ? pct : 0}%"></i></div><div class="chips" style="justify-content:flex-start">${gridChip(pw)}${limitChip(pw)}<span class="chip">Elbil ${pw.ev_w != null ? effekt(pw.ev_w) : "–"}</span><span class="chip ${pw.solar_w > 100 ? "ok" : ""}">Sol ${pw.solar_w != null ? effekt(pw.solar_w) : "–"}</span><span class="chip ok">Sparat idag ${f1(pw.saving_today, 1)} ${moneyUnit()}</span></div></section>
-  </div></div>`;
+  <div class="note">Huset värms upp i tid före hemkomsten.</div></section>`;
+  const effektKort = `<section class="card tile wide"><div style="display:flex;justify-content:space-between;align-items:baseline"><h4>Effekt nu</h4><span class="note">${pw.peak_enabled ? `Effektvakt på · gräns ${f1(pw.limit_kw)} kW${pw.peak_near_limit ? " · nära gränsen" : ""}` : "Effektvakt av"}</span></div><div class="v">${pw.total_w != null ? effektHtml(pw.total_w) : "–"}</div>${pw.total_w == null && pw.error ? `<div class="note">${esc(pw.error)}</div>` : ""}
+    <div class="meter" ${pw.peak_enabled ? "" : 'style="opacity:.35"'}><i class="${pct > 85 ? "hi" : ""}" style="width:${pw.peak_enabled ? pct : 0}%"></i></div><div class="chips" style="justify-content:flex-start">${gridChip(pw)}${limitChip(pw)}<span class="chip">Elbil ${pw.ev_w != null ? effekt(pw.ev_w) : "–"}</span><span class="chip ${pw.solar_w > 100 ? "ok" : ""}">Sol ${pw.solar_w != null ? effekt(pw.solar_w) : "–"}</span><span class="chip ok">Sparat idag ${f1(pw.saving_today, 1)} ${moneyUnit()}</span></div></section>`;
+  if (!CL()) return {
+    ratt: () => dialCard(h),
+    varmvatten: () => `<section class="card tile"><div class="tilehead"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3c3 4.5 6 8.2 6 11.5A6 6 0 0 1 6 14.5C6 11.2 9 7.5 12 3z"/></svg></div></div><h4>Varmvatten</h4><div class="v">${f1(w.temp, 0)}<small> °C</small></div><div class="note">COP ${f1(h.cop)}${w.until ? ` · Auto om ${hwLeft(w.until)}` : ""}</div>${seg("hotwater", w.mode, [["auto", "Auto"], ["on", "Till"], ["off", "Från"]])}</section>`,
+    spabad: () => `<section class="card tile"><div class="tilehead"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 9c2.5-2.5 5-2.5 7.5 0S14.5 11.5 17 9s3.5-2 5-.8M2 15c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3.5-2 5-.8"/></svg></div></div><h4>Spabad</h4><div class="v">${f1(sp.temp)}<small> °C</small></div><div class="note">${spaNote}</div>${spaLinks}</section>`,
+    borta: () => away, effekt: () => effektKort,
+  };
+  return {
+    borta: () => away,
+    varme: () => `<section class="card tile"><h4>Värme inne <button class="link" data-a="rooms" style="padding:0 0 0 6px;font-size:.8rem">alla rum</button></h4><div class="v">${f1(h.inside)}<small> °C</small></div><div class="note">Mål ${f1(h.target)}° · ute ${f1(h.outside, 0)}° · pump ${h.pump_w != null ? Math.round(h.pump_w) : "–"} W${h.until ? ` · Auto om ${hwLeft(h.until)}` : ""}</div>${auxNote(h.aux)}${seg("heat", h.mode, [["auto", "Auto"], ["on", "Varm"], ["off", "Sänkt"]])}</section>`,
+    varmvatten: () => `<section class="card tile"><h4>Varmvatten</h4><div class="v">${f1(w.temp, 0)}<small> °C</small></div><div class="note">COP ${f1(h.cop)}${w.until ? ` · Auto om ${hwLeft(w.until)}` : ""}</div>${seg("hotwater", w.mode, [["auto", "Auto"], ["on", "Till"], ["off", "Från"]])}</section>`,
+    spabad: () => `<section class="card tile wide"><h4>Spabad</h4><div class="v">${f1(sp.temp)}<small> °C</small></div><div class="note">${spaNote}</div>${spaLinks}</section>`,
+    effekt: () => effektKort,
+  };
+}
+function husCardDefs() {
+  const t = husTiles(); if (!t) return;
+  const defs = CL()
+    ? [["hus-borta", "Hemma eller borta", t.borta], ["hus-varme", "Värme inne", t.varme, true, false, true],
+       ["hus-varmvatten", "Varmvatten", t.varmvatten, true, false, true], ["hus-spabad", "Spabad", t.spabad],
+       ["hus-effekt", "Effekt nu", t.effekt]]
+    : [["hus-ratt", "Måltemperatur", t.ratt], ["hus-varmvatten", "Varmvatten", t.varmvatten, true, false, true],
+       ["hus-spabad", "Spabad", t.spabad, true, false, true], ["hus-borta", "Hemma eller borta", t.borta],
+       ["hus-effekt", "Effekt nu", t.effekt]];
+  registerCards("hus", defs);
+}
+function pageHus() {
+  if (!H) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
+  return `<div class="page">${cardsHtml("hus")}</div>`;
 }
 // ---- levande bilder i energikorten: styrka avgör storlek, glöd och fart ------------------------------------------------------------------
 function sunViz(w, ref) {
@@ -433,8 +612,10 @@ function svLine() {                                       // besparingen på en 
   // Saknas köpta kWh är avg_net null och raden visas inte (aldrig 0); negativt visas ärligt.
   const avgNet = SV.money && SV.money[svPeriod] ? SV.money[svPeriod].avg_net : null;
   const avgNetHtml = avgNet == null ? "" : `<div class="note" style="flex-basis:100%"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
-  return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--ok, var(--acc))" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>
-    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${avgNetHtml}${pills}${useHero ? "" : svSince()}</section>`;
+  const sliderPct = !useHero && p.pct != null ? Math.max(4, Math.min(100, 100 - p.pct)) : null;
+  const slider = sliderPct == null ? "" : `<div class="slider" aria-hidden="true"><i style="width:${sliderPct}%"></i><em style="left:${sliderPct}%"></em></div><div class="sliderlbl"><span>Vanligt hushåll</span><span>Ditt hus</span></div>`;
+  return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--ok, var(--acc))" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>${avgNetHtml}
+    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${slider}${pills}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
   const a = SV && SV.periods && SV.periods.all;
@@ -539,7 +720,7 @@ function svBattery() {                                   // #398: vad styrningen
 }
 function planNow() {                                   // vad görs nu och varför (per enhet, ur motorns beslut) + nästa steg i planen
   const now = (EN && EN.now) || [], nxt = PL ? (PL.items || []).find((i) => !i.active) : null;
-  if (!now.length && !nxt) return PL ? `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${premiumStripHtml(PL.planner_cloud, true)}<div class="note">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div></section>` : "";
+  if (!now.length && !nxt) return PL ? `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet"><div class="small acc">Nästa steg</div><div class="note">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div></section>` : "";
   // unslop 2026-11: etikett till vänster, hela meningen till höger (ingen emoji, inget "…")
   const rows = CL()
     ? now.slice(0, 3).map((i) => `<div class="pnrow"><span class="pnl">${esc(i.icon)}</span><span><b>${esc(i.label)}</b><span class="note"> ${esc(i.text)}</span></span></div>`).join("")
@@ -547,7 +728,7 @@ function planNow() {                                   // vad görs nu och varf�
   const later = !nxt ? "" : CL()
     ? `<div class="pnrow"><span class="pnl pnl-t">Sen</span><span><b>${esc(nxt.title.replace(/^[^\p{L}\p{N}]+/u, ""))}</b><span class="note"> ${esc(nxt.when)}</span></span></div>`
     : `<div class="pnrow2"><span class="pnk">Sen</span><span>${esc(nxt.title.replace(/^[^\p{L}\p{N}]+/u, ""))} <span class="note">${esc(nxt.when)}</span></span></div>`;
-  return `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet">${premiumStripHtml(PL && PL.planner_cloud, true)}${rows}${later}</section>`;
+  return `<section class="card plannow" role="button" tabindex="0" data-a="nowsheet"><div class="small acc">Nästa steg</div>${rows}${later}</section>`;
 }
 async function roomsSheet() {                            // "alla rum": de valda innegivarna, live (api/rooms)
   sheet(`<h3>Rum</h3><div class="note">Laddar…</div>`);
@@ -642,7 +823,7 @@ function flowCard() {                    // delad med webbens Översikt (smartbo
   // "Ladda nu" (fast ampere) går före planen: utan märkning ser en bil som laddar dyrt ut som ett misstag (Emil 2026-11-20)
   const manual = new Set(((S && S.cars) || []).filter((c) => c.mode === "manual").map((c) => "ev_" + c.key));
   FL.nodes.forEach((n) => { n.manual = manual.has(n.key); });
-  return `<section class="card flowcard"><div class="flh"><b>Just nu</b><span class="note">${esc(FL.ts || "")}</span></div>${EWLiveFlow.svg(FL, { compact: true, icons: CL(), attrs, hubAttrs: 'data-a="insights"' })}</section>`;
+  return `<section class="card flowcard"><div class="flh"><b>Just nu</b><span class="small acc">Energiflöden</span></div>${EWLiveFlow.svg(FL, { compact: true, mock: !CL(), icons: CL(), attrs, hubAttrs: 'data-a="insights"' })}</section>`;
 }
 
 // ---- Veckobrevet (2026-11-24, Emil): en liten rad längst ner på Hem; anmälan görs i ett ark så att inget skrivs in i en sida som ritas om ----
@@ -665,15 +846,22 @@ function newsSheet(msg) {
 }
 // ---- Nyheter (2026-11-24, Emil): veckobreven som en egen flik för alla roller (api/news/issues, samma text som i mejlet) ----
 let NF = null;
-function pageNyheter() {
-  if (!NF) return `<div class="page"><div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div></div>`;
-  const sub = ER() === "owner" && NEWS && NEWS.status === "none"
-    ? `<section class="card newsline" role="button" tabindex="0" data-a="newsopen"><span>Få nyheterna i din inkorg, varje torsdag kl 11.</span><b>Anmäl</b></section>` : "";
-  if (!NF.length) return `<div class="page">${sub}<section class="card"><div class="note">Inga veckobrev ännu. Det första kommer på en torsdag kl 11.</div></section></div>`;
-  const cards = NF.map((i) => `<section class="card nyh" data-noi18n><h4>${esc(I18N.tr("Vecka"))} ${esc(String(i.id).split("-w")[1] || "")}${i.period ? ` · ${esc(i.period)}` : ""}</h4>
+function nyheterCardDefs() {
+  registerCards("nyheter", [
+    ["nyh-anmalan", "Veckobrev med nyheter", () => (ER() === "owner" && NEWS && NEWS.status === "none"
+      ? `<section class="card newsline" role="button" tabindex="0" data-a="newsopen"><span>Få nyheterna i din inkorg, varje torsdag kl 11.</span><b>Anmäl</b></section>` : ""), ER() === "owner"],
+    ["nyh-lista", "Nyheter", () => {
+      if (!NF) return "";
+      if (!NF.length) return `<section class="card"><div class="note">Inga veckobrev ännu. Det första kommer på en torsdag kl 11.</div></section>`;
+      return NF.map((i) => `<section class="card nyh" data-noi18n><h4>${esc(I18N.tr("Vecka"))} ${esc(String(i.id).split("-w")[1] || "")}${i.period ? ` · ${esc(i.period)}` : ""}</h4>
     ${(i.items || []).map(([t, x]) => `<div class="nyr"><b>${esc(t)}</b><div class="note">${esc(x)}</div></div>`).join("")}
     ${i.versions ? `<div class="note" style="margin-top:6px">${esc(I18N.tr("version"))} ${esc(i.versions)}</div>` : ""}</section>`).join("");
-  return `<div class="page">${sub}${cards}</div>`;
+    }],
+  ]);
+}
+function pageNyheter() {
+  if (!NF) return `<div class="page"><div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div></div>`;
+  return `<div class="page">${cardsHtml("nyheter")}</div>`;
 }
 function nextStepCard() {                       // exakt nästa steg (punkt 3), bara ägaren via SV
   const step = ER() === "owner" && SV && SV.next_step;
@@ -707,7 +895,7 @@ function nextStepCard() {                       // exakt nästa steg (punkt 3), 
         <button class="mini" id="pumpsave" style="font-weight:700">Spara adressen</button>
       </div><div class="note" id="pumpresult" style="margin-top:6px"></div>`
     : "";
-  return `<section class="card" style="border:1.5px solid var(--warn,#f59e0b)"><b>${r[0]} <span>${r[1]}</span></b><div class="note" style="margin-top:4px">${r[2]}</div>${pumpAction}</section>`;
+  return `<section class="card nextstep" ${CL() ? 'style="border:1.5px solid var(--warn,#f59e0b)"' : ""}><b>${r[0]} <span>${r[1]}</span></b><div class="note" style="margin-top:4px">${r[2]}</div>${pumpAction}</section>`;
 }
 function wireNextStep() {
   const search = $("#pumpsearch");
@@ -754,16 +942,36 @@ function wireNextStep() {
 }
 function pageHem() {
   if (!EN) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
-  const s = EN.solar, g = EN.grid, net = g.net_w;
-  const alerts = (EN.alerts || []).map((a) => CL()
+  // Variant A (Emil 2026-12-28): Just nu-flödet överst, sedan Sparat;
+  // varningar med hela texten och åtgärden kvar, nästa-steg/auto-skarpt/
+  // skuggrapport, premium/plan, rutor, lampor och veckobrev — inget tappas.
+  // Ordning/visning styrs av kortvalet (standard = ordningen ovan).
+  if (typeof cardsHtml === "function") return `<div class="page">${cardsHtml("hem")}</div>`;
+  return `<div class="page">${typeof flowCard === "function" ? flowCard() : ""}${typeof planNow === "function" ? planNow() : ""}${alertsHtml()}${typeof quickGrid === "function" && EN.solar && EN.grid ? quickGrid(EN.solar, EN.grid, EN.grid.net_w, !!(FL && FL.ok)) : ""}${typeof ljusRow === "function" ? ljusRow() : ""}${typeof newsLine === "function" ? newsLine() : ""}</div>`;
+}
+function alertsHtml() {
+  if (!EN) return "";
+  return (EN.alerts || []).map((a) => CL()
     ? `<section class="card alertcard${a.level === "info" ? " info" : ""}" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`
-    : `<section class="card alertcard${a.level === "info" ? " info" : ""}"><b><span class="alertdot ${a.level === "info" ? "info" : ""}"></span><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`).join("");
-  // Variant A (Emil 2026-12-28): Just nu-flödet överst,
-  // sedan Sparat; varningar kompakta överst med hela texten och åtgärden
-  // kvar, nästa-steg/auto-skarpt/skuggrapport, premium/plan, rutor,
-  // bilar, lampor och veckobrev — inget befintligt tappas.
-  // Planklockan/Skyline ligger bara under Plan (Emil 2026-11-08: framsidan visar vad som händer just nu)
-  return `<div class="page">${alerts}${flowCard()}${typeof svLine === "function" ? svLine() : ""}${typeof nextStepCard === "function" ? nextStepCard() : ""}${typeof autoSharpCard === "function" ? autoSharpCard() : ""}${typeof shadowReportCard === "function" ? shadowReportCard() : ""}${planNow()}${quickGrid(s, g, net, !!(FL && FL.ok))}${carsRow()}${ljusRow()}${newsLine()}</div>`;
+    : `<section class="card alertcard${a.level === "info" ? " info" : ""}"><div class="ic warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4L2.5 20h19L12 4z"/><path d="M12 10v4M12 17.2v.3"/></svg></div><div><b><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</div></section>`).join("");
+}
+function hemCardDefs() {
+  const owner = ER() === "owner";
+  registerCards("hem", [
+    ["hem-pris", "Spotpris", () => priceCard()],
+    ["hem-justnu", "Just nu", () => flowCard()],
+    ["hem-mer", "Mer just nu", () => merJustNu()],
+    ["hem-sparat", "Sparat mot ett vanligt hushåll", () => svLine(), owner],
+    ["hem-nastasteg", "Nästa steg", () => nextStepCard(), owner],
+    ["hem-autoskarpt", "Skarp styrning slås på automatiskt", () => autoSharpCard(), owner],
+    ["hem-skuggrapport", "Rapport i skuggläge", () => shadowReportCard(), owner],
+    ["hem-plannu", "Vad görs nu – och varför", () => planNow()],
+    ["hem-varningar", "Varningar", () => alertsHtml(), true, true],
+    ["hem-premium", "Premium", () => premiumCard()],
+    ["hem-rutor", "Snabbrutor", () => (EN && EN.solar && EN.grid ? quickGrid(EN.solar, EN.grid, EN.grid.net_w, !!(FL && FL.ok)) : "")],
+    ["hem-lampor", "Lampor", () => ljusRow(), can("lights")],
+    ["hem-veckobrev", "Veckobrev med nyheter", () => newsLine(), owner],
+  ]);
 }
 async function spaBathSheet() {                           // badtider (smartbox/spa_bath.py) - samma som webben
   if (!H || !H.spa || !H.spa.bath_windows) { try { H = await api("home"); } catch (e) { toast(e.message); return; } }
@@ -1003,8 +1211,8 @@ function aktivPill() {
   const aktiv = aktivState(PL && PL.planner_cloud);
   if (aktiv == null) return "";
   return aktiv
-    ? `<span class="aktivpill">⚡ <span>Aktiv styrning på</span></span>`
-    : `<span class="aktivpill off">🕶️ <span>Aktiv styrning är av</span></span>`;
+    ? `<span class="aktivpill"><span class="dot"></span><span>Aktiv styrning på</span><span class="tgl" aria-hidden="true"><i></i></span></span>`
+    : `<span class="aktivpill off"><span class="dot off"></span><span>Aktiv styrning är av</span><span class="tgl off" aria-hidden="true"><i></i></span></span>`;
 }
 function premiumStripHtml(planner, hideAktiv) {
   if (!planner || !planner.state) return "";
@@ -1052,21 +1260,40 @@ function premiumStripHtml(planner, hideAktiv) {
   const optBtn = planner.env_locked || ER() !== "owner" ? ""
     : cloudOn ? `<button class="mini" data-a="planneroptout" style="margin-top:8px"><span>Stäng av aktiv styrning</span></button>`
     : st === "inactive" ? `<button class="mini" data-a="planneroptin" style="margin-top:8px"><span>Slå på aktiv styrning</span></button>` : "";
-  return `${premiumDailyReminderHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null)}<div style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${aktivBadge}<b>${badge}</b></div><div style="margin-top:4px">${body}</div>${shadowHouse}${salesHtml}${cloudNote}${optBtn}</div>`;
+  return `${premiumDailyReminderHtml(planner, _svAll && _svAll.days > 0 ? _svAll.saved_kr : null)}<div class="premstrip" ${CL() ? 'style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft,var(--card));border-radius:10px;padding:10px 12px;margin:0 0 10px;overflow-wrap:anywhere"' : ""}><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${aktivBadge}<b>${badge}</b></div><div style="margin-top:4px">${body}</div>${shadowHouse}${salesHtml}${cloudNote}${optBtn}</div>`;
 }
 function planList() {
   if (!PL) return `<div class="note" style="text-align:center">Laddar…</div>`;
+  const kpis = EN && EN.solar && EN.grid ? quickGrid(EN.solar, EN.grid, EN.grid.net_w, false) : "";
+  return `${planListCard()}${planClockCard()}${kpis}${planSunCard()}${planPremiumCard()}`;
+}
+function planListCard() {
+  if (!PL) return "";
   const items = PL.items || [];
-  const kpis = EN?.solar && EN.grid ? quickGrid(EN.solar, EN.grid, EN.grid.net_w, false) : "";
-  const sd = PL.solar_days, f = (v) => v >= 10 ? v.toFixed(0) : v.toFixed(1).replace(".", ",");
+  return `<section class="card planlist"><div class="planhead">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div>${items.slice(0, 5).map((i) => `<div class="plrow ${i.active ? "on" : ""}"><div class="plw">${i.active ? '<span class="chip ok">Nu</span> ' : ""}${esc(i.when)}</div><div><b>${esc(i.title)}</b><div class="note">${esc(i.detail)}</div></div></div>`).join("")}${items.length > 5 ? `<button class="link" data-a="planall" style="padding:0;font-size:.82rem;text-align:left">+${items.length - 5} till</button>` : ""}<div class="note plnote">${esc(PL.note)}</div></section>`;
+}
+function planClockCard() { return window.EWPlanView && PC && PC.slots && PC.slots.length ? `<section class="card pccard"><div id="pcslot"></div></section>` : ""; }
+function planSunCard() {
+  const sd = PL && PL.solar_days, f = (v) => v >= 10 ? v.toFixed(0) : v.toFixed(1).replace(".", ",");
   const sun = sd && sd.today_kwh != null ? `<div class="note">☀️ Sol idag ${f(sd.today_kwh)} kWh${sd.today_left_kwh != null ? ` (${f(sd.today_left_kwh)} kvar)` : ""}${sd.tomorrow_kwh != null ? ` · imorgon ${f(sd.tomorrow_kwh)} kWh` : ""}</div>` : "";
-  const clock = window.EWPlanView && PC && PC.slots && PC.slots.length ? `<section class="card pccard"><div id="pcslot"></div></section>` : "";
-  return `<section class="card planlist">${premiumStripHtml(PL.planner_cloud)}<div class="planhead">${(PL.headline_parts || [PL.headline]).map(part => `<span>${esc(part)}</span>`).join("")}</div>${kpis}${sun}${items.slice(0, 5).map((i) => `<div class="plrow ${i.active ? "on" : ""}"><div class="plw">${i.active ? '<span class="chip ok">Nu</span> ' : ""}${esc(i.when)}</div><div><b>${esc(i.title)}</b><div class="note">${esc(i.detail)}</div></div></div>`).join("")}${items.length > 5 ? `<button class="link" data-a="planall" style="padding:0;font-size:.82rem;text-align:left">+${items.length - 5} till</button>` : ""}<div class="note plnote">${esc(PL.note)}</div></section>${clock}`;
+  return sun ? `<section class="card">${sun}</section>` : "";
+}
+function planPremiumCard() { return PL && premiumStripHtml(PL.planner_cloud) ? `<section class="card premcard">${premiumStripHtml(PL.planner_cloud)}</section>` : ""; }
+function planCardDefs() {
+  registerCards("plan", [
+    ["plan-lista", "Planen", () => planListCard()],
+    ["plan-klocka", "Planklockan", () => planClockCard()],
+    ["plan-rutor", "Snabbrutor", () => (EN && EN.solar && EN.grid ? quickGrid(EN.solar, EN.grid, EN.grid.net_w, false) : "")],
+    ["plan-sol", "Sol", () => planSunCard()],
+    ["plan-premium", "Premium", () => planPremiumCard()],
+    ["plan-schema", "Laddschema", () => (planView === "schema" && SCH ? schemaInner() : "")],
+  ]);
 }
 function pagePlan() {
   const seg = `<div class="seg"><button data-a="planview" data-v="plan" class="${planView === "plan" ? "on" : ""}">Planen</button><button data-a="planview" data-v="schema" class="${planView === "schema" ? "on" : ""}">Laddschema</button></div>`;
-  if (planView === "schema") return `<div class="page">${seg}${SCH ? schemaInner() : `<div class="note" style="text-align:center">Laddar…</div>`}</div>`;
-  return `<div class="page">${seg}${planList()}</div>`;
+  if (planView === "schema" && !SCH) return `<div class="page">${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
+  if (planView !== "schema" && !PL) return `<div class="page">${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
+  return `<div class="page">${seg}${cardsHtml("plan")}</div>`;
 }
 // ---- Schema ----------------------------------------------------------------------------------------------------------------------
 const DAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
@@ -1106,7 +1333,7 @@ function chart(title, unit, series, labels, colors, names, key) {
 }
 // ---- Historik (inspirerat av FTW:s History-vy, egen implementation) ------------------------------------------------------------
 let histView = LS.get("ew_hist_view", "energi");
-const HC = { grid: "#e11d74", solar: "#d4a72c", battery: "#0e7490", house: "var(--mut)" };
+const HC = { grid: "#38bdf8", solar: "#f97316", battery: "#a78bfa", house: "var(--mut)" };
 function kwhCell(l, v, c) { return `<div class="kc" style="border-color:${c}"><span>${l}</span><b>${v == null ? "–" : f1(v, v >= 100 ? 0 : 1)}<small> kWh</small></b></div>`; }
 function powerSvg(sr) {                                   // nät/sol/hus/batteri runt nollan: uppåt = in i huset, nedåt = ut
   if (!sr || !sr.t.length) return `<div class="note">Ingen data</div>`;
@@ -1218,25 +1445,36 @@ function dayChart(d) {
   const nowPrice = price[nowIdx];
   return `<section class="card dayc" data-until="${esc(hours[lastI])}" data-lastprice="${price[lastI] == null ? "" : price[lastI]}"><div class="chead"><div><b>Dygnet</b><div class="note">Vänster om strecket är uppmätt. Höger är planerat, till sista priset från leverantören${until ? ` · ${until}` : ""}.</div></div><div class="nowp">${f1(nowPrice, 2)} <small>${moneyUnit()}</small><div class="note">nu</div></div></div><div class="dayleg"><span><i style="background:#38bdf8"></i>Elpris</span><span><i style="background:#fbbf24"></i>Sol</span><span>Starkare färg = mer</span></div><div class="dayframe"><div class="daylabs" style="height:${H}px">${scale}${laneLabs}</div><div class="dayscroll" data-nowx="${nx}"><svg viewBox="0 0 ${plotW} ${H}" width="${plotW}" height="${H}" role="img" aria-label="Elpris dygnet"><line x1="0" x2="${plotW}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="currentColor" stroke-opacity=".15"/>${bars}<path d="${path}" fill="none" stroke="#38bdf8" stroke-width="2"/>${laneSvg}<line data-now x1="${nx}" x2="${nx}" y1="${top}" y2="${H - bot}" stroke="currentColor" stroke-opacity=".7" stroke-dasharray="3 3"/>${labels}</svg></div></div></section>`;
 }
+function historikCardDefs() {
+  registerCards("historik", [
+    ["hist-dygnet", "Dygnet", () => (histView === "pris" ? dayChart(TL) : "")],
+    ["hist-temp", "Temperatur inne / ute", () => {
+      if (histView !== "temp" || !HIST) return "";
+      return `<div class="charts one">${chart("Temperatur inne / ute", "°C", [HIST.indoor, HIST.outdoor], HIST.t, ["var(--warn)", "var(--mut)"], ["Inne", "Ute"], "temp")}</div>`;
+    }],
+    ["hist-summor", "Energi", () => {
+      if (histView !== "energi" || !HX) return "";
+      const t = HX.totals[hxPeriod];
+      const cells = t ? [kwhCell("Förbrukat", t.used_kwh, HC.house), t.solar_kwh != null ? kwhCell("Solel", t.solar_kwh, HC.solar) : "", kwhCell("Köpt", t.bought_kwh, HC.grid), kwhCell("Sålt", t.sold_kwh, HC.grid), t.battery_in_kwh != null ? kwhCell("Batteri in", t.battery_in_kwh, HC.battery) : "", t.battery_out_kwh != null ? kwhCell("Batteri ut", t.battery_out_kwh, HC.battery) : ""].join("") : `<div class="note">Ingen mätdata</div>`;
+      return `<section class="card hxtot"><div class="seg">${[["today", "Idag"], ["yesterday", "Igår"], ["7d", "7 dagar"], ["30d", "30 dagar"]].map(([k, l]) => `<button data-a="hp" data-v="${k}" class="${hxPeriod === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="kgrid">${cells}</div>${t && t.summary ? `<div class="note hxsum">${esc(t.summary)}</div>` : ""}</section>`;
+    }],
+    ["hist-graf", "Effektgraf", () => {
+      if (histView !== "energi" || !HX) return "";
+      const L = HX.latest || {};
+      const w = (x) => (x == null ? "–" : Math.abs(x) >= 1000 ? `${f1(x / 1000)} kW` : `${Math.round(x)} W`);
+      return `<section class="card chart hxchart"><div class="seg">${[["24h", "24 h"], ["7d", "7 d"], ["30d", "30 d"], ["1y", "1 år"]].map(([k, l]) => `<button data-a="hr" data-v="${k}" class="${hxRange === k ? "on" : ""}">${l}</button>`).join("")}</div>${powerSvg(HX.series)}
+    <div class="latest"><span style="border-color:${HC.grid}">Nät <b>${L.grid_w == null ? "–" : w(Math.abs(L.grid_w))}</b> ${L.grid_w != null && L.grid_w < -50 ? "säljer" : "köper"}</span><span style="border-color:${HC.solar}">Sol <b>${w(L.solar_w)}</b></span>${L.battery_w != null ? `<span style="border-color:${HC.battery}">Batteri <b>${w(Math.abs(L.battery_w))}</b></span>` : ""}<span style="border-color:${HC.house}">Hus <b>${w(L.house_w)}</b></span></div>
+    <button class="link" data-a="peaks" style="padding:0;font-size:.8rem;text-align:left">Effekttoppar denna månad</button></section>`;
+    }],
+    ["hist-journal", "Höll vi planen?", () => (histView === "energi" && window.EWJournal && JR && JR.ok ? `<section class="card" id="journalcard">${EWJournal.html(JR, { compact: true, back: jBack })}</section>` : "")],
+  ]);
+}
 function pageHistorik() {
   const report = reportOpenedHtml();
   const seg = `<div class="seg">${[["energi", "Energi"], ["temp", "Temperatur"], ["pris", "Elpris"]].map(([k, l]) => `<button data-a="histview" data-v="${k}" class="${histView === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  if (histView === "pris") return `<div class="page">${report}${seg}${dayChart(TL)}</div>`;
-  if (histView !== "energi") {
-    if (!HIST) return `<div class="page">${report}${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
-    const h = HIST, c = chart("Temperatur inne / ute", "°C", [h.indoor, h.outdoor], h.t, ["var(--warn)", "var(--mut)"], ["Inne", "Ute"], "temp");
-    return `<div class="page">${report}${seg}<div class="charts one">${c}</div></div>`;
-  }
-  if (!HX) return `<div class="page">${report}${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
-  const t = HX.totals[hxPeriod], L = HX.latest || {};
-  const w = (x) => (x == null ? "–" : Math.abs(x) >= 1000 ? `${f1(x / 1000)} kW` : `${Math.round(x)} W`);
-  const cells = t ? [kwhCell("Förbrukat", t.used_kwh, HC.house), t.solar_kwh != null ? kwhCell("Solel", t.solar_kwh, HC.solar) : "", kwhCell("Köpt", t.bought_kwh, HC.grid), kwhCell("Sålt", t.sold_kwh, HC.grid), t.battery_in_kwh != null ? kwhCell("Batteri in", t.battery_in_kwh, HC.battery) : "", t.battery_out_kwh != null ? kwhCell("Batteri ut", t.battery_out_kwh, HC.battery) : ""].join("") : `<div class="note">Ingen mätdata</div>`;
-  return `<div class="page">${report}${seg}
-  <section class="card hxtot"><div class="seg">${[["today", "Idag"], ["yesterday", "Igår"], ["7d", "7 dagar"], ["30d", "30 dagar"]].map(([k, l]) => `<button data-a="hp" data-v="${k}" class="${hxPeriod === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="kgrid">${cells}</div>${t && t.summary ? `<div class="note hxsum">${esc(t.summary)}</div>` : ""}</section>
-  <section class="card chart hxchart"><div class="seg">${[["24h", "24 h"], ["7d", "7 d"], ["30d", "30 d"], ["1y", "1 år"]].map(([k, l]) => `<button data-a="hr" data-v="${k}" class="${hxRange === k ? "on" : ""}">${l}</button>`).join("")}</div>${powerSvg(HX.series)}
-    <div class="latest"><span style="border-color:${HC.grid}">Nät <b>${L.grid_w == null ? "–" : w(Math.abs(L.grid_w))}</b> ${L.grid_w != null && L.grid_w < -50 ? "säljer" : "köper"}</span><span style="border-color:${HC.solar}">Sol <b>${w(L.solar_w)}</b></span>${L.battery_w != null ? `<span style="border-color:${HC.battery}">Batteri <b>${w(Math.abs(L.battery_w))}</b></span>` : ""}<span style="border-color:${HC.house}">Hus <b>${w(L.house_w)}</b></span></div>
-    <button class="link" data-a="peaks" style="padding:0;font-size:.8rem;text-align:left">Effekttoppar denna månad</button></section>
-  ${window.EWJournal && JR && JR.ok ? `<section class="card" id="journalcard">${EWJournal.html(JR, { compact: true, back: jBack })}</section>` : ""}</div>`;
+  if (histView === "temp" && !HIST) return `<div class="page">${report}${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
+  if (histView === "energi" && !HX) return `<div class="page">${report}${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
+  return `<div class="page">${report}${seg}${cardsHtml("historik")}</div>`;
 }
 // ---- ram, render, laddning ----------------------------------------------------------------------------------------------------------
 // Version i sidhuvudet: "✓ senaste" bara när det är bekräftat, annars en knapp om en nyare finns (update_check.py)
@@ -1265,6 +1503,38 @@ function updateSheet() {
   sheet(`<h3><span>Ny version: ${esc(u.latest || "")}</span></h3><div class="note" style="margin-bottom:8px"><span>Du kör ${esc(u.running || "en äldre version")}.</span>${behind} <span>Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</span></div><p>${how}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a><button class="mini" data-a="updatedismiss">Visa inte igen för den här versionen</button></div>`);
 }
 // unslop 2026-11: överst priset just nu och hur det ligger (i stället för en slumpad rad)
+function priceCard() {
+  const g = EN && EN.grid; if (!g) return "";
+  const perKwh = (v) => v == null ? "–" : `${f1(v, 2)} <small>${moneyUnit()}/kWh</small>`;
+  const weather = GR && GR.weather ? `<div class="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 12 3.5 3.5 0 0 0 7 18z"/></svg><span>${esc(GR.weather)}</span></div>` : "";
+  return `<section class="card pricecard"><div><div class="small mut">Spotpris</div><div class="big spot">${perKwh(g.spot_price)}</div><div class="mut sub2">just nu</div></div><div><div class="small mut">Totalt pris</div><div class="big">${perKwh(g.total_purchase_price)}</div><div class="mut sub2">med avgifter</div></div>${weather}</section>`;
+}
+function merJustNu() {
+  // Mockens "Mer just nu": förbrukarna som inte står i flödet (varmvatten + bilar),
+  // med riktiga värden ur flödet/bilarna. Husbatteri bara om huset har ett (noden finns då).
+  const nodes = (FL && FL.nodes) || [];
+  const row = (icon, name, sub, val, attrs) => `<div class="mrow" ${attrs || ""}><div class="ic">${icon}</div><div><b>${name}</b><small>${sub}</small></div><div class="val">${val}</div></div>`;
+  const ic = {
+    drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3c3 4.5 6 8.2 6 11.5A6 6 0 0 1 6 14.5C6 11.2 9 7.5 12 3z"/></svg>',
+    car: ICON.bil,
+    batt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="8" width="17" height="8" rx="2.5"/><path d="M22 11v2M10 10l-2 2.5h3L9 15"/></svg>',
+  };
+  const rows = [];
+  const vv = nodes.find((n) => n.key === "varmvatten");
+  if (vv) rows.push(row(ic.drop, "Varmvatten", esc(vv.detail || ""), effekt(vv.w), 'data-a="tab" data-v="hus" role="button" tabindex="0"'));
+  const batt = nodes.find((n) => n.key === "batteri");
+  if (batt) rows.push(row(ic.batt, "Batteri", esc(batt.detail || ""), effekt(batt.w), 'data-a="battery" role="button" tabindex="0"'));
+  ((S && S.cars) || []).forEach((c) => {
+    const sub = c.charging ? `laddar ${f1(c.power_kw)} kW` : !c.home ? "borta" : c.plugged ? "inkopplad" : "hemma";
+    rows.push(row(ic.car, esc(c.name.split(" ")[0]), sub, `${c.soc != null ? c.soc + " %" : "–"}<small>${effekt(c.charging ? c.power_kw * 1000 : 0)}</small>`, 'data-a="tab" data-v="bil" role="button" tabindex="0"'));
+  });
+  if (!rows.length) return "";
+  return `<section class="card mer"><div class="rowh"><b>Mer just nu</b></div>${rows.join("")}</section>`;
+}
+function premiumCard() {
+  const strip = premiumStripHtml(PL && PL.planner_cloud, true);
+  return strip ? `<section class="card premcard">${strip}</section>` : "";
+}
 function priceLine() {
   const g = EN && EN.grid; if (!g) return "";
   const perKwh = value => value == null ? f1(value) : `${f1(value, 2)} ${moneyUnit()}/kWh`;
@@ -1469,7 +1739,11 @@ function render() {
   // Scrollar sidan (stor text, tscroll) ska omritningen var 5:e sekund inte kasta en tillbaka till toppen
   const _oldPg = document.querySelector(".page"), _keepScroll = _oldPg && _oldPg.dataset.p === page ? _oldPg.scrollTop : 0;
   const _oldDay = document.querySelector(".dayscroll"), _keepDay = _oldDay ? _oldDay.scrollLeft : null;
-  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet"><b><span class="dot ${ok ? "" : "off"}"></span>${greetHtml()}</b>${aktivPill()}${priceLine()}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR ? `<span class="gl">${esc(GR.weather || "")}</span>` : ""}`}${verBadge()}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${approveCard()}${reminderCard()}${body}`;
+  const pageSub = { bil: "Laddning styrs efter pris och avresa", hus: EN && EN.grid ? `Huset ${effekt((FL && FL.nodes && FL.nodes.find((n) => n.key === "hus") || {}).w)} · Spotpris ${f1(EN.grid.spot_price, 2)} ${moneyUnit()}/kWh` : "", plan: "Pris per timme och vad huset gör", historik: "Vad styrningen och solen har gett", nyheter: "" }[page] || "";
+  const topLeft = CL() || page === "hem"
+    ? `<b><span class="dot ${ok ? "" : "off"}"></span>${greetHtml()}</b>${aktivPill()}${CL() ? priceLine() : ""}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR && GR.line ? `<span class="gl">${esc(GR.line)}</span>` : ""}`}${verBadge()}`
+    : `<b class="pagetitle">${TABNAME[page] || ""}</b>${pageSub ? `<span class="gl">${pageSub}</span>` : ""}${verBadge()}`;
+  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet">${topLeft}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${approveCard()}${reminderCard()}${body}`;
   const _off = $("#offretry"); if (_off) _off.onclick = () => load();
   wireApprove();
   wireReminder();
@@ -1506,7 +1780,7 @@ function fit() {                                           // krymper innehålle
   const pg = document.querySelector(".page"); if (!pg) return;
   const st = pg.scrollTop;                                 // omräkningen får inte nollställa scrollen
   pg.classList.remove("t1", "t2", "t3", "t4", "t5", "tscroll");   // t5 också: annars satt den kvar och dolde "Just nu"-raderna
-  if (page === "hem" || page === "bil" || page === "hus") {
+  if (!CL() || page === "hem" || page === "bil" || page === "hus") {
     // Hem, Bil och Hus scrollar hellre än att krympa (#774). På Bil försvann Resplan, Auto
     // och Lås, och priskortet, när t1–t5 tog bort rader eller hero klipptes. På Hus försvann
     // tillsatsvarningen och lägesknapparna. Kontroller stannar; sidan scrollar.
@@ -1735,6 +2009,7 @@ async function load() {
       else if (!HIST) HIST = await api("history?hours=24");
       if (!EN) EN = await api("energy").catch(() => null);
     }
+    await loadMovedCards();
     OFFLINE = false;
     if (freshState) CACHED = false;   // cachad vy ersatt av färsk data först när state faktiskt svarat
     cacheState();
@@ -1931,7 +2206,7 @@ async function settingsSheet() {
       <div class="setrow"><span>Skicka felrapport<div class="note">Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.</div></span><button class="mini" data-a="sendlog">Skicka felrapport</button></div><div class="note" id="lgref"></div>
       ${LOGREQ ? `<div class="setrow"><span>Kräv mitt godkännande<div class="note">När en administratör ber om den fullständiga loggen (14 dygn, sanerad) skickas den direkt. Kryssa i om appen ska fråga dig först. Loggen raderas efter 7 dagar.</div></span><button class="sw${LOGREQ.approval_required ? " on" : ""}" data-a="logapproval"></button></div>${LOGREQ.pending ? `<div class="note">En administratör har bett om den fullständiga loggen (14 dygn, sanerad). Den raderas efter 7 dagar.</div><div class="seg"><button class="mini" data-a="logsend">Skicka loggen</button><button class="mini" data-a="logdeny">Avvisa</button></div>` : ""}` : `<div class="note">Laddar…</div>`}
       ${LG ? (LG.length ? LG.map((r) => `<div class="plrow" style="display:block;font-size:.8rem"><span class="note">${esc(new Date(r.ts).toLocaleTimeString(((window.I18N && window.I18N.locale) || "sv-SE")))} · ${esc(r.lvl)} · ${esc(r.src)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.msg)}</div></div>`).join("") : `<div class="note">Inget i loggen.</div>`) : `<div class="note">Laddar…</div>`}`,
-    appen: () => `<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${CL() ? "" : "on"}">Ny (standard)</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
+    appen: () => `${canCards() ? `<div class="setrow"><span>Ändra kort<div class="note">Vilka kort som visas, i vilken ordning och på vilken skärm</div></span><button class="mini" data-a="cards">Ändra kort</button></div>` : ""}<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${CL() ? "" : "on"}">Ny (standard)</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
       <div class="note" style="margin-top:6px">Språk / Language</div><div class="seg" data-noi18n>${Object.entries(I18N.languages).map(([k, v]) => `<button data-s="lang:${k}" class="${I18N.lang === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
       <div class="seg"><a class="mini" href="${I18N.TRANSLATE_URL}" target="_blank" rel="noopener">Hjälp till att översätta</a><a class="mini" href="${SPONSOR_URL}" target="_blank" rel="noopener">❤️ Sponsra EnergyWizard</a></div>
       ${ER() === "owner" ? `<div class="setrow"><span>Veckobrev med nyheter<div class="note">${NEWS && NEWS.status === "confirmed" ? "Du får det varje torsdag kl 11" : NEWS && NEWS.status === "pending" ? "Väntar på att du bekräftar via mejlet" : "Varje torsdag kl 11, via e-post"}</div></span><button class="mini" data-a="newsopen">${NEWS && NEWS.status !== "none" ? "Visa" : "Anmäl"}</button></div>` : ""}
@@ -2035,6 +2310,7 @@ document.addEventListener("click", async (e) => {
   if (a === "update") return updateSheet();
   if (a === "updatedismiss") { const u = (UPD && UPD.status) || {}; if (u.latest) LS.set("ew_update_dismissed_" + u.latest, "1"); closeSheet(); return render(); }
   if (a === "settings") { NL = null; return settingsSheet(); }
+  if (a === "cards") return cardsSheet();
   if (a === "health") return healthSheet();
   if (a === "access") return accessSheet(c);
   if (a === "cardata") return carDataSheet(c);

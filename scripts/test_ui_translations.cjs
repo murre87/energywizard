@@ -146,7 +146,8 @@ function checkScreenshotCards(lang,tr) {
   ];
   ctx.PC = {slots: [{}]};
   const planHtml = ctx.planList();
-  assert.match(planHtml, /^<section class="card planlist".*class="planhead".*class="qgrid".*Sol idag.*class="plrow on".*22:45–24:00.*<\/section><section class="card pccard"><div id="pcslot">/);
+  // Mockens ordning: rubrik, kommande rader, staplar (klockan), rutor, solrad
+  assert.match(planHtml, /^<section class="card planlist".*class="planhead".*class="plrow on".*22:45–24:00.*<\/section><section class="card pccard"><div id="pcslot">.*class="qgrid".*Sol idag/);
   assert.equal((planHtml.match(/class="card qt"/g) || []).length, 6);
   const tiles = [...planHtml.matchAll(/<h4>(.*?)<\/h4><div class="qv">(.*?)<\/div>/g)];
   for (const [index, label, value] of [[0, 'Inne', '20.4°C'], [1, 'Nät', '2.7 kW'], [2, 'Sol', '1.3 kW'], [3, 'Batteri', '43 %']]) {
