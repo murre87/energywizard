@@ -2,6 +2,11 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.454 (2026-12-28)
+- **Såld solel skiljs från el som batteriet säljer.** Återbetalningen, besparingarna och månadsrapporten räknade all export som solel, även el från batteriet som säljs på natten. Nu räknas högst det solcellerna ger just då som såld solel. Resten visas som Sålt från batteriet och ingår inte i solcellernas nytta. Tidigare månader rättas en gång om mätvärdena finns kvar. Felrapport och idé från Lars Frisk (larsfrisk/energywizard, AGPL-3.0).
+- **Lugnare logg.** "1-minutslogg sparad" skrivs inte längre varje minut, bara efter en start och när sparandet fungerar igen efter ett fel. Mätvärdena sparas varje minut som förut, och misslyckade sparningar syns i loggen. Från Lars Frisk (larsfrisk/energywizard, AGPL-3.0).
+- Ändringar i inställningsfilen läses alltid in, även när de kommer tätt efter varandra.
+
 ## 1.2.453 (2026-12-28)
 - **Nya gränssnittet syns nu på riktigt i appen.** Flödet på Hem är ombyggt till den godkända A-designen med cirkelnoder och huset i mitten; förut låg gamla rektangelkorten kvar. Inga flödeslinjer går över text.
 - **Hela appen i A-designen.** Alla skärmar (Hem, Bil, Hus, Plan, Historik, Nyheter, ark och inställningar) har nu samma svarta 3D-stil som mocken: upphöjda kort och knappar, 3D-ratt på Bil, flytande pill-meny och gradientnamn.
