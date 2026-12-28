@@ -1,0 +1,1 @@
+- **GitHub-releaser.** När en versionstagg (v*) pushas skapas nu en GitHub-release med ändringsloggens avsnitt för samma version, så släppen syns och går att följa även utanför Home Assistant-tillägget.
