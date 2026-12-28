@@ -6639,5 +6639,22 @@
   "Nästa steg": "次のステップ",
   "Laddning styrs efter pris och avresa": "充電は価格と出発に合わせて制御",
   "Pris per timme och vad huset gör": "時間ごとの価格と家の動き",
-  "Vad styrningen och solen har gett": "制御と太陽光の成果"
+  "Vad styrningen och solen har gett": "制御と太陽光の成果",
+  "Ändra kort": "カードを変更",
+  "Välj vilka kort som visas, i vilken ordning och på vilken skärm. Valet sparas på den här enheten för din användare.": "表示するカード、順序、画面を選択してください。選択はこのデバイスにあなたのユーザー用に保存されます。",
+  "Dolt": "非表示",
+  "Flytta upp": "上へ移動",
+  "Flytta ner": "下へ移動",
+  "Visas på": "表示画面",
+  "Återställ korten": "カードをリセット",
+  "Korten är återställda": "カードがリセットされました",
+  "Vilka kort som visas, i vilken ordning och på vilken skärm": "表示するカード、順序、画面",
+  "Huvudbil": "メインの車",
+  "Andra bilen": "もう1台の車",
+  "Elpris och laddning": "電気料金と充電",
+  "Rapport i skuggläge": "シャドウモードのレポート",
+  "Snabbrutor": "クイックタイル",
+  "Planklockan": "プラン時計",
+  "Effektgraf": "電力グラフ",
+  "Premium": "Premium"
 }

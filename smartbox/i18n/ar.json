@@ -6639,5 +6639,22 @@
   "Nästa steg": "الخطوة التالية",
   "Laddning styrs efter pris och avresa": "الشحن يتبع السعر وموعد المغادرة",
   "Pris per timme och vad huset gör": "السعر لكل ساعة وما يفعله المنزل",
-  "Vad styrningen och solen har gett": "ما قدمه التحكم والشمس"
+  "Vad styrningen och solen har gett": "ما قدمه التحكم والشمس",
+  "Ändra kort": "تغيير البطاقات",
+  "Välj vilka kort som visas, i vilken ordning och på vilken skärm. Valet sparas på den här enheten för din användare.": "اختر البطاقات التي تظهر وبأي ترتيب وعلى أي شاشة. يُحفظ الاختيار على هذا الجهاز لمستخدمك.",
+  "Dolt": "مخفي",
+  "Flytta upp": "نقل لأعلى",
+  "Flytta ner": "نقل لأسفل",
+  "Visas på": "يظهر على",
+  "Återställ korten": "إعادة تعيين البطاقات",
+  "Korten är återställda": "تمت إعادة تعيين البطاقات",
+  "Vilka kort som visas, i vilken ordning och på vilken skärm": "البطاقات التي تظهر وبأي ترتيب وعلى أي شاشة",
+  "Huvudbil": "السيارة الرئيسية",
+  "Andra bilen": "السيارة الأخرى",
+  "Elpris och laddning": "سعر الكهرباء والشحن",
+  "Rapport i skuggläge": "تقرير في وضع الظل",
+  "Snabbrutor": "مربعات سريعة",
+  "Planklockan": "ساعة الخطة",
+  "Effektgraf": "رسم بياني للطاقة",
+  "Premium": "Premium"
 }

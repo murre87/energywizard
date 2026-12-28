@@ -6639,5 +6639,22 @@
   "Nästa steg": "Next step",
   "Laddning styrs efter pris och avresa": "Charging follows price and departure",
   "Pris per timme och vad huset gör": "Price per hour and what the house does",
-  "Vad styrningen och solen har gett": "What the control and the sun have given"
+  "Vad styrningen och solen har gett": "What the control and the sun have given",
+  "Ändra kort": "Change cards",
+  "Välj vilka kort som visas, i vilken ordning och på vilken skärm. Valet sparas på den här enheten för din användare.": "Choose which cards are shown, in what order and on which screen. The choice is saved on this device for your user.",
+  "Dolt": "Hidden",
+  "Flytta upp": "Move up",
+  "Flytta ner": "Move down",
+  "Visas på": "Shown on",
+  "Återställ korten": "Reset the cards",
+  "Korten är återställda": "The cards have been reset",
+  "Vilka kort som visas, i vilken ordning och på vilken skärm": "Which cards are shown, in what order and on which screen",
+  "Huvudbil": "Main car",
+  "Andra bilen": "The other car",
+  "Elpris och laddning": "Electricity price and charging",
+  "Rapport i skuggläge": "Report in shadow mode",
+  "Snabbrutor": "Quick tiles",
+  "Planklockan": "Plan clock",
+  "Effektgraf": "Power chart",
+  "Premium": "Premium"
 }

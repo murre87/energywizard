@@ -929,3 +929,16 @@ html:not([data-classic]) .plrow.on b { color:var(--txt); }
 html:not([data-classic]) .plrow .note { display:block; }
 html:not([data-classic]) .tile .seg button { font-size:10.5px; padding:9px 0; letter-spacing:-.2px; }
 html:not([data-classic]) .sw, html:not([data-classic]) .sw.on { box-shadow:var(--sunken-shadow); }
+
+/* Kortval: Ändra kort-knapp + redigeringsrader i samma design */
+.cardeditbtn { align-self:center; }
+.cardrow { padding:12px 2px; }
+.cardrow + .cardrow { border-top:1px solid rgba(128,134,160,.18); }
+.cardrow.dim { opacity:.45; }
+.cardrow-t { font-size:14.5px; margin-bottom:8px; }
+.cardrow-c { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.cardrow-c .mini { min-height:40px; padding:8px 14px; }
+.cardrow-c select { max-width:130px; }
+html:not([data-classic]) .cardrow-c select { border-radius:999px; padding:9px 12px; font-weight:700; }
+html:not([data-classic]) .svline { display:block; }
+html:not([data-classic]) .svline .seg { margin-top:12px; }
