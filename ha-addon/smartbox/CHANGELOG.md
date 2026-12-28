@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.456 (2026-12-28)
+- **Hela appen exakt som mocken.** Svart 3D i mörkt läge (lila sken, kolgrå upphöjda kort, ratt med tick-märken på Hus, togglar, sliders, chip-rader och pill-meny) och Vit mjuk i ljust läge (off-white neumorfism, orange accent) - samma skärmar och innehåll, bara färg och skugga byts. Hem har priskort, energiflöde med solida nodkort (inga linjer över text), Mer just nu, Sparat med slider, nästa steg, varningar och premiumkort i mockens ordning.
+- **Ändra kort.** Tryck på Ändra kort längst ner på en skärm (eller Inställningar → Appen) för att välja vilka kort som visas, i vilken ordning och på vilken skärm. Valet sparas per användare på enheten, varningar kan flyttas men aldrig döljas, och Återställ korten ger tillbaka standardordningen.
+
 ## 1.2.455 (2026-12-28)
 - **HGW-notisen falsklarmar inte längre vid 59 °C.** Den beräknade HGW-detektorn kräver nu att tanktoppen ligger minst 2 °C under varmvattenmålet innan en stabil hög topp räknas som HGW; en tank som bara står stilla 1 °C under målet ger ingen notis.
 

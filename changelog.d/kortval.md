@@ -1,1 +1,0 @@
-- **Ändra kort.** Tryck på Ändra kort längst ner på en skärm (eller Inställningar → Appen) för att välja vilka kort som visas, i vilken ordning och på vilken skärm. Valet sparas per användare på enheten, varningar kan flyttas men aldrig döljas, och Återställ korten ger tillbaka standardordningen.
