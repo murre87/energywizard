@@ -1,0 +1,1 @@
+- **Laddningen pendlar inte längre när laddboxens fasström saknas (#1274).** Zaptec och andra generiska laddboxar lämnade bara total ström, så säkringsskyddet räknade bilens ampere som huslast och stoppade laddningen. Fasströmmarna `current_phase_1`–`3` kopplas in när de finns, annars uppskattas strömmen ur laddeffekten.

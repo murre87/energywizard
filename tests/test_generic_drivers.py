@@ -62,6 +62,7 @@ def test_charger_read_state():
         state = GenericChargerDriver(id="x", entities={"status": "sensor.s", "current_limit": "number.n"}).read_state()
     # current_limit utan current_import -> strömmen är gränsen (märkt); ingen effektentitet -> power_kw None
     assert state == {"status": "charging", "status_raw": "charging", "current_a": 10.0, "current_is_limit": True,
+                     "current_l1": None, "current_l2": None, "current_l3": None,
                      "power_kw": None, "phases": None}
 
 

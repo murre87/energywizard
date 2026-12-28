@@ -1617,6 +1617,15 @@ def _zaptec_charger_entities(ents):
         out["current_limit"] = limit["e"]
     if power:
         out["power"] = power["e"]
+    # #1274: fasströmmarna behövs för säkringsskyddet. Utan dem räknas bilens
+    # ström som huslast och laddningen pendlar av/på.
+    for i, suffixes in enumerate((
+            ["current_phase_1", "current_l1", "strom_fas_1", "ström_fas_1"],
+            ["current_phase_2", "current_l2", "strom_fas_2", "ström_fas_2"],
+            ["current_phase_3", "current_l3", "strom_fas_3", "ström_fas_3"]), 1):
+        hit = pick("sensor", suffixes, {"A"})
+        if hit:
+            out[f"current_l{i}"] = hit["e"]
     return out
 
 

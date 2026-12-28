@@ -3377,9 +3377,11 @@ while True:
 
             # Säkring Matematik
             # Laddboxarnas fasströmmar (alla laddboxar i installationen) dras av från husets last
-            ev_l1 = sum(((d or {}).get('current_l1') or 0) for d in _charger_list)
-            ev_l2 = sum(((d or {}).get('current_l2') or 0) for d in _charger_list)
-            ev_l3 = sum(((d or {}).get('current_l3') or 0) for d in _charger_list)
+            _house_phase_a = (avg_hl1, avg_hl2, avg_hl3)
+            _ev_phase_from_chargers = [ev_power.charger_phase_currents(d, _house_phase_a) for d in _charger_list]
+            ev_l1 = sum(p[0] for p in _ev_phase_from_chargers)
+            ev_l2 = sum(p[1] for p in _ev_phase_from_chargers)
+            ev_l3 = sum(p[2] for p in _ev_phase_from_chargers)
             if _EV_METER["in"] is False:          # laddboxen sitter inte bakom mätaren: inget att dra av från fasströmmarna
                 ev_l1 = ev_l2 = ev_l3 = 0
 
@@ -3397,8 +3399,8 @@ while True:
             _ev_phase_a = [0.0, 0.0, 0.0]
             for _cd in physical_charger_data.values():
                 if _cd:
-                    for _k, _key in enumerate(("current_l1", "current_l2", "current_l3")):
-                        _ev_phase_a[_k] += float(_cd.get(_key) or 0)
+                    for _k, _amp in enumerate(ev_power.charger_phase_currents(_cd, (avg_hl1, avg_hl2, avg_hl3))):
+                        _ev_phase_a[_k] += _amp
             ev_fuse_cap_a = fuse_model.ev_cap_a(_fuse_cfg["fuse_a"], _ev_phase_a, margin_a=_fuse_cfg["margin_a"],
                                                 pending_a=_ramp.pending_a("ev"))
             # Färsk fasvis mätdata? Grinden för laddning över huvudsäkringen
