@@ -22,8 +22,8 @@ import os
 # (utan den finns inget att styra), sedan mätare och säkring (blockerar
 # skarp styrning i verifieringen), sist innetemp (varnar, får godkännas
 # medvetet — men ska synas exakt, inte gömmas).
-MISSING_IDS = ("utrustning", "pumpadress", "lastmatare", "sakring",
-               "innetemp")
+MISSING_IDS = ("utrustning", "pumpadress", "pumpborvarde",
+               "batteridrivrutin", "lastmatare", "sakring", "innetemp")
 
 
 def husdata_hosts(cfg: dict | None, env: dict | None = None) -> list:
@@ -75,6 +75,56 @@ def pump_address_missing(cfg: dict | None, env: dict | None = None) -> bool:
                 and not husdata_hosts(cfg, env))
 
 
+def pump_setpoint_missing(cfg: dict | None) -> bool:
+    """HA-pump sparad utan skrivväg för värmen (Karlskrona 8741750c).
+
+    ha_entities utan room_target och utan curve_offset kan bara läsa:
+    set_room_temp() returnerar False och loggar "läser bara, styr
+    inte". Ändå räknades pumpen som styrbar och nästa steg blev
+    "slå på skarp styrning" — samma klass som Stockholm-pumpadressen.
+    generic_climate utan climate-entitet är samma sak.
+    """
+    hp = _d(_d(cfg).get("heat_pump"))
+    if not hp or hp.get("enabled") is False:
+        return False
+    driver = str(hp.get("driver") or "")
+    ents = _d(hp.get("entities"))
+    if driver == "ha_entities":
+        return not (ents.get("room_target") or ents.get("curve_offset"))
+    if driver == "generic_climate":
+        return not (ents.get("climate") or ents.get("room_target"))
+    return False
+
+
+# FTW-drivrutiner för kommersiella SvK-anläggningar (50-125 kW /
+# 261 kWh), aldrig ett vanligt hembatteri. deye-svk är en lean-variant
+# för samma SUN-hybrid som deye och räknas inte hit.
+CI_SVK_PREFIXES = ("50-125k-svk", "konja-261-svk")
+
+
+def battery_driver_mismatch(cfg: dict | None) -> bool:
+    """Sparat hembatteri med C&I/SvK-drivrutin (Karlskrona 8741750c).
+
+    50-125k-svk är Solis S6 50-125 kW C&I för SvK FFR/FCR; mot ett
+    10-15 kWh hembatteri svarar den inte (serial number INIT FAIL i
+    loggen) och batteriet såg ändå sparat/klart ut. Kapacitet >= 50
+    kWh kan vara en riktig C&I-anläggning och jagas inte.
+    """
+    bat = _d(_d(cfg).get("battery"))
+    if not bat or bat.get("enabled") is False:
+        return False
+    if str(bat.get("driver") or "") != "ftw":
+        return False
+    driver = str(_d(bat.get("ftw")).get("driver") or "")
+    if not driver.startswith(CI_SVK_PREFIXES):
+        return False
+    try:
+        capacity = float(bat.get("capacity_kwh"))
+    except (TypeError, ValueError):
+        capacity = 0.0
+    return capacity < 50
+
+
 def _d(v) -> dict:
     return v if isinstance(v, dict) else {}
 
@@ -103,6 +153,17 @@ def missing(cfg: dict | None, settings: dict | None = None,
     # sökknappen i samma kort — aldrig gömd bakom "slå på skarpt".
     if pump_address_missing(cfg):
         out.append({"id": "pumpadress", "blocking": True})
+
+    # Pump utan börvärde/kurvförskjutning är sparad men kan inte styra
+    # värmen (Karlskrona): namnge exakt, blockera "slå på skarpt" som
+    # nästa steg, och låt kortet rensa sig när entiteten väljs.
+    if pump_setpoint_missing(cfg):
+        out.append({"id": "pumpborvarde", "blocking": True})
+
+    # Hembatteri med C&I/SvK-drivrutin svarar inte och ska sökas om
+    # med vanlig hembatteridrivrutin. Blockerar inte annan styrning.
+    if battery_driver_mismatch(cfg):
+        out.append({"id": "batteridrivrutin", "blocking": False})
 
     pm = _d(cfg.get("power_meter"))
     if not (pm.get("entities") or pm.get("entity") or pm.get("driver")):
@@ -136,7 +197,8 @@ def missing(cfg: dict | None, settings: dict | None = None,
 # (med provskrivning), inte ett generiskt systemtest. Blockerande
 # mätare/säkring går före allt annat: utan dem är skyddet blint även
 # i ett hus som redan styr.
-NEXT_STEP_IDS = ("approve_equipment", "connect_pump", "connect_meter",
+NEXT_STEP_IDS = ("approve_equipment", "connect_pump",
+                 "connect_pump_setpoint", "connect_meter",
                  "choose_fuse", "turn_sharp", "verify_sharp",
                  "system_test")
 
@@ -170,6 +232,8 @@ def next_step(cfg: dict | None, settings: dict | None = None,
                 if m.get("blocking") and m.get("id") != "utrustning"]
     if "pumpadress" in blocking:
         return {"id": "connect_pump"}
+    if "pumpborvarde" in blocking:
+        return {"id": "connect_pump_setpoint"}
     if "lastmatare" in blocking:
         return {"id": "connect_meter"}
     if "sakring" in blocking:

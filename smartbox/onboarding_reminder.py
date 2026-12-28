@@ -24,6 +24,8 @@ DUE_AFTER_S = 24 * 3600
 NEXT_STEP = {
     "utrustning": "sok_i_mitt_hem",
     "pumpadress": "sok_husdata",
+    "pumpborvarde": "sok_i_mitt_hem",
+    "batteridrivrutin": "sok_i_mitt_hem",
     "lastmatare": "koppla_elmatare",
     "sakring": "valj_sakring",
     "innetemp": "valj_givare",

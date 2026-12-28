@@ -588,8 +588,24 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
         who = "EnergyWizard bestämmer när det laddar och laddar ur." if ctrl == "styr" else \
             "EnergyWizard läser batteriet; styrningen sker " + \
             ("av någon annan (samarbete)." if ctrl == "samarbete" else "inte skarpt än.")
+        warn, warn_note = False, ""
+        try:
+            import onboarding_status as _onb
+            if _onb.battery_driver_mismatch(cfg):
+                # Karlskrona: C&I/SvK-drivrutin mot hembatteri svarar
+                # inte — säg det, presentera aldrig som friskt batteri.
+                warn = True
+                who += (" Drivrutinen som är vald är för kommersiella "
+                        "SvK-anläggningar (50–125 kW), inte ett vanligt "
+                        "hembatteri, så batteriet svarar inte.")
+                warn_note = ("Sök i mitt hem igen under Inställningar så "
+                             "föreslås hembatteridrivrutinen för ditt "
+                             "märke i stället.")
+        except Exception:
+            pass
         items.append(_item(
             "batteri", "Styr", "Hembatteri", who,
+            warn=warn, warn_note=warn_note,
             confirmed="Hembatteri" + (", styrs av EnergyWizard" if ctrl == "styr" else f" ({ctrl or 'läge ej valt'})"),
             fix="Då rättar vi batteriet först. Ni stannar i skuggläge tills det är klart."))
     else:
@@ -608,7 +624,24 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
             + (" Stämmer det att Shellyn sitter på värmepumpen — inte på något annat?"
                if via == " via Shelly" else "")
         )
-        warn, warn_note = False, ""
+        warn, warn_note, blocking = False, "", False
+        try:
+            import onboarding_status as _onb
+            if _onb.pump_setpoint_missing(cfg):
+                blocking = True
+                # Karlskrona: pump utan börvärde/kurvförskjutning kan
+                # bara läsas — verifieringen får aldrig säga att
+                # värmen styrs.
+                warn = True
+                desc = ("EnergyWizard läser värmepumpen, men inget "
+                        "rumsbörvärde eller kurvförskjutning är vald, "
+                        "så värmen kan inte styras ännu.")
+                warn_note = ("Sök i mitt hem igen under Inställningar, "
+                             "eller välj pumpens rumsbörvärde (number "
+                             "eller climate) under Inställningar → "
+                             "Utrustning. Sedan kan värmen styras.")
+        except Exception:
+            pass
         if driver == "thermia_husdata":
             extra, warn, warn_note = _husdata_card(
                 facts.get("husdata"),
@@ -618,7 +651,10 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
         items.append(_item(
             "varmepump", "Styr", f"Värmepump{via}", desc,
             warn=warn, warn_note=warn_note,
-            confirmed=f"Värmepump{via}, styrs av EnergyWizard",
+            confirmed=(f"Värmepump{via}, läses bara (börvärde saknas)"
+                       if warn and driver == "ha_entities"
+                       else f"Värmepump{via}, styrs av EnergyWizard"),
+            blocking=blocking,
             fix="Då rättar vi värmepumpen först. Att styra fel sak är värre än att vänta."))
     else:
         eh = _d(cfg.get("electric_heat"))
