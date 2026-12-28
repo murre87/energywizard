@@ -1,1 +1,2 @@
 - **Nya gränssnittet syns nu på riktigt i appen.** Flödet på Hem är ombyggt till den godkända A-designen med cirkelnoder och huset i mitten; förut låg gamla rektangelkorten kvar. Inga flödeslinjer går över text.
+- **Hela appen i A-designen.** Alla skärmar (Hem, Bil, Hus, Plan, Historik, Nyheter, ark och inställningar) har nu samma svarta 3D-stil som mocken: upphöjda kort och knappar, 3D-ratt på Bil, flytande pill-meny och gradientnamn.
