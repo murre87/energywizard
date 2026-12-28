@@ -1109,3 +1109,45 @@ html[data-flat] .pricecard .big.spot { color:var(--spot); }
   --sunken-bg:#e8eef6; --sunken-shadow:inset 0 2px 6px rgba(15,23,42,.10); --knob-bg:#ffffff; --body-bg:#f2f5fa; } }
 html[data-classic] .pricecard .big { background:none; box-shadow:none; color:var(--txt); }
 html[data-classic] .pricecard .big.spot { color:var(--spot); }
+
+/* ---- Anpassa kort direkt på skärmen (långtryck / dra-och-släpp) + Kommande körningar & Prisgraf (2026-12-28) ---- */
+.cardeditrow { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; flex:none; }
+.card-editing { display:grid; gap:14px; }
+.cardeditbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:10px 14px; }
+.cardeditbar-b { display:flex; gap:8px; flex:none; }
+@keyframes ewJiggleA { 0%, 100% { transform:rotate(-.3deg); } 50% { transform:rotate(.3deg); } }
+@keyframes ewJiggleB { 0%, 100% { transform:rotate(.3deg); } 50% { transform:rotate(-.3deg); } }
+.card-editing .ew-editcard:nth-child(odd):not(.dragging) { animation:ewJiggleA .36s ease-in-out infinite; }
+.card-editing .ew-editcard:nth-child(even):not(.dragging) { animation:ewJiggleB .38s ease-in-out infinite; }
+@media (prefers-reduced-motion:reduce) { .card-editing .ew-editcard { animation:none !important; } }
+.ew-editcard { position:relative; transition:transform .16s ease, opacity .16s ease; user-select:none; -webkit-user-select:none; }
+.ew-editcard.dim { opacity:.52; }
+.ew-editcard.dragging { z-index:20; opacity:.94; box-shadow:0 18px 38px rgba(0,0,0,.35); }
+.ew-editcard.drop-target { outline:2px dashed var(--accent, var(--acc)); outline-offset:3px; }
+.ew-edithdr { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line, rgba(128,134,160,.18)); }
+.ew-dragh { display:flex; align-items:center; gap:8px; min-width:0; flex:1; cursor:grab; }
+.ew-dragh:active { cursor:grabbing; }
+.ew-dragh b { font-size:.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ew-grip { flex:none; padding:3px 7px; border-radius:9px; font-size:.82rem; letter-spacing:-1px; color:var(--mut); background:var(--sunken-bg, var(--bg)); box-shadow:var(--sn-in-sm, var(--sunken-shadow, inset 2px 2px 5px rgba(0,0,0,.2))); }
+.ew-editctl { display:flex; align-items:center; gap:6px; flex:none; }
+.ew-mvbtn { width:32px; height:32px; min-width:32px; min-height:32px; padding:0; border-radius:50%; display:grid; place-items:center; font-size:.9rem; }
+.ew-mvbtn[disabled] { opacity:.35; pointer-events:none; }
+.ew-lock { font-size:.95rem; padding:0 6px; opacity:.75; }
+.ew-editbody { pointer-events:none; }
+.ew-editbody > .card { box-shadow:none !important; border:0 !important; padding:0 !important; background:transparent !important; }
+
+/* Kommande körningar (mini-tidslinje) & Prisgraf */
+.runscard { cursor:pointer; display:grid; gap:8px; }
+.runshead { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.runshead b { font-size:.98rem; }
+.runhdr { display:grid; grid-template-columns:minmax(96px, 1.15fr) 1fr 78px; gap:8px; align-items:center; font-size:.7rem; color:var(--mut); font-weight:600; }
+.runticks { display:flex; justify-content:space-between; padding:0 2px; font-variant-numeric:tabular-nums; }
+.runslist { display:grid; gap:7px; }
+.runrow { display:grid; grid-template-columns:minmax(96px, 1.15fr) 1fr 78px; gap:8px; align-items:center; font-size:.84rem; }
+.runlbl { display:flex; align-items:center; gap:6px; min-width:0; font-weight:600; }
+.runlbl span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.runtrk { position:relative; height:9px; border-radius:99px; background:var(--sunken-bg, var(--bg)); box-shadow:var(--sn-in-sm, var(--sunken-shadow, inset 2px 2px 5px rgba(0,0,0,.22))); overflow:hidden; }
+.runtrk i { position:absolute; top:1.5px; bottom:1.5px; border-radius:99px; min-width:6px; }
+.runwin { text-align:right; font-size:.76rem; color:var(--mut); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pgraphcard .bars span.hi { background:var(--bad, #ef4444); opacity:.8; }
+

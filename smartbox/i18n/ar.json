@@ -6666,5 +6666,20 @@
   "Uppdatera Android-appen": "تحديث تطبيق Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "يمكنك التبديل بين ناعم ومسطح وكلاسيكي من الإعدادات ← التطبيق ← النمط.",
   "Byt till platt stil": "التبديل إلى النمط المسطح",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "النمط المسطح – التغيير من الإعدادات ← التطبيق ← النمط"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "النمط المسطح – التغيير من الإعدادات ← التطبيق ← النمط",
+  "Anpassa": "تخصيص",
+  "Återställ": "إعادة ضبط",
+  "Drift och varningar ligger alltid kvar. Dra i": "تبقى حالة التشغيل والتحذيرات ظاهرة دائماً. اسحب",
+  "eller välj kort nedan.": "أو اختر البطاقات أدناه.",
+  "Dra för att flytta": "اسحب للنقل",
+  "Varningar visas alltid": "تظهر التحذيرات دائماً",
+  "Visas när det finns aktuella uppgifter.": "تظهر عند توفر بيانات حالية.",
+  "Kommande körningar": "التشغيلات القادمة",
+  "Planerad styrning": "تحكم مجدول",
+  "Lägst": "الأدنى",
+  "Ladda batteri": "شحن البطارية",
+  "Förvärm hus": "تدفئة مسبقة للمنزل",
+  "Disk och tvätt": "غسيل الأطباق والملابس",
+  "Använd batteri": "استخدام البطارية",
+  "Prisgraf": "مخطط الأسعار"
 }

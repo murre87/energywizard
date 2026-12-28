@@ -48,7 +48,7 @@ def _sample_planclock(now_ts: int):
 
 def test_widget_summary_schema_is_valid():
     jsonschema.Draft202012Validator.check_schema(WIDGET_SCHEMA)
-    assert WIDGET_SCHEMA["x-api-version"] == "1.0.0"
+    assert WIDGET_SCHEMA["x-api-version"] == "1.1.0"
 
 
 def test_build_summary_matches_contract_and_hides_savings_for_guest():

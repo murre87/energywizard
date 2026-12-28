@@ -6666,5 +6666,20 @@
   "Uppdatera Android-appen": "Aggiorna l’app Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Puoi scegliere tra Morbido, Piatto e Classico in Impostazioni → App → Stile.",
   "Byt till platt stil": "Passa allo stile piatto",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Stile piatto – modifica in Impostazioni → App → Stile"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Stile piatto – modifica in Impostazioni → App → Stile",
+  "Anpassa": "Personalizza",
+  "Återställ": "Ripristina",
+  "Drift och varningar ligger alltid kvar. Dra i": "Stato e avvisi restano sempre visibili. Trascina",
+  "eller välj kort nedan.": "oppure scegli le schede qui sotto.",
+  "Dra för att flytta": "Trascina per spostare",
+  "Varningar visas alltid": "Gli avvisi sono sempre visibili",
+  "Visas när det finns aktuella uppgifter.": "Mostrato quando ci sono dati aggiornati.",
+  "Kommande körningar": "Avvii programmati",
+  "Planerad styrning": "Controllo pianificato",
+  "Lägst": "Minimo",
+  "Ladda batteri": "Carica batteria",
+  "Förvärm hus": "Preriscalda casa",
+  "Disk och tvätt": "Lavastoviglie e bucato",
+  "Använd batteri": "Usa batteria",
+  "Prisgraf": "Grafico prezzi"
 }

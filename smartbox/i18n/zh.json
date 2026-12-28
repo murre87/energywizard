@@ -6666,5 +6666,20 @@
   "Uppdatera Android-appen": "更新 Android 應用程式",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "您可在「設定 → 應用程式 → 風格」中切換柔和、平面與經典。",
   "Byt till platt stil": "切換為平面風格",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "平面風格 – 可在「設定 → 應用程式 → 風格」中更改"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "平面風格 – 可在「設定 → 應用程式 → 風格」中更改",
+  "Anpassa": "自訂",
+  "Återställ": "重設",
+  "Drift och varningar ligger alltid kvar. Dra i": "系統狀態與警告會始終保留。拖曳",
+  "eller välj kort nedan.": "或在下方選擇卡片。",
+  "Dra för att flytta": "拖曳以移動",
+  "Varningar visas alltid": "警告始終顯示",
+  "Visas när det finns aktuella uppgifter.": "有最新資料時顯示。",
+  "Kommande körningar": "即將執行的排程",
+  "Planerad styrning": "已排程控制",
+  "Lägst": "最低",
+  "Ladda batteri": "電池充電",
+  "Förvärm hus": "預熱房屋",
+  "Disk och tvätt": "洗碗與洗衣",
+  "Använd batteri": "使用電池",
+  "Prisgraf": "電價圖表"
 }

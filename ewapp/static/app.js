@@ -153,8 +153,8 @@ function showLogin(msg) {
   $("#lf").onsubmit = async (e) => { e.preventDefault(); try { await api("login", { user: $("#un").value, password: $("#pw").value }); start(); } catch (er) { if (isOfflineErr(er)) showOffline(); else showLogin(er.message); } };
 }
 const ER = () => (ROLE === "owner" && VIEWAS) ? VIEWAS : ROLE;                    // effektiv roll: ägaren kan förhandsgranska Elins vy och gästläget
-const CAN = { family: ["cards", "battery", "theme", "ser", "refreshsoc", "installapp", "tab", "swap", "power", "start", "stop", "auto", "heat_on", "heat_off", "access", "cardata", "lights", "trip", "sch", "schcar", "schtime", "schclock", "clim", "climclock", "climall", "rooms", "greet", "log", "health", "settings", "hp", "hr", "bigchart", "bigrange", "planall", "planview", "histview", "solarsheet", "insights", "peaks", "closesheet", "nowsheet"],
-              guest: ["theme", "ser", "tab", "health", "settings", "swap", "schcar", "cardata", "rooms", "greet", "log", "report", "hp", "hr", "bigchart", "bigrange", "planall", "planview", "histview", "solarsheet", "insights", "peaks", "closesheet", "nowsheet"] };
+const CAN = { family: ["cards", "cardedit", "cardmv", "cardtg", "cardreset", "appupddismiss", "battery", "theme", "ser", "refreshsoc", "installapp", "tab", "swap", "power", "start", "stop", "auto", "heat_on", "heat_off", "access", "cardata", "lights", "trip", "sch", "schcar", "schtime", "schclock", "clim", "climclock", "climall", "rooms", "greet", "log", "health", "settings", "hp", "hr", "bigchart", "bigrange", "planall", "planview", "histview", "solarsheet", "insights", "peaks", "closesheet", "nowsheet"],
+              guest: ["appupddismiss", "theme", "ser", "tab", "health", "settings", "swap", "schcar", "cardata", "rooms", "greet", "log", "report", "hp", "hr", "bigchart", "bigrange", "planall", "planview", "histview", "solarsheet", "insights", "peaks", "closesheet", "nowsheet"] };
 const can = (a) => ER() === "owner" || (ROLE === "owner" && a === "viewas") || (CAN[ER()] || []).includes(a);   // ägaren kan alltid byta tillbaka från förhandsvisningen
 const TABS = { owner: ["hem", "bil", "hus", "plan", "historik", "nyheter"], family: ["hem", "bil", "plan", "nyheter"], guest: ["hem", "bil", "hus", "plan", "historik", "nyheter"] };
 const TABNAME = { hem: "Hem", bil: "Bil", hus: "Hus", plan: "Plan", historik: "Historik", nyheter: "Nyheter" };
@@ -179,6 +179,7 @@ function reportNativeTab() {
   try { window.EnergyWizardNative.onNativeTab(page, warnings, TABS[ER()].join(",")); } catch {}
 }
 function switchTab(v) {
+  cardEditMode = false;
   if (!TABS[ER()].includes(v)) { _nativeReported = ""; reportNativeTab(); return; }   // rollen saknar fliken: native markering snäpper tillbaka
   if (!$("#sheet").hidden) $("#sheet").hidden = true;
   if (v !== page) { try { history.pushState({ page: v }, ""); } catch (e) {} }
@@ -301,16 +302,22 @@ function planChart(p, cars) {
 // tema/stil/huvudbil), så familj/gäst aldrig kan förstöra ägarens layout.
 // Gäst kan inte ändra (bara titta), ägarens förhandsvisning ändrar inget.
 // Standard (inga prefs) = dagens ordning och innehåll exakt.
-let CARD_DEFS = {}, CARD_SEQ = 0;
+let CARD_DEFS = {}, CARD_SEQ = 0, cardEditMode = false, _cardDragging = false;
 const canCards = () => !VIEWAS && can("cards");
 const cardPrefsKey = () => "ew_cards_" + ER() + "_" + (ME || "");
 function cardPrefs() { try { const v = JSON.parse(LS.get(cardPrefsKey(), "{}")); return v && typeof v === "object" ? v : {}; } catch { return {}; } }
 function saveCardPrefs(p) { LS.set(cardPrefsKey(), JSON.stringify(p)); }
 function registerCards(home, defs) {
-  defs.forEach(([id, title, build, when, locked, half]) => {
+  defs.forEach(([id, title, build, when, locked, half, defaultHidden]) => {
     if (when === false) return;
-    CARD_DEFS[id] = { home, title, build, locked: !!locked, half: !!half, seq: CARD_SEQ++ };
+    CARD_DEFS[id] = { home, title, build, locked: !!locked, half: !!half, defaultHidden: !!defaultHidden, seq: CARD_SEQ++ };
   });
+}
+function isCardHidden(id, prefs) {
+  const d = CARD_DEFS[id]; if (!d || d.locked) return false;
+  const p = prefs && prefs[id];
+  if (p && typeof p.hidden === "boolean") return p.hidden;
+  return !!d.defaultHidden;
 }
 function allCardDefs() {
   CARD_DEFS = {}; CARD_SEQ = 0;
@@ -333,8 +340,28 @@ function cardsOnScreen(screen, prefs) {
 function cardsHtml(screen) {
   allCardDefs();
   const prefs = cardPrefs();
-  const parts = cardsOnScreen(screen, prefs)
-    .filter((id) => !(prefs[id] && prefs[id].hidden) || CARD_DEFS[id].locked)
+  const allIds = cardsOnScreen(screen, prefs);
+  if (cardEditMode && canCards()) {
+    const bar = `<div class="card cardeditbar"><span class="note">🔒 <span>Drift och varningar ligger alltid kvar. Dra i</span> <b>⋮⋮</b> <span>eller välj kort nedan.</span></span><div class="cardeditbar-b"><button class="mini" data-a="cardreset">Återställ</button><button class="mini on" data-a="cardedit">✓ <span>Klar</span></button></div></div>`;
+    const list = allIds.map((id, idx) => {
+      const d = CARD_DEFS[id], hid = isCardHidden(id, prefs);
+      let h = ""; try { h = d.build() || ""; } catch {}
+      return `<div class="card ew-editcard${hid ? " dim" : ""}" data-cid="${esc(id)}" data-scr="${esc(screen)}">
+        <div class="ew-edithdr">
+          <div class="ew-dragh" data-drag-cid="${esc(id)}" data-drag-scr="${esc(screen)}" title="Dra för att flytta"><span class="ew-grip" aria-hidden="true">⋮⋮</span><b>${d.title}</b></div>
+          <div class="ew-editctl">
+            <button class="rbtn ew-mvbtn" data-a="cardmv" data-c="${esc(id)}" data-v="-1" ${idx === 0 ? "disabled" : ""} aria-label="Flytta upp">↑</button>
+            <button class="rbtn ew-mvbtn" data-a="cardmv" data-c="${esc(id)}" data-v="1" ${idx === allIds.length - 1 ? "disabled" : ""} aria-label="Flytta ner">↓</button>
+            ${d.locked ? `<span class="ew-lock" title="Varningar visas alltid">🔒</span>` : `<button class="sw${hid ? "" : " on"}" data-a="cardtg" data-c="${esc(id)}" role="switch" aria-checked="${!hid}" aria-label="${hid ? "Visa" : "Dölj"}"></button>`}
+          </div>
+        </div>
+        <div class="ew-editbody">${h || `<div class="note">Visas när det finns aktuella uppgifter.</div>`}</div>
+      </div>`;
+    }).join("");
+    return `<div class="card-editing">${bar}${list}<div class="cardeditrow"><button class="mini cardeditbtn" data-a="cards">Ändra kort</button><button class="mini on cardeditbtn" data-a="cardedit">✓ <span>Klar</span></button></div></div>`;
+  }
+  const parts = allIds
+    .filter((id) => !isCardHidden(id, prefs))
     .map((id) => { try { return [id, CARD_DEFS[id].build() || ""]; } catch { return [id, ""]; } })
     .filter(([, h]) => h);
   let html = "";
@@ -344,8 +371,89 @@ function cardsHtml(screen) {
       html += `<div class="grid2">${h}${next[1]}</div>`; i++;
     } else html += h;
   }
-  const btn = canCards() ? `<button class="mini cardeditbtn" data-a="cards">Ändra kort</button>` : "";
+  const btn = canCards() ? `<div class="cardeditrow"><button class="mini cardeditbtn" data-a="cardedit">✎ <span>Anpassa</span></button><button class="mini cardeditbtn" data-a="cards">Ändra kort</button></div>` : "";
   return html + btn;
+}
+function moveCardInline(id, delta) {
+  allCardDefs();
+  if (!CARD_DEFS[id]) return;
+  const prefs = cardPrefs(), scr = cardScreen(id, prefs), ids = cardsOnScreen(scr, prefs);
+  const i = ids.indexOf(id), j = i + delta;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  ids.forEach((x, n) => { prefs[x] = prefs[x] || {}; prefs[x].order = n; });
+  saveCardPrefs(prefs); render();
+}
+function toggleCardInline(id) {
+  allCardDefs();
+  const d = CARD_DEFS[id]; if (!d || d.locked) return;
+  const prefs = cardPrefs(), cur = isCardHidden(id, prefs);
+  prefs[id] = prefs[id] || {};
+  prefs[id].hidden = !cur;
+  saveCardPrefs(prefs); render();
+}
+function wireCardEdit() {
+  if (!canCards() || typeof document.querySelectorAll !== "function") return;
+  if (!cardEditMode) {
+    document.querySelectorAll(".page .card").forEach((card) => {
+      let tmr = null, sx = 0, sy = 0;
+      const clr = () => { if (tmr) { clearTimeout(tmr); tmr = null; } };
+      card.addEventListener("pointerdown", (e) => {
+        if (e.button && e.button !== 0) return;
+        if (e.target.closest("button, a, input, select, textarea, .ewpc, .dial")) return;
+        sx = e.clientX; sy = e.clientY;
+        tmr = setTimeout(() => { tmr = null; cardEditMode = true; buzz(18); render(); }, 480);
+      });
+      card.addEventListener("pointermove", (e) => { if (tmr && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) clr(); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => card.addEventListener(ev, clr));
+    });
+    return;
+  }
+  document.querySelectorAll("[data-drag-cid]").forEach((handle) => {
+    handle.style.touchAction = "none";
+    handle.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const cid = handle.dataset.dragCid, scr = handle.dataset.dragScr;
+      const cardEl = handle.closest(".ew-editcard"); if (!cardEl) return;
+      const allEls = [...document.querySelectorAll(`.ew-editcard[data-scr="${scr}"]`)];
+      const fromIdx = allEls.indexOf(cardEl); if (fromIdx < 0) return;
+      let toIdx = fromIdx;
+      const startY = e.clientY;
+      _cardDragging = true;
+      cardEl.classList.add("dragging");
+      try { handle.setPointerCapture(e.pointerId); } catch {}
+      const onMove = (ev) => {
+        cardEl.style.transform = `translateY(${ev.clientY - startY}px) scale(1.02)`;
+        allEls.forEach((el, idx) => {
+          el.classList.remove("drop-target");
+          if (idx === fromIdx) return;
+          const r = el.getBoundingClientRect();
+          if (ev.clientY >= r.top && ev.clientY <= r.bottom) { toIdx = idx; el.classList.add("drop-target"); }
+        });
+      };
+      const onEnd = () => {
+        handle.removeEventListener("pointermove", onMove);
+        handle.removeEventListener("pointerup", onEnd);
+        handle.removeEventListener("pointercancel", onEnd);
+        _cardDragging = false;
+        if (toIdx !== fromIdx) {
+          allCardDefs();
+          const prefs = cardPrefs(), ids = cardsOnScreen(scr, prefs);
+          const curIdx = ids.indexOf(cid);
+          if (curIdx >= 0 && toIdx >= 0 && toIdx < ids.length) {
+            ids.splice(curIdx, 1);
+            ids.splice(toIdx, 0, cid);
+            ids.forEach((x, n) => { prefs[x] = prefs[x] || {}; prefs[x].order = n; });
+            saveCardPrefs(prefs);
+          }
+        }
+        render();
+      };
+      handle.addEventListener("pointermove", onMove);
+      handle.addEventListener("pointerup", onEnd);
+      handle.addEventListener("pointercancel", onEnd);
+    });
+  });
 }
 function cardsSheet() {
   if (!canCards()) { toast(ER() === "guest" ? "Gästläge – du kan bara titta" : "Det här kan bara administratören ändra"); return; }
@@ -353,12 +461,12 @@ function cardsSheet() {
   const prefs = cardPrefs();
   const screens = TABS[ER()];
   const row = (id) => {
-    const d = CARD_DEFS[id], p = prefs[id] || {}, scr = cardScreen(id, prefs);
+    const d = CARD_DEFS[id], scr = cardScreen(id, prefs), hid = isCardHidden(id, prefs);
     const opts = screens.map((k) => `<option value="${esc(k)}"${k === scr ? " selected" : ""}>${TABNAME[k]}</option>`).join("");
-    return `<div class="cardrow${p.hidden && !d.locked ? " dim" : ""}">
-      <div class="cardrow-t"><b>${d.title}</b>${p.hidden && !d.locked ? ` <span class="note">Dolt</span>` : ""}</div>
+    return `<div class="cardrow${hid ? " dim" : ""}">
+      <div class="cardrow-t"><b>${d.title}</b>${hid ? ` <span class="note">Dolt</span>` : ""}</div>
       <div class="cardrow-c">
-        ${d.locked ? "" : `<button class="mini" data-card="eye" data-id="${id}">${p.hidden ? "Visa" : "Dölj"}</button>`}
+        ${d.locked ? "" : `<button class="mini" data-card="eye" data-id="${id}">${hid ? "Visa" : "Dölj"}</button>`}
         <button class="mini" data-card="up" data-id="${id}" aria-label="Flytta upp">↑</button>
         <button class="mini" data-card="down" data-id="${id}" aria-label="Flytta ner">↓</button>
         <label class="note"><span>Visas på</span> <select data-card-screen="${id}" aria-label="Visas på">${opts}</select></label>
@@ -381,7 +489,7 @@ function cardsSheet() {
     if (act === "reset") { saveCardPrefs({}); toast("Korten är återställda"); render(); return cardsSheet(); }
     if (!CARD_DEFS[id]) return;
     prefs2[id] = prefs2[id] || {};
-    if (act === "eye" && !CARD_DEFS[id].locked) prefs2[id].hidden = !prefs2[id].hidden;
+    if (act === "eye" && !CARD_DEFS[id].locked) prefs2[id].hidden = !isCardHidden(id, prefs2);
     if (act === "up" || act === "down") {
       const scr = cardScreen(id, prefs2), ids = cardsOnScreen(scr, prefs2);
       const i = ids.indexOf(id), j = act === "up" ? i - 1 : i + 1;
@@ -955,12 +1063,90 @@ function alertsHtml() {
     ? `<section class="card alertcard${a.level === "info" ? " info" : ""}" style="border:1.5px solid ${a.level === "info" ? "#38bdf8" : "#ef4444"}"><b>${a.level === "info" ? "ℹ️" : "⚠️"} <span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</section>`
     : `<section class="card alertcard${a.level === "info" ? " info" : ""}"><div class="ic warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4L2.5 20h19L12 4z"/><path d="M12 10v4M12 17.2v.3"/></svg></div><div><b><span>${esc(a.device)}</span>: <span>${esc(a.title)}</span></b><div style="margin-top:4px">${esc(a.text)}</div><div class="note">${esc(a.hint)}</div>${a.level === "info" ? "" : `<button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button>`}</div></section>`).join("");
 }
+function upcomingRunsCard() {
+  const sl = (PC && PC.slots) || [];
+  if (!sl.length) return "";
+  const t0 = Date.parse(sl[0].t);
+  if (!isFinite(t0)) return "";
+  const hEnd = t0 + 12 * 3600e3;
+  const carNames = Object.fromEntries(((S && S.cars) || []).map((c) => [c.key, c.name]));
+  const tracks = {};
+  const stepMs = sl.length > 1 && isFinite(Date.parse(sl[1].t)) ? (Date.parse(sl[1].t) - t0) : 900e3;
+  const add = (key, icon, label, col, t, isCar = false) => {
+    const w = (tracks[key] = tracks[key] || []);
+    if (w.length && Math.abs(w[w.length - 1].en - t) < 60e3) w[w.length - 1].en = t + stepMs;
+    else w.push({ icon, label, col, st: t, en: t + stepMs, isCar });
+  };
+  for (const s of sl) {
+    const t = Date.parse(s.t);
+    if (!isFinite(t) || t >= hEnd) continue;
+    if (s.hw) add("hw", "💧", "Varmvatten", "var(--acc2, var(--accent))", t);
+    if (s.bat === "charge") add("bc", "🔋", "Ladda batteri", "var(--ok, #22c55e)", t);
+    if (s.ev && typeof s.ev === "object") {
+      for (const [cid, kw] of Object.entries(s.ev)) {
+        if (Number(kw) > 0.05) add("ev:" + cid, "🚗", carNames[cid] || cid, "var(--accent, var(--acc))", t, true);
+      }
+    }
+    if (s.heat === "CHEAP") add("ht", "🔥", "Förvärm hus", "var(--warn, #f59e0b)", t);
+    if (s.spa) add("sp", "🫧", "Spabad", "var(--acc2, var(--accent))", t);
+    if (s.disk) add("dk", "🧺", "Disk och tvätt", "var(--accent, var(--acc))", t);
+    if (s.bat === "discharge" || s.bat === "export") add("bu", "⚡", "Använd batteri", "var(--accent-strong, var(--acc2))", t);
+  }
+  const rows = [];
+  for (const [key, wins] of Object.entries(tracks)) {
+    for (const w of wins) {
+      if (key === "ht" && w.en - w.st >= 10 * 3600e3) continue;
+      rows.push(w);
+    }
+  }
+  rows.sort((a, b) => a.st - b.st || a.en - b.en);
+  if (!rows.length) return "";
+  const fmtH = (ms) => new Date(ms).toTimeString().slice(0, 5);
+  const ticks = [0, 3, 6, 9, 12].map((h) => `<span>${new Date(t0 + h * 3600e3).toTimeString().slice(0, 2)}</span>`).join("");
+  const best = nextCheap();
+  const body = rows.slice(0, 5).map((r) => {
+    const left = Math.max(0, Math.min(96, ((r.st - t0) / (12 * 3600e3)) * 100)).toFixed(1);
+    const width = Math.max(7, Math.min(100 - Number(left), ((r.en - r.st) / (12 * 3600e3)) * 100)).toFixed(1);
+    const nm = r.isCar ? `<span data-noi18n>${esc(r.label)}</span>` : `<span>${esc(r.label)}</span>`;
+    return `<div class="runrow"><div class="runlbl"><span>${r.icon}</span>${nm}</div><div class="runtrk"><i style="left:${left}%;width:${width}%;background:${r.col}"></i></div><div class="runwin" data-noi18n>${fmtH(r.st)}–${fmtH(r.en)}</div></div>`;
+  }).join("");
+  return `<section class="card runscard" data-a="tab" data-v="plan" role="button" tabindex="0"><div class="runshead"><b>Kommande körningar</b>${best ? `<span class="chip ok"><span>Lägst</span> ${fmtH(best.t)} · ${f1(best.avg, 2)} ${moneyUnit()}</span>` : ""}</div><div class="runhdr"><span>Planerad styrning</span><div class="runticks" data-noi18n>${ticks}</div><span></span></div><div class="runslist">${body}</div></section>`;
+}
+function hemPriceGraphCard() {
+  const sl = (PC && PC.slots) || [];
+  if (!sl.length) return "";
+  const byHr = new Map();
+  const nowHr = Math.floor(Date.now() / 3600e3) * 3600e3;
+  for (const s of sl) {
+    const t = Date.parse(s.t);
+    if (!isFinite(t) || s.price == null) continue;
+    const hr = Math.floor(t / 3600e3) * 3600e3;
+    const b = byHr.get(hr) || [];
+    b.push(Number(s.price));
+    byHr.set(hr, b);
+  }
+  const hrs = [...byHr.entries()].slice(0, 20).map(([hr, ps]) => ({ hr, p: ps.reduce((a, b) => a + b, 0) / ps.length, now: hr === nowHr }));
+  if (hrs.length < 3) return "";
+  const sorted = hrs.map((x) => x.p).slice().sort((a, b) => a - b);
+  const lowT = sorted[Math.floor(sorted.length / 3)], hiT = sorted[Math.floor((sorted.length * 2) / 3)];
+  const mx = Math.max(...hrs.map((x) => x.p), 0.5);
+  let best = null;
+  for (let i = 0; i + 1 < hrs.length; i++) {
+    const avg = (hrs[i].p + hrs[i + 1].p) / 2;
+    if (!best || avg < best.avg) best = { st: hrs[i].hr, en: hrs[i + 1].hr + 3600e3, avg };
+  }
+  const fmtH = (ms) => new Date(ms).toTimeString().slice(0, 5);
+  const cur = hrs.find((x) => x.now) || hrs[0];
+  return `<section class="card price pgraphcard" data-a="tab" data-v="plan" role="button" tabindex="0"><div class="head"><div><span class="now">${f1(cur.p, 2)} <small>${moneyUnit()}/kWh</small></span></div>${best ? `<span class="note"><span>Billigast</span> <b data-noi18n>${fmtH(best.st)}–${fmtH(best.en)}</b> (${f1(best.avg, 2)} ${moneyUnit()})</span>` : ""}</div><div class="bars">${hrs.map((h) => `<span class="${h.now ? "now" : h.p <= lowT ? "low" : h.p >= hiT ? "hi" : ""}" style="height:${Math.max(12, Math.round((h.p / mx) * 100))}%"></span>`).join("")}</div><div class="hrs" data-noi18n>${hrs.map((h, i) => `<span>${h.now ? "Nu" : i % 4 === 0 ? new Date(h.hr).toTimeString().slice(0, 2) : ""}</span>`).join("")}</div></section>`;
+}
 function hemCardDefs() {
   const owner = ER() === "owner";
   registerCards("hem", [
     ["hem-pris", "Spotpris", () => priceCard()],
     ["hem-justnu", "Just nu", () => flowCard()],
     ["hem-mer", "Mer just nu", () => merJustNu()],
+    ["hem-korningar", "Kommande körningar", () => upcomingRunsCard()],
+    ["hem-prisgraf", "Prisgraf", () => hemPriceGraphCard(), true, false, false, true],
     ["hem-sparat", "Sparat mot ett vanligt hushåll", () => svLine(), owner],
     ["hem-nastasteg", "Nästa steg", () => nextStepCard(), owner],
     ["hem-autoskarpt", "Skarp styrning slås på automatiskt", () => autoSharpCard(), owner],
@@ -1758,6 +1944,7 @@ function wireReminder() {
   };
 }
 function render() {
+  if (_cardDragging) return;
   if (page === "bil" && !primary() && S && S.cars.length) return chooseCar();
   const warn = S && S.health && S.health.length;
   if (!TABS[ER()].includes(page) && !(page === "historik" && mrMonth)) page = "bil";
@@ -1776,6 +1963,7 @@ function render() {
   wireApprove();
   wireReminder();
   wireNextStep();
+  wireCardEdit();
   if (!REMDone && ER() === "owner") { REMDone = true;
     api("onboarding-reminder").then((d) => { if (d && d.due) { REM = d; render(); } }).catch(() => {}); }
   applyEwOdo();
@@ -2339,6 +2527,10 @@ document.addEventListener("click", async (e) => {
   if (a === "appupddismiss") { const u = androidUpdate(); if (u) LS.set("ew_appupd_dismissed_" + u.latest, "1"); return render(); }
   if (a === "updatedismiss") { const u = (UPD && UPD.status) || {}; if (u.latest) LS.set("ew_update_dismissed_" + u.latest, "1"); closeSheet(); return render(); }
   if (a === "settings") { NL = null; return settingsSheet(); }
+  if (a === "cardedit") { if (!canCards()) return; cardEditMode = !cardEditMode; buzz(14); return render(); }
+  if (a === "cardmv") { if (!canCards()) return; return moveCardInline(c, Number(v) || 0); }
+  if (a === "cardtg") { if (!canCards()) return; return toggleCardInline(c); }
+  if (a === "cardreset") { if (!canCards()) return; saveCardPrefs({}); toast("Korten är återställda"); return render(); }
   if (a === "cards") return cardsSheet();
   if (a === "health") return healthSheet();
   if (a === "access") return accessSheet(c);
