@@ -6666,5 +6666,8 @@
   "Uppdatera Android-appen": "Actualizează aplicația Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Poți comuta între Moale, Plat și Clasic în Setări → Aplicație → Stil.",
   "Byt till platt stil": "Treci la stilul plat",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Stil plat – schimbă în Setări → Aplicație → Stil"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Stil plat – schimbă în Setări → Aplicație → Stil",
+  "Högsta varmvatten vid minuspris": "Apă caldă maximă la preț negativ",
+  "Lagra varmvatten vid minuspris och solöverskott": "Stochează apă caldă la preț negativ și surplus solar",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C. Återgår till vanlig varmvattenstyrning.": "Prio # (BATERIE TERMICĂ): boilerul nu a ajuns la #°C. Revenire la controlul obișnuit al apei calde."
 }

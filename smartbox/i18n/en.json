@@ -6666,5 +6666,8 @@
   "Uppdatera Android-appen": "Update Android app",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "You can switch between Soft, Flat and Classic under Settings → App → Style.",
   "Byt till platt stil": "Switch to flat style",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Flat style – change under Settings → App → Style"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Flat style – change under Settings → App → Style",
+  "Högsta varmvatten vid minuspris": "Highest hot water at negative price",
+  "Lagra varmvatten vid minuspris och solöverskott": "Store hot water at negative price and solar surplus",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C. Återgår till vanlig varmvattenstyrning.": "Prio # (THERMAL BATTERY): The tank did not reach #°C. Returning to normal hot-water control."
 }

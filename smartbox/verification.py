@@ -860,6 +860,10 @@ def build_items(cfg, settings=None, indoor_labels=None, grid_rewards=None, facts
         comfort_bits.append(f"högsta innetemperatur {float(comfort['indoor_max']):g} °C")
     if comfort.get("hot_water_min") is not None:
         comfort_bits.append(f"lägsta varmvatten {float(comfort['hot_water_min']):g} °C")
+    if comfort.get("hot_water_thermal") is False:
+        comfort_bits.append("ingen lagring av varmvatten vid minuspris")
+    elif comfort.get("hot_water_thermal_max") is not None:
+        comfort_bits.append(f"högsta varmvatten vid minuspris {float(comfort['hot_water_thermal_max']):g} °C")
     if comfort.get("car_ready_time"):
         comfort_bits.append(f"bilen klar senast kl {comfort['car_ready_time']}")
     lo = settings.get("heat_feedback_min_sp")
@@ -1176,7 +1180,8 @@ def clean_comfort_limits(body) -> dict:
     body = _d(body)
     out = {}
     ranges = {"indoor_min": (15.0, 23.0), "indoor_max": (19.0, 27.0),
-              "hot_water_min": (35.0, 60.0)}
+              "hot_water_min": (35.0, 60.0),
+              "hot_water_thermal_max": (40.0, 65.0)}
     for key, (lo, hi) in ranges.items():
         if body.get(key) is None:
             continue
@@ -1187,6 +1192,11 @@ def clean_comfort_limits(body) -> dict:
         if not lo <= value <= hi:
             raise ValueError(key)
         out[key] = value
+    if "hot_water_thermal" in body and body.get("hot_water_thermal") is not None:
+        flag = body.get("hot_water_thermal")
+        if flag not in (True, False):
+            raise ValueError("hot_water_thermal")
+        out["hot_water_thermal"] = flag
     if "indoor_min" in out and "indoor_max" in out and out["indoor_min"] >= out["indoor_max"]:
         raise ValueError("indoor_min")
     ready = str(body.get("car_ready_time") or "").strip()

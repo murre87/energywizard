@@ -6666,5 +6666,8 @@
   "Uppdatera Android-appen": "Aktualizovat aplikaci pro Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Mezi styly Měkký, Plochý a Klasický můžete přepínat v Nastavení → Aplikace → Styl.",
   "Byt till platt stil": "Přepnout na plochý styl",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Plochý styl – změňte v Nastavení → Aplikace → Styl"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Plochý styl – změňte v Nastavení → Aplikace → Styl",
+  "Högsta varmvatten vid minuspris": "Nejvyšší teplota teplé vody při záporné ceně",
+  "Lagra varmvatten vid minuspris och solöverskott": "Ukládat teplou vodu při záporné ceně a přebytku ze solárů",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C. Återgår till vanlig varmvattenstyrning.": "Prio # (TEPELNÁ BATERIE): Zásobník nedosáhl #°C. Návrat k běžnému řízení teplé vody."
 }

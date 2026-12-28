@@ -88,6 +88,12 @@
       num("vcomfortmin", "Lägsta innetemperatur", c.indoor_min != null ? c.indoor_min : 19, "0.5", "15", "23") +
       num("vcomfortmax", "Högsta innetemperatur", c.indoor_max != null ? c.indoor_max : 22.5, "0.5", "19", "27") +
       num("vcomfortwater", "Lägsta varmvatten", c.hot_water_min != null ? c.hot_water_min : 40, "1", "35", "60") +
+      num("vcomfortthermal", "Högsta varmvatten vid minuspris",
+          c.hot_water_thermal_max != null ? c.hot_water_thermal_max : 60, "1", "40", "65") +
+      '<label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+      '<input type="checkbox" id="vcomfortthermalon"' +
+      (c.hot_water_thermal === false ? "" : " checked") + "> " +
+      esc(tr("Lagra varmvatten vid minuspris och solöverskott")) + "</label>" +
       '<label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
       esc(tr("Bilen klar senast kl")) +
       ' <input type="text" inputmode="numeric" maxlength="5" placeholder="TT:MM" id="vcomfortcar" value="' +
@@ -431,6 +437,8 @@
       var lo = parseFloat(document.getElementById("vcomfortmin").value);
       var hi = parseFloat(document.getElementById("vcomfortmax").value);
       var water = parseFloat(document.getElementById("vcomfortwater").value);
+      var thermalMax = parseFloat(document.getElementById("vcomfortthermal").value);
+      var thermalOn = document.getElementById("vcomfortthermalon").checked;
       var carTime = document.getElementById("vcomfortcar").value.trim();
       var post = function (url, body) {
         return fetch(url, { method: "POST", credentials: "same-origin",
@@ -452,7 +460,15 @@
       };
       step(tr("komfortgränser"), function () {
         return post("api/verification/comfort", { indoor_min: lo, indoor_max: hi,
-          hot_water_min: water, car_ready_time: carTime });
+          hot_water_min: water, hot_water_thermal_max: thermalMax,
+          hot_water_thermal: thermalOn, car_ready_time: carTime }).then(function () {
+          // Spara lokalt direkt: senare steg (motorns band) kan falla, men
+          // taket och krysset är redan sparade och ska synas vid nästa öppning.
+          if (state.data) state.data.comfort = Object.assign({}, state.data.comfort,
+            { indoor_min: lo, indoor_max: hi, hot_water_min: water,
+              hot_water_thermal_max: thermalMax, hot_water_thermal: thermalOn,
+              car_ready_time: carTime });
+        });
       })
         .then(function () { return step(tr("högsta innetemperatur"), function () {
           return post("api/settings-action", { key: "indoor_max", value: hi }); }); })
@@ -476,7 +492,9 @@
         })
         .then(function () {
           if (state.data) state.data.comfort = Object.assign({}, state.data.comfort,
-            { indoor_min: lo, indoor_max: hi, hot_water_min: water, car_ready_time: carTime });
+            { indoor_min: lo, indoor_max: hi, hot_water_min: water,
+              hot_water_thermal_max: thermalMax, hot_water_thermal: thermalOn,
+              car_ready_time: carTime });
           state.comfort = false; act("yes", "komfort", btn);
         })
         .catch(function (e) {

@@ -6666,5 +6666,8 @@
   "Uppdatera Android-appen": "Uppfæra Android-appið",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Þú getur skipt á milli Mjúkt, Flatt og Klassískt undir Stillingar → Appið → Stíll.",
   "Byt till platt stil": "Skipta í flatan stíl",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Flatur stíll – breyttu undir Stillingar → Appið → Stíll"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Flatur stíll – breyttu undir Stillingar → Appið → Stíll",
+  "Högsta varmvatten vid minuspris": "Hámarkshitastig heits vatns við neikvætt verð",
+  "Lagra varmvatten vid minuspris och solöverskott": "Geyma heitt vatn við neikvætt verð og sólarafgang",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C. Återgår till vanlig varmvattenstyrning.": "Forgangur # (VARMARAFHLAÐA): Tankurinn náði ekki #°C. Snýr aftur í venjulega hitastýringu."
 }

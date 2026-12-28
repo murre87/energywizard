@@ -1467,6 +1467,8 @@ def _comfort_payload(cfg):
     present = house_config.equipment_present(cfg)
     return {"indoor_min": lo, "indoor_max": hi,
             "hot_water_min": saved.get("hot_water_min", 40.0),
+            "hot_water_thermal_max": saved.get("hot_water_thermal_max", 60.0),
+            "hot_water_thermal": saved.get("hot_water_thermal", True),
             "car_ready_time": saved.get("car_ready_time") or (cars[0]["ready_time"] if cars else None),
             "cars": cars, "has_hotwater": present["hotwater"], "has_car": present["ev"]}
 

@@ -42,6 +42,7 @@ def scenarios(seed=SEED, n=N, steps=STEPS):
             "heat_ramp_minutes": None, "heat_lead_minutes": None, "heat_lead_up_minutes": None, "heat_ramp_step": None, "heat_ramp_step_cold": None, "indoor_sensors_missing": None, "heat_missing_min_sp": None,       # rampen och ledtiden är av här: facit är oförändrat, de har egna tester
             "support_rate": None,       # elstödet (#606) är av i facit: null lämnar börvärdena som förut, nyckeln är ändå med
             "hot_water_min": None,      # komfortgolvet (#980) är av i facit: null = ingen gräns satt, golvet har egna tester
+            "hot_water_thermal_max": None, "hot_water_thermal": None,  # #1301: tak/av har egna tester, facit som förut
             "prices_tomorrow_tou": None,    # morgondagens priser (varmvatten-ML över midnatt) har egna tester, facit som förut
             "away_mode_active": rnd.random() < 0.15,
             "away_target_temp": 15.0,   # standardmålet: facit oförändrat, eget mål har egna tester

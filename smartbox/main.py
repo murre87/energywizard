@@ -3820,6 +3820,9 @@ while True:
                 'water_temp': water_temp or 50.0, 'water_target_normal': wt_norm,
                 # #980: komfortgränsens lägsta varmvatten är golv i motorns planering (gpm).
                 'hot_water_min': (_ew_settings.get("comfort_limits") or {}).get("hot_water_min"),
+                # #1301: tak och av/på för termisk lagring vid minuspris/solöverskott.
+                'hot_water_thermal_max': (_ew_settings.get("comfort_limits") or {}).get("hot_water_thermal_max"),
+                'hot_water_thermal': (_ew_settings.get("comfort_limits") or {}).get("hot_water_thermal"),
                 'brine_out_temp': pump_data.get("brine_out_temp") if pump_data else None,
                 'spa_temp': gecko_data.get("current_temp") if gecko_data else None,
                 'spa_measured_w': spa_power_w,  # 3-fas-mätt spa-effekt → gpm använder verkligt värde

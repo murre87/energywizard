@@ -6666,5 +6666,8 @@
   "Uppdatera Android-appen": "Perbarui aplikasi Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Anda dapat beralih antara Lembut, Datar, dan Klasik di Pengaturan → Aplikasi → Gaya.",
   "Byt till platt stil": "Beralih ke gaya datar",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Gaya datar – ubah di Pengaturan → Aplikasi → Gaya"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Gaya datar – ubah di Pengaturan → Aplikasi → Gaya",
+  "Högsta varmvatten vid minuspris": "Air panas tertinggi saat harga negatif",
+  "Lagra varmvatten vid minuspris och solöverskott": "Simpan air panas saat harga negatif dan surplus surya",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C. Återgår till vanlig varmvattenstyrning.": "Prio # (BATERAI TERMAL): Tangki tidak mencapai #°C. Kembali ke kendali air panas biasa."
 }

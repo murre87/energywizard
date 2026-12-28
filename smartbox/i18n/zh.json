@@ -6666,5 +6666,8 @@
   "Uppdatera Android-appen": "更新 Android 應用程式",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "您可在「設定 → 應用程式 → 風格」中切換柔和、平面與經典。",
   "Byt till platt stil": "切換為平面風格",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "平面風格 – 可在「設定 → 應用程式 → 風格」中更改"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "平面風格 – 可在「設定 → 應用程式 → 風格」中更改",
+  "Högsta varmvatten vid minuspris": "負電價時的最高熱水溫度",
+  "Lagra varmvatten vid minuspris och solöverskott": "在負電價與太陽能剩餘時儲存熱水",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C. Återgår till vanlig varmvattenstyrning.": "優先 #（熱電池）：水箱未達到 #°C。恢復一般熱水控制。"
 }

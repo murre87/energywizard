@@ -51,6 +51,15 @@ def _is_expensive(price, all_prices):
 
 SPA_EV_PAUSE_MAX_DROP_C = 5.0      # badet pausas under bilens laddfönster så länge det är högst så här många grader under normaltemperaturen
 
+# #1301: termiskt batteri vid minuspris/solöverskott. 60 °C är kvar som
+# standard, men taket går att sänka och en beredare som inte når målet
+# lämnas i vanlig varmvattenstyrning i stället för att kortcykla.
+HW_THERMAL_DEFAULT_C = 60.0
+HW_THERMAL_MIN_C = 40.0
+HW_THERMAL_MAX_C = 65.0
+HW_THERMAL_STALL = timedelta(minutes=90)
+HW_THERMAL_MARGIN_C = 2.0
+
 def _ev_fuse_room(state, house_excluding_ev):
     """Ledig ström för bilarna mot huvudsäkringen. Med färsk mätdata kommer taket från den termiska
     säkringsmodellen (fuse_guard.py, satt av main.py som 'ev_fuse_cap_a') - den tål korta toppar
@@ -270,6 +279,9 @@ class GlobalPriorityManager:
         self.last_global_phase_switch = None
         self.avg_net_history = []
         self.spa_solar_since = None       # när spabadets solvärme startade (hysteres, se _spa_solar_hold)
+        self.hw_thermal_since = None      # #1301: när höjningen mot termiskt tak började
+        self.hw_thermal_peak = None
+        self.hw_thermal_aborted = False
         self.spa_cooldown_until = None
         self.prio5_hysteresis_active = False
         self.fb_ramp_sp = None            # rumsåterkopplingens senast satta börvärde och när (rampen uppåt, se Prio 5b)
@@ -285,6 +297,61 @@ class GlobalPriorityManager:
         # Återställ kompressorspärren om containern just startade om
         self._restore_compressor_lock()
 
+
+    def _hw_thermal_cap(self, state):
+        raw = state.get("hot_water_thermal_max")
+        cap = HW_THERMAL_DEFAULT_C
+        if isinstance(raw, (int, float)) and raw == raw:
+            cap = max(HW_THERMAL_MIN_C, min(HW_THERMAL_MAX_C, float(raw)))
+        return cap
+
+    def _reset_hw_thermal(self):
+        self.hw_thermal_since = None
+        self.hw_thermal_peak = None
+        self.hw_thermal_aborted = False
+
+    def _apply_hw_thermal(self, actions, state, now, wanted):
+        """Höj varmvattnet vid gratis el eller solöverskott, med tak och avbrott."""
+        if state.get("hot_water_thermal") is False or not wanted:
+            self._reset_hw_thermal()
+            return
+        prev = actions.get("water_target_temp")
+        try:
+            prev_c = float(prev) if prev is not None else 0.0
+        except (TypeError, ValueError):
+            prev_c = 0.0
+        target = max(prev_c, self._hw_thermal_cap(state))
+        if target <= prev_c + 0.05:
+            self._reset_hw_thermal()
+            return
+        water = state.get("water_temp")
+        water_c = float(water) if isinstance(water, (int, float)) and water == water else None
+        if self.hw_thermal_since is None:
+            self.hw_thermal_since = now
+            self.hw_thermal_peak = water_c
+            self.hw_thermal_aborted = False
+        elif water_c is not None:
+            peak = self.hw_thermal_peak
+            self.hw_thermal_peak = water_c if peak is None else max(peak, water_c)
+        if self.hw_thermal_aborted:
+            return
+        reached = water_c is not None and water_c >= target - HW_THERMAL_MARGIN_C
+        stalled = (not reached and water_c is not None
+                   and self.hw_thermal_since is not None
+                   and now - self.hw_thermal_since >= HW_THERMAL_STALL
+                   and (self.hw_thermal_peak is None
+                        or self.hw_thermal_peak < target - HW_THERMAL_MARGIN_C))
+        if stalled:
+            self.hw_thermal_aborted = True
+            actions["log"].append(
+                f"🔋 Prio 4.5 (TERMISKT BATTERI): Beredaren nådde inte {target:.0f}°C. "
+                "Återgår till vanlig varmvattenstyrning.")
+            return
+        actions["water_target_temp"] = target
+        actions["pump_run_water"] = True
+        actions["log"].append(
+            f"🔋 Prio 4.5 (TERMISKT BATTERI): Gratis el / Solöverskott! "
+            f"Maximerar varmvattenberedaren till {target:.0f}°C.")
 
     SPA_SOLAR_MIN_RUN = timedelta(minutes=10)
 
@@ -378,7 +445,8 @@ class GlobalPriorityManager:
                     "ev_solar_last_eval_time", "ev_solar_target_amps", "ev_solar_target_phases", "ev_solar_charge_active", "ev_solar_phase_pause",
                     "ev_solar_started_at", "last_global_phase_switch", "avg_net_history", "spa_solar_since", "spa_cooldown_until",
                     "prio5_hysteresis_active", "no_sensor_lowered_since", "no_sensor_recover_until", "high_load_start_time", "high_load_notified",
-                    "hw_solar_since", "house_solar_since", "last_price_mode", "fb_ramp_sp", "fb_ramp_at", "_over_fuse_note")
+                    "hw_solar_since", "house_solar_since", "last_price_mode", "fb_ramp_sp", "fb_ramp_at", "_over_fuse_note",
+                    "hw_thermal_since", "hw_thermal_peak", "hw_thermal_aborted")
 
     # De som INTE sätts i __init__ (skapas först när en gren körs): saknas de i en ögonblicksbild tas de bort vid import.
     DYNAMIC_STATE_FIELDS = ("ev_solar_started_at", "hw_solar_since", "house_solar_since", "last_price_mode", "_over_fuse_note")
@@ -1248,16 +1316,16 @@ class GlobalPriorityManager:
             actions["hw_ml_start"] = hw_start
 
         # --- Prio 4.5: TERMISKT BATTERI (Varmvatten 180L) ---
+        # #1301: 60 °C var hårdkodat. En Nibe F1245 nådde aldrig stoppet, så
+        # kompressorn kortcyklade hela natten. Taket är konfigurerbart, lagringen
+        # går att stänga av, och når tanken inte målet återgår styrningen.
         _hw_solar = avg_net < -2000 and (getattr(self, 'hw_solar_since', None) is not None
                                           or not _so_blocker("hotwater", s_order, s_info, surplus_w, now))
         if _hw_solar and getattr(self, 'hw_solar_since', None) is None:
             self.hw_solar_since = now
         elif not _hw_solar:
             self.hw_solar_since = None
-        if price < 0 or _hw_solar:
-            actions["water_target_temp"] = 60.0
-            actions["pump_run_water"] = True
-            actions["log"].append("🔋 Prio 4.5 (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till 60°C.")
+        self._apply_hw_thermal(actions, state, now, price < 0 or _hw_solar)
 
         if not actions.get("spa_solar_boost_active"):
             self.spa_solar_since = None   # en annan regel (bilen, bortaläge ...) tog över: solvärmen i badet räknas som avslutad

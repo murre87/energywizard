@@ -1,0 +1,1 @@
+- **Varmvatten vid minuspris tvingar inte 60 °C (#1301).** Termisk lagring höjde alltid stoppet till 60 °C. En pump som inte nådde dit kortcyklade hela natten. Taket går att sänka under Ändra gränser, lagringen går att stänga av, och når beredaren inte målet på 90 minuter återgår styrningen till vanlig varmvattennivå. Legionella behåller sin egen temperatur.

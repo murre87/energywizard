@@ -6666,5 +6666,8 @@
   "Uppdatera Android-appen": "Android アプリを更新",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "設定 → アプリ → スタイルから、ソフト・フラット・クラシックを切り替えられます。",
   "Byt till platt stil": "フラットスタイルに切り替え",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "フラットスタイル – 設定 → アプリ → スタイルで変更できます"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "フラットスタイル – 設定 → アプリ → スタイルで変更できます",
+  "Högsta varmvatten vid minuspris": "マイナス価格時の給湯上限",
+  "Lagra varmvatten vid minuspris och solöverskott": "マイナス価格と太陽光余剰時に給湯を蓄える",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C. Återgår till vanlig varmvattenstyrning.": "優先 # (熱バッテリー): タンクが #°C に達しませんでした。通常の給湯制御に戻します。"
 }

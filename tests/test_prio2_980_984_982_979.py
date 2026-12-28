@@ -72,6 +72,7 @@ def test_komfortgranser_valideras_server_side():
 def test_komforteditorn_har_alla_falt():
     js = open(os.path.join(ROOT, "webdashboard/static/verification.js")).read()
     for field in ("vcomfortmin", "vcomfortmax", "vcomfortwater", "vcomfortcar",
+                  "vcomfortthermal", "vcomfortthermalon",
                   "api/verification/comfort", "api/schedule"):
         assert field in js
 

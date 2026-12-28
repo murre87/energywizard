@@ -6666,5 +6666,8 @@
   "Uppdatera Android-appen": "Cập nhật ứng dụng Android",
   "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Bạn có thể chuyển giữa Mềm, Phẳng và Cổ điển trong Cài đặt → Ứng dụng → Kiểu.",
   "Byt till platt stil": "Chuyển sang kiểu phẳng",
-  "Platt stil – ändra under Inställningar → Appen → Stil": "Kiểu phẳng – đổi trong Cài đặt → Ứng dụng → Kiểu"
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Kiểu phẳng – đổi trong Cài đặt → Ứng dụng → Kiểu",
+  "Högsta varmvatten vid minuspris": "Nước nóng cao nhất khi giá âm",
+  "Lagra varmvatten vid minuspris och solöverskott": "Tích nước nóng khi giá âm và dư điện mặt trời",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C. Återgår till vanlig varmvattenstyrning.": "Ưu tiên # (PIN NHIỆT): Bình không đạt #°C. Quay lại điều khiển nước nóng thông thường."
 }
