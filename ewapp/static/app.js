@@ -1295,9 +1295,19 @@ function approveCard() {
   const rec = (plan.recommended || []).filter((r) => !r.already_saved);
   const unc = (plan.uncertain || []).filter((r) => !r.already_saved);
   if (!rec.length && !unc.length) {
-    if (!(plan.already_saved || []).length) return "";
-    return `<div class="card" id="approve-card" style="margin:12px"><b>🏠 <span>Det vi hittade är redan sparat</span></b>
-      <div class="note" style="margin-top:4px"><span>Det vi hittade är redan sparat. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns och startar aktiv styrning.</span></div></div>`;
+    // Tom skanning (Österåker 2026-12-28): tystnad här lämnade huset
+    // utan nästa steg i appen. Samma kort som webdashboarden: ärlig
+    // titel + förklaring + sök-knapp. Alla texter finns redan
+    // översatta i smartbox/i18n (samma nycklar som webdashboarden).
+    const already = (plan.already_saved || []).length;
+    return `<div class="card" id="approve-card" style="margin:12px"><b>🏠 <span>${already ? "Det vi hittade är redan sparat" : "Vi hittade ingen utrustning än"}</span></b>
+      <div class="note" style="margin-top:4px"><span>${already
+        ? "Det vi hittade är redan sparat. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns och startar aktiv styrning."
+        : "Det betyder inte att den saknas. Sök i hela hemmet eller välj själv i guiden — samma sparflöde, ett tryck sparar och startar aktiv styrning."}</span></div>
+      ${already ? "" : `<div class="note" style="margin-top:4px"><span>Ingen styrbar utrustning är godkänd ännu, så EnergyWizard kan inte styra något. Öppna webdashboarden, sök i ditt hem och godkänn det som hittas.</span></div>`}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button class="mini" id="approverescan">Sök i mitt hem</button></div>
+      <div class="note" id="approvestatus"></div></div>`;
   }
   const kinds = [...new Set((rec.length ? rec : unc).map((r) => APPR_KIND[r.kind] || "enhet"))].join(", ");
   return `<div class="card" id="approve-card" style="margin:12px"><b>🏠 <span>Vi hittade: ${esc(kinds)}</span></b>
@@ -1343,6 +1353,20 @@ function wireApprove() {
     } catch (e) {
       btn.disabled = false;
       const st = $("#approvestatus");
+      if (st) st.textContent = e.message;
+    }
+  };
+  const rescan = $("#approverescan");
+  if (rescan) rescan.onclick = async () => {
+    rescan.disabled = true;
+    const st = $("#approvestatus");
+    if (st) st.textContent = window.I18N ? I18N.tr("Söker efter din utrustning i Home Assistant...") : "Söker efter din utrustning i Home Assistant...";
+    try {
+      const card = await api("approve-scan", {});
+      if (card && card.ok) APPR = card;
+      render();
+    } catch (e) {
+      rescan.disabled = false;
       if (st) st.textContent = e.message;
     }
   };
