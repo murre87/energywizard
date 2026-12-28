@@ -40,7 +40,6 @@ let mrMonth = "", MR = null;     // #957: månadsrapporten notisen pekar på
 let svPeriod = LS.get("ew_sv_period", "week"), hxPeriod = LS.get("ew_hx_period", "today"), hxRange = LS.get("ew_hx_range", "24h");
 // gamla flikar (före fem-flik-layouten) pekas om så ingen hamnar på en tom sida
 page = ({ ljus: "hem", energi: "hem", schema: "plan", grafer: "historik" })[page] || page;
-const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Ny (standard) eller Klassisk (före unslop)
 function monthFromLink(link) {                                   // #957: #/historik/manadsrapport/2026-11
   const m = /manadsrapport\/(\d{4}-\d{2})/.exec(String(link || ""));
   return m ? m[1] : "";
@@ -1542,6 +1541,7 @@ function priceLine() {
   return `<span class="gl gprice"><span><strong>Spotpris</strong> ${perKwh(g.spot_price)}</span>
     <span><strong>Totalt pris</strong> ${perKwh(g.total_purchase_price)}</span></span>`;
 }
+const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Ny (standard) eller Klassisk (före unslop)
 // Godkänn/spara (Emil 2026-12-24 punkt 6): samma godkänn-kort som
 // Översikt, direkt i appen. Visas när ingen utrustning är sparad —
 // auto-skanning (bara Home Assistant, läsande) om ingen sökning
