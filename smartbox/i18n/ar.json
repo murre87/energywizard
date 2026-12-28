@@ -6681,5 +6681,16 @@
   "Förvärm hus": "تدفئة مسبقة للمنزل",
   "Disk och tvätt": "غسيل الأطباق والملابس",
   "Använd batteri": "استخدام البطارية",
-  "Prisgraf": "مخطط الأسعار"
+  "Prisgraf": "مخطط الأسعار",
+  "Värmepump och batteri": "مضخة حرارة وبطارية",
+  "Värmepump och bil": "مضخة حرارة وسيارة",
+  "Sol utan batteri": "طاقة شمسية بلا بطارية",
+  "Föreslagen hustyp": "نوع المنزل المقترح",
+  "Hustypen gissas inte. Välj den som stämmer.": "لا يُخمَّن نوع المنزل. اختر النوع المطابق.",
+  "Förslag för ditt hus": "اقتراح لمنزلك",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "نطاق الراحة ووقت الشحن والمنصهر معبأة مسبقًا. لا يتغير شيء حتى تؤكد.",
+  "Bilen klar": "السيارة جاهزة",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "تم حفظ الاقتراح. يمكنك تغيير القيم ضمن الإعدادات.",
+  "Komfort": "الراحة",
+  "Säkring": "المنصهر"
 }

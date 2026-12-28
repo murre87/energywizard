@@ -6681,5 +6681,16 @@
   "Förvärm hus": "Předehřát dům",
   "Disk och tvätt": "Myčka a praní",
   "Använd batteri": "Využít baterii",
-  "Prisgraf": "Graf cen"
+  "Prisgraf": "Graf cen",
+  "Värmepump och batteri": "Tepelné čerpadlo a baterie",
+  "Värmepump och bil": "Tepelné čerpadlo a auto",
+  "Sol utan batteri": "Solár bez baterie",
+  "Föreslagen hustyp": "Navržený typ domu",
+  "Hustypen gissas inte. Välj den som stämmer.": "Typ domu se nehádá. Vyberte ten, který sedí.",
+  "Förslag för ditt hus": "Návrh pro váš dům",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "Komfortní pásmo, čas nabíjení a jistič jsou předvyplněné. Nic se nezmění, dokud to nepotvrdíte.",
+  "Bilen klar": "Auto připraveno",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "Návrh je uložen. Hodnoty můžete změnit v Nastavení.",
+  "Komfort": "Komfort",
+  "Säkring": "Jistič"
 }

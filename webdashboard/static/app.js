@@ -1726,6 +1726,7 @@ async function renderOversikt() {
       <div id="approveslot"></div>
       <div id="diskslot"></div>
       <div id="progressiveslot"></div>
+      <div id="autopilotslot"></div>
       <div id="connectionslot"></div>
       <div id="historyslot"></div>
       ${d.planner_cloud && d.planner_cloud.state ? `<div class="card" style="margin-bottom:16px">${premiumStripHtml(d.planner_cloud, [])}</div>` : ""}
@@ -1739,6 +1740,7 @@ async function renderOversikt() {
     const fill = (id, html) => { const slot = document.getElementById(id); if (!slot || slot.dataset.filled || !html) return false; slot.dataset.filled = "1"; slot.innerHTML = html; return true; };
     storageWarningCard(fill);
     progressiveCard(fill, d.progressive);
+    autopilotCard(fill);
     connectionCard(fill, true);
     if (localStorage.getItem("ew_history_import_dismissed") !== "1") importedHistoryCard(fill);
     mountApproveCard(d);
@@ -1779,6 +1781,7 @@ async function renderOversikt() {
     <div id="diskslot"></div>
     <div id="tokenslot"></div>
     <div id="progressiveslot"></div>
+    <div id="autopilotslot"></div>
     <div id="connectionslot"></div>
     <div id="updslot"></div>
     <div id="nextstepslot"></div>
@@ -1956,6 +1959,7 @@ async function renderOversikt() {
   storageWarningCard(fillBanner);
   haTokenCard(fillBanner);
   progressiveCard(fillBanner, d.progressive);
+  autopilotCard(fillBanner);
   connectionCard(fillBanner, true);
   if (d.planner_cloud && d.planner_cloud.state === "inactive" && !d.planner_cloud.opt_out && !d.planner_cloud.auto_pending && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") {
     if (fillBanner("plannerslot", `<div class="card" id="plannercloudbanner" style="margin-bottom:16px;border-color:var(--acc,#10b981)">
@@ -5755,6 +5759,49 @@ function progressiveCard(fillBanner, prog) {
     localStorage.setItem("ew_progressive_dismissed", sig);
     const slot = document.getElementById("progressiveslot");
     if (slot) slot.innerHTML = "";
+  };
+}
+
+// #1020: hustypens förval. Visas tills ägaren bekräftar; inget sparas innan.
+async function autopilotCard(fillBanner) {
+  let h;
+  try { h = await api("api/autopilot-profiles"); } catch (e) { return; }
+  if (!h || !h.ok || h.confirmed) return;
+  const profiles = h.profiles || [];
+  if (!profiles.length) return;
+  const suggested = profiles.find((p) => p.id === h.suggested) || null;
+  const pick = suggested || profiles[0];
+  const options = profiles.map((p) => `<option value="${esc(p.id)}"${p.id === pick.id ? " selected" : ""}>${esc(I18N.tr(p.title))}</option>`).join("");
+  const guess = suggested
+    ? `${esc(I18N.tr("Föreslagen hustyp"))}: <b>${esc(I18N.tr(suggested.title))}</b>.`
+    : esc(I18N.tr("Hustypen gissas inte. Välj den som stämmer."));
+  if (!fillBanner("autopilotslot", `<div class="card" id="autopilotbanner" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
+      <b>🏠 ${esc(I18N.tr("Förslag för ditt hus"))}</b>
+      <div class="note" style="margin-top:4px;line-height:1.5">${guess} ${esc(I18N.tr("Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar."))}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+        <select id="autopilotpick">${options}</select>
+        <span class="note" id="autopilotvals"></span>
+        <button type="button" class="icobtn" id="autopilotok" style="font-weight:700">${esc(I18N.tr("Bekräfta förslaget"))}</button>
+      </div>
+      <div class="note" id="autopilotmsg" style="margin-top:6px"></div>
+    </div>`)) return;
+  const showVals = () => {
+    const chosen = profiles.find((p) => p.id === document.getElementById("autopilotpick").value) || pick;
+    const ready = chosen.car_ready_time ? ` · ${esc(I18N.tr("Bilen klar"))} ${esc(chosen.car_ready_time)}` : "";
+    document.getElementById("autopilotvals").innerHTML =
+      `${esc(I18N.tr("Komfort"))} <span data-noi18n>${esc(chosen.indoor_min)}–${esc(chosen.indoor_max)} °C</span> · ${esc(I18N.tr("Säkring"))} <span data-noi18n>${esc(chosen.fuse_a)} A</span>${ready}`;
+  };
+  document.getElementById("autopilotpick").onchange = showVals;
+  showVals();
+  document.getElementById("autopilotok").onclick = async () => {
+    const id = document.getElementById("autopilotpick").value;
+    const chosen = profiles.find((p) => p.id === id) || pick;
+    const msg = document.getElementById("autopilotmsg");
+    try {
+      await postJSON("api/autopilot-profiles/confirm", { id, fuse_a: chosen.fuse_a });
+      msg.textContent = I18N.tr("Förslaget är sparat. Du kan ändra värdena under Inställningar.");
+      setTimeout(() => { const slot = document.getElementById("autopilotslot"); if (slot) slot.innerHTML = ""; }, 2500);
+    } catch (e) { msg.textContent = userErr(e); }
   };
 }
 

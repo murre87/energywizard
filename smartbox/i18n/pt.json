@@ -6681,5 +6681,16 @@
   "Förvärm hus": "Pré-aquecer casa",
   "Disk och tvätt": "Loiça e roupa",
   "Använd batteri": "Usar bateria",
-  "Prisgraf": "Gráfico de preços"
+  "Prisgraf": "Gráfico de preços",
+  "Värmepump och batteri": "Bomba de calor e bateria",
+  "Värmepump och bil": "Bomba de calor e carro",
+  "Sol utan batteri": "Solar sem bateria",
+  "Föreslagen hustyp": "Tipo de casa sugerido",
+  "Hustypen gissas inte. Välj den som stämmer.": "O tipo de casa não é adivinhado. Escolha o que corresponde.",
+  "Förslag för ditt hus": "Sugestão para a sua casa",
+  "Komfortband, laddtid och säkring är förifyllda. Inget ändras förrän du bekräftar.": "A faixa de conforto, a hora de carregamento e o fusível estão pré-preenchidos. Nada muda até confirmar.",
+  "Bilen klar": "Carro pronto",
+  "Förslaget är sparat. Du kan ändra värdena under Inställningar.": "A sugestão está guardada. Pode alterar os valores em Definições.",
+  "Komfort": "Conforto",
+  "Säkring": "Fusível"
 }

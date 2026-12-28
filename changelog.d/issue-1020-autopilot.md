@@ -1,0 +1,1 @@
+- **Autopilotprofiler per hustyp (#1020).** Översikten föreslår komfortband, laddtid och säkring för värmepump+batteri, värmepump+bil, direktel eller sol utan batteri. Inget sparas förrän du bekräftar, och hustypen gissas inte när underlaget saknas.
