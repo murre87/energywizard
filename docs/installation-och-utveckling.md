@@ -2,7 +2,7 @@
 
 [← Tillbaka till README](../README.md)
 
-Versionskontroll för Docker/Kubernetes med schemalagda och manuella kontroller: [konfigurationsguide](image-updates.md).
+Versionskontroll för Docker/Kubernetes med schemalagda och manuella kontroller: [konfigurationsguide](image-updates.md). HA-tillägget använder Supervisors versionsuppgift och behöver inte image eller digest.
 
 ## Lokal inlärning, inte en svart låda
 

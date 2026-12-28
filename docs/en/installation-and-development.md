@@ -5,7 +5,8 @@
 ## Local learning, not a black box
 
 For Docker and Kubernetes image update status, scheduled checks and a manual check
-button, see [Image update checks](../image-updates.md).
+button, see [Image update checks](../image-updates.md). A Home Assistant add-on
+uses Supervisor for the version check and does not need an image or digest.
 
 The core is a deterministic priority engine (`smartbox/gpm.py`), not a guessing AI - but it is helped by
 simple machine learning trained locally on **your own house's** history (`smartbox/learning.py`): how fast

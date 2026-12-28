@@ -273,9 +273,37 @@ async def _stop_image_checks():
             pass
 
 
+def _addon_image_update_status(force=False):
+    """HA-tillägget har ingen image-digest. Supervisor och update_check vet versionen (#1281)."""
+    import update_check
+    st = update_check.status(block=True, force=force) or {}
+    checked = st.get("checked")
+    status = "unknown"
+    if st.get("running") and st.get("latest") and checked is not None:
+        status = "update_available" if st.get("outdated") else "up_to_date"
+    return {
+        "status": status,
+        "addon": True,
+        "image": "",
+        "running_digest": "",
+        "running": st.get("running"),
+        "latest": st.get("latest"),
+        "checked_at": checked,
+        "last_success_at": checked if status in ("up_to_date", "update_available") else None,
+        "interval_seconds": update_check.REFRESH_S,
+    }
+
+
 @app.get("/api/image-updates")
 async def image_updates(request: Request, force: bool = False):
-    return await asyncio.to_thread(IMAGE_UPDATES.check, force)
+    result = await asyncio.to_thread(IMAGE_UPDATES.check, force)
+    import homeassistant
+    addon = bool(homeassistant.SUPERVISOR_TOKEN)
+    if addon and result.get("status") == "not_configured":
+        return await asyncio.to_thread(_addon_image_update_status, force)
+    out = dict(result)
+    out["addon"] = addon
+    return out
 
 try:
     import ew_journal

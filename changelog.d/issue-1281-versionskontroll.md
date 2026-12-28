@@ -1,0 +1,1 @@
+- **Versionskontrollen på HA-tillägget kräver inte image och digest (#1281).** En ren Home Assistant-installation såg att den behövde ange image och körande digest, fast Supervisor redan vet versionen. System-sidan visar nu tilläggets versionskoll och hur man uppdaterar i Home Assistant.

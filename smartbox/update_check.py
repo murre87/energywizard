@@ -188,10 +188,11 @@ def _refresh():
         _state.update(at=time.time(), busy=False)
 
 
-def status(block: bool = False) -> dict | None:
-    """Senaste kända läget, eller None om det inte är känt än. Startar en uppdatering i bakgrunden vid behov."""
+def status(block: bool = False, force: bool = False) -> dict | None:
+    """Senaste kända läget, eller None om det inte är känt än. Startar en uppdatering i bakgrunden vid behov.
+    force=True kollar om även när svaret är färskt (System-sidans knapp på HA-tillägget)."""
     with _lock:
-        stale = time.time() - _state["at"] > REFRESH_S
+        stale = force or time.time() - _state["at"] > REFRESH_S
         if stale and not _state["busy"]:
             _state["busy"] = True
             if block:
