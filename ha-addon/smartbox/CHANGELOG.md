@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.460 (2026-12-28)
+- **Molnplaneringen tystnar inte längre när e-post läggs till.** Registreringen roterar nyckeln på servern; nu sparas den nya nyckeln också där planeringsbryggan läser den, och hus som redan fastnat med gammal nyckel självläker vid uppdatering.
+- **Webdashboard (WD) i Soft Nordisk + flyttbar Översikt & Kommande körningar**: WD delar nu samma Soft Nordisk-utseende i ljust och mörkt tema som mobilappen och Android-appen (med val att växla till *Platt* och automatisk temasynk mot `/mobile`), fixar mörkerlägets varningspiller, visar mini-tidslinjen *Kommande körningar* (12 h framåt) på Översikten i alla skärmbredder, låter användaren anpassa/flytta/dölja Översiktens block via `✎ Anpassa` (sparat i `api/ui-prefs`) och uppdaterar fliken *App* samt `#android` på sajten med alla tre skalbara hemskärmswidgetarna på alla 15 språk.
+
 ## 1.2.459 (2026-12-28)
 - **Flyttbara kort på skärmen, Kommande körningar och modulärt widget-underlag.** Håll in på ett kort (eller tryck *Anpassa*) i appen för att dra korten i önskad ordning och slå på/av valfria kort som *Kommande körningar* (mini-tidslinje över planerade körningar) och *Prisgraf*. `/api/widget/summary` levererar nu även timstaplar, billigaste fönster och kommande körningar till hemskärmswidgetarna, samt direktlänk till senaste Android-APK vid uppdatering.
 
