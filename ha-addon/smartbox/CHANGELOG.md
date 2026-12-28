@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.449 (2026-12-28)
+- **Värmepump utan börvärde och batteri med fel drivrutin sägs rakt ut.** En HA-värmepump utan rumsbörvärde eller kurvförskjutning räknas inte längre som styrbar: sökningen kopplar entydigt rumsbörvärde (NIBE 47398/climate), annars visar onboarding och verifiering exakt vad som saknas med åtgärden i samma kort. FTW-sökningen provar SvK/C&I-drivrutiner (50–125 kW/261 kWh) sist och aldrig som stark träff för ett hembatteri utan modellbevis, så vanligt Solis/Deye föreslås först; ett redan sparat hembatteri med SvK-drivrutin varnas och kan sökas om.
+
 ## 1.2.448 (2026-12-28)
 - **Appen säger till när skanningen hittar ingenting.** Hittade sökningen ingen utrustning visade appen ingenting alls; nu visas samma kort som i webdashboarden — "Vi hittade ingen utrustning än", en förklaring om att det inte betyder att den saknas och en "Sök i mitt hem"-knapp.
 
