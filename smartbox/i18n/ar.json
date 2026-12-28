@@ -6681,5 +6681,21 @@
   "Förvärm hus": "تدفئة مسبقة للمنزل",
   "Disk och tvätt": "غسيل الأطباق والملابس",
   "Använd batteri": "استخدام البطارية",
-  "Prisgraf": "مخطط الأسعار"
+  "Prisgraf": "مخطط الأسعار",
+  "Adressen styrs av miljön och ändras där.": "العنوان يتحكم فيه المحيط ويُغيَّر هناك.",
+  "svarar inte på": "لا يستجيب على",
+  "Leta efter enheten": "البحث عن الجهاز",
+  "En enhet svarar inte på den sparade adressen": "جهاز لا يستجيب على العنوان المحفوظ",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "ربما منحها الموجّه عنوان IP جديدًا. ابحث عن الجهاز نفسه على الشبكة. لا يتغير العنوان إلا عند الضغط.",
+  "Enheten svarar redan på den sparade adressen.": "الجهاز يستجيب أصلًا على العنوان المحفوظ.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "لم يُعثر على تطابق مؤكد. تحقق أن الجهاز يعمل وعلى الشبكة نفسها.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "جهاز يستجيب على المنفذ نفسه. تحقق أنه نفس المعدات قبل التغيير.",
+  "Hittade samma enhet på": "عُثر على الجهاز نفسه في",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "تم تغيير العنوان. يقرأه المحرك خلال دقيقة.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "عدة أجهزة تستجيب. لا يخمّن EnergyWizard أيها جهازك.",
+  "Bara ägaren kan ändra adressen": "المالك فقط يمكنه تغيير العنوان",
+  "Adressen styrs av miljön (.env) och ändras där.": "العنوان يتحكم فيه المحيط (.env) ويُغيَّر هناك.",
+  "Adressen är inget lokalt IP-nummer.": "العنوان ليس رقم IP محليًا.",
+  "Den nya adressen svarar inte. Inget sparades.": "العنوان الجديد لا يستجيب. لم يُحفظ شيء.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "هذا التثبيت لا يحفظ من الويب. غيّر العنوان في house_config.yaml."
 }

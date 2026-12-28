@@ -6681,5 +6681,21 @@
   "Förvärm hus": "Làm ấm nhà trước",
   "Disk och tvätt": "Rửa bát & giặt giũ",
   "Använd batteri": "Dùng pin",
-  "Prisgraf": "Biểu đồ giá"
+  "Prisgraf": "Biểu đồ giá",
+  "Adressen styrs av miljön och ändras där.": "Địa chỉ do môi trường điều khiển và được đổi ở đó.",
+  "svarar inte på": "không phản hồi tại",
+  "Leta efter enheten": "Tìm thiết bị",
+  "En enhet svarar inte på den sparade adressen": "Một thiết bị không phản hồi tại địa chỉ đã lưu",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "Bộ định tuyến có thể đã cấp IP mới. Hãy tìm cùng thiết bị trên mạng. Địa chỉ chỉ đổi khi bạn nhấn.",
+  "Enheten svarar redan på den sparade adressen.": "Thiết bị đã phản hồi tại địa chỉ đã lưu.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "Không tìm thấy kết quả chắc chắn. Hãy kiểm tra thiết bị đang bật và cùng mạng.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "Một thiết bị phản hồi trên cùng cổng. Hãy kiểm tra đúng thiết bị trước khi đổi.",
+  "Hittade samma enhet på": "Tìm thấy cùng thiết bị tại",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "Địa chỉ đã đổi. Động cơ đọc lại trong vòng một phút.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "Nhiều thiết bị phản hồi. EnergyWizard không đoán cái nào là của bạn.",
+  "Bara ägaren kan ändra adressen": "Chỉ chủ nhà mới đổi được địa chỉ",
+  "Adressen styrs av miljön (.env) och ändras där.": "Địa chỉ do môi trường (.env) điều khiển và được đổi ở đó.",
+  "Adressen är inget lokalt IP-nummer.": "Địa chỉ không phải số IP nội bộ.",
+  "Den nya adressen svarar inte. Inget sparades.": "Địa chỉ mới không phản hồi. Không lưu gì cả.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "Bản cài này không lưu từ web. Hãy đổi địa chỉ trong house_config.yaml."
 }

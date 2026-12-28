@@ -1726,6 +1726,7 @@ async function renderOversikt() {
       <div id="approveslot"></div>
       <div id="diskslot"></div>
       <div id="progressiveslot"></div>
+      <div id="deviceslot"></div>
       <div id="connectionslot"></div>
       <div id="historyslot"></div>
       ${d.planner_cloud && d.planner_cloud.state ? `<div class="card" style="margin-bottom:16px">${premiumStripHtml(d.planner_cloud, [])}</div>` : ""}
@@ -1739,6 +1740,7 @@ async function renderOversikt() {
     const fill = (id, html) => { const slot = document.getElementById(id); if (!slot || slot.dataset.filled || !html) return false; slot.dataset.filled = "1"; slot.innerHTML = html; return true; };
     storageWarningCard(fill);
     progressiveCard(fill, d.progressive);
+    deviceFollowCard(fill);
     connectionCard(fill, true);
     if (localStorage.getItem("ew_history_import_dismissed") !== "1") importedHistoryCard(fill);
     mountApproveCard(d);
@@ -1779,6 +1781,7 @@ async function renderOversikt() {
     <div id="diskslot"></div>
     <div id="tokenslot"></div>
     <div id="progressiveslot"></div>
+    <div id="deviceslot"></div>
     <div id="connectionslot"></div>
     <div id="updslot"></div>
     <div id="nextstepslot"></div>
@@ -1956,6 +1959,7 @@ async function renderOversikt() {
   storageWarningCard(fillBanner);
   haTokenCard(fillBanner);
   progressiveCard(fillBanner, d.progressive);
+  deviceFollowCard(fillBanner);
   connectionCard(fillBanner, true);
   if (d.planner_cloud && d.planner_cloud.state === "inactive" && !d.planner_cloud.opt_out && !d.planner_cloud.auto_pending && localStorage.getItem("ew_planner_nudge_dismissed") !== "1") {
     if (fillBanner("plannerslot", `<div class="card" id="plannercloudbanner" style="margin-bottom:16px;border-color:var(--acc,#10b981)">
@@ -5783,6 +5787,62 @@ async function connectionCard(fillBanner, onlyFault) {
     ? `<div class="card" id="connectionbanner" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)"><b>📡 ${esc(I18N.tr("Kopplingar"))}</b>${body}</div>`
     : `<div class="card" id="connectionbanner" style="margin-bottom:16px"><details><summary><b>✅ ${esc(I18N.tr("Kopplingar"))}</b></summary>${body}</details></div>`;
   fillBanner("connectionslot", html);
+}
+
+// #1021: enhet med egen IP som tystnat. Sökningen föreslår, ägaren byter.
+async function deviceFollowCard(fillBanner) {
+  let h;
+  try { h = await api("api/device-follow"); } catch (e) { return; }
+  const silent = (h && h.silent) || [];
+  if (!h || !h.ok || !silent.length) return;
+  const lines = silent.map((d) => {
+    const env = d.managed_env
+      ? ` ${esc(I18N.tr("Adressen styrs av miljön och ändras där."))}`
+      : "";
+    return `<div class="note" style="margin-top:6px">📡 <span data-noi18n>${esc(d.name)}</span> ${esc(I18N.tr("svarar inte på"))} <b data-noi18n>${esc(d.host)}</b>.${env}</div>`;
+  }).join("");
+  const searchable = silent.filter((d) => d.lan && !d.managed_env);
+  const buttons = searchable.map((d) =>
+    `<button type="button" class="icobtn devicefind" data-id="${esc(d.id)}" style="font-weight:700">${esc(I18N.tr("Leta efter enheten"))}</button>`
+  ).join("");
+  if (!fillBanner("deviceslot", `<div class="card" id="devicefollowbanner" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+      <b>📡 ${esc(I18N.tr("En enhet svarar inte på den sparade adressen"))}</b>
+      <div class="note" style="margin-top:4px;line-height:1.5">${esc(I18N.tr("Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker."))}</div>
+      ${lines}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${buttons}</div>
+      <div class="note" id="devicefindmsg" style="margin-top:6px"></div>
+    </div>`)) return;
+  document.querySelectorAll("#devicefollowbanner .devicefind").forEach((btn) => {
+    btn.onclick = async () => {
+      const msg = document.getElementById("devicefindmsg");
+      msg.textContent = I18N.tr("Letar på nätet…");
+      try {
+        const r = await postJSON("api/device-follow/search", { id: btn.dataset.id });
+        if (r.reason === "env") { msg.textContent = I18N.tr("Adressen styrs av miljön och ändras där."); return; }
+        if (r.reason === "alive") { msg.textContent = I18N.tr("Enheten svarar redan på den sparade adressen."); return; }
+        if (!r.found || !r.found.ip) {
+          msg.textContent = I18N.tr(r.detail || "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.");
+          return;
+        }
+        const uncertain = r.certain === false
+          ? ` ${esc(I18N.tr("En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter."))}`
+          : "";
+        msg.innerHTML = `${esc(I18N.tr("Hittade samma enhet på"))} <b data-noi18n>${esc(r.found.ip)}</b>.${uncertain} `;
+        const use = document.createElement("button");
+        use.type = "button"; use.className = "icobtn"; use.style.fontWeight = "700";
+        use.textContent = I18N.tr("Använd den här adressen");
+        use.onclick = async () => {
+          try {
+            const saved = await postJSON("api/device-follow/apply",
+              { id: btn.dataset.id, ip: r.found.ip, mac: r.found.mac || "" });
+            msg.textContent = saved.message || I18N.tr("Adressen är bytt. Motorn läser in den inom en minut.");
+            setTimeout(() => { const slot = document.getElementById("deviceslot"); if (slot) slot.innerHTML = ""; }, 2500);
+          } catch (e) { msg.textContent = userErr(e); }
+        };
+        msg.appendChild(use);
+      } catch (e) { msg.textContent = userErr(e); }
+    };
+  });
 }
 
 // #1021: Home Assistant tar inte emot token. Förut syntes det bara som ❌ i loggen och huset tystnade.

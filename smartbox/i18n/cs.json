@@ -6681,5 +6681,21 @@
   "Förvärm hus": "Předehřát dům",
   "Disk och tvätt": "Myčka a praní",
   "Använd batteri": "Využít baterii",
-  "Prisgraf": "Graf cen"
+  "Prisgraf": "Graf cen",
+  "Adressen styrs av miljön och ändras där.": "Adresa se řídí prostředím a mění se tam.",
+  "svarar inte på": "neodpovídá na",
+  "Leta efter enheten": "Najít zařízení",
+  "En enhet svarar inte på den sparade adressen": "Zařízení neodpovídá na uložené adrese",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "Směrovač jí mohl dát novou IP. Najděte stejné zařízení v síti. Adresa se změní až po klepnutí.",
+  "Enheten svarar redan på den sparade adressen.": "Zařízení už odpovídá na uložené adrese.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "Nenašla se jistá shoda. Zkontrolujte, že je zařízení zapnuté a ve stejné síti.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "Zařízení odpovídá na stejném portu. Před změnou ověřte, že jde o stejné vybavení.",
+  "Hittade samma enhet på": "Stejné zařízení nalezeno na",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "Adresa je změněna. Motor ji načte do minuty.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "Odpovídá více zařízení. EnergyWizard nehádá, které je vaše.",
+  "Bara ägaren kan ändra adressen": "Adresu může změnit jen vlastník",
+  "Adressen styrs av miljön (.env) och ändras där.": "Adresa se řídí prostředím (.env) a mění se tam.",
+  "Adressen är inget lokalt IP-nummer.": "Adresa není místní IP číslo.",
+  "Den nya adressen svarar inte. Inget sparades.": "Nová adresa neodpovídá. Nic se neuložilo.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "Tato instalace neukládá z webu. Změňte adresu v house_config.yaml."
 }

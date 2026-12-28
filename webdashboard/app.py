@@ -6145,6 +6145,106 @@ async def api_connection_health():
     return out
 
 
+_DEVICE_FOLLOW_CACHE: dict = {}
+
+
+def _device_follow_mqtt() -> dict:
+    try:
+        st = ew_settings.load()
+    except Exception:
+        st = {}
+    return {"host": st.get("mqtt_host") or "", "port": st.get("mqtt_port") or 1883,
+            "mac": st.get("mqtt_mac") or ""}
+
+
+@app.get("/api/device-follow")
+async def api_device_follow():
+    """#1021: svarar husets egna IP-enheter? Tyst adress syns, inget byts här."""
+    import time
+
+    import device_follow
+    from starlette.concurrency import run_in_threadpool
+
+    hit = _DEVICE_FOLLOW_CACHE.get("v")
+    if hit and time.time() - hit[0] < 30:
+        return hit[1]
+
+    def _load():
+        return device_follow.status(_ev_house_cfg(), mqtt=_device_follow_mqtt())
+
+    out = await run_in_threadpool(_load)
+    _DEVICE_FOLLOW_CACHE["v"] = (time.time(), out)
+    return out
+
+
+@app.post("/api/device-follow/search")
+async def api_device_follow_search(request: Request):
+    """#1021: leta efter samma enhet på nätet. Bara ägaren, sparar inget."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Bara ägaren"}, status_code=403)
+    import device_follow
+    body = await request.json()
+    wanted = str(body.get("id") or "")
+    cfg = _ev_house_cfg()
+    mqtt = _device_follow_mqtt()
+    rows = device_follow.endpoints(cfg, mqtt=mqtt)
+    endpoint = next((row for row in rows if row["id"] == wanted), None)
+    if endpoint is None:
+        return JSONResponse({"detail": "Okänd enhet"}, status_code=404)
+    return await asyncio.to_thread(device_follow.search, endpoint, rows)
+
+
+@app.post("/api/device-follow/apply")
+async def api_device_follow_apply(request: Request):
+    """#1021: byt adressen först när ägaren tryckt och den nya svarar."""
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Bara ägaren kan ändra adressen"}, status_code=403)
+    import device_follow
+    import yaml as _yaml
+    body = await request.json()
+    wanted = str(body.get("id") or "")
+    cfg = _ev_house_cfg()
+    mqtt = _device_follow_mqtt()
+    rows = device_follow.endpoints(cfg, mqtt=mqtt)
+    endpoint = next((row for row in rows if row["id"] == wanted), None)
+    if endpoint is None:
+        return JSONResponse({"detail": "Okänd enhet"}, status_code=404)
+    if endpoint.get("managed_env"):
+        return JSONResponse(
+            {"detail": "Adressen styrs av miljön (.env) och ändras där."},
+            status_code=409)
+    try:
+        new_ip = device_follow.validate_ip(body.get("ip"))
+    except ValueError:
+        return JSONResponse({"detail": "Ogiltig adress"}, status_code=400)
+    if not await asyncio.to_thread(device_follow.tcp_open, new_ip, endpoint["port"]):
+        return JSONResponse(
+            {"detail": "Den nya adressen svarar inte. Inget sparades."},
+            status_code=400)
+    mac = device_follow.norm_mac(body.get("mac")) or device_follow.mac_for_ip(new_ip)
+    if endpoint["store"] == "settings":
+        upd = {"mqtt_host": new_ip}
+        if mac:
+            upd["mqtt_mac"] = mac
+        ew_settings.update(**upd)
+        _DEVICE_FOLLOW_CACHE.clear()
+        return {"ok": True, "message": "MQTT-brokerns adress är bytt till " + new_ip}
+    if not _config_writable():
+        return JSONResponse(
+            {"detail": "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml."},
+            status_code=409)
+    try:
+        cfg, msg = device_follow.apply_config(cfg, wanted, new_ip, mac=mac)
+    except ValueError as exc:
+        reasons = {"invalid_ip": "Ogiltig adress", "unknown_device": "Okänd enhet"}
+        return JSONResponse({"detail": reasons.get(str(exc), "Ogiltig adress")},
+                            status_code=400)
+    with open(HOUSE_CONFIG_FILE, "w", encoding="utf-8") as fh:
+        _yaml.safe_dump(cfg, fh, allow_unicode=True, sort_keys=False)
+    _DEVICE_FOLLOW_CACHE.clear()
+    return {"ok": True, "message": msg + ". Motorn läser in den inom en minut."}
+
+
 def _disk_free_ok() -> bool:
     try:
         import shutil

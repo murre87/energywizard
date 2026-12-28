@@ -6681,5 +6681,21 @@
   "Förvärm hus": "預熱房屋",
   "Disk och tvätt": "洗碗與洗衣",
   "Använd batteri": "使用電池",
-  "Prisgraf": "電價圖表"
+  "Prisgraf": "電價圖表",
+  "Adressen styrs av miljön och ändras där.": "位址由環境設定控制，請在那裡更改。",
+  "svarar inte på": "沒有在此位址回應",
+  "Leta efter enheten": "尋找裝置",
+  "En enhet svarar inte på den sparade adressen": "裝置沒有在已儲存的位址回應",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "路由器可能給了它新的 IP。請在網路上尋找同一裝置。只有在你按下後才會更換位址。",
+  "Enheten svarar redan på den sparade adressen.": "裝置已在儲存的位址回應。",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "找不到確定的相符項目。請確認裝置已開啟且在同一網路上。",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "有裝置在同一連接埠回應。更換前請確認是同一設備。",
+  "Hittade samma enhet på": "在此找到同一裝置",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "位址已更換。引擎會在一分鐘內讀取。",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "有多個裝置回應。EnergyWizard 不會猜測哪一個是你的。",
+  "Bara ägaren kan ändra adressen": "只有屋主可以更改位址",
+  "Adressen styrs av miljön (.env) och ändras där.": "位址由環境設定 (.env) 控制，請在那裡更改。",
+  "Adressen är inget lokalt IP-nummer.": "此位址不是本機 IP。",
+  "Den nya adressen svarar inte. Inget sparades.": "新位址沒有回應。沒有儲存任何內容。",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "此安裝不會從網頁儲存。請在 house_config.yaml 更改位址。"
 }

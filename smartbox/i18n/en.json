@@ -6681,5 +6681,21 @@
   "Förvärm hus": "Pre-heat home",
   "Disk och tvätt": "Dishwasher & laundry",
   "Använd batteri": "Use battery",
-  "Prisgraf": "Price chart"
+  "Prisgraf": "Price chart",
+  "Adressen styrs av miljön och ändras där.": "The address is controlled by the environment and is changed there.",
+  "svarar inte på": "is not responding at",
+  "Leta efter enheten": "Look for the device",
+  "En enhet svarar inte på den sparade adressen": "A device is not responding at the saved address",
+  "Routern kan ha gett den en ny IP. Leta efter samma enhet på nätet. Adressen byts först när du trycker.": "The router may have given it a new IP. Look for the same device on the network. The address changes only when you tap.",
+  "Enheten svarar redan på den sparade adressen.": "The device is already responding at the saved address.",
+  "Hittade ingen säker träff. Kontrollera att enheten är igång och på samma nätverk.": "No certain match found. Check that the device is on and on the same network.",
+  "En enhet svarar på samma port. Kontrollera att det är samma utrustning innan du byter.": "A device is responding on the same port. Check that it is the same equipment before you change.",
+  "Hittade samma enhet på": "Found the same device at",
+  "Adressen är bytt. Motorn läser in den inom en minut.": "The address is changed. The engine reads it within a minute.",
+  "Flera enheter svarar. EnergyWizard gissar inte vilken som är din.": "Several devices are responding. EnergyWizard does not guess which one is yours.",
+  "Bara ägaren kan ändra adressen": "Only the owner can change the address",
+  "Adressen styrs av miljön (.env) och ändras där.": "The address is controlled by the environment (.env) and is changed there.",
+  "Adressen är inget lokalt IP-nummer.": "The address is not a local IP number.",
+  "Den nya adressen svarar inte. Inget sparades.": "The new address is not responding. Nothing was saved.",
+  "Den här installationen sparar inte från webben. Byt adressen i house_config.yaml.": "This installation does not save from the web. Change the address in house_config.yaml."
 }
