@@ -1,1 +1,0 @@
-- **HGW-notisen falsklarmar inte längre vid 59 °C.** Den beräknade HGW-detektorn kräver nu att tanktoppen ligger minst 2 °C under varmvattenmålet innan en stabil hög topp räknas som HGW; en tank som bara står stilla 1 °C under målet ger ingen notis.

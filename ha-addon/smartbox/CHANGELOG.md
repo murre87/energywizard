@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.455 (2026-12-28)
+- **HGW-notisen falsklarmar inte längre vid 59 °C.** Den beräknade HGW-detektorn kräver nu att tanktoppen ligger minst 2 °C under varmvattenmålet innan en stabil hög topp räknas som HGW; en tank som bara står stilla 1 °C under målet ger ingen notis.
+
 ## 1.2.454 (2026-12-28)
 - **Såld solel skiljs från el som batteriet säljer.** Återbetalningen, besparingarna och månadsrapporten räknade all export som solel, även el från batteriet som säljs på natten. Nu räknas högst det solcellerna ger just då som såld solel. Resten visas som Sålt från batteriet och ingår inte i solcellernas nytta. Tidigare månader rättas en gång om mätvärdena finns kvar. Felrapport och idé från Lars Frisk (larsfrisk/energywizard, AGPL-3.0).
 - **Lugnare logg.** "1-minutslogg sparad" skrivs inte längre varje minut, bara efter en start och när sparandet fungerar igen efter ett fel. Mätvärdena sparas varje minut som förut, och misslyckade sparningar syns i loggen. Från Lars Frisk (larsfrisk/energywizard, AGPL-3.0).
