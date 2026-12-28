@@ -487,6 +487,10 @@ class GlobalPriorityManager:
                 self.last_price_mode = "CHEAP"
             elif price_cmp >= (dyn_limit + hysteresis):
                 self.last_price_mode = "EXPENSIVE"
+        # #1296: en billig dag med liten spridning är komfortläge i planen.
+        # En relativt dyr kvart på den dagen ska inte sänka värmen.
+        if price_known and state.get("price_strategy_mode") == "comfort":
+            self.last_price_mode = "CHEAP"
             
         base_pump_mode = self.last_price_mode
         
@@ -515,6 +519,10 @@ class GlobalPriorityManager:
             pump_target = cheap_t
         else:
             pump_target = electricity_support.comfort_setpoint(cheap_t, save_t, price, state.get("support_rate"))
+        if price_known and state.get("price_strategy_mode") == "comfort":
+            actions_comfort_note = True
+        else:
+            actions_comfort_note = False
         actions = {
             "spa_target": state.get('spa_low_temp', 15.0),
             "spa_eco": True,
@@ -522,7 +530,8 @@ class GlobalPriorityManager:
             "water_target_temp": max(state.get('water_target_normal', 50.0) if base_pump_mode == "CHEAP" else (state.get('water_target_normal', 50.0) - 10.0),
                                      hw_floor_target or 0.0),
             "pump_mode": base_pump_mode,
-            "space_heat_price_high": current_price is not None and price_cmp >= dyn_limit + hysteresis,
+            "space_heat_price_high": current_price is not None and price_cmp >= dyn_limit + hysteresis
+                                     and state.get("price_strategy_mode") != "comfort",
             "spa_solar_boost_active": False,
             "pump_run_water": False,
             "solar_limit_pct": 100,
@@ -531,6 +540,8 @@ class GlobalPriorityManager:
         for cid in car_ids:
             actions[f"{cid}_limit_a"] = 0
             actions[f"{cid}_set_phases"] = None
+        if actions_comfort_note:
+            actions["log"].append("😌 Komfortdag: billig el med liten prisskillnad, värmen sänks inte för en relativt dyr kvart.")
         if state.get("electric_heat_zones"):
             # #926: öppna grunden gör enkel prisstyrning i Core (tomma mål).
             # Premiumplaneringen fyller förvärmningsmål per zon; Core klämmer
