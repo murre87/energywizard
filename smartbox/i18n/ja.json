@@ -6656,5 +6656,21 @@
   "Snabbrutor": "クイックタイル",
   "Planklockan": "プラン時計",
   "Effektgraf": "電力グラフ",
-  "Premium": "Premium"
+  "Premium": "Premium",
+  "Anpassa": "カスタマイズ",
+  "Återställ": "リセット",
+  "Drift och varningar ligger alltid kvar. Dra i": "稼働状況と警告は常に表示されます。",
+  "eller välj kort nedan.": "をドラッグするか、下でカードを選択してください。",
+  "Dra för att flytta": "ドラッグして移動",
+  "Varningar visas alltid": "警告は常に表示されます",
+  "Visas när det finns aktuella uppgifter.": "最新のデータがあるときに表示されます。",
+  "Kommande körningar": "今後の稼働予定",
+  "Planerad styrning": "予定された制御",
+  "Lägst": "最安",
+  "Ladda batteri": "蓄電池を充電",
+  "Förvärm hus": "家を予熱",
+  "Disk och tvätt": "食洗機・洗濯",
+  "Använd batteri": "蓄電池を使用",
+  "Prisgraf": "価格グラフ",
+  "Ny version av appen": "アプリの新しいバージョン"
 }

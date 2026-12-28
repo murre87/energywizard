@@ -3,7 +3,7 @@
   "$id": "https://energywizard.open/contracts/widget-summary.schema.json",
   "title": "EnergyWizard Widget Summary",
   "description": "Kompakt, rollmedveten sammanfattning från /api/widget/summary för Android-widgets, mobilklienter och externa klienter (#785, #786).",
-  "x-api-version": "1.0.0",
+  "x-api-version": "1.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": ["ok", "v", "ts", "currency", "unit", "role", "price", "flow", "savings", "cars"],
@@ -64,6 +64,49 @@
           "mode": { "type": "string", "enum": ["auto", "manual", "hold"] },
           "next_start": { "type": ["integer", "null"] },
           "next_end": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "price_bars": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["t", "p", "spot", "lvl", "now"],
+        "properties": {
+          "t": { "type": "integer" },
+          "p": { "type": ["number", "null"] },
+          "spot": { "type": ["number", "null"] },
+          "lvl": { "type": "string", "enum": ["cheap", "normal", "expensive", "unknown"] },
+          "now": { "type": "boolean" }
+        }
+      }
+    },
+    "best_window": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["start", "end", "avg_price", "avg_spot", "pct_below_now"],
+      "properties": {
+        "start": { "type": "integer" },
+        "end": { "type": "integer" },
+        "avg_price": { "type": ["number", "null"] },
+        "avg_spot": { "type": ["number", "null"] },
+        "pct_below_now": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "label", "start", "end"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["hw", "bat_charge", "ev", "heat", "spa", "disk", "bat_use"] },
+          "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "start": { "type": "integer" },
+          "end": { "type": "integer" }
         }
       }
     },

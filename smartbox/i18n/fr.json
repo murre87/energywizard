@@ -6656,5 +6656,21 @@
   "Snabbrutor": "Tuiles rapides",
   "Planklockan": "Horloge du plan",
   "Effektgraf": "Graphique de puissance",
-  "Premium": "Premium"
+  "Premium": "Premium",
+  "Anpassa": "Personnaliser",
+  "Återställ": "Réinitialiser",
+  "Drift och varningar ligger alltid kvar. Dra i": "L’état et les alertes restent toujours affichés. Faites glisser",
+  "eller välj kort nedan.": "ou choisissez les cartes ci-dessous.",
+  "Dra för att flytta": "Faire glisser pour déplacer",
+  "Varningar visas alltid": "Les alertes sont toujours affichées",
+  "Visas när det finns aktuella uppgifter.": "Affiché lorsque des données actuelles sont disponibles.",
+  "Kommande körningar": "Exécutions prévues",
+  "Planerad styrning": "Pilotage planifié",
+  "Lägst": "Plus bas",
+  "Ladda batteri": "Charger la batterie",
+  "Förvärm hus": "Préchauffer la maison",
+  "Disk och tvätt": "Vaisselle et linge",
+  "Använd batteri": "Utiliser la batterie",
+  "Prisgraf": "Graphique des prix",
+  "Ny version av appen": "Nouvelle version de l’application"
 }

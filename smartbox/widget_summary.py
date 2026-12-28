@@ -211,6 +211,11 @@ def build_summary(
     why_map = (flow or {}).get("why") or {}
     summary_text = next((str(v).strip()[:240] for v in why_map.values() if str(v or "").strip()), None)
 
+    car_names = {c["id"]: c["name"] for c in cars_out}
+    price_bars = _build_price_bars(slots, t_now)
+    best_window = _build_best_window(slots, t_now, price_now)
+    runs_out = _build_planned_runs(planclock, t_now, car_names)
+
     return {
         "ok": True,
         "v": SCHEMA_VERSION,
@@ -222,8 +227,135 @@ def build_summary(
         "flow": flow_block,
         "savings": savings_block,
         "cars": cars_out,
+        "price_bars": price_bars,
+        "best_window": best_window,
+        "runs": runs_out,
         "summary": summary_text,
     }
+
+
+def _build_price_bars(slots, t_now):
+    """Slår ihop kvartspriser till upp till 24 timstaplar för prisgraf-widgeten."""
+    buckets = {}
+    modes = {}
+    for t, p, sp, mode, _soc in slots:
+        if p is None and sp is None:
+            continue
+        hr = t - (t % 3600)
+        b = buckets.setdefault(hr, [[], []])
+        if p is not None:
+            b[0].append(p)
+        if sp is not None:
+            b[1].append(sp)
+        if mode in ("C", "E") and hr not in modes:
+            modes[hr] = mode
+    now_hr = t_now - (t_now % 3600)
+    out = []
+    for hr in sorted(buckets)[:24]:
+        ps, sps = buckets[hr]
+        avg_p = _num(sum(ps) / len(ps), 3) if ps else None
+        avg_sp = _num(sum(sps) / len(sps), 3) if sps else None
+        lvl = _price_level(modes.get(hr, ""), slots, avg_p if avg_p is not None else avg_sp)
+        out.append({
+            "t": int(hr),
+            "p": avg_p,
+            "spot": avg_sp,
+            "lvl": lvl,
+            "now": bool(hr == now_hr),
+        })
+    return out
+
+
+def _build_best_window(slots, t_now, price_now):
+    """Billigaste sammanhängande 2 h-fönstret de närmaste 18 timmarna."""
+    valid = [q for q in slots if q[0] >= t_now - 900 and q[0] <= t_now + 18 * 3600 and q[1] is not None]
+    if len(valid) < 2:
+        return None
+    step_s = valid[1][0] - valid[0][0]
+    span = 8 if step_s <= 900 else 2
+    if len(valid) < span:
+        span = len(valid)
+    best = None
+    for i in range(len(valid) - span + 1):
+        chunk = valid[i:i + span]
+        if chunk[-1][0] - chunk[0][0] > 7200:
+            continue
+        avg_p = sum(x[1] for x in chunk) / len(chunk)
+        sp_vals = [x[2] for x in chunk if x[2] is not None]
+        avg_sp = (sum(sp_vals) / len(sp_vals)) if sp_vals else None
+        if best is None or avg_p < best[0]:
+            end_t = chunk[-1][0] + (900 if step_s <= 900 else 3600)
+            best = (avg_p, avg_sp, int(chunk[0][0]), int(end_t))
+    if best is None:
+        return None
+    avg_p, avg_sp, st, en = best
+    pct = None
+    if price_now is not None and price_now > 0.01 and avg_p < price_now:
+        pct = max(0, min(100, int(round((1.0 - avg_p / price_now) * 100))))
+    return {
+        "start": st,
+        "end": en,
+        "avg_price": _num(avg_p, 3),
+        "avg_spot": _num(avg_sp, 3),
+        "pct_below_now": pct,
+    }
+
+
+def _build_planned_runs(planclock, t_now, car_names):
+    """Kommande planerade körningar (12 h framåt) ur planclock-kvartarna - aldrig påhittat."""
+    raw_slots = (planclock or {}).get("slots") or []
+    if not raw_slots:
+        return []
+    horizon_end = t_now + 12 * 3600
+    parsed = []
+    for s in raw_slots:
+        t = _epoch(s.get("t"))
+        if t is None or t + 900 <= t_now or t >= horizon_end:
+            continue
+        parsed.append((t, s))
+    if not parsed:
+        return []
+    step_s = parsed[1][0] - parsed[0][0] if len(parsed) > 1 and (parsed[1][0] - parsed[0][0]) in (900, 1800, 3600) else 900
+
+    tracks = {}
+
+    def add_slot(key, kind, label, t):
+        wins = tracks.setdefault(key, [])
+        if wins and wins[-1][3] == t:
+            wins[-1][3] = t + step_s
+        else:
+            wins.append([kind, label[:80], int(t), int(t + step_s)])
+
+    for t, s in parsed:
+        if s.get("hw") is True:
+            add_slot("hw", "hw", "Varmvatten", t)
+        if s.get("bat") == "charge":
+            add_slot("bat_charge", "bat_charge", "Ladda batteri", t)
+        ev = s.get("ev")
+        if isinstance(ev, dict):
+            for cid, kwv in ev.items():
+                k = _num(kwv, 2)
+                if k and k > 0.05:
+                    add_slot(f"ev:{cid}", "ev", str(car_names.get(cid) or cid.capitalize()), t)
+        if s.get("heat") == "CHEAP":
+            add_slot("heat", "heat", "Förvärm hus", t)
+        if s.get("spa") is True:
+            add_slot("spa", "spa", "Spabad", t)
+        if s.get("disk") is True:
+            add_slot("disk", "disk", "Disk/tvätt", t)
+        if s.get("bat") in ("discharge", "export"):
+            add_slot("bat_use", "bat_use", "Använd batteri", t)
+
+    merged = []
+    for key, wins in tracks.items():
+        for kind, label, st, en in wins:
+            # Hoppa över ett värmeläge som ligger konstant på hela 12 h-fönstret (ingen urskiljbar körning).
+            if kind == "heat" and (en - st) >= 10 * 3600:
+                continue
+            merged.append({"kind": kind, "label": label, "start": st, "end": en})
+
+    merged.sort(key=lambda r: (r["start"], r["end"]))
+    return merged[:6]
 
 
 def load_widget_summary(conn, *, house_config_path=None, role="owner", now=None, cars_extra=None):
