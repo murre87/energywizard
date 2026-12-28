@@ -1496,6 +1496,33 @@ function versionFooter() {                             // versionen längst ner 
   const shown = /^[0-9a-f]{40}$/.test(v) ? v.slice(0, 7) : v;
   return `<div class="note" style="text-align:center;margin-top:10px">EnergyWizard v${esc(shown)}${u && u.latest && !u.outdated ? " ✓ senaste" : ""}</div>`;
 }
+// ---- Android-appen: ny version (Emil 2026-12-28) ----------------------------------------------------------------------------------
+// Appen skickar sin version i user agent ("EnergyWizardAndroid/0.3.4"); servern vet senaste GitHub-release
+// (update_check.android_status via api/update-status). Även äldre appar utan egen koll får då en rad på Hem
+// som man bara trycker på - länken öppnas i webbläsaren och hämtar APK:n.
+const ANDROID_APK = "https://github.com/murre87/energywizard-android/releases/latest/download/energywizard-android.apk";
+// Installationsrutan (ny användare, ingen appversion känd) pekar på sajtens publika spegel:
+// Android-repot är privat, så direktlänken ovan svarar 404 utan inloggning. Spegeln uppdateras
+// vid varje signerad release (docs/downloads/ i energywizard-repot).
+const ANDROID_APK_PUBLIC = "https://murre87.github.io/energywizard/downloads/energywizard-android.apk";
+function appVersion() { const m = /EnergyWizardAndroid\/([0-9][0-9A-Za-z.\-]*)/.exec(navigator.userAgent || ""); return m ? m[1] : ""; }
+function verNewer(a, b) {                              // true om a > b (0.3.10 > 0.3.9; -beta och liknande ignoreras)
+  const p = (v) => String(v || "").replace(/^v/i, "").split(/[-+]/)[0].split(".").map((x) => parseInt(x, 10) || 0);
+  const x = p(a), y = p(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return false;
+}
+function androidUpdate() {                             // {latest, url} när Android-appen är äldre än senaste release, annars null
+  const a = UPD && UPD.android, mine = appVersion();
+  if (!isNativeApp() || !a || !a.latest || !mine || !verNewer(a.latest, mine)) return null;
+  return { latest: String(a.latest).replace(/^v/i, ""), url: a.apk || ANDROID_APK };
+}
+function appUpdateBar() {
+  if (verNewer(appVersion(), "0.3.99")) return "";       // 0.4.0+ visar sin egen native uppdateringsrad + Android-notis
+  const u = androidUpdate();
+  if (!u || LS.get("ew_appupd_dismissed_" + u.latest, "") === "1") return "";
+  return `<div class="appupd" role="status"><a href="${esc(u.url)}" style="flex:1;min-width:0;color:inherit;text-decoration:none;display:flex;justify-content:space-between;gap:10px;align-items:center"><span><span>Ny version av appen</span> ${esc(u.latest)}</span><b>Uppdatera</b></a><button class="appupdx" data-a="appupddismiss" aria-label="Stäng">×</button></div>`;
+}
 function updateSheet() {
   const u = (UPD && UPD.status) || {};
   const how = u.kind === "addon" ? "Öppna Home Assistant → <b>Inställningar → Tillägg → ⋮ → Sök efter uppdateringar</b>, öppna sedan <b>EnergyWizard</b> och tryck <b>Uppdatera</b>." : "Hämta den nya bilden (<code>docker compose pull</code> och starta om) eller låt Watchtower göra det.";
@@ -1541,7 +1568,8 @@ function priceLine() {
   return `<span class="gl gprice"><span><strong>Spotpris</strong> ${perKwh(g.spot_price)}</span>
     <span><strong>Totalt pris</strong> ${perKwh(g.total_purchase_price)}</span></span>`;
 }
-const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Ny (standard) eller Klassisk (före unslop)
+const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Mjuk (standard), Platt eller Klassisk (före unslop)
+const FLAT = () => LS.get("ew_style", "new") === "flat";     // Platt = Nordisk blå utan mjuka skuggor (standard 2026-11-13 till 2026-12-28)
 // Godkänn/spara (Emil 2026-12-24 punkt 6): samma godkänn-kort som
 // Översikt, direkt i appen. Visas när ingen utrustning är sparad —
 // auto-skanning (bara Home Assistant, läsande) om ingen sökning
@@ -1743,7 +1771,7 @@ function render() {
   const topLeft = CL() || page === "hem"
     ? `<b><span class="dot ${ok ? "" : "off"}"></span>${greetHtml()}</b>${aktivPill()}${CL() ? priceLine() : ""}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR && GR.line ? `<span class="gl">${esc(GR.line)}</span>` : ""}`}${verBadge()}`
     : `<b class="pagetitle">${TABNAME[page] || ""}</b>${pageSub ? `<span class="gl">${pageSub}</span>` : ""}${verBadge()}`;
-  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet">${topLeft}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${approveCard()}${reminderCard()}${body}`;
+  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet">${topLeft}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${appUpdateBar()}${approveCard()}${reminderCard()}${body}`;
   const _off = $("#offretry"); if (_off) _off.onclick = () => load();
   wireApprove();
   wireReminder();
@@ -2206,7 +2234,7 @@ async function settingsSheet() {
       <div class="setrow"><span>Skicka felrapport<div class="note">Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.</div></span><button class="mini" data-a="sendlog">Skicka felrapport</button></div><div class="note" id="lgref"></div>
       ${LOGREQ ? `<div class="setrow"><span>Kräv mitt godkännande<div class="note">När en administratör ber om den fullständiga loggen (14 dygn, sanerad) skickas den direkt. Kryssa i om appen ska fråga dig först. Loggen raderas efter 7 dagar.</div></span><button class="sw${LOGREQ.approval_required ? " on" : ""}" data-a="logapproval"></button></div>${LOGREQ.pending ? `<div class="note">En administratör har bett om den fullständiga loggen (14 dygn, sanerad). Den raderas efter 7 dagar.</div><div class="seg"><button class="mini" data-a="logsend">Skicka loggen</button><button class="mini" data-a="logdeny">Avvisa</button></div>` : ""}` : `<div class="note">Laddar…</div>`}
       ${LG ? (LG.length ? LG.map((r) => `<div class="plrow" style="display:block;font-size:.8rem"><span class="note">${esc(new Date(r.ts).toLocaleTimeString(((window.I18N && window.I18N.locale) || "sv-SE")))} · ${esc(r.lvl)} · ${esc(r.src)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.msg)}</div></div>`).join("") : `<div class="note">Inget i loggen.</div>`) : `<div class="note">Laddar…</div>`}`,
-    appen: () => `${canCards() ? `<div class="setrow"><span>Ändra kort<div class="note">Vilka kort som visas, i vilken ordning och på vilken skärm</div></span><button class="mini" data-a="cards">Ändra kort</button></div>` : ""}<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${CL() ? "" : "on"}">Ny (standard)</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
+    appen: () => `${canCards() ? `<div class="setrow"><span>Ändra kort<div class="note">Vilka kort som visas, i vilken ordning och på vilken skärm</div></span><button class="mini" data-a="cards">Ändra kort</button></div>` : ""}<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${!CL() && !FLAT() ? "on" : ""}">Mjuk (standard)</button><button data-s="style:flat" class="${FLAT() ? "on" : ""}">Platt</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
       <div class="note" style="margin-top:6px">Språk / Language</div><div class="seg" data-noi18n>${Object.entries(I18N.languages).map(([k, v]) => `<button data-s="lang:${k}" class="${I18N.lang === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
       <div class="seg"><a class="mini" href="${I18N.TRANSLATE_URL}" target="_blank" rel="noopener">Hjälp till att översätta</a><a class="mini" href="${SPONSOR_URL}" target="_blank" rel="noopener">❤️ Sponsra EnergyWizard</a></div>
       ${ER() === "owner" ? `<div class="setrow"><span>Veckobrev med nyheter<div class="note">${NEWS && NEWS.status === "confirmed" ? "Du får det varje torsdag kl 11" : NEWS && NEWS.status === "pending" ? "Väntar på att du bekräftar via mejlet" : "Varje torsdag kl 11, via e-post"}</div></span><button class="mini" data-a="newsopen">${NEWS && NEWS.status !== "none" ? "Visa" : "Anmäl"}</button></div>` : ""}
@@ -2308,6 +2336,7 @@ document.addEventListener("click", async (e) => {
   if (a === "power") return powerSheet(c);
   if (a === "swap") { LS.set("ew_primary", c); return render(); }
   if (a === "update") return updateSheet();
+  if (a === "appupddismiss") { const u = androidUpdate(); if (u) LS.set("ew_appupd_dismissed_" + u.latest, "1"); return render(); }
   if (a === "updatedismiss") { const u = (UPD && UPD.status) || {}; if (u.latest) LS.set("ew_update_dismissed_" + u.latest, "1"); closeSheet(); return render(); }
   if (a === "settings") { NL = null; return settingsSheet(); }
   if (a === "cards") return cardsSheet();
@@ -2489,8 +2518,9 @@ function scaleFix() {                       // Chrome i "Datoranpassad webbplats
 const todOf = (h) => (h >= 5 && h < 10 ? "morning" : h >= 10 && h < 16 ? "day" : h >= 16 && h < 21 ? "evening" : "night");
 function applyLook() {
   const de = document.documentElement, q = new URLSearchParams(location.search).get("look") || "", pv = q.split(",");
-  const dflt = CL() ? "1" : "0";        // klassisk stil: glas och dygnsfärger på som förut; ny stil: av tills man slår på dem
+  const dflt = CL() ? "1" : "0";        // klassisk stil: glas och dygnsfärger på som förut; mjuk/platt stil: av tills man slår på dem
   CL() ? de.setAttribute("data-classic", "1") : de.removeAttribute("data-classic");
+  (FLAT() || pv.includes("flat")) ? de.setAttribute("data-flat", "1") : de.removeAttribute("data-flat");
   const glass = pv.includes("glass") || (q === "" && LS.get("ew_glass", dflt) === "1"), amb = pv.includes("ambient") || (q === "" && LS.get("ew_ambient", dflt) === "1");      // båda på som standard; "0" = avstängd av användaren
   glass ? de.setAttribute("data-glass", "1") : de.removeAttribute("data-glass");
   if (amb) { de.setAttribute("data-ambient", "1"); de.setAttribute("data-tod", ["morning", "day", "evening", "night"].find((t) => pv.includes(t)) || todOf(new Date().getHours())); } else { de.removeAttribute("data-ambient"); de.removeAttribute("data-tod"); }
@@ -2513,7 +2543,7 @@ function drawInstallPrompt() {
   o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-label="Installera appen"><button class="instx" aria-label="Stäng">×</button><img src="icons/icon-192.png" alt="" class="insti"><h3>Installera appen</h3><p>${android ? "Ladda ner Android-appen: snabbare start och pushnotiser (kräver distributörs-app som ntfy)." : "Få EnergyWizard på hemskärmen: snabbare start och alltid senaste versionen. Pushnotiser kräver Android-appen."}</p>${_instHelp ? `<div class="note" style="line-height:1.5">${ios ? "Tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen." : "Öppna Chrome-menyn (tre prickar) och välj Installera app eller Lägg till på startskärmen."}</div>` : ""}<button class="btn instgo">${android ? "Ladda ner appen (APK)" : "Installera appen"}</button></div>`;
   o.querySelector(".instx").onclick = () => { LS.set("ew_install_dismissed", String(Date.now())); o.remove(); };
   o.querySelector(".instgo").onclick = async () => {
-    if (android) { LS.set("ew_install_dismissed", String(Date.now())); location.href = "https://murre87.github.io/energywizard/downloads/energywizard-android.apk"; o.remove(); return; }
+    if (android) { LS.set("ew_install_dismissed", String(Date.now())); location.href = ANDROID_APK_PUBLIC; o.remove(); return; }
     if (installEvt) { try { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === "accepted") { LS.set("ew_installed", "1"); o.remove(); } } catch (e) {} installEvt = null; }
     else { _instHelp = true; drawInstallPrompt(); }
   };
@@ -2524,32 +2554,38 @@ function maybeInstallPrompt() {
   if (dis && Date.now() - dis < 14 * 86400000) return;   // avvisad: fråga inte igen på två veckor
   _instShown = true;
   // Not on top of the login form (or the offline view): wait until signed in.
-  const later = () => { if (!needInstall()) return; if (document.getElementById("lf") || document.getElementById("offline") || document.querySelector("[data-p]")) { setTimeout(later, 3000); return; } drawInstallPrompt(); };
+  const later = () => { if (!needInstall()) return; if (document.getElementById("lf") || document.getElementById("offline") || document.getElementById("stylenote") || document.querySelector("[data-p]")) { setTimeout(later, 3000); return; } drawInstallPrompt(); };
   setTimeout(later, 1500);
 }
 window.addEventListener("beforeinstallprompt", () => { if (document.getElementById("instp")) setTimeout(drawInstallPrompt, 0); });
 // ---- sponsring: länk i inställningarna + en vänlig ruta en gång i månaden till ägaren (kan stängas av) ----------------------------
 const SPONSOR_URL = "https://github.com/sponsors/murre87";
 let SPONSOR = null;
-// Engångsruta om det nya utseendet (Emil 2026-11-13): den som använt appen före 1.2.73 får veta vad som ändrats och
-// hur man byter tillbaka. Nya användare har inte sett det gamla och får ingen ruta. Texterna översätts (i18n).
+// Engångsruta om det nya utseendet Soft Nordisk (Emil 2026-12-28): visas för alla som öppnar ewapp eller äldre
+// Android-appar (< 0.4.0; i 0.4.0+ visas appens egen nyhetsruta). Finns en nyare Android-APK visas en direktknapp.
+let _snWaited = false;
 function maybeStyleNotice() {
-  if (LS.get("ew_style_notice", "") === "1") return;
+  if (LS.get("ew_style_notice_soft", "") === "1") return;
+  if (verNewer(appVersion(), "0.3.99")) { LS.set("ew_style_notice_soft", "1"); return; }
   if (document.getElementById("lf")) { setTimeout(maybeStyleNotice, 4000); return; }      // vänta tills man loggat in
-  const before = LS.get("ew_installed", "") || LS.get("ew_page", "") || LS.get("ew_theme", "") || LS.get("ew_primary", "");
-  if (!before || LS.get("ew_style", "")) { LS.set("ew_style_notice", "1"); return; }      // ny användare, eller har redan valt stil
+  if (isNativeApp() && !UPD && !_snWaited) { _snWaited = true; setTimeout(maybeStyleNotice, 2500); return; }
+  if (CL() || FLAT()) { LS.set("ew_style_notice_soft", "1"); return; }
+  const u = androidUpdate();
   const o = document.createElement("div"); o.id = "stylenote";
   o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-labelledby="stylenote-h">
-    <h3 id="stylenote-h">Appen har fått ett nytt utseende</h3>
-    <p>Lugnare och lättare att läsa: färg bara där den betyder något, priset just nu överst och inga emoji i flödet. Allt finns kvar på samma ställe.</p>
-    <p class="note">Vill du hellre ha det gamla utseendet: Inställningar → Appen → Stil → Klassisk. Du kan byta när du vill.</p>
-    <button class="btn instgo" data-v="keep">Behåll det nya</button>
-    <button class="mini" data-v="classic" style="width:100%;margin-top:8px">Byt till klassisk</button></div>`;
+    <div class="snprev" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h3 id="stylenote-h">Nytt utseende: Soft Nordisk</h3>
+    <p>Mjukare kort i ljust och mörkt tema. Knappar och reglage som går att trycka på har djup, medan korten du läser är lugna och släta.</p>
+    ${u ? `<p><span>En ny Android-app finns att hämta</span> (${esc(u.latest)}).</p><a class="btn instgo" href="${esc(u.url)}" data-v="upd" style="text-decoration:none;display:grid;place-items:center;margin-bottom:8px">Uppdatera Android-appen</a>` : ""}
+    <p class="note">Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.</p>
+    <button class="${u ? "mini" : "btn instgo"}" data-v="keep" style="width:100%">Behåll det nya</button>
+    <button class="mini" data-v="flat" style="width:100%;margin-top:8px">Byt till platt stil</button></div>`;
   document.body.appendChild(o);
   o.addEventListener("click", (e) => {
     const b = e.target.closest("[data-v]"); if (!b) return;
-    if (b.dataset.v === "classic") { LS.set("ew_style", "classic"); applyLook(); render(); toast("Klassisk stil – ändra under Inställningar → Appen → Stil"); }
-    LS.set("ew_style_notice", "1"); o.remove();
+    if (b.dataset.v === "flat") { LS.set("ew_style", "flat"); applyLook(); render(); toast("Platt stil – ändra under Inställningar → Appen → Stil"); }
+    LS.set("ew_style_notice_soft", "1");
+    if (b.dataset.v !== "upd") o.remove(); else setTimeout(() => o.remove(), 300);
   });
 }
 setTimeout(maybeStyleNotice, 1500);

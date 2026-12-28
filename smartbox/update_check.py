@@ -227,7 +227,20 @@ def notify_if_new() -> None:
 # --- Android-appen (2026-12-17): avisera när ny APK-release finns ---
 ANDROID_RELEASE_URL = "https://api.github.com/repos/murre87/energywizard-android/releases/latest"
 ANDROID_APK_URL = "https://github.com/murre87/energywizard-android/releases/latest"
+ANDROID_DIRECT_APK_URL = "https://github.com/murre87/energywizard-android/releases/latest/download/energywizard-android.apk"
 _android_state: dict = {"at": 0.0, "result": None, "busy": False}
+
+
+def _pick_android_apk_url(release: dict) -> str:
+    assets = release.get("assets")
+    if isinstance(assets, list):
+        for a in assets:
+            if isinstance(a, dict) and a.get("name") == "energywizard-android.apk" and a.get("browser_download_url"):
+                return str(a["browser_download_url"])
+        for a in assets:
+            if isinstance(a, dict) and str(a.get("name") or "").endswith(".apk") and a.get("browser_download_url"):
+                return str(a["browser_download_url"])
+    return ANDROID_DIRECT_APK_URL
 
 
 def _android_refresh():
@@ -240,6 +253,7 @@ def _android_refresh():
         tag = str(d.get("tag_name") or "").strip()
         if tag:
             _android_state["result"] = {"latest": tag, "url": d.get("html_url") or ANDROID_APK_URL,
+                                        "apk": _pick_android_apk_url(d),
                                         "checked": int(time.time())}
     except Exception:
         pass                                   # nät nere: behåll förra svaret, påstå inget nytt
@@ -248,7 +262,7 @@ def _android_refresh():
 
 
 def android_status(block: bool = False) -> dict | None:
-    """Senaste Android-release ({latest,url,checked}) eller None om okänt. Högst var 6:e timme."""
+    """Senaste Android-release ({latest,url,apk,checked}) eller None om okänt. Högst var 6:e timme."""
     with _lock:
         stale = time.time() - _android_state["at"] > REFRESH_S
         if stale and not _android_state["busy"]:
@@ -274,8 +288,9 @@ def notify_android_if_new() -> None:
             return
         if seen:
             import notifier
+            dl = s.get("apk") or s["url"]
             notifier.send_emil(f"📱 Ny Android-app: {s['latest']}",
-                               f"En ny version av EnergyWizard-appen finns. Hämta den här: {s['url']}",
+                               f"En ny version av EnergyWizard-appen finns. Tryck här för att uppdatera: {dl}",
                                key="system")
         ew_settings.update(android_update_notified=s["latest"])
     except Exception:

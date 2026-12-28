@@ -225,3 +225,19 @@ def test_docker_collector_nere_faller_tillbaka_till_github(monkeypatch):
     monkeypatch.setattr(requests, "get", get)
     s = uc.status(block=True)
     assert s["latest"] == "1.340" and s["outdated"]
+
+
+def test_android_status_plockar_direkt_apk(monkeypatch):
+    uc._android_state.update(at=0.0, result=None, busy=False)
+    import requests
+    monkeypatch.setattr(requests, "get", lambda *a, **k: R({
+        "tag_name": "v0.4.0",
+        "html_url": "https://github.com/murre87/energywizard-android/releases/tag/v0.4.0",
+        "assets": [
+            {"name": "energywizard-android-v0.4.0.aab", "browser_download_url": "https://example.invalid/app.aab"},
+            {"name": "energywizard-android.apk", "browser_download_url": "https://example.invalid/energywizard-android.apk"},
+        ],
+    }))
+    s = uc.android_status(block=True)
+    assert s["latest"] == "v0.4.0"
+    assert s["apk"] == "https://example.invalid/energywizard-android.apk"
