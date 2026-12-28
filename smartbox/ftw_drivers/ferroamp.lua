@@ -8,7 +8,7 @@ DRIVER = {
   id           = "ferroamp",
   name         = "Ferroamp EnergyHub",
   manufacturer = "Ferroamp",
-  version      = "2.3.0",
+  version      = "2.3.1",
   protocols    = { "mqtt" },
   capabilities = { "meter", "pv", "battery" },
   description  = "Ferroamp EnergyHub with ESO battery + SSO solar strings (3-phase).",
@@ -40,6 +40,7 @@ DRIVER = {
 --   PV w:      always negative (generation)
 --   Battery w: positive = charging, negative = discharging
 --   Meter w:   positive = import, negative = export
+--   Meter l*_a: signed the same way (iext RMS magnitude signed by l*_w)
 
 PROTOCOL = "mqtt"
 
@@ -343,15 +344,16 @@ local function sum_phases(val)
 end
 
 -- Get a specific phase value from {"L1":..,"L2":..,"L3":..} or array [1,2,3].
+-- A missing phase is nil, never 0: 0 W / 0 A / 0 V would look like a real
+-- measurement of a phase the hub did not report.
 local function phase_val(val, phase)
-    if val == nil then return 0 end
-    if type(val) ~= "table" then return 0 end
+    if type(val) ~= "table" then return nil end
     -- Named key (e.g. "L1")
-    if val[phase] then return tonumber(val[phase]) or 0 end
+    if val[phase] ~= nil then return tonumber(val[phase]) end
     -- Numeric index fallback (L1=1, L2=2, L3=3)
     local idx = ({L1=1, L2=2, L3=3})[phase]
-    if idx and val[idx] then return tonumber(val[idx]) or 0 end
-    return 0
+    if idx and val[idx] ~= nil then return tonumber(val[idx]) end
+    return nil
 end
 
 -- Convert Ferroamp mJ counter to Wh
@@ -1050,10 +1052,17 @@ function driver_poll()
 
         -- Per-phase grid current (from service-entrance CTs, consistent
         -- with pext above — previously read il by mistake, which is
-        -- inverter AC current).
-        meter.l1_a = phase_val(iext, "L1")
-        meter.l2_a = phase_val(iext, "L2")
-        meter.l3_a = phase_val(iext, "L3")
+        -- inverter AC current). iext is an RMS magnitude without direction,
+        -- so sign it with the phase power (0 W keeps the magnitude).
+        -- Without phase power the direction is unknown and l*_a is left
+        -- out entirely, never sent as 0.
+        for _, phase in ipairs({ "l1", "l2", "l3" }) do
+            local w = meter[phase .. "_w"]
+            local a = phase_val(iext, string.upper(phase))
+            if w ~= nil and a ~= nil then
+                meter[phase .. "_a"] = w < 0 and -math.abs(a) or math.abs(a)
+            end
+        end
 
         -- Energy counters (mJ → Wh)
         if wextconsq3p then

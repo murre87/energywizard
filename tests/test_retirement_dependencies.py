@@ -49,6 +49,31 @@ def test_frame_fails_closed(mutation):
     assert meter_frame.read(entities, states, now+1) is None
 
 
+def test_frame_signs_unsigned_currents_with_net():
+    # RMS currents without phase power take the net sign: export is negative.
+    now, entities, states = frame()
+    states['import_w']['state'] = '0.2'
+    states['export_w']['state'] = '3.2'
+    result = meter_frame.read(entities, states, now+1)
+    assert result['net_power_w'] == -3000
+    assert (result['l1_a'], result['l2_a'], result['l3_a']) == (-2, -2, -2)
+
+
+def test_frame_signs_currents_with_phase_power():
+    # Per-phase power wins over the net; 0 W keeps the magnitude.
+    now, entities, states = frame()
+    for role, number in [('import_l1_w', '2.3'), ('export_l1_w', '0'),
+                         ('import_l2_w', '0'), ('export_l2_w', '1.15'),
+                         ('import_l3_w', '0'), ('export_l3_w', '0')]:
+        entities[role] = role
+        states[role] = dict(state=number, last_reported='2026-11-15T00:00:00+00:00',
+                            attributes={'unit_of_measurement': 'kW'})
+    states['current_l3']['state'] = '-2'
+    result = meter_frame.read(entities, states, now+1)
+    assert (result['l1_w'], result['l2_w'], result['l3_w']) == (2300, -1150, 0)
+    assert (result['l1_a'], result['l2_a'], result['l3_a']) == (2, -2, 2)
+
+
 def test_dsmr_dst_and_invalid_timestamps():
     assert meter_frame.dsmr_stamp('261025023000W')-meter_frame.dsmr_stamp('261025023000S') == 3600
     for value in ['261116120000', '261332120000W', True, 'unavailable']:

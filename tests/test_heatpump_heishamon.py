@@ -101,3 +101,35 @@ def test_house_config_bygger_drivrutinen():
     d = house_config.build_heat_pump_driver({"heat_pump": {"enabled": True, "driver": "heishamon", "host": "10.0.0.9",
                                                            "base_shift": -1, "indoor_from_z1": True}})
     assert isinstance(d, HeishaMonHeatPumpDriver) and d._host == "10.0.0.9" and d._base_shift == -1 and d._indoor_from_z1
+
+
+def test_kurvforskjutning_lases_tillbaka_ur_z1_heat_request_temp():
+    # Z1_Heat_Request_Temp=1 i BASE, kurvläge: verklig förskjutning, inte minnesvärdet 0
+    d = HeishaMonHeatPumpDriver("hm", session=FakeHttp())
+    assert d.read_sensors()["curve_offset"] == 1.0
+    # relativt husets grundförskjutning, och -1 är en giltig förskjutning (inte "okänt")
+    d2 = HeishaMonHeatPumpDriver("hm", base_shift=1, session=FakeHttp(dict(Z1_Heat_Request_Temp=-1)))
+    assert d2.read_sensors()["curve_offset"] == -2.0
+    # direktläge: fältet är absolut temperatur, ingen förskjutning att läsa
+    d3 = HeishaMonHeatPumpDriver("hm", session=FakeHttp(dict(Heating_Mode=1, Z1_Heat_Request_Temp=35)))
+    assert d3.read_sensors()["curve_offset"] is None
+
+
+def test_varmvattenstod_deklarerat_och_stoppnej_forsoks_igen(capsys):
+    import water_setpoints as ws
+    assert HeishaMonHeatPumpDriver.WATER_STOP_SUPPORTED is True
+    assert HeishaMonHeatPumpDriver.WATER_START_SUPPORTED is False
+    http = FakeHttp(fail=True)                          # pumpen nere: stoppskrivningen svarar nej
+    d = HeishaMonHeatPumpDriver("hm", session=http)
+    s = ws.WaterSetpoints()
+    for _ in range(5):
+        assert s.apply(d, 40.0) is False
+    out = capsys.readouterr().out
+    assert out.count("stopp 40 °C kunde inte skrivas") == ws.MAX_TRIES
+    assert "ingen separat starttemperatur" not in out   # ostött fält anropas/varnar aldrig
+
+
+def test_read_state_visar_pumpens_kurvforskjutning_inte_minnet():
+    d = HeishaMonHeatPumpDriver("hm", session=FakeHttp())
+    d._curve_offset = -3.0                  # minnet tror -3, pumpen har +1 (BASE)
+    assert d.read_state()["curve_offset"] == 1.0

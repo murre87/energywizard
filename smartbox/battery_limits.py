@@ -29,7 +29,12 @@ def resolve(config, overrides=None, device_min_soc=None):
     # separately, so re-resolving (planner, control) cannot raise it twice.
     reserve = float(config.get('user_reserve_soc', config.get('reserve_soc', 20)))
     maximum = float(config.get('max_soc', 100))
-    explicit = ('battery_normal_max_soc' in overrides or
+    # Legacy: a config from before the maintenance ceiling existed may carry
+    # only max_soc < 100 and no normal_max_soc. That max_soc WAS the user's
+    # daily cap, so it is an explicit normal ceiling (normal falls back to
+    # maximum below) - otherwise auto/solar surplus would charge past it.
+    # max_soc == 100 without a normal ceiling stays non-explicit, as before.
+    explicit = ('battery_normal_max_soc' in overrides or maximum < 100 or
                 config.get('normal_ceiling_explicit', config.get('normal_max_soc') is not None))
     normal = overrides.get('battery_normal_max_soc', config.get('normal_max_soc'))
     if 'battery_normal_max_soc' in overrides and normal is None:

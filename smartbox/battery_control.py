@@ -16,6 +16,8 @@ Tre lägen (battery.control i house_config.yaml):
 Reglerna, i prioritetsordning (första som gäller vinner):
   1. Gammal data (batteriet eller elmätaren svarar inte)  -> auto  (växelriktaren tar över)
   2. Säkringen överbelastad / över 1,2 x                   -> ladda ur (om över reservnivån)
+  2b. Export över säkringen (export_overload)              -> håll (stoppa urladdning;
+                                                             bilen stryps aldrig för export)
   3. Effekttaket nått och huset köper el                   -> ladda ur lagom mycket (om över reservnivån;
                                                              planerad nätladdning pausas, se #491 nedan)
   3b. "Toppa nu till X %" (appen, #396)                   -> ladda tills målet (inom säkringen)
@@ -38,7 +40,7 @@ FUSE_STOP_CHARGE_W = 500       # över så här mycket laddning räknas batterie
 FUSE_CAP_STEP_W = 100         # #399: minsta minskning som skrivs när säkringstaket sänker laddningen
 POWER_DEADBAND_W = 200        # #194: mindre effektändringar inom samma läge skrivs inte
 MIN_CHANGE_INTERVAL = timedelta(minutes=5)     # lägesbyten sparsamt (flashminne), säkerhetsregler undantagna
-SAFETY_RULES = {"stale", "fuse", "fuse_cap", "peak", "soc_limit", "reserve"}
+SAFETY_RULES = {"stale", "fuse", "fuse_cap", "fuse_export", "peak", "soc_limit", "reserve"}
 # Håll-vid-liv skriver om senaste lyckade kommandot. De här säkerhetsreglerna förnyas inte, eftersom de kan
 # vara laddning eller urladdning. Reservnivån saknas: den är bara håll, och Solis RC släpper den efter
 # RC Timeout så batteriet annars laddar ur under reserven (#615).
@@ -156,7 +158,8 @@ def decide(s, cfg, supported=frozenset({"auto"})):
             raise ValueError('Explicit bounded standby reference required')
         export_ok = (cfg.get('allow_export', True) or
                      (net_now_w or 0) + max(0.0, -(s.get('battery_w') or 0)) >= reference + EXPORT_MARGIN_W)
-        if standby and 'standby' in supported and soc is not None and soc > cfg['reserve_soc'] and export_ok:
+        if standby and 'standby' in supported and soc is not None and soc > cfg['reserve_soc'] and export_ok \
+                and s.get("fuse_state") != "export_overload":
             return {'intent':'standby', 'power_w':reference, 'rule':rule,
                     'reason':reason + " Konfigurerad standby använder en liten urladdning och stoppar även solladdning."}
         if intent == 'standby':
@@ -172,6 +175,16 @@ def decide(s, cfg, supported=frozenset({"auto"})):
     # läge som stale. Saknad nyckel (äldre anropare/tester) är som förut.
     if soc is None or not s.get("meter_fresh", True) or ("avg_net_w" in s and s["avg_net_w"] is None):
         return out("auto", "stale", "Säkerhet: batteriet eller elmätaren svarar inte - växelriktaren styr själv.")
+    if s.get("fuse_state") == "export_overload":
+        # Exporten passerar säkringen (fuse_guard.check): batteriet får inte
+        # lägga till urladdning ovanpå den. Håll tar fortfarande upp
+        # solöverskott, så laddning som minskar exporten stoppas inte.
+        # Elbilen stryps aldrig för export - mindre bil-last skulle bara
+        # öka exporten; det här gäller bara batteriets urladdning.
+        excess_a = s.get("fuse_excess_a") or 0
+        detail = f" ({excess_a:.0f} A över)" if excess_a > 0 else ""
+        return out("hold", "fuse_export",
+                   f"Exporten passerar säkringen{detail} - batteriet laddar inte ur förrän exporten sjunkit.")
     if s.get("fuse_state") in ("trip", "overload") and (s.get("battery_w") or 0) > FUSE_STOP_CHARGE_W:
         # Batteriet laddar och är själv en del av belastningen. Överbelastning: minska laddningen med överskottet (A på värsta
         # fasen omräknat till effekt för en trefasig växelriktare, 20 % marginal) i stället för att stoppa den - då fladdrar inte
@@ -308,6 +321,10 @@ def keepalive_allowed(rule, last) -> bool:
     if rule == "stale":
         return False
     last = last or {}
+    if rule is None and last.get("intent"):
+        # Inget beslut det här varvet (t.ex. SOC saknas): ett gammalt
+        # kommando förnyas aldrig på gissning, inte ens ett håll.
+        return False
     if last.get("intent") == "hold":
         return True
     if rule == "reserve":

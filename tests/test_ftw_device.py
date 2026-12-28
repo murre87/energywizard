@@ -15,11 +15,15 @@ class _FakeLua:
     def __init__(self, *a, **k):
         self.allow_write = k.get("allow_write", False)
         self.cmds = []
+        self.emit_at = {}
+        self.info = {}
         g = type("G", (), {"driver_default_mode": staticmethod(lambda: True)})()
         self.L = type("L", (), {"globals": lambda s: g})()
 
     def poll(self):
-        return {"battery": {"w": -1500.0, "soc": 62.0}, "pv": {"w": -3200.0}, "meter": {"w": 400.0}}, 5000
+        emits = {"battery": {"w": -1500.0, "soc": 62.0}, "pv": {"w": -3200.0}, "meter": {"w": 400.0}}
+        self.emit_at = {k: time.time() for k in emits}
+        return emits, 5000
 
     def command(self, action, power_w=0, cmd=None):
         self.cmds.append((action, power_w))
@@ -116,7 +120,8 @@ def test_status_visar_enhet_som_inte_svarar(monkeypatch):
     from drivers import ftw_device
     class D:                       # en enhet som aldrig fått svar
         name, host, port, emits, error, ok_at = "fronius", "192.168.1.50", 80, {}, "ConnectionError: refused", None
-        def fresh(self, max_age=120):
+        emit_at = {}
+        def fresh(self, kind=None, max_age=120):
             return False
     monkeypatch.setattr(ftw_device, "_instances", {("fronius", "192.168.1.50", 80, 1): D()})
     st = ftw_device.status()
@@ -132,7 +137,7 @@ def test_batteridrivrutinen_vidarebefordrar_tillganglig_effekt(monkeypatch):
     drv._name = "x"
     class Dev:
         emits = {"battery": {"soc": 0.5, "w": 0, "available_charge_W": 0, "available_discharge_W": 1200}}
-        def fresh(self): return True
+        def fresh(self, kind=None): return True
     drv._dev = Dev()
     st = drv.read_state()
     assert st["available_charge_w"] == 0 and st["available_discharge_w"] == 1200
@@ -161,3 +166,83 @@ def test_pixii_kalibrering_syns_och_sparrar_dispatch():
     bat._dev.drv.info = {"calibrating": False}
     assert bat.read_state()["calibrating"] is False
     assert bat.apply_intent("charge", 2000) is True
+
+
+# --- Användargränser injiceras i ftw.config (Deye/Ferroamp) ----------------
+
+def _capture_ftw_builds(monkeypatch):
+    """Fånga ftw-dicten som config-bygget skickar till drivrutinerna."""
+    import ew_settings
+    monkeypatch.setattr(ew_settings, "load", lambda: {})
+    captured = {}
+
+    class _Capture:
+        def __init__(self, ftw, **kwargs):
+            captured.setdefault(type(self).__name__, []).append(ftw)
+
+    monkeypatch.setattr(ftw_device, "FtwBatteryDriver", type("Battery", (_Capture,), {}))
+    monkeypatch.setattr(ftw_device, "FtwSolarDriver", type("Solar", (_Capture,), {}))
+    return captured
+
+
+def _ftw_cfg(driver, ftw_config=None, **battery):
+    bat = {"enabled": True, "driver": "ftw", "control": "styr", "capacity_kwh": 10,
+           "reserve_soc": 10, "discharge_buffer_soc": 2,
+           "normal_max_soc": 90, "max_soc": 100,
+           "ftw": {"driver": driver, "host": "192.0.2.30"}}
+    if ftw_config is not None:
+        bat["ftw"]["config"] = ftw_config
+    bat.update(battery)
+    return {"battery": bat}
+
+
+def test_deye_far_anvandargranser_med_underhallstak_som_soc_max(monkeypatch):
+    captured = _capture_ftw_builds(monkeypatch)
+    cfg = _ftw_cfg("deye")
+    house_config.build_battery_driver(cfg)
+    config = captured["Battery"][0]["config"]
+    # soc_max = underhållstaket max_soc (100), inte vardagstaket 90:
+    # balansering/full laddning ska nå 100, vardagen stoppas av beslutet.
+    assert config == {"soc_max": 100.0, "soc_min": 12.0}
+    assert "config" not in cfg["battery"]["ftw"]     # originalet muteras inte
+
+
+def test_ferroamp_far_anvandargranser_och_golvet_sanks_inte_under_015(monkeypatch):
+    captured = _capture_ftw_builds(monkeypatch)
+    # Reserv 10 + buffert 2 = golv 12 % -> injicerat golv stannar på 0,15.
+    house_config.build_battery_driver(_ftw_cfg("ferroamp"))
+    assert captured["Battery"][0]["config"] == {
+        "charge_ceil_soc": 0.90, "discharge_floor_soc": 0.15}
+    # Högre användargolv (20 + 2) injiceras som det är.
+    house_config.build_battery_driver(_ftw_cfg("ferroamp", reserve_soc=20))
+    assert captured["Battery"][1]["config"]["discharge_floor_soc"] == 0.22
+
+
+def test_explicit_ftw_config_vinner_over_injicering(monkeypatch):
+    captured = _capture_ftw_builds(monkeypatch)
+    house_config.build_battery_driver(
+        _ftw_cfg("deye", {"soc_max": 80, "soc_min": 25}))
+    assert captured["Battery"][0]["config"] == {"soc_max": 80, "soc_min": 25}
+    house_config.build_battery_driver(
+        _ftw_cfg("ferroamp", {"charge_ceil_soc": 0.8, "discharge_floor_soc": 0.1}))
+    assert captured["Battery"][1]["config"] == {
+        "charge_ceil_soc": 0.8, "discharge_floor_soc": 0.1}
+
+
+def test_delad_enhet_far_granserna_redan_via_solgrenen(monkeypatch):
+    # main.py bygger soldrivrutinen först och enheten cachas utan config i
+    # nyckeln - gränserna måste följa med redan i solbygget.
+    captured = _capture_ftw_builds(monkeypatch)
+    cfg = _ftw_cfg("deye")
+    cfg["solar"] = {"enabled": True, "driver": "ftw",
+                    "ftw": {"driver": "deye", "host": "192.0.2.30",
+                            "config": {"nominal_w": 10000}}}
+    house_config.build_solar_driver(cfg)
+    assert captured["Solar"][0]["config"] == {
+        "nominal_w": 10000, "soc_max": 100.0, "soc_min": 12.0}
+
+
+def test_andra_ftw_drivrutiner_lamnas_ororda(monkeypatch):
+    captured = _capture_ftw_builds(monkeypatch)
+    house_config.build_battery_driver(_ftw_cfg("sungrow"))
+    assert "config" not in captured["Battery"][0]

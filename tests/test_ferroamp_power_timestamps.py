@@ -45,7 +45,7 @@ def test_oldest_contributor_survives_polling_and_tracks_only_new_measurements(re
     assert poll(driver, [eso("a", 1016)])["power_sample_at"] == 1015
     adapter = FtwBatteryDriver.__new__(FtwBatteryDriver)
     adapter.capacity_kwh = 10
-    adapter._dev = SimpleNamespace(emits=driver.emits, fresh=lambda: True)
+    adapter._dev = SimpleNamespace(emits=driver.emits, fresh=lambda kind=None: True)
     state = adapter.read_state()
     assert state["power_sample_at"] == 1015
     events = []
@@ -60,7 +60,7 @@ def test_oldest_contributor_survives_polling_and_tracks_only_new_measurements(re
     assert events[-1]["state"] == "physically_applied"
     tracker.observe(command, state, 1200)
     assert events[-1]["state"] == "unconfirmed"
-    adapter._dev.fresh = lambda: False
+    adapter._dev.fresh = lambda kind=None: False
     assert adapter.read_state().get("power_sample_at") is None
 
 
@@ -122,9 +122,9 @@ def test_eso_soc_aggregate_uses_oldest_soc_contributor_and_unknown_is_not_zero(r
     assert poll(driver, [soc_packet("a", 20, 1016)])["soc_sample_at"] == 1015
     adapter = FtwBatteryDriver.__new__(FtwBatteryDriver)
     adapter._name, adapter.capacity_kwh = "ferroamp", 10
-    adapter._dev = SimpleNamespace(emits=driver.emits, fresh=lambda: True)
+    adapter._dev = SimpleNamespace(emits=driver.emits, fresh=lambda kind=None: True)
     state = adapter.read_state()
     assert state["soc_pct"] == 50 and state["soc_sample_at"] == 1015
     assert state["soc_source"] == "ferroamp_mqtt_received"
-    adapter._dev.fresh = lambda: False
+    adapter._dev.fresh = lambda kind=None: False
     assert adapter.read_state().get("soc_sample_at") is None

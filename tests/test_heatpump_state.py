@@ -90,3 +90,32 @@ def test_generic_climate_lage(monkeypatch):
     for ha, mode in (("heat", "heat"), ("heat_cool", "auto"), ("off", "off"), ("fan_only", None)):
         monkeypatch.setattr(homeassistant, "_get_raw_state", lambda e, ha=ha: ha)
         assert GenericClimateHeatPumpDriver("climate.vp").read_state()["mode"] == mode
+
+
+def test_rapporterad_kurvforskjutning_vinner_over_minnet():
+    # Drivrutin som läser tillbaka pumpens verkliga förskjutning (HeishaMon
+    # i read_sensors, eller _state_extra) ska inte skrivas över av
+    # minnesvärdet i read_state.
+    class SensorPump(FakePump):
+        def read_sensors(self):
+            return {**super().read_sensors(), "curve_offset": 1.0}
+
+    class ExtraPump(FakePump):
+        def _state_extra(self, sensors):
+            return {"curve_offset": -2.0}
+
+    class UnknownPump(FakePump):
+        def read_sensors(self):
+            return {**super().read_sensors(), "curve_offset": None}
+
+    for pump, want in ((SensorPump(), 1.0), (ExtraPump(), -2.0)):
+        pump._curve_offset = 3.0            # minnet tror något annat
+        assert pump.read_state()["curve_offset"] == want
+    unknown = UnknownPump()
+    unknown._curve_offset = 3.0
+    # Rapporterat okänt (direktläge) är None, inte minnesvärdet förklätt.
+    assert unknown.read_state()["curve_offset"] is None
+    # Utan rapport gäller minnesvärdet som förut.
+    plain = FakePump()
+    plain._curve_offset = 3.0
+    assert plain.read_state()["curve_offset"] == 3.0

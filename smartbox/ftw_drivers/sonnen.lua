@@ -470,15 +470,19 @@ function driver_poll()
     local set_w   = clamp(data.SetPoint_W,    30000)
     local seen_at = observed_at(data)
 
-    local soc_pct = usoc or rsoc or 0
+    -- No USOC/RSOC in the reply means SoC is unknown: omit soc rather
+    -- than emit 0, which reads as an empty battery.
+    local soc_pct = usoc or rsoc
     -- sonnen: + = discharge; site: + = charge. Adding 0 turns -0 into 0.
     local site_w = -pac_w + 0
     local battery = {
         w   = site_w,
-        soc = soc_pct / 100.0,
         control_power_w = site_w,
         control_power_available = seen_at ~= nil,
     }
+    if soc_pct ~= nil then
+        battery.soc = soc_pct / 100.0
+    end
     if seen_at then
         battery.control_power_observed_at = seen_at
     end

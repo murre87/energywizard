@@ -19,6 +19,31 @@ def dsmr_stamp(value):
     return datetime.strptime(value[:12], '%y%m%d%H%M%S').replace(tzinfo=zone).timestamp()
 
 
+def sign_currents(currents, phase_powers, net_w):
+    """Sign phase currents at the meter boundary (+ import, - export).
+
+    Many meters report RMS current as a magnitude only, so an exporting
+    phase looked like an importing one to the fuse guard. With per-phase
+    power the current takes that phase's sign: abs(cur) * sign(l_w), with
+    the magnitude kept at 0 W. Without phase power, a meter whose currents
+    are all >= 0 (unsigned) takes the net sign instead; a meter that
+    already reports a negative current is signed and left as it is.
+    """
+    present = [c for c in currents if c is not None]
+    unsigned = bool(present) and all(c >= 0 for c in present)
+    signed = []
+    for cur, power in zip(currents, phase_powers):
+        if cur is None:
+            signed.append(None)
+        elif power is not None:
+            signed.append(-abs(cur) if power < 0 else abs(cur))
+        elif unsigned:
+            signed.append(-abs(cur) if net_w < 0 else abs(cur))
+        else:
+            signed.append(cur)
+    return signed
+
+
 def read(entities, states, now):
     """Caller explicitly qualifies all configured roles as one complete telegram.
 
@@ -50,12 +75,13 @@ def read(entities, states, now):
 
         imp, exp = value('import_w', {'W', 'kW'}, True), value('export_w', {'W', 'kW'}, True)
         currents = [value(f'current_l{i}', {'A'}) if entities.get(f'current_l{i}') else None for i in (1,2,3)]
-        result = {'net_power_w':imp-exp, 'l1_a':currents[0], 'l2_a':currents[1], 'l3_a':currents[2],
-                  'sample_at':sample, 'phase_sample_at':sample if None not in currents else None,
-                  'timestamp_basis':'dsmr_frame'}
+        phase_powers = {}
         for i in (1,2,3):
             if entities.get(f'import_l{i}_w') or entities.get(f'export_l{i}_w'):
-                result[f'l{i}_w'] = value(f'import_l{i}_w', {'W','kW'}, True)-value(f'export_l{i}_w', {'W','kW'}, True)
-        return result
+                phase_powers[f'l{i}_w'] = value(f'import_l{i}_w', {'W','kW'}, True)-value(f'export_l{i}_w', {'W','kW'}, True)
+        currents = sign_currents(currents, [phase_powers.get(f'l{i}_w') for i in (1,2,3)], imp-exp)
+        return {'net_power_w':imp-exp, 'l1_a':currents[0], 'l2_a':currents[1], 'l3_a':currents[2],
+                'sample_at':sample, 'phase_sample_at':sample if None not in currents else None,
+                'timestamp_basis':'dsmr_frame', **phase_powers}
     except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
         return None

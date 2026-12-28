@@ -156,3 +156,53 @@ def test_set_room_temp_nekas_utan_konfigurerad_punkt():
 def test_set_operating_mode_ger_alltid_false_inte_gissat_parameterid():
     driver = myuplink.MyUplinkHeatPumpDriver(entities={"room_target": "47398"})
     assert driver.set_operating_mode("heat") is False
+
+
+def _driver_with_points(entities, points):
+    driver = myuplink.MyUplinkHeatPumpDriver(entities=entities)
+    driver._access_token = "tok-1"
+    driver._token_expiry = time.time() + 3600
+    return driver, _resp(json_data=points)
+
+
+def test_read_sensors_exponerar_rumsborvardet_ur_room_target_punkten():
+    driver, resp = _driver_with_points(
+        {"indoor_temp": "40033", "room_target": "47398"},
+        [{"parameterId": "40033", "value": 21.5, "writable": False},
+         {"parameterId": "47398", "value": "21.0", "writable": True}])
+    with patch.object(myuplink.requests, "get", return_value=resp):
+        result = driver.read_sensors()
+    assert result["room_temp_setpoint"] == 21.0         # tal, så fördröjd kontroll kan jämföra
+
+
+def test_read_water_setpoints_par_och_stoddeklaration():
+    driver, resp = _driver_with_points(
+        {"water_stop": "47044", "water_start": "47043"},
+        [{"parameterId": "47044", "value": 55, "writable": True},
+         {"parameterId": "47043", "value": 50.0, "writable": True}])
+    assert driver.WATER_STOP_SUPPORTED and driver.WATER_START_SUPPORTED
+    with patch.object(myuplink.requests, "get", return_value=resp):
+        assert driver.read_water_setpoints() == (55.0, 50.0)
+    assert driver._writable["water_stop"] is True
+
+
+def test_read_water_setpoints_bara_stopp_mappat_och_omappat():
+    driver, resp = _driver_with_points(
+        {"water_stop": "47044"},
+        [{"parameterId": "47044", "value": 40, "writable": True}])
+    assert driver.WATER_STOP_SUPPORTED and not driver.WATER_START_SUPPORTED
+    with patch.object(myuplink.requests, "get", return_value=resp):
+        assert driver.read_water_setpoints() == (40.0, None)
+    tom = myuplink.MyUplinkHeatPumpDriver()
+    assert not tom.WATER_STOP_SUPPORTED and not tom.WATER_START_SUPPORTED
+    with patch.object(myuplink.requests, "get") as mock_get:
+        assert tom.read_water_setpoints() is None       # inget mappat: inget API-anrop
+    mock_get.assert_not_called()
+
+
+def test_read_water_setpoints_mappad_punkt_saknas_i_svaret_ger_none():
+    driver, resp = _driver_with_points(
+        {"water_stop": "47044", "water_start": "47043"},
+        [{"parameterId": "47044", "value": 55, "writable": True}])
+    with patch.object(myuplink.requests, "get", return_value=resp):
+        assert driver.read_water_setpoints() is None    # kan inte kontrolleras just nu

@@ -46,3 +46,29 @@ def test_kopplat_i_appen():
     rd = lambda *p: open(os.path.join(root, *p), encoding="utf-8").read()
     assert '"battery_vs_selfuse": battery' in rd("ewapp", "app.py")
     assert "svBattery() ||" in rd("ewapp", "static", "app.js")
+
+
+def test_periods_anvander_upplosta_granser(monkeypatch):
+    # Baslinjen ska räknas inom styrningens fönster: urladdningsgolvet
+    # (reserv + buffert, växelriktarens minnivå) och vardagstaket -
+    # inte rå reserve_soc/max_soc.
+    from datetime import date, timezone
+    import ew_settings
+    monkeypatch.setattr(ew_settings, "load", lambda: {})
+    captured = {}
+    monkeypatch.setattr(bb, "day_slots",
+                        lambda conn, day, tz: ([{"t": i} for i in range(96)], 50.0))
+
+    def fake_compare(slots, soc0, cap, reserve, max_kwh, *a, **k):
+        captured.update(reserve=reserve, max=max_kwh)
+        return {"saved": 0.0, "actual": 0.0, "selfuse": 0.0, "quarters": len(slots)}
+
+    monkeypatch.setattr(bb, "compare", fake_compare)
+    cfg = {"capacity_kwh": 10.0, "reserve_soc": 10, "discharge_buffer_soc": 2,
+           "device_min_soc": 15, "normal_max_soc": 90, "max_soc": 100}
+    bb.periods(None, cfg, date(2026, 12, 28), timezone.utc)
+    assert captured == {"reserve": 1.5, "max": 9.0}   # golv 15 %, vardagstak 90 %
+    # Legacy max_soc 85 utan normal_max_soc: taket är 85 %, inte 100 %.
+    cfg = {"capacity_kwh": 10.0, "reserve_soc": 10, "max_soc": 85}
+    bb.periods(None, cfg, date(2026, 12, 28), timezone.utc)
+    assert captured == {"reserve": 1.0, "max": 8.5}

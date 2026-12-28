@@ -35,6 +35,12 @@ _TIMEOUT = 5
 
 
 class HeishaMonHeatPumpDriver(HeatPumpDriver):
+    # Varmvatten: bara stopp/mål finns (SetDHWTemp), ingen separat starttemperatur.
+    # Deklarerat så water_setpoints aldrig skriver/varnar för starten, men räknar
+    # ett nej på stoppet som misslyckat försök (retry nästa kvart).
+    WATER_STOP_SUPPORTED = True
+    WATER_START_SUPPORTED = False
+
     def __init__(self, host: str | None = None, base_shift: float = 0.0, indoor_from_z1: bool = False, session=None):
         self._host = (host or "").strip().rstrip("/")
         self._base_shift = float(base_shift or 0)
@@ -109,8 +115,29 @@ class HeishaMonHeatPumpDriver(HeatPumpDriver):
             # operating_mode är Thermias koder i main.py/loggen (0 = av, SMALLINT); Panasonics koder betyder annat
             # (0 = värme), så fältet lämnas tomt. Läget finns i read_state()["mode"].
             "operating_mode": None,
+            "curve_offset": self._curve_offset_readback(v),
             "_raw": v,
         }
+
+    def _curve_offset_readback(self, v):
+        """Kurvförskjutningen pumpen verkligen har, eller None när den inte går
+        att läsa: Z1_Heat_Request_Temp är läsbar i /json och är förskjutningen
+        -5..5 i kurvläge (Heating_Mode 0, se moduldocstringen) - samma värde
+        SetZ1HeatRequestTemperature skriver. Returneras relativt husets
+        grundförskjutning, så den går att jämföra med adjust_curve-målet.
+        I direktläge är fältet en absolut temperatur, inte en förskjutning.
+        -1 är en giltig förskjutning här, så _num (där -1 = okänt) används
+        inte för just det här fältet."""
+        if self._num(v.get("Heating_Mode")) != 0:
+            return None
+        shift = v.get("Z1_Heat_Request_Temp")
+        if isinstance(shift, bool):
+            return None
+        try:
+            shift = float(shift)
+        except (TypeError, ValueError):
+            return None
+        return round(shift - self._base_shift, 2) if -5 <= shift <= 5 else None
 
     def set_room_temp(self, target_c: float) -> bool:
         self._warn_once("room", "⚠️ HeishaMon: ingen rumsbörvärdesstyrning (pumpen styr på kurva eller framledning) - "

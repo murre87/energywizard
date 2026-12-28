@@ -126,6 +126,26 @@ class MyUplinkHeatPumpDriver(HeatPumpDriver):
         self._refresh_token: str | None = None   # läses första gången den behövs
         self._auth_denied_at = 0.0
 
+    # Varmvattenstöd beror på vilka punkter husägaren mappat: omappat fält är
+    # ostött (water_setpoints skriver/varnar då aldrig för det), mappat fält som
+    # svarar False är ett misslyckande som ska försökas igen.
+    @property
+    def WATER_STOP_SUPPORTED(self) -> bool:
+        return bool(self._entities.get("water_stop"))
+
+    @property
+    def WATER_START_SUPPORTED(self) -> bool:
+        return bool(self._entities.get("water_start"))
+
+    @staticmethod
+    def _num(v):
+        if isinstance(v, bool):
+            return None
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
     def _warn_unsupported(self, method: str, reason: str):
         if method not in self._warned:
             print(f"⚠️ MyUplinkHeatPumpDriver: {method} stöds inte - {reason}. Ignoreras.")
@@ -205,6 +225,7 @@ class MyUplinkHeatPumpDriver(HeatPumpDriver):
 
     def read_sensors(self) -> dict:
         out = {k: None for k in self._SEMANTIC_FIELDS}
+        out["room_temp_setpoint"] = None
         if not self._entities:
             return out
         points = self._points()
@@ -231,6 +252,12 @@ class MyUplinkHeatPumpDriver(HeatPumpDriver):
             pid = self._entities.get(key)
             if pid and pid in by_id:
                 self._writable[key] = bool(by_id[pid].get("writable"))
+        # Rumsbörvärdet som pumpen har nu, ur samma room_target-punkt som
+        # set_room_temp skriver: main.py:s fördröjda kontroll (room_temp_setpoint
+        # mot skickat mål) kan då verifiera skrivningen i stället för att lita på den.
+        room_pid = self._entities.get("room_target")
+        if room_pid and str(room_pid) in by_id:
+            out["room_temp_setpoint"] = self._num(by_id[str(room_pid)].get("value"))
         from drivers.host import temperature
         water = by_id.get(str(self._entities.get("water_temp")), {})
         out["water_temp_observation"] = temperature(out.get("water_temp"), water.get("timestamp"), "source")
@@ -276,6 +303,31 @@ class MyUplinkHeatPumpDriver(HeatPumpDriver):
 
     def set_water_start_temp(self, target_c: float) -> bool:
         return self._write_point("water_start", target_c)
+
+    def read_water_setpoints(self):
+        """(stopp, start) ur de mappade water_stop/water_start-punkterna, för
+        water_setpoints kontroll nästa kvart. Omappat fält blir None i paret
+        (det är ostött, se WATER_*_SUPPORTED, och kontrolleras inte). None för
+        hela paret = kan inte kontrolleras just nu (inget mappat, eller en
+        mappad punkt saknas/är oläsbar i svaret) - då litar kontrollen på
+        skrivningen, som för andra pumpar."""
+        if not (self.WATER_STOP_SUPPORTED or self.WATER_START_SUPPORTED):
+            return None
+        points = self._points()
+        by_id = {str(p.get("parameterId")): p for p in points if p.get("parameterId") is not None}
+        pair = []
+        for key in ("water_stop", "water_start"):
+            pid = self._entities.get(key)
+            if not pid:
+                pair.append(None)
+                continue
+            point = by_id.get(str(pid))
+            value = self._num(point.get("value")) if point else None
+            if value is None:
+                return None
+            self._writable[key] = bool(point.get("writable"))
+            pair.append(value)
+        return tuple(pair)
 
     def set_heating_start_temp(self, target_c: float) -> bool:
         return self._write_point("heating_start", target_c)

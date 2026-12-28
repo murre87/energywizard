@@ -56,3 +56,28 @@ def test_avkodning():
     h = d.L.globals().host
     assert h.decode_i16(0xFFFF) == -1 and h.decode_u32_be(1, 2) == 65538 and h.decode_i32_be(0xFFFF, 0xFFFE) == -2
     assert abs(h.scale(1234, -2) - 12.34) < 1e-9
+
+
+def _sonnen_battery(monkeypatch, latestdata):
+    """Kör sonnen.lua mot ett fejkat latestdata-svar och ge battery-emiten."""
+    def fake_get(self, url, headers=None):
+        if "configurations" in url:
+            return json.dumps({"EM_OperatingMode": "2", "IC_InverterMaxPower_w": 4600})
+        return json.dumps(latestdata)
+    monkeypatch.setattr(LuaDriver, "_http_get", fake_get)
+    d = LuaDriver(os.path.join(FTW_DIR, "sonnen.lua"), host="192.0.2.1", port=80,
+                  log=lambda *_: None)
+    em, _nxt = d.poll()
+    return em["battery"]
+
+
+def test_sonnen_utan_usoc_rsoc_utelamnar_soc(monkeypatch):
+    """Saknas USOC/RSOC är laddnivån okänd: soc utelämnas, den får inte
+    bli 0 % (tomt batteri). Effekten rapporteras som förut."""
+    b = _sonnen_battery(monkeypatch, {"Pac_total_W": 500, "Production_W": 100,
+                                      "Consumption_W": 600})
+    assert "soc" not in b and b["w"] == -500.0
+    # Riktig 0 % och RSOC-fallback rapporteras fortfarande.
+    assert _sonnen_battery(monkeypatch, {"Pac_total_W": 0, "USOC": 0})["soc"] == 0.0
+    assert _sonnen_battery(monkeypatch, {"Pac_total_W": 0, "RSOC": 55})["soc"] == 0.55
+    assert _sonnen_battery(monkeypatch, {"Pac_total_W": 0, "USOC": 40, "RSOC": 55})["soc"] == 0.40

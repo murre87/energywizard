@@ -179,3 +179,21 @@ def test_control_holds_at_device_floor_with_honest_reason():
     assert 'växelriktarens egen minsta laddnivå' in result['reason']
     result = battery_control.decide({**BASE, 'soc': 20, 'planned_action': 'discharge'}, cfg, ALL)
     assert result['intent'] == 'discharge'
+
+
+def test_legacy_max_soc_below_100_is_explicit_daily_ceiling():
+    # Äldre config utan normal_max_soc: max_soc 85 var användarens
+    # vardagstak och ska stoppa auto-laddning med solöverskott vid 85 %.
+    legacy = {'control': 'styr', 'reserve_soc': 10, 'max_soc': 85, 'max_power_w': 500}
+    limits = battery_limits.resolve(legacy)
+    assert limits['normal_max_soc'] == 85 and limits['normal_ceiling_explicit'] is True
+    result = battery_control.decide(
+        {**BASE, 'soc': 85, 'planned_action': 'auto', 'avg_net_w': -1000}, legacy, ALL)
+    assert result['intent'] == 'idle' and result['rule'] == 'soc_limit'
+    # max_soc 100 utan normal_max_soc är oförändrat: inget explicit tak.
+    limits = battery_limits.resolve({'reserve_soc': 10, 'max_soc': 100})
+    assert limits['normal_max_soc'] == 100 and limits['normal_ceiling_explicit'] is False
+    result = battery_control.decide(
+        {**BASE, 'soc': 100, 'planned_action': 'auto', 'avg_net_w': -1000},
+        {'control': 'styr', 'reserve_soc': 10, 'max_soc': 100, 'max_power_w': 500}, ALL)
+    assert result['intent'] == 'auto'

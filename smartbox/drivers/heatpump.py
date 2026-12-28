@@ -54,9 +54,21 @@ class HeatPumpDriver(ABC):
               "running": s.get("compressor_running"), "power_w": None if kw is None else round(kw * 1000),
               "energy_kwh": None, "fault": None, "heat_output_w": None, "cop": None, "defrosting": None,
               "dhw_temp": s.get("water_temp"), "forward_temp": s.get("forward_temp"), "return_temp": s.get("return_temp")}
-        st.update(self._state_extra(s))
+        extra = self._state_extra(s)
+        st.update(extra)
         st["dhw_temp_observation"] = s.get("water_temp_observation") or temperature(s.get("water_temp"))
-        st["curve_offset"] = self._curve_offset
+        # Rapporterad förskjutning (t.ex. HeishaMon läser tillbaka pumpens
+        # verkliga värde i read_sensors, andra kan ge den i _state_extra)
+        # vinner över minnesvärdet - annars visas det vi tror i stället för
+        # det pumpen har. Nyckeln närvarande med None = rapporterat okänt
+        # (direktläge), inte ett skäl att falla tillbaka på minnet. Utan
+        # rapport gäller minnesvärdet som förut.
+        if "curve_offset" in extra:
+            st["curve_offset"] = extra["curve_offset"]
+        elif "curve_offset" in s:
+            st["curve_offset"] = s["curve_offset"]
+        else:
+            st["curve_offset"] = self._curve_offset
         st["paused_until"] = self._paused_until
         return st
 
