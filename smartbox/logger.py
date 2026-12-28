@@ -39,6 +39,9 @@ def _no_prepare(conn):
     conn.prepare_threshold = None
 
 
+_LOGGER_POOL_TIMEOUT_S = 10
+
+
 def get_db_pool():
     global _pool
     if _pool is None:
@@ -47,9 +50,11 @@ def get_db_pool():
         with _pool_lock:
             if _pool is None:
                 # #457: samma kontroll som settings-poolen, så en död anslutning inte används till loggen.
+                # #1286: kollen har eget 2 s-tak, så en tyst databas inte håller get_db i frågetaket 5 min.
                 _pool = ConnectionPool(
                     f"host={DB_HOST} user={DB_USER} password={DB_PASS} dbname={DB_NAME} " + settings.CONNECT_OPTS,
-                    min_size=1, max_size=20, timeout=10, open=True, check=ConnectionPool.check_connection,
+                    min_size=1, max_size=20, timeout=_LOGGER_POOL_TIMEOUT_S, open=True,
+                    check=settings.check_connection_bounded,
                     configure=_no_prepare)
     return _pool
 
@@ -62,8 +67,11 @@ def get_db(timeout=None):
         raise env_errors.DatabaseBackoff(
             f"databasen svarade inte nyss, nytt försök om {env_errors.db_backoff_remaining():.0f} s")
     p = get_db_pool()
+    # #815/#1286: timeout=None i psycopg_pool betyder poolens tak, men anropet
+    # ska synas som samma 10 s som settings.get_db, inte som en obegränsad väntan.
+    eff_timeout = _LOGGER_POOL_TIMEOUT_S if timeout is None else timeout
     try:
-        with p.connection(timeout=timeout) as conn:
+        with p.connection(timeout=eff_timeout) as conn:
             yield conn
     except BaseException as e:
         env_errors.db_failure(e)

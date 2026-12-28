@@ -39,6 +39,35 @@ def _no_prepare(conn):
     conn.prepare_threshold = None
 
 
+# #1286: poolens checkout-koll kör en tom fråga. getconn väntar högst poolens
+# timeout, men själva kollen ligger utanför den väntan och ärvde frågetaket
+# 5 min. En databas som tog emot anslutningen men inte svarade kunde därför
+# hålla logger.get_db i flera minuter per lån, och huvudloopen stod still.
+CHECK_STATEMENT_TIMEOUT = "2s"
+QUERY_STATEMENT_TIMEOUT = "300s"
+
+
+def check_connection_bounded(conn):
+    """Som ConnectionPool.check_connection, men kollen får högst 2 s. Frågetaket
+    återställs innan anslutningen lämnas ut, så tunga frågor har kvar 5 min."""
+    autocommit = conn.autocommit
+    try:
+        if not autocommit:
+            conn.autocommit = True
+        conn.execute(f"SET statement_timeout = '{CHECK_STATEMENT_TIMEOUT}'")
+        conn.execute("")
+    finally:
+        try:
+            conn.execute(f"SET statement_timeout = '{QUERY_STATEMENT_TIMEOUT}'")
+        except Exception:
+            pass
+        if not autocommit:
+            try:
+                conn.autocommit = False
+            except Exception:
+                pass
+
+
 _SETTINGS_POOL_TIMEOUT_S = 10
 
 
@@ -50,7 +79,7 @@ def get_db_pool():
         _pool = ConnectionPool(
             f"host={DB_HOST} user={DB_USER} password={DB_PASS} dbname={DB_NAME} " + CONNECT_OPTS,
             min_size=1, max_size=20, timeout=_SETTINGS_POOL_TIMEOUT_S, open=True,
-            check=ConnectionPool.check_connection, configure=_no_prepare)
+            check=check_connection_bounded, configure=_no_prepare)
     return _pool
 
 @contextmanager
