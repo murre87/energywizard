@@ -1,0 +1,1 @@
+- **Beräknad effekt för på/av-laster (#1336).** En last som Home Assistant bara visar som på eller av, till exempel utomhusbelysning på ett Shelly-relä, kan anges med `switch` och `rated_w`. Då räknas märkeffekten när den är på. Saknas läget gissas ingen effekt.

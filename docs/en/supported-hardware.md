@@ -65,6 +65,9 @@ loads:
     power: sensor.washer_power
   - name: Sauna
     power: [sensor.sauna_l1_power, sensor.sauna_l2_power]   # a list is summed
+  - name: Outdoor lights
+    switch: switch.outdoor_lights      # on/off only; rated_w is used while on
+    rated_w: 120
 ```
 
 Missing your brand? The generic drivers (`generic_*`) already cover most cases as long as the device works in

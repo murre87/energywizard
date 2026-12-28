@@ -1983,6 +1983,13 @@ def _run_load_breakdown_and_alerts(now, _charger_list, car_charger_data, avg_tot
                                  homeassistant.get_state_str(_ld["status"]) if _ld.get("status") else None)
                 if _w > 0:
                     _extra.append({"name": _ld["name"], "w": round(_w)})
+            elif _ld.get("on") and _ld.get("rated_w"):
+                # På/av utan effektsensor (#1336): märkeffekt när givaren är på.
+                # Okänt läge gissas inte. 0 W när den är av förklarar ingen last.
+                _w = appliance_load.on_off_power_w(
+                    homeassistant.get_state_str(_ld["on"]), _ld["rated_w"])
+                if _w is not None and _w > 0:
+                    _extra.append({"name": _ld["name"], "w": round(_w)})
             _used_power.update(_ld["entities"])
         _extra.extend(electric_heat.measured(
             (house_cfg or {}).get("electric_heat"),

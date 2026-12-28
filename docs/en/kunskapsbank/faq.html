@@ -82,7 +82,9 @@
 
   <h3>Can I see my own devices in "What is drawing power"?</h3>
   <p>Yes. Add devices with a power sensor (e.g. smart plugs on a washing machine or sauna) under <code>loads:</code> in
-  the installation. They show as their own rows and are subtracted from the unexplained load. See the README.</p>
+  the installation. They show as their own rows and are subtracted from the unexplained load. If Home Assistant only
+  reports on or off, for example outdoor lights on a Shelly relay, set <code>switch</code> and <code>rated_w</code> so the
+  rated power is counted while the load is on. See the README.</p>
   <h3>The car charges slower than planned. Why?</h3>
   <p>If the car draws clearly less current than EnergyWizard ordered for five minutes, an explanation appears at the top
   of the app and the web view. Usually it is the charger's load balancing (Easee Equalizer or the circuit limit) cutting
