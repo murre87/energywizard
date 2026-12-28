@@ -6628,5 +6628,7 @@
   "cirka # €/år": "aproximativ # €/an",
   "# €/mån cirka": "# €/lună aproximativ",
   "# €/år cirka": "# €/an aproximativ",
-  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Trimite jurnalul complet (# zile, curățat) dezvoltatorilor EnergyWizard. Este șters după # zile și poate fi citit doar de ei. Continuați?"
+  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Trimite jurnalul complet (# zile, curățat) dezvoltatorilor EnergyWizard. Este șters după # zile și poate fi citit doar de ei. Continuați?",
+  "Sålt från batteriet": "Vândut din baterie",
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "Electricitatea vândută din baterie este calculată separat și nu face parte din beneficiul panourilor solare."
 }

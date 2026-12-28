@@ -6628,5 +6628,7 @@
   "cirka # €/år": "environ # €/an",
   "# €/mån cirka": "# €/mois environ",
   "# €/år cirka": "# €/an environ",
-  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Envoie le journal complet (# jours, assaini) aux développeurs d'EnergyWizard. Il est supprimé après # jours et ne peut être lu que par eux. Continuer ?"
+  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "Envoie le journal complet (# jours, assaini) aux développeurs d'EnergyWizard. Il est supprimé après # jours et ne peut être lu que par eux. Continuer ?",
+  "Sålt från batteriet": "Vendu depuis la batterie",
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "L'électricité vendue depuis la batterie est comptée à part et ne fait pas partie du bénéfice des panneaux solaires."
 }

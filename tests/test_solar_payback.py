@@ -303,3 +303,52 @@ def test_build_inskrivet_gar_fore_egna_matvarden_och_fryser_inte_inskrivna_manad
     assert out["months"][0]["source"] == "ew" and out["months"][0]["produced_kwh"] == pytest.approx(3 * 744, rel=0.001)
     assert sl_conn.execute(text("SELECT count(*) FROM solar_payback_months")).scalar() == 1         # nu är den färdig och fryses
     sl_conn.execute(text("TRUNCATE solar_payback_months"))
+
+
+# ---- batteriets export är inte solel (larsfrisk/energywizard 2026-12-28) ---------------------------------------------
+def test_export_fran_batteriet_raknas_inte_som_sald_solel(sl_conn, flat_prices):
+    """Tre timmar: 1000 W sol + 3000 W export, sedan ingen sol + 2000 W export (batteriet säljer, pris 3 kr),
+    sist 2000 W sol utan export. Såld solel = 1 kWh, batteriet sålde 4 kWh, egenanvänt 2 kWh (förut 0)."""
+    _fill(sl_conn, "2026-12-04 11:00+01", 59, pv=1000, net=-3000)
+    _fill(sl_conn, "2026-12-04 12:00+01", 59, pv=0, net=-2000, price=3.0)
+    _fill(sl_conn, "2026-12-04 13:00+01", 60, pv=2000, net=500)
+    (raw,) = sp.ew_raw(sl_conn, date(2026, 1, 1), "2026-12")
+    r = sp.estimate(raw, 1, 1, 0, 0, LAST)
+    assert r["sold_kwh"] == pytest.approx(1.0) and r["income_kr"] == pytest.approx(0.5)
+    assert r["battery_sold_kwh"] == pytest.approx(4.0) and r["battery_income_kr"] == pytest.approx(2 * 0.5 + 2 * 1.5)
+    assert r["own_kwh"] == pytest.approx(2.0) and r["saving_kr"] == pytest.approx(4.0)
+    assert r["benefit_kr"] == pytest.approx(4.5)                    # batteriets intäkt ingår inte i solcellernas nytta
+
+
+def test_kalibreringen_jamfor_med_hela_exporten():
+    raws = [{**_raw(f"2026-0{i}", 1000, 600), "battery_sold_kwh": 200.0} for i in (5, 6, 7)]
+    assert sp.calibrate(raws, [_hist(r["month"], 1000, 800) for r in raws]) == (1.0, 1.0, 3)
+
+
+def test_manad_fryst_fore_uppdelningen_rattas_en_gang(sl_conn, flat_prices):
+    sl_conn.execute(text("DROP TABLE IF EXISTS solar_payback_months"))
+    # Tabellen som den såg ut före batterikolumnerna.
+    sl_conn.execute(text(sp._SCHEMA.replace(",\n    battery_sold_kwh DOUBLE PRECISION, battery_income_kr DOUBLE PRECISION", "")))
+    old = ("INSERT INTO solar_payback_months (month, produced_kwh, sold_kwh, own_kwh, bought_kwh, saving_kr, income_kr, tax_credit_kr, "
+           "benefit_kr, coverage, scaled) VALUES (:m, 744, 2232, 0, 0, 0, 1116, 0, 1116, :c, false)")
+    sl_conn.execute(text(old), {"m": "2026-05", "c": 1.0})
+    sl_conn.execute(text(old), {"m": "2026-04", "c": 1.0})          # loggen är borta: lämnas som den är
+    _fill(sl_conn, "2026-05-01 00:00+02", 31 * 1440 - 1, pv=1000, net=-3000)
+    st = {"investment_kr": 10000, "start_date": "2026-01-01"}
+    april, maj = sp.build(sl_conn, st, date(2026, 11, 24))["months"]
+    assert april["sold_kwh"] == 2232 and april["battery_sold_kwh"] is None
+    assert maj["sold_kwh"] == pytest.approx(744, rel=0.001) and maj["battery_sold_kwh"] == pytest.approx(1488, rel=0.001)
+    sl_conn.execute(text("UPDATE sensor_log SET price = 9"))        # senare ändringar skriver inte över igen
+    assert sp.build(sl_conn, st, date(2026, 11, 24))["months"][1]["income_kr"] == pytest.approx(maj["income_kr"])
+    sl_conn.execute(text("DROP TABLE solar_payback_months"))
+
+
+@pytest.mark.parametrize("net,pv,battery,want", [
+    (-3000, 1000, 2000, 1000), (-3000, 0, 3000, 0), (-1000, 2500, 0, 1000), (800, 2000, 0, 0),
+    (-1500, None, None, 1500), (-1500, None, 1500, 0), (None, 1000, 0, None)])
+def test_solel_i_exporten_rad_for_rad(sl_conn, net, pv, battery, want):
+    from solar_export import solar_export_sql
+    got = sl_conn.execute(text(f"SELECT {solar_export_sql()} FROM (SELECT CAST(:n AS NUMERIC) AS net_power, "
+                               "CAST(:p AS NUMERIC) AS pv_power_w, CAST(:b AS NUMERIC) AS battery_power_w) r"),
+                          {"n": net, "p": pv, "b": battery}).scalar()
+    assert (None if got is None else float(got)) == want

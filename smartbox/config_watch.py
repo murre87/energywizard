@@ -17,9 +17,11 @@ restart_requested = False
 
 
 def _signature(path):
+    # Inode med: en atomisk omskrivning (ny fil, samma storlek, samma
+    # tidsstämpel på grova filsystem) ska ändå märkas (larsfrisk 2026-12-28).
     try:
         st = os.stat(path)
-        return (st.st_mtime_ns, st.st_size)
+        return (st.st_mtime_ns, st.st_size, st.st_ino)
     except OSError:
         return None
 

@@ -6628,5 +6628,7 @@
   "cirka # €/år": "約# €/年",
   "# €/mån cirka": "# €/月 約",
   "# €/år cirka": "# €/年 約",
-  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "完全なログ（#日分、サニタイズ済み）をEnergyWizardの開発者に送ります。#日後に削除され、開発者だけが読めます。続けますか？"
+  "Skickar den fullständiga loggen (# dygn, sanerad) till EnergyWizards utvecklare. Den raderas efter # dagar och kan bara läsas av dem. Fortsätta?": "完全なログ（#日分、サニタイズ済み）をEnergyWizardの開発者に送ります。#日後に削除され、開発者だけが読めます。続けますか？",
+  "Sålt från batteriet": "バッテリーからの売電",
+  "El som säljs från batteriet räknas för sig och ingår inte i solcellernas nytta.": "バッテリーから売った電気は別に計算され、太陽光パネルの利益には含まれません。"
 }
