@@ -453,3 +453,71 @@ html:not([data-classic]) .alertcard { padding:10px 12px; border-left:4px solid v
 html:not([data-classic]) .alertcard.info { border-left-color:var(--acc); }
 html:not([data-classic]) .flowcard { padding:12px 12px 8px; }
 html:not([data-classic]) .flowcard .flh b { font-size:1.02rem; }
+
+/* ===== Variant A på ALLA skärmar (Emil 2026-12-28: "Hela appen exakt mocken
+   alla skärmar") =====
+   Samma svarta 3D som Hem-mocken överallt: upphöjda kort/knappar med djup
+   skugga + inset-highlight, nedsänkta spår (seg/toggle/mätare), cirklar i
+   header och flytande pill-nav som i videon. Nordisk blå/cyan huvudkontrast,
+   lite lila accent, grönt sparat/aktivt, gult bara varning/spotpris.
+   Klassisk stil (data-classic) orörd; ljust tema samma form på ljus bas. */
+/* Header + hälsning (Hem-mocken: "Hej, Emil" med gradientnamn, priskort) */
+html:not([data-classic]) .icobtn { width:44px; height:44px; min-width:44px; border-radius:50%; padding:0; background:linear-gradient(160deg, var(--card2), var(--card)); border:1px solid var(--line); box-shadow:0 10px 22px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.40); }
+html:not([data-classic]) .icobtn.warn { width:auto; min-width:52px; border-radius:999px; padding:0 12px; }
+html:not([data-classic]) .greet .gname { background:linear-gradient(90deg, #38BDF8, #A78BFA); -webkit-background-clip:text; background-clip:text; color:transparent; }
+html:not([data-classic]) .greet .gprice { margin-top:6px; padding:9px 13px; border-radius:16px; background:linear-gradient(160deg, var(--card2), var(--card)); border:1px solid var(--line); box-shadow:0 14px 28px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.45); font-size:.92rem; }
+html:not([data-classic]) .greet .gl { margin-top:5px; }
+/* Flytande pill-nav som i videon/mocken */
+html:not([data-classic]) .tabs { margin:2px 12px calc(10px + env(safe-area-inset-bottom)); padding:6px; border:1px solid var(--line); border-radius:999px; background:linear-gradient(180deg, var(--card2), var(--card)); box-shadow:0 18px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10); }
+html:not([data-classic]) .tab { border-radius:999px; padding:7px 0 5px; }
+html:not([data-classic]) .tab.on { color:#FFFFFF; background:linear-gradient(135deg, #1D6FB8, #0891B2); box-shadow:0 10px 22px rgba(8,145,178,.45), inset 0 1px 0 rgba(255,255,255,.28); }
+@media (min-width:900px) and (pointer:fine) { html:not([data-classic]) .tabs { margin:10px auto 2px; } }
+/* Knappar, chips, segment: upphöjda; seg-spåret nedsänkt */
+html:not([data-classic]) .chip { background:linear-gradient(160deg, var(--card2), var(--card)); box-shadow:0 8px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); padding:5px 12px; }
+html:not([data-classic]) .seg { background:var(--soft); border:1px solid var(--line); border-radius:16px; padding:4px; box-shadow:inset 0 2px 8px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.06); }
+html:not([data-classic]) .seg button { border:0; background:transparent; box-shadow:none; border-radius:12px; }
+html:not([data-classic]) .seg button.on { background:linear-gradient(135deg, #155E9C, #0E7490); color:#FFFFFF; box-shadow:0 8px 18px rgba(14,116,144,.45), inset 0 1px 0 rgba(255,255,255,.25); }
+html:not([data-classic]) .mini.on { color:#FFFFFF; background:linear-gradient(135deg, #155E9C, #0E7490); border-color:transparent; }
+html:not([data-classic]) .lbig { background:linear-gradient(160deg, var(--card2), var(--card)); box-shadow:0 16px 32px rgba(0,0,0,.50), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.45); border-radius:22px; }
+html:not([data-classic]) .lbig.on { background:linear-gradient(135deg, #FBBF24, #F59E0B); color:#1A1205; }
+html:not([data-classic]) .lbig.night { background:linear-gradient(135deg, #1D6FB8, #7C5CFC); color:#FFFFFF; }
+/* Bil: 3D-ratt som videons dial */
+html:not([data-classic]) .ring { border-radius:50%; background:radial-gradient(circle at 38% 30%, var(--card2), var(--card) 72%); box-shadow:0 22px 44px rgba(0,0,0,.55), inset 0 2px 3px rgba(255,255,255,.12), inset 0 -14px 28px rgba(0,0,0,.50), inset 0 0 0 1px var(--line); }
+html:not([data-classic]) .ring svg { filter:drop-shadow(0 0 7px rgba(56,189,248,.45)); }
+html:not([data-classic]) .carname { font-size:1rem; font-weight:700; color:var(--txt); }
+/* Mätare/staplar: nedsänkt spår, lysande fyllning */
+html:not([data-classic]) .bar, html:not([data-classic]) .meter { height:10px; background:var(--soft); box-shadow:inset 0 2px 6px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.06); }
+html:not([data-classic]) .bar i, html:not([data-classic]) .meter i, html:not([data-classic]) .crbar i { background:linear-gradient(90deg, #0891B2, #38BDF8, #34D399); box-shadow:0 0 12px rgba(56,189,248,.55); }
+html:not([data-classic]) .meter i.hi { background:linear-gradient(90deg, #F59E0B, #F87171); box-shadow:0 0 12px rgba(248,113,113,.55); }
+html:not([data-classic]) .bars span { background:var(--soft); border-radius:4px 4px 2px 2px; box-shadow:inset 0 1px 0 rgba(255,255,255,.07); }
+html:not([data-classic]) .bars span.now { background:#38BDF8; box-shadow:0 0 10px rgba(56,189,248,.65); }
+html:not([data-classic]) .bars span.low { background:rgba(52,211,153,.65); }
+/* Hus/Plan/Historik/Nyheter: kort, rader, diagram i samma 3D */
+html:not([data-classic]) .tile h4 { color:var(--acc); font-weight:700; }
+html:not([data-classic]) .tile .v { font-size:1.85rem; font-weight:800; letter-spacing:-.01em; }
+html:not([data-classic]) .srow, html:not([data-classic]) .plrow, html:not([data-classic]) .pnrow, html:not([data-classic]) .pnrow2 { border-radius:14px; }
+html:not([data-classic]) .planhead, html:not([data-classic]) .plannow { color:var(--acc); font-weight:700; }
+html:not([data-classic]) .chart, html:not([data-classic]) .hxchart, html:not([data-classic]) .pchart { border-radius:var(--r); }
+html:not([data-classic]) .dayc { background:linear-gradient(160deg, var(--card2), var(--card)); border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.09); }
+html:not([data-classic]) .nyh, html:not([data-classic]) .newsline, html:not([data-classic]) .kc { background:linear-gradient(160deg, var(--card2), var(--card)); border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.09); }
+html:not([data-classic]) .legend i { box-shadow:0 0 8px currentColor; }
+/* Ark/inställningar/inloggning: upphöjd panel, nedsänkta fält, 3D-toggle */
+html:not([data-classic]) .panel { background:linear-gradient(170deg, var(--card2), var(--card) 45%, var(--bg)); border:1px solid var(--line); border-bottom:0; border-radius:28px 28px 0 0; box-shadow:0 -22px 48px rgba(0,0,0,.60), inset 0 1px 0 rgba(255,255,255,.12); }
+html:not([data-classic]) input, html:not([data-classic]) select, html:not([data-classic]) textarea { background:var(--soft); border:1px solid var(--line); border-radius:14px; color:var(--txt); padding:11px 13px; box-shadow:inset 0 2px 8px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.06); }
+html:not([data-classic]) .sw { width:52px; height:32px; background:var(--soft); border:1px solid var(--line); box-shadow:inset 0 2px 8px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.07); }
+html:not([data-classic]) .sw::after { top:3px; left:3px; width:24px; height:24px; background:linear-gradient(160deg, #E8EEF6, #9FB0C6); box-shadow:0 4px 10px rgba(0,0,0,.50), inset 0 1px 0 rgba(255,255,255,.85); }
+html:not([data-classic]) .sw.on { background:linear-gradient(135deg, #155E9C, #0891B2); border-color:transparent; box-shadow:0 8px 18px rgba(8,145,178,.40), inset 0 1px 0 rgba(255,255,255,.25); }
+html:not([data-classic]) .sw.on::after { left:23px; background:linear-gradient(160deg, #FFFFFF, #DCE9F5); }
+html:not([data-classic]) .step button, html:not([data-classic]) .cg button { width:44px; height:44px; border-radius:50%; background:linear-gradient(160deg, var(--card2), var(--card)); border:1px solid var(--line); color:var(--txt); box-shadow:0 10px 22px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.10); }
+html:not([data-classic]) .cg button { width:72px; height:52px; border-radius:16px; }
+html:not([data-classic]) .tm { background:var(--soft); border:1px solid var(--line); border-radius:14px; box-shadow:inset 0 2px 8px rgba(0,0,0,.45); }
+html:not([data-classic]) .login input { border-radius:16px; }
+html:not([data-classic]) .instbox { background:linear-gradient(165deg, var(--card2), var(--card) 60%); border:1px solid var(--line); border-radius:26px; box-shadow:0 30px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.12); }
+html:not([data-classic]) .instbox .btn { background:linear-gradient(135deg, #1D6FB8, #0891B2); color:#FFFFFF; box-shadow:0 14px 30px rgba(8,145,178,.40), inset 0 1px 0 rgba(255,255,255,.28); }
+html:not([data-classic]) #toast { background:linear-gradient(160deg, var(--card2), var(--card)); border:1px solid var(--line); border-radius:999px; box-shadow:0 18px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10); }
+html:not([data-classic]) .hint, html:not([data-classic]) .vastrip, html:not([data-classic]) .installbar, html:not([data-classic]) .offlinebar { border-radius:16px; box-shadow:0 12px 24px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08); }
+html:not([data-classic]) :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+/* Ljust tema: samma form, mjukare skuggor */
+html:not([data-classic])[data-theme=light] .tabs, html:not([data-classic])[data-theme=light] .panel, html:not([data-classic])[data-theme=light] .ring { box-shadow:0 16px 32px rgba(20,36,51,.16), inset 0 1px 0 rgba(255,255,255,.95); }
+html:not([data-classic])[data-theme=light] .seg, html:not([data-classic])[data-theme=light] input, html:not([data-classic])[data-theme=light] select, html:not([data-classic])[data-theme=light] .bar, html:not([data-classic])[data-theme=light] .meter { box-shadow:inset 0 2px 6px rgba(20,36,51,.14); }
+@media (prefers-color-scheme: light) { html:not([data-classic]):not([data-theme]) .tabs, html:not([data-classic]):not([data-theme]) .panel, html:not([data-classic]):not([data-theme]) .ring { box-shadow:0 16px 32px rgba(20,36,51,.16), inset 0 1px 0 rgba(255,255,255,.95); } }
