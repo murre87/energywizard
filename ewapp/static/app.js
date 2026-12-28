@@ -40,6 +40,7 @@ let mrMonth = "", MR = null;     // #957: månadsrapporten notisen pekar på
 let svPeriod = LS.get("ew_sv_period", "week"), hxPeriod = LS.get("ew_hx_period", "today"), hxRange = LS.get("ew_hx_range", "24h");
 // gamla flikar (före fem-flik-layouten) pekas om så ingen hamnar på en tom sida
 page = ({ ljus: "hem", energi: "hem", schema: "plan", grafer: "historik" })[page] || page;
+const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Ny (standard) eller Klassisk (före unslop)
 function monthFromLink(link) {                                   // #957: #/historik/manadsrapport/2026-11
   const m = /manadsrapport\/(\d{4}-\d{2})/.exec(String(link || ""));
   return m ? m[1] : "";
@@ -254,10 +255,10 @@ function planList(c) {
   return `<div class="plist"><div class="phead"><b>Laddplan</b><span>${pa.blocks.length} block · ${f1(pa.kwh)} kWh</span></div>${rows}${fl}</div>`;
 }
 function hero(c) {
-  const si = statusInfo(c), color = c.soc == null ? "var(--mut)" : c.soc < 20 ? "var(--bad)" : c.soc < 40 ? "var(--warn)" : CL() ? "var(--acc)" : "var(--accent)";
+  const si = statusInfo(c), color = c.soc == null ? "var(--mut)" : c.soc < 20 ? "var(--bad)" : c.soc < 40 ? "var(--warn)" : typeof CL === "function" && CL() ? "var(--acc)" : "var(--accent)";
   const chips = [`<span class="chip ${c.home ? "ok" : ""}">${c.home ? "Hemma" : "Borta" + (c.away && c.away.car_km_from_home != null ? ` · ${c.away.car_km_from_home} km hemifrån` : "")}</span>`, c.home ? `<span class="chip ${c.plugged ? "ok" : "warn"}">${c.plugged ? "Kabel i" : "Ingen kabel"}</span>` : "", staleChip(c), chargerStaleChip(c), c.soc_stale ? `<span class="chip warn" title="Bilen svarar inte just nu – visar senast kända värden">Senast kända värde</span>` : "", heatChip(c), c.mode === "manual" ? `<span class="chip warn">${c.charge_now_target ? `Laddar till ${c.charge_now_target} % · ` : "Manuellt "}${c.amps} A${c.phases ? " · " + c.phases + "-fas" : ""}</span>` : "", ...(c.facts || []).slice(0, 2).map((f) => `<span class="chip">${esc(f)}</span>`)].join("");
   return `<section class="card hero${c.climate_on ? " heating" : ""}"><div class="carname">${esc(c.name)} ${ER() === "family" ? "" : `<button class="link" data-a="cardata" data-c="${c.key}">Alla data</button>`}</div><div class="ring">${ring(c.soc, color)}<div class="pct" role="button" tabindex="0" data-a="refreshsoc" data-c="${c.key}" title="Tryck för att uppdatera"><b>${c.soc == null ? "–" : c.soc}<small style="font-size:.45em">%</small></b><span>batteri</span></div></div>
-  <div class="chips">${chips}</div>${CL() ? "" : `<div class="kv"><div class="cell"><span class="small mut">Mål</span><b>${c.plan_all && c.plan_all.summary && c.plan_all.summary.soc1 != null ? c.plan_all.summary.soc1 + " %" : "–"}</b></div><div class="cell"><span class="small mut">Plan</span><b>${c.plan_all && c.plan_all.summary ? c.plan_all.summary.start + "–" + c.plan_all.summary.end : "–"}</b></div></div><div class="sliderrow"><div class="slider" aria-hidden="true"><i style="width:${c.soc ?? 0}%"></i><em style="left:${c.soc ?? 0}%"></em></div><b>${c.soc ?? "–"} %</b></div>`}${c.limit_note ? `<div class="note limnote">${esc(c.limit_note)}</div>` : ""}${c.goal_risk ? `<div class="note limnote">${esc(c.goal_risk)}</div>` : ""}${stopNote(c)}<div class="stat">${planLink(c, si.t)}${c.away && c.away.km ? ` <span class="note">· ${c.away.km} km kvar</span>` : ""}</div>${c.home && c.plugged ? `<div class="note sunline${c.solar && c.solar.active ? " on" : ""}">${esc(solarText(c))}</div>` : ""}${c.home ? actions(c, true) : ""}
+  <div class="chips">${chips}</div>${typeof CL === "function" && CL() ? "" : `<div class="kv"><div class="cell"><span class="small mut">Mål</span><b>${c.plan_all && c.plan_all.summary && c.plan_all.summary.soc1 != null ? c.plan_all.summary.soc1 + " %" : "–"}</b></div><div class="cell"><span class="small mut">Plan</span><b>${c.plan_all && c.plan_all.summary ? c.plan_all.summary.start + "–" + c.plan_all.summary.end : "–"}</b></div></div><div class="sliderrow"><div class="slider" aria-hidden="true"><i style="width:${c.soc ?? 0}%"></i><em style="left:${c.soc ?? 0}%"></em></div><b>${c.soc ?? "–"} %</b></div>`}${c.limit_note ? `<div class="note limnote">${esc(c.limit_note)}</div>` : ""}${c.goal_risk ? `<div class="note limnote">${esc(c.goal_risk)}</div>` : ""}${stopNote(c)}<div class="stat">${planLink(c, si.t)}${c.away && c.away.km ? ` <span class="note">· ${c.away.km} km kvar</span>` : ""}</div>${c.home && c.plugged ? `<div class="note sunline${c.solar && c.solar.active ? " on" : ""}">${esc(solarText(c))}</div>` : ""}${c.home ? actions(c, true) : ""}
   ${c.guest ? `<div class="chips"><button class="chip ok" data-a="guest" data-c="${c.key}">Gästbil: ${c.guest.kwh} kWh${c.guest.until ? " · klar " + hhmm(c.guest.until) : " · laddar direkt"}</button></div>` : ""}
   <div class="chips crowline">${ER() !== "guest" ? `<button class="mini" data-a="guest" data-c="${c.key}" title="Ladda en bil som inte är din på den här laddboxen">Gästbil</button>` : ""}${c.has_climate && !c.driving ? `<button class="mini${c.climate_on ? " on heat" : ""}" data-a="${c.climate_on ? "heat_off" : "heat_on"}" data-c="${c.key}" title="${c.climate_on ? "Stoppa värme" : "Starta värme"}" aria-label="${c.climate_on ? "Stoppa värme" : "Starta värme"}">${c.climate_on ? "🔥 Värme" : "Värme"}</button>` : ""}${c.home && c.plugged ? `<button class="mini" data-a="power" data-c="${c.key}" title="Välj laddeffekt" aria-label="Välj effekt">Effekt</button>` : ""}${c.home && c.plugged ? `<button class="mini" data-a="trip" data-c="${c.key}">Resplan</button>` : ""}${c.mode !== "auto" ? `<button class="mini" data-a="auto" data-c="${c.key}">Auto</button>` : ""}${c.access ? `<button class="mini${c.access.locked ? "" : " warnb"}" data-a="access" title="Lås och luckor" aria-label="Lås och luckor">${c.access.locked ? "Lås" : "Olåst"}</button>` : ""}</div></section>`;
 }
@@ -354,7 +355,7 @@ function cardsSheet() {
   const screens = TABS[ER()];
   const row = (id) => {
     const d = CARD_DEFS[id], p = prefs[id] || {}, scr = cardScreen(id, prefs);
-    const opts = screens.map((k) => `<option value="${k}"${k === scr ? " selected" : ""}>${TABNAME[k]}</option>`).join("");
+    const opts = screens.map((k) => `<option value="${esc(k)}"${k === scr ? " selected" : ""}>${TABNAME[k]}</option>`).join("");
     return `<div class="cardrow${p.hidden && !d.locked ? " dim" : ""}">
       <div class="cardrow-t"><b>${d.title}</b>${p.hidden && !d.locked ? ` <span class="note">Dolt</span>` : ""}</div>
       <div class="cardrow-c">
@@ -940,6 +941,15 @@ function wireNextStep() {
     catch (e) { save.disabled = false; toast(e.message); }
   };
 }
+function pageHem() {
+  if (!EN) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
+  // Variant A (Emil 2026-12-28): Just nu-flödet överst, sedan Sparat;
+  // varningar med hela texten och åtgärden kvar, nästa-steg/auto-skarpt/
+  // skuggrapport, premium/plan, rutor, lampor och veckobrev — inget tappas.
+  // Ordning/visning styrs av kortvalet (standard = ordningen ovan).
+  if (typeof cardsHtml === "function") return `<div class="page">${cardsHtml("hem")}</div>`;
+  return `<div class="page">${typeof flowCard === "function" ? flowCard() : ""}${typeof planNow === "function" ? planNow() : ""}${alertsHtml()}${typeof quickGrid === "function" && EN.solar && EN.grid ? quickGrid(EN.solar, EN.grid, EN.grid.net_w, !!(FL && FL.ok)) : ""}${typeof ljusRow === "function" ? ljusRow() : ""}${typeof newsLine === "function" ? newsLine() : ""}</div>`;
+}
 function alertsHtml() {
   if (!EN) return "";
   return (EN.alerts || []).map((a) => CL()
@@ -963,14 +973,6 @@ function hemCardDefs() {
     ["hem-lampor", "Lampor", () => ljusRow(), can("lights")],
     ["hem-veckobrev", "Veckobrev med nyheter", () => newsLine(), owner],
   ]);
-}
-function pageHem() {
-  if (!EN) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
-  // Variant A (Emil 2026-12-28): Just nu-flödet överst, sedan Sparat;
-  // varningar med hela texten och åtgärden kvar, nästa-steg/auto-skarpt/
-  // skuggrapport, premium/plan, rutor, lampor och veckobrev — inget tappas.
-  // Ordning/visning styrs av kortvalet (standard = ordningen ovan).
-  return `<div class="page">${cardsHtml("hem")}</div>`;
 }
 async function spaBathSheet() {                           // badtider (smartbox/spa_bath.py) - samma som webben
   if (!H || !H.spa || !H.spa.bath_windows) { try { H = await api("home"); } catch (e) { toast(e.message); return; } }
@@ -1540,7 +1542,6 @@ function priceLine() {
   return `<span class="gl gprice"><span><strong>Spotpris</strong> ${perKwh(g.spot_price)}</span>
     <span><strong>Totalt pris</strong> ${perKwh(g.total_purchase_price)}</span></span>`;
 }
-const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Ny (standard) eller Klassisk (före unslop)
 // Godkänn/spara (Emil 2026-12-24 punkt 6): samma godkänn-kort som
 // Översikt, direkt i appen. Visas när ingen utrustning är sparad —
 // auto-skanning (bara Home Assistant, läsande) om ingen sökning
@@ -1738,7 +1739,7 @@ function render() {
   // Scrollar sidan (stor text, tscroll) ska omritningen var 5:e sekund inte kasta en tillbaka till toppen
   const _oldPg = document.querySelector(".page"), _keepScroll = _oldPg && _oldPg.dataset.p === page ? _oldPg.scrollTop : 0;
   const _oldDay = document.querySelector(".dayscroll"), _keepDay = _oldDay ? _oldDay.scrollLeft : null;
-  const pageSub = { bil: "Laddning styrs efter pris och avresa", hus: EN && EN.grid ? `Huset ${effekt((FL && FL.nodes.find((n) => n.key === "hus") || {}).w)} · Spotpris ${f1(EN.grid.spot_price, 2)} ${moneyUnit()}/kWh` : "", plan: "Pris per timme och vad huset gör", historik: "Vad styrningen och solen har gett", nyheter: "" }[page] || "";
+  const pageSub = { bil: "Laddning styrs efter pris och avresa", hus: EN && EN.grid ? `Huset ${effekt((FL && FL.nodes && FL.nodes.find((n) => n.key === "hus") || {}).w)} · Spotpris ${f1(EN.grid.spot_price, 2)} ${moneyUnit()}/kWh` : "", plan: "Pris per timme och vad huset gör", historik: "Vad styrningen och solen har gett", nyheter: "" }[page] || "";
   const topLeft = CL() || page === "hem"
     ? `<b><span class="dot ${ok ? "" : "off"}"></span>${greetHtml()}</b>${aktivPill()}${CL() ? priceLine() : ""}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR && GR.line ? `<span class="gl">${esc(GR.line)}</span>` : ""}`}${verBadge()}`
     : `<b class="pagetitle">${TABNAME[page] || ""}</b>${pageSub ? `<span class="gl">${pageSub}</span>` : ""}${verBadge()}`;
