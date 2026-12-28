@@ -6657,6 +6657,16 @@
   "Planklockan": "Jam rencana",
   "Effektgraf": "Grafik daya",
   "Premium": "Premium",
+  "Ny version av appen": "Versi baru aplikasi",
+  "Mjuk (standard)": "Lembut (bawaan)",
+  "Platt": "Datar",
+  "Nytt utseende: Soft Nordisk": "Tampilan baru: Soft Nordisk",
+  "Mjukare kort i ljust och mörkt tema. Knappar och reglage som går att trycka på har djup, medan korten du läser är lugna och släta.": "Kartu lebih lembut dalam tema terang dan gelap. Tombol dan kontrol yang dapat ditekan memiliki kedalaman, sementara kartu bacaan tetap tenang dan halus.",
+  "En ny Android-app finns att hämta": "Aplikasi Android baru tersedia untuk diunduh",
+  "Uppdatera Android-appen": "Perbarui aplikasi Android",
+  "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Anda dapat beralih antara Lembut, Datar, dan Klasik di Pengaturan → Aplikasi → Gaya.",
+  "Byt till platt stil": "Beralih ke gaya datar",
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Gaya datar – ubah di Pengaturan → Aplikasi → Gaya",
   "Anpassa": "Sesuaikan",
   "Återställ": "Atur ulang",
   "Drift och varningar ligger alltid kvar. Dra i": "Status dan peringatan selalu ditampilkan. Seret",
@@ -6671,6 +6681,5 @@
   "Förvärm hus": "Panaskan rumah lebih awal",
   "Disk och tvätt": "Cuci piring & pakaian",
   "Använd batteri": "Gunakan baterai",
-  "Prisgraf": "Grafik harga",
-  "Ny version av appen": "Versi baru aplikasi"
+  "Prisgraf": "Grafik harga"
 }

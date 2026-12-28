@@ -182,10 +182,13 @@ Prioordning: fel → plug and play → drivrutiner → designval (beslutskort) �
   Elstöd är uppskattat stöd, aldrig "stödtjänster". Leverantörs-AI av.
 - Siffror: bara verkliga. Netto snittpris = (köpt kr inkl. avgifter − sålt kr) /
   köpta kWh. Total nytta aldrig omärkt "besparing"; månadstakt märks från ~30 dygn.
-- Design Nordisk blå, platt, ingen glas/gradient. Förklaringsbalk A längst ner,
-  inga ?-knappar. WD mobil aldrig sidledsscroll. Rör inte innehållet i "Just nu",
-  beslutsrubriken eller snittpriskortet. Skarp-styrning-knappen uppe till höger,
-  Moln på/av bredvid, hus-ID mycket litet.
+- Design: WD är platt Nordisk blå (ingen glas/gradient). ewapp och Android-appen
+  kör Soft Nordisk i ljust och mörkt tema med kombo-regeln: 3D/kupigt bara på det
+  man kan trycka på (en 3D-ratt måste gå att dra i, annars platt ring), mjukt
+  upphöjda kort för det man bara läser, aktivt läge = färg + nedsänkt. Förklaringsbalk A
+  längst ner, inga ?-knappar. WD/ewapp mobil aldrig sidledsscroll. Rör inte innehållet
+  i "Just nu", beslutsrubriken eller snittpriskortet. Skarp-styrning-knappen uppe till
+  höger, Moln på/av bredvid, hus-ID mycket litet.
 - Vendored drivers (t.ex. `smartbox/drivers/thermia_pump.py`): fixa i
   energywizard-drivers, tagga, synka med `scripts/sync_drivers.py --bump`.
   Planner har ingen publicerad image: bygg om `energywizard-planner:local` från

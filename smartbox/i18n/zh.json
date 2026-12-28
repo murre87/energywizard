@@ -6657,6 +6657,16 @@
   "Planklockan": "計畫時鐘",
   "Effektgraf": "功率圖表",
   "Premium": "Premium",
+  "Ny version av appen": "新版本應用程式",
+  "Mjuk (standard)": "柔和（預設）",
+  "Platt": "平面",
+  "Nytt utseende: Soft Nordisk": "全新外觀：Soft Nordisk",
+  "Mjukare kort i ljust och mörkt tema. Knappar och reglage som går att trycka på har djup, medan korten du läser är lugna och släta.": "淺色與深色主題皆採用更柔和的卡片。可點擊的按鈕與控制項具有立體深度，而閱讀用的卡片則保持簡潔平滑。",
+  "En ny Android-app finns att hämta": "有新版的 Android 應用程式可供下載",
+  "Uppdatera Android-appen": "更新 Android 應用程式",
+  "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "您可在「設定 → 應用程式 → 風格」中切換柔和、平面與經典。",
+  "Byt till platt stil": "切換為平面風格",
+  "Platt stil – ändra under Inställningar → Appen → Stil": "平面風格 – 可在「設定 → 應用程式 → 風格」中更改",
   "Anpassa": "自訂",
   "Återställ": "重設",
   "Drift och varningar ligger alltid kvar. Dra i": "系統狀態與警告會始終保留。拖曳",
@@ -6671,6 +6681,5 @@
   "Förvärm hus": "預熱房屋",
   "Disk och tvätt": "洗碗與洗衣",
   "Använd batteri": "使用電池",
-  "Prisgraf": "電價圖表",
-  "Ny version av appen": "新版本應用程式"
+  "Prisgraf": "電價圖表"
 }

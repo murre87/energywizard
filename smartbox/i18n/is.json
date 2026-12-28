@@ -6657,6 +6657,16 @@
   "Planklockan": "Áætlunarklukka",
   "Effektgraf": "Aflgraf",
   "Premium": "Premium",
+  "Ny version av appen": "Ný útgáfa af appinu",
+  "Mjuk (standard)": "Mjúkt (sjálfgefið)",
+  "Platt": "Flatt",
+  "Nytt utseende: Soft Nordisk": "Nýtt útlit: Soft Nordisk",
+  "Mjukare kort i ljust och mörkt tema. Knappar och reglage som går att trycka på har djup, medan korten du läser är lugna och släta.": "Mýkri spjöld í ljósu og dökku þema. Hnappar og stillingar sem hægt er að ýta á hafa dýpt á meðan lesflötum er haldið rólegum og sléttum.",
+  "En ny Android-app finns att hämta": "Nýtt Android-app er tilbúið til niðurhals",
+  "Uppdatera Android-appen": "Uppfæra Android-appið",
+  "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Þú getur skipt á milli Mjúkt, Flatt og Klassískt undir Stillingar → Appið → Stíll.",
+  "Byt till platt stil": "Skipta í flatan stíl",
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Flatur stíll – breyttu undir Stillingar → Appið → Stíll",
   "Anpassa": "Sérsníða",
   "Återställ": "Endurstilla",
   "Drift och varningar ligger alltid kvar. Dra i": "Rekstur og viðvaranir eru alltaf sýnilegar. Dragðu í",
@@ -6671,6 +6681,5 @@
   "Förvärm hus": "Forhita hús",
   "Disk och tvätt": "Uppþvottur og þvottur",
   "Använd batteri": "Nota rafhlöðu",
-  "Prisgraf": "Verðlínurit",
-  "Ny version av appen": "Ný útgáfa af appinu"
+  "Prisgraf": "Verðlínurit"
 }

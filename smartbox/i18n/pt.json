@@ -6657,6 +6657,16 @@
   "Planklockan": "Relógio do plano",
   "Effektgraf": "Gráfico de potência",
   "Premium": "Premium",
+  "Ny version av appen": "Nova versão da aplicação",
+  "Mjuk (standard)": "Suave (padrão)",
+  "Platt": "Plano",
+  "Nytt utseende: Soft Nordisk": "Novo visual: Soft Nordisk",
+  "Mjukare kort i ljust och mörkt tema. Knappar och reglage som går att trycka på har djup, medan korten du läser är lugna och släta.": "Cartões mais suaves nos temas claro e escuro. Os botões e controlos tocáveis têm profundidade, enquanto os cartões de leitura permanecem calmos e lisos.",
+  "En ny Android-app finns att hämta": "Está disponível uma nova aplicação Android para transferir",
+  "Uppdatera Android-appen": "Atualizar aplicação Android",
+  "Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.": "Pode alternar entre Suave, Plano e Clássico em Definições → Aplicação → Estilo.",
+  "Byt till platt stil": "Mudar para o estilo plano",
+  "Platt stil – ändra under Inställningar → Appen → Stil": "Estilo plano – altere em Definições → Aplicação → Estilo",
   "Anpassa": "Personalizar",
   "Återställ": "Repor",
   "Drift och varningar ligger alltid kvar. Dra i": "O estado e os avisos permanecem sempre visíveis. Arraste",
@@ -6671,6 +6681,5 @@
   "Förvärm hus": "Pré-aquecer casa",
   "Disk och tvätt": "Loiça e roupa",
   "Använd batteri": "Usar bateria",
-  "Prisgraf": "Gráfico de preços",
-  "Ny version av appen": "Nova versão da aplicação"
+  "Prisgraf": "Gráfico de preços"
 }
