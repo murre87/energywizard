@@ -1,0 +1,1 @@
+- **Skanningen stannar inte på en entitet (#1186, #1242).** När Home Assistant svarade 400 även för en enda entitet avbröts resten av Sök i mitt hem. Bilen och laddboxen efter den syntes inte, så laddboxen gick inte att spara. Den entiteten hoppas över och skanningen fortsätter.

@@ -799,3 +799,59 @@ def test_read_all_entities_retries_oversized_page_and_finds_later_car(monkeypatc
     assert pages[:4] == [(0, 150), (150, 300), (300, 450), (300, 375)]
     assert found == entities
     assert discover_house(found)["cars"][0]["soc_entity"] == "sensor.tesla_battery_level"
+
+
+def test_read_all_entities_skips_single_entity_400_and_finds_later_car_and_charger(monkeypatch):
+    """#1186/#1242: när sidan krympts till en entitet och HA fortfarande svarar
+    400 (loggen 2026-12-23: entiteter 309-310) avbröts resten av skanningen.
+    Bilen och Easee-laddaren efter den entititeten syntes inte, och laddaren
+    gick inte att spara. En sådan entitet hoppas över; skanningen fortsätter."""
+    import json as json_module
+    import re
+    import requests
+
+    entities = [dict(e=f"sensor.test_{i}") for i in range(309)]
+    entities.append(dict(e="sensor.too_large_attributes", n="Too large"))
+    entities.append(dict(e="sensor.tesla_y_p74d_state_of_charge", n="State of charge",
+                         d="tesla", m="Tesla", mo="Model Y", dc="battery", u="%", st="72"))
+    entities.append(dict(e="device_tracker.tesla_y_p74d_location", n="Location",
+                         d="tesla", m="Tesla", mo="Model Y", st="home"))
+    entities.extend([
+        dict(e="sensor.easee_status", n="Status", d="easee", dn="Easee Home",
+             m="Easee", mo="Home", st="disconnected"),
+        dict(e="sensor.easee_power", n="Effekt", d="easee", dn="Easee Home",
+             m="Easee", mo="Home", dc="power", u="kW", st="0"),
+    ])
+    pages = []
+
+    def post(url, *, json, **kwargs):
+        match = re.search(r"\[(\d+):(\d+)\]", json["template"])
+        response = requests.Response()
+        if not match:
+            response.status_code = 400
+            return response
+        start, end = map(int, match.groups())
+        pages.append((start, end))
+        # Samma mönster som huset: 150-sidor går, men från 300 blir svaret för
+        # stort tills sidan är en enda entitet — och just den entititeten
+        # får HA:s mall att svara 400 även ensam.
+        if start >= 300 and end - start > 1:
+            response.status_code = 400
+            return response
+        if start == 309 and end == 310:
+            response.status_code = 400
+            return response
+        response.status_code = 200
+        response._content = json_module.dumps(entities[start:end]).encode()
+        return response
+
+    monkeypatch.setattr(discovery.requests, "post", post)
+    found = discovery.read_all_entities()
+    assert (309, 310) in pages
+    ids = [row["e"] for row in found]
+    assert "sensor.too_large_attributes" not in ids
+    assert "sensor.tesla_y_p74d_state_of_charge" in ids
+    assert "sensor.easee_status" in ids
+    house = discover_house(found)
+    assert house["cars"][0]["soc_entity"] == "sensor.tesla_y_p74d_state_of_charge"
+    assert house["chargers"][0]["maker"] == "Easee"
