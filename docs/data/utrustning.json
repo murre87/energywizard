@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-27",
- "installations": 108,
+ "updated": "2026-12-28",
+ "installations": 114,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 19
+    "n": 18
    },
    {
     "name": "Thermia",
@@ -56,6 +56,10 @@
     "n": 2
    },
    {
+    "name": "FoxESS",
+    "n": 2
+   },
+   {
     "name": "GoodWe",
     "n": 2
    },
@@ -66,10 +70,6 @@
    {
     "name": "Sungrow",
     "n": 2
-   },
-   {
-    "name": "FoxESS",
-    "n": 1
    },
    {
     "name": "Fronius",
@@ -137,7 +137,7 @@
   "charger": [
    {
     "name": "Easee",
-    "n": 17
+    "n": 18
    },
    {
     "name": "Zaptec",
@@ -159,7 +159,7 @@
   "car": [
    {
     "name": "Tesla",
-    "n": 16
+    "n": 17
    },
    {
     "name": "Volvo",
@@ -171,7 +171,7 @@
    },
    {
     "name": "Volkswagen",
-    "n": 5
+    "n": 6
    },
    {
     "name": "Nissan",
@@ -209,11 +209,15 @@
   "meter": [
    {
     "name": "Tibber",
-    "n": 31
+    "n": 32
    },
    {
     "name": "HomeWizard",
     "n": 8
+   },
+   {
+    "name": "Solis",
+    "n": 2
    },
    {
     "name": "Victron",
@@ -233,10 +237,6 @@
    },
    {
     "name": "Remne",
-    "n": 1
-   },
-   {
-    "name": "Solis",
     "n": 1
    },
    {
