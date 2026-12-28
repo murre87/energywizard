@@ -85,6 +85,15 @@ details.ov-details > summary { cursor:pointer; font-weight:700; padding:4px 0 8p
 .barrow .track { flex:1; min-width:0; height:8px; border-radius:99px; background:var(--soft); overflow:hidden; }
 .barrow .fill { height:100%; border-radius:99px; background:var(--primary); transition:width .5s; }
 .barrow .val { flex:0 0 56px; text-align:right; font-size:.86rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.barrow.yearpart { align-items:flex-start; }
+.barrow.yearpart .val { flex:0 0 13.5rem; line-height:1.35; }
+.barrow.yearpart .val .fc { display:block; margin-top:2px; font-weight:500; color:var(--mut); font-size:.8rem; }
+@media (max-width:720px) {
+  .barrow.yearpart { flex-wrap:wrap; }
+  .barrow.yearpart .name { flex:1 1 auto; }
+  .barrow.yearpart .val { flex:1 1 11rem; }
+  .barrow.yearpart .track { flex:1 1 100%; order:3; }
+}
 .loglist { display:flex; flex-direction:column; gap:0; max-height:520px; overflow-y:auto; }
 .logrow { display:flex; gap:12px; padding:10px 2px; border-bottom:1px solid var(--line); font-size:.86rem; }
 .logrow:last-child { border-bottom:none; }

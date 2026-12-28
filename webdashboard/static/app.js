@@ -1990,10 +1990,10 @@ function statTile(label, value, sub) {
   return `<div class="stat"><div class="v">${value}</div><div class="l">${label}</div>${sub ? `<div class="l">${sub}</div>` : ""}</div>`;
 }
 
-function barRow(name, pct, valueLabel, color) {
+function barRow(name, pct, valueLabel, color, cls) {
   const p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
   const bg = color ? `;background:${color}` : "";
-  return `<div class="barrow"><div class="name">${name}</div><div class="track"><div class="fill" style="width:${p}%${bg}"></div></div><div class="val">${valueLabel}</div></div>`;
+  return `<div class="barrow${cls ? " " + cls : ""}"><div class="name">${name}</div><div class="track"><div class="fill" style="width:${p}%${bg}"></div></div><div class="val">${valueLabel}</div></div>`;
 }
 
 function lineChart(elId, series, opts) {
@@ -3064,7 +3064,7 @@ function yearUseHtml(d) {
   const money = (cost) => {
     if (!cost) return "";
     const bits = [];
-    if (cost.bought_kwh != null) bits.push(fmt(cost.bought_kwh, 1, " köpt"));
+    if (cost.bought_kwh != null) bits.push(fmt(cost.bought_kwh, 1, "") + " <span>köpt</span>");
     if (cost.cost_kr != null) bits.push(fmt(cost.cost_kr, 2, " " + moneyUnit()));
     return bits.length ? `<div class="note">${bits.join(" · ")}</div>` : "";
   };
@@ -3073,8 +3073,20 @@ function yearUseHtml(d) {
     if (kwh == null) return "–";
     return fmt(kwh, 0, " kWh") + (cost && cost.cost_kr != null ? " · " + fmt(cost.cost_kr, 2, " " + moneyUnit()) : "");
   };
+  const spanText = (low, high, unit, decimals) => low === high
+    ? fmt(low, decimals, unit)
+    : `${fmt(low, decimals, "")}–${fmt(high, decimals, unit)}`;
+  const partForecastLabel = (fc) => {
+    if (!fc) return "";
+    let text = `<span class="fc"><span>prognos</span> ${spanText(fc.low, fc.high, " kWh", 0)}`;
+    if (fc.cost_low != null && fc.cost_high != null)
+      text += " · " + spanText(fc.cost_low, fc.cost_high, " " + moneyUnit(), 0);
+    return text + "</span>";
+  };
   const parts = d.parts || {};
   const costs = parts.costs || {};
+  const partFc = d.part_forecasts || {};
+  const anyPartForecast = ["ev", "pump", "spa", "hot_water", "other"].some((name) => partFc[name]);
   const showHot = (d.months || []).some((m) => m.hot_water_kwh != null) || parts.hot_water_kwh != null;
   // Inget spabad i huset: dölj raden och kolumnen, men visa dem om det ändå finns spabadsdata (inskriven eller uppmätt).
   const showSpa = d.has_spa !== false || (parts.spa_kwh || 0) > 0 || (d.months || []).some((m) => (m.spa_kwh || 0) > 0);
@@ -3087,7 +3099,7 @@ function yearUseHtml(d) {
   }).join("");
   const partKeys = ["ev_kwh", "pump_kwh", "other_kwh"].concat(showSpa ? ["spa_kwh"] : []).concat(showHot ? ["hot_water_kwh"] : []);
   const partSum = partKeys.reduce((s, k) => s + (parts[k] || 0), 0) || 1;
-  const winterMark = (m) => m.source === "entered" ? " inskriven" : m.source === "mixed" ? " båda" : "";
+  const winterMark = (m) => m.source === "entered" ? " <span>inskriven</span>" : m.source === "mixed" ? " <span>båda</span>" : "";
   const winter = (d.winters || []).map((w) => `<div class="note">${esc(w.label)}: ${w.months.map((m) => `${_MONTHS[m.month - 1]} ${cell(m.used_kwh)}${winterMark(m)}`).join(" · ")}</div>`).join("");
   const written = d.history_months ? ` ${d.history_months} månader är inskrivna.` : "";
   const form = d.owner ? `<details style="margin-top:12px"><summary>Läs in månader från fakturorna</summary>
@@ -3107,12 +3119,16 @@ function yearUseHtml(d) {
       ${statTile("Prognos för hela året", forecast, d.forecast ? "uppskattning" : "")}
     </div>
     <div class="note" style="margin-top:8px">En månad utan uppgift är tom, inte noll. Uppmätt kommer från EnergyWizard. Inskriven kommer från fakturorna och går före mätningen i de fält som är ifyllda. Båda betyder att månaden har både mätning och inskrivna tal. Prognosen är en uppskattning: den jämför årets färdiga månader med samma månader tidigare år och visar lägsta och högsta. Köpt el och kostnad per del följer priset de minuterna EnergyWizard mätte. Saknas priset är kostnaden tom. Varmvatten med egen mätare tas ur övrigt.<span>${written}</span></div>
+    <h2 style="margin-top:14px">Prognos per förbrukare</h2>
+    <div class="note">${anyPartForecast
+      ? "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom."
+      : "Ingen förbrukare har tillräckligt underlag för en årsprognos än."}</div>
     <div style="margin-top:10px">
-      ${barRow("🚗 Elbil", (parts.ev_kwh || 0) / partSum * 100, partLabel(parts.ev_kwh, costs.ev))}
-      ${barRow("♨️ Värmepump", (parts.pump_kwh || 0) / partSum * 100, partLabel(parts.pump_kwh, costs.pump))}
-      ${showHot ? barRow("🚿 Varmvatten", (parts.hot_water_kwh || 0) / partSum * 100, partLabel(parts.hot_water_kwh, costs.hot_water)) : ""}
-      ${showSpa ? barRow("🛁 Spabad", (parts.spa_kwh || 0) / partSum * 100, partLabel(parts.spa_kwh, costs.spa)) : ""}
-      ${barRow("❓ Övrigt", (parts.other_kwh || 0) / partSum * 100, partLabel(parts.other_kwh, costs.other))}
+      ${barRow("🚗 Elbil", (parts.ev_kwh || 0) / partSum * 100, partLabel(parts.ev_kwh, costs.ev) + partForecastLabel(partFc.ev), null, "yearpart")}
+      ${barRow("♨️ Värmepump", (parts.pump_kwh || 0) / partSum * 100, partLabel(parts.pump_kwh, costs.pump) + partForecastLabel(partFc.pump), null, "yearpart")}
+      ${showHot ? barRow("🚿 Varmvatten", (parts.hot_water_kwh || 0) / partSum * 100, partLabel(parts.hot_water_kwh, costs.hot_water) + partForecastLabel(partFc.hot_water), null, "yearpart") : ""}
+      ${showSpa ? barRow("🛁 Spabad", (parts.spa_kwh || 0) / partSum * 100, partLabel(parts.spa_kwh, costs.spa) + partForecastLabel(partFc.spa), null, "yearpart") : ""}
+      ${barRow("❓ Övrigt", (parts.other_kwh || 0) / partSum * 100, partLabel(parts.other_kwh, costs.other) + partForecastLabel(partFc.other), null, "yearpart")}
     </div>
     <table class="datatable yeartable">
       <thead><tr><th></th><th>Använt</th><th>Köpt</th><th>Elbil</th><th>Värmepump</th>${showHot ? "<th>Varmvatten</th>" : ""}${showSpa ? "<th>Spabad</th>" : ""}<th>Övrigt</th><th>Källa</th></tr></thead>

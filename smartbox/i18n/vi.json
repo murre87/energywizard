@@ -6681,5 +6681,10 @@
   "Förvärm hus": "Làm ấm nhà trước",
   "Disk och tvätt": "Rửa bát & giặt giũ",
   "Använd batteri": "Dùng pin",
-  "Prisgraf": "Biểu đồ giá"
+  "Prisgraf": "Biểu đồ giá",
+  "Prognos per förbrukare": "Dự báo theo thiết bị tiêu thụ",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "Chưa thiết bị nào có đủ dữ liệu cho dự báo năm.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "Dự báo theo thiết bị so sánh các tháng đã kết thúc năm nay với cùng tháng những năm trước. Chi phí năm lấy chi phí năm nay đến nay nhân với dự báo đó. Nếu thiếu năm trước hoặc giá thì ô để trống.",
+  "uppskattning": "ước tính",
+  "inskriven": "đã nhập"
 }

@@ -1,8 +1,8 @@
 """#603: årsförbrukning. En saknad månad är inte noll, och prognosen är ett spann."""
 from datetime import datetime
 
-from year_use import (SWE, assemble, finish_part, forecast_span, grid_fraction, parse_history_csv, split_hot_water,
-                      value_samples, winters)
+from year_use import (SWE, assemble, cost_forecast, finish_part, forecast_span, grid_fraction, parse_history_csv,
+                      split_hot_water, value_samples, winters)
 
 
 def _year(year, values):
@@ -190,6 +190,72 @@ def test_inskrivet_skriver_over_faltet_och_lamnar_resten():
     assert out["years"] == [2025, 2026]
     winter = out["winters"][0]["months"][0]
     assert winter["used_kwh"] == 80.0 and winter["source"] == "entered"
+
+
+def test_prognos_per_forbrukare_kraver_tidigare_ar_och_blir_inte_noll():
+    history = []
+    for year, kwh in ((2025, 100), (2026, 200)):
+        last = 7 if year == 2026 else 12
+        for month in range(1, last + 1):
+            history.append({"manad": f"{year}-{month:02d}", "anvant_kwh": kwh, "elbil_kwh": kwh / 2,
+                            "varmepump_kwh": kwh / 4, "ovrigt_kwh": kwh / 4})
+    history[-1]["anvant_kwh"] = 50
+    history[-1]["elbil_kwh"] = 25
+    history[-1]["varmepump_kwh"] = 12.5
+    history[-1]["ovrigt_kwh"] = 12.5
+    out = assemble([], [], 2026, datetime(2026, 7, 15, tzinfo=SWE), history)
+    assert out["forecast"] == {"low": 2400.0, "high": 2400.0, "years": 1}
+    assert out["part_forecasts"]["ev"]["low"] == 1200.0 and out["part_forecasts"]["ev"]["high"] == 1200.0
+    assert out["part_forecasts"]["pump"]["low"] == 600.0
+    assert out["part_forecasts"]["spa"] is None
+    assert out["part_forecasts"]["hot_water"] is None
+    none = assemble([], [], 2026, datetime(2026, 7, 15, tzinfo=SWE),
+                    [{"manad": f"2026-{month:02d}", "anvant_kwh": 200, "elbil_kwh": 50} for month in range(1, 8)])
+    assert none["part_forecasts"]["ev"] is None
+
+
+def test_arskostnad_per_forbrukare_skalas_och_saknat_pris_lamnas_tomt():
+    span = {"low": 2400.0, "high": 3000.0, "years": 2}
+    assert cost_forecast(span, 1200.0, 600.0) == {"low": 1200.0, "high": 1500.0}
+    assert cost_forecast(span, 1200.0, None) is None
+    assert cost_forecast(None, 1200.0, 600.0) is None
+    assert cost_forecast(span, 0, 600.0) is None
+    history = [{"manad": f"2025-{month:02d}", "anvant_kwh": 100, "elbil_kwh": 40} for month in range(1, 13)]
+    history += [{"manad": f"2026-{month:02d}", "anvant_kwh": 200, "elbil_kwh": 80} for month in range(1, 7)]
+    history.append({"manad": "2026-07", "anvant_kwh": 50, "elbil_kwh": 20})
+    meter = [(datetime(2026, month, 1, tzinfo=SWE), 200.0, 200.0) for month in range(1, 7)]
+    meter.append((datetime(2026, 7, 1, tzinfo=SWE), 50.0, 50.0))
+    parts = [(datetime(2026, month, 1, tzinfo=SWE), 80.0, None, None, None) for month in range(1, 7)]
+    parts.append((datetime(2026, 7, 1, tzinfo=SWE), 20.0, None, None, None))
+    valued = {(2026, month): {"ev": {"kwh": 80.0, "bought_kwh": 80.0, "cost_kr": 40.0}} for month in range(1, 7)}
+    valued[(2026, 7)] = {"ev": {"kwh": 20.0, "bought_kwh": 20.0, "cost_kr": 10.0}}
+    out = assemble(meter, parts, 2026, datetime(2026, 7, 15, tzinfo=SWE), history, valued)
+    ev = out["part_forecasts"]["ev"]
+    assert ev["low"] == 960.0
+    # 6*40 + 10 = 250 kr hittills, 500 kWh hittills, prognos 960 kWh -> 480 kr
+    assert ev["cost_low"] == 480.0 and ev["cost_high"] == 480.0
+    valued[(2026, 7)] = {"ev": {"kwh": 20.0, "bought_kwh": 20.0, "cost_kr": None}}
+    missing = assemble(meter, parts, 2026, datetime(2026, 7, 15, tzinfo=SWE), history, valued)
+    assert missing["part_forecasts"]["ev"]["low"] == 960.0
+    assert "cost_low" not in missing["part_forecasts"]["ev"]
+
+
+def test_varmvatten_tidigare_ar_tas_ur_ovrigt_innan_prognosen():
+    parts = []
+    hot_rows = []
+    for year in (2025, 2026):
+        last = 7 if year == 2026 else 12
+        for month in range(1, last + 1):
+            stamp = datetime(year, month, 1, tzinfo=SWE)
+            parts.append((stamp, None, None, None, 100.0))
+            hot_rows.append((stamp, 20.0))
+    out = assemble([], parts, 2026, datetime(2026, 7, 15, tzinfo=SWE), hot_rows=hot_rows)
+    assert out["months"][0]["other_kwh"] == 80.0 and out["months"][0]["hot_water_kwh"] == 20.0
+    assert out["part_forecasts"]["other"]["low"] == 960.0
+    assert out["part_forecasts"]["hot_water"]["low"] == 240.0
+    raw = assemble([], parts, 2026, datetime(2026, 7, 15, tzinfo=SWE))
+    assert raw["part_forecasts"]["other"]["low"] == 1200.0
+    assert raw["part_forecasts"]["hot_water"] is None
 
 
 def test_inskrivet_tidigare_ar_bar_prognosen_och_noll_ar_ett_tal():

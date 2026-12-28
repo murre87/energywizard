@@ -6681,5 +6681,10 @@
   "Förvärm hus": "Forhita hús",
   "Disk och tvätt": "Uppþvottur og þvottur",
   "Använd batteri": "Nota rafhlöðu",
-  "Prisgraf": "Verðlínurit"
+  "Prisgraf": "Verðlínurit",
+  "Prognos per förbrukare": "Spá eftir notanda",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "Enginn notandi hefur enn næg gögn fyrir ársspá.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "Spáin eftir notanda ber saman lokna mánuði þessa árs við sömu mánuði fyrri ára. Árskostnaðurinn stækkar kostnað ársins hingað til með þeirri spá. Vanti fyrra ár eða verð er reiturinn tómur.",
+  "uppskattning": "áætlun",
+  "inskriven": "innritað"
 }

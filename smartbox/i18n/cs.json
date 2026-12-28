@@ -6681,5 +6681,10 @@
   "Förvärm hus": "Předehřát dům",
   "Disk och tvätt": "Myčka a praní",
   "Använd batteri": "Využít baterii",
-  "Prisgraf": "Graf cen"
+  "Prisgraf": "Graf cen",
+  "Prognos per förbrukare": "Předpověď podle spotřebiče",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "Žádný spotřebič zatím nemá dostatek podkladů pro roční předpověď.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "Předpověď podle spotřebiče porovnává letošní dokončené měsíce se stejnými měsíci v předchozích letech. Roční náklad škáluje dosavadní letošní náklad touto předpovědí. Chybí-li předchozí rok nebo cena, pole zůstane prázdné.",
+  "uppskattning": "odhad",
+  "inskriven": "zadané"
 }

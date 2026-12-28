@@ -6681,5 +6681,10 @@
   "Förvärm hus": "家を予熱",
   "Disk och tvätt": "食洗機・洗濯",
   "Använd batteri": "蓄電池を使用",
-  "Prisgraf": "価格グラフ"
+  "Prisgraf": "価格グラフ",
+  "Prognos per förbrukare": "機器ごとの予測",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "年間予測に足りるデータがある機器はまだありません。",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "機器ごとの予測は、今年終わった月を過去の同じ月と比べます。年間費用は、これまでの今年の費用をその予測で伸ばします。過去の年または価格がないときは欄は空のままです。",
+  "uppskattning": "推定",
+  "inskriven": "入力済み"
 }

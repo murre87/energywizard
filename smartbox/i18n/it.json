@@ -6681,5 +6681,10 @@
   "Förvärm hus": "Preriscalda casa",
   "Disk och tvätt": "Lavastoviglie e bucato",
   "Använd batteri": "Usa batteria",
-  "Prisgraf": "Grafico prezzi"
+  "Prisgraf": "Grafico prezzi",
+  "Prognos per förbrukare": "Previsione per utenza",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "Nessuna utenza ha ancora dati sufficienti per una previsione annuale.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "La previsione per utenza confronta i mesi conclusi di quest'anno con gli stessi mesi degli anni precedenti. Il costo annuale scala il costo di quest'anno finora con quella previsione. Se mancano anni precedenti o il prezzo, il campo resta vuoto.",
+  "uppskattning": "stima",
+  "inskriven": "inserito"
 }

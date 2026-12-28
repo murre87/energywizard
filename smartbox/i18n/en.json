@@ -6681,5 +6681,10 @@
   "Förvärm hus": "Pre-heat home",
   "Disk och tvätt": "Dishwasher & laundry",
   "Använd batteri": "Use battery",
-  "Prisgraf": "Price chart"
+  "Prisgraf": "Price chart",
+  "Prognos per förbrukare": "Forecast per consumer",
+  "Ingen förbrukare har tillräckligt underlag för en årsprognos än.": "No consumer has enough data for a yearly forecast yet.",
+  "Prognosen per förbrukare jämför årets färdiga månader med samma månader tidigare år. Årskostnaden skalar årets kostnad hittills med den prognosen. Saknas tidigare år eller pris är rutan tom.": "The forecast per consumer compares this year's finished months with the same months in earlier years. The yearly cost scales this year's cost so far with that forecast. If earlier years or the price are missing, the field is empty.",
+  "uppskattning": "estimate",
+  "inskriven": "entered"
 }
