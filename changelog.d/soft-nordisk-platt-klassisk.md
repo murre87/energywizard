@@ -1,1 +1,0 @@
-- **Stilarna Platt och Klassisk fungerar igen.** Efter det nya utseendet saknade Platt och Klassisk layout för bland annat priskortet och energiflödet (jätteikon och pris som knapp). Nu har alla tre stilarna samma layout med egna ytor, och spotpriset i Soft Nordisk är läsbart i både ljust och mörkt tema.

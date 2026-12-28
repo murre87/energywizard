@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.458 (2026-12-28)
+- **Stilarna Platt och Klassisk fungerar igen.** Efter det nya utseendet saknade Platt och Klassisk layout för bland annat priskortet och energiflödet (jätteikon och pris som knapp). Nu har alla tre stilarna samma layout med egna ytor, och spotpriset i Soft Nordisk är läsbart i både ljust och mörkt tema.
+
 ## 1.2.457 (2026-12-28)
 - **Nytt utseende i appen (Soft Nordisk) och direktuppdatering på Android.** Appen och Android-appen har fått ljust och mörkt Soft Nordisk-tema där knappar och reglage som går att trycka på har kupigt djup medan korten som läses är mjukt upphöjda (Platt och Klassisk finns kvar under Inställningar → Appen → Stil). Alla som öppnar appen får en kort nyhetsruta, och Android-användare med äldre app får en uppdateringsrad i appen när en nyare appversion finns att hämta.
 
