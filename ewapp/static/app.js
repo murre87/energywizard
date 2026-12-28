@@ -1137,7 +1137,7 @@ function hemPriceGraphCard() {
   }
   const fmtH = (ms) => new Date(ms).toTimeString().slice(0, 5);
   const cur = hrs.find((x) => x.now) || hrs[0];
-  return `<section class="card price pgraphcard" data-a="tab" data-v="plan"><div class="head"><div><span class="now">${f1(cur.p, 2)} <small>${moneyUnit()}/kWh</small></span></div>${best ? `<span class="note"><span>Billigast</span> <b data-noi18n>${fmtH(best.st)}–${fmtH(best.en)}</b> (${f1(best.avg, 2)} ${moneyUnit()})</span>` : ""}</div><div class="bars">${hrs.map((h) => `<span class="${h.now ? "now" : h.p <= lowT ? "low" : h.p >= hiT ? "hi" : ""}" style="height:${Math.max(12, Math.round((h.p / mx) * 100))}%"></span>`).join("")}</div><div class="hrs" data-noi18n>${hrs.map((h, i) => `<span>${h.now ? "Nu" : i % 4 === 0 ? new Date(h.hr).toTimeString().slice(0, 2) : ""}</span>`).join("")}</div></section>`;
+  return `<section class="card price pgraphcard" data-a="tab" data-v="plan" role="button" tabindex="0"><div class="head"><div><span class="now">${f1(cur.p, 2)} <small>${moneyUnit()}/kWh</small></span></div>${best ? `<span class="note"><span>Billigast</span> <b data-noi18n>${fmtH(best.st)}–${fmtH(best.en)}</b> (${f1(best.avg, 2)} ${moneyUnit()})</span>` : ""}</div><div class="bars">${hrs.map((h) => `<span class="${h.now ? "now" : h.p <= lowT ? "low" : h.p >= hiT ? "hi" : ""}" style="height:${Math.max(12, Math.round((h.p / mx) * 100))}%"></span>`).join("")}</div><div class="hrs" data-noi18n>${hrs.map((h, i) => `<span>${h.now ? "Nu" : i % 4 === 0 ? new Date(h.hr).toTimeString().slice(0, 2) : ""}</span>`).join("")}</div></section>`;
 }
 function hemCardDefs() {
   const owner = ER() === "owner";
