@@ -165,7 +165,14 @@ def validate_remote_decision(remote, local) -> list:
     if not isinstance(remote, dict):
         return ["svaret är inte ett objekt"]
     if set(remote) != set(local or {}):
-        problems.append("andra nycklar än den gamla vägens")
+        # Nyckeldiffen i loggen: utan den gick det inte att se VARFÖR varje
+        # varv avvisades (nattkontroll 2026-12-27: trial_days_left/state).
+        extra = sorted(set(remote) - set(local or {}))
+        missing = sorted(set(local or {}) - set(remote))
+        problems.append(
+            "andra nycklar än den gamla vägens"
+            + (f" (extra: {', '.join(extra)})" if extra else "")
+            + (f" (saknas: {', '.join(missing)})" if missing else ""))
         return problems
     for key, value in remote.items():
         ref = (local or {}).get(key)
@@ -384,6 +391,22 @@ class Bridge:
         except Exception:
             pass
 
+    def _strip_trial_metadata(self, remote):
+        """Tar bort gratisperiodens metadata ur planerarsvaret före
+        validering/jämförelse. Planeraren skickar tre nycklar
+        (trial_until/trial_days_left/trial_state, trial_info i
+        energywizard-planner); förut togs bara trial_until bort, så
+        nyckelmängden skilde sig varje varv och remote-beslutet avvisades
+        alltid (lokal väg styrde, nattkontroll 2026-12-27). Nedräkningen
+        i UI:t räknas ur sparad trial_until (planner_status), så de två
+        andra nycklarna behövs inte här."""
+        if not isinstance(remote, dict):
+            return
+        if "trial_until" in remote:
+            self._store_trial_until(remote.pop("trial_until"))
+        remote.pop("trial_days_left", None)
+        remote.pop("trial_state", None)
+
     def _set_planner_status(self, status: str):
         if getattr(self, "_last_saved_status", None) == status:
             return
@@ -443,10 +466,7 @@ class Bridge:
                 self._error(f"{type(e).__name__}: {e}")
             self._fallback("tjänsten startar" if starting else f"{type(e).__name__}")
             return local_actions
-        if isinstance(remote, dict) and "trial_until" in remote:
-            # Metadata om gratisperioden, inte ett styrbeslut: tas bort
-            # före valideringen så beslutets form förblir exakt densamma.
-            self._store_trial_until(remote.pop("trial_until"))
+        self._strip_trial_metadata(remote)
         if isinstance(remote, dict) and set(local) - set(remote) == {"electric_heat_targets"} and not set(remote) - set(local):
             remote["electric_heat_targets"] = {}   # äldre planner (#926): enkel prisstyrning gäller
         problems = validate_remote_decision(remote, local)
@@ -527,6 +547,7 @@ class Bridge:
                         else f"{type(e).__name__}: {e}")
             return
         self._evidence("ok")
+        self._strip_trial_metadata(remote)
         diffs = parity.diff(local, remote)
         with self._lock:
             warm = self._warm > 0
