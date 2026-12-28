@@ -1,0 +1,1 @@
+- **Dolda laster i appen (#1174).** Historik i appen visar samma insikt som webben: kliv mot utetemperatur och alltid-på-last med årskostnad. Ägaren kan namnge eller avfärda. EnergyWizard stänger aldrig av lasten, och frostskydd varnas det för.
