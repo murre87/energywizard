@@ -9,10 +9,16 @@ function makeCtx(store) {
     setAttribute() {}, removeAttribute() {}, addEventListener() {},
     querySelectorAll: () => [], querySelector: () => null, remove() {} });
   const app = element(), tabs = element(), sheet = element();
-  const ctx = vm.createContext({ console,
+  const handlers = {};
+  const ctx = vm.createContext({ console, _handlers: handlers, _app: app,
+    sessionStorage: { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; },
+      setItem(k, v) { this._m[k] = String(v); } },
     document: { documentElement: element(), body: element(), hidden: false,
       querySelector: s => s === '#app' ? app : s === '#tabs' ? tabs : s === '#sheet' ? sheet : null,
-      getElementById: () => null, addEventListener() {}, createElement: () => element() },
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      addEventListener: (t, fn) => { (handlers[t] = handlers[t] || []).push(fn); },
+      createElement: () => element() },
     localStorage: { getItem: k => (k in store ? store[k] : null),
       setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
     navigator: { userAgent: 'Mozilla/5.0 Chrome/131 Mobile' }, location: { search: '' },
@@ -127,4 +133,32 @@ assert.ok(!run(ctx, 'pageHem()').includes('data-premium-top'), 'entitled ser ald
 run(ctx, 'PL.planner_cloud.entitled = false; PL.planner_cloud.opt_out = true');
 assert.ok(!run(ctx, 'pageHem()').includes('data-premium-top'), 'opt-out ser aldrig bannern');
 run(ctx, 'PL = null; saveCardPrefs({})');
+
+// Plan-knapparna via riktigt klick (Emils video 2026-12-29 18:08):
+// tryck på Laddschema ska byta innehållet direkt, inte bara markeringen.
+run(ctx, 'ROLE = "owner"; VIEWAS = ""; ME = "owner"; page = "plan"; saveCardPrefs({})');
+run(ctx, `PL = { headline: "Just nu: Värmen sänks", items: [], note: "", planner_cloud: null };
+  SCH = { nissan: Array.from({length: 7}, () => ({ enabled: true, time: "07:00", soc: 80 })) };
+  CLIM = {}; schCar = "nissan"; planView = "plan"`);
+run(ctx, 'load = async () => {}; render()');
+assert.ok(ctx._app.innerHTML.includes('Just nu: Värmen sänks'), 'Planen visas före tryck');
+const clickBtn = (a, v) => {
+  const btn = { dataset: { a, v }, disabled: false };
+  const ev = { target: { closest: sel => sel === '[data-a]' ? btn : null } };
+  for (const fn of (ctx._handlers.click || [])) fn(ev);
+};
+clickBtn('planview', 'schema');
+assert.equal(run(ctx, 'planView'), 'schema', 'tryck sätter planView=schema');
+assert.ok(ctx._app.innerHTML.includes('Klar till vald tid'), 'tryck på Laddschema visar schemat direkt');
+assert.ok(!ctx._app.innerHTML.includes('Just nu: Värmen sänks'), 'plankorten borta efter tryck på Laddschema');
+clickBtn('planview', 'plan');
+assert.ok(ctx._app.innerHTML.includes('Just nu: Värmen sänks'), 'tryck på Planen visar plankorten igen');
+assert.ok(!ctx._app.innerHTML.includes('Klar till vald tid'), 'schemat borta efter tryck på Planen');
+
+// Gammal cachad kod ska upptäckas: körande version (?v= på app.js) jämförs
+// med serverns, inte bara med förra serverversionen (video 2026-12-29).
+assert.equal(run(ctx, 'ewRunningVersion()'), null, 'utan ?v= är körande version okänd');
+run(ctx, `document.querySelector = s => s.includes('app.js?v=')
+  ? { getAttribute: () => 'app.js?v=abc123' } : null`);
+assert.equal(run(ctx, 'ewRunningVersion()'), 'abc123', 'körande version läses ur app.js-URL:en');
 console.log('kortval ok');
