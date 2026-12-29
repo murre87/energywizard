@@ -1,1 +1,0 @@
-- Plan-flikarna Planen och Laddschema visar nu olika innehåll: Laddschema visar bara laddschemat i stället för samma plankort med schemat längst ner.

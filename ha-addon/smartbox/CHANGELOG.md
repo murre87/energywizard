@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.468 (2026-12-29)
+- Plan-flikarna Planen och Laddschema visar nu olika innehåll: Laddschema visar bara laddschemat i stället för samma plankort med schemat längst ner.
+
 ## 1.2.467 (2026-12-29)
 - **Skanningen dör inte längre på en enda entitet.** En entitet som Home Assistant vägrar i mallen hoppas över och sökningen fortsätter med resten, i stället för att hitta noll utrustning.
 - **Nästa steg-kortet går inte att gömma.** Kortet med exakt nästa steg (till exempel verifieringen före skarp styrning) visas alltid tills steget är gjort, som varningarna.
