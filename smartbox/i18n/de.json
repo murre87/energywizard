@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "Aktueller Preis, günstigstes Fenster, 24-Std.-Balken mit Jetzt-Pfeil oder 4×4 Alles-in-einem.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "12-Stunden-Zeitleiste für Warmwasser, Batterie, E-Auto, Wärmepumpe und Whirlpool.",
   "Elbil och snabbladdning": "E-Auto und Schnellladen",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Ladestand mit Batteriebalken, nächstes Ladefenster sowie Tasten Jetzt laden und Auto."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Ladestand mit Batteriebalken, nächstes Ladefenster sowie Tasten Jetzt laden und Auto.",
+  "Kylningen är på": "Kühlung ist an",
+  "Klimatet är på": "Klima ist an",
+  "kylningen är på": "Kühlung ist an",
+  "klimatet är på": "Klima ist an",
+  "Stoppa kylning": "Kühlung stoppen",
+  "Stoppa klimatet": "Klima stoppen",
+  "Kyla": "Kühlung",
+  "❄️ Kylningen är på": "❄️ Kühlung ist an",
+  "❄️ Kylningen är på{v1}": "❄️ Kühlung ist an{v1}",
+  "🌡️ Klimatet är på": "🌡️ Klima ist an",
+  "🌡️ Klimatet är på{v1}": "🌡️ Klima ist an{v1}",
+  "❄️ Kyla": "❄️ Kühlung",
+  "🌡️ Klimat": "🌡️ Klima"
 }

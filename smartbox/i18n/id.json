@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "Harga saat ini, jendela termurah, batang 24 jam dengan panah Sekarang, atau 4×4 Semua-dalam-satu.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "Lini masa 12 jam untuk air panas, baterai, EV, pompa panas, dan bak spa.",
   "Elbil och snabbladdning": "EV dan pengisian cepat",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Persentase baterai dengan bilah progres, jadwal pengisian berikutnya, serta tombol Isi sekarang dan Otomatis."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Persentase baterai dengan bilah progres, jadwal pengisian berikutnya, serta tombol Isi sekarang dan Otomatis.",
+  "Kylningen är på": "Pendinginan menyala",
+  "Klimatet är på": "Iklim menyala",
+  "kylningen är på": "pendinginan menyala",
+  "klimatet är på": "iklim menyala",
+  "Stoppa kylning": "Berhenti mendinginkan",
+  "Stoppa klimatet": "Berhenti iklim",
+  "Kyla": "Pendinginan",
+  "❄️ Kylningen är på": "❄️ Pendinginan menyala",
+  "❄️ Kylningen är på{v1}": "❄️ Pendinginan menyala{v1}",
+  "🌡️ Klimatet är på": "🌡️ Iklim menyala",
+  "🌡️ Klimatet är på{v1}": "🌡️ Iklim menyala{v1}",
+  "❄️ Kyla": "❄️ Pendinginan",
+  "🌡️ Klimat": "🌡️ Iklim"
 }

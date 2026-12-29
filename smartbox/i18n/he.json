@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "מחיר נוכחי, החלון הזול ביותר, עמודות 24 שעות עם חץ עכשיו או 4×4 הכול באחד.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "ציר זמן של 12 שעות למים חמים, סוללה, רכב חשמלי, משאבת חום וג׳קוזי.",
   "Elbil och snabbladdning": "רכב חשמלי וטעינה מהירה",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "רמת טעינה עם סרגל סוללה, חלון הטעינה הבא וכפתורי טען עכשיו ואוטומטי."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "רמת טעינה עם סרגל סוללה, חלון הטעינה הבא וכפתורי טען עכשיו ואוטומטי.",
+  "Kylningen är på": "הקירור פועל",
+  "Klimatet är på": "המיזוג פועל",
+  "kylningen är på": "הקירור פועל",
+  "klimatet är på": "המיזוג פועל",
+  "Stoppa kylning": "עצור קירור",
+  "Stoppa klimatet": "עצור מיזוג",
+  "Kyla": "קירור",
+  "❄️ Kylningen är på": "❄️ הקירור פועל",
+  "❄️ Kylningen är på{v1}": "❄️ הקירור פועל{v1}",
+  "🌡️ Klimatet är på": "🌡️ המיזוג פועל",
+  "🌡️ Klimatet är på{v1}": "🌡️ המיזוג פועל{v1}",
+  "❄️ Kyla": "❄️ קירור",
+  "🌡️ Klimat": "🌡️ מיזוג"
 }

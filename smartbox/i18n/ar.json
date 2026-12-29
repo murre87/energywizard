@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "السعر الحالي، أرخص نافذة، أعمدة 24 ساعة مع سهم الآن أو عرض 4×4 الشامل.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "جدول زمني لمدة 12 ساعة للمياه الساخنة والبطارية والسيارة الكهربائية والمضخة الحرارية وحوض السبا.",
   "Elbil och snabbladdning": "السيارة الكهربائية والشحن السريع",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "نسبة الشحن مع شريط البطارية، ونافذة الشحن التالية، وزرَّا اشحن الآن وتلقائي."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "نسبة الشحن مع شريط البطارية، ونافذة الشحن التالية، وزرَّا اشحن الآن وتلقائي.",
+  "Kylningen är på": "التبريد يعمل",
+  "Klimatet är på": "التكييف يعمل",
+  "kylningen är på": "التبريد يعمل",
+  "klimatet är på": "التكييف يعمل",
+  "Stoppa kylning": "إيقاف التبريد",
+  "Stoppa klimatet": "إيقاف التكييف",
+  "Kyla": "تبريد",
+  "❄️ Kylningen är på": "❄️ التبريد يعمل",
+  "❄️ Kylningen är på{v1}": "❄️ التبريد يعمل{v1}",
+  "🌡️ Klimatet är på": "🌡️ التكييف يعمل",
+  "🌡️ Klimatet är på{v1}": "🌡️ التكييف يعمل{v1}",
+  "❄️ Kyla": "❄️ تبريد",
+  "🌡️ Klimat": "🌡️ تكييف"
 }

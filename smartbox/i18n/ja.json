@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "現在価格、最安時間帯、現在矢印付き24時間バー、または4×4オールインワン表示。",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "給湯・蓄電池・EV・ヒートポンプ・スパの12時間タイムライン。",
   "Elbil och snabbladdning": "EVとクイック充電",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "バッテリーバー付きの充電残量、次回の充電枠、「今すぐ充電」「自動」ボタン。"
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "バッテリーバー付きの充電残量、次回の充電枠、「今すぐ充電」「自動」ボタン。",
+  "Kylningen är på": "冷房が入っています",
+  "Klimatet är på": "エアコンが入っています",
+  "kylningen är på": "冷房が入っています",
+  "klimatet är på": "エアコンが入っています",
+  "Stoppa kylning": "冷房を止める",
+  "Stoppa klimatet": "エアコンを止める",
+  "Kyla": "冷房",
+  "❄️ Kylningen är på": "❄️ 冷房が入っています",
+  "❄️ Kylningen är på{v1}": "❄️ 冷房が入っています{v1}",
+  "🌡️ Klimatet är på": "🌡️ エアコンが入っています",
+  "🌡️ Klimatet är på{v1}": "🌡️ エアコンが入っています{v1}",
+  "❄️ Kyla": "❄️ 冷房",
+  "🌡️ Klimat": "🌡️ エアコン"
 }

@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "Giá hiện tại, khung giờ rẻ nhất, cột 24 giờ có mũi tên Hiện tại hoặc 4×4 Tất cả trong một.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "Dòng thời gian 12 giờ cho nước nóng, pin, xe điện, bơm nhiệt và bồn sục.",
   "Elbil och snabbladdning": "Xe điện và sạc nhanh",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Mức pin kèm thanh tiến trình, khung giờ sạc tiếp theo cùng nút Sạc ngay và Tự động."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Mức pin kèm thanh tiến trình, khung giờ sạc tiếp theo cùng nút Sạc ngay và Tự động.",
+  "Kylningen är på": "Đang làm mát",
+  "Klimatet är på": "Điều hòa đang bật",
+  "kylningen är på": "đang làm mát",
+  "klimatet är på": "điều hòa đang bật",
+  "Stoppa kylning": "Dừng làm mát",
+  "Stoppa klimatet": "Dừng điều hòa",
+  "Kyla": "Làm mát",
+  "❄️ Kylningen är på": "❄️ Đang làm mát",
+  "❄️ Kylningen är på{v1}": "❄️ Đang làm mát{v1}",
+  "🌡️ Klimatet är på": "🌡️ Điều hòa đang bật",
+  "🌡️ Klimatet är på{v1}": "🌡️ Điều hòa đang bật{v1}",
+  "❄️ Kyla": "❄️ Làm mát",
+  "🌡️ Klimat": "🌡️ Điều hòa"
 }

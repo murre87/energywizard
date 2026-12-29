@@ -1,0 +1,1 @@
+- **Bilklimatet visas ärligt.** Kyler bilen kupén står det nu "Kylningen är på" i blått i stället för "Värmen är på"; vet bilen inte riktningen står det neutralt "Klimatet är på". Gäller bilkortet, kompaktkortet och webbdashboarden.

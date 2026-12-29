@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "Aktuální cena, nejlevnější okno, 24h sloupce se šipkou Nyní nebo 4×4 Vše v jednom.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "12hodinová časová osa pro teplou vodu, baterii, elektromobil, tepelné čerpadlo a vířivku.",
   "Elbil och snabbladdning": "Elektromobil a rychlé nabíjení",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Stav nabití s ukazatelem baterie, další okno nabíjení a tlačítka Nabít hned a Auto."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Stav nabití s ukazatelem baterie, další okno nabíjení a tlačítka Nabít hned a Auto.",
+  "Kylningen är på": "Chlazení je zapnuté",
+  "Klimatet är på": "Klimatizace je zapnutá",
+  "kylningen är på": "chlazení zapnuto",
+  "klimatet är på": "klimatizace zapnuta",
+  "Stoppa kylning": "Zastavit chlazení",
+  "Stoppa klimatet": "Zastavit klimatizaci",
+  "Kyla": "Chlazení",
+  "❄️ Kylningen är på": "❄️ Chlazení je zapnuté",
+  "❄️ Kylningen är på{v1}": "❄️ Chlazení je zapnuté{v1}",
+  "🌡️ Klimatet är på": "🌡️ Klimatizace je zapnutá",
+  "🌡️ Klimatet är på{v1}": "🌡️ Klimatizace je zapnutá{v1}",
+  "❄️ Kyla": "❄️ Chlazení",
+  "🌡️ Klimat": "🌡️ Klimatizace"
 }

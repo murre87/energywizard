@@ -3902,7 +3902,7 @@ async def api_car():
         cars.append({"id": c.get("key"), "name": c.get("name"), "soc": _n(c.get("soc")), "stale": bool(c.get("soc_stale")),
                      "power_kw": _n(c.get("power_kw")), "status": c.get("status"),
                      "stop_note": c.get("stop_note"), "charger_age_h": _n(c.get("charger_age_h")),   # #802
-                     "climate_temp": _n(c.get("inside")), "climate_state": "heat_cool" if c.get("climate_on") else "off"})
+                     "climate_temp": _n(c.get("inside")), "climate_state": c.get("climate_mode") or ("climate" if c.get("climate_on") else "off")})
     # Faser och maxström per bil (roadmap): installationens värde, annars det motorn lärt sig av laddningarna
     # (ev_limits.py, "learned_ev"), annars standard (auto, 16 A)
     try:

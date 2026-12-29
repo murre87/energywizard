@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "目前電價、最便宜時段、含「現在」箭頭的 24 小時長條圖，或 4×4 全合一視圖。",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "涵蓋熱水、電池、電動車、熱泵與按摩浴缸的 12 小時時間軸。",
   "Elbil och snabbladdning": "電動車與快速充電",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "含電量條的充電百分比、下一個充電時段，以及「立即充電」與「自動」按鈕。"
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "含電量條的充電百分比、下一個充電時段，以及「立即充電」與「自動」按鈕。",
+  "Kylningen är på": "冷氣開著",
+  "Klimatet är på": "空調開著",
+  "kylningen är på": "冷氣開著",
+  "klimatet är på": "空調開著",
+  "Stoppa kylning": "停止冷氣",
+  "Stoppa klimatet": "停止空調",
+  "Kyla": "冷氣",
+  "❄️ Kylningen är på": "❄️ 冷氣開著",
+  "❄️ Kylningen är på{v1}": "❄️ 冷氣開著{v1}",
+  "🌡️ Klimatet är på": "🌡️ 空調開著",
+  "🌡️ Klimatet är på{v1}": "🌡️ 空調開著{v1}",
+  "❄️ Kyla": "❄️ 冷氣",
+  "🌡️ Klimat": "🌡️ 空調"
 }

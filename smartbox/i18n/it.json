@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "Prezzo attuale, fascia più economica, barre 24 h con freccia Ora o 4×4 Tutto in uno.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "Cronologia di 12 ore per acqua calda, batteria, auto elettrica, pompa di calore e idromassaggio.",
   "Elbil och snabbladdning": "Auto elettrica e ricarica rapida",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Livello di carica con barra batteria, prossima finestra di ricarica e pulsanti Carica ora e Auto."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Livello di carica con barra batteria, prossima finestra di ricarica e pulsanti Carica ora e Auto.",
+  "Kylningen är på": "Il raffreddamento è acceso",
+  "Klimatet är på": "Il clima è acceso",
+  "kylningen är på": "raffreddamento è acceso",
+  "klimatet är på": "clima è acceso",
+  "Stoppa kylning": "Ferma il raffreddamento",
+  "Stoppa klimatet": "Ferma il clima",
+  "Kyla": "Raffreddamento",
+  "❄️ Kylningen är på": "❄️ Il raffreddamento è acceso",
+  "❄️ Kylningen är på{v1}": "❄️ Il raffreddamento è acceso{v1}",
+  "🌡️ Klimatet är på": "🌡️ Il clima è acceso",
+  "🌡️ Klimatet är på{v1}": "🌡️ Il clima è acceso{v1}",
+  "❄️ Kyla": "❄️ Raffreddamento",
+  "🌡️ Klimat": "🌡️ Clima"
 }
