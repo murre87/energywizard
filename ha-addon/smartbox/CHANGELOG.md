@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.473 (2026-12-29)
+- **Premium-påminnelse överst i betalfönstret.** När gratisperioden har högst 3 dagar kvar (eller har tagit slut) ligger en banner överst på Hem i appen och på Översikt i webbdashboarden, med e-postfält om e-post saknas och betalknappar direkt — hus utan e-post nås aldrig av mejlpåminnelsen och premiumkortet gick att gömma i kortvalet. Bannern går att stänga för dagen och visas aldrig för admin/VIP eller den som stängt av molnplaneringen.
+
 ## 1.2.472 (2026-12-29)
 - **Bilklimatet visas ärligt.** Kyler bilen kupén står det nu "Kylningen är på" i blått i stället för "Värmen är på"; vet bilen inte riktningen står det neutralt "Klimatet är på". Gäller bilkortet, kompaktkortet och webbdashboarden.
 
