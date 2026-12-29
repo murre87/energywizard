@@ -351,7 +351,7 @@ html[data-glass] .card.qt, html[data-glass] .card.cr { border-color:rgba(255,255
 .page.t5 .pccard .ewpc { max-width:clamp(160px,min(190px,50vw,calc(17 * var(--u, 1vh))),190px); }
 /* (beslutstextens line-clamp borttagen: den radbryts hel och Hem scrollar) */
 /* "Just nu" full bredd: höjden följer bredden (SVG:ns proportioner), med ett läsbart golv */
-.flowcard svg { min-height:min(210px, 56vw); max-width:min(100%, 560px); margin-inline:auto; }   /* full bredd på telefon; breddtak (inte höjdtak) på stor skärm så proportionerna behålls */
+.flowcard svg { min-height:0; max-width:min(100%, 560px); margin-inline:auto; }   /* ingen min-höjd: den sträckte/klippte svg:n när kortet krymptes (video 2026-12-29) */   /* full bredd på telefon; breddtak (inte höjdtak) på stor skärm så proportionerna behålls */
 
 /* ===== unslop 2026-11 (Emil godkände riktningen 2026-11-13, se docs/ / förhandsvisningen app-hem-forslag.html) =====
    Lugna ytor, en accent, inga gradienter/glöd/glas, inga versaler med spärrning, vikt 500-600. Flödet "Just nu" är
@@ -1163,3 +1163,12 @@ html[data-classic] .pricecard .big.spot { color:var(--spot); }
 .runwin { text-align:right; font-size:.76rem; color:var(--mut); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .pgraphcard .bars span.hi { background:var(--bad, #ef4444); opacity:.8; }
 
+
+/* UI-runda 2 (video 2026-12-29): det #1361 inte täckte */
+.panel .seg.guestseg { grid-template-columns:repeat(5, 1fr); }
+.panel .seg.guestseg button { padding:10px 2px; white-space:nowrap; font-size:.82rem; }
+body:has(#sheet:not([hidden])) #toast { bottom:auto; top:calc(64px + env(safe-area-inset-top)); }   /* toasten låg över gästdialogens fält */
+.crow .mini { white-space:nowrap; padding:9px 6px; font-size:.82rem; }
+html .sliderrow .slider { flex:1; min-width:0; }
+html .sliderrow b { flex:none; white-space:nowrap; }
+.page.tscroll .grid2 { align-items:start; }   /* kortare tile ska inte sträckas tom bredvid högre */

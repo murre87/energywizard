@@ -851,7 +851,7 @@ function guestSheet(c) {
   const g = c.guest;
   sheet(`<h3>Gästbil på ${esc(c.name)}s laddbox</h3>
     <div class="note">För en bil som inte är din: ingen laddnivå behövs. Säg hur mycket den ska få, och om den ska vara klar till en viss tid laddas de billigaste timmarna fram till dess. Avslutas av sig själv när kabeln dras ur.</div>
-    <div class="seg" style="margin-top:10px">${[5, 10, 20, 30, 50].map((k) => `<button data-gk="${k}" class="${(g ? g.kwh : 20) == k ? "on" : ""}">${k} kWh</button>`).join("")}</div>
+    <div class="seg guestseg" style="margin-top:10px">${[5, 10, 20, 30, 50].map((k) => `<button data-gk="${k}" class="${(g ? g.kwh : 20) == k ? "on" : ""}">${k} kWh</button>`).join("")}</div>
     <div class="setrow"><span>Klar till (valfritt)</span><input class="hhmm" type="text" inputmode="numeric" maxlength="5" placeholder="TT:MM" autocomplete="off" id="guntil" value="${esc(g && g.until ? hhmm(g.until) : "")}"></div>
     <div class="crow"><button class="mini" id="gstart">${g ? "Ändra" : "Starta"}</button>${g ? `<button class="mini" id="gstop">Avsluta gästläget</button>` : ""}<button class="mini" data-a="closesheet">Stäng</button></div>`);
   let kwh = g ? g.kwh : 20;
@@ -2006,7 +2006,7 @@ function fit() {                                           // krymper innehålle
     // Hem, Bil, Hus och Plan scrollar hellre än att krympa (#774). På Bil försvann Resplan, Auto
     // och Lås, och priskortet, när t1–t5 tog bort rader eller hero klipptes. På Hus försvann
     // tillsatsvarningen och lägesknapparna. Kontroller stannar; sidan scrollar.
-    if (overflows(pg)) pg.classList.add("tscroll");
+    pg.classList.add("tscroll");   // alltid: krympta kort klipptes utan att overflows() såg det (video 2026-12-29)
   } else {
     for (let l = 1; l <= 5 && overflows(pg); l++) pg.classList.add("t" + l);
     if (overflows(pg)) pg.classList.add("tscroll");        // sista utvägen: scrolla hellre än att kort överlappar eller göms
