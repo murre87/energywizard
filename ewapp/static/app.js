@@ -1148,7 +1148,7 @@ function hemCardDefs() {
     ["hem-korningar", "Kommande körningar", () => upcomingRunsCard()],
     ["hem-prisgraf", "Prisgraf", () => hemPriceGraphCard(), true, false, false, true],
     ["hem-sparat", "Sparat mot ett vanligt hushåll", () => svLine(), owner],
-    ["hem-nastasteg", "Nästa steg", () => nextStepCard(), owner],
+    ["hem-nastasteg", "Nästa steg", () => nextStepCard(), owner, true],
     ["hem-autoskarpt", "Skarp styrning slås på automatiskt", () => autoSharpCard(), owner],
     ["hem-skuggrapport", "Rapport i skuggläge", () => shadowReportCard(), owner],
     ["hem-plannu", "Vad görs nu – och varför", () => planNow()],

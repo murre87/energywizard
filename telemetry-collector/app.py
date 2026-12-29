@@ -859,9 +859,23 @@ def _homey_facts(tags: list) -> dict | None:
         elif t.startswith("error:") and t[6:] in HOMEY_ERROR_CODES:
             if t[6:] not in errors:
                 errors.append(t[6:])
+    # Nyare Homey-app rapporterar verkligt läge i taggarna: mode:active +
+    # sharp:<antal> + auto:sharp när styrningen slagits på, och
+    # countdown:opt_out när användaren valt att stanna i skuggläge.
+    # funnel:shadow är bara längst nådda onboardingsteg och får aldrig
+    # läsas som nuvarande läge (2026-12-29: fyra skarpa Homey-hus
+    # rapporterades som skuggläge i digesten).
+    sharp_count = 0
+    for t in tags:
+        if t.startswith("sharp:") and t[6:].isdigit():
+            sharp_count = max(sharp_count, int(t[6:]))
     return {"funnel": funnel, "found": found, "approved": approved,
             "found_total": sum(found.values()),
-            "approved_total": sum(approved.values()), "errors": errors}
+            "approved_total": sum(approved.values()), "errors": errors,
+            "active": "mode:active" in tags or sharp_count > 0
+                      or "auto:sharp" in tags,
+            "sharp_count": sharp_count,
+            "opt_out": "countdown:opt_out" in tags}
 
 
 def _homey_roles_text(roles: dict) -> str:
@@ -944,7 +958,45 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
         # inte på loggbegäran, användaren trycker "Kopiera logg" själv.
         approved_text = _homey_roles_text(homey["approved"])
         found_text = _homey_roles_text(homey["found"])
-        if homey["approved_total"] > 0 and not homey["errors"]:
+        if homey.get("active"):
+            stuck, help_sv, help_en = (
+                "igång skarpt (Homey)",
+                f"Homey-hus styr skarpt ({homey['sharp_count']} enheter, "
+                f"godkänd utrustning: {approved_text}). Inget att göra. 🎉",
+                f"Homey home controls sharp ({homey['sharp_count']} "
+                "devices). Nothing to do. 🎉")
+            paste_sv = ("din Homey-installation är igång skarpt. 🎉 "
+                        "Hör av dig om något strular.")
+            paste_en = ("your Homey install is up and running sharp. 🎉 "
+                        "Let me know if anything misbehaves.")
+        elif homey.get("opt_out") and homey["approved_total"] > 0 \
+                and not homey["errors"]:
+            stuck, help_sv, help_en = (
+                "i skuggläge med flit (Homey, opt-out)",
+                "Användaren har valt att stanna i skuggläge "
+                "(countdown:opt_out). Det är ett val, inte ett fastnat "
+                "hus — följ inte upp som strul.",
+                "The user chose to stay in shadow mode (opt-out). "
+                "That is a choice, not a stuck home.")
+            paste_sv = ("din Homey-installation kör i skuggläge som du "
+                        "valt. Säg till om du vill slå på skarp styrning.")
+            paste_en = ("your Homey install runs in shadow mode as you "
+                        "chose. Let me know if you want sharp control.")
+        elif homey["approved_total"] > 0 and not homey["errors"] \
+                and silent_h is not None and silent_h > 36:
+            stuck, help_sv, help_en = (
+                "tyst (Homey)",
+                f"Homey-hus med godkänd utrustning ({approved_text}) har "
+                f"inte hörts på {silent_h / 24:.0f} dygn. Det är en "
+                "tystnad, inte ett avsett skuggläge — appen/Homey kan "
+                "vara avstängd eller avinstallerad.",
+                f"Homey home with approved equipment has been silent "
+                f"for {silent_h / 24:.0f} days.")
+            paste_sv = ("jag ser att din Homey-installation inte hört av "
+                        "sig på ett tag. Kör appen fortfarande?")
+            paste_en = ("I can see your Homey install has not reported "
+                        "for a while. Is the app still running?")
+        elif homey["approved_total"] > 0 and not homey["errors"]:
             stuck, help_sv, help_en = (
                 "i skuggläge (Homey)",
                 f"Homey-hus: utrustning godkänd ({approved_text}) och "
@@ -1148,6 +1200,7 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
     equipment_ok = ("equipment_saved" in steps
                     or (homey is not None and homey["approved_total"] > 0))
     homey_trouble = bool(homey is not None and not f["ping_only"]
+                         and not homey.get("active") and not homey.get("opt_out")
                          and (homey["errors"] or homey["approved_total"] == 0))
     # Entitetshälsa ensam vid h1 är inget SOS (testhusen 7db86aa5/
     # fd545c63 2026-12-27: skarpt, inga fel, inga avvisade kommandon,
@@ -1159,6 +1212,8 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
     # taggarna vid d1/d7 är det strul på riktigt och 🆘 (Skurup-fallet).
     # Fel och avvisade kommandon larmar fortfarande direkt vid h1.
     health_trouble = bool(health) and stage != "h1"
+    if homey is not None and homey.get("active"):
+        sharp = True
     trouble = bool(
         f["error_total"] or health_trouble or cmd_bad > cmd_ok or homey_trouble
         or (not sharp and not equipment_ok and not f["ping_only"]
@@ -1166,7 +1221,11 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
         or (silent_h is not None and silent_h > 36))
     # Ok först när skarpt är bevisat (kvitto eller bekräftat kommando):
     # ett overifierat skarpt hus ska följas upp 1/7 dygn, inte tystna.
-    if sharp and (verified or cmd_ok) \
+    if homey is not None and homey.get("opt_out") and not homey.get("active") \
+            and not homey["errors"] and not (silent_h and silent_h > 36):
+        status = "ok"      # valt skuggläge följs inte upp som fastnat
+    elif sharp and (verified or cmd_ok or (homey is not None and homey.get("active"))) \
+            and not (silent_h and silent_h > 36) \
             and not (f["error_total"] or health or cmd_bad > cmd_ok):
         status = "ok"
     elif trouble:
@@ -1304,6 +1363,25 @@ def _request_log_for_new_install(c, house: str, now: datetime) -> int | None:
     return int(cur.lastrowid)
 
 
+def _synthetic_test_profile(tags) -> bool:
+    """Provkörningarnas exakta fingeravtryck (2026-12-29: 333 hus på två
+    dygn, nya fortfarande samma morgon). Agentkörningar startar smartbox
+    med exempelconfigen: generisk pump+sol+batteri, SE3 utan ort, ingen
+    innegivare och alla fyra givare unavailable. Ett riktigt hus med
+    samma generiska trio har ort och innegivare (Norrtälje 322d2e87) —
+    kombinationen nedan kan inte vara ett riktigt hem."""
+    tags = set(tags or [])
+    unavailable = {t for t in tags
+                   if t.startswith("entityhealth:") and t.endswith(":unavailable")}
+    return bool(
+        {"heatpump:generic_climate", "solar:generic_number",
+         "battery:generic", "area:SE3"} <= tags
+        and not any(t.startswith("city:") for t in tags)
+        and not any(t.startswith("indoor:") and t != "indoor:none"
+                    for t in tags)
+        and len(unavailable) >= 4)
+
+
 def _looks_like_test_house(f: dict) -> bool:
     """Agenternas provkörningar på nucen startar smartbox med färsk
     datamapp -> nytt telemetri-id -> "nytt hus" i samlaren. 2026-12-27
@@ -1314,6 +1392,8 @@ def _looks_like_test_house(f: dict) -> bool:
     följs fortfarande, och nästa steg (d1/d7) prövas på nytt om det
     mot förmodan blivit ett riktigt hus med ort och riktiga tider."""
     tags, steps = set(f["tags"]), f["steps"]
+    if _synthetic_test_profile(tags):
+        return True
     return bool(
         len(steps) >= 3
         and all(int(v or 0) == 0 for v in steps.values())
@@ -1569,6 +1649,11 @@ async def ingest_drivers(request: Request):
     raw_drivers = [t for t in (_clean_entity_health_tag(_scrub_driver_tag(str(x)))
                                for x in (body.get("drivers") or [])) if t]
     drivers_str = PING_MARK if is_ping else ",".join(raw_drivers)[:2000]
+    if not is_ping and _synthetic_test_profile(raw_drivers):
+        # Provkörning, inte ett hus: lagra ingenting, så digest, statistik
+        # och loggbegäranden aldrig ser den (2026-12-29). Svaret är ok så
+        # testkörningen inte felar; källan stoppas med EW_TEST_INSTALL=1.
+        return {"ok": True, "test_install": True}
     is_new_house = False
     switched_to_live = False
     with _db() as c:

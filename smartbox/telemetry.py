@@ -54,7 +54,11 @@ import requests
 # Alltid på i byggena (Emils beslut 2026-11-06), ingen avstängning. Inget användningsvillkor: AGPL ger rätt att ändra
 # bort den i en egen version (#231). Vad som skickas står i README ("Telemetri") och nedan.
 # TELEMETRY_OPT_IN och tilläggets telemetry_opt_in/anonymous_ping läses inte längre.
-OPT_IN = True
+# Provkörningar (agenter/tester på nucen) sätter EW_TEST_INSTALL=1 och
+# skickar då ingenting: 2026-12-27–29 skapade provkörningar 333 falska
+# "hus" i samlaren. Riktiga installationer sätter aldrig variabeln och
+# telemetrin är fortsatt alltid på för dem (Emils beslut 2026-11-06).
+OPT_IN = os.environ.get("EW_TEST_INSTALL", "").strip() not in ("1", "true", "yes")
 # Tom sträng = standard: docker-compose skickar TELEMETRY_ENDPOINT= (tom) när .env saknar raden, och då
 # skickades ingenting alls (upptäckt 2026-11-03 - Emils eget hus syntes aldrig i samlaren).
 ENDPOINT = "https://energywizzard.profitalgos.com/telemetry"      # fast: telemetrin är obligatorisk (2026-11-06)
