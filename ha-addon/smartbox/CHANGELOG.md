@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.463 (2026-12-29)
+- **Appens utseende.** Planklockan på Plan krymps/klipps inte längre och Spela upp-knappen är en pill igen i stället för en cirkel över förklaringstexten; Skyline/Klocka ligger på egen rad. Bil visar inte tomma Mål/Plan-rutor när ingen laddplan finns, Spabadets knappar (Auto/Värm nu/Eco) ryms i rutan, och Hem-flödet klipps inte upptill.
+
 ## 1.2.462 (2026-12-28)
 - **Planen i appen.** Planklockan krymps inte längre ihop på Plan-sidan (sidan scrollar i stället, även i Klassisk stil), Skyline/Klocka-knapparna ligger inte längre över klockans Spela upp-knapp, och "imorgon" upprepas inte på varje rad i planlistan.
 
