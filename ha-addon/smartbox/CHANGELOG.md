@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.472 (2026-12-29)
+- **Bilklimatet visas ärligt.** Kyler bilen kupén står det nu "Kylningen är på" i blått i stället för "Värmen är på"; vet bilen inte riktningen står det neutralt "Klimatet är på". Gäller bilkortet, kompaktkortet och webbdashboarden.
+
 ## 1.2.471 (2026-12-29)
 - **Betalande Premium-kunder slipper gratisperiods-påminnelser.** När planeraren svarar att ingen gratisperiod pågår rensas det gamla provdatumet i installationen, så premiumkortet och den dagliga påminnelsen tystnar direkt efter betalning.
 
