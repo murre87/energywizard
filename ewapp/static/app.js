@@ -1478,13 +1478,17 @@ function planCardDefs() {
     ["plan-rutor", "Snabbrutor", () => (EN && EN.solar && EN.grid ? quickGrid(EN.solar, EN.grid, EN.grid.net_w, false) : "")],
     ["plan-sol", "Sol", () => planSunCard()],
     ["plan-premium", "Premium", () => planPremiumCard()],
-    ["plan-schema", "Laddschema", () => (planView === "schema" && SCH ? schemaInner() : "")],
+    // Laddschemat är ingen flyttbar kortdel: det har egen flik (pagePlan).
+    // Som kort låg det under alla plankort, så Planen/Laddschema såg
+    // identiska ut ovanför vikningen (Emil 2026-12-29).
   ]);
 }
 function pagePlan() {
   const seg = `<div class="seg"><button data-a="planview" data-v="plan" class="${planView === "plan" ? "on" : ""}">Planen</button><button data-a="planview" data-v="schema" class="${planView === "schema" ? "on" : ""}">Laddschema</button></div>`;
-  if (planView === "schema" && !SCH) return `<div class="page">${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
-  if (planView !== "schema" && !PL) return `<div class="page">${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
+  // Två flikar, två innehåll: Planen = plankorten, Laddschema = bara
+  // schemat. Aldrig båda samtidigt (Emil 2026-12-29).
+  if (planView === "schema") return `<div class="page">${seg}${SCH ? schemaInner() : `<div class="note" style="text-align:center">Laddar…</div>`}</div>`;
+  if (!PL) return `<div class="page">${seg}<div class="note" style="text-align:center">Laddar…</div></div>`;
   return `<div class="page">${seg}${cardsHtml("plan")}</div>`;
 }
 // ---- Schema ----------------------------------------------------------------------------------------------------------------------
@@ -2647,7 +2651,7 @@ document.addEventListener("click", async (e) => {
   if (a === "solarsheet") { if (EN) solarSheet(); return; }
   if (a === "insights") { if (EN) insightsSheet(); return; }
   if (a === "svp") { svPeriod = v; LS.set("ew_sv_period", v); return render(); }
-  if (a === "planview") { planView = v; LS.set("ew_plan_view", v); render(); return load(); }
+  if (a === "planview") { planView = v; cardEditMode = false; LS.set("ew_plan_view", v); render(); return load(); }
   if (a === "planneroptout" || a === "planneroptin") {
     buzz();
     try {

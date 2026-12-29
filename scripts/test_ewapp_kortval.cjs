@@ -78,4 +78,22 @@ assert.ok(!run(ctx, 'pageHem()').includes('Ändra kort'), 'ingen Ändra kort-kna
 // Ägarens förhandsvisning ändrar inget
 run(ctx, 'ROLE = "owner"; VIEWAS = "family"; ME = "owner"');
 assert.equal(run(ctx, 'canCards()'), false, 'förhandsvisning ändrar inga kort');
+// Plan-flikarna: Planen och Laddschema ska visa OLIKA innehåll
+// (Emil 2026-12-29: knapparna såg identiska ut).
+run(ctx, 'ROLE = "owner"; VIEWAS = ""; ME = "owner"; page = "plan"; saveCardPrefs({})');
+run(ctx, `PL = { headline: "Just nu: Värmen sänks", items: [], note: "", planner_cloud: null };
+  SCH = { nissan: Array.from({length: 7}, () => ({ enabled: true, time: "07:00", soc: 80 })) };
+  CLIM = {}; schCar = "nissan"; planView = "plan"`);
+let planHtml = run(ctx, 'pagePlan()');
+assert.ok(planHtml.includes('Just nu: Värmen sänks'), 'Planen visar plankorten');
+assert.ok(!planHtml.includes('Klar till vald tid'), 'Planen visar inte laddschemat');
+run(ctx, 'planView = "schema"');
+let schemaHtml = run(ctx, 'pagePlan()');
+assert.ok(schemaHtml.includes('Klar till vald tid'), 'Laddschema visar schemat');
+assert.ok(schemaHtml.includes('Mån') && schemaHtml.includes('07:00'), 'Laddschema visar dagar och tider');
+assert.ok(!schemaHtml.includes('Just nu: Värmen sänks'), 'Laddschema visar inte plankorten');
+assert.ok(!schemaHtml.includes('Ändra kort'), 'ingen kortredigering i Laddschema-fliken');
+// Dolt/flyttat gammalt plan-schema-kort får inte bryta fliken
+run(ctx, 'saveCardPrefs({"plan-schema": {hidden: true, screen: "bil"}})');
+assert.ok(run(ctx, 'pagePlan()').includes('Klar till vald tid'), 'Laddschema syns trots gammalt kortval');
 console.log('kortval ok');
