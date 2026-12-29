@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.469 (2026-12-29)
+- **Appen, fler videofel.** Ny flik öppnas längst upp i stället för mitt i scrollen, innehåll klipps inte mot sidhuvudet, Ladda nu utan kabel ser avstängd ut, vald bil syns tydligt, meddelanden är mindre och lägger sig inte över dialoger, bilvärme markeras varmt i stället för rött som ett fel, och en hemkomsttid som redan passerat visas inte som aktuell.
+
 ## 1.2.468 (2026-12-29)
 - Plan-flikarna Planen och Laddschema visar nu olika innehåll: Laddschema visar bara laddschemat i stället för samma plankort med schemat längst ner.
 

@@ -1,1 +1,0 @@
-- **Appen, fler videofel.** Ny flik öppnas längst upp i stället för mitt i scrollen, innehåll klipps inte mot sidhuvudet, Ladda nu utan kabel ser avstängd ut, vald bil syns tydligt, meddelanden är mindre och lägger sig inte över dialoger, bilvärme markeras varmt i stället för rött som ett fel, och en hemkomsttid som redan passerat visas inte som aktuell.
