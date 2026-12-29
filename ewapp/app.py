@@ -1552,7 +1552,7 @@ async def action(car: str, request: Request):
         if not c["climate"]:
             raise HTTPException(409, "Ingen värme vald för bilen - välj bilens klimatentitet i installationen")
         ok = H.set_car_climate(c["climate"], "heat_cool" if on else "off", 21.0 if on else None)
-        set_override(f"{car}_climate", "21.0" if on else "off")   # smartbox/car_climate_watch.py följer upp tills bilen värmer
+        set_override(f"{car}_climate", "21.0" if on else "off_pending")   # smartbox/car_climate_watch.py följer upp tills bilen värmer/stängt av
         _cache["t"] = 0.0
         if not ok:
             raise HTTPException(502, "Bilen svarade inte på klimatkommandot")

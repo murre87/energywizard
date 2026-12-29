@@ -798,6 +798,18 @@ def post_service(service_path: str, payload: dict, timeout: float = 5):
         return r
     _receipt(service_path, "unverified")
     if readback is False:
+        if service_path == "climate/set_hvac_mode":
+            # Bilens climate-entitet växlar läge först när tillverkarens
+            # moln svarat (Leaf/Tesla 15-40 s, Emils video 2026-12-29):
+            # kommandot ÄR skickat (HA svarade 200) och car_climate_watch
+            # verifierar/skickar om tills bilen faktiskt bytt läge.
+            # Att fälla det här gav falskt "Bilen svarade inte" i appen
+            # fast värmen startade, och temperatursteget nåddes aldrig.
+            # Räknas inte som guard-fel: upprepade tryck ska inte till
+            # slut stoppa kommandot från att ens skickas.
+            print(f"🚗 {service_path} på {entity_id}: skickat, bilens "
+                  f"entitet har inte växlat än - uppföljningen verifierar")
+            return r
         print(f"⚠️ {service_path} på {entity_id}: skickat men det återlästa "
               f"värdet stämde inte - räknas inte som lyckat")
         _guard_failure(entity_id, service_path, payload, "unverified",

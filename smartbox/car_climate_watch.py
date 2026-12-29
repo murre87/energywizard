@@ -43,6 +43,9 @@ class ClimateWatch:
         self.off_at = None         # hållfas: när klimatet senast sågs gå av
         self.reheats = 0
         self.last_refresh = None   # hållfas: senaste begärda färska avläsning
+        self.off_since = None      # avstängningsfas: när stoppet begärdes ("off_pending")
+        self.off_tries = 0
+        self.off_last_send = None
 
     def step(self, wanted_temp, climate_state, now_s, cabin_temp=None):
         """wanted_temp = överstyrningens värde (None/"off" = ingen värme begärd), climate_state = entitetens läge,
@@ -51,6 +54,26 @@ class ClimateWatch:
         if wanted_temp in (None, "", "off"):
             self._reset()
             return None
+        if wanted_temp == "off_pending":
+            # Användaren stängde av värmen i appen: verifiera att bilen
+            # faktiskt stänger av (tillverkarens moln tappar ibland
+            # stoppet, och förut nollställde "off" uppföljningen direkt
+            # så ingen märkte det). Skicka om som vid start.
+            if climate_state in _OFF:
+                self._reset()
+                return "done_off"
+            if self.off_since is None:
+                self.off_since, self.off_tries, self.off_last_send = now_s, 0, now_s
+                return None
+            if now_s - self.off_since >= GIVE_UP_S:
+                self._reset()
+                return "give_up_off"
+            if self.off_tries < MAX_TRIES and now_s - self.off_last_send >= RESEND_AFTER_S:
+                self.off_tries += 1
+                self.off_last_send = now_s
+                return "resend_off"
+            return None
+        self.off_since, self.off_tries, self.off_last_send = None, 0, None
         if self.requested_at is None:
             self.requested_at = now_s
         on = climate_state not in _OFF

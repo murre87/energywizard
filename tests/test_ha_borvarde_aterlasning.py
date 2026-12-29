@@ -116,3 +116,32 @@ def test_aterlasning_injicerbar_utan_att_sova():
     # Övriga tjänster behåller det korta schemat 0/2 s.
     assert ha._READBACK_DEFAULT_DELAYS_S == (2,)
     assert ha._READBACK_DELAYS_S["climate/set_temperature"] == (2, 3, 5)
+
+
+def test_bilklimat_hvac_slapar_faller_inte_kommandot():
+    # Emils video 2026-12-29: Leaf/Tesla-entiteten växlar läge först
+    # 15-40 s efter trycket. Återläsningen vid 0/2 s ser gammalt läge,
+    # men kommandot är skickat (HA 200) och ska inte fällas - appen
+    # visade falskt "Bilen svarade inte på klimatkommandot".
+    ent = "climate.leaf_climate"
+    gets = [_get_resp(ent, "off"), _get_resp(ent, "off"), _get_resp(ent, "off")]
+    sleeps = []
+    with patch.object(ha.requests, "get", side_effect=gets), \
+         patch.object(ha.requests, "post", return_value=_post_resp()) as post, \
+         patch.object(ha.time, "sleep", side_effect=sleeps.append):
+        r = ha.post_service("climate/set_hvac_mode",
+                            {"entity_id": ent, "hvac_mode": "heat_cool"}, 60)
+    assert r is not None
+    assert post.call_count == 1
+
+
+def test_bilklimat_hvac_upprepade_tryck_blockeras_inte_av_guarden():
+    ent = "climate.tesla_hvac"
+    for _ in range(6):
+        gets = [_get_resp(ent, "heat_cool")] * 3
+        with patch.object(ha.requests, "get", side_effect=gets), \
+             patch.object(ha.requests, "post", return_value=_post_resp()) as post, \
+             patch.object(ha.time, "sleep", side_effect=lambda s: None):
+            r = ha.post_service("climate/set_hvac_mode",
+                                {"entity_id": ent, "hvac_mode": "off"}, 60)
+        assert r is not None and post.call_count == 1
