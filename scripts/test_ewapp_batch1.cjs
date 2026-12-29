@@ -97,3 +97,8 @@ const two = vm.runInContext('pageBil()', r.ctx);
 assert.match(two, /Andra/, 'två bilar: den andra ritas');
 
 console.log('ewapp batch 1 passed');
+
+// --- Bilvalet fast överst: sticky i sidans scrollyta (Emil 2026-12-29) ---
+const _css = fs.readFileSync('ewapp/static/style.css', 'utf8');
+assert.match(_css, /\.page > \.carseg \{ position:sticky; top:0; z-index:6;/,
+  'bilval: carseg sticky överst på Bil-sidan');

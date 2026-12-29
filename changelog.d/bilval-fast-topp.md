@@ -1,0 +1,1 @@
+- **Bilvalet ligger fast överst på Bil-sidan.** Knapparna för bilarna (t.ex. Nissan/Tesla) följer med när du scrollar, i stället för att försvinna uppåt.
