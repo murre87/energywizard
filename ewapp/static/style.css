@@ -321,8 +321,19 @@ html[data-glass] .card.qt, html[data-glass] .card.cr { border-color:rgba(255,255
 @media (prefers-color-scheme: light) { :root:not([data-theme])[data-glass] .card.qt, :root:not([data-theme])[data-glass] .card.cr { border-color:rgba(255,255,255,.55); box-shadow:none; background:rgba(255,255,255,.42); } }
 .page.t5 .pccard .ewpc-strip { margin-top:4px; } .page.t5 .qt { padding:6px 10px 5px; } .page.t5 .card.cr { padding:6px 11px; }
 /* Skyline/Klocka-knapparna i kortets övre högra hörn i normalt flöde så de aldrig krockar med klocka eller spelknapp */
-.pccard { position:relative; }
-.pccard .ewpv-seg { position:static; margin:0 0 10px; }
+.pccard { position:relative; flex:none; overflow:visible; }
+.pccard .ewpv-seg { position:static; margin:0 0 10px; flex-wrap:wrap; }
+.pccard .ewpc { width:min(300px,100%); margin-inline:auto; }
+.pccard .ewpc-dial { aspect-ratio:1/1; }
+.pccard .ewpc svg { width:100%; height:100%; }
+.pccard .ewpc-play { width:auto; min-width:min(200px,100%); max-width:100%; white-space:nowrap; }
+.pccard .ewpc-panel { margin-top:12px; }
+.pccard .ewpc-why { overflow-wrap:break-word; }
+.flowcard { overflow:visible; }
+.flowcard svg { min-height:0; }
+.tile .seg { gap:6px; }
+.tile .seg button { min-width:0; padding:0 4px; font-size:.82rem; white-space:normal; line-height:1.15; overflow-wrap:break-word; }
+.tilelink { overflow-wrap:anywhere; }
 .pccard .ewpv-seg button { padding:4px 10px; font-size:.72rem; }
 
 /* "Just nu" på Hem (2026-11-07) */

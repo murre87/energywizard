@@ -1,0 +1,1 @@
+- **Appens utseende.** Planklockan på Plan krymps/klipps inte längre och Spela upp-knappen är en pill igen i stället för en cirkel över förklaringstexten; Skyline/Klocka ligger på egen rad. Bil visar inte tomma Mål/Plan-rutor när ingen laddplan finns, Spabadets knappar (Auto/Värm nu/Eco) ryms i rutan, och Hem-flödet klipps inte upptill.

@@ -53,7 +53,7 @@
     const css = document.createElement("style");
     css.textContent = `
 .ewpc{position:relative;width:100%;max-width:400px;margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:none;container-type:inline-size}
-.ewpc-dial{position:relative;width:100%}
+.ewpc-dial{position:relative;width:100%;aspect-ratio:1/1}
 .ewpc svg{width:100%;height:auto;aspect-ratio:1/1;display:block;overflow:visible}
 .ewpc .ewpc-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:0 29%}
 .ewpc .ewpc-day{font-size:clamp(.55rem,2.4cqw,.66rem);letter-spacing:.22em;text-transform:uppercase;opacity:.5;min-height:1.1em}
@@ -73,7 +73,7 @@
 .ewpc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;opacity:.65;margin-top:10px}
 .ewpc-legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:2px}
 .ewpc .ewpc-why{font-size:clamp(.54rem,2.4cqw,.68rem);margin-top:5px;line-height:1.4;opacity:.75}
-.ewpc-play{display:flex;align-items:center;justify-content:center;margin:10px auto 0;min-height:40px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:.74rem;cursor:pointer;white-space:nowrap}
+.ewpc-play{display:flex;align-items:center;justify-content:center;width:auto;min-width:min(200px,100%);max-width:100%;margin:10px auto 0;min-height:40px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:.74rem;cursor:pointer;white-space:nowrap}
 .ewpc-panel{max-width:520px;margin:10px auto 0;padding:10px 14px;border:1px solid var(--line,#D6E2EC);border-radius:14px;background:var(--soft,#E3EEF7);font-size:.86rem;line-height:1.55;text-align:left;overflow-wrap:anywhere}
 .ewpc-panel b{font-variant-numeric:tabular-nums}`;
     document.head.appendChild(css);
