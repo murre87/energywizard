@@ -50,7 +50,12 @@ body { display:flex; flex-direction:column; height:calc(100 * var(--u)); padding
 .seg { display:grid; grid-auto-flow:column; gap:6px; } .seg button { min-height:44px; border-radius:11px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:.88rem; font-weight:600; padding:0 4px; } .seg button.on { border-color:var(--acc); color:var(--acc); }
 .wide { grid-column:1 / -1; }
 .meter { height:9px; border-radius:99px; background:var(--line); overflow:hidden; } .meter i { display:block; height:100%; background:linear-gradient(90deg, var(--acc), var(--warn)); } .meter i.hi { background:linear-gradient(90deg, var(--warn), var(--bad)); }
-.sched { display:grid; gap:6px; flex:1; min-height:0; grid-auto-rows:1fr; } .srow { display:grid; grid-template-columns:44px 52px 1fr auto; gap:10px; align-items:center; padding:2px 12px; } .srow b { font-size:1.05rem; }
+.sched { display:grid; gap:6px; flex:1; min-height:0; grid-auto-rows:1fr; }
+/* Laddschema-raderna ska rymmas på smal telefon: tidsknappen får krympa
+   (minmax(0,1fr) + min-width:0), annars trycks + ut ur kanten. */
+.sched .srow { grid-template-columns:40px 48px minmax(0,1fr) auto; gap:8px; padding:10px 12px; }
+.sched .tm { min-width:0; padding:10px 6px; }
+.sched .step span { min-width:44px; } .srow { display:grid; grid-template-columns:44px 52px 1fr auto; gap:10px; align-items:center; padding:2px 12px; } .srow b { font-size:1.05rem; }
 .sw { position:relative; width:46px; height:28px; border-radius:99px; border:1px solid var(--line); background:var(--card); } .sw::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--mut); transition:.18s; } .sw.on { background:rgba(34,211,160,.25); border-color:var(--acc); } .sw.on::after { left:21px; background:var(--acc); }
 .tm { position:relative; display:grid; place-items:center; height:42px; border:1px solid var(--line); border-radius:12px; background:var(--card); } .tm span { font-size:1.2rem; font-weight:700; letter-spacing:.5px; } .tm input { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; }
 .step { display:flex; align-items:center; gap:6px; } .step button { width:40px; height:40px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:1.1rem; } .step span { min-width:52px; text-align:center; font-weight:700; font-size:1.05rem; }
