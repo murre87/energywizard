@@ -285,6 +285,16 @@ def read_all_entities() -> list[dict]:
             if r.status_code == 400 and batch > 1:
                 batch = max(1, batch // 2)
                 continue
+            if r.status_code == 400 and batch == 1:
+                # En enda entitet fäller mallen (Pajala 62819ea7
+                # 2026-12-29: entitet 65 gav 400 varje gång, skanningen
+                # bröt och hittade 0 utrustning fast huset hade mer).
+                # Hoppa över den entiteten och fortsätt med resten —
+                # en giftig entitet får aldrig döda hela skanningen.
+                print(f"⚠️ discovery: entitet {i} ger 400 i mallen, hoppar över den.")
+                i += 1
+                batch = 150
+                continue
             r.raise_for_status()
             rows = json.loads(r.text)
         except Exception as e:

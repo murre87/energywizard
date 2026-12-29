@@ -465,3 +465,67 @@ def test_provkorning_hus_far_inget_installationsmejl(tmp_path):
     _set_first_seen(mod, h2, now - datetime.timedelta(hours=2))
     assert mod._new_install_tick(now, send=send, digest=True) == \
         [f"queued:{h2[:8]}:h1:shadow"]
+
+def test_syntetisk_provkorning_lagras_inte_alls(tmp_path):
+    """2026-12-29: 333 provkörningshus (generisk trio, SE3 utan ort,
+    alla givare unavailable, riktiga stegtider) slapp igenom den gamla
+    0-sekundersspärren och förorenade digest/statistik/loggbegäranden.
+    Samlaren lagrar dem inte alls nu; ett riktigt hus med samma trio
+    men ort och innegivare lagras som vanligt."""
+    mod = _mod(tmp_path, "tc_new_install_synthetic")
+    h = "ab" * 8
+    _ingest(mod, h, ["heatpump:generic_climate", "solar:generic_number",
+                     "battery:generic", "meter:ha", "country:SE",
+                     "area:SE3", "mode:sharp", "planner:connected",
+                     "entityhealth:lastmatare:unavailable",
+                     "entityhealth:innetemp:unavailable",
+                     "entityhealth:sol:unavailable",
+                     "entityhealth:varme:unavailable",
+                     "entityhealth:sakring:default_unconfirmed"],
+            funnel={"steps": {"installed": 0, "equipment_saved": 554782,
+                              "sharp": 554782},
+                    "commands": {}, "mode": "sharp"})
+    with mod._db() as c:
+        assert c.execute("SELECT COUNT(*) FROM known_houses").fetchone()[0] == 0
+        assert c.execute("SELECT COUNT(*) FROM driver_snapshots").fetchone()[0] == 0
+        assert c.execute("SELECT COUNT(*) FROM funnel_reports").fetchone()[0] == 0
+    h2 = "ac" * 8
+    _ingest(mod, h2, ["heatpump:generic_climate", "solar:generic_number",
+                      "battery:generic", "meter:ha", "country:SE",
+                      "area:SE3", "city:Norrtälje kommun", "mode:shadow",
+                      "indoor:ha_sensors_1"],
+            funnel={"steps": {"installed": 0, "equipment_saved": 900},
+                    "commands": {}, "mode": "shadow"})
+    with mod._db() as c:
+        assert c.execute("SELECT COUNT(*) FROM known_houses").fetchone()[0] == 1
+
+
+def test_homey_skarpt_optout_och_tyst_klassas_ratt(tmp_path):
+    """2026-12-29: digesten läste funnel:shadow som nuvarande läge och
+    rapporterade fyra skarpa Homey-hus som skuggläge, ett opt-out-hus
+    som fastnat och ett 8 dygn tyst hus som 'skuggläge som avsett'."""
+    mod = _mod(tmp_path, "tc_new_install_homey_mode")
+    now = datetime.datetime(2026, 12, 29, 8, 0, tzinfo=UTC)
+    base = ["platform:homey", "funnel:shadow", "found:heating_1",
+            "approved:heating_1", "discovery:ok"]
+    cases = [
+        ("ba" * 8, base + ["mode:active", "sharp:2", "auto:sharp",
+                           "planner:connected"], "igång skarpt (Homey)", "ok"),
+        ("bb" * 8, base + ["mode:shadow", "sharp:0", "countdown:opt_out",
+                           "planner:connected"],
+         "i skuggläge med flit (Homey, opt-out)", "ok"),
+        ("bc" * 8, base + ["mode:shadow", "sharp:0", "planner:none"],
+         "tyst (Homey)", "stuck"),
+    ]
+    for house, tags, stuck, status in cases:
+        _ingest(mod, house, tags, version="homey-0.7.17")
+        _set_first_seen(mod, house, now - datetime.timedelta(days=8))
+        with mod._db() as c:
+            if "tyst" in stuck:
+                old = (now - datetime.timedelta(days=8)).isoformat()
+                c.execute("UPDATE driver_snapshots SET received_at = ? "
+                          "WHERE house = ?", (old, house))
+            f = mod._house_facts(c, house, now - datetime.timedelta(days=8))
+        a = mod._assess_new_install(f, now, "d7")
+        assert a["stuck"] == stuck, (house, a)
+        assert a["status"] == status, (house, a)

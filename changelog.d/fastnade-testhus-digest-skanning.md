@@ -1,0 +1,2 @@
+- **Skanningen dör inte längre på en enda entitet.** En entitet som Home Assistant vägrar i mallen hoppas över och sökningen fortsätter med resten, i stället för att hitta noll utrustning.
+- **Nästa steg-kortet går inte att gömma.** Kortet med exakt nästa steg (till exempel verifieringen före skarp styrning) visas alltid tills steget är gjort, som varningarna.

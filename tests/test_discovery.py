@@ -799,3 +799,32 @@ def test_read_all_entities_retries_oversized_page_and_finds_later_car(monkeypatc
     assert pages[:4] == [(0, 150), (150, 300), (300, 450), (300, 375)]
     assert found == entities
     assert discover_house(found)["cars"][0]["soc_entity"] == "sensor.tesla_battery_level"
+
+
+def test_read_all_entities_skips_poison_entity_and_continues(monkeypatch):
+    """Pajala 62819ea7 2026-12-29: en entitet gav 400 i mallen varje
+    gång, skanningen bröt vid entitet 65 och hittade 0 utrustning.
+    Den giftiga entiteten hoppas över, resten hämtas."""
+    import json as json_module
+    import re
+    import requests
+
+    entities = [dict(e=f"sensor.test_{i}") for i in range(200)]
+
+    def post(url, *, json, **kwargs):
+        match = re.search(r"\[(\d+):(\d+)\]", json["template"])
+        response = requests.Response()
+        if not match:
+            response.status_code = 400
+            return response
+        start, end = map(int, match.groups())
+        if start <= 65 < end:
+            response.status_code = 400
+        else:
+            response.status_code = 200
+            response._content = json_module.dumps(entities[start:end]).encode()
+        return response
+
+    monkeypatch.setattr(discovery.requests, "post", post)
+    found = discovery.read_all_entities()
+    assert [e["e"] for e in found] == [e["e"] for i, e in enumerate(entities) if i != 65]

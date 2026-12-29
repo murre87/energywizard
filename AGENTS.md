@@ -17,3 +17,8 @@ isländska, tyska, arabiska, indonesiska, vietnamesiska och portugisiska. Alla d
   låg avgift på sikt för premium, lås/larm/garage rörs aldrig.
 - fr/it/he/ja/ro/zh/is/de/ar/id/vi/pt är maskinöversatta (2026-12-20) och inte
   granskade av modersmålstalare; rättningar välkomnas via TRANSLATING.md.
+
+## Provkörningar (2026-12-29)
+Starta aldrig smartbox/ewapp i provkörning utan  i miljön.
+Utan den skickar provkörningen telemetri och skapar falska "hus" i samlaren
+(333 st 27–29 dec) som förorenar digest, statistik och loggbegäranden.
