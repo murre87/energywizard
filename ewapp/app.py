@@ -917,6 +917,41 @@ def num(st: dict, e: str):
         return None
 
 
+def attr_str(st: dict, e, a):
+    resolved = resolve_entity(st, e) if e else None
+    v = ((st.get(resolved) or {}).get("attributes") or {}).get(a) if resolved else None
+    return v if isinstance(v, str) else None
+
+
+def climate_mode(st: dict, c: dict, is_driving: bool):
+    """Bilklimatets riktning ärligt: "heat" | "cool" | "climate" | None.
+
+    Allt utom off kallades förut värme, så en bil som kyler kupén en varm
+    dag visades som "Värmen är på" (larsfrisk-idé 2026-12-29). Riktningen
+    tas från bilens eget hvac_action/state. heat_cool/auto säger inget om
+    riktningen - då avgör bara en tydlig marginal mot måltemperaturen
+    (>= 2 grader), annars neutralt "climate" i stället för en gissning."""
+    if is_driving or not c.get("climate"):
+        return None
+    state = (val(st, c["climate"]) or "").lower()
+    if state in ("", "off", "unavailable", "unknown"):
+        return None
+    action = (attr_str(st, c["climate"], "hvac_action") or "").lower()
+    if action in ("heating", "preheating", "defrosting"):
+        return "heat"
+    if action == "cooling":
+        return "cool"
+    if state in ("heat", "cool"):
+        return state
+    inside, target = cabin_c(st, c.get("inside"), c["climate"]), attr_num(st, c["climate"], "temperature")
+    if inside is not None and target is not None:
+        if inside - target >= 2:
+            return "cool"
+        if target - inside >= 2:
+            return "heat"
+    return "climate"
+
+
 def cabin_c(st: dict, inside_entity, climate_entity):
     """Kupétemperaturen under Bil (#610). Egen givare går före. Annars climate-entitetens
     current_temperature, så temperaturen syns även när kupévärmen är av. Saknas båda: None."""
@@ -1213,6 +1248,8 @@ def car_state(key: str, st: dict, ov: dict) -> dict:
         _trip = trip_plan.parse(ov.get(f"{key}_trip"), dt.datetime.now(tz()))
     except Exception:
         _trip = None
+    _drv = driving(st, c)
+    _cmode = climate_mode(st, c, _drv)
     return {"key": key, "name": c["name"], "charge_now_target": charge_now_target or None,
             # #877: när den manuella överstyrningen går ut och planen tar över (syns i appen).
             "mode_until": (intval(ov.get(f"{key}_hold_until")) or None) if hold else
@@ -1227,8 +1264,8 @@ def car_state(key: str, st: dict, ov: dict) -> dict:
             "soc": None if soc is None else round(soc), "soc_stale": soc_stale, "status": status, "plugged": plugged, "home": home, "charging": charging, "power_kw": round(power_kw, 1),
             "mode": mode, "amps": amps, "phases": phases, "eta": eta, "away": away, "online": (val(st, c["online"]) or "off") == "on", "default_phases": c["phases"],
             # Klimatet är igång när man kör - det är inte "förvärmning". Visas hemma och borta, bara inte i körläge.
-            "driving": driving(st, c),
-            "climate_on": (val(st, c["climate"]) or "off") not in ("off", "unavailable") and not driving(st, c),
+            "driving": _drv,
+            "climate_on": _cmode is not None, "climate_mode": _cmode,
             "has_climate": bool(c.get("climate")), "inside": cabin_c(st, c["inside"], c.get("climate")),
             "age_h": age_h(st, c["soc"]), "facts": car_facts(key, st), "plan": plan_segments(key, soc, c["cap_kwh"]), "plan_all": plan_blocks_ui(key, soc, c["cap_kwh"]), "plan_slots": plan_slots(key), "solar": solar_info(ov),
             "guest": _guest_of(ov, key),

@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "Prețul actual, fereastra cea mai ieftină, bare pe 24 h cu indicator Acum sau 4×4 Totul într-unul.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "Cronologie pe 12 ore pentru apă caldă, baterie, mașină electrică, pompă de căldură și jacuzzi.",
   "Elbil och snabbladdning": "Mașină electrică și încărcare rapidă",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Nivelul bateriei cu bară grafică, următoarea fereastră de încărcare și butoanele Încarcă acum și Auto."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Nivelul bateriei cu bară grafică, următoarea fereastră de încărcare și butoanele Încarcă acum și Auto.",
+  "Kylningen är på": "Răcirea este pornită",
+  "Klimatet är på": "Climatizarea este pornită",
+  "kylningen är på": "răcirea este pornită",
+  "klimatet är på": "climatizarea este pornită",
+  "Stoppa kylning": "Opriți răcirea",
+  "Stoppa klimatet": "Opriți climatizarea",
+  "Kyla": "Răcire",
+  "❄️ Kylningen är på": "❄️ Răcirea este pornită",
+  "❄️ Kylningen är på{v1}": "❄️ Răcirea este pornită{v1}",
+  "🌡️ Klimatet är på": "🌡️ Climatizarea este pornită",
+  "🌡️ Klimatet är på{v1}": "🌡️ Climatizarea este pornită{v1}",
+  "❄️ Kyla": "❄️ Răcire",
+  "🌡️ Klimat": "🌡️ Climatizare"
 }

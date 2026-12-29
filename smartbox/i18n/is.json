@@ -6699,5 +6699,18 @@
   "Pris nu, billigaste fönster, 24h-staplar med Nu-pil eller 4×4 Allt i en.": "Núverandi verð, ódýrasti glugginn, 24 klst. súlur með Núna-ör eða 4×4 Allt-í-einu.",
   "12-timmars tidslinje för varmvatten, batteri, elbil, värmepump och spabad.": "12 klukkustunda tímalína fyrir heitt vatn, rafhlöðu, rafbíl, varmadælu og heitan pott.",
   "Elbil och snabbladdning": "Rafbíll og hraðhleðsla",
-  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Hleðslustaða með rafhlöðustiku, næsti hleðslugluggi og hnapparnir Hlaða núna og Sjálfvirkt."
+  "Laddnivå med batteristapel, nästa laddfönster samt knapparna Ladda nu och Auto.": "Hleðslustaða með rafhlöðustiku, næsti hleðslugluggi og hnapparnir Hlaða núna og Sjálfvirkt.",
+  "Kylningen är på": "Kæling er á",
+  "Klimatet är på": "Loftkæling er á",
+  "kylningen är på": "kæling er á",
+  "klimatet är på": "loftkæling er á",
+  "Stoppa kylning": "Stöðva kælingu",
+  "Stoppa klimatet": "Stöðva loftkælingu",
+  "Kyla": "Kæling",
+  "❄️ Kylningen är på": "❄️ Kæling er á",
+  "❄️ Kylningen är på{v1}": "❄️ Kæling er á{v1}",
+  "🌡️ Klimatet är på": "🌡️ Loftkæling er á",
+  "🌡️ Klimatet är på{v1}": "🌡️ Loftkæling er á{v1}",
+  "❄️ Kyla": "❄️ Kæling",
+  "🌡️ Klimat": "🌡️ Loftkæling"
 }
