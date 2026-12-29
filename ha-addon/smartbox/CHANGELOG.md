@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.466 (2026-12-29)
+- **Bilvalet ligger fast överst på Bil-sidan.** Knapparna för bilarna (t.ex. Nissan/Tesla) följer med när du scrollar, i stället för att försvinna uppåt.
+
 ## 1.2.465 (2026-12-29)
 - **Appen klipper inte längre kort.** Hem, Bil, Hus och Plan scrollar alltid i stället för att krympa korten (flödesbild, planklocka och tiles klipptes), flödesbilden har ingen min-höjd som sträcker den, gästbilens kWh-knappar bryts inte, meddelanden lägger sig inte över dialoger och kortare kort sträcks inte tomma bredvid högre.
 
