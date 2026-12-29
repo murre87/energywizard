@@ -1,1 +1,0 @@
-- **Bilens värme.** Värmeknappen säger inte längre felaktigt att bilen inte svarade när bilens entitet bara släpar i tillverkarens moln (kommandot är skickat och uppföljningen verifierar), och avstängning av värmen följs nu upp och skickas om tills bilen faktiskt stängt av.

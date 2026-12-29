@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.464 (2026-12-29)
+- **Bilens värme.** Värmeknappen säger inte längre felaktigt att bilen inte svarade när bilens entitet bara släpar i tillverkarens moln (kommandot är skickat och uppföljningen verifierar), och avstängning av värmen följs nu upp och skickas om tills bilen faktiskt stängt av.
+
 ## 1.2.463 (2026-12-29)
 - **Appens utseende.** Planklockan på Plan krymps/klipps inte längre och Spela upp-knappen är en pill igen i stället för en cirkel över förklaringstexten; Skyline/Klocka ligger på egen rad. Bil visar inte tomma Mål/Plan-rutor när ingen laddplan finns, Spabadets knappar (Auto/Värm nu/Eco) ryms i rutan, och Hem-flödet klipps inte upptill.
 
