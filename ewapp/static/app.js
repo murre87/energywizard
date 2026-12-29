@@ -531,14 +531,20 @@ async function loadMovedCards() {
     }
   } catch {}
 }
+function carSegHtml() {
+  if (!S || !S.cars || !S.cars.length) return "";
+  const cur = (S.cars.find((x) => x.key === primary()) || S.cars[0]).key;
+  return `<div class="seg carseg">${S.cars.map((c) => `<button data-a="swap" data-c="${c.key}" class="${c.key === cur ? "on" : ""}">${esc(c.name.split(" ")[0])} · ${c.soc ?? "–"} %</button>`).join("")}</div>`;
+}
 function pageBil() {
   if (!S) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
   if (!S.cars.length) {
     if (S.ok === false) return `<div class="page"><section class="card"><div class="note">${esc(S.error || (S.health || []).join(" · ") || "Kunde inte hämta bilar.")}</div><button class="mini" data-a="retry" style="margin-top:10px">Försök igen</button><button class="mini" data-a="sendlog" style="margin-top:8px">📨 Skicka felrapport</button></section></div>`;
     return `<div class="page"><section class="card"><b>Inga bilar hittades</b><div class="note" style="margin-top:4px">Lägg till en bil i webbens inställningar (Utrustning → Entitetsväljare) om du vill styra elbilsladdning.</div><button class="mini" data-a="tab" data-v="hem" style="margin-top:10px">Gå till Hem</button></section></div>`;
   }
-  const carseg = `<div class="seg carseg">${S.cars.map((c) => `<button data-a="swap" data-c="${c.key}" class="${c.key === (S.cars.find((x) => x.key === primary()) || S.cars[0]).key ? "on" : ""}">${esc(c.name.split(" ")[0])} · ${c.soc ?? "–"} %</button>`).join("")}</div>`;
-  return `<div class="page">${carseg}${cardsHtml("bil")}</div>`;
+  // Klassisk stil behåller bilvalet sticky i sidan; mjuk/platt har det i
+  // sidhuvudet bredvid "Bil" (render), så det aldrig scrollar bort.
+  return `<div class="page">${CL() ? carSegHtml() : ""}${cardsHtml("bil")}</div>`;
 }
 
 function bilCardDefs() {
@@ -1489,7 +1495,7 @@ function planCardDefs() {
   ]);
 }
 function pagePlan() {
-  const seg = `<div class="seg"><button data-a="planview" data-v="plan" class="${planView === "plan" ? "on" : ""}">Planen</button><button data-a="planview" data-v="schema" class="${planView === "schema" ? "on" : ""}">Laddschema</button></div>`;
+  const seg = `<div class="seg planseg"><button data-a="planview" data-v="plan" class="${planView === "plan" ? "on" : ""}">Planen</button><button data-a="planview" data-v="schema" class="${planView === "schema" ? "on" : ""}">Laddschema</button></div>`;
   // Två flikar, två innehåll: Planen = plankorten, Laddschema = bara
   // schemat. Aldrig båda samtidigt (Emil 2026-12-29).
   if (planView === "schema") return `<div class="page">${seg}${SCH ? schemaInner() : `<div class="note" style="text-align:center">Laddar…</div>`}</div>`;
@@ -1969,11 +1975,12 @@ function render() {
   // Scrollar sidan (stor text, tscroll) ska omritningen var 5:e sekund inte kasta en tillbaka till toppen
   const _oldPg = document.querySelector(".page"), _keepScroll = _oldPg && _oldPg.dataset.p === page ? _oldPg.scrollTop : 0;
   const _oldDay = document.querySelector(".dayscroll"), _keepDay = _oldDay ? _oldDay.scrollLeft : null;
-  const pageSub = { bil: "Laddning styrs efter pris och avresa", hus: EN && EN.grid ? `Huset ${effekt((FL && FL.nodes && FL.nodes.find((n) => n.key === "hus") || {}).w)} · Spotpris ${f1(EN.grid.spot_price, 2)} ${moneyUnit()}/kWh` : "", plan: "Pris per timme och vad huset gör", historik: "Vad styrningen och solen har gett", nyheter: "" }[page] || "";
+  const topSeg = page === "bil" && !CL() ? carSegHtml() : "";
+  const pageSub = { bil: topSeg ? "" : "Laddning styrs efter pris och avresa", hus: EN && EN.grid ? `Huset ${effekt((FL && FL.nodes && FL.nodes.find((n) => n.key === "hus") || {}).w)} · Spotpris ${f1(EN.grid.spot_price, 2)} ${moneyUnit()}/kWh` : "", plan: "Pris per timme och vad huset gör", historik: "Vad styrningen och solen har gett", nyheter: "" }[page] || "";
   const topLeft = CL() || page === "hem"
     ? `<b><span class="dot ${ok ? "" : "off"}"></span>${greetHtml()}</b>${aktivPill()}${CL() ? priceLine() : ""}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR && GR.line ? `<span class="gl">${esc(GR.line)}</span>` : ""}`}${verBadge()}`
     : `<b class="pagetitle">${TABNAME[page] || ""}</b>${pageSub ? `<span class="gl">${pageSub}</span>` : ""}${verBadge()}`;
-  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet">${topLeft}</div><div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${appUpdateBar()}${approveCard()}${reminderCard()}${body}`;
+  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet">${topLeft}</div>${topSeg}<div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${appUpdateBar()}${approveCard()}${reminderCard()}${body}`;
   const _off = $("#offretry"); if (_off) _off.onclick = () => load();
   wireApprove();
   wireReminder();

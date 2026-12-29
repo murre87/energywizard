@@ -85,6 +85,7 @@ run(ctx, `PL = { headline: "Just nu: Värmen sänks", items: [], note: "", plann
   SCH = { nissan: Array.from({length: 7}, () => ({ enabled: true, time: "07:00", soc: 80 })) };
   CLIM = {}; schCar = "nissan"; planView = "plan"`);
 let planHtml = run(ctx, 'pagePlan()');
+assert.ok(planHtml.includes('seg planseg'), 'Plan-flikarna har sticky-klass');
 assert.ok(planHtml.includes('Just nu: Värmen sänks'), 'Planen visar plankorten');
 assert.ok(!planHtml.includes('Klar till vald tid'), 'Planen visar inte laddschemat');
 run(ctx, 'planView = "schema"');

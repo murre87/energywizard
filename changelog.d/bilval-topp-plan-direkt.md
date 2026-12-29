@@ -1,0 +1,1 @@
+- **Bilvalet högst upp och Plan-flikar som syns.** På Bil-sidan ligger Tesla/Nissan-knapparna nu i sidhuvudet bredvid rubriken och följer aldrig med scrollen bort. På Plan-sidan ligger Planen/Laddschema-knapparna fast överst och innehållet under skiljer sig direkt.
