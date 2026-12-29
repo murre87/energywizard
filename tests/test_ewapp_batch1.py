@@ -25,11 +25,13 @@ def test_batch1_beteende():
 
 
 def test_flodet_full_bredd_utan_letterbox():
-    # Inget max-height-tak på flödes-SVG:n i någon kompaktnivå; höjden följer
-    # bredden med ett läsbart golv. Hem scrollar i stället (fit() i app.js).
+    # Inget max-height-tak och inget min-height-golv på flödes-SVG:n:
+    # golvet sträckte/klippte bilden när kortet krymptes (video
+    # 2026-12-29, toppnoderna Sol/Elnät avklippta). Höjden följer
+    # bredden; Hem scrollar i stället (fit() i app.js).
     assert not re.search(r"\.flowcard svg \{[^}]*max-height", CSS)
     assert ".flowcard svg { width:100%; height:auto; display:block; }" in CSS
-    assert ".flowcard svg { min-height:min(210px, 56vw); max-width:min(100%, 560px); margin-inline:auto; }" in CSS
+    assert ".flowcard svg { min-height:0; max-width:min(100%, 560px); margin-inline:auto; }" in CSS
     assert 'page === "hem" || page === "bil" || page === "hus"' in APP_JS and "growFlow" not in APP_JS
 
 
