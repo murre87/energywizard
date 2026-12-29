@@ -1,0 +1,1 @@
+- **Betalande Premium-kunder slipper gratisperiods-påminnelser.** När planeraren svarar att ingen gratisperiod pågår rensas det gamla provdatumet i installationen, så premiumkortet och den dagliga påminnelsen tystnar direkt efter betalning.

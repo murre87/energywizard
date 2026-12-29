@@ -225,8 +225,11 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
         # planeraren (planner_trial_until, sparad av bryggan/registreringen).
         # Saknas den är fälten null och UI:t visar ingen nedräkning - det
         # gissas aldrig ett slutdatum.
-        trial_until = _parse(get("planner_trial_until")
-                             or portal.get("trial_until"))
+        # Entitled (admin/vip/beta/owner) har ingen gratisperiod att
+        # räkna ned: ett gammalt sparat datum får aldrig ge sälj-/
+        # påminnelsekort, även innan bryggan hunnit rensa det.
+        trial_until = None if entitled else _parse(
+            get("planner_trial_until") or portal.get("trial_until"))
         if trial_until is None:
             trial_days_left, trial_state = None, None
         else:
