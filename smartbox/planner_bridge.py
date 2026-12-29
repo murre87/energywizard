@@ -389,12 +389,21 @@ class Bridge:
         export = getattr(engine, "export_state", None)
         return {"input": wire, "state": export()} if callable(export) else wire
 
-    def _store_trial_until(self, value):
+    def _store_trial_until(self, value, clear_if_empty=False):
         """Sparar gratisperiodens slut från planeraren (premiumkortets
-        nedräkning). Bara när värdet faktiskt ändrats; saknas det rörs
-        ingenting och UI:t visar ärligt ingen nedräkning."""
+        nedräkning). Bara när värdet faktiskt ändrats.
+
+        clear_if_empty: planeraren skickade nyckeln trial_until med
+        null - det är ett uttryckligt besked att ingen gratisperiod
+        pågår (betalande/vip/owner). Då MÅSTE det gamla sparade datumet
+        rensas, annars räknar UI:t vidare på provperioden och visar
+        köppåminnelser för den som redan betalat (Jacob 2026-12-29).
+        Saknas nyckeln helt (äldre planerare/402 utan datum) rörs
+        ingenting."""
         if value in (None, ""):
-            return
+            if not clear_if_empty:
+                return
+            value = None
         try:
             import ew_settings
             if ew_settings.get("planner_trial_until") != value:
@@ -414,7 +423,8 @@ class Bridge:
         if not isinstance(remote, dict):
             return
         if "trial_until" in remote:
-            self._store_trial_until(remote.pop("trial_until"))
+            self._store_trial_until(remote.pop("trial_until"),
+                                    clear_if_empty=True)
         remote.pop("trial_days_left", None)
         remote.pop("trial_state", None)
 

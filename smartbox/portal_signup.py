@@ -111,8 +111,10 @@ def register(email: str) -> dict:
                        planner_url=ENDPOINT,
                        planner_status="waiting",
                        planner_house_hash=hh,
-                       **({"planner_trial_until": j["trial_until"]}
-                          if j.get("trial_until") else {}),
+                       # Uttrycklig null = ingen gratisperiod (betalande/
+                       # vip): rensa gammalt datum så påminnelserna tystnar.
+                       **({"planner_trial_until": j.get("trial_until")}
+                          if "trial_until" in j else {}),
                        **{KEY: {"email": email, "plan": j.get("plan") or "beta_free",
                                 "api_key": j["api_key"], "dismissed": True,
                                 "anonymous": False}})
