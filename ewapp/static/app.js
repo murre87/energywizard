@@ -182,8 +182,11 @@ function switchTab(v) {
   cardEditMode = false;
   if (!TABS[ER()].includes(v)) { _nativeReported = ""; reportNativeTab(); return; }   // rollen saknar fliken: native markering snäpper tillbaka
   if (!$("#sheet").hidden) $("#sheet").hidden = true;
-  if (v !== page) { try { history.pushState({ page: v }, ""); } catch (e) {} }
-  page = v; LS.set("ew_page", v); render(); return load();
+  const _byte = v !== page;
+  if (_byte) { try { history.pushState({ page: v }, ""); } catch (e) {} }
+  page = v; LS.set("ew_page", v); render();
+  if (_byte) { const _pg = document.querySelector(".page"); if (_pg) _pg.scrollTop = 0; }
+  return load();
 }
 window.__ewSetTab = (v) => { if (isNativeApp()) switchTab(v); };
 const primary = () => LS.get("ew_primary", "");
@@ -224,6 +227,8 @@ function actions(c, big) {
   if (c.charging || c.mode === "manual") return `<button class="${big ? "big stop" : "mini"}" data-a="stop" data-c="${c.key}">${big ? "Stoppa laddning" : "Stoppa"}</button>`;
   return `<button class="${big ? "big" : "mini"}" data-a="start" data-c="${c.key}" ${can ? "" : "disabled"}>${big ? "Ladda nu" : "Ladda"}</button>`;
 }
+const awayFuture = (v) => { try { return v && new Date(v) > new Date() ? v : ""; } catch { return ""; } };
+const nowLocalMin = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const ageTxt = (h) => (h < 1 ? Math.round(h * 60) + " min" : h < 48 ? Math.round(h) + " h" : Math.round(h / 24) + " dygn");
 const staleChip = (c) => (c.age_h != null && c.age_h > 2 ? `<button class="chip warn" data-a="cardata" data-c="${c.key}" title="Bilen har inte skickat nya värden. Öppna för att väcka den och uppdatera.">Data ${ageTxt(c.age_h)} gammal</button>` : "");
 const chargerStaleChip = (c) => (c.charger_age_h != null && c.charger_age_h > 0.5 ? `<span class="chip warn" title="Laddboxen har inte rapporterat ny status. Det som visas om laddboxen kan vara inaktuellt.">Laddboxdata ${ageTxt(c.charger_age_h)} gammal</span>` : "");
@@ -599,7 +604,7 @@ function husTiles() {
   const spaLinks = `<div class="tilelink"><button class="link" data-a="spaready" style="padding:0;font-size:.82rem">${sp.ready_at ? `Klart ${esc(sp.ready_at)} (${f1(sp.ready_temp)}°) – ändra` : "Ställ in: klart kl…"}</button>${ROLE !== "guest" ? ` · <button class="link" data-a="spabath" style="padding:0;font-size:.82rem">Badtider${(sp.bath_windows || []).some((x) => x.on) ? ` (${(sp.bath_windows || []).filter((x) => x.on).length})` : ""}</button>` : ""}</div><div class="seg"><button data-a="spa" data-k="spa_auto" data-v="1" class="${!sp.force_heat && !sp.eco ? "on" : ""}" title="Följer sitt eget schema, som Home Assistant styr">Auto</button><button data-a="spa" data-k="spa_heat" data-v="${sp.force_heat ? 0 : 1}" class="${sp.force_heat ? "on" : ""}">Värm nu</button><button data-a="spa" data-k="spa_eco" data-v="${sp.eco ? 0 : 1}" class="${sp.eco ? "on" : ""}">Eco</button></div>`;
   const spaNote = `Mål ${f1(sp.target)}° · ${esc(sp.heater || "")}${sp.error && !/^(none|ok|null|unknown|unavailable)$/i.test(String(sp.error).trim()) ? ` · ${esc(sp.error)}` : ""}${sp.eco_actual && !sp.eco_manual ? " · Eco på (automatisk)" : ""}${sp.force_heat_until ? ` · Auto om ${hwLeft(sp.force_heat_until)}` : sp.eco_until ? ` · Auto om ${hwLeft(sp.eco_until)}` : ""}`;
   const away = `<section class="card tile wide"><h4>Hemma eller borta</h4><div class="note">${awayNote(H)}</div>${seg("away", H.away ? "away" : "home", [["home", "Hemma"], ["away", "Borta"]])}
-  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><label class="note"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return" value="${esc(H.away_return || "")}" style="max-width:100%"></label>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><label class="note"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return" value="${esc(awayFuture(H.away_return))}" min="${nowLocalMin()}" style="max-width:100%"></label>
   <button class="mini" data-a="awayreturn">Spara hemkomst</button>${H.away_return ? `<button class="mini" data-a="awayreturnclear">Ta bort hemkomst</button>` : ""}</div>
   <div class="note">Huset värms upp i tid före hemkomsten.</div></section>`;
   const effektKort = `<section class="card tile wide"><div style="display:flex;justify-content:space-between;align-items:baseline"><h4>Effekt nu</h4><span class="note">${pw.peak_enabled ? `Effektvakt på · gräns ${f1(pw.limit_kw)} kW${pw.peak_near_limit ? " · nära gränsen" : ""}` : "Effektvakt av"}</span></div><div class="v">${pw.total_w != null ? effektHtml(pw.total_w) : "–"}</div>${pw.total_w == null && pw.error ? `<div class="note">${esc(pw.error)}</div>` : ""}
@@ -2091,7 +2096,7 @@ function hotwaterSheet() {
 }
 function awaySheet() {
   sheet(`<h3>Sätt huset i Borta-läge?</h3><div class="note">Borta frostskyddar huset till ${(H && H.away_target) ?? 15} °C, stänger varmvatten och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.</div>
-    <label class="note" style="display:block;margin-top:8px"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return-sheet" value="${esc((H && H.away_return) || "")}" style="max-width:100%"></label>
+    <label class="note" style="display:block;margin-top:8px"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return-sheet" value="${esc(awayFuture(H && H.away_return))}" min="${nowLocalMin()}" style="max-width:100%"></label>
     <div class="note">Huset värms upp i tid före hemkomsten.</div>
     <button class="mini" data-x="yes" style="width:100%;margin-top:10px">Sätt i Borta-läge</button>
     <button class="mini" data-x="no" style="width:100%;margin-top:8px">Avbryt</button>`);
@@ -2255,7 +2260,7 @@ async function load() {
   }
 }
 const sheetOpen = () => !$("#sheet").hidden;
-function sheet(html) { const s = $("#sheet"); const wasOpen = !s.hidden; s.innerHTML = `<div class="panel">${html}</div>`; s.hidden = false; if (wasOpen) return; try { history.pushState({ s: 1, page }, ""); } catch (e) {} /* omritning av ett öppet blad behåller dess klickhanterare (annars dör knapparna efter första trycket) */ s.onclick = (e) => { if (e.target === s) closeSheet(); }; }
+function sheet(html) { const _t = $("#toast"); if (_t) _t.classList.remove("show"); const s = $("#sheet"); const wasOpen = !s.hidden; s.innerHTML = `<div class="panel">${html}</div>`; s.hidden = false; if (wasOpen) return; try { history.pushState({ s: 1, page }, ""); } catch (e) {} /* omritning av ett öppet blad behåller dess klickhanterare (annars dör knapparna efter första trycket) */ s.onclick = (e) => { if (e.target === s) closeSheet(); }; }
 function hideSheet() { $("#sheet").hidden = true; render(); }
 function closeSheet() { if (history.state && history.state.s) history.back(); else hideSheet(); }           // bakåtknappen stänger bladet; stängknappen gör samma sak (ingen kvarglömd historikpost)
 window.addEventListener("popstate", (e) => {                                                                // bakåt på telefonen: stäng blad eller gå till förra fliken, lämna inte appen

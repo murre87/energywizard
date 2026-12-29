@@ -1185,3 +1185,22 @@ html .sliderrow b { flex:none; white-space:nowrap; }
    igenom pillens rundade hörn när de scrollar under. */
 .page > .carseg { position:sticky; top:0; z-index:6; flex:none;
   box-shadow:0 -8px 0 8px var(--bg), 0 12px 16px -10px rgba(0,0,0,.5), var(--sunken-shadow, inset 0 0 0 transparent); }
+/* UI-runda 3 (sweep av videorna 2026-12-29) */
+.top { position:relative; z-index:2; background:var(--bg); box-shadow:0 14px 14px -10px var(--bg); }   /* innehåll scrollar under headern - kanten ska synas, inte klippa text mitt i */
+.page { padding-top:14px; }
+html .big[disabled] { background:var(--bg); color:var(--mut); box-shadow:var(--sn-in-sm, inset 0 2px 6px rgba(0,0,0,.25)); opacity:1; }   /* "Ladda nu" utan kabel såg aktiv ut */
+html .mini[disabled] { background:var(--bg); color:var(--mut); box-shadow:var(--sn-in-sm, inset 0 2px 6px rgba(0,0,0,.25)); opacity:1; }
+html .carseg button.on { background:var(--soft); color:var(--txt); box-shadow:var(--sn-in, inset 0 2px 6px rgba(0,0,0,.25)), inset 0 0 0 1.5px var(--acc2); font-weight:700; }
+html #toast { background:var(--card); color:var(--txt); max-width:min(420px,92vw); padding:9px 14px; font-size:.85rem; text-align:center; }
+html:not([data-classic]):not([data-flat]):not([data-glass]) .card.heating { border-color:color-mix(in srgb, var(--warn) 55%, transparent); }   /* värme är inte ett fel - inte rött */
+html:not([data-classic]):not([data-flat]):not([data-glass]) .chip.heat { color:var(--warn); }
+html:not([data-classic]) .pnrow2 { grid-template-columns:64px 1fr; }
+html:not([data-classic]) .pnrow2 > span:last-child { color:var(--txt); }
+.tilelink { display:grid; gap:2px; overflow-wrap:normal; }
+.pc-txt { font-size:.78rem; color:var(--txt); }
+.pc-legend { font-size:.72rem; }
+.pc-hrs span { font-size:.7rem; }
+.chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+#sheet { z-index:20; }
+.panel #guntil { width:110px; text-align:center; flex:none; }
+html[data-native] .greet b { font-size:.98rem; }
