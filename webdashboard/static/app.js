@@ -678,6 +678,55 @@ function premiumDailyReminderHtml(planner, savedKr) {
   </div>`;
 }
 
+// Toppbanner i betalfönstret (Emil 2026-12-29): hus utan e-post nås
+// aldrig av mejlpåminnelsen, och premiumkortet på Hem ligger långt ner
+// och går att gömma/flytta i kortvalet. I varningsfönstret (<=3 dagar
+// kvar, slut eller payment_required) ligger därför en låst banner
+// överst på Hem/Översikt med e-postfält (om e-post saknas) och
+// betalknappar direkt. Stängbar för dagen som den dagliga
+// påminnelsen (samma nyckel, så den aldrig dubbleras samma dag).
+// Aldrig för admin/vip/beta (entitled) eller opt-out, aldrig under
+// hela gratisperioden -- bara när beslutet faktiskt närmar sig.
+function premiumTopReminderHtml(planner) {
+  if (!planner || planner.entitled || planner.opt_out) return "";
+  const paused = planner.state === "payment_required" || planner.trial_state === "ended";
+  const warn = planner.trial_state === "warn";
+  if (!paused && !warn) return "";
+  if (premiumReminderDismissedToday()) return "";
+  const days = planner.trial_days_left;
+  const title = paused ? `<span>Huset är i skuggläge</span>` : `<span>Premium upphör snart</span>`;
+  const body = paused
+    ? `<span>Gratisperioden är slut</span>. <span>Starta Premium igen</span>.`
+    : `${days != null && days > 0 ? `<span data-noi18n>${days}</span> <span>dagar kvar av gratisperioden.</span> ` : ""}<span>Köp månad eller år för att behålla molnplaneringen.</span>`;
+  const eur = (window.I18N && window.I18N.lang && window.I18N.lang !== "sv");
+  const mEur = eur ? "€4.40" : "€4,40", yEur = eur ? "€35.60" : "€35,60";
+  const priceBtn = (href, main) => `<a href="${href}" target="_blank" rel="noopener" style="flex:1 1 130px;display:block;border:2px solid var(--acc);border-radius:12px;padding:11px;text-decoration:none;color:inherit;background:var(--card);text-align:center;font-weight:800">${main}</a>`;
+  const prices = eur
+    ? priceBtn(premiumStripeUrl(PREMIUM_STRIPE_MONTH, planner), `<span>${mEur}/mån cirka</span>`)
+      + priceBtn(premiumStripeUrl(PREMIUM_STRIPE_YEAR, planner), `<span>${yEur}/år cirka</span>`)
+    : priceBtn(premiumStripeUrl(PREMIUM_STRIPE_MONTH, planner), `<span>49 kr/mån</span>`)
+      + priceBtn(premiumStripeUrl(PREMIUM_STRIPE_YEAR, planner), `<span>399 kr/år</span>`);
+  const account = planner.email ? "" : `<div style="margin-top:12px">
+      <div style="font-weight:800"><span>Mejl/konto krävs för att fortsätta med molnplaneringen</span></div>
+      <div class="note" style="margin-top:3px"><span>Efter gratisperioden krävs e-post för att molnplaneringen ska fortsätta. Utan e-post går huset automatiskt över i skuggläge.</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <input type="email" inputmode="email" autocomplete="email" data-premium-email-input placeholder="din@epost.se" aria-label="E-postadress" style="flex:1 1 180px;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:1rem;color:inherit;background:var(--card)">
+        <button type="button" data-premium-email-btn style="background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:800;min-height:46px"><span>Spara e-post</span></button>
+      </div>
+      <div class="note" data-premium-email-msg style="margin-top:6px"><span>Samma konto i appen och webbdashboarden. Betalningen kopplas till kontot.</span></div>
+    </div>`;
+  return `<section data-premium-remind data-premium-top data-premium-card class="card" style="border:2px solid var(--warn,var(--acc));margin:0 0 12px">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <div style="flex:1;min-width:0"><b>${title}</b>
+        <div class="note" style="margin-top:2px">${body}</div>
+      </div>
+      <button type="button" data-premium-remind-close aria-label="Stäng för idag" style="flex:none;background:none;border:1px solid var(--line);border-radius:8px;color:inherit;padding:6px 10px;font-weight:700;min-height:36px"><span>Stäng för idag</span></button>
+    </div>
+    ${account}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${prices}</div>
+  </section>`;
+}
+
 function premiumSalesHtml(planner, savedKr, benefit) {
   if (!planner || planner.entitled || planner.opt_out) return "";
   const paused = planner.state === "payment_required" || planner.trial_state === "ended";
@@ -745,7 +794,7 @@ function premiumSalesHtml(planner, savedKr, benefit) {
 
 let _premiumSavedKr = null;
 let _premiumBenefit = null;
-function premiumStripHtml(planner, items) {
+function premiumStripHtml(planner, items, hideReminder) {
   if (!planner || !planner.state) return "";
   const st = planner.entitled && !planner.opt_out && (planner.state === "inactive" || planner.state === "payment_required") ? "waiting" : planner.state; // admin/premium/vip/beta ser aldrig sälj-/pauskortet
   const next = (items || []).find((i) => !i.active) || (items || [])[0];
@@ -797,7 +846,7 @@ function premiumStripHtml(planner, items) {
   const optBtn = planner.env_locked ? ""
     : cloudOn ? `<button class="icobtn" data-planner-opt="opt-out" style="margin-top:8px"><span>Stäng av aktiv styrning</span></button>`
     : st === "inactive" ? `<button class="icobtn" data-planner-opt="opt-in" style="margin-top:8px"><span>Slå på aktiv styrning</span></button>` : "";
-  return `${premiumDailyReminderHtml(planner, _premiumSavedKr)}<div id="premiumstrip" style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft);border-radius:10px;padding:10px 12px;margin:4px 0 12px;overflow-wrap:anywhere">
+  return `${hideReminder ? "" : premiumDailyReminderHtml(planner, _premiumSavedKr)}<div id="premiumstrip" style="border:1px solid var(--line);border-left:3px solid var(--acc);background:var(--soft);border-radius:10px;padding:10px 12px;margin:4px 0 12px;overflow-wrap:anywhere">
     <div style="display:flex;gap:6px;flex-wrap:wrap">${aktivBadge}${badge}</div>${body}${shadowHouse}${salesHtml}${cloudNote}${optBtn}</div>`;
 }
 
@@ -842,7 +891,7 @@ function planCardHtml(d, planner) {
   return `
     <div class="card">
       <h2>🗓️ Planen framåt</h2>
-      ${premiumStripHtml(planner, items)}
+      ${premiumStripHtml(planner, items, !!premiumTopReminderHtml(planner))}
       <div style="font-size:1.02rem;margin:4px 0 10px">${(d.headline_parts || (d.headline ? [d.headline] : [])).map(part => `<span>${esc(part)}</span>`).join("")}</div>
       ${window.EWPlanView ? `<div class="ewpcslot" style="margin:6px 0 14px"></div>` : planClockHtml(d)}
       ${sunDaysHtml(d.solar_days)}
@@ -856,13 +905,13 @@ async function mountPlan(slotId, planner) {
   if (!slot) return;
   try {
     const d = await api("api/plan");
-    slot.innerHTML = d.ok ? planCardHtml(d, planner) : `<div class="card"><h2>🗓️ Planen framåt</h2>${premiumStripHtml(planner, [])}</div>`;
+    slot.innerHTML = d.ok ? planCardHtml(d, planner) : `<div class="card"><h2>🗓️ Planen framåt</h2>${premiumStripHtml(planner, [], !!premiumTopReminderHtml(planner))}</div>`;
     const pcs = slot.querySelector(".ewpcslot");
     if (pcs) api("api/planclock").then((pc) => { if (pc && pc.ok) EWPlanView.mount(pcs, pc, { lang: (window.I18N && I18N.lang) || "sv", unit: moneyUnit(), defaultMode: "clock" }); }).catch(() => {});
     slot.querySelectorAll("[data-clockprice]").forEach((b) => b.onclick = () => {
       clockPriceMode = b.dataset.clockprice; localStorage.setItem("ew_clock_price", clockPriceMode); mountPlan(slotId, planner);
     });
-  } catch (e) { slot.innerHTML = `<div class="card"><h2>🗓️ Planen framåt</h2>${premiumStripHtml(planner, [])}<div class="note">Kunde inte läsa planen just nu (${esc(userErr(e))}).</div>${sendLogBtn()}</div>`; }
+  } catch (e) { slot.innerHTML = `<div class="card"><h2>🗓️ Planen framåt</h2>${premiumStripHtml(planner, [], !!premiumTopReminderHtml(planner))}<div class="note">Kunde inte läsa planen just nu (${esc(userErr(e))}).</div>${sendLogBtn()}</div>`; }
 }
 
 // ---------- Just nu: levande energiflöde (bara det huset har) ----------
@@ -1728,7 +1777,8 @@ async function renderOversikt() {
       <div id="progressiveslot"></div>
       <div id="connectionslot"></div>
       <div id="historyslot"></div>
-      ${d.planner_cloud && d.planner_cloud.state ? `<div class="card" style="margin-bottom:16px">${premiumStripHtml(d.planner_cloud, [])}</div>` : ""}
+      ${premiumTopReminderHtml(d.planner_cloud)}
+      ${d.planner_cloud && d.planner_cloud.state ? `<div class="card" style="margin-bottom:16px">${premiumStripHtml(d.planner_cloud, [], !!premiumTopReminderHtml(d.planner_cloud))}</div>` : ""}
       <div class="card" style="margin-bottom:16px">
         <div style="font-size:1.1rem;font-weight:700">👋 <span>Översikten är igång med det du har</span></div>
         <div class="note" style="margin-top:6px;line-height:1.5"><span>EnergyWizard har inte loggat något än, men det här räcker för att börja. Resten kan du lägga till senare under Inställningar, utan att köra guiden igen.</span></div>
@@ -1787,6 +1837,7 @@ async function renderOversikt() {
     <div id="approveslot"></div>
     <div id="onboardingslot"></div>
     <div id="historyslot"></div>
+    <div id="premiumtopslot">${premiumTopReminderHtml(d.planner_cloud)}</div>
         <div id="plannerslot"></div>
     ${(d.ftw_problems || []).filter((s) => s.calibrating).map((s) => `<div class="card" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
       <b>⚠️ Batteriet kalibrerar</b>

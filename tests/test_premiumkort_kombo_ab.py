@@ -87,7 +87,7 @@ def test_kortet_finns_i_app_och_wd_med_stripe_och_entitled_guard():
         assert "buy.stripe.com/6oU8wP85N2su25jb3t5c401" in src, rel
         # Båda knapparna bär husets id, annars låser betalningen inget hus.
         assert "client_reference_id=" in src, rel
-        assert src.count("premiumStripeUrl(PREMIUM_STRIPE_") == 4, rel
+        assert src.count("premiumStripeUrl(PREMIUM_STRIPE_") == 8  # säljkortet 4 + toppbannern 4 (EUR+SEK), rel
         # admin/vip/beta ser aldrig säljkortet, opt-out likaså
         assert "planner.entitled || planner.opt_out" in src, rel
         # bara verklig besparing: ärlig text utan siffra när data saknas
@@ -132,3 +132,21 @@ def test_snitt_per_manad_storst_totalt_under():
                     "uppskattat snitt sparat per månad med smartstyrning",
                     "sparat hittills totalt"):
             assert d.get(key), (lang, key)
+
+
+def test_toppbanner_betalfönster_i_app_och_wd():
+    # Hus utan e-post nås aldrig av mejlpåminnelsen och premiumkortet
+    # går att gömma/flytta: i varningsfönstret (<=3 dagar, slut eller
+    # payment_required) ligger en låst banner överst på Hem/Översikt
+    # med e-postfält + betalknappar, stängbar för dagen, aldrig för
+    # entitled/opt-out och aldrig under hela gratisperioden.
+    for rel in ("webdashboard/static/app.js", "ewapp/static/app.js"):
+        src = (ROOT / rel).read_text(encoding="utf-8")
+        assert "function premiumTopReminderHtml(planner)" in src, rel
+        assert "data-premium-top" in src, rel
+        assert 'planner.trial_state === "warn"' in src, rel
+        assert "premiumReminderDismissedToday()" in src, rel
+    ew = (ROOT / "ewapp/static/app.js").read_text(encoding="utf-8")
+    assert 'premiumTopReminderHtml(PL && PL.planner_cloud)' in ew
+    wd = (ROOT / "webdashboard/static/app.js").read_text(encoding="utf-8")
+    assert 'id="premiumtopslot">${premiumTopReminderHtml(d.planner_cloud)}' in wd

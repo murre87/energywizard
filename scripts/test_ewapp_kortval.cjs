@@ -97,4 +97,34 @@ assert.ok(!schemaHtml.includes('Ändra kort'), 'ingen kortredigering i Laddschem
 // Dolt/flyttat gammalt plan-schema-kort får inte bryta fliken
 run(ctx, 'saveCardPrefs({"plan-schema": {hidden: true, screen: "bil"}})');
 assert.ok(run(ctx, 'pagePlan()').includes('Klar till vald tid'), 'Laddschema syns trots gammalt kortval');
+
+// Premium-toppbanner (Emil 2026-12-29): hus utan e-post nås aldrig av
+// mejlet och premiumkortet går att gömma -- i varningsfönstret ligger
+// bannern överst på Hem oavsett kortval, med e-postfält + betalknappar.
+run(ctx, 'ROLE = "owner"; VIEWAS = ""; ME = "owner"; page = "hem"; saveCardPrefs({"hem-premium": {hidden: true}})');
+run(ctx, `PL = { headline: "Plan", items: [], note: "", planner_cloud: {
+  state: "working", trial_state: "warn", trial_days_left: 1,
+  trial_until: "2026-12-30T15:18:00", email: null, entitled: false,
+  opt_out: false, house_hash: "aabbccdd11223344" } }`);
+hem = run(ctx, 'pageHem()');
+assert.ok(hem.includes('data-premium-top'), 'toppbanner i varningsfönstret');
+assert.ok(hem.indexOf('data-premium-top') < hem.indexOf('Spotpris'), 'bannern överst på Hem');
+assert.ok(hem.includes('Premium upphör snart'), 'bannern säger vad som händer');
+assert.ok(hem.includes('data-premium-email-input'), 'e-postfält direkt i bannern utan e-post');
+assert.ok(hem.includes('client_reference_id=aabbccdd11223344'), 'betalknapparna bär hus-id');
+assert.equal((hem.match(/Vänlig påminnelse/g) || []).length, 0, 'ingen dubbel daglig påminnelse på Hem');
+// Stängd för dagen -> borta; aktiv gratisperiod -> ingen banner alls
+run(ctx, `localStorage.setItem("ew_premium_remind_dismissed", new Date().toISOString().slice(0, 10))`);
+assert.ok(!run(ctx, 'pageHem()').includes('data-premium-top'), 'stängd för dagen visas inte');
+run(ctx, 'localStorage.removeItem("ew_premium_remind_dismissed")');
+run(ctx, 'PL.planner_cloud.trial_state = "active"; PL.planner_cloud.trial_days_left = 20');
+assert.ok(!run(ctx, 'pageHem()').includes('data-premium-top'), 'ingen banner under hela gratisperioden');
+// Slut -> skuggläge-banner; entitled/opt-out -> aldrig
+run(ctx, 'PL.planner_cloud.trial_state = "ended"; PL.planner_cloud.trial_days_left = 0; PL.planner_cloud.state = "payment_required"');
+assert.ok(run(ctx, 'pageHem()').includes('Huset är i skuggläge'), 'banner när perioden är slut');
+run(ctx, 'PL.planner_cloud.entitled = true');
+assert.ok(!run(ctx, 'pageHem()').includes('data-premium-top'), 'entitled ser aldrig bannern');
+run(ctx, 'PL.planner_cloud.entitled = false; PL.planner_cloud.opt_out = true');
+assert.ok(!run(ctx, 'pageHem()').includes('data-premium-top'), 'opt-out ser aldrig bannern');
+run(ctx, 'PL = null; saveCardPrefs({})');
 console.log('kortval ok');
