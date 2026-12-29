@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-28",
- "installations": 114,
+ "updated": "2026-12-29",
+ "installations": 111,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 18
+    "n": 19
    },
    {
     "name": "Thermia",
@@ -31,7 +31,7 @@
    },
    {
     "name": "Gecko",
-    "n": 2
+    "n": 3
    },
    {
     "name": "Bestway",
@@ -45,7 +45,7 @@
    },
    {
     "name": "Growatt",
-    "n": 3
+    "n": 4
    },
    {
     "name": "SolaX",
@@ -98,6 +98,10 @@
     "n": 3
    },
    {
+    "name": "Ferroamp",
+    "n": 2
+   },
+   {
     "name": "Sigenergy",
     "n": 2
    },
@@ -114,19 +118,11 @@
     "n": 2
    },
    {
-    "name": "Ferroamp",
-    "n": 1
-   },
-   {
     "name": "FoxESS",
     "n": 1
    },
    {
     "name": "SolarEdge",
-    "n": 1
-   },
-   {
-    "name": "Solinteg",
     "n": 1
    },
    {
@@ -137,18 +133,18 @@
   "charger": [
    {
     "name": "Easee",
-    "n": 18
+    "n": 19
    },
    {
     "name": "Zaptec",
     "n": 9
    },
    {
-    "name": "Charge Amps",
-    "n": 2
+    "name": "Garo",
+    "n": 3
    },
    {
-    "name": "Garo",
+    "name": "Charge Amps",
     "n": 2
    },
    {
@@ -216,12 +212,20 @@
     "n": 8
    },
    {
+    "name": "Remne",
+    "n": 2
+   },
+   {
     "name": "Solis",
     "n": 2
    },
    {
     "name": "Victron",
     "n": 2
+   },
+   {
+    "name": "Growatt",
+    "n": 1
    },
    {
     "name": "IAMMETER",
@@ -233,10 +237,6 @@
    },
    {
     "name": "Perific",
-    "n": 1
-   },
-   {
-    "name": "Remne",
     "n": 1
    },
    {

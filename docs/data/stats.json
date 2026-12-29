@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-28T04:22:26.432643Z",
+  "generated_at": "2026-12-29T04:21:11.055260Z",
   "since": "2026-03-26",
-  "days_covered": 263,
-  "total_kwh_bought": 11912.0,
-  "price_timing_saved_kr": 2835.0,
+  "days_covered": 264,
+  "total_kwh_bought": 11983.0,
+  "price_timing_saved_kr": 2839.0,
   "price_timing_pct_cheaper": 16.0,
   "method": "total_benefit_incl_vat",
   "solar": {
@@ -18,35 +18,35 @@
   "benefit_items": [
     {
       "key": "timing",
-      "kr": 2835.0,
-      "kwh": 11912.0
+      "kr": 2839.0,
+      "kwh": 11983.0
     },
     {
       "key": "solar_self",
-      "kr": 4096.0,
-      "kwh": 3248.0
+      "kr": 4611.0,
+      "kwh": 3725.0
     },
     {
       "key": "solar_sold",
-      "kr": 3599.0,
-      "kwh": 8484.0
+      "kr": 3319.0,
+      "kwh": 7599.0
     },
     {
       "key": "spa_eco",
       "kr": 306.0,
-      "kwh": 187.0
+      "kwh": 188.0
     },
     {
       "key": "support",
       "kr": 914.0,
-      "kwh": 5443.0
+      "kwh": 5510.0
     }
   ],
-  "steering_kr": 3141.0,
-  "total_saved_kr": 11750.0,
+  "steering_kr": 3145.0,
+  "total_saved_kr": 11989.0,
   "savings_level": "fixed",
-  "saved_kr_per_month_avg": 1276.0,
-  "steering_kr_per_month_avg": 370.0,
+  "saved_kr_per_month_avg": 1299.0,
+  "steering_kr_per_month_avg": 369.0,
   "saved_kr_per_year_avg": null,
   "heating": {
     "generated_at": "2026-12-20T17:38:15.623325+00:00",
@@ -76,7 +76,7 @@
     {
       "month": "2026-06",
       "timing_kr": 69.0,
-      "solar_kr": 69.0
+      "solar_kr": 68.0
     },
     {
       "month": "2026-07",
@@ -105,8 +105,8 @@
     },
     {
       "month": "2026-12",
-      "timing_kr": 617.0,
-      "solar_kr": 142.0
+      "timing_kr": 621.0,
+      "solar_kr": 143.0
     }
   ]
 }
