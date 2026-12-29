@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.471 (2026-12-29)
+- **Betalande Premium-kunder slipper gratisperiods-påminnelser.** När planeraren svarar att ingen gratisperiod pågår rensas det gamla provdatumet i installationen, så premiumkortet och den dagliga påminnelsen tystnar direkt efter betalning.
+
 ## 1.2.470 (2026-12-29)
 - **Bilvalet högst upp och Plan-flikar som syns.** På Bil-sidan ligger Tesla/Nissan-knapparna nu i sidhuvudet bredvid rubriken och följer aldrig med scrollen bort. På Plan-sidan ligger Planen/Laddschema-knapparna fast överst och innehållet under skiljer sig direkt.
 
