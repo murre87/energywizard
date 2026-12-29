@@ -2096,6 +2096,18 @@ while True:
                             _t = float(_want) if str(_want).replace(".", "", 1).isdigit() else 21.0
                             homeassistant.set_car_climate(_cent, "heat_cool", _t)
                             print(f"🚗 {_name}: kupén höll inte temperaturen 10 min efter att värmen gick av - värmer igen ({_w.reheats}).")
+                    elif _res == "resend_off":
+                        homeassistant.set_car_climate(_cent, "off")
+                        print(f"🚗 {_name}: värmen har inte stängt av än - skickar stopp igen (försök {_w.off_tries}).")
+                    elif _res == "done_off":
+                        logger.set_override(_key, "off")
+                        print(f"🚗 {_name}: värmen är avstängd i bilen.")
+                    elif _res == "give_up_off":
+                        logger.set_override(_key, "off")
+                        print(f"🚗 {_name}: värmen stängde inte av efter flera försök - aviserar.")
+                        notifier.send_emil(f"🔥 {_name}: värmen stängde inte av",
+                                           f"Bilen svarade inte på stoppkommandot efter {car_climate_watch.MAX_TRIES + 1} försök på 12 minuter "
+                                           f"(tillverkarens moln stängde aldrig klimatet). Prova igen, eller stäng av från tillverkarens app.")
                     elif _res == "ok":
                         print(f"🚗 {_name}: värmen är igång i bilen - håller temperaturen en timme från knapptrycket.")
                     elif _res == "refresh":

@@ -103,3 +103,27 @@ def test_bilklimat_tidsgrans_men_paslaget_raknas_som_lyckat(monkeypatch):
     assert h.set_car_climate("climate.bil", "heat_cool", 21.0) is True
     monkeypatch.setattr(h, "_climate_now", lambda e: "off")
     assert h.set_car_climate("climate.bil", "heat_cool", 21.0) is False
+
+
+# --- Avstängning följs upp (2026-12-29): stopp som molnet tappar ska skickas om ---
+
+def test_avstangning_bekraftas_nar_bilen_ar_av():
+    w = ClimateWatch()
+    assert w.step("off_pending", "heat_cool", 0) is None
+    assert w.step("off_pending", "off", 60) == "done_off"
+    assert w.step("off_pending", "off", 120) == "done_off"
+
+
+def test_avstangning_skickas_om_och_ger_upp():
+    w = ClimateWatch()
+    out = [w.step("off_pending", "heat_cool", t) for t in range(0, GIVE_UP_S + 1, 30)]
+    assert out.count("resend_off") == MAX_TRIES
+    assert out[-1] == "give_up_off"
+
+
+def test_ny_varme_nollstaller_avstangningsfasen():
+    w = ClimateWatch()
+    w.step("off_pending", "heat_cool", 0)
+    assert w.step("21.0", "heat_cool", 60, 15.0) == "ok"
+    # Nästa stopp börjar om från noll, ger inte upp direkt på gammal tid.
+    assert w.step("off_pending", "heat_cool", GIVE_UP_S + 600) is None
