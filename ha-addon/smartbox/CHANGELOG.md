@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.467 (2026-12-29)
+- **Skanningen dör inte längre på en enda entitet.** En entitet som Home Assistant vägrar i mallen hoppas över och sökningen fortsätter med resten, i stället för att hitta noll utrustning.
+- **Nästa steg-kortet går inte att gömma.** Kortet med exakt nästa steg (till exempel verifieringen före skarp styrning) visas alltid tills steget är gjort, som varningarna.
+
 ## 1.2.466 (2026-12-29)
 - **Bilvalet ligger fast överst på Bil-sidan.** Knapparna för bilarna (t.ex. Nissan/Tesla) följer med när du scrollar, i stället för att försvinna uppåt.
 
