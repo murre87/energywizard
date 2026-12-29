@@ -1,0 +1,1 @@
+- **Plan-knapparna fastnar inte längre i gammal kod.** Startade appen med en cachad äldre version kunde Planen/Laddschema visa gamla beteendet fast fixen var deployad. Nu jämförs serverns version med den kod som faktiskt körs och appen laddar om sig själv direkt vid start, och Plan-knapparna har större tryckyta.

@@ -1548,7 +1548,7 @@ function planCardDefs() {
   ]);
 }
 function pagePlan() {
-  const seg = `<div class="seg planseg"><button data-a="planview" data-v="plan" class="${planView === "plan" ? "on" : ""}">Planen</button><button data-a="planview" data-v="schema" class="${planView === "schema" ? "on" : ""}">Laddschema</button></div>`;
+  const seg = `<div class="seg planseg"><button type="button" data-a="planview" data-v="plan" aria-pressed="${planView === "plan"}" class="${planView === "plan" ? "on" : ""}">Planen</button><button type="button" data-a="planview" data-v="schema" aria-pressed="${planView === "schema"}" class="${planView === "schema" ? "on" : ""}">Laddschema</button></div>`;
   // Två flikar, två innehåll: Planen = plankorten, Laddschema = bara
   // schemat. Aldrig båda samtidigt (Emil 2026-12-29).
   if (planView === "schema") return `<div class="page">${seg}${SCH ? schemaInner() : `<div class="note" style="text-align:center">Laddar…</div>`}</div>`;
@@ -2084,13 +2084,37 @@ function fit() {                                           // krymper innehålle
   if (st) pg.scrollTop = st;
 }
 window.addEventListener("resize", () => fit());
-let APPV = null;
-async function checkVersion() {                           // ny version på servern -> ladda om sidan automatiskt (sparar användaren från att hänga kvar på gammal kod)
-  try { const r = await fetch("api/version", { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).v; if (APPV && v !== APPV) { toast("Ny version – laddar om…"); setTimeout(hardReload, 900); } APPV = v; } catch {}
+// Körande kodens version = ?v= på app.js (index sätter den till serverns
+// innehållshash). Tidigare jämfördes serverns version bara med förra
+// serverversionen: startade telefonen med gammal cachad kod sattes
+// baslinjen till nya versionen och ingen omladdning skedde -- gamla
+// Plan-knappar (Laddschema längst ner) levde vidare fast fixen var
+// deployad (Emils video 2026-12-29 18:08). Nu jämförs servern mot den
+// kod som faktiskt körs, så gammal kod laddas om direkt vid start.
+function ewRunningVersion() {
+  try {
+    const el = document.querySelector('script[src*="app.js?v="]');
+    const m = el && /[?&]v=([0-9a-f]+)/.exec(el.getAttribute("src") || "");
+    return m ? m[1] : null;
+  } catch { return null; }
 }
-async function hardReload() {
+let APPV = ewRunningVersion();
+let _verReloadFor = null;
+async function checkVersion() {                           // ny version på servern -> ladda om sidan automatiskt (sparar användaren från att hänga kvar på gammal kod)
+  try {
+    const r = await fetch("api/version", { cache: "no-store" }); if (!r.ok) return;
+    const v = (await r.json()).v;
+    if (v && APPV && v !== APPV && _verReloadFor !== v) {
+      _verReloadFor = v;
+      try { if (sessionStorage.getItem("ew_reload_for") === v) return; sessionStorage.setItem("ew_reload_for", v); } catch {}
+      toast("Ny version – laddar om…"); setTimeout(() => hardReload(v), 900);
+    } else if (v && !APPV) APPV = v;
+  } catch {}
+}
+async function hardReload(v) {
   try { if ("serviceWorker" in navigator) { (await navigator.serviceWorker.getRegistrations()).forEach((r) => r.unregister()); } if (window.caches) { (await caches.keys()).forEach((k) => caches.delete(k)); } } catch {}
-  location.reload();
+  try { const u = new URL(location.href); u.searchParams.set("ewfresh", v || String(Date.now())); location.replace(u.toString()); }
+  catch { location.reload(); }
 }
 let doneShortcut = false, grAt = 0, greetingPending = false;
 // #394: "Ladda nu" frågar efter mål - laddningen avslutas av sig själv vid målet, urdragen kabel eller efter 24 h
@@ -2753,7 +2777,7 @@ function installApp() {
   sheet(`<h3>Installera som app</h3><div class="note" style="line-height:1.5">${ios ? "Tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen." : "Öppna Chrome-menyn (tre prickar) och välj Installera app eller Lägg till på startskärmen."}<br>Då startar den som en riktig app, utan adressfält, med genvägar på ikonen.</div><button class="big" data-v="ok">Klart</button>`);
   $("#sheet").onclick = (e) => { if (e.target.closest("[data-v]") || e.target.id === "sheet") closeSheet(); };
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkVersion(); load(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
 let ES = null, esAt = 0, esLive = false, esTimer = null;
 function openStream() {                                   // servern pushar "något ändrades": appen hämtar direkt. Reservpolling (långsammare) finns om strömmen faller.
@@ -2764,9 +2788,10 @@ function openStream() {                                   // servern pushar "nå
     ES.onerror = () => { esLive = false; if (ES && ES.readyState === 2) ES = null; };      // stängd (t.ex. 401 före inloggning): öppnas på nytt vid nästa lyckade hämtning
   } catch { ES = null; }
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkVersion(); load(); } });
 function start() {
   clearInterval(timer);
+  checkVersion();
   if (!S && restoreCachedState()) {   // kallstart: visa senast kända data direkt (markerad), färsk hämtas av load()
     CACHED = true;
     try { render(); } catch { CACHED = false; S = null; EN = null; }   // trasig/gammal cache: hellre tomt än fel
