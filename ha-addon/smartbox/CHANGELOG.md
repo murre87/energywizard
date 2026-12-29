@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.474 (2026-12-29)
+- **Plan-knapparna fastnar inte längre i gammal kod.** Startade appen med en cachad äldre version kunde Planen/Laddschema visa gamla beteendet fast fixen var deployad. Nu jämförs serverns version med den kod som faktiskt körs och appen laddar om sig själv direkt vid start, och Plan-knapparna har större tryckyta.
+
 ## 1.2.473 (2026-12-29)
 - **Premium-påminnelse överst i betalfönstret.** När gratisperioden har högst 3 dagar kvar (eller har tagit slut) ligger en banner överst på Hem i appen och på Översikt i webbdashboarden, med e-postfält om e-post saknas och betalknappar direkt — hus utan e-post nås aldrig av mejlpåminnelsen och premiumkortet gick att gömma i kortvalet. Bannern går att stänga för dagen och visas aldrig för admin/VIP eller den som stängt av molnplaneringen.
 
