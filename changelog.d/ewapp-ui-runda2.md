@@ -1,1 +1,0 @@
-- **Appen klipper inte längre kort.** Hem, Bil, Hus och Plan scrollar alltid i stället för att krympa korten (flödesbild, planklocka och tiles klipptes), flödesbilden har ingen min-höjd som sträcker den, gästbilens kWh-knappar bryts inte, meddelanden lägger sig inte över dialoger och kortare kort sträcks inte tomma bredvid högre.

@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.465 (2026-12-29)
+- **Appen klipper inte längre kort.** Hem, Bil, Hus och Plan scrollar alltid i stället för att krympa korten (flödesbild, planklocka och tiles klipptes), flödesbilden har ingen min-höjd som sträcker den, gästbilens kWh-knappar bryts inte, meddelanden lägger sig inte över dialoger och kortare kort sträcks inte tomma bredvid högre.
+
 ## 1.2.464 (2026-12-29)
 - **Bilens värme.** Värmeknappen säger inte längre felaktigt att bilen inte svarade när bilens entitet bara släpar i tillverkarens moln (kommandot är skickat och uppföljningen verifierar), och avstängning av värmen följs nu upp och skickas om tills bilen faktiskt stängt av.
 
