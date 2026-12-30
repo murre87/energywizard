@@ -6776,5 +6776,6 @@
   "Anslut molnplaneringen": "Conectați planificarea în cloud",
   "Ansluten — första planen hämtas nu": "Conectat — se preia acum primul plan",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: planificarea în cloud așteaptă",
-  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Casa este înregistrată pentru planificarea în cloud, dar planificatorul nu a fost niciodată apelat, așa că încă nu se calculează niciun plan. Deschideți EnergyWizard și atingeți Conectați planificarea în cloud în cardul pasului următor — este o singură atingere și nu schimbă modul umbră."
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Casa este înregistrată pentru planificarea în cloud, dar planificatorul nu a fost niciodată apelat, așa că încă nu se calculează niciun plan. Deschideți EnergyWizard și atingeți Conectați planificarea în cloud în cardul pasului următor — este o singură atingere și nu schimbă modul umbră.",
+  "Bara ägaren kan stänga kortet": "Doar proprietarul poate închide cardul"
 }

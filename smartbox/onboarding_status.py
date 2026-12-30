@@ -243,15 +243,9 @@ def next_step(cfg: dict | None, settings: dict | None = None,
     # molnnyckel och planeraren anropas aldrig. Det konkreta steget är
     # att ansluta (ett tryck i kortet), före skarp-steget: molnet är
     # halva skarpa styrningen. planner_waiting räknas av anroparen
-    # (planner_next_step.due: väntande >= 1 dygn, inget opt-out/nej);
-    # None = räkna här ur settings, utan dygnsgrinden.
-    if planner_waiting is None:
-        try:
-            import planner_next_step
-            planner_waiting = planner_next_step.waiting(
-                get=lambda k, d=None: settings.get(k, d))
-        except Exception:
-            planner_waiting = False
+    # (planner_next_step.due: väntande >= 1 dygn, inget opt-out/nej).
+    # None/False = steget visas inte: dygnsgrinden får aldrig gissas
+    # här, annars ser varje nyinstallation kortet direkt.
     if planner_waiting:
         return {"id": "connect_planner"}
     mode = funnel.mode(settings, cfg)

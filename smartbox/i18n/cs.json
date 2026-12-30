@@ -6776,5 +6776,6 @@
   "Anslut molnplaneringen": "Připojit cloudové plánování",
   "Ansluten — första planen hämtas nu": "Připojeno — právě se načítá první plán",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: cloudové plánování čeká",
-  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Dům je registrován pro cloudové plánování, ale plánovač nebyl nikdy zavolán, takže se zatím žádný plán nepočítá. Otevřete EnergyWizard a klepněte na Připojit cloudové plánování na kartě dalšího kroku — je to jedno klepnutí a stínový režim se nemění."
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Dům je registrován pro cloudové plánování, ale plánovač nebyl nikdy zavolán, takže se zatím žádný plán nepočítá. Otevřete EnergyWizard a klepněte na Připojit cloudové plánování na kartě dalšího kroku — je to jedno klepnutí a stínový režim se nemění.",
+  "Bara ägaren kan stänga kortet": "Kartu může zavřít pouze vlastník"
 }

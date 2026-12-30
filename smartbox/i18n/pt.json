@@ -6776,5 +6776,6 @@
   "Anslut molnplaneringen": "Ligar o planeamento na nuvem",
   "Ansluten — första planen hämtas nu": "Ligado — a obter o primeiro plano agora",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: o planeamento na nuvem está à espera",
-  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "A casa está registada para o planeamento na nuvem, mas o planeador nunca foi chamado, por isso ainda não é calculado nenhum plano. Abra o EnergyWizard e toque em Ligar o planeamento na nuvem no cartão do próximo passo — é um toque e não muda o modo sombra."
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "A casa está registada para o planeamento na nuvem, mas o planeador nunca foi chamado, por isso ainda não é calculado nenhum plano. Abra o EnergyWizard e toque em Ligar o planeamento na nuvem no cartão do próximo passo — é um toque e não muda o modo sombra.",
+  "Bara ägaren kan stänga kortet": "Só o proprietário pode fechar o cartão"
 }

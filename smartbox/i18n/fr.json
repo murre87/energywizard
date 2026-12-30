@@ -6776,5 +6776,6 @@
   "Anslut molnplaneringen": "Connecter la planification cloud",
   "Ansluten — första planen hämtas nu": "Connecté — récupération du premier plan",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard : la planification cloud attend",
-  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "La maison est enregistrée pour la planification cloud mais le planificateur n'a jamais été appelé, donc aucun plan n'est encore calculé. Ouvrez EnergyWizard et appuyez sur Connecter la planification cloud dans la carte d'étape suivante — un seul appui, sans changer le mode ombre."
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "La maison est enregistrée pour la planification cloud mais le planificateur n'a jamais été appelé, donc aucun plan n'est encore calculé. Ouvrez EnergyWizard et appuyez sur Connecter la planification cloud dans la carte d'étape suivante — un seul appui, sans changer le mode ombre.",
+  "Bara ägaren kan stänga kortet": "Seul le propriétaire peut fermer la carte"
 }

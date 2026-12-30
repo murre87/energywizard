@@ -6776,5 +6776,6 @@
   "Anslut molnplaneringen": "クラウド計画を接続",
   "Ansluten — första planen hämtas nu": "接続済み — 最初の計画を取得中",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard：クラウド計画が待機中",
-  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "家はクラウド計画に登録されていますが、プランナーが一度も呼び出されていないため、まだ計画は計算されていません。EnergyWizardを開き、次のステップのカードで「クラウド計画を接続」をタップしてください。1回のタップで、シャドウモードは変わりません。"
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "家はクラウド計画に登録されていますが、プランナーが一度も呼び出されていないため、まだ計画は計算されていません。EnergyWizardを開き、次のステップのカードで「クラウド計画を接続」をタップしてください。1回のタップで、シャドウモードは変わりません。",
+  "Bara ägaren kan stänga kortet": "カードを閉じられるのは所有者だけです"
 }
