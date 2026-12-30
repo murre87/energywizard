@@ -98,3 +98,22 @@ def test_frontend_sessionknappar_och_fallback(rel):
     assert "planner.has_subscription) return" in js
     # Generisk portallänk som ärlig fallback.
     assert "billing.stripe.com/p/login/" in js
+
+
+@pytest.mark.parametrize("rel", ["ewapp/static/app.js",
+                                 "webdashboard/static/app.js"])
+def test_premiumkort_aplus(rel):
+    """A+-designen (Emil 2026-12-30): besparing överst märkt
+    uppskattad/verifierad, ärlig tidslinje om e-postkravet,
+    ingen planbytes-text (ej aktiverat i Stripe)."""
+    js = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+    assert "premiumHeadHtml" in js
+    assert "Provperiod till" in js
+    assert "krävs efter provperioden" in js
+    assert "verifierat snitt sparat per månad" in js
+    assert "uppskattat snitt sparat per månad" in js
+    assert "Förnyas automatiskt tills du säger upp själv i kundportalen" in js
+    assert "Hantera prenumeration" in js
+    # Planbyte är inte aktiverat i Stripe-portalen: aldrig lova det.
+    assert "byt till årspris" not in js.lower()
+    assert "byt plan" not in js.lower()

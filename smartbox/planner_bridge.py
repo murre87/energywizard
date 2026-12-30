@@ -432,7 +432,8 @@ class Bridge:
         # kundportalknappen syns i stället (Emil 2026-12-30).
         billing = {k: remote.pop(k) for k in
                    ("billing_plan", "billing_status", "has_subscription",
-                    "cancel_at") if k in remote}
+                    "cancel_at", "billing_period_end",
+                    "billing_fee_sek") if k in remote}
         if billing:
             try:
                 import ew_settings
@@ -485,7 +486,8 @@ class Bridge:
                     self._strip_trial_metadata(
                         {k: _err_body[k] for k in
                          ("billing_plan", "billing_status",
-                          "has_subscription", "cancel_at")
+                          "has_subscription", "cancel_at", "billing_period_end",
+                          "billing_fee_sek")
                          if k in _err_body})
                 except Exception:
                     pass

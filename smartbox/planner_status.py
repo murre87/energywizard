@@ -247,6 +247,8 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             "billing_status": billing_status,
             "billing_plan": billing.get("billing_plan"),
             "cancel_at": billing.get("cancel_at"),
+            "billing_period_end": billing.get("billing_period_end"),
+            "billing_fee_sek": billing.get("billing_fee_sek"),
             # Betalande = aktiv/förfallen prenumeration: UI:t visar
             # kundportal, aldrig köpknappar (ingen dubbelköp).
             "paying": bool(has_sub and billing_status in ("active", "past_due")),
@@ -282,6 +284,7 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
     except Exception:
         return {"has_subscription": False, "billing_status": None,
                 "billing_plan": None, "cancel_at": None, "paying": False,
+                "billing_period_end": None, "billing_fee_sek": None,
                 "house_hash": None,
                 "trial_until": None, "trial_days_left": None,
                 "trial_state": None,
