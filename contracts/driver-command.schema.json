@@ -20,7 +20,7 @@
     {"$ref": "#/$defs/heatpump.adjust_curve"}, {"$ref": "#/$defs/heatpump.set_curve_offset"}, {"$ref": "#/$defs/heatpump.reset_curve_offset"},
     {"$ref": "#/$defs/heatpump.pause"}, {"$ref": "#/$defs/heatpump.resume"}, {"$ref": "#/$defs/heatpump.set_hot_water_boost"},
     {"$ref": "#/$defs/heatpump.set_operating_mode"}, {"$ref": "#/$defs/heatpump.set_room_temp"}, {"$ref": "#/$defs/heatpump.set_heating_start_temp"},
-    {"$ref": "#/$defs/heatpump.set_water_start_temp"}, {"$ref": "#/$defs/heatpump.set_water_stop_temp"},
+    {"$ref": "#/$defs/heatpump.set_water_start_temp"}, {"$ref": "#/$defs/heatpump.set_water_stop_temp"}, {"$ref": "#/$defs/heatpump.write_aux"},
     {"$ref": "#/$defs/solar.set_export_limit_pct"},
     {"$ref": "#/$defs/spa.set_target_temp"}, {"$ref": "#/$defs/spa.set_economy"}, {"$ref": "#/$defs/spa.set_plug_power"}
   ],
@@ -47,6 +47,7 @@
     "heatpump.set_heating_start_temp": {"properties": {"device": {"const": "heatpump"}, "command": {"const": "set_heating_start_temp"}, "args": {"type": "object", "required": ["target_c"], "additionalProperties": false, "properties": {"target_c": {"type": "number"}}}}},
     "heatpump.set_water_start_temp": {"properties": {"device": {"const": "heatpump"}, "command": {"const": "set_water_start_temp"}, "args": {"type": "object", "required": ["target_c"], "additionalProperties": false, "properties": {"target_c": {"type": "number"}}}}},
     "heatpump.set_water_stop_temp": {"properties": {"device": {"const": "heatpump"}, "command": {"const": "set_water_stop_temp"}, "args": {"type": "object", "required": ["target_c"], "additionalProperties": false, "properties": {"target_c": {"type": "number"}}}}},
+    "heatpump.write_aux": {"properties": {"device": {"const": "heatpump"}, "command": {"const": "write_aux"}, "args": {"type": "object", "additionalProperties": false, "properties": {"function": {"anyOf": [{"const": 34}, {"type": "null"}]}, "on": {"type": ["boolean", "null"]}}}}},
     "solar.set_export_limit_pct": {"properties": {"device": {"const": "solar"}, "command": {"const": "set_export_limit_pct"}, "args": {"type": "object", "required": ["pct"], "additionalProperties": false, "properties": {"pct": {"type": "integer", "minimum": 0, "maximum": 100}}}}},
     "spa.set_target_temp": {"properties": {"device": {"const": "spa"}, "command": {"const": "set_target_temp"}, "args": {"type": "object", "required": ["temp_c"], "additionalProperties": false, "properties": {"temp_c": {"type": "number"}}}}},
     "spa.set_economy": {"properties": {"device": {"const": "spa"}, "command": {"const": "set_economy"}, "args": {"type": "object", "required": ["enable"], "additionalProperties": false, "properties": {"enable": {"type": "boolean"}}}}},

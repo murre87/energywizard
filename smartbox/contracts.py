@@ -166,7 +166,8 @@ COMMANDS = {
     "charger": {"set_limit_a": ("amps", "reason"), "set_phases": ("phases",), "turn_on": (), "turn_off": ()},
     "heatpump": {"adjust_curve": ("delta",), "set_curve_offset": ("offset",), "reset_curve_offset": (), "pause": ("minutes", "now"), "resume": (),
                  "set_hot_water_boost": ("active",), "set_operating_mode": ("mode",), "set_room_temp": ("target_c",),
-                 "set_heating_start_temp": ("target_c",), "set_water_start_temp": ("target_c",), "set_water_stop_temp": ("target_c",)},
+                 "set_heating_start_temp": ("target_c",), "set_water_start_temp": ("target_c",), "set_water_stop_temp": ("target_c",),
+                 "write_aux": ("function", "on")},
     "solar": {"set_export_limit_pct": ("pct",)},
     "spa": {"set_target_temp": ("temp_c",), "set_economy": ("enable",), "set_plug_power": ("on",)},
 }
@@ -174,7 +175,7 @@ NON_COMMANDS = {
     "battery": {"read_state", "refresh", "set_balancing", "supported_intents", "supports_control", "supports_maintenance", "watchdog"},
     "car": {"read_state"},
     "charger": {"read_state"},
-    "heatpump": {"capabilities", "read_hot_water_boost", "read_room_target", "read_sensors", "read_state", "tick"},
+    "heatpump": {"capabilities", "read_aux", "read_hot_water_boost", "read_room_target", "read_sensors", "read_state", "tick"},
     "solar": {"get_export_limit_pct", "read_production", "supports_curtailment"},
     "spa": {"read_activities", "read_power_detail", "read_power_w", "read_state"},
 }
