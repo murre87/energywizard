@@ -36,6 +36,7 @@ def build_message(issue, row, smtp_from):
     msg["Subject"] = news_mail.subject(issue, lang)
     msg["From"] = news_core.from_header(smtp_from)
     msg["To"] = email
+    news_core.add_customer_bcc(msg, email)
     msg["List-Unsubscribe"] = f"<{news_core.BASE}/news/unsubscribe?t={token}>"
     msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
     msg.attach(MIMEText(news_mail.build_text(issue, lang, unsub), "plain", "utf-8"))

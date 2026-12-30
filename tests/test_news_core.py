@@ -145,3 +145,22 @@ def test_forsta_utgavan_ar_giltig_och_komplett_pa_alla_sprak():
         assert len(issue["items"][lang]) == len(issue["items"]["sv"]) == 7 and issue["subject"][lang] and issue["preheader"][lang]
         assert all(len(x) == 2 and x[0] and x[1] for x in issue["items"][lang])
     assert nc.issue_time(issue["id"]).isoformat().startswith("2026-11-26T11:00")
+
+
+def test_kundmejl_bcc_till_emil(monkeypatch):
+    # Emil 2026-12-30: alla mejl till kunder oavsett vad har honom som
+    # hemlig kopia -- veckobrevet och bekräftelsemejlet i collectorn.
+    import news_core as nc
+    monkeypatch.delenv("EW_CUSTOMER_BCC", raising=False)
+    issue = ISSUE
+    msg = ns.build_message(issue, ("kund@example.com", "sv", "tok"), "info@example.com")
+    assert msg["To"] == "kund@example.com"
+    assert msg["Bcc"] == "axfors@gmail.com"
+    # Ingen dubbel kopia om Emil själv är mottagaren.
+    msg2 = ns.build_message(issue, ("axfors@gmail.com", "sv", "tok"), "info@example.com")
+    assert msg2["Bcc"] is None
+    # Avstängbar i konfigurationen.
+    monkeypatch.setenv("EW_CUSTOMER_BCC", "")
+    msg3 = ns.build_message(issue, ("kund@example.com", "sv", "tok"), "info@example.com")
+    assert msg3["Bcc"] is None
+    assert nc.customer_bcc() == ""
