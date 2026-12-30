@@ -10,7 +10,6 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(ROOT, "smartbox"))
-sys.path.insert(0, os.path.join(ROOT, "telemetry-collector"))
 
 import onboarding_status  # noqa: E402
 import planner_next_step as pns  # noqa: E402
@@ -69,8 +68,15 @@ def test_battery_explicit_and_default_and_balance():
     assert soc_targets.tags({"battery": {"enabled": False}}, {}, {}, {}) == []
 
 
-def test_collector_whitelist():
-    import app as collector
+def test_collector_whitelist(monkeypatch, tmp_path):
+    # Ladda collectorn via filväg som test_funnel_collector: ett naket
+    # "import app" kan i full svit träffa ewapp/webdashboard i stället.
+    import importlib.util
+    monkeypatch.setenv("TELEMETRY_DB_PATH", str(tmp_path / "t.sqlite3"))
+    path = os.path.join(ROOT, "telemetry-collector", "app.py")
+    spec = importlib.util.spec_from_file_location("collector_soc_test", path)
+    collector = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(collector)
     ok = ["soc_target:car_80", "soc_target:car_open_90",
           "soc_target:car_floor_100", "soc_target:battery_85_explicit",
           "soc_target:battery_100_default", "soc_target:battery_max_100",
