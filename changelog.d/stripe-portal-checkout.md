@@ -1,1 +1,0 @@
-- **Köp och kundportal direkt i appen.** Köpknapparna 49/399 skapar nu en Stripe-session kopplad till huset via planeraren, och betalande hus får en "Hantera Premium"-knapp som öppnar kundportalen direkt utan e-postkod. Betalande ser aldrig köpknappar, så ingen köper dubbel prenumeration; misslyckas sessionen öppnas betalningslänken i stället.
