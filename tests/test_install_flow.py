@@ -219,7 +219,10 @@ def test_save_writes_in_place(wd, tmp_path, monkeypatch):
     r = asyncio.run(wd.api_save_house_config(_FakeRequest(SEL, _cookie(wd))))
     assert r["ok"] is True
     text = p.read_text()
-    assert "main_fuse_a" in text
+    # Veckokoll 2026-12-30 punkt 2: guiden skriver ingen platshållare
+    # för huvudsäkringen längre (25 A räknades som vald). Storleken
+    # väljs i bekräftelsekortet; tills dess gäller taket 16 A.
+    assert "main_fuse_a" not in text
     assert p.stat().st_ino == inode                       # samma fil: Docker-monteringen ser ändringen
     import house_config
     house_config.load_house_config(str(p))                # och motorn kan läsa den
