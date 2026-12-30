@@ -23,7 +23,8 @@ import os
 # skarp styrning i verifieringen), sist innetemp (varnar, får godkännas
 # medvetet — men ska synas exakt, inte gömmas).
 MISSING_IDS = ("utrustning", "pumpadress", "pumpborvarde",
-               "batteridrivrutin", "lastmatare", "sakring", "innetemp")
+               "batteridrivrutin", "lastmatare", "sakring", "prisavtal",
+               "innetemp")
 
 
 def husdata_hosts(cfg: dict | None, env: dict | None = None) -> list:
@@ -130,7 +131,8 @@ def _d(v) -> dict:
 
 
 def missing(cfg: dict | None, settings: dict | None = None,
-            has_indoor: bool | None = None) -> list[dict]:
+            has_indoor: bool | None = None,
+            cost: dict | None = None) -> list[dict]:
     """[{id, blocking}] för det som saknas just nu, tom lista = klart.
 
     has_indoor: True/False om en innetempgivare svarar (webben vet via
@@ -173,6 +175,19 @@ def missing(cfg: dict | None, settings: dict | None = None,
     fuse_chosen = bool(cfg.get("_fuse_in_file")) or choice.get("a") is not None
     if not fuse_chosen:
         out.append({"id": "sakring", "blocking": True})
+
+    # Veckokoll 2026-12-30 punkt 1: pristillägget obekräftat i 200 av
+    # 274 aktiva hus. Bekräftelsen hör hemma i samma kort som
+    # säkringen, med faktiskt värde och ett tryck — inte gömd i
+    # besparingskortet/inställningarna. Blockerar aldrig skarp
+    # styrning (tajmningen beror inte på ett konstant tillägg), men
+    # raden lever kvar tills ägaren bekräftat sitt eget avtal.
+    # cost=None (anropare utan prisdata, t.ex. auto-skarp/påminnelse)
+    # ger ingen rad: okänt jagas aldrig som fel.
+    if cost is not None:
+        import confirm_defaults
+        if confirm_defaults.price_unconfirmed(settings, cost):
+            out.append({"id": "prisavtal", "blocking": False})
 
     hp = _d(cfg.get("heat_pump"))
     eh = _d(cfg.get("electric_heat"))

@@ -1430,6 +1430,9 @@ function onboardingCardHtml(missing) {
     sakring: { icon: "⚡", title: "Huvudsäkringen är inte vald",
       desc: "Storleken är ett standardvärde som ingen valt för ert hus. Välj storleken som sitter i elcentralen — fel storlek ger fel skydd.",
       btn: "Välj storlek", target: "verification" },
+    prisavtal: { icon: "💶", title: "Obekräftade pristillägg",
+      desc: "Pristilläggen är obekräftade för det här huset",
+      btn: "Detta är mitt avtal", target: "pricecard" },
     innetemp: { icon: "🌡️", title: "Innetemperaturgivare saknas",
       desc: "Med en innegivare (t.ex. IKEA, Aqara, Shelly eller värmepumpens rumsgivare) kan EnergyWizard förvärma huset före dyra timmar utan att det blir för varmt eller kallt.",
       btn: "Välj givare", target: "sensorcard" },
@@ -1444,10 +1447,21 @@ function onboardingCardHtml(missing) {
       const peak = m.fuse.peak_a != null
         ? `<div class="note" style="margin-top:4px"><span>Högsta uppmätta fasström senaste 30 dygnen är</span> <b data-noi18n>${esc(String(m.fuse.peak_a).replace(".", ","))} A</b>${m.fuse.floor_a ? ` <span>— säkringen är alltså minst</span> <b data-noi18n>${esc(m.fuse.floor_a)} A</b>` : ""}. <span>Står den storleken på mätarskåpet eller i elcentralen?</span></div>`
         : "";
-      extra = peak;
+      extra = peak + (m.fuse.cap_a ? `<div class="note" style="margin-top:4px">Planen räknar med högst 16 A tills huvudsäkringen är vald.</div>` : "");
       action = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <span class="note">Storleken som sitter i elcentralen:</span>
         ${m.fuse.sizes.map((a) => `<button type="button" class="icobtn onboarding-fuse" data-amps="${a}" style="font-weight:700;min-width:64px">${a} A</button>`).join("")}
+      </div>`;
+    }
+    if (m.id === "prisavtal" && m.price) {
+      // Faktiskt värde i kortet (veckokoll 2026-12-30 punkt 1): ägaren
+      // ser exakt vad som bekräftas, ett tryck bekräftar, Ändra går
+      // till Elpris och avgifter där värdena kan rättas först.
+      const ore = (v) => String(Math.round((v || 0) * 100000) / 1000).replace(".", ",");
+      extra = `<div class="note" style="margin-top:4px"><span>Avgifter vid köp</span> <b data-noi18n>${ore(m.price.buy_extra)} öre/kWh</b> <span>och ersättning vid försäljning</span> <b data-noi18n>${ore(m.price.sell_extra_base)} öre/kWh</b> <span>kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.</span></div>`;
+      action = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="icobtn onboarding-price-confirm" style="font-weight:700">Detta är mitt avtal</button>
+        <button type="button" class="icobtn onboarding-action" data-target="pricecard">Ändra</button>
       </div>`;
     }
     if (m.id === "pumpadress") {
@@ -1542,6 +1556,19 @@ function mountOnboardingCard() {
       } catch (e) {
         btn.disabled = false;
         toast(userErr(e) || "Kunde inte spara säkringsstorleken.");
+      }
+    };
+  });
+  document.querySelectorAll(".onboarding-price-confirm").forEach((btn) => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        await postJSON("api/price-contract/confirm", {});
+        toast("Sparat - pristilläggen är bekräftade");
+        if (currentPage === "oversikt") setTimeout(() => renderOversikt(), 600);
+      } catch (e) {
+        btn.disabled = false;
+        toast(userErr(e));
       }
     };
   });

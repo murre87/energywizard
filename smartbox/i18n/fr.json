@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "Connecté — récupération du premier plan",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard : la planification cloud attend",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "La maison est enregistrée pour la planification cloud mais le planificateur n'a jamais été appelé, donc aucun plan n'est encore calculé. Ouvrez EnergyWizard et appuyez sur Connecter la planification cloud dans la carte d'étape suivante — un seul appui, sans changer le mode ombre.",
-  "Bara ägaren kan stänga kortet": "Seul le propriétaire peut fermer la carte"
+  "Bara ägaren kan stänga kortet": "Seul le propriétaire peut fermer la carte",
+  "och ersättning vid försäljning": "et indemnisation à la vente",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "peuvent être standard ou copiés d'une autre maison. Vérifiez sur votre facture d'électricité et confirmez d'un toucher. En attendant, le bénéfice total est affiché sous forme d'intervalle.",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "Le plan compte avec 16 A maximum jusqu'à ce que le calibre du fusible principal soit choisi.",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "Les suppléments de prix ne sont pas confirmés — le plan compte avec des valeurs standard jusqu'à ce que vous confirmiez votre contrat."
 }

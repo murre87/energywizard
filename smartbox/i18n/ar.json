@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "تم التوصيل — جارٍ جلب الخطة الأولى الآن",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: التخطيط السحابي بانتظارك",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "المنزل مسجّل في التخطيط السحابي لكن المخطِّط لم يُستدعَ أبدًا، لذلك لا تُحسب أي خطة بعد. افتح EnergyWizard وانقر توصيل التخطيط السحابي في بطاقة الخطوة التالية — نقرة واحدة ولا يغيّر وضع الظل.",
-  "Bara ägaren kan stänga kortet": "يمكن للمالك فقط إغلاق البطاقة"
+  "Bara ägaren kan stänga kortet": "يمكن للمالك فقط إغلاق البطاقة",
+  "och ersättning vid försäljning": "وتعويض عند البيع",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "قد تكون قياسية أو منسوخة من منزل آخر. تحقق منها مقابل فاتورة الكهرباء وأكّد بنقرة واحدة. وحتى ذلك الحين تُعرض الفائدة الإجمالية كمجال.",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "تحسب الخطة بحد أقصى 16 أمبير حتى يتم اختيار حجم المصهر الرئيسي.",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "إضافات الأسعار غير مؤكدة — تحسب الخطة بقيم قياسية حتى تؤكد عقدك."
 }

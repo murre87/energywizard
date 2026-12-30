@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "Připojeno — právě se načítá první plán",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: cloudové plánování čeká",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Dům je registrován pro cloudové plánování, ale plánovač nebyl nikdy zavolán, takže se zatím žádný plán nepočítá. Otevřete EnergyWizard a klepněte na Připojit cloudové plánování na kartě dalšího kroku — je to jedno klepnutí a stínový režim se nemění.",
-  "Bara ägaren kan stänga kortet": "Kartu může zavřít pouze vlastník"
+  "Bara ägaren kan stänga kortet": "Kartu může zavřít pouze vlastník",
+  "och ersättning vid försäljning": "a náhrada při prodeji",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "mohou být standardní nebo zkopírované z jiného domu. Zkontrolujte podle svého účtu za elektřinu a potvrďte jedním klepnutím. Do té doby se celkový přínos zobrazuje jako interval.",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "Plán počítá nejvýše s 16 A, dokud není zvolena velikost hlavní pojistky.",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "Cenové příplatky nejsou potvrzené — plán počítá se standardními hodnotami, dokud nepotvrdíte svou smlouvu."
 }

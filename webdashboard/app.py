@@ -3332,6 +3332,20 @@ async def price_settings_set(request: Request):
         validate_result(nordpool.cost_settings(), upd)
     except ValueError as exc:
         return JSONResponse({"error": validation_message(exc)}, status_code=400)
+    # Veckokoll 2026-12-30 punkt 1, rotorsaken: formuläret är
+    # förifyllt med landets standardvärde, så ett Spara av vilken
+    # anledning som helst skrev standardvärdet som explicit val.
+    # Exakt standardvärde lagras nu som "inget inskrivet" tills
+    # ägaren bekräftat det i bekräftelsekortet ("Detta är mitt
+    # avtal"). Effektivt värde är detsamma.
+    import confirm_defaults
+    _preset = nordpool.COUNTRIES.get(country, {})
+    upd = confirm_defaults.strip_copied_standard(
+        upd, _preset.get("buy_extra", 0.0), _preset.get("sell_extra", 0.0),
+        has_sell_schedule=bool(upd.get("price_sell_extra_schedule")
+                               or ew_settings.get("price_sell_extra_schedule")),
+        buy_env_set=bool(os.environ.get("PRICE_BUY_EXTRA", "").strip()),
+        sell_env_set=bool(os.environ.get("PRICE_SELL_EXTRA", "").strip()))
     ew_settings.update(**upd)
     return {"ok": True}
 
@@ -3666,10 +3680,21 @@ def _onboarding_missing(has_indoor=None):
     try:
         import onboarding_status
         cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
-        rows = onboarding_status.missing(cfg, ew_settings.load(),
-                                         has_indoor=has_indoor)
+        settings = ew_settings.load()
+        # Veckokoll 2026-12-30 punkt 1+2: pristillägget bekräftas i
+        # samma kort som säkringen, med faktiskt värde. Prisdata
+        # räknas live; fel i den delen ger bara ingen prisrad, aldrig
+        # att hela kortet försvinner.
+        try:
+            import nordpool as _np
+            cost = _np.cost_settings()
+        except Exception:
+            cost = None
+        rows = onboarding_status.missing(cfg, settings,
+                                         has_indoor=has_indoor, cost=cost)
         for row in rows:
             if row.get("id") == "sakring":
+                import confirm_defaults
                 import entity_health
                 import verification
                 peak = _fuse_peak_a()
@@ -3678,6 +3703,19 @@ def _onboarding_missing(has_indoor=None):
                     "sizes": list(verification.FUSE_SIZES_A),
                     "peak_a": peak,
                     "floor_a": entity_health.fuse_floor(peak),
+                    # Tills storleken är vald räknar planen med högst
+                    # taket — kortet säger det rakt ut.
+                    "cap_a": confirm_defaults.UNCONFIRMED_FUSE_CAP_A,
+                }
+            if row.get("id") == "prisavtal" and cost:
+                import price_contract
+                st = price_contract.status(settings, cost)
+                row["price"] = {
+                    "buy_extra": cost.get("buy_extra"),
+                    "sell_extra_base": cost.get("sell_extra_base",
+                                                cost.get("sell_extra")),
+                    "symbol": cost.get("symbol"),
+                    "source": st.get("source"),
                 }
         return rows
     except Exception:
@@ -7590,7 +7628,13 @@ def _build_house_config_yaml(sel: dict) -> str:
             lines.append("    # power_w_invert: true   # om mätaren visar EXPORT som positivt")
         if pm.get("secondary_power_w") and re.fullmatch(r"sensor\.[a-z0-9_]+", str(pm["secondary_power_w"])):
             lines.append(f"  secondary_power_w: {pm['secondary_power_w']}   # annan byggnad - visas, styr inte säkringsskyddet")
-    lines += ["", "fuse:", "  main_fuse_a: 25  # FYLL I - din huvudsäkring i Ampere"]
+    # Veckokoll 2026-12-30 punkt 2, rotorsaken: platshållaren 25 A
+    # skrevs in i filen och räknades sedan som vald säkring. Ingen
+    # storlek skrivs nu — bekräftelsekortet frågar ägaren, och tills
+    # dess räknar planen med högst 16 A. Befintlig säkring i filen
+    # behålls av merge_setup_config.
+    lines += ["", "# fuse:",
+              "#   main_fuse_a: 16  # FYLL I - din huvudsäkring i Ampere (står i elcentralen)"]
     heaters = []
     for item in sel.get("heaters") or []:
         if not isinstance(item, dict):

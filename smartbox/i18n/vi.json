@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "Đã kết nối — đang lấy kế hoạch đầu tiên",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: lập kế hoạch đám mây đang chờ",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Ngôi nhà đã đăng ký lập kế hoạch đám mây nhưng trình lập kế hoạch chưa bao giờ được gọi, nên chưa có kế hoạch nào được tính. Mở EnergyWizard và chạm Kết nối lập kế hoạch đám mây trong thẻ bước tiếp theo — chỉ một lần chạm và không thay đổi chế độ bóng.",
-  "Bara ägaren kan stänga kortet": "Chỉ chủ sở hữu mới có thể đóng thẻ"
+  "Bara ägaren kan stänga kortet": "Chỉ chủ sở hữu mới có thể đóng thẻ",
+  "och ersättning vid försäljning": "và khoản bồi hoàn khi bán",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "có thể là giá trị tiêu chuẩn hoặc sao chép từ nhà khác. Hãy kiểm tra với hóa đơn điện và xác nhận bằng một lần chạm. Cho đến lúc đó, tổng lợi ích được hiển thị dưới dạng khoảng.",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "Kế hoạch tính tối đa 16 A cho đến khi chọn kích thước cầu chì chính.",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "Các khoản phụ phí giá chưa được xác nhận — kế hoạch tính theo giá trị tiêu chuẩn cho đến khi bạn xác nhận hợp đồng của mình."
 }

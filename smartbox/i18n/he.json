@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "מחובר — התוכנית הראשונה נטענת עכשיו",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: תכנון הענן ממתין",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "הבית רשום לתכנון הענן אבל המתכנן מעולם לא נקרא, כך שעדיין לא מחושבת שום תוכנית. פתח את EnergyWizard והקש על חיבור תכנון הענן בכרטיס השלב הבא — הקשה אחת, בלי לשנות את מצב הצל.",
-  "Bara ägaren kan stänga kortet": "רק הבעלים יכול לסגור את הכרטיס"
+  "Bara ägaren kan stänga kortet": "רק הבעלים יכול לסגור את הכרטיס",
+  "och ersättning vid försäljning": "ותשלום במכירה",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "עשויים להיות סטנדרטיים או מועתקים מבית אחר. בדקו מול חשבון החשמל ואשרו בלחיצה אחת. עד אז התועלת הכוללת מוצגת כטווח.",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "התוכנית מחשבת לכל היותר 16 A עד שייבחר גודל הנתיך הראשי.",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "תוספות המחיר אינן מאושרות — התוכנית מחשבת עם ערכי ברירת מחדל עד שתאשר את החוזה שלך."
 }

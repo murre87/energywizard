@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "Connected — fetching the first plan now",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: cloud planning is waiting",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "The house is registered for cloud planning but the planner has never been called, so no plan is being calculated yet. Open EnergyWizard and tap Connect cloud planning in the next-step card — it takes one tap and does not change shadow mode.",
-  "Bara ägaren kan stänga kortet": "Only the owner can close the card"
+  "Bara ägaren kan stänga kortet": "Only the owner can close the card",
+  "och ersättning vid försäljning": "and compensation when selling",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "may be standard or copied from another house. Check against your electricity bill and confirm with one tap. Until then, total benefit is shown as an interval.",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "The plan counts with at most 16 A until the main fuse size is chosen.",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "The price surcharges are unconfirmed — the plan counts with standard values until you confirm your contract."
 }
