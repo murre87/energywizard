@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Fjarvera frostverndar húsið við {x} °C, {x} og lætur heita pottinn kólna. Heima gildir áætlunin aftur.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Fjarvera frostverndar húsið við {x} °C, lætur heita vatnið hvíla (lokað í dælunni þar sem það er stutt) og heita pottinn kólna. Þú getur alltaf skipt aftur í Heima.",
   "och låter spabadet svalna. Hemma följer planen igen.": "og lætur heita pottinn kólna. Heima gildir áætlunin aftur.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Fjarvera frostverndar húsið við {x} °C, {x} og lætur heita pottinn kólna. Heima gildir áætlunin aftur.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Fjarvera frostverndar húsið við {x} °C, {x} og lætur heita pottinn kólna. Heima gildir áætlunin aftur.{x}",
+  "Gå med i Discord": "Vertu með á Discord",
+  "Discord-community": "Discord-samfélag",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Spurðu aðra notendur, fáðu hjálp og fylgstu með þróuninni á Discord EnergyWizard."
 }

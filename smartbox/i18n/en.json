@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Away frost-protects the house at {x} °C, {x} and lets the spa cool down. At home the plan applies again.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Away frost-protects the house at {x} °C, lets the hot water rest (blocked in the pump where supported) and lets the spa cool down. You can always switch back to Home.",
   "och låter spabadet svalna. Hemma följer planen igen.": "and lets the spa cool down. At home the plan applies again.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Away frost-protects the house at {x} °C, {x} and lets the spa cool down. At home the plan applies again.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Away frost-protects the house at {x} °C, {x} and lets the spa cool down. At home the plan applies again.{x}",
+  "Gå med i Discord": "Join Discord",
+  "Discord-community": "Discord community",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Ask other users, get help and follow development in the EnergyWizard Discord."
 }

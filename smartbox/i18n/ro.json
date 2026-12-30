@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Modul Absent protejează casa de îngheț la {x} °C, {x} și lasă spa-ul să se răcească. Acasă planul se aplică din nou.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Modul Absent protejează casa de îngheț la {x} °C, lasă apa caldă să se odihnească (blocată în pompă unde este acceptat) și spa-ul să se răcească. Poți reveni oricând la Acasă.",
   "och låter spabadet svalna. Hemma följer planen igen.": "și lasă spa-ul să se răcească. Acasă planul se aplică din nou.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Modul Absent protejează casa de îngheț la {x} °C, {x} și lasă spa-ul să se răcească. Acasă planul se aplică din nou.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Modul Absent protejează casa de îngheț la {x} °C, {x} și lasă spa-ul să se răcească. Acasă planul se aplică din nou.{x}",
+  "Gå med i Discord": "Alătură-te pe Discord",
+  "Discord-community": "Comunitatea Discord",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Întreabă alți utilizatori, primește ajutor și urmărește dezvoltarea în Discordul EnergyWizard."
 }

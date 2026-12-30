@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Režim Mimo chrání dům před mrazem na {x} °C, {x} a nechá vířivku vychladnout. Doma opět platí plán.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Režim Mimo chrání dům před mrazem na {x} °C, nechá teplou vodu odpočívat (kde to jde, zablokuje ji v čerpadle) a vířivku vychladnout. Kdykoli se můžete vrátit na Doma.",
   "och låter spabadet svalna. Hemma följer planen igen.": "a nechá vířivku vychladnout. Doma opět platí plán.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Režim Mimo chrání dům před mrazem na {x} °C, {x} a nechá vířivku vychladnout. Doma opět platí plán.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Režim Mimo chrání dům před mrazem na {x} °C, {x} a nechá vířivku vychladnout. Doma opět platí plán.{x}",
+  "Gå med i Discord": "Připojit se k Discordu",
+  "Discord-community": "Komunita na Discordu",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Ptejte se ostatních uživatelů, získejte pomoc a sledujte vývoj v Discordu EnergyWizard."
 }

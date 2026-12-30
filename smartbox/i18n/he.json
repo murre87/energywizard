@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, {x} ומאפשר לג'קוזי להתקרר. בבית התוכנית חוזרת.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, מאפשר למים החמים לנוח (נחסמים במשאבה היכן שנתמך) ולג'קוזי להתקרר. תמיד אפשר לחזור לבית.",
   "och låter spabadet svalna. Hemma följer planen igen.": "ומאפשר לג'קוזי להתקרר. בבית התוכנית חוזרת.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, {x} ומאפשר לג'קוזי להתקרר. בבית התוכנית חוזרת.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, {x} ומאפשר לג'קוזי להתקרר. בבית התוכנית חוזרת.{x}",
+  "Gå med i Discord": "הצטרפו ל-Discord",
+  "Discord-community": "קהילת Discord",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "שאלו משתמשים אחרים, קבלו עזרה ועקבו אחר הפיתוח ב-Discord של EnergyWizard."
 }
