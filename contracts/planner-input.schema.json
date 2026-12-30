@@ -646,6 +646,14 @@
    "x-evidence": "main-code",
    "x-covered-by-scenarios": true
   },
+  "spa_force_temp": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "x-evidence": "main-code",
+   "x-covered-by-scenarios": true
+  },
   "spa_measured_w": {
    "type": [
     "number",

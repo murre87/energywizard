@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "強制加熱をオンにする",
   "Avbryt tvångsvärme": "強制加熱をキャンセル",
   "· tillfällig": "· 一時的",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– スパの上限です。時間が終わると、スパは再びスケジュールに従います。"
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– スパの上限です。時間が終わると、スパは再びスケジュールに従います。",
+  "Högst #° – badets max.": "最大 #° – スパの上限です。",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "最大 # – スパの上限です。時間が過ぎるとスパは再びスケジュールに従います。",
+  "· tillfällig #": "· 一時的 #"
 }

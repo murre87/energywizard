@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "Pornește încălzirea forțată",
   "Avbryt tvångsvärme": "Anulează încălzirea forțată",
   "· tillfällig": "· temporară",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximul căzii. Când timpul expiră, cada își urmează din nou programul."
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximul căzii. Când timpul expiră, cada își urmează din nou programul.",
+  "Högst #° – badets max.": "Cel mult #° – maximul căzii.",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Cel mult # – maximul căzii. Când timpul expiră, cada urmează din nou programul său.",
+  "· tillfällig #": "· temporar #"
 }

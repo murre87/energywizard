@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "開啟強制加熱",
   "Avbryt tvångsvärme": "取消強制加熱",
   "· tillfällig": "· 臨時",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– 浴缸的上限。時間結束後，浴缸會再次按照排程運行。"
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– 浴缸的上限。時間結束後，浴缸會再次按照排程運行。",
+  "Högst #° – badets max.": "最高 #° – 水疗池的上限。",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "最高 # – 水疗池的上限。时间结束后，水疗池将恢复其计划。",
+  "· tillfällig #": "· 临时 #"
 }

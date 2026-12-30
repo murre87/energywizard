@@ -151,17 +151,78 @@ HA_NOTIFY_TOKEN = os.environ.get("HA_NOTIFY_TOKEN", "").strip()
 HA_NOTIFY_SERVICE = os.environ.get("HA_NOTIFY_SERVICE", "notify/mobile_app_emils_telefon").strip().lstrip("/")
 
 
+_LIVE_EQUIPMENT_SV = {
+    "heatpump": "värmepump", "solar": "solceller", "spa": "spabad",
+    "battery": "husbatteri", "car": "elbil", "charger": "laddbox",
+    "meter": "elmätare", "electric_heat": "elvärme", "lamps": "lampor",
+    "smartplug": "smarta uttag",
+}
+_LIVE_PRICE_SV = {
+    "elprisetjustnu": "elprisetjustnu.se", "ha_nordpool": "Nord Pool via Home Assistant",
+    "nordpool": "Nord Pool", "tibber": "Tibber",
+}
+
+
+def _live_notice_text(house: str, version: str, drivers: list[str]) -> tuple[str, str]:
+    """Klarspråk till Emil när ett hus går skugga -> skarpt (2026-12-30).
+
+    Telemetritaggarna (car:manual, soc_target:car_floor_50 …) översätts
+    eller utelämnas — aldrig råa i notisen. Ort och elområde först, vad
+    som styrs skarpt, sedan moln/pris i en rad. Hus-id och version bara
+    som liten fotrad för felsökning. Samma text i push och mejl."""
+    tags = {}
+    equipment = []
+    for raw in drivers or []:
+        tag = str(raw).strip()
+        if not tag or ":" not in tag:
+            continue
+        key, _, value = tag.partition(":")
+        if key in _LIVE_EQUIPMENT_SV:
+            brand = ""
+            if "@" in value:
+                brand = value.split("@", 1)[1].replace("#", " ").strip()
+            label = _LIVE_EQUIPMENT_SV[key]
+            if key == "car" and value.split("@")[0] == "manual":
+                label = "elbil (manuellt angiven)"
+            elif brand:
+                label = f"{label} ({brand})"
+            if label not in equipment:
+                equipment.append(label)
+        else:
+            tags.setdefault(key, []).append(value)
+    city = (tags.get("city") or [""])[0].strip()
+    area = (tags.get("area") or [""])[0].strip()
+    country = (tags.get("country") or [""])[0].strip()
+    where = city or "Ett hushåll"
+    if area:
+        where += f" (elområde {area})"
+    elif country and country != "SE":
+        where += f" ({country})"
+    title = f"⚡ {city or 'Hushåll'} slog på skarp styrning!"
+    lines = [f"{where} gick precis från skuggläge till skarp styrning."]
+    if equipment:
+        lines.append("Styr skarpt: " + ", ".join(equipment) + ".")
+    details = []
+    if "connected" in (tags.get("planner") or []):
+        details.append("molnplanering på")
+    price = (tags.get("price") or [""])[0].strip()
+    if price:
+        details.append("elpris via " + _LIVE_PRICE_SV.get(price, price))
+    for soc in tags.get("soc_target") or []:
+        m = re.fullmatch(r"car_(?:floor_|open_)?(\d+)", soc)
+        if m:
+            details.append(f"bilens laddmål {m.group(1)} %")
+            break
+    if details:
+        lines.append(", ".join(details).capitalize() + ".")
+    lines.append(f"Hus {house[:8]} · version {version}")
+    return title, "\n".join(lines)
+
+
 def _notify_shadow_to_live(house: str, version: str, drivers: list[str]) -> None:
     """Meddela Emil direkt via mejl och valfri HA-pushnotis när ett hushåll växlar
     från Skuggläge (mode:shadow) till skarp styrning (#862)."""
-    eq = [d for d in (drivers or []) if not d.startswith(("mode:", "size:", "temp:", "indoor:"))][:8]
-    eq_str = ", ".join(eq) or "okänd utrustning"
-    title = "⚡ Hushåll slog på skarp styrning!"
-    body_txt = (
-        f"Hus {house[:8]} (v{version}) gick precis från Skuggläge → Skarp styrning!\n"
-        f"Utrustning: {eq_str}\n"
-        f"Tid: {datetime.now(timezone.utc).isoformat()}\n"
-    )
+    title, body_txt = _live_notice_text(house, version, drivers)
     if SMTP_HOST and ALERT_EMAIL_TO:
         try:
             msg = MIMEText(body_txt)
@@ -184,7 +245,7 @@ def _notify_shadow_to_live(house: str, version: str, drivers: list[str]) -> None
                 f"{HA_NOTIFY_URL}/api/services/{HA_NOTIFY_SERVICE}",
                 data=json.dumps({
                     "title": title,
-                    "message": f"Hus {house[:8]} (v{version}) slog på skarp styrning! ({eq_str})",
+                    "message": body_txt,
                     "data": {"tag": f"ew_live_{house[:8]}"},
                 }).encode("utf-8"),
                 headers={

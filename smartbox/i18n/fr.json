@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "Activer le chauffage forcé",
   "Avbryt tvångsvärme": "Annuler le chauffage forcé",
   "· tillfällig": "· temporaire",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– le maximum du spa. Une fois le temps écoulé, le spa suit à nouveau son programme."
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– le maximum du spa. Une fois le temps écoulé, le spa suit à nouveau son programme.",
+  "Högst #° – badets max.": "Au maximum #° – le maximum du spa.",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Au maximum # – le maximum du spa. Une fois le temps écoulé, le spa suit à nouveau son programme.",
+  "· tillfällig #": "· temporaire #"
 }

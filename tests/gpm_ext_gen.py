@@ -35,6 +35,7 @@ def scenarios(seed=SEED, n=N, steps=STEPS):
             "has_spa": rnd.random() < 0.8,
             "spa_force_eco": rnd.random() < 0.15,
             "spa_force_heat": rnd.random() < 0.15,
+            "spa_force_temp": 39.5,
             "spa_target_scheduled": rnd.choice([None, 36.0, 38.5]),
             "spa_bath_note": rnd.choice([None, "Bad kl 19", "Badtid saknas"]),
             "solar_order": rnd.choice([None, None, ["ev", "spa", "hotwater", "house", "battery"], ["spa", "ev", "battery", "house", "hotwater"]]),

@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "Nyalakan pemanasan paksa",
   "Avbryt tvångsvärme": "Batalkan pemanasan paksa",
   "· tillfällig": "· sementara",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maksimum bak mandi. Setelah waktu habis, bak mengikuti jadwalnya lagi."
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maksimum bak mandi. Setelah waktu habis, bak mengikuti jadwalnya lagi.",
+  "Högst #° – badets max.": "Maksimal #° – maksimum spa.",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Maksimal # – maksimum spa. Setelah waktunya habis, spa mengikuti jadwalnya lagi.",
+  "· tillfällig #": "· sementara #"
 }
