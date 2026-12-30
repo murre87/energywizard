@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "ポータルでカード変更や解約ができます。ここに購入ボタンはないので、誤って二重に支払うことはありません。",
   "Period": "期間",
   "Nästa betalning": "次回支払い",
-  "verifierat snitt sparat per månad med smartstyrning": "スマート制御による月平均の検証済み節約額"
+  "verifierat snitt sparat per månad med smartstyrning": "スマート制御による月平均の検証済み節約額",
+  "spärrar varmvattnet i pumpen": "ヒートポンプで給湯をブロックします",
+  "låter varmvattnet vila med sänkta temperaturer": "給湯を下げた温度で休ませます",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "給湯を休ませ（対応する場合はヒートポンプでブロック）、スパを冷まします。いつでもホームに戻せます。",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "不在モードではヒートポンプ自体が給湯をブロックしています。",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "不在モードでは給湯は下げた温度で休んでいます。",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "給湯ブロックはまだ解除できませんでした。EnergyWizardが再試行します。",
+  "varmvatten spärrat av pumpen": "ヒートポンプで給湯ブロック中",
+  "varmvatten vilar med sänkta temperaturer": "給湯は下げた温度で休止中",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "不在モードは家を{x} °Cで凍結防止し、{x}、スパを冷まします。帰宅後は計画に戻ります。",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "不在モードは家を{x} °Cで凍結防止し、お湯を休ませ（対応ポンプでは遮断）、スパを冷まします。いつでもホームに戻せます。",
+  "och låter spabadet svalna. Hemma följer planen igen.": "スパを冷まします。帰宅後は計画に戻ります。",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "不在モードは家を{x} °Cで凍結防止し、{x}、スパを冷まします。帰宅後は計画に戻ります。{x}"
 }

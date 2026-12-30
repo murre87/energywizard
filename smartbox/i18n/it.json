@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Cambia carta o disdici tu stesso nel portale. Qui non ci sono pulsanti di acquisto, quindi non puoi pagare due volte per errore.",
   "Period": "Periodo",
   "Nästa betalning": "Prossimo pagamento",
-  "verifierat snitt sparat per månad med smartstyrning": "media verificata risparmiata al mese con il controllo intelligente"
+  "verifierat snitt sparat per månad med smartstyrning": "media verificata risparmiata al mese con il controllo intelligente",
+  "spärrar varmvattnet i pumpen": "blocca l'acqua calda nella pompa di calore",
+  "låter varmvattnet vila med sänkta temperaturer": "lascia riposare l'acqua calda a temperature ridotte",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "lascia riposare l'acqua calda (bloccata nella pompa di calore dove supportato) e raffreddare la spa. Puoi sempre tornare a Casa.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "L'acqua calda è bloccata dalla pompa di calore stessa in modalità assenza.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "L'acqua calda riposa a temperature ridotte in modalità assenza.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "Il blocco dell'acqua calda non è ancora stato rilasciato. EnergyWizard riproverà.",
+  "varmvatten spärrat av pumpen": "acqua calda bloccata dalla pompa di calore",
+  "varmvatten vilar med sänkta temperaturer": "acqua calda a riposo a temperature ridotte",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "La modalità Fuori casa protegge dal gelo a {x} °C, {x} e lascia raffreddare la spa. A casa il piano torna valido.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "La modalità Fuori casa protegge dal gelo a {x} °C, lascia riposare l'acqua calda (bloccata nella pompa dove supportato) e raffreddare la spa. Puoi sempre tornare a Casa.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "e lascia raffreddare la spa. A casa il piano torna valido.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "La modalità Fuori casa protegge dal gelo a {x} °C, {x} e lascia raffreddare la spa. A casa il piano torna valido.{x}"
 }

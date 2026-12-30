@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "غيّر البطاقة أو ألغِ بنفسك في البوابة. لا توجد أزرار شراء هنا، فلا يمكنك الدفع مرتين بالخطأ.",
   "Period": "الفترة",
   "Nästa betalning": "الدفعة التالية",
-  "verifierat snitt sparat per månad med smartstyrning": "متوسط موثّق تم توفيره شهريًا بالتحكم الذكي"
+  "verifierat snitt sparat per månad med smartstyrning": "متوسط موثّق تم توفيره شهريًا بالتحكم الذكي",
+  "spärrar varmvattnet i pumpen": "يحظر الماء الساخن في المضخة الحرارية",
+  "låter varmvattnet vila med sänkta temperaturer": "يترك الماء الساخن في حالة راحة عند درجات حرارة منخفضة",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "يترك الماء الساخن في حالة راحة (محظور في المضخة الحرارية حيثما كان مدعومًا) ويترك السبا يبرد. يمكنك دائمًا العودة إلى المنزل.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "الماء الساخن محظور بواسطة المضخة الحرارية نفسها في وضع الغياب.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "الماء الساخن في حالة راحة عند درجات حرارة منخفضة في وضع الغياب.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "تعذر إلغاء حظر الماء الساخن بعد. سيحاول EnergyWizard مرة أخرى.",
+  "varmvatten spärrat av pumpen": "الماء الساخن محظور بواسطة المضخة الحرارية",
+  "varmvatten vilar med sänkta temperaturer": "الماء الساخن في حالة راحة عند درجات حرارة منخفضة",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، {x} ويترك السبا يبرد. في المنزل تعود الخطة.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، ويترك الماء الساخن يستريح (يُحظر في المضخة حيث يُدعم) والسبا يبرد. يمكنك دائمًا العودة إلى المنزل.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "ويترك السبا يبرد. في المنزل تعود الخطة.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، {x} ويترك السبا يبرد. في المنزل تعود الخطة.{x}"
 }

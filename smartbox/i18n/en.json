@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Change card or cancel yourself in the portal. There are no buy buttons here, so you cannot accidentally pay twice.",
   "Period": "Period",
   "Nästa betalning": "Next payment",
-  "verifierat snitt sparat per månad med smartstyrning": "verified average saved per month with smart steering"
+  "verifierat snitt sparat per månad med smartstyrning": "verified average saved per month with smart steering",
+  "spärrar varmvattnet i pumpen": "blocks the hot water in the heat pump",
+  "låter varmvattnet vila med sänkta temperaturer": "lets the hot water rest at lowered temperatures",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "lets the hot water rest (blocked in the heat pump where supported) and lets the spa cool down. You can always switch back to Home.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "The hot water is blocked by the heat pump itself in away mode.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "The hot water rests at lowered temperatures in away mode.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "The hot-water block could not be released yet. EnergyWizard will try again.",
+  "varmvatten spärrat av pumpen": "hot water blocked by the heat pump",
+  "varmvatten vilar med sänkta temperaturer": "hot water resting at lowered temperatures",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Away frost-protects the house at {x} °C, {x} and lets the spa cool down. At home the plan applies again.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Away frost-protects the house at {x} °C, lets the hot water rest (blocked in the pump where supported) and lets the spa cool down. You can always switch back to Home.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "and lets the spa cool down. At home the plan applies again.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Away frost-protects the house at {x} °C, {x} and lets the spa cool down. At home the plan applies again.{x}"
 }

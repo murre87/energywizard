@@ -61,7 +61,7 @@ def test_command_arguments_match_the_method_signatures():
 
 def _sample_args(dev, cmd):
     sample = {"intent": "charge", "power_w": 2000, "mode": "auto", "hvac_mode": "heat", "temperature": 21.0, "amps": 16, "reason": "plan", "phases": 3,
-              "delta": 1.0, "offset": -1.0, "minutes": 30, "active": True, "target_c": 21.0, "pct": 50, "temp_c": 38.0, "enable": True, "on": True}
+              "delta": 1.0, "offset": -1.0, "minutes": 30, "active": True, "target_c": 21.0, "pct": 50, "temp_c": 38.0, "enable": True, "on": True, "function": 34}
     return {a: sample[a] for a in contracts.COMMANDS[dev][cmd] if a != "now"}
 
 

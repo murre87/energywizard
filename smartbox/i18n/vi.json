@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Đổi thẻ hoặc tự hủy trong cổng thông tin. Không có nút mua ở đây, nên bạn không thể vô tình trả hai lần.",
   "Period": "Kỳ",
   "Nästa betalning": "Thanh toán tiếp theo",
-  "verifierat snitt sparat per månad med smartstyrning": "trung bình đã xác minh tiết kiệm mỗi tháng với điều khiển thông minh"
+  "verifierat snitt sparat per månad med smartstyrning": "trung bình đã xác minh tiết kiệm mỗi tháng với điều khiển thông minh",
+  "spärrar varmvattnet i pumpen": "chặn nước nóng trong bơm nhiệt",
+  "låter varmvattnet vila med sänkta temperaturer": "để nước nóng nghỉ ở nhiệt độ thấp hơn",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "để nước nóng nghỉ (bị chặn trong bơm nhiệt nếu được hỗ trợ) và để spa nguội. Bạn luôn có thể chuyển lại về Nhà.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "Nước nóng bị chính bơm nhiệt chặn ở chế độ vắng nhà.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "Nước nóng nghỉ ở nhiệt độ thấp hơn ở chế độ vắng nhà.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "Chưa thể gỡ chặn nước nóng. EnergyWizard sẽ thử lại.",
+  "varmvatten spärrat av pumpen": "nước nóng bị bơm nhiệt chặn",
+  "varmvatten vilar med sänkta temperaturer": "nước nóng nghỉ ở nhiệt độ thấp hơn",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, {x} và để spa nguội dần. Ở nhà kế hoạch áp dụng lại.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, để nước nóng nghỉ (chặn trong bơm nếu được hỗ trợ) và spa nguội dần. Bạn luôn có thể chuyển lại về Nhà.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "và để spa nguội dần. Ở nhà kế hoạch áp dụng lại.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, {x} và để spa nguội dần. Ở nhà kế hoạch áp dụng lại.{x}"
 }

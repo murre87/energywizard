@@ -44,6 +44,18 @@ class HeatPumpDriver(ABC):
         """Request a configured boost/release. The caller owns scheduling/lifetime."""
         return False
 
+    def read_aux(self):
+        """Pumpens AUX-funktion som (funktion, på), eller None när pumpen
+        saknar verifierad AUX-spärrpunkt. Bara drivrutiner med belagd
+        spärr (Nibe S1155/S1255, Block hot water) svarar annat än None."""
+        return None
+
+    def write_aux(self, function=None, on=None) -> bool:
+        """Skriv AUX-funktion och/eller på/av. True bara vid bekräftad
+        återläsning. Att häva en spärr (on=False) är återställning och
+        går igenom även i skuggläge hos drivrutiner som stödjer det."""
+        return False
+
     def read_state(self) -> dict:
         """Normaliserad bild (alla fält valfria, None = okänt): mode (ur MODES), indoor_temp, outdoor_temp,
         running, power_w, energy_kwh, fault, plus tillägg curve_offset, heat_output_w, cop, defrosting,

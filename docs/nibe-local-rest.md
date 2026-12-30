@@ -198,9 +198,25 @@ start with `control_enabled: true` in shadow mode and watch the log.
 ## Scope and verification limits
 
 This addition supplies transport, validated readings and explicit absolute-setting
-writes. It does not add temporary-boost scheduling, AUX-based heating blocks, timed
-pause, curve-offset control, hygiene-cycle scheduling or a cloud replay path. Those
-require their own lifecycle and recovery design. No installation-specific controls,
+writes. It does not add temporary-boost scheduling, timed pause, curve-offset
+control, hygiene-cycle scheduling or a cloud replay path. Those require their
+own lifecycle and recovery design.
+
+## Away-mode hot-water block (S1155/S1255)
+
+Lowered hot-water start/stop temperatures do not always stop charging in away
+mode. On S1155/S1255 the driver therefore also exposes the pump's own AUX
+block: register 2740 selects the function (34 = Block hot water), register
+2741 switches it on/off (NIBE Modbus S-series manual; pump software 2.4.3 or
+later). The preset bindings apply only to those two models and only with
+`control_enabled: true` and an exact `expected_product`; explicit
+`points.aux_function`/`points.aux_control` bindings must still point at
+2740/2741. Every write is metadata-checked and read back. The lifecycle
+(ownership, hourly re-read, release before homecoming, legionella cap,
+honest resting fallback) lives in `smartbox/away_hot_water_block.py`.
+Releasing a block EnergyWizard set is restoration and goes through even in
+shadow mode; setting it never does. Idea from larsfrisk's fork; the code is
+our own. No installation-specific controls,
 identifiers, credentials or private source paths are included.
 
 REST readback can lag actual applied settings on some points. Such points cannot be

@@ -18,6 +18,7 @@ import weather   # Hämtar och cachelagrar väderprognos inkl. solprognos
 import gps_home  # bilens hemkomst ur GPS (approaching)
 import indoor_hold  # håll givarnas innetemp när de glappar en kort stund
 import away_recovery  # hemkomst: latchad start, rampat börvärde, datumstädning
+import away_hot_water_block  # pumpens egen varmvatten-spärr i bortaläge (Nibe S1155/S1255)
 import electric_heat  # elvärme i skugga (#431): räknar börvärde, skriver inte
 import ev_rules  # per bil: bara sol / maxpris (#427, #429)
 import trip_plan  # appens resplan: engångsmål idag/imorgon
@@ -3430,6 +3431,24 @@ while True:
                 _battery.update(plan=None, plan_at=None)
                 _away_plan_state["force_ev"] = True
             _away_plan_state["key"] = _away_key
+            # Pumpens egen varmvatten-spärr i bortaläge: sätts/hävs här, statusen
+            # går till gpm (ärlig logg) och ew_settings (app/WD visar samma).
+            # Manuell pump/varmvatten-överstyrning vinner alltid över spärren.
+            _hw_block_status, _hw_block_log, _hw_block_legionella = (None, [], None)
+            try:
+                _hw_block_status, _hw_block_log, _hw_block_legionella = \
+                    away_hot_water_block.AwayHotWaterBlock(_ew_settings).tick(
+                        heat_pump_driver, away=bool(away_mode_enabled),
+                        recovering=bool(away_recovering), shadow=shadow.active(),
+                        permitted=(all_overrides.get("pump_smart_mode", "auto") != "manual"
+                                   and all_overrides.get("hotwater", "auto") != "on"
+                                   and not control_owners.hotwater_off()),
+                        water_temp=water_temp, days_since_legionella=days_since_leg,
+                        legionella_max_days=leg_max_days, legionella_temp=leg_temp)
+                if _hw_block_status != _ew_settings.get("away_hw_block_status"):
+                    _ew_settings.update(away_hw_block_status=_hw_block_status)
+            except Exception as _hwb_exc:
+                print(f"⚠️ Varmvatten-spärren: {_hwb_exc}")
             
             dynamic_base_load_profile = learning.get_base_load_profile()
 
@@ -3918,6 +3937,7 @@ while True:
                 'spa_should_heat_now': spa_should_heat_now, 'away_mode_active': away_mode_enabled,
                 'away_target_temp': cfg.get('away_target_temp', 15.0),
                 'hw_probability': max_hw_prob, 'away_recovering': away_recovering, 'away_ramp_target': _away_ramp_target,
+                'away_hw_block_status': _hw_block_status,
                 'hw_profile': hw_profile, 'hw_ml': _ew_settings.get('hw_ml'),      # ML-styrt varmvatten (hw_ml.py)
                 'temp_cheap': cfg.get("temp_cheap", 22.0), 'temp_expensive': cfg.get("temp_expensive", 20.0),
                 'support_rate': support_rate,   # kr/kWh, elstöd (#606). Saknas: komfortavvägningen är som förut.
@@ -3975,6 +3995,12 @@ while True:
             gpm_actions = _planner.evaluate(gpm_engine, gpm_state)      # local: samma som gpm_engine.evaluate; shadow: dessutom jämförelse mot planerarens egen process
             _core_api_publish(gpm_actions) if _core_api else None       # Core-API (steg 6a/6b): beslutet och planen
             gpm_actions["log"] = legionella_text.explain(gpm_actions["log"], days_since_leg, leg_max_days, leg_temp, shadow.active(), never=last_leg is None)   # #583
+            if _hw_block_legionella is not None:
+                # Spärren är släppt för legionella-värmning: målet vinner över
+                # bortalägets sänkta varmvattenmål tills tanken är uppe.
+                gpm_actions["water_target_temp"] = _hw_block_legionella
+                gpm_actions["pump_run_water"] = True
+            gpm_actions["log"] += _hw_block_log
             for _eh_line in electric_heat.plan((house_cfg or {}).get("electric_heat"), gpm_actions.get("pump_mode"),
                                               homeassistant.get_power_w):
                 gpm_actions["log"].append(_eh_line)   # #431: börvärde och uppmätt effekt, ingen skrivning till elementet

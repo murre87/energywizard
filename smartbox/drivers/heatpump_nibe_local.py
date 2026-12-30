@@ -3,7 +3,8 @@
 Enable menu 7.5.15. Read presets: S1155/S1255 and S735/S735C (same register map).
 Local variable IDs, Modbus addresses and cloud IDs are distinct.
 Writes require explicit configuration; boost lifetime belongs to its caller.
-No AUX blocks or cloud replay.
+AUX hot-water block (function 34) on S1155/S1255 only, metadata-checked;
+no cloud replay.
 See docs/nibe-local-rest.md for the evidence and hardware verification limits.
 """
 import base64
@@ -162,10 +163,85 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
             return None
         return binding
 
+    # AUX via Modbus (Nibes Modbus-manual S-serien): register 2740 väljer
+    # funktion (34 = Block hot water), 2741 slår på/av. Pumpversion 2.4.3+.
+    # Bara S1155/S1255 får preset-bindningarna; andra modeller kräver
+    # explicita points.aux_function/aux_control i installationen.
+    _AUX_MODELS = re.compile(r"\bS(?:1155|1255)(?:\b|-)", re.I)
+
+    def _aux_bindings(self):
+        # Bara S1155/S1255: spärrpunkten är belagd där, ingen annanstans.
+        product = self._product or str(self._expected_product or "")
+        if not self._AUX_MODELS.search(product):
+            return None
+        fn = self._bindings.get('aux_function')
+        ctl = self._bindings.get('aux_control')
+        if isinstance(fn, dict) and isinstance(ctl, dict):
+            return fn, ctl
+        return ({"register": 2740, "register_type": "MODBUS_HOLDING_REGISTER",
+                 "unit": "", "allowed_values": [34]},
+                {"register": 2741, "register_type": "MODBUS_HOLDING_REGISTER",
+                 "unit": "", "allowed_values": [0, 1]})
+
+    def read_aux(self):
+        bindings = self._aux_bindings()
+        if bindings is None:
+            return None
+        try:
+            points = self._read_points()
+            values = []
+            for binding in bindings:
+                _, point = self._resolve(points, binding, writable=True)
+                if point['metadata']['divisor'] != 1:
+                    return None
+                values.append(_number(point))
+            function, on = values
+            if function != int(function) or on not in (0, 1):
+                return None
+            return int(function), bool(on)
+        except (LocalRestError, KeyError, TypeError, ValueError, OverflowError):
+            return None
+
+    def write_aux(self, function=None, on=None):
+        bindings = self._aux_bindings()
+        if bindings is None or not self._control or not self._expected_product:
+            return False
+        # Explicita bindningar måste peka på de belagda registren; en
+        # felkonfigurerad bindning får aldrig skriva någon annanstans.
+        if bindings[0].get("register") != 2740 or bindings[1].get("register") != 2741:
+            return False
+        if function is not None:
+            if function != 34:
+                return False
+            if not self._write_aux_field('aux_function', bindings[0], 34):
+                return False
+        if on is not None:
+            if type(on) is not bool:
+                return False
+            if not self._write_aux_field('aux_control', bindings[1], 1 if on else 0):
+                return False
+        return True
+
+    def _write_aux_field(self, field, binding, value):
+        # _write läser bindningen ur self._bindings; preset-bindningen
+        # läggs in tillfälligt så samma metadata-/återläsningskontroller gäller.
+        had = field in self._bindings
+        previous = self._bindings.get(field)
+        self._bindings[field] = binding
+        try:
+            return self._write(field, value)
+        finally:
+            if had:
+                self._bindings[field] = previous
+            else:
+                self._bindings.pop(field, None)
+
     def capabilities(self):
         caps = set(super().capabilities())
         if self._control and self._expected_product and self._boost_binding():
             caps.add('hot_water_boost')
+        if self._control and self._expected_product and self._aux_bindings():
+            caps.add('hot_water_block')
         return frozenset(caps)
 
     def read_hot_water_boost(self):
@@ -363,12 +439,13 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
             # Förskjutningen är ett enhetslöst heltal i steg, aldrig grader
             if binding.get("unit", "") != "" or isinstance(value, bool) or not isinstance(value, int):
                 return False
-        elif field not in {'operating_mode', 'hot_water_boost'} and binding.get("unit") != "°C":
+        elif field not in {'operating_mode', 'hot_water_boost', 'aux_function', 'aux_control'} and binding.get("unit") != "°C":
             return False
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
             return False
         from drivers.host import shadow
-        if shadow.active() and not (field == 'hot_water_boost' and getattr(self, '_boost_live_in_shadow', False)):
+        if shadow.active() and not (field == 'hot_water_boost' and getattr(self, '_boost_live_in_shadow', False)) \
+                and not (field == 'aux_control' and value == 0):
             shadow.record("NIBE local REST", f"{field}={value}")
             return True
         try:
@@ -425,8 +502,8 @@ class NibeLocalHeatPumpDriver(HeatPumpDriver):
                     and minimum != maximum and not minimum <= raw <= maximum):
                 return False
             # Unknown firmware bounds require explicit installation bounds, never an unbounded write.
-            limits = binding.get("allowed_values") if field in {'operating_mode','hot_water_boost'} else binding.get("limits")
-            if field in {'operating_mode','hot_water_boost'}:
+            limits = binding.get("allowed_values") if field in {'operating_mode','hot_water_boost','aux_function','aux_control'} else binding.get("limits")
+            if field in {'operating_mode','hot_water_boost','aux_function','aux_control'}:
                 if not isinstance(limits, list) or value not in limits:
                     return False
             elif not (isinstance(limits, list) and len(limits) == 2 and limits[0] <= value <= limits[1]):

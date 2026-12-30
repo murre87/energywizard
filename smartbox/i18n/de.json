@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Karte wechseln oder selbst im Portal kündigen. Hier gibt es keine Kaufknöpfe, du kannst also nicht versehentlich doppelt zahlen.",
   "Period": "Zeitraum",
   "Nästa betalning": "Nächste Zahlung",
-  "verifierat snitt sparat per månad med smartstyrning": "verifizierter Durchschnitt pro Monat mit smarter Steuerung gespart"
+  "verifierat snitt sparat per månad med smartstyrning": "verifizierter Durchschnitt pro Monat mit smarter Steuerung gespart",
+  "spärrar varmvattnet i pumpen": "sperrt das Warmwasser in der Wärmepumpe",
+  "låter varmvattnet vila med sänkta temperaturer": "lässt das Warmwasser bei abgesenkten Temperaturen ruhen",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "lässt das Warmwasser ruhen (in der Wärmepumpe gesperrt, wo unterstützt) und den Whirlpool abkühlen. Du kannst jederzeit zu Zuhause zurückwechseln.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "Das Warmwasser wird im Abwesenheitsmodus von der Wärmepumpe selbst gesperrt.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "Das Warmwasser ruht im Abwesenheitsmodus bei abgesenkten Temperaturen.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "Die Warmwassersperre konnte noch nicht aufgehoben werden. EnergyWizard versucht es erneut.",
+  "varmvatten spärrat av pumpen": "Warmwasser von der Wärmepumpe gesperrt",
+  "varmvatten vilar med sänkta temperaturer": "Warmwasser ruht bei abgesenkten Temperaturen",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Abwesend schützt das Haus bei {x} °C vor Frost, {x} und lässt den Spa abkühlen. Zu Hause gilt wieder der Plan.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Abwesend schützt das Haus bei {x} °C vor Frost, lässt das Warmwasser ruhen (in der Pumpe gesperrt, wo unterstützt) und den Spa abkühlen. Sie können jederzeit zu Zuhause zurückwechseln.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "und lässt den Spa abkühlen. Zu Hause gilt wieder der Plan.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Abwesend schützt das Haus bei {x} °C vor Frost, {x} und lässt den Spa abkühlen. Zu Hause gilt wieder der Plan.{x}"
 }

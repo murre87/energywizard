@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Ganti kartu atau batalkan sendiri di portal. Tidak ada tombol beli di sini, jadi Anda tidak bisa tidak sengaja membayar dua kali.",
   "Period": "Periode",
   "Nästa betalning": "Pembayaran berikutnya",
-  "verifierat snitt sparat per månad med smartstyrning": "rata-rata terverifikasi yang dihemat per bulan dengan kontrol cerdas"
+  "verifierat snitt sparat per månad med smartstyrning": "rata-rata terverifikasi yang dihemat per bulan dengan kontrol cerdas",
+  "spärrar varmvattnet i pumpen": "memblokir air panas di pompa panas",
+  "låter varmvattnet vila med sänkta temperaturer": "membiarkan air panas beristirahat pada suhu yang diturunkan",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "membiarkan air panas beristirahat (diblokir di pompa panas jika didukung) dan membiarkan spa mendingin. Anda selalu dapat kembali ke Rumah.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "Air panas diblokir oleh pompa panas itu sendiri dalam mode pergi.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "Air panas beristirahat pada suhu yang diturunkan dalam mode pergi.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "Blokir air panas belum dapat dilepas. EnergyWizard akan mencoba lagi.",
+  "varmvatten spärrat av pumpen": "air panas diblokir oleh pompa panas",
+  "varmvatten vilar med sänkta temperaturer": "air panas beristirahat pada suhu yang diturunkan",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Mode Pergi melindungi rumah dari beku pada {x} °C, {x} dan membiarkan spa mendingin. Di rumah rencana berlaku lagi.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Mode Pergi melindungi rumah dari beku pada {x} °C, membiarkan air panas beristirahat (diblokir di pompa bila didukung) dan spa mendingin. Anda selalu dapat kembali ke Rumah.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "dan membiarkan spa mendingin. Di rumah rencana berlaku lagi.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Mode Pergi melindungi rumah dari beku pada {x} °C, {x} dan membiarkan spa mendingin. Di rumah rencana berlaku lagi.{x}"
 }
