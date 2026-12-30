@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "Zapnout vynucený ohřev",
   "Avbryt tvångsvärme": "Zrušit vynucený ohřev",
   "· tillfällig": "· dočasná",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximum vířivky. Po uplynutí času se vířivka znovu řídí svým plánem."
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximum vířivky. Po uplynutí času se vířivka znovu řídí svým plánem.",
+  "Högst #° – badets max.": "Nejvýše #° – maximum vířivky.",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Nejvýše # – maximum vířivky. Po uplynutí času se vířivka znovu řídí svým plánem.",
+  "· tillfällig #": "· dočasně #"
 }

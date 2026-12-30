@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "Erzwungene Heizung einschalten",
   "Avbryt tvångsvärme": "Erzwungene Heizung abbrechen",
   "· tillfällig": "· temporär",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan."
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan.",
+  "Högst #° – badets max.": "Höchstens #° – das Maximum des Whirlpools.",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Höchstens # – das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan.",
+  "· tillfällig #": "· vorübergehend #"
 }

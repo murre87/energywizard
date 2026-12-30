@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "הפעל חימום מאולץ",
   "Avbryt tvångsvärme": "בטל חימום מאולץ",
   "· tillfällig": "· זמנית",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– המקסימום של הג'קוזי. כשהזמן נגמר, הג'קוזי חוזר ללוח הזמנים שלו."
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– המקסימום של הג'קוזי. כשהזמן נגמר, הג'קוזי חוזר ללוח הזמנים שלו.",
+  "Högst #° – badets max.": "לכל היותר #° – המקסימום של הג'קוזי.",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "לכל היותר # – המקסימום של הג'קוזי. כשנגמר הזמן, הג'קוזי חוזר ללוח הזמנים שלו.",
+  "· tillfällig #": "· זמני #"
 }

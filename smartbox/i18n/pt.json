@@ -6835,5 +6835,8 @@
   "Slå på tvångsvärme": "Ligar o aquecimento forçado",
   "Avbryt tvångsvärme": "Cancelar o aquecimento forçado",
   "· tillfällig": "· temporária",
-  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– o máximo da banheira. Quando o tempo termina, a banheira volta a seguir o seu horário."
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– o máximo da banheira. Quando o tempo termina, a banheira volta a seguir o seu horário.",
+  "Högst #° – badets max.": "No máximo #° – o máximo do spa.",
+  "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "No máximo # – o máximo do spa. Quando o tempo terminar, o spa volta a seguir o seu horário.",
+  "· tillfällig #": "· temporário #"
 }
