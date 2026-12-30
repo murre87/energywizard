@@ -6714,5 +6714,10 @@
   "🌡️ Klimatet är på": "🌡️ 空調開著",
   "🌡️ Klimatet är på{v1}": "🌡️ 空調開著{v1}",
   "❄️ Kyla": "❄️ 冷氣",
-  "🌡️ Klimat": "🌡️ 空調"
+  "🌡️ Klimat": "🌡️ 空調",
+  "Bilen väcks…": "汽車正在喚醒…",
+  "Stänger av…": "正在關閉…",
+  "ute -#°": "-# ° 外部 :",
+  "⏳ Bilen väcks…{x}": "⏳ 汽車正在喚醒…{x}",
+  "⏳ Stänger av…{x}": "⏳ 正在關閉…{x}"
 }

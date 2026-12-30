@@ -2244,7 +2244,7 @@ async function renderElbil() {
     <div class="grid cargrid" style="margin-bottom:16px">
       ${d.cars.map(c => {
         const wk = (d.schedule || {})[c.id] || [];
-        return `<div class="card">
+        return `<div class="card${c.climate_state === "heat" ? " heating" : c.climate_state === "cool" ? " cooling" : ""}">${c.climate_state === "heat" || c.climate_state === "cool" ? `<div class="climwaves ${c.climate_state}" aria-hidden="true"><i></i><i></i></div>` : ""}
         <div style="font-size:1.05rem;font-weight:700">🚗 ${esc(c.name)}</div>
         <div class="v" style="margin:10px 0 2px;font-size:1.6rem">${fmt(c.soc, 0, "%")}</div>
         <div class="note">${c.stale ? badge("warn", "⚠️ gammalt värde") : badge("on", "live")} ${c.status ? "· " + esc(c.status) : ""}</div>
@@ -2252,6 +2252,7 @@ async function renderElbil() {
         ${c.stop_note && c.stop_note.text ? `<div class="note" style="margin-top:6px">${c.stop_note.kind === "stop" ? "Senaste laddstopp" : "Laddar inte"}${c.stop_note.at ? " " + new Date(c.stop_note.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}: ${esc(c.stop_note.text)}${c.stop_note.diag ? `<div class="note">Laddboxen rapporterar: ${esc(c.stop_note.diag)}</div>` : ""}</div>` : ""}
         <div class="note" style="margin-top:6px">⚡ ${fmt(c.power_kw, 1, " kW")} just nu${c.planned_kwh_today != null ? ` · 📅 ${fmt(c.planned_kwh_today, 1, "")} kWh planerat idag` : ""}</div>
         ${c.limits ? `<div class="note">🔌 ${c.limits.phases === "auto" ? "Faser: auto" : c.limits.phases + "-fas"}${c.limits.phases_src === "inlärt" ? " (inlärt)" : ""} · max ${c.limits.max_a} A${c.limits.max_a_src === "inlärt" ? " (inlärt av laddningarna)" : c.limits.max_a_src === "standard" ? " (standard)" : ""}</div>` : ""}
+        ${c.climate_pending === "on" && (!c.climate_state || c.climate_state === "off") ? `<div class="note">⏳ Bilen väcks…</div>` : c.climate_pending === "off" && c.climate_state && c.climate_state !== "off" ? `<div class="note">⏳ Stänger av…</div>` : ""}
         ${c.climate_temp != null ? `<div class="note">🌡️ Kupé ${c.climate_temp.toFixed(0)} °C${c.climate_state === "heat" ? " · 🔥 Värmen är på" : c.climate_state === "cool" ? " · ❄️ Kylningen är på" : c.climate_state && c.climate_state !== "off" ? " · 🌡️ Klimatet är på" : ""}</div>` : (c.climate_state === "heat" ? `<div class="note">🔥 Värmen är på</div>` : c.climate_state === "cool" ? `<div class="note">❄️ Kylningen är på</div>` : c.climate_state && c.climate_state !== "off" ? `<div class="note">🌡️ Klimatet är på</div>` : "")}
         ${(() => { const ma = (c.limits || {}).max_a || 16;           // #182: förklaring på varje knapp
           const t = { start: `Laddar nu med ${ma} A, före planen och elpriset. Gäller tills du trycker Auto eller Stoppa. Säkringsskyddet gäller fortfarande.`,

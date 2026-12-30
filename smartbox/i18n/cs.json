@@ -6714,5 +6714,10 @@
   "🌡️ Klimatet är på": "🌡️ Klimatizace je zapnutá",
   "🌡️ Klimatet är på{v1}": "🌡️ Klimatizace je zapnutá{v1}",
   "❄️ Kyla": "❄️ Chlazení",
-  "🌡️ Klimat": "🌡️ Klimatizace"
+  "🌡️ Klimat": "🌡️ Klimatizace",
+  "Bilen väcks…": "Auto se probouzí…",
+  "Stänger av…": "Vypíná se…",
+  "ute -#°": "venku -#°",
+  "⏳ Bilen väcks…{x}": "⏳ Auto se probouzí…{x}",
+  "⏳ Stänger av…{x}": "⏳ Vypíná se…{x}"
 }

@@ -6714,5 +6714,10 @@
   "🌡️ Klimatet är på": "🌡️ Climatizarea este pornită",
   "🌡️ Klimatet är på{v1}": "🌡️ Climatizarea este pornită{v1}",
   "❄️ Kyla": "❄️ Răcire",
-  "🌡️ Klimat": "🌡️ Climatizare"
+  "🌡️ Klimat": "🌡️ Climatizare",
+  "Bilen väcks…": "Mașina se trezește…",
+  "Stänger av…": "Se oprește…",
+  "ute -#°": "în afara -# °",
+  "⏳ Bilen väcks…{x}": "⏳ Mașina se trezește…{x}",
+  "⏳ Stänger av…{x}": "⏳ Se oprește…{x}"
 }

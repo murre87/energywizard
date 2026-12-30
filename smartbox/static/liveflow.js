@@ -176,7 +176,9 @@
       + `<circle cx="${hub.x}" cy="${hub.y - 30}" r="20" fill="var(--raise2, var(--card2, #1b1b27))" stroke="var(--line)" stroke-width="1"/>`
       + `<path d="M${hub.x - 10} ${hub.y - 27} L${hub.x} ${hub.y - 40} L${hub.x + 10} ${hub.y - 27} V${hub.y - 17} H${hub.x - 10} Z" fill="none" stroke="var(--flowline, #8b5cf6)" stroke-width="2" stroke-linejoin="round"/>`
       + `<text x="${hub.x}" y="${hub.y + 12}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--txt)">${esc(hubName === "Hemmet" ? "Huset" : hubName)}</text>`
-      + `<text x="${hub.x}" y="${hub.y + 38}" text-anchor="middle" font-size="22" font-weight="900" fill="var(--txt)">${hk}</text></g>`;
+      + `<text x="${hub.x}" y="${hub.y + 34}" text-anchor="middle" font-size="22" font-weight="900" fill="var(--txt)">${hk}</text>`
+      + (house && house.ute_c != null ? `<text x="${hub.x}" y="${hub.y + 52}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--mut)">ute ${f1(house.ute_c)}°</text>` : "")
+      + `</g>`;
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Elen just nu">${paths}${dots}${hubSvg}${cards}</svg>`;
   }
 
@@ -238,7 +240,7 @@
     const s = G.hub * 2;
     const hubSvg = `<g data-flow-key="hub" ${opts.hubAttrs || ""} style="cursor:pointer" transform="translate(${hub.x - G.hub},${hub.y - G.hub})"><rect width="${s}" height="${s}" rx="${c ? 18 : 26}" fill="var(--card2, #171F2E)" stroke="var(--acc)" stroke-width="${c ? 1.6 : 2}"/>
       <path d="M${s * .32} ${s * .47} L${s / 2} ${s * .31} L${s * .68} ${s * .47} V${s * .68} H${s * .32} Z" fill="none" stroke="var(--acc)" stroke-width="${c ? 2 : 2.5}" stroke-linejoin="round"/>
-      <text x="${s / 2}" y="${s * .9}" text-anchor="middle" font-size="${G.fs.hub}" font-weight="800" fill="var(--txt)">${hk}</text></g>`;
+      <text x="${s / 2}" y="${s * (house && house.ute_c != null ? .82 : .9)}" text-anchor="middle" font-size="${G.fs.hub}" font-weight="800" fill="var(--txt)">${hk}</text>${house && house.ute_c != null ? `<text x="${s / 2}" y="${s * .97}" text-anchor="middle" font-size="${c ? 8.5 : 11}" font-weight="600" fill="var(--mut)">ute ${f1(house.ute_c)}°</text>` : ""}</g>`;
     return `<svg viewBox="0 0 ${G.W} ${H}" style="width:100%;height:auto;display:block${c ? "" : `;max-width:${G.W * 1.1}px;margin:0 auto`}" role="img" aria-label="Elen just nu">${paths}${dots}${hubSvg}${cards}</svg>`;
   }
   // Preserve SVG/SMIL element identity across polls so active dots keep moving.

@@ -142,7 +142,7 @@ const slice = src.slice(src.indexOf("function hero"), src.indexOf("function sunW
 const stubs = {
   statusInfo: () => ({ t: "Inte hemma" }), ring: () => "", staleChip: () => "", chargerStaleChip: () => "",
   heatChip: () => "", climateKind: (c) => c.climate_mode || (c.climate_on ? "climate" : null), esc: (x) => String(x), ER: () => "owner", planLink: (c, t) => t, solarText: () => "",
-  actions: () => "", stopNote: () => "", hhmm: () => "", f1: (x, d = 1) => (x == null ? "–" : Number(x).toFixed(d)),
+  actions: () => "", stopNote: () => "", hhmm: () => "", climWait: () => null, climWaves: () => "", f1: (x, d = 1) => (x == null ? "–" : Number(x).toFixed(d)),
 };
 const { hero, compact } = new Function(...Object.keys(stubs), slice + "\nreturn { hero, compact };")(...Object.values(stubs));
 const base = { key: "bil", name: "Leaf", soc: 86, home: false, plugged: false, climate_on: false,

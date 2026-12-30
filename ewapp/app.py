@@ -952,6 +952,35 @@ def climate_mode(st: dict, c: dict, is_driving: bool):
     return "climate"
 
 
+CLIMATE_PENDING_MAX_S = 12 * 60   # samma gräns som car_climate_watch ger upp efter
+
+
+def climate_pending(ov: dict, key: str, cmode, is_driving: bool, now_s=None):
+    """Vänteläge efter värmeknappen: "on" (bilen väcks) | "off" (stänger av) | None.
+
+    Läses ur samma överstyrning som smartbox/car_climate_watch följer upp,
+    plus tidsstämpeln appen sätter vid trycket. Utan färsk stämpel (gammal
+    överstyrning, schemavärme) visas inget vänteläge, och efter 12 minuter
+    försvinner det alltid - statusen får aldrig fastna i "väcks" om bilen
+    inte svarar. Bevisat på/av (cmode) vinner alltid över vänteläget."""
+    if is_driving:
+        return None
+    want = ov.get(f"{key}_climate")
+    if want in (None, "", "off"):
+        return None
+    at = intval(ov.get(f"{key}_climate_at"))
+    now_s = time.time() if now_s is None else now_s
+    if not at or not 0 <= now_s - at <= CLIMATE_PENDING_MAX_S:
+        return None
+    if want == "off_pending":
+        return "off" if cmode is not None else None
+    try:
+        float(want)
+    except (TypeError, ValueError):
+        return None
+    return "on" if cmode is None else None
+
+
 def cabin_c(st: dict, inside_entity, climate_entity):
     """Kupétemperaturen under Bil (#610). Egen givare går före. Annars climate-entitetens
     current_temperature, så temperaturen syns även när kupévärmen är av. Saknas båda: None."""
@@ -1266,6 +1295,7 @@ def car_state(key: str, st: dict, ov: dict) -> dict:
             # Klimatet är igång när man kör - det är inte "förvärmning". Visas hemma och borta, bara inte i körläge.
             "driving": _drv,
             "climate_on": _cmode is not None, "climate_mode": _cmode,
+            "climate_pending": climate_pending(ov, key, _cmode, _drv),
             "has_climate": bool(c.get("climate")), "inside": cabin_c(st, c["inside"], c.get("climate")),
             "age_h": age_h(st, c["soc"]), "facts": car_facts(key, st), "plan": plan_segments(key, soc, c["cap_kwh"]), "plan_all": plan_blocks_ui(key, soc, c["cap_kwh"]), "plan_slots": plan_slots(key), "solar": solar_info(ov),
             "guest": _guest_of(ov, key),
@@ -1590,6 +1620,9 @@ async def action(car: str, request: Request):
             raise HTTPException(409, "Ingen värme vald för bilen - välj bilens klimatentitet i installationen")
         ok = H.set_car_climate(c["climate"], "heat_cool" if on else "off", 21.0 if on else None)
         set_override(f"{car}_climate", "21.0" if on else "off_pending")   # smartbox/car_climate_watch.py följer upp tills bilen värmer/stängt av
+        # Tidsstämpel för "Bilen väcks…"-vänteläget i appen. Bara vid lyckat
+        # kommando: ett fel ska aldrig visas som att bilen håller på att vakna.
+        set_override(f"{car}_climate_at", str(int(time.time())) if ok else "")
         _cache["t"] = 0.0
         if not ok:
             raise HTTPException(502, "Bilen svarade inte på klimatkommandot")
