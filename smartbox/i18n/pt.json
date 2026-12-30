@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "O modo Ausente protege a casa da geada a {x} °C, {x} e deixa o spa arrefecer. Em casa o plano volta a aplicar-se.{x}",
   "Gå med i Discord": "Junte-se ao Discord",
   "Discord-community": "Comunidade no Discord",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Pergunte a outros utilizadores, receba ajuda e acompanhe o desenvolvimento no Discord do EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Pergunte a outros utilizadores, receba ajuda e acompanhe o desenvolvimento no Discord do EnergyWizard.",
+  "Tvångsvärme": "Aquecimento forçado",
+  "Tillfällig temperatur": "Temperatura temporária",
+  "Högst": "No máximo",
+  "Slå på tvångsvärme": "Ligar o aquecimento forçado",
+  "Avbryt tvångsvärme": "Cancelar o aquecimento forçado",
+  "· tillfällig": "· temporária",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– o máximo da banheira. Quando o tempo termina, a banheira volta a seguir o seu horário."
 }

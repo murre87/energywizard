@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Abwesend schützt das Haus bei {x} °C vor Frost, {x} und lässt den Spa abkühlen. Zu Hause gilt wieder der Plan.{x}",
   "Gå med i Discord": "Discord beitreten",
   "Discord-community": "Discord-Community",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Stelle Fragen an andere Nutzer, erhalte Hilfe und verfolge die Entwicklung im EnergyWizard-Discord."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Stelle Fragen an andere Nutzer, erhalte Hilfe und verfolge die Entwicklung im EnergyWizard-Discord.",
+  "Tvångsvärme": "Erzwungene Heizung",
+  "Tillfällig temperatur": "Temporäre Temperatur",
+  "Högst": "Höchstens",
+  "Slå på tvångsvärme": "Erzwungene Heizung einschalten",
+  "Avbryt tvångsvärme": "Erzwungene Heizung abbrechen",
+  "· tillfällig": "· temporär",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan."
 }

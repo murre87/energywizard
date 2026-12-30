@@ -4949,7 +4949,7 @@ async def api_spa():
                     "onboarding_missing": _onboarding_missing()}
         cfg = _settings_row(c, ("spa_force_heat", "spa_normal_temp", "spa_max_temp", "spa_low_temp",
                                 "spa_schedule_enabled", "spa_target_datetime", "spa_target_temp"))
-        ov = _overrides(c, ("spa_force_eco", "spa_force_eco_until"))
+        ov = _overrides(c, ("spa_force_eco", "spa_force_eco_until", "spa_force_heat_until", "spa_force_temp"))
         hist = c.execute(text(local_sql("""SELECT date_trunc('hour', timestamp AT TIME ZONE __EW_TIMEZONE__) h, avg(spa_temp), avg(spa_target),
                                         avg(spa_heater_running::int) FROM sensor_log WHERE timestamp > now() - interval '24 hours'
                                  GROUP BY 1 ORDER BY 1"""))).fetchall()
@@ -4965,6 +4965,9 @@ async def api_spa():
             "heater_running": (None if row.get("spa_heater_running") is None and row.get("spa_temp") is None and row.get("spa_power_w") is None else bool(row.get("spa_heater_running"))), "power_w": _n(row.get("spa_power_w")),
             "signal_pct": _n(row.get("spa_signal_pct")), "rf_channel": _n(row.get("spa_rf_channel")),
             "force_heat": bool(cfg.get("spa_force_heat")),
+            "force_temp": _to.spa_force_temp(ov) if cfg.get("spa_force_heat") else None,
+            "force_until": (int(float(ov["spa_force_heat_until"]))
+                            if cfg.get("spa_force_heat") and ov.get("spa_force_heat_until") else None),
             # Eco-flaggan ärligt: manuell Eco som fortfarande gäller (utgången
             # tid = Auto även innan motorn skrivit tillbaka). Faktiskt läge i
             # badet finns inte i sensor_log, så eco_actual är None här.

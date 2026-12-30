@@ -103,6 +103,58 @@ def plan(overrides: dict, car_ids, now_ts: float):
     return updates, ended
 
 
+SPA_FORCE_MIN_C, SPA_FORCE_MAX_C = 20.0, 40.0
+SPA_FORCE_MAX_MIN = 24 * 60
+
+
+def spa_force_plan(temp, until_ts, minutes_value, now_ts, max_temp=None):
+    """Validera tvångsvärme: (tillfällig temp, sluttid unix) eller ValueError.
+
+    Temp kläms aldrig tyst över enhetens max: över max (eller 40 °C hårda
+    gränsen) avvisas, så UI:t ärligt visar vad som gäller. Sluttid: vald
+    tidpunkt eller längd, 15 min–24 h framåt. Utan val: None/None =
+    äldre beteende (max-temp till midnatt, appen sätter tiden)."""
+    t = None
+    if temp is not None and str(temp).strip() != "":
+        try:
+            t = float(str(temp).replace(",", "."))
+        except ValueError:
+            raise ValueError("Ogiltig temperatur")
+        cap = SPA_FORCE_MAX_C
+        try:
+            if max_temp is not None:
+                cap = min(cap, float(max_temp))
+        except (TypeError, ValueError):
+            pass
+        if not (SPA_FORCE_MIN_C <= t <= cap):
+            raise ValueError(f"Temperaturen måste vara {SPA_FORCE_MIN_C:g}–{cap:g} °C")
+        t = round(t * 2) / 2
+    until = None
+    if until_ts is not None and str(until_ts).strip() != "":
+        try:
+            until = float(until_ts)
+        except (TypeError, ValueError):
+            raise ValueError("Ogiltig sluttid")
+    elif minutes_value is not None and str(minutes_value).strip() != "":
+        try:
+            mins = int(minutes_value)
+        except (TypeError, ValueError):
+            raise ValueError("Ogiltig sluttid")
+        until = now_ts + mins * 60
+    if until is not None and not (now_ts + 15 * 60 <= until <= now_ts + SPA_FORCE_MAX_MIN * 60):
+        raise ValueError("Sluttiden måste vara 15 minuter till 24 timmar framåt")
+    return t, (int(until) if until is not None else None)
+
+
+def spa_force_temp(overrides: dict):
+    """Sparad tillfällig temp eller None (äldre tvångsvärme utan val)."""
+    try:
+        t = float(str((overrides or {}).get("spa_force_temp") or "").strip())
+    except ValueError:
+        return None
+    return t if SPA_FORCE_MIN_C <= t <= SPA_FORCE_MAX_C else None
+
+
 def spa_eco_manual(overrides: dict, now_ts: float) -> bool:
     """Manuellt vald Eco som fortfarande gäller. Utgången tid = Auto, även
     om motorn ännu inte hunnit skriva tillbaka override:n (nattloop

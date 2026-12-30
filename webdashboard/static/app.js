@@ -3428,6 +3428,14 @@ async function renderSpabad() {
     <div class="card" style="margin-bottom:16px">
       <h2>🎛️ Styrning</h2>
       <div class="togglerow"><span>Tvångsvärme (värm nu, oavsett pris)</span><label class="switch"><input type="checkbox" id="spaforce" ${d.force_heat ? "checked" : ""}><span class="slider"></span></label></div>
+      ${d.force_heat ? `<div class="note" style="margin:6px 0">Tvångsvärme på${d.force_temp ? ` · tillfällig ${fmt(d.force_temp, 1, "°C")}` : ""}${d.force_until ? ` · slutar ${new Date(d.force_until * 1000).toLocaleString([], {hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric"})}` : ""} – sedan Auto.</div>` : ""}
+      <div class="numfield" style="margin:8px 0;flex-wrap:wrap;gap:10px">
+        <label>Tillfällig temperatur <input type="number" id="spaforcetemp" step="0.5" min="20" max="${esc(Math.min(40, d.max_temp ?? 40))}" value="${esc(d.force_temp ?? d.target ?? 38)}"> °C</label>
+        <label>Slutar <input type="datetime-local" id="spaforceuntil" value="${esc(d.force_until ? new Date(d.force_until * 1000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : new Date(Date.now() + 2 * 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16))}"></label>
+        <button class="icobtn" id="spaforcego">Slå på tvångsvärme</button>
+        ${d.force_heat ? `<button class="icobtn" id="spaforceoff">Avbryt tvångsvärme</button>` : ""}
+      </div>
+      <div class="note">Högst ${fmt(Math.min(40, d.max_temp ?? 40), 1, "°C")} – badets max. När tiden gått ut följer badet sitt schema igen.</div>
       <div class="togglerow"><span>Eco-läge (håll nere temperaturen)</span><label class="switch"><input type="checkbox" id="spaeco" ${d.eco ? "checked" : ""}><span class="slider"></span></label></div>
       <button class="icobtn" id="spaautobtn" style="margin-top:10px">Auto (följ schemat)</button>
     </div>
@@ -3506,7 +3514,15 @@ async function renderSpabad() {
       });
       new ResizeObserver(() => chart.resize()).observe(el);
     }
-    document.getElementById("spaforce").onchange = (e) => toggleAction(e.target, () => postAction("api/home-action/spa_heat", { value: e.target.checked }));
+    document.getElementById("spaforce").onchange = (e) => toggleAction(e.target, () => postAction("api/home-action/spa_heat", e.target.checked
+      ? { value: true, temp: parseFloat(document.getElementById("spaforcetemp").value),
+          until: Math.floor(new Date(document.getElementById("spaforceuntil").value).getTime() / 1000) }
+      : { value: false })).then(renderSpabad);
+    document.getElementById("spaforcego").onclick = () => postAction("api/home-action/spa_heat",
+      { value: true, temp: parseFloat(document.getElementById("spaforcetemp").value),
+        until: Math.floor(new Date(document.getElementById("spaforceuntil").value).getTime() / 1000) }).then(renderSpabad);
+    const foff = document.getElementById("spaforceoff");
+    if (foff) foff.onclick = () => postAction("api/home-action/spa_heat", { value: false }).then(renderSpabad);
     document.getElementById("spaeco").onchange = (e) => toggleAction(e.target, () => postAction("api/home-action/spa_eco", { value: e.target.checked }));
     document.getElementById("spaautobtn").onclick = () => postAction("api/home-action/spa_auto", {}).then(renderSpabad);
   }

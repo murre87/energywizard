@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Modul Absent protejează casa de îngheț la {x} °C, {x} și lasă spa-ul să se răcească. Acasă planul se aplică din nou.{x}",
   "Gå med i Discord": "Alătură-te pe Discord",
   "Discord-community": "Comunitatea Discord",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Întreabă alți utilizatori, primește ajutor și urmărește dezvoltarea în Discordul EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Întreabă alți utilizatori, primește ajutor și urmărește dezvoltarea în Discordul EnergyWizard.",
+  "Tvångsvärme": "Încălzire forțată",
+  "Tillfällig temperatur": "Temperatură temporară",
+  "Högst": "Cel mult",
+  "Slå på tvångsvärme": "Pornește încălzirea forțată",
+  "Avbryt tvångsvärme": "Anulează încălzirea forțată",
+  "· tillfällig": "· temporară",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximul căzii. Când timpul expiră, cada își urmează din nou programul."
 }

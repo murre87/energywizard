@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Mode Pergi melindungi rumah dari beku pada {x} °C, {x} dan membiarkan spa mendingin. Di rumah rencana berlaku lagi.{x}",
   "Gå med i Discord": "Gabung Discord",
   "Discord-community": "Komunitas Discord",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Tanya pengguna lain, dapatkan bantuan, dan ikuti perkembangan di Discord EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Tanya pengguna lain, dapatkan bantuan, dan ikuti perkembangan di Discord EnergyWizard.",
+  "Tvångsvärme": "Pemanasan paksa",
+  "Tillfällig temperatur": "Suhu sementara",
+  "Högst": "Maksimal",
+  "Slå på tvångsvärme": "Nyalakan pemanasan paksa",
+  "Avbryt tvångsvärme": "Batalkan pemanasan paksa",
+  "· tillfällig": "· sementara",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maksimum bak mandi. Setelah waktu habis, bak mengikuti jadwalnya lagi."
 }

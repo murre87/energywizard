@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Fjarvera frostverndar húsið við {x} °C, {x} og lætur heita pottinn kólna. Heima gildir áætlunin aftur.{x}",
   "Gå med i Discord": "Vertu með á Discord",
   "Discord-community": "Discord-samfélag",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Spurðu aðra notendur, fáðu hjálp og fylgstu með þróuninni á Discord EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Spurðu aðra notendur, fáðu hjálp og fylgstu með þróuninni á Discord EnergyWizard.",
+  "Tvångsvärme": "Þvinguð hitun",
+  "Tillfällig temperatur": "Tímabundið hitastig",
+  "Högst": "Að hámarki",
+  "Slå på tvångsvärme": "Kveikja á þvingaðri hitun",
+  "Avbryt tvångsvärme": "Hætta við þvingaða hitun",
+  "· tillfällig": "· tímabundið",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– hámark baðsins. Þegar tíminn rennur út fylgir baðið áætlun sinni aftur."
 }
