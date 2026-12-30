@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "不在モードは家を{x} °Cで凍結防止し、{x}、スパを冷まします。帰宅後は計画に戻ります。{x}",
   "Gå med i Discord": "Discordに参加",
   "Discord-community": "Discordコミュニティ",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "他のユーザーに質問し、助けを得て、EnergyWizardのDiscordで開発の様子をフォローしましょう。"
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "他のユーザーに質問し、助けを得て、EnergyWizardのDiscordで開発の様子をフォローしましょう。",
+  "Tvångsvärme": "強制加熱",
+  "Tillfällig temperatur": "一時的な温度",
+  "Högst": "最大",
+  "Slå på tvångsvärme": "強制加熱をオンにする",
+  "Avbryt tvångsvärme": "強制加熱をキャンセル",
+  "· tillfällig": "· 一時的",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– スパの上限です。時間が終わると、スパは再びスケジュールに従います。"
 }

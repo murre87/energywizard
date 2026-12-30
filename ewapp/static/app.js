@@ -618,7 +618,7 @@ function husTiles() {
   const h = H.heat, w = H.water, sp = H.spa, pw = H.power;
   const pct = pw.limit_kw && pw.total_w != null ? Math.min(100, (pw.total_w / 1000 / pw.limit_kw) * 100) : 0;
   const spaLinks = `<div class="tilelink"><button class="link" data-a="spaready" style="padding:0;font-size:.82rem">${sp.ready_at ? `Klart ${esc(sp.ready_at)} (${f1(sp.ready_temp)}°) – ändra` : "Ställ in: klart kl…"}</button>${ROLE !== "guest" ? ` · <button class="link" data-a="spabath" style="padding:0;font-size:.82rem">Badtider${(sp.bath_windows || []).some((x) => x.on) ? ` (${(sp.bath_windows || []).filter((x) => x.on).length})` : ""}</button>` : ""}</div><div class="seg"><button data-a="spa" data-k="spa_auto" data-v="1" class="${!sp.force_heat && !sp.eco ? "on" : ""}" title="Följer sitt eget schema, som Home Assistant styr">Auto</button><button data-a="spa" data-k="spa_heat" data-v="${sp.force_heat ? 0 : 1}" class="${sp.force_heat ? "on" : ""}">Värm nu</button><button data-a="spa" data-k="spa_eco" data-v="${sp.eco ? 0 : 1}" class="${sp.eco ? "on" : ""}">Eco</button></div>`;
-  const spaNote = `Mål ${f1(sp.target)}° · ${esc(sp.heater || "")}${sp.error && !/^(none|ok|null|unknown|unavailable)$/i.test(String(sp.error).trim()) ? ` · ${esc(sp.error)}` : ""}${sp.eco_actual && !sp.eco_manual ? " · Eco på (automatisk)" : ""}${sp.force_heat_until ? ` · Auto om ${hwLeft(sp.force_heat_until)}` : sp.eco_until ? ` · Auto om ${hwLeft(sp.eco_until)}` : ""}`;
+  const spaNote = `Mål ${f1(sp.target)}° · ${esc(sp.heater || "")}${sp.error && !/^(none|ok|null|unknown|unavailable)$/i.test(String(sp.error).trim()) ? ` · ${esc(sp.error)}` : ""}${sp.eco_actual && !sp.eco_manual ? " · Eco på (automatisk)" : ""}${sp.force_heat && sp.force_temp ? ` · Tillfällig ${f1(sp.force_temp)}°` : ""}${sp.force_heat_until ? ` · slutar ${new Date(sp.force_heat_until * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})} · Auto om ${hwLeft(sp.force_heat_until)}` : sp.eco_until ? ` · Auto om ${hwLeft(sp.eco_until)}` : ""}`;
   const away = `<section class="card tile wide"><h4>Hemma eller borta</h4><div class="note">${awayNote(H)}</div>${seg("away", H.away ? "away" : "home", [["home", "Hemma"], ["away", "Borta"]])}
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><label class="note"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return" value="${esc(awayFuture(H.away_return))}" min="${nowLocalMin()}" style="max-width:100%"></label>
   <button class="mini" data-a="awayreturn">Spara hemkomst</button>${H.away_return ? `<button class="mini" data-a="awayreturnclear">Ta bort hemkomst</button>` : ""}</div>
@@ -2531,6 +2531,26 @@ async function reportSheet() {
   <div class="setrow note"><b style="flex:1">Dag</b><b style="width:56px;text-align:right">Förbr.</b><b style="width:48px;text-align:right">Sol</b><b style="width:48px;text-align:right">Bil</b><b style="width:48px;text-align:right">${esc(moneyUnit())}</b></div>
   ${d.days.map((x) => `<div class="setrow"><span style="flex:1">${esc(x.d)}</span><span style="width:56px;text-align:right">${f1(x.use, 0)}</span><span style="width:48px;text-align:right">${f1(x.sun, 0)}</span><span style="width:48px;text-align:right">${f1(x.ev, 0)}</span><span style="width:48px;text-align:right">${f1(x.cost, 0)}</span></div>`).join("")}<div class="note">kWh per dygn. Kostnaden är spotpris utan nätavgifter.</div>`);
 }
+function spaForceSheet() {
+  const sp = H && H.spa || {}; let temp = sp.force_temp || sp.target || 38;
+  const cap = Math.min(40, sp.max_temp || 40); temp = Math.min(cap, Math.max(20, temp));
+  const dflt = new Date(Date.now() + 2 * 3600000);
+  let when = new Date(dflt.getTime() - dflt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const draw = () => sheet(`<h3>Tvångsvärme</h3><div class="note">Värm badet nu, oavsett pris. Välj tillfällig temperatur och när tvångsvärmen ska sluta – sedan följer badet sitt schema igen.</div>
+  <div class="setrow"><span>Tillfällig temperatur</span><div class="step"><button data-v="t-">−</button><span>${f1(temp)}°</span><button data-v="t+">+</button></div></div>
+  <div class="note">Högst ${f1(cap)}° – badets max.</div>
+  <div class="setrow"><span>Slutar</span><input id="sfw" type="datetime-local" value="${esc(when)}" style="font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);max-width:100%"></div>
+  <div class="seg"><button data-v="go">Slå på tvångsvärme</button><button data-v="no">Avbryt</button></div>`);
+  draw();
+  $("#sheet").onclick = async (e) => { const b = e.target.closest("[data-v]"); if (!b) { if (e.target.id === "sheet") closeSheet(); return; }
+    const w = $("#sfw"); if (w && w.value) when = w.value;
+    if (b.dataset.v === "t+") { temp = Math.min(cap, temp + 0.5); draw(); }
+    else if (b.dataset.v === "t-") { temp = Math.max(20, temp - 0.5); draw(); }
+    else if (b.dataset.v === "no") closeSheet();
+    else if (b.dataset.v === "go") { const until = Math.floor(new Date(when).getTime() / 1000);
+      try { const r = await api("home/spa_heat", { value: true, temp, until }); closeSheet(); toast(r.msg); H = await api("home"); render(); }
+      catch (er) { toast(er.message); } } };
+}
 function spaReadySheet() {
   const sp = H && H.spa || {}; let temp = sp.ready_temp || 38; const dflt = new Date(Date.now() + 86400000); dflt.setHours(18, 0, 0, 0); let when = new Date(dflt.getTime() - dflt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const draw = () => sheet(`<h3>Spabadet klart till…</h3><div class="note">${sp.ready_at ? `Nu satt: ${esc(sp.ready_at)} – ${f1(sp.ready_temp)}°` : "Ingen tid satt just nu."}</div><div class="setrow"><span>Klart</span><input id="swd" type="date" value="${esc(when.slice(0, 10))}" style="font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt)"> <input id="swt" class="hhmm" type="text" inputmode="numeric" maxlength="5" placeholder="TT:MM" autocomplete="off" value="${esc(when.slice(11, 16))}" style="font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);width:5.6em;text-align:center"></div>
@@ -2818,6 +2838,7 @@ document.addEventListener("click", async (e) => {
     } catch (er) { toast(er.message); }
     settingsSheet(); return;
   }
+  if (a === "spa" && b.dataset.k === "spa_heat" && v === "1") return spaForceSheet();
   if (a === "spa") { buzz(); try { const r = await api("home/" + b.dataset.k, { value: v === "1" }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } return; }
   if (a === "energy" && b.dataset.k === "limit" && +v < 100 && !b.dataset.ok) {      // 0–75 % stryper solelen: kräver bekräftelse så att det inte sker av misstag
     sheet(`<h3>Begränsa solelen till ${v} %?</h3><div class="note">Exporten och solproduktionen begränsas tills du väljer 100 % igen. AI:n släpper begränsningen själv bara vid minuspris.</div><button class="big stop" data-x="ok">Ja, begränsa till ${v} %</button><button class="mini" data-x="no">Avbryt</button>`);

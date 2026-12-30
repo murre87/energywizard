@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, {x} và để spa nguội dần. Ở nhà kế hoạch áp dụng lại.{x}",
   "Gå med i Discord": "Tham gia Discord",
   "Discord-community": "Cộng đồng Discord",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Hỏi người dùng khác, nhận trợ giúp và theo dõi quá trình phát triển trong Discord của EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Hỏi người dùng khác, nhận trợ giúp và theo dõi quá trình phát triển trong Discord của EnergyWizard.",
+  "Tvångsvärme": "Sưởi cưỡng bức",
+  "Tillfällig temperatur": "Nhiệt độ tạm thời",
+  "Högst": "Tối đa",
+  "Slå på tvångsvärme": "Bật sưởi cưỡng bức",
+  "Avbryt tvångsvärme": "Hủy sưởi cưỡng bức",
+  "· tillfällig": "· tạm thời",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– mức tối đa của bồn tắm. Khi hết thời gian, bồn sẽ theo lịch trình trở lại."
 }

@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Režim Mimo chrání dům před mrazem na {x} °C, {x} a nechá vířivku vychladnout. Doma opět platí plán.{x}",
   "Gå med i Discord": "Připojit se k Discordu",
   "Discord-community": "Komunita na Discordu",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Ptejte se ostatních uživatelů, získejte pomoc a sledujte vývoj v Discordu EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Ptejte se ostatních uživatelů, získejte pomoc a sledujte vývoj v Discordu EnergyWizard.",
+  "Tvångsvärme": "Vynucený ohřev",
+  "Tillfällig temperatur": "Dočasná teplota",
+  "Högst": "Nejvýše",
+  "Slå på tvångsvärme": "Zapnout vynucený ohřev",
+  "Avbryt tvångsvärme": "Zrušit vynucený ohřev",
+  "· tillfällig": "· dočasná",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximum vířivky. Po uplynutí času se vířivka znovu řídí svým plánem."
 }

@@ -2210,12 +2210,17 @@ while True:
                         # så återställningen inte missas om minut 59 hoppas över (tung iteration/omstart).
                         if last_midnight_reset_date != now.date():
                             last_midnight_reset_date = now.date()
-                            if is_force:
+                            # Vald sluttid efter midnatt respekteras; bara
+                            # äldre tvångsvärme utan framtida tid nollställs.
+                            _until0 = timed_override.until(all_overrides, "spa_force_heat")
+                            if is_force and not (_until0 and _until0 > time.time()):
                                 cur_main.execute("UPDATE system_settings SET spa_force_heat = FALSE WHERE id = 1")
                                 conn_main.commit()
                                 cfg["spa_force_heat"] = False
                                 logger.set_override("spa_force_heat_until", "")
                                 all_overrides["spa_force_heat_until"] = ""
+                                logger.set_override("spa_force_temp", "")
+                                all_overrides["spa_force_temp"] = ""
                                 print("🌙 Midnattsåterställning: Stänger av spabadets Tvångsvärme för det nya dygnet.")
                         # #877: synlig expiry (appen sätter spa_force_heat_until till midnatt).
                         _spa_until = timed_override.until(all_overrides, "spa_force_heat")
@@ -2225,6 +2230,8 @@ while True:
                             cfg["spa_force_heat"] = False
                             logger.set_override("spa_force_heat_until", "")
                             all_overrides["spa_force_heat_until"] = ""
+                            logger.set_override("spa_force_temp", "")
+                            all_overrides["spa_force_temp"] = ""
                             print("⏱️ Spabadets tvångsvärme: tiden gick ut - tillbaka till Auto.")
             except Exception as e:
                 print(f"❌ Kunde inte läsa spa_force_heat från databasen: {e}")
@@ -3929,7 +3936,7 @@ while True:
                 'spa_normal_temp': cfg.get("spa_normal_temp", 34.0), 'days_since_legionella': days_since_leg,
                 'last_heartbeat': last_heartbeat, 'legionella_max_days': leg_max_days,
                 'legionella_temp': leg_temp,
-                'spa_force_heat': cfg.get("spa_force_heat", False), 'spa_force_eco': all_overrides.get("spa_force_eco") == "on",
+                'spa_force_heat': cfg.get("spa_force_heat", False), 'spa_force_temp': timed_override.spa_force_temp(all_overrides), 'spa_force_eco': all_overrides.get("spa_force_eco") == "on",
                 'spa_max_temp': cfg.get("spa_max_temp", 40.0), 'spa_low_temp': cfg.get("spa_low_temp", 15.0),
                 'spa_target_scheduled': _spa_sched_temp, 'spa_target_scheduled_active': spa_schedule_active,
                 'spa_bath_note': spa_bath_note,

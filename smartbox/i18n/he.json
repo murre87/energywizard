@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, {x} ומאפשר לג'קוזי להתקרר. בבית התוכנית חוזרת.{x}",
   "Gå med i Discord": "הצטרפו ל-Discord",
   "Discord-community": "קהילת Discord",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "שאלו משתמשים אחרים, קבלו עזרה ועקבו אחר הפיתוח ב-Discord של EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "שאלו משתמשים אחרים, קבלו עזרה ועקבו אחר הפיתוח ב-Discord של EnergyWizard.",
+  "Tvångsvärme": "חימום מאולץ",
+  "Tillfällig temperatur": "טמפרטורה זמנית",
+  "Högst": "לכל היותר",
+  "Slå på tvångsvärme": "הפעל חימום מאולץ",
+  "Avbryt tvångsvärme": "בטל חימום מאולץ",
+  "· tillfällig": "· זמנית",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– המקסימום של הג'קוזי. כשהזמן נגמר, הג'קוזי חוזר ללוח הזמנים שלו."
 }

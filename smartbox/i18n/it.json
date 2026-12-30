@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "La modalità Fuori casa protegge dal gelo a {x} °C, {x} e lascia raffreddare la spa. A casa il piano torna valido.{x}",
   "Gå med i Discord": "Unisciti a Discord",
   "Discord-community": "Comunità Discord",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Chiedi ad altri utenti, ricevi aiuto e segui lo sviluppo nel Discord di EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Chiedi ad altri utenti, ricevi aiuto e segui lo sviluppo nel Discord di EnergyWizard.",
+  "Tvångsvärme": "Riscaldamento forzato",
+  "Tillfällig temperatur": "Temperatura temporanea",
+  "Högst": "Al massimo",
+  "Slå på tvångsvärme": "Attiva il riscaldamento forzato",
+  "Avbryt tvångsvärme": "Annulla il riscaldamento forzato",
+  "· tillfällig": "· temporanea",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– il massimo della vasca. Scaduto il tempo, la vasca segue di nuovo il suo programma."
 }

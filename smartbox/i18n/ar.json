@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، {x} ويترك السبا يبرد. في المنزل تعود الخطة.{x}",
   "Gå med i Discord": "انضم إلى Discord",
   "Discord-community": "مجتمع Discord",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "اسأل مستخدمين آخرين واحصل على المساعدة وتابع التطوير في Discord الخاص بـ EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "اسأل مستخدمين آخرين واحصل على المساعدة وتابع التطوير في Discord الخاص بـ EnergyWizard.",
+  "Tvångsvärme": "التدفئة القسرية",
+  "Tillfällig temperatur": "درجة حرارة مؤقتة",
+  "Högst": "بحد أقصى",
+  "Slå på tvångsvärme": "تشغيل التدفئة القسرية",
+  "Avbryt tvångsvärme": "إلغاء التدفئة القسرية",
+  "· tillfällig": "· مؤقتة",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– الحد الأقصى للحوض. عند انتهاء الوقت يعود الحوض إلى جدوله."
 }

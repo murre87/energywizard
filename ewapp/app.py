@@ -1858,6 +1858,8 @@ def home():
                     "force_heat": bool(cfg.get("spa_force_heat")), "eco": _eco_manual, "eco_manual": _eco_manual,
                     "eco_actual": _spa_eco_actual(st),
                     "force_heat_until": intval(ov.get("spa_force_heat_until")) or None if cfg.get("spa_force_heat") else None,
+                    "force_temp": timed_override.spa_force_temp(ov) if cfg.get("spa_force_heat") else None,
+                    "max_temp": float(cfg["spa_max_temp"]) if cfg.get("spa_max_temp") is not None else 40.0,
                     "eco_until": intval(ov.get("spa_force_eco_until")) or None if _eco_manual else None,
                     "ready_at": (cfg["spa_target_datetime"].astimezone(tz()).strftime("%a %H:%M") if cfg.get("spa_schedule_enabled") and cfg.get("spa_target_datetime") else None), "ready_temp": cfg.get("spa_target_temp") if cfg.get("spa_schedule_enabled") else None, "power_w": num(st, "sensor.smartbox_effekt_spa"), "error": (lambda e: e if e and str(e).lower() not in ("unavailable", "unknown", "none", "ok", "no error") else None)(val(st, SPA_E["error"]) if SPA_E.get("error") else None)},
             "power": {"total_w": num(st, "sensor.smartbox_effekt_total"), "error": _power_error(st), "ev_w": num(st, "sensor.smartbox_effekt_elbil"), "limit_kw": cfg.get("power_limit_kw"),
@@ -1885,17 +1887,34 @@ async def home_action(what: str, request: Request):
         dur = "" if not mins else (f" i {mins // 60} h" if mins % 60 == 0 else f" i {mins} min")
         return {"ok": True, "msg": {"auto": "Auto", "on": "Tvingar PÅ", "off": "Tvingar FRÅN"}[v] + (" – värme" if what == "heat" else " – varmvatten") + dur}
     if what == "spa_heat":
+        # Vald tillfällig temp + sluttid (Emil 2026-12-30); utan val äldre
+        # beteende: max-temp till midnatt. Valideras mot enhetens max.
+        temp = until = None
+        if v:
+            try:
+                temp, until = timed_override.spa_force_plan(
+                    body.get("temp"), body.get("until"), body.get("minutes"),
+                    time.time(), get_settings_row().get("spa_max_temp"))
+            except ValueError as e:
+                raise HTTPException(400, str(e))
         with ENGINE.begin() as c:
             c.execute(text("UPDATE system_settings SET spa_force_heat = :v WHERE id = 1"), {"v": bool(v)})
-        # #877: synlig expiry - tvångsvärmen gäller till midnatt (motorn nollställer då).
-        set_override("spa_force_heat_until", str(int(_next_midnight_ts())) if v else "")
-        return {"ok": True, "msg": "Spabad: värmer nu (till midnatt, sedan Auto)" if v else "Spabad: tvångsvärme av"}
+        set_override("spa_force_temp", f"{temp:g}" if (v and temp is not None) else "")
+        set_override("spa_force_heat_until",
+                     str(until or int(_next_midnight_ts())) if v else "")
+        if not v:
+            return {"ok": True, "msg": "Spabad: tvångsvärme av – Auto igen"}
+        _end = dt.datetime.fromtimestamp(until or _next_midnight_ts(), tz()).strftime("%H:%M")
+        return {"ok": True, "msg": (f"Spabad: tvångsvärme till {temp:g} °C, slutar {_end} – sedan Auto"
+                                    if temp is not None else
+                                    f"Spabad: värmer nu (slutar {_end}, sedan Auto)")}
     if what == "spa_auto":                                   # Auto = följer sitt eget schema (HA/smartboxen styr): inget tvång, ingen Eco-överstyrning
         with ENGINE.begin() as c:
             c.execute(text("UPDATE system_settings SET spa_force_heat = FALSE WHERE id = 1"))
         set_override("spa_force_eco", "auto")
         set_override("spa_force_eco_until", "")
         set_override("spa_force_heat_until", "")
+        set_override("spa_force_temp", "")
         return {"ok": True, "msg": "Spabad: Auto – följer sitt schema"}
     if what == "spa_eco":
         set_override("spa_force_eco", "on" if v else "auto")
@@ -3743,6 +3762,7 @@ def _spa_apply(option: str) -> None:
     with ENGINE.begin() as c:
         c.execute(text("UPDATE system_settings SET spa_force_heat = :v WHERE id = 1"), {"v": option == "Värm nu"})
     set_override("spa_force_heat_until", str(int(_next_midnight_ts())) if option == "Värm nu" else "")
+    set_override("spa_force_temp", "")
     set_override("spa_force_eco", "on" if option == "Eco" else "auto")
     set_override("spa_force_eco_until", str(int(time.time() + 24 * 3600)) if option == "Eco" else "")
 

@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Le mode Absent protège la maison du gel à {x} °C, {x} et laisse le spa refroidir. À la maison, le plan s'applique à nouveau.{x}",
   "Gå med i Discord": "Rejoindre Discord",
   "Discord-community": "Communauté Discord",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Posez vos questions aux autres utilisateurs, obtenez de l'aide et suivez le développement sur le Discord d'EnergyWizard."
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Posez vos questions aux autres utilisateurs, obtenez de l'aide et suivez le développement sur le Discord d'EnergyWizard.",
+  "Tvångsvärme": "Chauffage forcé",
+  "Tillfällig temperatur": "Température temporaire",
+  "Högst": "Au maximum",
+  "Slå på tvångsvärme": "Activer le chauffage forcé",
+  "Avbryt tvångsvärme": "Annuler le chauffage forcé",
+  "· tillfällig": "· temporaire",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– le maximum du spa. Une fois le temps écoulé, le spa suit à nouveau son programme."
 }

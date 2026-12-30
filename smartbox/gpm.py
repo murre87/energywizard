@@ -1789,7 +1789,10 @@ class GlobalPriorityManager:
         # --- Prio 11: MANUELL TVÅNGSVÄRME ---
         # FIX: borttaget meningslöst villkor 'not disable_spa_force_heat' (sattes aldrig till True).
         if state.get('spa_force_heat', False):
-            actions["spa_target"] = state.get('spa_max_temp', 40.0)
+            # Vald tillfällig temp vinner, aldrig över enhetens max / 40 °C.
+            _cap = min(float(state.get('spa_max_temp', 40.0) or 40.0), 40.0)
+            _ft = state.get('spa_force_temp')
+            actions["spa_target"] = min(float(_ft), _cap) if _ft else _cap
             actions["spa_eco"] = False
             actions["log"].append("🔥 Prio 11 (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.")
 

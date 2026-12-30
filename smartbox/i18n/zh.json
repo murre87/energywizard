@@ -6828,5 +6828,12 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "离家模式将房屋防冻保持在 {x} °C，{x}，并让水疗池冷却。回家后恢复计划。{x}",
   "Gå med i Discord": "加入 Discord",
   "Discord-community": "Discord 社群",
-  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "在 EnergyWizard 的 Discord 中向其他使用者提問、獲得協助並追蹤開發進度。"
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "在 EnergyWizard 的 Discord 中向其他使用者提問、獲得協助並追蹤開發進度。",
+  "Tvångsvärme": "強制加熱",
+  "Tillfällig temperatur": "臨時溫度",
+  "Högst": "最高",
+  "Slå på tvångsvärme": "開啟強制加熱",
+  "Avbryt tvångsvärme": "取消強制加熱",
+  "· tillfällig": "· 臨時",
+  "– badets max. När tiden gått ut följer badet sitt schema igen.": "– 浴缸的上限。時間結束後，浴缸會再次按照排程運行。"
 }
