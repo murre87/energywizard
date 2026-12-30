@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.478 (2026-12-30)
+- **Molnplaneringen ansluts automatiskt, utan tryck.** Första anropet till planeraren görs direkt efter registrering och vid start när nyckel redan finns, i stället för att vänta på motorloopen — hus som aldrig evaluerade stod förut registrerade men aldrig anslutna. Skugg-/skarpläget ändras inte, och avstängning respekteras som förut.
+
 ## 1.2.477 (2026-12-30)
 - **Skarp-grind mot trasig grunddata (veckokoll 2026-12-30).** Skarp styrning utan elmätare eller med död/frusen innegivare pausas nu till skugga för den berörda styrningen tills givaren lever igen, med orsaken i klartext på Översikt och som nästa steg — husets egen grundstyrning och säkerhetsregler fortsätter alltid, och en levande givare bland flera pausar ingenting.
 - **Givar-sanity vid val.** Rökdetektor (Verisure) som innegivare, telefon/dator/SmartShunt som bil, Tibber Price Sensor som elmätare och Forecast.Solar som solmätare föreslås aldrig som rekommenderat, och befintliga felval flaggas i verifieringen med byt-knapp. Innegivare i garage/förråd/uterum får en konkret åtgärd i stället för tystnad.
