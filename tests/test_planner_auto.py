@@ -371,10 +371,18 @@ def test_opt_out_ingen_connect():
     assert r["reason"] == "opt_out" and r["connected"] is False
 
 
-def test_inget_nasta_steg_kort_ber_om_anslutning():
-    # Anslutningen är automatisk: inget nästa-steg-id för den.
-    assert not any("planner" in step_id
-                   for step_id in onboarding_status.NEXT_STEP_IDS)
+def test_anslutningskort_bara_som_fallback_efter_vantan():
+    # Anslutningen är automatisk (#1385): kortet får aldrig vara
+    # första vägen. Veckokoll punkt 7 lade connect_planner som
+    # fallback för hus som väntat >= 1 dygn trots autoanslutningen
+    # (planner_waiting räknas av anroparen med dygnsgrind) — utan
+    # den flaggan returneras steget aldrig.
+    cfg = {"heat_pump": {"enabled": True, "driver": "x"},
+           "fuse": {"main_fuse_a": 20}, "_fuse_in_file": True,
+           "meter": {"entity": "sensor.m"}}
+    settings = {"mode": "shadow"}
+    step = onboarding_status.next_step(cfg, settings)
+    assert not step or "planner" not in step["id"]
 
 
 # ---- bakgrundstrådens backoff ----
