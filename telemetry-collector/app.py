@@ -293,6 +293,22 @@ def _db():
             version TEXT, module TEXT, error_type TEXT, ts TEXT)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS known_houses (
             house TEXT PRIMARY KEY, first_seen TEXT)""")
+        # Dubbelidentiteter (veckokoll 2026-12-30 punkt 3): samma hus kan ha
+        # fått ett andra installations-ID (ominstallation, tappad datamapp,
+        # utvecklingskopia med version "unknown"). Alias är en mappning,
+        # aldrig en radering: råa snapshot-/felrader behåller sitt gamla ID
+        # och all räkning (hus, felgrupper, funnel, mejl/digest) slår upp
+        # det kanoniska huset. Avlänkning (active=0) återställer allt.
+        conn.execute("""CREATE TABLE IF NOT EXISTS house_aliases (
+            alias_house TEXT PRIMARY KEY, canonical_house TEXT NOT NULL,
+            reason TEXT, fingerprint TEXT, created_at TEXT,
+            created_by TEXT, active INTEGER NOT NULL DEFAULT 1)""")
+        # Misstänkta dubbletter som INTE är bevisat samma hus flaggas här
+        # för Emil i stället för att slås ihop automatiskt.
+        conn.execute("""CREATE TABLE IF NOT EXISTS duplicate_flags (
+            house_a TEXT, house_b TEXT, parts INTEGER, rare_parts INTEGER,
+            first_seen TEXT, last_seen TEXT, status TEXT DEFAULT 'open',
+            PRIMARY KEY (house_a, house_b))""")
         # Nyinstallationsmejl (Emil 2026-12-19): mejlet väntar en timme så det
         # kan visa var användaren fastnat, och följs upp efter 1 och 7 dygn om
         # huset inte gått skarpt. En rad per hus+steg = aldrig dubbla mejl.
@@ -1607,11 +1623,16 @@ def _send_install_digest(now: datetime | None = None, send=None) -> list[str]:
     # En rad per hus: senaste steget (d7 > d1 > h1) är den som visas;
     # äldre köade rader för samma hus markeras skickade med den, så de
     # aldrig dyker upp igen som dubbletter.
+    with _db() as c:
+        amap = _alias_map(c)
     by_house: dict = {}
     for row in queued:
-        cur = by_house.get(row[0])
+        # Dubbelidentitet räknas en gång, under det kanoniska huset.
+        canon = _canonical_house(amap, row[0])
+        row = (canon,) + tuple(row[1:])
+        cur = by_house.get(canon)
         if cur is None or _STAGE_ORDER.get(row[1], -1) > _STAGE_ORDER.get(cur[1], -1):
-            by_house[row[0]] = row
+            by_house[canon] = row
     rows = []
     with _db() as c:
         latest_versions, first_seen_versions = _latest_known_versions(c, now)
@@ -1682,7 +1703,7 @@ def _send_install_digest(now: datetime | None = None, send=None) -> list[str]:
             c.execute("UPDATE new_install_digest SET sent_at = ? "
                       "WHERE house = ? AND stage = ?",
                       (now.isoformat(), house, stage))
-            r = shown.get(house)
+            r = shown.get(_canonical_house(amap, house))
             status = r["status"] if r and r["stage"] == stage else "superseded"
             c.execute("UPDATE new_install_mails SET status = ?, sent_at = ? "
                       "WHERE house = ? AND stage = ?",
@@ -1697,13 +1718,22 @@ def _new_install_tick(now: datetime | None = None, send=None,
     now = now or datetime.now(timezone.utc)
     send = send or _send_alert_email
     actions = []
+    try:
+        scan = _alias_scan_tick(now)
+        if scan:
+            actions += [f"alias-linked:{x['alias']}->{x['canonical']}" for x in scan["linked"]]
+    except Exception as e:
+        print(f"❌ Dubbelidentitetsskanning: {e}")
     with _db() as c:
         houses = c.execute("SELECT house, first_seen FROM known_houses").fetchall()
+        amap = _alias_map(c)
         sent_rows = {(r[0], r[1]): r for r in c.execute(
             "SELECT house, stage, sent_at, status, log_request_id, ref, claimed_at "
             "FROM new_install_mails").fetchall()}
     for house, first_seen_raw in houses:
         house = str(house or "").lower()
+        if house in amap:
+            continue            # dubbelidentitet: det kanoniska huset mejlas en gång
         first_seen = _parse_ts(first_seen_raw)
         if not first_seen or not _hex_id(house, 16):
             continue
@@ -2380,6 +2410,203 @@ def _merge_reinstalls(latest: dict, first: dict, last_seen: dict) -> dict:
     return merged
 
 
+# ---- Dubbelidentiteter: alias, bevisgrind och flaggning (punkt 3) -------------------------------
+# Generiska fingeravtryck (battery:generic + meter:ha + ...) delas av många
+# olika hus, så samma fingeravtryck ensamt bevisar ingenting. Automatisk
+# sammanslagning kräver därför BÅDE ett specifikt fingeravtryck (minst 7
+# delar, varav minst 3 sällsynta i flottan) OCH ett bevisat mönster:
+#   a) exakt en sida är en utvecklingskopia (version "unknown") som kör
+#      parallellt med det riktiga huset, eller
+#   b) den gamla identiteten har tystnat (>= 7 dygn) och den nya dök upp
+#      tidigast 36 h före det gamla tystnade (ominstallation).
+# Två aktiva riktiga hus slås ALDRIG ihop automatiskt -- de flaggas för Emil.
+_ALIAS_MIN_PARTS = 7
+_ALIAS_MIN_RARE = 3
+_last_alias_scan = None
+
+
+def _alias_map(c) -> dict:
+    """Aktiva alias {gammalt ID: kanoniskt ID}. Kedjor plattas vid länkning,
+    men upplösningen tål ändå kedjor/cykler utan att hänga."""
+    try:
+        return {a: b for a, b in c.execute(
+            "SELECT alias_house, canonical_house FROM house_aliases WHERE active = 1")}
+    except Exception:
+        return {}
+
+
+def _canonical_house(amap: dict, house: str) -> str:
+    seen = set()
+    while house in amap and house not in seen:
+        seen.add(house)
+        house = amap[house]
+    return house
+
+
+def _link_house_alias(c, alias: str, canonical: str, reason: str,
+                      created_by: str = "admin", fingerprint: str = "") -> dict:
+    """Länka alias -> canonical. Rör inga andra rader; reversibelt via
+    _unlink_house_alias. Det kanoniska huset måste vara känt, så mejl/digest
+    alltid har ett riktigt hus att räkna på."""
+    alias, canonical = str(alias or "").lower(), str(canonical or "").lower()
+    if not _is_real_house(alias) or not _is_real_house(canonical):
+        return {"ok": False, "error": "invalid_house"}
+    if alias == canonical:
+        return {"ok": False, "error": "same_house"}
+    amap = _alias_map(c)
+    canonical = _canonical_house(amap, canonical)
+    if alias == canonical:
+        return {"ok": False, "error": "same_house"}
+    if not c.execute("SELECT 1 FROM known_houses WHERE house = ?", (canonical,)).fetchone():
+        return {"ok": False, "error": "canonical_unknown"}
+    now = datetime.now(timezone.utc).isoformat()
+    # Alias som pekade på det gamla ID:t pekas om till det kanoniska, så
+    # ingen kedja uppstår. Själva aliasraden skrivs/återaktiveras.
+    c.execute("UPDATE house_aliases SET canonical_house = ? WHERE canonical_house = ? AND active = 1",
+              (canonical, alias))
+    c.execute(
+        "INSERT INTO house_aliases (alias_house, canonical_house, reason, fingerprint, "
+        "created_at, created_by, active) VALUES (?, ?, ?, ?, ?, ?, 1) "
+        "ON CONFLICT(alias_house) DO UPDATE SET canonical_house = excluded.canonical_house, "
+        "reason = excluded.reason, fingerprint = excluded.fingerprint, "
+        "created_at = excluded.created_at, created_by = excluded.created_by, active = 1",
+        (alias, canonical, reason[:200], fingerprint[:500], now, created_by[:40]))
+    c.execute("UPDATE duplicate_flags SET status = 'linked' WHERE "
+              "(house_a = ? AND house_b = ?) OR (house_a = ? AND house_b = ?)",
+              (alias, canonical, canonical, alias))
+    return {"ok": True, "alias": alias, "canonical": canonical}
+
+
+def _unlink_house_alias(c, alias: str) -> dict:
+    alias = str(alias or "").lower()
+    cur = c.execute("UPDATE house_aliases SET active = 0 WHERE alias_house = ? AND active = 1",
+                    (alias,))
+    return {"ok": bool(cur.rowcount), "alias": alias}
+
+
+def _duplicate_scan(c, now: datetime | None = None) -> dict:
+    """Hitta huspar med exakt samma specifika utrustningsfingeravtryck.
+    Bevisat samma hus (se ovan) länkas automatiskt; resten flaggas öppet
+    för Emil. Redan länkade par rörs inte."""
+    import itertools
+    now = now or datetime.now(timezone.utc)
+    latest = {}
+    for house, version, drivers, received in c.execute(
+            "SELECT house, version, drivers, received_at FROM driver_snapshots "
+            "WHERE id IN (SELECT MAX(id) FROM driver_snapshots GROUP BY house)"):
+        if _is_real_house(house) and drivers and drivers != PING_MARK:
+            latest[house] = (version, [d for d in drivers.split(",") if d], received)
+    first = {h: t for h, t in c.execute("SELECT house, first_seen FROM known_houses")
+             if _is_real_house(h)}
+    amap = _alias_map(c)
+    fps = {h: _fingerprint(v[1]) for h, v in latest.items()}
+    freq: dict = {}
+    for fp in fps.values():
+        for tag in fp:
+            freq[tag] = freq.get(tag, 0) + 1
+    rare_cap = max(3, round(len(latest) * 0.02))
+    by_fp: dict = {}
+    for h, fp in fps.items():
+        if len(fp) >= _ALIAS_MIN_PARTS:
+            by_fp.setdefault(fp, []).append(h)
+    linked, flagged = [], []
+    for fp, houses in by_fp.items():
+        rare = sum(1 for tag in fp if freq.get(tag, 0) <= rare_cap)
+        for a, b in itertools.combinations(sorted(houses), 2):
+            if _canonical_house(amap, a) == _canonical_house(amap, b):
+                continue
+            va, vb = latest[a][0], latest[b][0]
+            dev_a = va in (None, "", "unknown")
+            dev_b = vb in (None, "", "unknown")
+            proof = None
+            alias = canonical = None
+            if rare >= _ALIAS_MIN_RARE and dev_a != dev_b:
+                proof = "auto:devkopia-samma-fingeravtryck"
+                alias, canonical = (a, b) if dev_a else (b, a)
+            elif rare >= _ALIAS_MIN_RARE:
+                # Ominstallation: en sida tyst >= 7 dygn, den andra aktiv och
+                # dök upp tidigast 36 h före tystnaden.
+                for old, new in ((a, b), (b, a)):
+                    last_old = _parse_ts(latest[old][2] or "")
+                    first_new = _parse_ts(first.get(new) or "")
+                    last_new = _parse_ts(latest[new][2] or "")
+                    if (last_old and first_new and last_new
+                            and (now - last_old) >= timedelta(days=7)
+                            and (now - last_new) <= timedelta(days=7)
+                            and first_new >= last_old - _REINSTALL_OVERLAP):
+                        proof = "auto:ominstallation-samma-fingeravtryck"
+                        alias, canonical = old, new
+                        break
+            if proof:
+                r = _link_house_alias(c, alias, canonical, proof, created_by="auto",
+                                      fingerprint=",".join(sorted(fp)))
+                if r.get("ok"):
+                    amap[alias] = canonical
+                    linked.append({"alias": alias[:8], "canonical": canonical[:8],
+                                   "parts": len(fp), "rare_parts": rare, "reason": proof})
+                    continue
+            c.execute(
+                "INSERT INTO duplicate_flags (house_a, house_b, parts, rare_parts, "
+                "first_seen, last_seen, status) VALUES (?, ?, ?, ?, ?, ?, 'open') "
+                "ON CONFLICT(house_a, house_b) DO UPDATE SET parts = excluded.parts, "
+                "rare_parts = excluded.rare_parts, last_seen = excluded.last_seen, "
+                "status = CASE WHEN duplicate_flags.status = 'linked' THEN 'linked' ELSE 'open' END",
+                (a, b, len(fp), rare, now.isoformat(), now.isoformat()))
+            flagged.append({"a": a[:8], "b": b[:8], "parts": len(fp), "rare_parts": rare})
+    return {"linked": linked, "flagged": flagged}
+
+
+def _alias_scan_tick(now: datetime | None = None) -> dict | None:
+    """Skanna högst en gång i timmen (från nyinstallationsloopen)."""
+    global _last_alias_scan
+    now = now or datetime.now(timezone.utc)
+    if _last_alias_scan and (now - _last_alias_scan) < timedelta(hours=1):
+        return None
+    _last_alias_scan = now
+    with _db() as c:
+        return _duplicate_scan(c, now)
+
+
+@app.get("/api/house-aliases")
+async def house_aliases_api(request: Request):
+    if not _token_ok(request):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    with _db() as c:
+        aliases = [{"alias": a[:8], "canonical": b[:8], "reason": r, "created_at": t,
+                    "created_by": by, "active": bool(act)}
+                   for a, b, r, t, by, act in c.execute(
+                       "SELECT alias_house, canonical_house, reason, created_at, "
+                       "created_by, active FROM house_aliases ORDER BY created_at")]
+        flags = [{"a": a[:8], "b": b[:8], "parts": p, "rare_parts": rp,
+                  "first_seen": f, "last_seen": l}
+                 for a, b, p, rp, f, l in c.execute(
+                     "SELECT house_a, house_b, parts, rare_parts, first_seen, last_seen "
+                     "FROM duplicate_flags WHERE status = 'open' ORDER BY last_seen DESC")]
+    return {"aliases": aliases, "duplicate_flags": flags}
+
+
+@app.post("/api/house-alias")
+async def house_alias_link(request: Request):
+    """Manuell länkning/avlänkning (Emils beslut). Token krävs; fulla
+    16-teckens ID:n, svaret visar bara prefix som övriga adminvyer."""
+    if not _token_ok(request):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    body = await request.json()
+    with _db() as c:
+        if body.get("unlink"):
+            r = _unlink_house_alias(c, _str_field(body, "alias", 64))
+        else:
+            r = _link_house_alias(c, _str_field(body, "alias", 64),
+                                  _str_field(body, "canonical", 64),
+                                  _str_field(body, "reason", 200) or "manuell",
+                                  created_by=_admin_name(request) or "admin")
+    if not r.get("ok"):
+        return JSONResponse(r, status_code=400)
+    return {"ok": True, "alias": r["alias"][:8],
+            "canonical": (r.get("canonical") or "")[:8]}
+
+
+
 @app.get("/api/funnel")
 async def funnel_api(request: Request):
     """Installationsfunnel + kommandokvitto (variant A "Funnel först").
@@ -2393,13 +2620,17 @@ async def funnel_api(request: Request):
         return JSONResponse({"error": "forbidden"}, status_code=403)
     now = datetime.now(timezone.utc)
     with _db() as c:
+        amap = _alias_map(c)
         reports = {}
         for house, received, version, mode, steps, commands, scan, approve in c.execute(
                 "SELECT house, received_at, version, mode, steps, commands, scan, approve FROM funnel_reports"):
             if not _is_real_house(house):
                 continue
             try:
-                reports[house] = {"received_at": received, "version": version, "mode": mode,
+                canon = _canonical_house(amap, house)
+                if canon in reports and house != canon:
+                    continue        # kanoniska husets rapport vinner, alias dubblerar inte
+                reports[canon] = {"received_at": received, "version": version, "mode": mode,
                                   "steps": json.loads(steps or "{}"), "commands": json.loads(commands or "{}"),
                                   "scan": _clean_scan(json.loads(scan)) if scan else None,
                                   "approve": _clean_approve(json.loads(approve)) if approve else None}
@@ -2410,9 +2641,17 @@ async def funnel_api(request: Request):
         for house, version, drivers, received, sanity in c.execute(
                 "SELECT house, version, drivers, received_at, sanity FROM driver_snapshots ORDER BY id"):
             if _is_real_house(house) and drivers != PING_MARK:
-                latest[house] = {"version": version, "drivers": drivers or "", "last_seen": received,
+                canon = _canonical_house(amap, house)
+                if canon in latest and house != canon:
+                    latest[canon]["last_seen"] = max(latest[canon]["last_seen"], received)
+                    continue
+                latest[canon] = {"version": version, "drivers": drivers or "", "last_seen": received,
                                  "sanity": _parse_sanity(sanity)}
-        first = {h: t for h, t in c.execute("SELECT house, first_seen FROM known_houses") if _is_real_house(h)}
+        first = {}
+        for h, t in c.execute("SELECT house, first_seen FROM known_houses"):
+            if _is_real_house(h):
+                canon = _canonical_house(amap, h)
+                first[canon] = min(first.get(canon) or t, t)
         vfirst = {v: t for v, t in c.execute(
             "SELECT version, min(received_at) FROM driver_snapshots WHERE version IS NOT NULL GROUP BY version")}
 
@@ -2577,10 +2816,16 @@ async def stats(request: Request, me: str = ""):
         return JSONResponse({"error": "forbidden"}, status_code=403)
     since = (datetime.now(timezone.utc) - timedelta(days=ACTIVE_DAYS)).isoformat()
     with _db() as c:
+        amap = _alias_map(c)
         known = [r[0] for r in c.execute("SELECT house FROM known_houses")]
         rows = c.execute(
             "SELECT house, version, drivers, received_at, savings, sanity FROM driver_snapshots WHERE received_at >= ? ORDER BY id", (since,)).fetchall()
-        first = {r[0]: r[1] for r in c.execute("SELECT house, first_seen FROM known_houses")}
+        first = {}
+        for r in c.execute("SELECT house, first_seen FROM known_houses"):
+            if not _is_real_house(r[0]):
+                continue
+            canon = _canonical_house(amap, r[0])
+            first[canon] = min(first.get(canon) or r[1], r[1])
         errs = {}
         # Bara fel som fortfarande uppstår: motorn rapporterar ett kvarstående fel en gång i timmen
         # (smartbox/telemetry.py ERROR_REPEAT), så det som inte setts på 75 minuter har upphört
@@ -2588,20 +2833,28 @@ async def stats(request: Request, me: str = ""):
         for h, ver, mod, et in c.execute("SELECT DISTINCT house, version, module, error_type FROM errors WHERE received_at >= ?", (recent,)):
             if et in ENV_ERROR_TYPES:                      # användarens miljö, inte ett fel hos oss
                 continue
-            errs.setdefault(h, []).append((ver, f"{mod}: {et}"))
+            errs.setdefault(_canonical_house(amap, h), []).append((ver, f"{mod}: {et}"))
     latest, last_seen, saved, sanity_by_house = {}, {}, {}, {}
     for house, version, drivers, at, sv, sanity_raw in rows:
-        if _is_real_house(house) and sv:                # senaste kända besparing: startrapporten saknar den
-            try:
-                saved[house] = json.loads(sv)
+        if not _is_real_house(house):
+            continue
+        canon = _canonical_house(amap, house)
+        is_alias = canon != house
+        if sv and not (is_alias and canon in saved):
+            try:                # senaste kända besparing: startrapporten saknar den
+                saved[canon] = json.loads(sv)
             except ValueError:
                 pass
-        if _is_real_house(house):
-            latest[house] = (version, [_scrub_driver_tag(d) for d in (drivers or "").split(",") if d and d != PING_MARK],
+        # Det kanoniska husets egen senaste rapport vinner över aliasets
+        # (en devkopia med version "unknown" ska inte skriva över det
+        # riktiga husets version/utrustning), men aliaset räknas som
+        # aktivitet för samma hus.
+        if not (is_alias and canon in latest):
+            latest[canon] = (version, [_scrub_driver_tag(d) for d in (drivers or "").split(",") if d and d != PING_MARK],
                              drivers == PING_MARK)
-            last_seen[house] = at
             if drivers != PING_MARK:
-                sanity_by_house[house] = _parse_sanity(sanity_raw)
+                sanity_by_house[canon] = _parse_sanity(sanity_raw)
+        last_seen[canon] = max(last_seen.get(canon) or at, at)
     trials = [h for h in latest if _is_trial(first.get(h) or "", last_seen.get(h) or "")]
     for h in trials:                                    # kortlivade testkörningar räknas inte som hus
         latest.pop(h)
@@ -2615,7 +2868,7 @@ async def stats(request: Request, me: str = ""):
             if not _is_real_house(h) or et in ENV_ERROR_TYPES:
                 continue
             g = egroups.setdefault(f"{mod}: {et}", {"key": f"{mod}: {et}", "houses": set(), "versions": set(), "last": rec, "reports": 0})
-            g["houses"].add(h); g["versions"].add(ver or "okänd"); g["reports"] += 1; g["last"] = max(g["last"], rec)
+            g["houses"].add(_canonical_house(amap, h)); g["versions"].add(ver or "okänd"); g["reports"] += 1; g["last"] = max(g["last"], rec)
     live_versions = [vfirst.get(v[0]) for v in latest.values() if vfirst.get(v[0])]
     newest = max(live_versions) if live_versions else None
     def _current(ver):
@@ -2765,9 +3018,11 @@ async def stats(request: Request, me: str = ""):
         "trial_runs": len(trials),
         "suspected_duplicates": dups,
         "active_days": ACTIVE_DAYS,
-        "total_known": sum(1 for h in known if _is_real_house(h)) - sum(len(v) for v in merged.values()),
-        "new_last_7d": sum(1 for h, f in first.items() if _is_real_house(h) and f >= week)
+        "total_known": len({_canonical_house(amap, h) for h in known if _is_real_house(h)})
+                       - sum(len(v) for v in merged.values()),
+        "new_last_7d": sum(1 for h, f in first.items() if f >= week)
                        - sum(1 for v in merged.values() for o in v if (first.get(o) or "") >= week),
+        "house_aliases": len(amap),
         "merged_reinstalls": sum(len(v) for v in merged.values()),
         "current_versions": sum(1 for v in latest.values() if _current(v[0])),
         "error_groups": sorted(({"key": g["key"], "houses": len(g["houses"]), "versions": sorted(g["versions"]), "last": g["last"],
@@ -2791,13 +3046,14 @@ async def error_groups(request: Request, days: int = 14):
     since = (datetime.now(timezone.utc) - timedelta(days=max(1, min(days, 90)))).isoformat()
     groups = {}
     with _db() as c:
+        amap = _alias_map(c)
         for rec, house, version, module, et in c.execute(
                 "SELECT received_at, house, version, module, error_type FROM errors WHERE received_at >= ? ORDER BY id", (since,)):
             if not _is_real_house(house) or et in ENV_ERROR_TYPES:
                 continue
             g = groups.setdefault(f"{module}: {et}", {"module": module, "error_type": et, "houses": set(), "versions": set(),
                                                       "first": rec, "last": rec, "count": 0, "support": ""})
-            g["houses"].add(house)
+            g["houses"].add(_canonical_house(amap, house))
             g["versions"].add(version or "okänd")
             g["last"] = rec
             g["count"] += 1

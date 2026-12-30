@@ -590,3 +590,122 @@ def test_felrapport_meddelande_kontakt_kontext_och_utan_logg(monkeypatch):
                headers={"X-Stats-Token": "nyckel-e"}).json()
     assert g2["source"] == "homey" and g2["message"] == "Batteriet godkänns inte"
     assert g2["contact"] == "070-123 45 67" and g2["context"] == "discovery_failed"
+
+
+# ---- Dubbelidentiteter (veckokoll 2026-12-30 punkt 3) -----------------------
+_EMIL_FP = ("heatpump:thermia_husdata,solar:solaredge,spa:gecko,car:nissan,"
+            "charger:easee,car:tesla,charger:easee,meter:ha,"
+            "size:car_30-50kWh,size:car_70-90kWh,country:SE,mode:sharp")
+
+
+def _seed_house(mod, house, version, drivers, first_seen, last_seen):
+    with mod._db() as c:
+        c.execute("INSERT OR IGNORE INTO known_houses (house, first_seen) VALUES (?, ?)",
+                  (house, first_seen))
+        c.execute("INSERT INTO driver_snapshots (received_at, house, version, drivers) "
+                  "VALUES (?, ?, ?, ?)", (last_seen, house, version, drivers))
+
+
+def test_dubbelidentitet_raknas_en_gang_i_stats_och_fel(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    real, old = "2a8a805caf5c4b39", "a75ed91b72ec5123"
+    _seed_house(mod, real, "1.1005", _EMIL_FP,
+                (now - timedelta(days=50)).isoformat(), now.isoformat())
+    _seed_house(mod, old, "unknown", _EMIL_FP.replace(",mode:sharp", ""),
+                (now - timedelta(days=30)).isoformat(),
+                (now - timedelta(hours=2)).isoformat())
+    with mod._db() as db:
+        for h in (real, old):
+            db.execute("INSERT INTO errors (received_at, house, version, module, error_type) "
+                       "VALUES (?, ?, ?, 'spa', 'ConnectionError')",
+                       (now.isoformat(), h, "1.1005" if h == real else "unknown"))
+        r = mod._link_house_alias(db, old, real, "samma fingeravtryck", created_by="emil")
+    assert r["ok"]
+    stats = c.get("/api/stats").json()
+    assert stats["active"] == 1
+    assert stats["total_known"] == 1
+    assert stats["house_aliases"] == 1
+    assert stats["houses"][0]["version"] == "1.1005"
+    groups = [g for g in stats["error_groups"] if g["key"] == "spa: ConnectionError"]
+    assert groups and groups[0]["houses"] == 1 and groups[0]["reports"] == 2
+    eg = c.get("/api/error-groups").json()["groups"]
+    assert [g["houses"] for g in eg if g["key"] == "spa: ConnectionError"] == [1]
+    # Reversibelt: avlänkning återställer räkningen, rådata orörd.
+    with mod._db() as db:
+        assert mod._unlink_house_alias(db, old)["ok"]
+    eg = c.get("/api/error-groups").json()["groups"]
+    assert [g["houses"] for g in eg if g["key"] == "spa: ConnectionError"] == [2]
+
+
+def test_devkopia_med_specifikt_fingeravtryck_lankas_automatiskt(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    real, dev = "aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"
+    _seed_house(mod, real, "1.1005", _EMIL_FP,
+                (now - timedelta(days=50)).isoformat(), now.isoformat())
+    _seed_house(mod, dev, "unknown", _EMIL_FP.replace(",mode:sharp", ""),
+                (now - timedelta(days=30)).isoformat(), now.isoformat())
+    # Fyll flottan så Emils taggar blir sällsynta, som i verkligheten.
+    for i in range(60):
+        _seed_house(mod, f"{i:016x}", "1.1000",
+                    "battery:generic,meter:ha,solar:generic_number,country:SE",
+                    (now - timedelta(days=10)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        scan = mod._duplicate_scan(db, now)
+    assert scan["linked"] and scan["linked"][0]["alias"] == dev[:8]
+    assert scan["linked"][0]["canonical"] == real[:8]
+
+
+def test_generiskt_fingeravtryck_flaggas_men_lankas_aldrig(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    generic = ("battery:generic,meter:ha,solar:generic_number,country:SE,"
+               "size:battery_10-15kWh,heatpump:generic_climate,charger:generic")
+    for i, h in enumerate(("cccccccccccccccc", "dddddddddddddddd")):
+        _seed_house(mod, h, "unknown" if i else "1.1000", generic,
+                    (now - timedelta(days=20)).isoformat(), now.isoformat())
+    for i in range(60):
+        _seed_house(mod, f"{1000 + i:016x}", "1.1000", generic,
+                    (now - timedelta(days=10)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        scan = mod._duplicate_scan(db, now)
+        assert scan["linked"] == []
+        assert mod._alias_map(db) == {}
+        flags = db.execute("SELECT count(*) FROM duplicate_flags WHERE status = 'open'").fetchone()[0]
+    assert flags >= 1
+
+
+def test_tva_aktiva_riktiga_hus_lankas_aldrig_automatiskt(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    for h in ("eeeeeeeeeeeeeeee", "ffffffffffffffff"):
+        _seed_house(mod, h, "1.1005", _EMIL_FP,
+                    (now - timedelta(days=50)).isoformat(), now.isoformat())
+    for i in range(60):
+        _seed_house(mod, f"{2000 + i:016x}", "1.1000",
+                    "battery:generic,meter:ha,solar:generic_number,country:SE",
+                    (now - timedelta(days=10)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        scan = mod._duplicate_scan(db, now)
+        assert scan["linked"] == []
+        assert len(scan["flagged"]) == 1
+
+
+def test_alias_hus_far_inget_eget_nyinstallationsmejl(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    real, old = "1111111111111111", "2222222222222222"
+    for h, v in ((real, "1.1005"), (old, "unknown")):
+        _seed_house(mod, h, v, _EMIL_FP,
+                    (now - timedelta(hours=2)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        assert mod._link_house_alias(db, old, real, "test")["ok"]
+    sent = []
+    actions = mod._new_install_tick(now=now, send=lambda s, b: sent.append(s) or True)
+    assert not any(old[:8] in a for a in actions)
