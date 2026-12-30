@@ -2118,7 +2118,10 @@ async def planner_portal(request: Request):
     tok = str(ew_settings.get("planner_token") or os.environ.get("EW_PLANNER_TOKEN") or "").strip()
     if not tok:
         return JSONResponse({"error": "Ingen molnnyckel konfigurerad"}, status_code=400)
-    body = await request.json()
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
     ret = str((body or {}).get("return_url") or "").strip() or "https://murre87.github.io/energywizard/"
     url = str(ew_settings.get("planner_url") or _CLOUD_PLANNER_URL).strip().rstrip("/")
     try:
@@ -2131,6 +2134,59 @@ async def planner_portal(request: Request):
         if r.status_code != 200:
             return JSONResponse({"error": f"Kundportalen inte tillgänglig (HTTP {r.status_code})"}, status_code=r.status_code)
         return r.json()
+    except Exception as e:
+        return JSONResponse({"error": f"Kunde inte nå molnoptimeraren: {type(e).__name__}"}, status_code=502)
+
+
+@app.post("/api/planner/checkout")
+async def planner_checkout(request: Request):
+    """Skapar en Stripe Checkout-session via planerarens /billing/checkout kopplad till huset."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan hantera kontot"}, status_code=403)
+    import planner_status
+    tok = str(ew_settings.get("planner_token") or os.environ.get("EW_PLANNER_TOKEN") or "").strip()
+    hh = planner_status._house_hash(ew_settings.get)
+    if not tok or not hh:
+        return JSONResponse({"error": "Huset saknar molnkoppling"}, status_code=400)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    interval = str((body or {}).get("interval") or "monthly").strip().lower()
+    if interval not in ("monthly", "yearly"):
+        interval = "monthly"
+    ret = str((body or {}).get("return_url") or request.headers.get("referer") or "").strip()
+    if not (ret.startswith("http://") or ret.startswith("https://")):
+        ret = "https://murre87.github.io/energywizard/"
+    sep = "&" if "?" in ret else "?"
+    success_url = f"{ret}{sep}checkout=success"
+    cancel_url = f"{ret}{sep}checkout=cancel"
+    portal = ew_settings.get("portal_signup")
+    portal = portal if isinstance(portal, dict) else {}
+    email = str(ew_settings.get("planner_email") or portal.get("email") or "").strip().lower()
+    url = str(ew_settings.get("planner_url") or _CLOUD_PLANNER_URL).strip().rstrip("/")
+    payload = {
+        "house_hash": hh,
+        "interval": interval,
+        "success_url": success_url,
+        "cancel_url": cancel_url,
+    }
+    if email:
+        payload["email"] = email
+    try:
+        r = requests.post(
+            f"{url}/billing/checkout",
+            headers={"Authorization": f"Bearer {tok}"},
+            json=payload,
+            timeout=12,
+        )
+        j = r.json() if r.content else {}
+        if r.status_code != 200 or not j.get("url"):
+            err_code = str(j.get("error") or "")
+            detail = str(j.get("detail") or f"Betalsessionen kunde inte startas (HTTP {r.status_code})")
+            return JSONResponse({"error": detail, "code": err_code}, status_code=r.status_code if r.status_code >= 400 else 502)
+        return {"ok": True, "url": j["url"], "session_id": j.get("session_id")}
     except Exception as e:
         return JSONResponse({"error": f"Kunde inte nå molnoptimeraren: {type(e).__name__}"}, status_code=502)
 

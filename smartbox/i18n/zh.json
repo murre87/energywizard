@@ -6712,5 +6712,22 @@
   "🌡️ Klimatet är på": "🌡️ 空調開著",
   "🌡️ Klimatet är på{v1}": "🌡️ 空調開著{v1}",
   "❄️ Kyla": "❄️ 冷氣",
-  "🌡️ Klimat": "🌡️ 空調"
+  "🌡️ Klimat": "🌡️ 空調",
+  "Öppnar Stripe Checkout…": "正在開啟 Stripe Checkout…",
+  "Kunde inte starta snabbkassa": "無法啟動結帳",
+  "Öppna betalningslänk": "開啟付款連結",
+  "Öppnar kundportalen…": "正在開啟客戶入口網站…",
+  "Kunde inte öppna kundportalen direkt": "無法直接開啟客戶入口網站",
+  "Öppna kundportalen": "開啟客戶入口網站",
+  "EnergyWizard Premium är aktiv": "EnergyWizard Premium 已啟用",
+  "Betalande": "付費中",
+  "Årsprenumeration · 399 kr/år": "年繳方案 · 399 SEK/年",
+  "Månadsprenumeration · 49 kr/mån": "月繳方案 · 49 SEK/月",
+  "Aktiv prenumeration": "有效訂閱",
+  "Periodslut": "週期結束",
+  "Automatisk förnyelse": "自動續訂",
+  "Hantera prenumeration": "管理訂閱",
+  "Molnstyrningen är pausad till skuggläge.": "雲端控制已暫停並切換至影子模式。",
+  "Automatisk förnyelse, avsluta när du vill.": "自動續訂，隨時可取消。",
+  "Huset saknar molnkoppling": "房屋沒有雲端連線"
 }

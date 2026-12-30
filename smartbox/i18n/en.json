@@ -6712,5 +6712,22 @@
   "🌡️ Klimatet är på": "🌡️ Climate is on",
   "🌡️ Klimatet är på{v1}": "🌡️ Climate is on{v1}",
   "❄️ Kyla": "❄️ Cooling",
-  "🌡️ Klimat": "🌡️ Climate"
+  "🌡️ Klimat": "🌡️ Climate",
+  "Öppnar Stripe Checkout…": "Opening Stripe Checkout…",
+  "Kunde inte starta snabbkassa": "Could not start checkout",
+  "Öppna betalningslänk": "Open payment link",
+  "Öppnar kundportalen…": "Opening customer portal…",
+  "Kunde inte öppna kundportalen direkt": "Could not open customer portal directly",
+  "Öppna kundportalen": "Open customer portal",
+  "EnergyWizard Premium är aktiv": "EnergyWizard Premium is active",
+  "Betalande": "Paying",
+  "Årsprenumeration · 399 kr/år": "Annual subscription · SEK 399/year",
+  "Månadsprenumeration · 49 kr/mån": "Monthly subscription · SEK 49/month",
+  "Aktiv prenumeration": "Active subscription",
+  "Periodslut": "Period ends",
+  "Automatisk förnyelse": "Auto-renews",
+  "Hantera prenumeration": "Manage subscription",
+  "Molnstyrningen är pausad till skuggläge.": "Cloud control is paused to shadow mode.",
+  "Automatisk förnyelse, avsluta när du vill.": "Auto-renews, cancel anytime.",
+  "Huset saknar molnkoppling": "The house has no cloud connection"
 }

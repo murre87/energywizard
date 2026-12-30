@@ -411,6 +411,23 @@ class Bridge:
         except Exception:
             pass
 
+    def _store_billing_metadata(self, paying, billing_plan, period_end):
+        """Sparar betalstatus, plan (monthly/yearly/pro) och periodslut fran
+        planeraren i ew_settings. Rensas nar huset inte ar betalande."""
+        try:
+            import ew_settings
+            updates = {}
+            if ew_settings.get("planner_paying") != paying:
+                updates["planner_paying"] = paying
+            if ew_settings.get("planner_billing_plan") != billing_plan:
+                updates["planner_billing_plan"] = billing_plan
+            if ew_settings.get("planner_period_end") != period_end:
+                updates["planner_period_end"] = period_end
+            if updates:
+                ew_settings.update(**updates)
+        except Exception:
+            pass
+
     def _strip_trial_metadata(self, remote):
         """Tar bort gratisperiodens metadata ur planerarsvaret före
         validering/jämförelse. Planeraren skickar tre nycklar
@@ -422,11 +439,23 @@ class Bridge:
         andra nycklarna behövs inte här."""
         if not isinstance(remote, dict):
             return
-        if "trial_until" in remote:
-            self._store_trial_until(remote.pop("trial_until"),
-                                    clear_if_empty=True)
+        trial_val = remote.pop("trial_until") if "trial_until" in remote else "__missing__"
+        if trial_val != "__missing__":
+            self._store_trial_until(trial_val, clear_if_empty=True)
         remote.pop("trial_days_left", None)
         remote.pop("trial_state", None)
+        has_paying = "paying" in remote
+        paying = bool(remote.pop("paying", False))
+        billing_plan = remote.pop("billing_plan", None)
+        period_end = remote.pop("current_period_end", None)
+        if has_paying:
+            self._store_billing_metadata(
+                paying,
+                billing_plan if paying else None,
+                period_end if paying else None,
+            )
+        elif trial_val not in ("__missing__", None, ""):
+            self._store_billing_metadata(False, None, None)
 
     def _set_planner_status(self, status: str):
         if getattr(self, "_last_saved_status", None) == status:

@@ -6712,5 +6712,22 @@
   "🌡️ Klimatet är på": "🌡️ Klimatizace je zapnutá",
   "🌡️ Klimatet är på{v1}": "🌡️ Klimatizace je zapnutá{v1}",
   "❄️ Kyla": "❄️ Chlazení",
-  "🌡️ Klimat": "🌡️ Klimatizace"
+  "🌡️ Klimat": "🌡️ Klimatizace",
+  "Öppnar Stripe Checkout…": "Otevírám Stripe Checkout…",
+  "Kunde inte starta snabbkassa": "Nepodařilo se spustit pokladnu",
+  "Öppna betalningslänk": "Otevřít platební odkaz",
+  "Öppnar kundportalen…": "Otevírám zákaznický portál…",
+  "Kunde inte öppna kundportalen direkt": "Nepodařilo se otevřít zákaznický portál přímo",
+  "Öppna kundportalen": "Otevřít zákaznický portál",
+  "EnergyWizard Premium är aktiv": "EnergyWizard Premium je aktivní",
+  "Betalande": "Platící",
+  "Årsprenumeration · 399 kr/år": "Roční předplatné · 399 SEK/rok",
+  "Månadsprenumeration · 49 kr/mån": "Měsíční předplatné · 49 SEK/měsíc",
+  "Aktiv prenumeration": "Aktivní předplatné",
+  "Periodslut": "Konec období",
+  "Automatisk förnyelse": "Automatické obnovení",
+  "Hantera prenumeration": "Spravovat předplatné",
+  "Molnstyrningen är pausad till skuggläge.": "Cloudové řízení je pozastaveno do stínového režimu.",
+  "Automatisk förnyelse, avsluta när du vill.": "Automatické obnovení, zrušení kdykoli.",
+  "Huset saknar molnkoppling": "Dům nemá cloudové připojení"
 }

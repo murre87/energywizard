@@ -6712,5 +6712,22 @@
   "🌡️ Klimatet är på": "🌡️ המיזוג פועל",
   "🌡️ Klimatet är på{v1}": "🌡️ המיזוג פועל{v1}",
   "❄️ Kyla": "❄️ קירור",
-  "🌡️ Klimat": "🌡️ מיזוג"
+  "🌡️ Klimat": "🌡️ מיזוג",
+  "Öppnar Stripe Checkout…": "פותח את Stripe Checkout…",
+  "Kunde inte starta snabbkassa": "לא ניתן היה לפתוח את התשלום",
+  "Öppna betalningslänk": "פתח קישור לתשלום",
+  "Öppnar kundportalen…": "פותח את פורטל הלקוחות…",
+  "Kunde inte öppna kundportalen direkt": "לא ניתן היה לפתוח את פורטל הלקוחות ישירות",
+  "Öppna kundportalen": "פתח את פורטל הלקוחות",
+  "EnergyWizard Premium är aktiv": "EnergyWizard Premium פעיל",
+  "Betalande": "משלם",
+  "Årsprenumeration · 399 kr/år": "מנוי שנתי · 399 SEK/שנה",
+  "Månadsprenumeration · 49 kr/mån": "מנוי חודשי · 49 SEK/חודש",
+  "Aktiv prenumeration": "מנוי פעיל",
+  "Periodslut": "סוף תקופה",
+  "Automatisk förnyelse": "חידוש אוטומטי",
+  "Hantera prenumeration": "ניהול מנוי",
+  "Molnstyrningen är pausad till skuggläge.": "בקרת הענן מושהית למצב צל.",
+  "Automatisk förnyelse, avsluta när du vill.": "חידוש אוטומטי, ניתן לבטל בכל עת.",
+  "Huset saknar molnkoppling": "לבית אין חיבור לענן"
 }

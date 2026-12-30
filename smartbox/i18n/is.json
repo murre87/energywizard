@@ -6712,5 +6712,22 @@
   "🌡️ Klimatet är på": "🌡️ Loftkæling er á",
   "🌡️ Klimatet är på{v1}": "🌡️ Loftkæling er á{v1}",
   "❄️ Kyla": "❄️ Kæling",
-  "🌡️ Klimat": "🌡️ Loftkæling"
+  "🌡️ Klimat": "🌡️ Loftkæling",
+  "Öppnar Stripe Checkout…": "Opna Stripe Checkout…",
+  "Kunde inte starta snabbkassa": "Ekki tókst að opna greiðslusíðu",
+  "Öppna betalningslänk": "Opna greiðslutengil",
+  "Öppnar kundportalen…": "Opna viðskiptavinagátt…",
+  "Kunde inte öppna kundportalen direkt": "Ekki tókst að opna viðskiptavinagátt beint",
+  "Öppna kundportalen": "Opna viðskiptavinagátt",
+  "EnergyWizard Premium är aktiv": "EnergyWizard Premium er virkt",
+  "Betalande": "Greiðandi",
+  "Årsprenumeration · 399 kr/år": "Ársáskrift · 399 SEK/ár",
+  "Månadsprenumeration · 49 kr/mån": "Mánaðaráskrift · 49 SEK/mán",
+  "Aktiv prenumeration": "Virk áskrift",
+  "Periodslut": "Tímabili lýkur",
+  "Automatisk förnyelse": "Sjálfvirk endurnýjun",
+  "Hantera prenumeration": "Stjórna áskrift",
+  "Molnstyrningen är pausad till skuggläge.": "Skýjastýring er í bið í skuggaham.",
+  "Automatisk förnyelse, avsluta när du vill.": "Sjálfvirk endurnýjun, segðu upp hvenær sem er.",
+  "Huset saknar molnkoppling": "Húsið er ekki tengt við skýið"
 }

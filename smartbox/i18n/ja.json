@@ -6712,5 +6712,22 @@
   "🌡️ Klimatet är på": "🌡️ エアコンが入っています",
   "🌡️ Klimatet är på{v1}": "🌡️ エアコンが入っています{v1}",
   "❄️ Kyla": "❄️ 冷房",
-  "🌡️ Klimat": "🌡️ エアコン"
+  "🌡️ Klimat": "🌡️ エアコン",
+  "Öppnar Stripe Checkout…": "Stripe Checkout を開いています…",
+  "Kunde inte starta snabbkassa": "チェックアウトを開始できませんでした",
+  "Öppna betalningslänk": "支払いリンクを開く",
+  "Öppnar kundportalen…": "カスタマーポータルを開いています…",
+  "Kunde inte öppna kundportalen direkt": "カスタマーポータルを直接開けませんでした",
+  "Öppna kundportalen": "カスタマーポータルを開く",
+  "EnergyWizard Premium är aktiv": "EnergyWizard Premium は有効です",
+  "Betalande": "有料",
+  "Årsprenumeration · 399 kr/år": "年間プラン · 399 SEK/年",
+  "Månadsprenumeration · 49 kr/mån": "月額プラン · 49 SEK/月",
+  "Aktiv prenumeration": "有効なサブスクリプション",
+  "Periodslut": "期間終了",
+  "Automatisk förnyelse": "自動更新",
+  "Hantera prenumeration": "サブスクリプションを管理",
+  "Molnstyrningen är pausad till skuggläge.": "クラウド制御はシャドウモードに一時停止されています。",
+  "Automatisk förnyelse, avsluta när du vill.": "自動更新、いつでも解約可能。",
+  "Huset saknar molnkoppling": "家にはクラウド接続がありません"
 }

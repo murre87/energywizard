@@ -1,0 +1,1 @@
+- Premium-kort med tre tillstånd (provperiod, betalande, pausad) och riktiga Stripe Checkout-/kundportalsessioner i ewapp och webdashboard.

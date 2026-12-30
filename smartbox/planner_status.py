@@ -238,11 +238,22 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
                 if seconds_left > 0 else 0
             trial_state = ("ended" if seconds_left <= 0
                            else "warn" if trial_days_left <= 3 else "active")
+        paying = bool(
+            get("planner_paying") is True
+            and not entitled and not opt_out
+            and status != "payment_required"
+            and trial_until is None
+        )
+        billing_plan = (str(get("planner_billing_plan") or "").strip().lower() or None) if paying else None
+        period_end_dt = _parse(get("planner_period_end")) if paying else None
         return {
             "house_hash": _house_hash(get),
             "trial_until": trial_until.isoformat() if trial_until else None,
             "trial_days_left": trial_days_left,
             "trial_state": trial_state,
+            "paying": paying,
+            "billing_plan": billing_plan,
+            "current_period_end": period_end_dt.isoformat() if period_end_dt else None,
             "active": active,
             "status": status,
             "mode": mode,
@@ -272,6 +283,8 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
         return {"house_hash": None,
                 "trial_until": None, "trial_days_left": None,
                 "trial_state": None,
+                "paying": False, "billing_plan": None,
+                "current_period_end": None,
                 "active": False, "status": "inactive", "mode": "local", "email": None,
                 "registered": False, "admin": False, "plan": None,
                 "entitled": False, "state": "inactive", "last_ok_at": None,

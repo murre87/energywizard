@@ -6712,5 +6712,22 @@
   "🌡️ Klimatet är på": "🌡️ Climatizarea este pornită",
   "🌡️ Klimatet är på{v1}": "🌡️ Climatizarea este pornită{v1}",
   "❄️ Kyla": "❄️ Răcire",
-  "🌡️ Klimat": "🌡️ Climatizare"
+  "🌡️ Klimat": "🌡️ Climatizare",
+  "Öppnar Stripe Checkout…": "Se deschide Stripe Checkout…",
+  "Kunde inte starta snabbkassa": "Nu s-a putut porni plata",
+  "Öppna betalningslänk": "Deschide linkul de plată",
+  "Öppnar kundportalen…": "Se deschide portalul clienților…",
+  "Kunde inte öppna kundportalen direkt": "Nu s-a putut deschide direct portalul clienților",
+  "Öppna kundportalen": "Deschide portalul clienților",
+  "EnergyWizard Premium är aktiv": "EnergyWizard Premium este activ",
+  "Betalande": "Plătitor",
+  "Årsprenumeration · 399 kr/år": "Abonament anual · 399 SEK/an",
+  "Månadsprenumeration · 49 kr/mån": "Abonament lunar · 49 SEK/lună",
+  "Aktiv prenumeration": "Abonament activ",
+  "Periodslut": "Sfârșitul perioadei",
+  "Automatisk förnyelse": "Reînnoire automată",
+  "Hantera prenumeration": "Gestionează abonamentul",
+  "Molnstyrningen är pausad till skuggläge.": "Controlul cloud este întrerupt în modul umbră.",
+  "Automatisk förnyelse, avsluta när du vill.": "Reînnoire automată, anulezi oricând.",
+  "Huset saknar molnkoppling": "Casa nu are conexiune la cloud"
 }
