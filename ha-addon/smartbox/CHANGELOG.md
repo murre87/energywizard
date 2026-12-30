@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.481 (2026-12-30)
+- **Skarp-grindens paus syns i Android-appen.** ewapps `/api/shadow` bär nu samma `sharp_gate`-fält som webdashboarden (död elmätare pausar all laststyrning, död innegivare bara värmen, orsaken visas ärligt och pausen släpper av sig själv när givaren lever), så den native Android-appen visar pausen med orsak överst på skärmen. Nästa-steg-kortet i ewapp visar nu också serverns verkliga orsakstext i stället för reservtexten.
+- **Varmvattnet spärras av pumpen själv i bortaläge (Nibe S1155/S1255).** Sänkta temperaturer räckte inte alltid - tanken kunde ändå laddas. Nu slår EnergyWizard på pumpens egen spärr (Block hot water) i bortaläge, återläser den varje timme och häver den inför hemkomst, med legionella-värmning till 60 °C om tanken svalnat. Pumpar utan spärr vilar varmvattnet med sänkta temperaturer, och det står ärligt så i appen. Idé från larsfrisk, tack!
+
 ## 1.2.480 (2026-12-30)
 - **Köp och kundportal direkt i appen.** Köpknapparna 49/399 skapar nu en Stripe-session kopplad till huset via planeraren, och betalande hus får en "Hantera Premium"-knapp som öppnar kundportalen direkt utan e-postkod. Betalande ser aldrig köpknappar, så ingen köper dubbel prenumeration; misslyckas sessionen öppnas betalningslänken i stället.
 
