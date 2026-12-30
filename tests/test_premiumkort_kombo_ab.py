@@ -104,7 +104,10 @@ def test_mejl_steg_skugglage_och_daglig_paminnelse_i_bada():
         # utan mejl / utan betalning = auto skuggläge, lokal säkerhet kvar
         assert "Utan e-post går huset automatiskt över i skuggläge" in src, rel
         assert "Betalar du inte går huset automatiskt över i skuggläge" in src, rel
-        assert "betala eller skuggläge" in src, rel
+        # A+-tidslinjen (Emil 2026-12-30): sista steget är skuggläge,
+        # mejlsteget ärligt om kravet efter provperioden.
+        assert "krävs efter provperioden" in src, rel
+        assert "Provperiod till" in src, rel
         # daglig vänlig påminnelse, en gång per dag, stängbar för dagen
         assert "premiumDailyReminderHtml" in src, rel
         assert "ew_premium_remind_dismissed" in src, rel
