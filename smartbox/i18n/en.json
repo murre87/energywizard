@@ -6770,5 +6770,12 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "The car no longer applies. Reload the verification.",
   "Nästa steg: givaren som pausar styrningen": "Next step: the sensor pausing control",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Active control is paused for the affected control until the sensor is alive again. The house's own basic control continues, and control resumes by itself when the sensor responds.",
-  "Skarp styrning pausad:": "Active control paused:"
+  "Skarp styrning pausad:": "Active control paused:",
+  "Nästa steg: anslut molnplaneringen": "Next step: connect cloud planning",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "The house is waiting for cloud planning but the planner has never been called, so no plan is being calculated yet. One tap connects anonymously without email. Shadow mode does not change — nothing is controlled until you turn on active control yourself.",
+  "Anslut molnplaneringen": "Connect cloud planning",
+  "Ansluten — första planen hämtas nu": "Connected — fetching the first plan now",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: cloud planning is waiting",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "The house is registered for cloud planning but the planner has never been called, so no plan is being calculated yet. Open EnergyWizard and tap Connect cloud planning in the next-step card — it takes one tap and does not change shadow mode.",
+  "Bara ägaren kan stänga kortet": "Only the owner can close the card"
 }

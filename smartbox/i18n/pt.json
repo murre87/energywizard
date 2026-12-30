@@ -6770,5 +6770,12 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "O carro já não se aplica. Recarregue a verificação.",
   "Nästa steg: givaren som pausar styrningen": "Passo seguinte: o sensor que pausa o controlo",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "O controlo ativo está em pausa para o controlo afetado até o sensor voltar. O controlo básico da casa continua e o controlo retoma sozinho quando o sensor responder.",
-  "Skarp styrning pausad:": "Controlo ativo em pausa:"
+  "Skarp styrning pausad:": "Controlo ativo em pausa:",
+  "Nästa steg: anslut molnplaneringen": "Próximo passo: ligar o planeamento na nuvem",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "A casa está à espera do planeamento na nuvem, mas o planeador nunca foi chamado, por isso ainda não é calculado nenhum plano. Um toque liga de forma anónima sem e-mail. O modo sombra não muda — nada é controlado até ativar você mesmo o controlo ativo.",
+  "Anslut molnplaneringen": "Ligar o planeamento na nuvem",
+  "Ansluten — första planen hämtas nu": "Ligado — a obter o primeiro plano agora",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: o planeamento na nuvem está à espera",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "A casa está registada para o planeamento na nuvem, mas o planeador nunca foi chamado, por isso ainda não é calculado nenhum plano. Abra o EnergyWizard e toque em Ligar o planeamento na nuvem no cartão do próximo passo — é um toque e não muda o modo sombra.",
+  "Bara ägaren kan stänga kortet": "Só o proprietário pode fechar o cartão"
 }

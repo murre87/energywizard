@@ -6770,5 +6770,12 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "Mobil tidak lagi berlaku. Muat ulang verifikasi.",
   "Nästa steg: givaren som pausar styrningen": "Langkah berikutnya: sensor yang menjeda kontrol",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Kontrol aktif dijeda untuk kontrol yang terpengaruh sampai sensor hidup lagi. Kontrol dasar rumah berlanjut, dan kontrol berlanjut sendiri saat sensor merespons.",
-  "Skarp styrning pausad:": "Kontrol aktif dijeda:"
+  "Skarp styrning pausad:": "Kontrol aktif dijeda:",
+  "Nästa steg: anslut molnplaneringen": "Langkah berikutnya: hubungkan perencanaan cloud",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "Rumah menunggu perencanaan cloud tetapi perencana belum pernah dipanggil, jadi belum ada rencana yang dihitung. Satu ketukan menghubungkan secara anonim tanpa email. Mode bayangan tidak berubah — tidak ada yang dikontrol sampai Anda sendiri mengaktifkan kontrol aktif.",
+  "Anslut molnplaneringen": "Hubungkan perencanaan cloud",
+  "Ansluten — första planen hämtas nu": "Terhubung — mengambil rencana pertama sekarang",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: perencanaan cloud menunggu",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Rumah terdaftar untuk perencanaan cloud tetapi perencana belum pernah dipanggil, jadi belum ada rencana yang dihitung. Buka EnergyWizard dan ketuk Hubungkan perencanaan cloud di kartu langkah berikutnya — hanya satu ketukan dan tidak mengubah mode bayangan.",
+  "Bara ägaren kan stänga kortet": "Hanya pemilik yang dapat menutup kartu"
 }

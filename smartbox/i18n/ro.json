@@ -6770,5 +6770,12 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "Mașina nu mai este valabilă. Reîncărcați verificarea.",
   "Nästa steg: givaren som pausar styrningen": "Pasul următor: senzorul care pauzează controlul",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Controlul activ este pauzat pentru controlul afectat până când senzorul revine. Controlul de bază al casei continuă, iar controlul repornește singur când senzorul răspunde.",
-  "Skarp styrning pausad:": "Control activ pauzat:"
+  "Skarp styrning pausad:": "Control activ pauzat:",
+  "Nästa steg: anslut molnplaneringen": "Pasul următor: conectați planificarea în cloud",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "Casa așteaptă planificarea în cloud, dar planificatorul nu a fost niciodată apelat, așa că încă nu se calculează niciun plan. O atingere conectează anonim, fără e-mail. Modul umbră nu se schimbă — nimic nu este controlat până când nu porniți chiar dvs. controlul activ.",
+  "Anslut molnplaneringen": "Conectați planificarea în cloud",
+  "Ansluten — första planen hämtas nu": "Conectat — se preia acum primul plan",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: planificarea în cloud așteaptă",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Casa este înregistrată pentru planificarea în cloud, dar planificatorul nu a fost niciodată apelat, așa că încă nu se calculează niciun plan. Deschideți EnergyWizard și atingeți Conectați planificarea în cloud în cardul pasului următor — este o singură atingere și nu schimbă modul umbră.",
+  "Bara ägaren kan stänga kortet": "Doar proprietarul poate închide cardul"
 }

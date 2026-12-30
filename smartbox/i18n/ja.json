@@ -6770,5 +6770,12 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "その車はもう該当しません。確認を再読み込みしてください。",
   "Nästa steg: givaren som pausar styrningen": "次のステップ：制御を一時停止しているセンサー",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "影響を受ける制御については、センサーが復活するまで能動的制御が一時停止します。家自体の基本制御は続き、センサーが応答すれば制御は自動で再開します。",
-  "Skarp styrning pausad:": "能動的制御を一時停止中："
+  "Skarp styrning pausad:": "能動的制御を一時停止中：",
+  "Nästa steg: anslut molnplaneringen": "次のステップ：クラウド計画を接続",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "家はクラウド計画を待っていますが、プランナーが一度も呼び出されていないため、まだ計画は計算されていません。1回タップするとメールなしで匿名接続されます。シャドウモードは変わりません。ご自身でアクティブ制御をオンにするまで何も制御されません。",
+  "Anslut molnplaneringen": "クラウド計画を接続",
+  "Ansluten — första planen hämtas nu": "接続済み — 最初の計画を取得中",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard：クラウド計画が待機中",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "家はクラウド計画に登録されていますが、プランナーが一度も呼び出されていないため、まだ計画は計算されていません。EnergyWizardを開き、次のステップのカードで「クラウド計画を接続」をタップしてください。1回のタップで、シャドウモードは変わりません。",
+  "Bara ägaren kan stänga kortet": "カードを閉じられるのは所有者だけです"
 }

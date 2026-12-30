@@ -6770,5 +6770,12 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "Das Auto gilt nicht mehr. Laden Sie die Verifizierung neu.",
   "Nästa steg: givaren som pausar styrningen": "Nächster Schritt: der Sensor, der die Steuerung pausiert",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Die aktive Steuerung ist für die betroffene Steuerung pausiert, bis der Sensor wieder lebt. Die eigene Grundsteuerung des Hauses läuft weiter, und die Steuerung läuft von selbst weiter, wenn der Sensor antwortet.",
-  "Skarp styrning pausad:": "Aktive Steuerung pausiert:"
+  "Skarp styrning pausad:": "Aktive Steuerung pausiert:",
+  "Nästa steg: anslut molnplaneringen": "Nächster Schritt: Cloud-Planung verbinden",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "Das Haus wartet auf die Cloud-Planung, aber der Planer wurde noch nie aufgerufen, sodass noch kein Plan berechnet wird. Ein Tippen verbindet anonym ohne E-Mail. Der Schattenmodus ändert sich nicht — nichts wird gesteuert, bis Sie die aktive Steuerung selbst einschalten.",
+  "Anslut molnplaneringen": "Cloud-Planung verbinden",
+  "Ansluten — första planen hämtas nu": "Verbunden — der erste Plan wird jetzt abgerufen",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: Cloud-Planung wartet",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Das Haus ist für die Cloud-Planung registriert, aber der Planer wurde noch nie aufgerufen, sodass noch kein Plan berechnet wird. Öffnen Sie EnergyWizard und tippen Sie in der Karte für den nächsten Schritt auf Cloud-Planung verbinden — das ist ein Tippen und ändert den Schattenmodus nicht.",
+  "Bara ägaren kan stänga kortet": "Nur der Eigentümer kann die Karte schließen"
 }

@@ -2333,6 +2333,11 @@ while True:
             except Exception:
                 pass
             try:
+                import planner_next_step
+                planner_next_step.maybe_notify()  # planner-väntande >= 1 dygn: ett konkret nästa steg, en gång
+            except Exception:
+                pass
+            try:
                 shadow.maybe_nudge(house_cfg)               # #862: påminn hushåll i skuggläge efter 3 dygn
             except Exception:
                 pass

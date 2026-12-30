@@ -540,6 +540,33 @@ def _clean_entity_health_tag(tag: str) -> str | None:
     return None
 
 
+# SOC-mål + ready-by-typ + nästa-steg (veckokoll 2026-12-30 punkt 6+7):
+# bara målprocent/tid-typ ur fasta former lagras. En tagg med klockslag,
+# namn, entitets-id eller fri text efter prefixet tappas helt, som
+# entitetshälsan. Samma former som smartbox/soc_targets.py.
+import re as _re
+_SOC_TARGET_RE = _re.compile(
+    r"^soc_target:(car|car_open|car_floor|battery_max|battery_balance)_"
+    r"(\d{1,3})$|^soc_target:battery_(\d{1,3})_(explicit|default)$")
+_READY_BY_TAGS = {"ready_by:car_schedule", "ready_by:car_user",
+                  "ready_by:car_guess", "ready_by:car_entity",
+                  "ready_by:car_none"}
+
+
+def _clean_soc_tag(tag: str) -> str | None:
+    if tag.startswith("soc_target:"):
+        m = _SOC_TARGET_RE.match(tag)
+        if not m:
+            return None
+        pct = int(m.group(2) or m.group(3))
+        return tag if 0 <= pct <= 100 else None
+    if tag.startswith("ready_by:"):
+        return tag if tag in _READY_BY_TAGS else None
+    if tag.startswith("planner:next_step"):
+        return tag if tag == "planner:next_step_shown" else None
+    return tag
+
+
 # Rimlighetsflaggor för veckokollen (2026-12-23, smartbox/sanity_flags.py):
 # bara roll + flagga ur de fasta listorna lagras. Entitets-ID, namn eller
 # värden i fältet kastas alltid. Äldre hus utan fältet = inga flaggor.
@@ -1903,8 +1930,8 @@ async def ingest_drivers(request: Request):
         return JSONResponse({"error": "rate_limited"}, status_code=429)
     version = _str_field(body, "version", 64)
     is_ping = body.get("ping") is True
-    raw_drivers = [t for t in (_clean_entity_health_tag(_scrub_driver_tag(str(x)))
-                               for x in (body.get("drivers") or [])) if t]
+    raw_drivers = [t for t in (_clean_soc_tag(_clean_entity_health_tag(
+        _scrub_driver_tag(str(x)))) for x in (body.get("drivers") or [])) if t]
     drivers_str = PING_MARK if is_ping else ",".join(raw_drivers)[:2000]
     if not is_ping and _synthetic_test_profile(raw_drivers):
         # Provkörning, inte ett hus: lagra ingenting, så digest, statistik
@@ -2661,6 +2688,18 @@ async def funnel_api(request: Request):
                     continue
                 latest[canon] = {"version": version, "drivers": drivers or "", "last_seen": received,
                                  "sanity": _parse_sanity(sanity)}
+        # Första nästa-steg-visningen och första planner:connected per
+        # kanoniskt hus ur snapshot-historiken (aktiveringsmätning punkt 7).
+        next_step_first, connected_first = {}, {}
+        for house, drivers, received in c.execute(
+                "SELECT house, drivers, received_at FROM driver_snapshots ORDER BY id"):
+            if not _is_real_house(house) or not drivers:
+                continue
+            canon = _canonical_house(amap, house)
+            if "planner:next_step_shown" in drivers and canon not in next_step_first:
+                next_step_first[canon] = received
+            if "planner:connected" in drivers and canon not in connected_first:
+                connected_first[canon] = received
         first = {}
         for h, t in c.execute("SELECT house, first_seen FROM known_houses"):
             if _is_real_house(h):
@@ -2788,6 +2827,25 @@ async def funnel_api(request: Request):
                       for r in flags],
         })
     weekly_attention.sort(key=lambda x: x["last_seen"] or "", reverse=True)
+    # SOC-mål/ready-by/planner-läge ur senaste snapshot per hus
+    # (veckokoll punkt 6+7): räknetal per tagg, aldrig husdata.
+    soc_counts, ready_by_counts, planner_counts = {}, {}, {}
+    for info in latest.values():
+        for tag in {t.strip() for t in info["drivers"].split(",") if t.strip()}:
+            if tag.startswith("soc_target:"):
+                soc_counts[tag] = soc_counts.get(tag, 0) + 1
+            elif tag.startswith("ready_by:"):
+                ready_by_counts[tag] = ready_by_counts.get(tag, 0) + 1
+            elif tag.startswith("planner:"):
+                planner_counts[tag] = planner_counts.get(tag, 0) + 1
+    # Aktivering efter nästa-steg-kortet: hus som sett kortet och
+    # därefter först syns som planner:connected. Den skarpa siffran
+    # (första planeraranropet) räknas i kundportalen ur planner-DB:n;
+    # här är det telemetrins proxy, märkt som det.
+    shown_houses = len(next_step_first)
+    activated_after = sum(
+        1 for h, t in next_step_first.items()
+        if connected_first.get(h) and connected_first[h] > t)
     return {
         "measured_houses": measured,
         "total_houses": len(latest),
@@ -2813,6 +2871,15 @@ async def funnel_api(request: Request):
         "silent_houses": silent[:100],
         "weekly_attention": weekly_attention[:200],
         "sanity_counts": sanity_counts,
+        "soc_target_counts": soc_counts,
+        "ready_by_counts": ready_by_counts,
+        "planner_counts": planner_counts,
+        "planner_next_step": {
+            "shown_houses": shown_houses,
+            "connected_after_shown": activated_after,
+            "activation_pct": (round(100 * activated_after / shown_houses)
+                               if shown_houses else None),
+        },
         "versions_active": versions,
         "unknown_version_active": unknown_version,
         "old_version_active_14d": old_version_active,

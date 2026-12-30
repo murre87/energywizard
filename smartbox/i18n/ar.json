@@ -6770,5 +6770,12 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "السيارة لم تعد سارية. أعد تحميل التحقق.",
   "Nästa steg: givaren som pausar styrningen": "الخطوة التالية: المستشعر الذي يوقف التحكم مؤقتًا",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "التحكم النشط متوقف مؤقتًا للتحكم المتأثر حتى يعود المستشعر للعمل. التحكم الأساسي للمنزل يستمر، ويستأنف التحكم تلقائيًا عندما يستجيب المستشعر.",
-  "Skarp styrning pausad:": "التحكم النشط متوقف مؤقتًا:"
+  "Skarp styrning pausad:": "التحكم النشط متوقف مؤقتًا:",
+  "Nästa steg: anslut molnplaneringen": "الخطوة التالية: توصيل التخطيط السحابي",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "المنزل بانتظار التخطيط السحابي لكن المخطِّط لم يُستدعَ أبدًا، لذلك لا تُحسب أي خطة بعد. نقرة واحدة توصّل بشكل مجهول دون بريد إلكتروني. لا يتغير وضع الظل — لا يُتحكم في شيء حتى تشغّل التحكم النشط بنفسك.",
+  "Anslut molnplaneringen": "توصيل التخطيط السحابي",
+  "Ansluten — första planen hämtas nu": "تم التوصيل — جارٍ جلب الخطة الأولى الآن",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: التخطيط السحابي بانتظارك",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "المنزل مسجّل في التخطيط السحابي لكن المخطِّط لم يُستدعَ أبدًا، لذلك لا تُحسب أي خطة بعد. افتح EnergyWizard وانقر توصيل التخطيط السحابي في بطاقة الخطوة التالية — نقرة واحدة ولا يغيّر وضع الظل.",
+  "Bara ägaren kan stänga kortet": "يمكن للمالك فقط إغلاق البطاقة"
 }

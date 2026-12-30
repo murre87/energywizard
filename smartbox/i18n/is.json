@@ -6770,5 +6770,12 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "Bíllinn á ekki lengur við. Endurhlaðið staðfestinguna.",
   "Nästa steg: givaren som pausar styrningen": "Næsta skref: skynjarinn sem setur stýringuna í pásu",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Virk stýring er í pásu fyrir viðkomandi stýringu þar til skynjarinn lifnar aftur. Grunnstýring hússins heldur áfram og stýringin heldur áfram af sjálfu sér þegar skynjarinn svarar.",
-  "Skarp styrning pausad:": "Virk stýring í pásu:"
+  "Skarp styrning pausad:": "Virk stýring í pásu:",
+  "Nästa steg: anslut molnplaneringen": "Næsta skref: tengdu skýjaáætlunina",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "Húsið bíður eftir skýjaáætluninni en áætlunargerðin hefur aldrei verið kölluð, svo engin áætlun er reiknuð enn. Eitt ýti tengir nafnlaust án tölvupósts. Skuggahamurinn breytist ekki — ekkert er stjórnað fyrr en þú kveikir sjálf/ur á virkri stjórnun.",
+  "Anslut molnplaneringen": "Tengdu skýjaáætlunina",
+  "Ansluten — första planen hämtas nu": "Tengt — fyrsta áætlunin er sótt núna",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: skýjaáætlunin bíður",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Húsið er skráð fyrir skýjaáætlunina en áætlunargerðin hefur aldrei verið kölluð, svo engin áætlun er reiknuð enn. Opnaðu EnergyWizard og ýttu á Tengdu skýjaáætlunina á næsta-skrefs-kortinu — það er eitt ýti og breytir ekki skuggahamnum.",
+  "Bara ägaren kan stänga kortet": "Aðeins eigandinn getur lokað kortinu"
 }
