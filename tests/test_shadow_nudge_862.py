@@ -103,3 +103,27 @@ def test_telemetry_collector_notis_och_live_shadow_raknare(tmp_path):
     assert st["shadow_houses"] == 1
     by_shadow = {hh["shadow"]: hh for hh in st["houses"]}
     assert True in by_shadow and False in by_shadow
+
+
+def test_skarp_notis_klarsprak_utan_raa_taggar():
+    spec = importlib.util.spec_from_file_location(
+        "tc_app_klarsprak", Path(__file__).resolve().parent.parent / "telemetry-collector" / "app.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    title, body = mod._live_notice_text(
+        "8dff3fbc1234", "a9fc477",
+        ["car:manual", "price:elprisetjustnu", "country:SE", "area:SE4",
+         "city:Helsingborg", "planner:connected", "soc_target:car_floor_50",
+         "ready_by:car_guess", "mode:sharp"])
+    assert title == "⚡ Helsingborg slog på skarp styrning!"
+    assert "Helsingborg (elområde SE4) gick precis från skuggläge till skarp styrning." in body
+    assert "Styr skarpt: elbil (manuellt angiven)." in body
+    assert "Molnplanering på, elpris via elprisetjustnu.se, bilens laddmål 50 %." in body
+    for raw in ("car:manual", "soc_target", "ready_by", "planner:connected", "country:SE"):
+        assert raw not in body
+    # Utan ort/utrustning: ärligt och kort, inga påhittade detaljer.
+    title2, body2 = mod._live_notice_text("abcd1234", "1.0", ["mode:sharp"])
+    assert title2 == "⚡ Hushåll slog på skarp styrning!"
+    assert body2.startswith("Ett hushåll gick precis")
+    assert "Styr skarpt" not in body2
