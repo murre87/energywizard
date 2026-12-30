@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.476 (2026-12-30)
+- **Bilen väcks, vågor och utetemperatur (idéer från larsfrisk-forken).** Efter värmeknappen visar Bil-sidan "Bilen väcks…" tills värmen bevisat är på (och "Stänger av…" vid stopp), knappen visar att den väntar, bilkortet får orange värmevågor eller blå kylvågor när klimatet går, och husbilden på Hem visar utetemperaturen.
+
 ## 1.2.475 (2026-12-30)
 - **Uppdateringsbanner även för allt-i-ett-Docker.** Hus som kör den färdiga bilden med commit som version får nu samma uppdateringsbanner som andra när de bevisat ligger efter, och tom skanning på gammal version säger uppdatera först — en fix kan redan finnas.
 
