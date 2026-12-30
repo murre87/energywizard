@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.475 (2026-12-30)
+- **Uppdateringsbanner även för allt-i-ett-Docker.** Hus som kör den färdiga bilden med commit som version får nu samma uppdateringsbanner som andra när de bevisat ligger efter, och tom skanning på gammal version säger uppdatera först — en fix kan redan finnas.
+
 ## 1.2.474 (2026-12-29)
 - **Plan-knapparna fastnar inte längre i gammal kod.** Startade appen med en cachad äldre version kunde Planen/Laddschema visa gamla beteendet fast fixen var deployad. Nu jämförs serverns version med den kod som faktiskt körs och appen laddar om sig själv direkt vid start, och Plan-knapparna har större tryckyta.
 
