@@ -5212,6 +5212,28 @@ async def api_portal_register(request: Request):
         return JSONResponse({"detail": portal_signup.public_error_message(e)}, status_code=400)
 
 
+@app.post("/api/billing/checkout")
+async def api_billing_checkout(request: Request):
+    """Köpknapp: checkout-session kopplad till huset via planeraren."""
+    if (bad := _news_guard(request)) is not None:
+        return bad
+    import portal_signup
+    body = await request.json() or {}
+    return portal_signup.billing_checkout(
+        (body or {}).get("interval"), (body or {}).get("success_url"),
+        (body or {}).get("cancel_url"))
+
+
+@app.post("/api/billing/portal")
+async def api_billing_portal(request: Request):
+    """Kundportalknapp: portal-session direkt för huset, utan e-postkod."""
+    if (bad := _news_guard(request)) is not None:
+        return bad
+    import portal_signup
+    body = await request.json() or {}
+    return portal_signup.billing_portal((body or {}).get("return_url"))
+
+
 @app.post("/api/portal/dismiss")
 async def api_portal_dismiss(request: Request):
     if (bad := _news_guard(request)) is not None:

@@ -238,7 +238,20 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
                 if seconds_left > 0 else 0
             trial_state = ("ended" if seconds_left <= 0
                            else "warn" if trial_days_left <= 3 else "active")
+        billing = get("planner_billing")
+        billing = billing if isinstance(billing, dict) else {}
+        has_sub = billing.get("has_subscription") is True
+        billing_status = str(billing.get("billing_status") or "") or None
         return {
+            "has_subscription": has_sub,
+            "billing_status": billing_status,
+            "billing_plan": billing.get("billing_plan"),
+            "cancel_at": billing.get("cancel_at"),
+            "billing_period_end": billing.get("billing_period_end"),
+            "billing_fee_sek": billing.get("billing_fee_sek"),
+            # Betalande = aktiv/förfallen prenumeration: UI:t visar
+            # kundportal, aldrig köpknappar (ingen dubbelköp).
+            "paying": bool(has_sub and billing_status in ("active", "past_due")),
             "house_hash": _house_hash(get),
             "trial_until": trial_until.isoformat() if trial_until else None,
             "trial_days_left": trial_days_left,
@@ -269,7 +282,10 @@ def cloud_status(get, environ=None, shadow_house=False, now=None):
             "env_locked": bool(env_mode),
         }
     except Exception:
-        return {"house_hash": None,
+        return {"has_subscription": False, "billing_status": None,
+                "billing_plan": None, "cancel_at": None, "paying": False,
+                "billing_period_end": None, "billing_fee_sek": None,
+                "house_hash": None,
                 "trial_until": None, "trial_days_left": None,
                 "trial_state": None,
                 "active": False, "status": "inactive", "mode": "local", "email": None,

@@ -427,6 +427,20 @@ class Bridge:
                                     clear_if_empty=True)
         remote.pop("trial_days_left", None)
         remote.pop("trial_state", None)
+        # Billing-läge (betalande/vip/uppsagd) sparas för UI:t så
+        # köpknappar aldrig visas för den som redan betalar och
+        # kundportalknappen syns i stället (Emil 2026-12-30).
+        billing = {k: remote.pop(k) for k in
+                   ("billing_plan", "billing_status", "has_subscription",
+                    "cancel_at", "billing_period_end",
+                    "billing_fee_sek") if k in remote}
+        if billing:
+            try:
+                import ew_settings
+                if ew_settings.get("planner_billing") != billing:
+                    ew_settings.update(planner_billing=billing)
+            except Exception:
+                pass
 
     def _set_planner_status(self, status: str):
         if getattr(self, "_last_saved_status", None) == status:
@@ -467,8 +481,14 @@ class Bridge:
             if e.code == 402:
                 try:
                     import json as _json
-                    self._store_trial_until(
-                        (_json.loads(e.read() or b"{}") or {}).get("trial_until"))
+                    _err_body = _json.loads(e.read() or b"{}") or {}
+                    self._store_trial_until(_err_body.get("trial_until"))
+                    self._strip_trial_metadata(
+                        {k: _err_body[k] for k in
+                         ("billing_plan", "billing_status",
+                          "has_subscription", "cancel_at", "billing_period_end",
+                          "billing_fee_sek")
+                         if k in _err_body})
                 except Exception:
                     pass
                 self._pause_until = self._clock() + 600.0

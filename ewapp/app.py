@@ -1985,6 +1985,27 @@ async def portal_register(request: Request):
         raise HTTPException(400, portal_signup.public_error_message(e))
 
 
+@app.post("/api/billing/checkout")
+async def billing_checkout(request: Request):
+    """Köpknapp: checkout-session kopplad till huset via planeraren."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren")
+    import portal_signup
+    body = await request.json() or {}
+    return portal_signup.billing_checkout(
+        body.get("interval"), body.get("success_url"), body.get("cancel_url"))
+
+
+@app.post("/api/billing/portal")
+async def billing_portal(request: Request):
+    """Kundportalknapp: portal-session direkt för huset, utan e-postkod."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren")
+    import portal_signup
+    body = await request.json() or {}
+    return portal_signup.billing_portal(body.get("return_url"))
+
+
 @app.get("/api/grid-rewards")
 def grid_rewards_get(request: Request):
     if _role(request) != "owner":
