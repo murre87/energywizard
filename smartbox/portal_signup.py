@@ -129,3 +129,59 @@ def dismiss() -> dict:
     ett tidigare nej till registrering och respekteras av planner_auto."""
     ew_settings.update(**{KEY: {**_saved(), "email_dismissed": True}})
     return state()
+
+
+# ---- Stripe-sessioner via planeraren (Emil 2026-12-30) ----
+# Nu när planeraren har STRIPE_SECRET_KEY skapar köpknapparna en
+# checkout-session kopplad till huset och kundportalknappen en
+# portal-session direkt för huset, utan e-postkod. Husets nyckel
+# lämnar aldrig backend; frontend får bara sessionens URL.
+# Fel returneras som kod, aldrig fake-success: frontend faller
+# tillbaka på betalningslänk/generisk portallänk med ärlig text.
+def _billing_token() -> str:
+    return str(ew_settings.get("planner_token") or _saved().get("api_key") or "")
+
+
+def _billing_post(path: str, body: dict) -> dict:
+    token = _billing_token()
+    if not token:
+        return {"ok": False, "error": "no_house_key"}
+    try:
+        r = requests.post(f"{ENDPOINT}{path}", json=body, timeout=15,
+                          headers={"Authorization": f"Bearer {token}"})
+    except Exception:
+        return {"ok": False, "error": "unreachable"}
+    try:
+        j = r.json() or {}
+    except Exception:
+        j = {}
+    if r.ok and j.get("url"):
+        return {"ok": True, "url": j["url"]}
+    return {"ok": False, "error": str(j.get("error") or f"http_{r.status_code}")}
+
+
+def _valid_return_url(url) -> str:
+    url = str(url or "").strip()
+    return url if url.startswith(("https://", "http://")) and len(url) <= 500 else ""
+
+
+def billing_checkout(interval, success_url, cancel_url) -> dict:
+    """Checkout-session 49/399 kopplad till huset. Planeraren
+    vägrar redan betalande/vip/owner (409 already_*) så ingen
+    köper dubbel prenumeration härifrån."""
+    if interval not in ("monthly", "yearly"):
+        return {"ok": False, "error": "bad_interval"}
+    ok_url, no_url = _valid_return_url(success_url), _valid_return_url(cancel_url)
+    if not (ok_url and no_url):
+        return {"ok": False, "error": "bad_url"}
+    return _billing_post("/billing/checkout",
+                         {"interval": interval, "success_url": ok_url,
+                          "cancel_url": no_url})
+
+
+def billing_portal(return_url) -> dict:
+    """Kundportal-session direkt för husets Stripe-kund."""
+    ret = _valid_return_url(return_url)
+    if not ret:
+        return {"ok": False, "error": "bad_url"}
+    return _billing_post("/billing/portal", {"return_url": ret})
