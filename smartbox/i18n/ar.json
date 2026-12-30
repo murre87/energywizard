@@ -6749,5 +6749,6 @@
   "Starta igen när du vill — planeringen är igång direkt efter betalning.": "أعد التشغيل متى شئت — يبدأ التخطيط فور الدفع.",
   "Förnyas automatiskt tills du säger upp själv i kundportalen.": "يتجدد تلقائيًا حتى تلغي بنفسك في بوابة العملاء.",
   "Ingen bindningstid.": "دون التزام زمني.",
-  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "الأساس مجاني دائمًا — دون Premium يستمر المنزل في العمل كالمعتاد."
+  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "الأساس مجاني دائمًا — دون Premium يستمر المنزل في العمل كالمعتاد.",
+  "Betalar du inte går huset automatiskt över i skuggläge: molnplaneringen jämför bara, den styr inte.": "إذا لم تدفع، ينتقل المنزل تلقائيًا إلى وضع الظل: التخطيط السحابي يقارن فقط ولا يتحكم."
 }

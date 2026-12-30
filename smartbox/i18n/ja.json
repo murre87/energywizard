@@ -6749,5 +6749,6 @@
   "Starta igen när du vill — planeringen är igång direkt efter betalning.": "いつでも再開できます — お支払い後すぐに計画が始まります。",
   "Förnyas automatiskt tills du säger upp själv i kundportalen.": "カスタマーポータルで解約するまで自動更新されます。",
   "Ingen bindningstid.": "契約期間の縛りなし。",
-  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "基本機能は永久無料です — Premium なしでも家は通常通り動きます。"
+  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "基本機能は永久無料です — Premium なしでも家は通常通り動きます。",
+  "Betalar du inte går huset automatiskt över i skuggläge: molnplaneringen jämför bara, den styr inte.": "お支払いがない場合、家は自動的にシャドウモードに移行します。クラウド計画は比較のみを行い、制御はしません。"
 }

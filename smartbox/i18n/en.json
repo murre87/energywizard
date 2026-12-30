@@ -6749,5 +6749,6 @@
   "Starta igen när du vill — planeringen är igång direkt efter betalning.": "Restart whenever you want — planning resumes immediately after payment.",
   "Förnyas automatiskt tills du säger upp själv i kundportalen.": "Renews automatically until you cancel yourself in the customer portal.",
   "Ingen bindningstid.": "No commitment.",
-  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "The open base is always free — without Premium your home continues working as usual."
+  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "The open base is always free — without Premium your home continues working as usual.",
+  "Betalar du inte går huset automatiskt över i skuggläge: molnplaneringen jämför bara, den styr inte.": "If you do not pay, your home automatically switches to shadow mode: cloud planning only compares, it does not control."
 }

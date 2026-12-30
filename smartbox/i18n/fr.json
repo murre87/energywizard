@@ -6749,5 +6749,6 @@
   "Starta igen när du vill — planeringen är igång direkt efter betalning.": "Redémarrez quand vous voulez — la planification reprend dès le paiement.",
   "Förnyas automatiskt tills du säger upp själv i kundportalen.": "Renouvellement automatique jusqu'à résiliation dans le portail client.",
   "Ingen bindningstid.": "Sans engagement.",
-  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "La base est toujours gratuite — sans Premium, la maison continue de fonctionner normalement."
+  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "La base est toujours gratuite — sans Premium, la maison continue de fonctionner normalement.",
+  "Betalar du inte går huset automatiskt över i skuggläge: molnplaneringen jämför bara, den styr inte.": "Si vous ne payez pas, la maison passe automatiquement en mode ombre : la planification cloud compare seulement, elle ne pilote pas."
 }

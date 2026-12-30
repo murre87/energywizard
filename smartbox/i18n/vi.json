@@ -6749,5 +6749,6 @@
   "Starta igen när du vill — planeringen är igång direkt efter betalning.": "Bắt đầu lại bất cứ lúc nào — lập kế hoạch chạy ngay sau khi thanh toán.",
   "Förnyas automatiskt tills du säger upp själv i kundportalen.": "Tự động gia hạn cho đến khi bạn tự hủy trong cổng khách hàng.",
   "Ingen bindningstid.": "Không ràng buộc thời hạn.",
-  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "Nền tảng luôn miễn phí — không có Premium ngôi nhà vẫn hoạt động bình thường."
+  "Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.": "Nền tảng luôn miễn phí — không có Premium ngôi nhà vẫn hoạt động bình thường.",
+  "Betalar du inte går huset automatiskt över i skuggläge: molnplaneringen jämför bara, den styr inte.": "Nếu bạn không thanh toán, ngôi nhà sẽ tự động chuyển sang chế độ bóng: lập kế hoạch đám mây chỉ so sánh, không điều khiển."
 }
