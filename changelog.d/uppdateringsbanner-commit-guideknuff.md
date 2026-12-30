@@ -1,0 +1,1 @@
+- **Uppdateringsbanner även för allt-i-ett-Docker.** Hus som kör den färdiga bilden med commit som version får nu samma uppdateringsbanner som andra när de bevisat ligger efter, och tom skanning på gammal version säger uppdatera först — en fix kan redan finnas.

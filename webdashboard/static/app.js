@@ -1607,11 +1607,16 @@ async function mountApproveCard(d) {
     }
     if (!needEquipment) return;
     const already = (plan.already_saved || []).length;
+    let upd = window._ewUpdateStatus || null;
+    if (!upd) { try { upd = ((await api("api/update-status")) || {}).status || null; window._ewUpdateStatus = upd; } catch (e) { upd = null; } }
+    const knuff = upd && upd.outdated && upd.latest && upd.banner_due !== false
+      ? `<div class="note" style="margin-top:8px">⬆️ <span>Uppdatera först — en fix kan redan finnas. Du kör en äldre version, och sökningen kan hitta mer efter uppdateringen. Du kan fortsätta här ändå.</span></div>` : "";
     slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--primary,#1D6FB8)">
       <div style="font-size:1.1rem;font-weight:700">🏠 <span>${already ? "Det vi hittade är redan sparat" : "Vi hittade ingen utrustning än"}</span></div>
       <div class="note" style="margin-top:4px">${esc(I18N.tr(already
         ? "Det vi hittade är redan sparat. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns och startar aktiv styrning."
         : "Det betyder inte att den saknas. Sök i hela hemmet eller välj själv i guiden — samma sparflöde, ett tryck sparar och startar aktiv styrning."))}</div>
+      ${knuff}
       <button class="icobtn" id="approvegoto" style="font-weight:700;margin-top:10px">Sök i mitt hem</button></div>`;
     slot.querySelector("#approvegoto").onclick = gotoSettings;
     return;
@@ -1919,9 +1924,10 @@ async function renderOversikt() {
   loadControlAlerts();
   api("api/update-status").then((u) => {                // uppdateringstryck (punkt 2): banner först när huset ligger >2 versioner efter
     const st = u && u.status;
+    window._ewUpdateStatus = st || null;                // guideknuffen i tom skanning läser samma svar
     if (!st || !st.outdated || !st.latest || st.banner_due === false) return;
     if (localStorage.getItem("ew_update_dismissed_" + st.latest) === "1") return;
-    const how = st.kind === "addon" ? "Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera" : "docker compose pull (eller Watchtower)";
+    const how = st.kind === "addon" ? "Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera" : st.install === "commit" ? "docker pull ghcr.io/murre87/energywizard:latest och starta om containern (eller Watchtower)" : "docker compose pull (eller Watchtower)";
     const behind = st.versions_behind != null ? ` <span>Du ligger ${st.versions_behind} versioner efter.</span>` : "";
     const lead = u.nudge && u.nudge.text ? esc(u.nudge.text)
       : `Ny version ${esc(st.latest)} (du kör ${esc(st.running || "en äldre")}).`;
@@ -7967,7 +7973,9 @@ function renderHomeSearch(d) {
     ${pre}
     ${panel ? `<div style="margin-top:10px"><b>Redan valt i energipanelen</b>${panel}</div>` : ""}
     ${(d.gap_proposals || []).map(autoFoundCard).join("")}
-    ${cards || `<div class="note">Inga enheter hittades ännu. Det betyder inte att de saknas: kontrollera förkontrollen ovan och sök igen.</div>`}`;
+    ${cards || `<div class="note">Inga enheter hittades ännu. Det betyder inte att de saknas: kontrollera förkontrollen ovan och sök igen.</div>`
+      + (!d.demo && window._ewUpdateStatus && window._ewUpdateStatus.outdated && window._ewUpdateStatus.latest && window._ewUpdateStatus.banner_due !== false
+        ? `<div class="note" style="margin-top:8px">⬆️ <span>Uppdatera först — en fix kan redan finnas. Du kör en äldre version, och sökningen kan hitta mer efter uppdateringen. Du kan fortsätta här ändå.</span></div>` : "")}`;
   bindAutoFoundCards(box);
   const hsApproveWithMode = async (mode, btn) => {
     btn.disabled = true;

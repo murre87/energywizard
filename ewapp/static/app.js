@@ -1785,7 +1785,7 @@ function appUpdateBar() {
 }
 function updateSheet() {
   const u = (UPD && UPD.status) || {};
-  const how = u.kind === "addon" ? "Öppna Home Assistant → <b>Inställningar → Tillägg → ⋮ → Sök efter uppdateringar</b>, öppna sedan <b>EnergyWizard</b> och tryck <b>Uppdatera</b>." : "Hämta den nya bilden (<code>docker compose pull</code> och starta om) eller låt Watchtower göra det.";
+  const how = u.kind === "addon" ? "Öppna Home Assistant → <b>Inställningar → Tillägg → ⋮ → Sök efter uppdateringar</b>, öppna sedan <b>EnergyWizard</b> och tryck <b>Uppdatera</b>." : u.install === "commit" ? "<span>Hämta den nya bilden och starta om containern, eller låt Watchtower göra det:</span> <code>docker pull ghcr.io/murre87/energywizard:latest</code>" : "Hämta den nya bilden (<code>docker compose pull</code> och starta om) eller låt Watchtower göra det.";
   const behind = u.versions_behind != null ? ` <span>Du ligger ${u.versions_behind} versioner efter.</span>` : "";
   sheet(`<h3><span>Ny version: ${esc(u.latest || "")}</span></h3><div class="note" style="margin-bottom:8px"><span>Du kör ${esc(u.running || "en äldre version")}.</span>${behind} <span>Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</span></div><p>${how}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a><button class="mini" data-a="updatedismiss">Visa inte igen för den här versionen</button></div>`);
 }
@@ -1891,6 +1891,8 @@ function approveCard() {
         ? "Det vi hittade är redan sparat. Ingen utrustning att styra hittades än — sök i hela hemmet eller välj själv i guiden, så sparar ett tryck det som finns och startar aktiv styrning."
         : "Det betyder inte att den saknas. Sök i hela hemmet eller välj själv i guiden — samma sparflöde, ett tryck sparar och startar aktiv styrning."}</span></div>
       ${already ? "" : `<div class="note" style="margin-top:4px"><span>Ingen styrbar utrustning är godkänd ännu, så EnergyWizard kan inte styra något. Öppna webdashboarden, sök i ditt hem och godkänn det som hittas.</span></div>`}
+      ${(() => { const u = UPD && UPD.status; return u && u.outdated && u.latest && u.banner_due !== false
+        ? `<div class="note" style="margin-top:8px">⬆️ <span>Uppdatera först — en fix kan redan finnas. Du kör en äldre version, och sökningen kan hitta mer efter uppdateringen. Du kan fortsätta här ändå.</span></div>` : ""; })()}
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
         <button class="mini" id="approverescan">Sök i mitt hem</button></div>
       <div class="note" id="approvestatus"></div></div>`;

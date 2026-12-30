@@ -181,3 +181,40 @@ def test_notify_ready_sharp_bara_redo_hus(monkeypatch):
         status, payload = latest_version.latest_for("homey")
         assert status == 503, bad
         assert payload["error"] == "misconfigured"
+
+
+def test_commit_bevisat_efter_main(monkeypatch):
+    latest_version._commit_cache.clear()
+    monkeypatch.setattr(latest_version, "_fetch_commit_compare",
+                        lambda running: ("ahead", 42, "abcdef1234567890"))
+    status, payload = latest_version.latest_for("commit", "cd49118")
+    assert status == 200
+    assert payload == {"platform": "commit", "latest": "abcdef1",
+                       "running": "cd49118", "outdated": True,
+                       "versions_behind": 42}
+
+
+def test_commit_lika_och_dev_paststar_inget(monkeypatch):
+    latest_version._commit_cache.clear()
+    monkeypatch.setattr(latest_version, "_fetch_commit_compare",
+                        lambda running: ("identical", 0, running))
+    status, payload = latest_version.latest_for("commit", "abcdef1")
+    assert status == 200 and payload["outdated"] is False
+    assert payload["versions_behind"] == 0
+    latest_version._commit_cache.clear()
+    monkeypatch.setattr(latest_version, "_fetch_commit_compare",
+                        lambda running: ("diverged", 3, "abcdef1234"))
+    status, payload = latest_version.latest_for("commit", "1234567")
+    assert status == 200 and payload["outdated"] is False
+    assert payload["latest"] is None          # aldrig falsk banner/"senaste"
+
+
+def test_commit_okand_och_github_nere_arligt_404(monkeypatch):
+    latest_version._commit_cache.clear()
+    assert latest_version.latest_for("commit", "inte-en-sha")[0] == 404
+    assert latest_version.latest_for("commit")[0] == 404
+
+    def boom(running):
+        raise OSError("nätet nere")
+    monkeypatch.setattr(latest_version, "_fetch_commit_compare", boom)
+    assert latest_version.latest_for("commit", "cd49118")[0] == 404

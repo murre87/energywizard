@@ -7,6 +7,10 @@ rättningarna; tillägg uppdateras inte av sig själva i Home Assistant.)
   Kräver hassio_api: true i tilläggets config.yaml.
 - Docker: bilderna heter 1.<körningsnummer> (APP_VERSION); senaste lyckade bildbygget på main frågas collectorn
   (platform=docker), med GitHubs öppna API som reserv om collectorn inte svarar.
+- Allt-i-ett-Docker (docker run ghcr.io/murre87/energywizard): APP_VERSION är commit-SHA. Collectorn jämför
+  commiten mot main (platform=commit&running=<sha>, GitHub compare centralt): bara bevisat efter (förfader
+  till main) ger banner, samma tröskel som andra (>2 efter). Dev/grencommit eller collector nere = okänt,
+  ingen banner och inget "senaste"-påstående.
 - Annars (utveckling, okänt): ingen uppgift - vi påstår aldrig "senaste" utan att veta.
 
 Kanaler (steg 7a): EW_CHANNEL=dev (standard, som förut: senaste lyckade bygget på main) eller stable. stable följer pekaren i
@@ -142,13 +146,53 @@ def running_version(app_version: str | None = None):
     return v
 
 
+_COMMIT_RE = re.compile(r"[0-9a-f]{7,40}")
+
+
+def _collector_commit(running: str):
+    """Allt-i-ett-commit mot main via collectorn, eller None om okänt.
+    Svaret bär outdated + versions_behind (commits efter) bara när
+    commiten bevisat är förfader till main; dev/nyare ger outdated
+    False utan latest. Fel/offline = None = inget påstående."""
+    import requests
+    try:
+        r = requests.get(COLLECTOR_LATEST_URL,
+                         params={"platform": "commit", "running": running},
+                         timeout=8, headers={"Accept": "application/json"})
+        if r.status_code != 200:
+            log.warning("update_check: collectorn svarade %s för commit, senaste version okänd därifrån",
+                        r.status_code)
+            return None
+        d = r.json() or {}
+        latest = d.get("latest")
+        if latest is not None and not (isinstance(latest, str) and _COMMIT_RE.fullmatch(latest)):
+            return None
+        behind = d.get("versions_behind")
+        if behind is not None and not isinstance(behind, int):
+            return None
+        return {"latest": latest, "outdated": bool(d.get("outdated") and latest),
+                "versions_behind": behind}
+    except Exception as e:
+        log.warning("update_check: collectorn nåddes inte för commit (%s), senaste version okänd därifrån",
+                    type(e).__name__)
+        return None
+
+
 def _docker_info(app_version: str):
     import requests
     m = re.fullmatch(r"1\.(\d+)", app_version or "")
     if not m:
         running = running_version(app_version)
-        # Commit-SHA (allt-i-ett) eller annan känd version utan körningsnummer:
-        # versionen är känd, bara uppdateringsjämförelsen saknas.
+        if running and _COMMIT_RE.fullmatch((app_version or "").strip().lower()):
+            info = _collector_commit((app_version or "").strip().lower())
+            if info is None:
+                return {"kind": "docker", "install": "commit", "running": running,
+                        "latest": None, "outdated": False, "versions_behind": None}
+            return {"kind": "docker", "install": "commit", "running": running,
+                    "latest": info["latest"], "outdated": info["outdated"],
+                    "versions_behind": info["versions_behind"]}
+        # Annan känd version utan körningsnummer: versionen är känd,
+        # bara uppdateringsjämförelsen saknas.
         return {"kind": "docker" if running else "unknown", "running": running,
                 "latest": None, "outdated": False}
     if channel() == "stable":
@@ -177,7 +221,8 @@ def _refresh():
         else:
             res = _docker_info(os.environ.get("APP_VERSION", "").strip())
         res["checked"] = int(time.time())
-        res["versions_behind"] = versions_behind(res.get("running"), res.get("latest"))
+        if res.get("versions_behind") is None:
+            res["versions_behind"] = versions_behind(res.get("running"), res.get("latest"))
         res["banner_due"] = banner_due(res)
         res["channel"] = channel()
         res["changelog"] = CHANGELOG_URL
@@ -215,6 +260,7 @@ def notify_if_new() -> None:
             return
         import notifier
         how = ("Uppdatera i Home Assistant: Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard och tryck Uppdatera." if s.get("kind") == "addon"
+               else "Hämta den nya bilden (docker pull ghcr.io/murre87/energywizard:latest) och starta om containern, eller låt Watchtower göra det." if s.get("install") == "commit"
                else "Hämta den nya bilden (docker compose pull) eller låt Watchtower göra det.")
         notifier.send_emil(f"⬆️ Ny version av EnergyWizard: {s['latest']}",
                            f"Du kör {s.get('running') or 'en äldre version'}. {how} Nyheter och rättningar: {CHANGELOG_URL}",
