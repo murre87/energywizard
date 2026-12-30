@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "La modalità Fuori casa protegge dal gelo a {x} °C, {x} e lascia raffreddare la spa. A casa il piano torna valido.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "La modalità Fuori casa protegge dal gelo a {x} °C, lascia riposare l'acqua calda (bloccata nella pompa dove supportato) e raffreddare la spa. Puoi sempre tornare a Casa.",
   "och låter spabadet svalna. Hemma följer planen igen.": "e lascia raffreddare la spa. A casa il piano torna valido.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "La modalità Fuori casa protegge dal gelo a {x} °C, {x} e lascia raffreddare la spa. A casa il piano torna valido.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "La modalità Fuori casa protegge dal gelo a {x} °C, {x} e lascia raffreddare la spa. A casa il piano torna valido.{x}",
+  "Gå med i Discord": "Unisciti a Discord",
+  "Discord-community": "Comunità Discord",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Chiedi ad altri utenti, ricevi aiuto e segui lo sviluppo nel Discord di EnergyWizard."
 }

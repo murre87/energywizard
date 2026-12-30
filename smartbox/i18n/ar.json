@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، {x} ويترك السبا يبرد. في المنزل تعود الخطة.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، ويترك الماء الساخن يستريح (يُحظر في المضخة حيث يُدعم) والسبا يبرد. يمكنك دائمًا العودة إلى المنزل.",
   "och låter spabadet svalna. Hemma följer planen igen.": "ويترك السبا يبرد. في المنزل تعود الخطة.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، {x} ويترك السبا يبرد. في المنزل تعود الخطة.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، {x} ويترك السبا يبرد. في المنزل تعود الخطة.{x}",
+  "Gå med i Discord": "انضم إلى Discord",
+  "Discord-community": "مجتمع Discord",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "اسأل مستخدمين آخرين واحصل على المساعدة وتابع التطوير في Discord الخاص بـ EnergyWizard."
 }

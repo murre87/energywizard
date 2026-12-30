@@ -4102,12 +4102,14 @@ function writePageHash(id) {
 function renderSidebar() {
   const nav = document.getElementById("sidebar");
   nav.innerHTML = sidebarHtml(PAGES, currentPage)
+    + `<a class="navitem sponsor" href="${DISCORD_URL}" target="_blank" rel="noopener">💬 Gå med i Discord</a>`
     + `<a class="navitem sponsor" href="${SPONSOR_URL}" target="_blank" rel="noopener">❤️ Sponsra EnergyWizard</a>`;
   nav.querySelectorAll(".navitem[data-page]").forEach(b => b.onclick = () => openPage(b.dataset.page));
 }
 
 // ---------- Sponsring: länk överallt + en vänlig ruta en gång i månaden (kan stängas av) ----------
 const SPONSOR_URL = "https://github.com/sponsors/murre87";
+const DISCORD_URL = "https://discord.gg/S5MfnN6YAB";
 async function showSponsorBanner() {
   const el = document.getElementById("sponsorbanner");
   let st;
@@ -7770,6 +7772,11 @@ async function renderInstallningar() {
         <a class="icobtn" href="${SPONSOR_URL}" target="_blank" rel="noopener">Sponsra på GitHub</a>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sponsornotice"> Påminn mig en gång i månaden</label></div>
     </div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:1.1rem;font-weight:700">💬 Discord-community</div>
+      <div class="note" style="margin-top:4px">Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.</div>
+      <div style="margin-top:10px"><a class="icobtn" href="${DISCORD_URL}" target="_blank" rel="noopener">Gå med i Discord</a></div>
+    </div>
   `);
   wireSettingsNav();
   mountConfiguredCars();
@@ -9194,6 +9201,8 @@ async function renderOm() {
       </ul>
       <h3 style="margin:18px 0 6px">Gratis under öppen beta (Early Access)</h3>
       <p>Under betaperioden är molnoptimeraren helt gratis. På sikt kommer den att finansieras med en låg månadsavgift, men tanken är självklar: den ska alltid vara en liten bråkdel av vad EnergyWizard sparar åt dig varje månad.</p>
+      <p style="margin-top:16px"><a class="icobtn" href="${DISCORD_URL}" target="_blank" rel="noopener">💬 Gå med i Discord</a></p>
+      <div class="note">Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.</div>
       <p class="note" style="margin-top:16px">Tack för att du är med och testar, rapporterar och hjälper till att göra EnergyWizard bättre! / Emil</p>
     </div>`;
 }

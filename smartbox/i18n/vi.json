@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, {x} và để spa nguội dần. Ở nhà kế hoạch áp dụng lại.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, để nước nóng nghỉ (chặn trong bơm nếu được hỗ trợ) và spa nguội dần. Bạn luôn có thể chuyển lại về Nhà.",
   "och låter spabadet svalna. Hemma följer planen igen.": "và để spa nguội dần. Ở nhà kế hoạch áp dụng lại.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, {x} và để spa nguội dần. Ở nhà kế hoạch áp dụng lại.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, {x} và để spa nguội dần. Ở nhà kế hoạch áp dụng lại.{x}",
+  "Gå med i Discord": "Tham gia Discord",
+  "Discord-community": "Cộng đồng Discord",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Hỏi người dùng khác, nhận trợ giúp và theo dõi quá trình phát triển trong Discord của EnergyWizard."
 }

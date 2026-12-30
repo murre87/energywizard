@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "离家模式将房屋防冻保持在 {x} °C，{x}，并让水疗池冷却。回家后恢复计划。",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "离家模式将房屋防冻保持在 {x} °C，让热水休息（在支持的泵中阻断）并让水疗池冷却。您随时可以切换回在家。",
   "och låter spabadet svalna. Hemma följer planen igen.": "并让水疗池冷却。回家后恢复计划。",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "离家模式将房屋防冻保持在 {x} °C，{x}，并让水疗池冷却。回家后恢复计划。{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "离家模式将房屋防冻保持在 {x} °C，{x}，并让水疗池冷却。回家后恢复计划。{x}",
+  "Gå med i Discord": "加入 Discord",
+  "Discord-community": "Discord 社群",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "在 EnergyWizard 的 Discord 中向其他使用者提問、獲得協助並追蹤開發進度。"
 }

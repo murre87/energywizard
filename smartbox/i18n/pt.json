@@ -6825,5 +6825,8 @@
   "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "O modo Ausente protege a casa da geada a {x} °C, {x} e deixa o spa arrefecer. Em casa o plano volta a aplicar-se.",
   "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "O modo Ausente protege a casa da geada a {x} °C, deixa a água quente descansar (bloqueada na bomba onde suportado) e o spa arrefecer. Pode sempre voltar a Casa.",
   "och låter spabadet svalna. Hemma följer planen igen.": "e deixa o spa arrefecer. Em casa o plano volta a aplicar-se.",
-  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "O modo Ausente protege a casa da geada a {x} °C, {x} e deixa o spa arrefecer. Em casa o plano volta a aplicar-se.{x}"
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "O modo Ausente protege a casa da geada a {x} °C, {x} e deixa o spa arrefecer. Em casa o plano volta a aplicar-se.{x}",
+  "Gå med i Discord": "Junte-se ao Discord",
+  "Discord-community": "Comunidade no Discord",
+  "Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.": "Pergunte a outros utilizadores, receba ajuda e acompanhe o desenvolvimento no Discord do EnergyWizard."
 }
