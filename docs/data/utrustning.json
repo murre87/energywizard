@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-29",
- "installations": 111,
+ "updated": "2026-12-30",
+ "installations": 105,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 19
+    "n": 17
    },
    {
     "name": "Thermia",
@@ -32,16 +32,12 @@
    {
     "name": "Gecko",
     "n": 3
-   },
-   {
-    "name": "Bestway",
-    "n": 1
    }
   ],
   "solar": [
    {
     "name": "Huawei",
-    "n": 6
+    "n": 5
    },
    {
     "name": "Growatt",
@@ -72,10 +68,6 @@
     "n": 2
    },
    {
-    "name": "Fronius",
-    "n": 1
-   },
-   {
     "name": "Hypontech",
     "n": 1
    },
@@ -86,11 +78,15 @@
   ],
   "battery": [
    {
-    "name": "Huawei",
-    "n": 4
+    "name": "Growatt",
+    "n": 3
    },
    {
-    "name": "Growatt",
+    "name": "Huawei",
+    "n": 3
+   },
+   {
+    "name": "Solis",
     "n": 3
    },
    {
@@ -107,10 +103,6 @@
    },
    {
     "name": "SolaX",
-    "n": 2
-   },
-   {
-    "name": "Solis",
     "n": 2
    },
    {
@@ -133,11 +125,11 @@
   "charger": [
    {
     "name": "Easee",
-    "n": 19
+    "n": 20
    },
    {
     "name": "Zaptec",
-    "n": 9
+    "n": 6
    },
    {
     "name": "Garo",
@@ -145,7 +137,7 @@
    },
    {
     "name": "Charge Amps",
-    "n": 2
+    "n": 1
    },
    {
     "name": "go-e",
@@ -155,11 +147,11 @@
   "car": [
    {
     "name": "Tesla",
-    "n": 17
+    "n": 16
    },
    {
     "name": "Volvo",
-    "n": 9
+    "n": 7
    },
    {
     "name": "Kia",
@@ -167,7 +159,7 @@
    },
    {
     "name": "Volkswagen",
-    "n": 6
+    "n": 5
    },
    {
     "name": "Nissan",
@@ -186,10 +178,6 @@
     "n": 2
    },
    {
-    "name": "Škoda",
-    "n": 2
-   },
-   {
     "name": "Audi",
     "n": 1
    },
@@ -199,6 +187,10 @@
    },
    {
     "name": "Renault",
+    "n": 1
+   },
+   {
+    "name": "Škoda",
     "n": 1
    }
   ],
@@ -213,10 +205,6 @@
    },
    {
     "name": "Remne",
-    "n": 2
-   },
-   {
-    "name": "Solis",
     "n": 2
    },
    {
@@ -237,6 +225,10 @@
    },
    {
     "name": "Perific",
+    "n": 1
+   },
+   {
+    "name": "Solis",
     "n": 1
    },
    {
