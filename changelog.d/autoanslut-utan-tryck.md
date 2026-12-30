@@ -1,0 +1,1 @@
+- **Molnplaneringen ansluts automatiskt, utan tryck.** Första anropet till planeraren görs direkt efter registrering och vid start när nyckel redan finns, i stället för att vänta på motorloopen — hus som aldrig evaluerade stod förut registrerade men aldrig anslutna. Skugg-/skarpläget ändras inte, och avstängning respekteras som förut.

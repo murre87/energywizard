@@ -17,6 +17,21 @@ när nyckeln kommit — ingen plan är räknad än. Först när bryggan
 igenom sparas ingenting, felet loggas ärligt och bakgrundstråden
 försöker igen med växande paus.
 
+Registrering ensam ansluter inte huset (Emil 2026-12-30): förut
+skedde första planner-anropet först när bryggan evaluerade i
+motorloopen, så hus där loopen inte evaluerar (ingen utrustning,
+guiden ej klar, stoppad efter uppdatering) registrerades men
+anropade aldrig — 801 hus stod pending hos planeraren. Därför görs
+första anropet (POST /connect med Bearer-nyckeln) automatiskt här,
+direkt efter registrering och vid start när nyckel redan finns,
+utan tryck och utan nästa-steg-kort. En nyckel som bara finns i
+portal_signup.api_key lyfts till planner_token (+ planner_mode
+remote + planner_url) så bryggan, som kräver planner_token,
+hittar den. Mot en äldre planerare utan /connect (404) är läget
+ärligt "waiting", inte ett fel som låser; 402 (skuggläge/
+betalkrav) är också terminalt "waiting". Nätverksfel försöks igen
+med samma pauser som registreringen.
+
 Automatiken hoppar över, och respekterar alltid, när:
   - EW_PLANNER_MODE är uttryckligt satt i miljön (local/shadow/remote),
   - EW_PLANNER_AUTO=0 är satt i miljön,
@@ -28,7 +43,9 @@ Automatiken hoppar över, och respekterar alltid, när:
     inte till molnplaneringen, och stoppar inte längre ett hus
     som styr skarpt. Uttrycklig avstängning (planner_opt_out)
     stoppar däremot alltid, skarpt eller inte,
-  - huset redan har en molnnyckel (planner_token).
+  - huset redan har en molnnyckel (planner_token eller
+    portal_signup.api_key): då registreras det inte igen, men
+    /connect-anropet görs ändå automatiskt vid start.
 
 Nyckeln lämnas aldrig ut via API eller logg.
 """
@@ -47,8 +64,11 @@ DEFAULT_ENDPOINT = "https://energywizzard.profitalgos.com/planner"
 RETRY_DELAYS_S = (60, 300, 900, 3600)
 # Skäl att inte försöka igen i bakgrundstråden: läget ändras bara av
 # ägaren eller miljön, inte av att vi väntar.
-_TERMINAL_REASONS = ("already_connected", "env_mode", "auto_off",
-                     "opt_out", "dismissed")
+_TERMINAL_REASONS = ("env_mode", "auto_off", "opt_out", "dismissed")
+# /connect-utfall som bakgrundstråden inte ska försöka om: anropet är
+# gjort (ok), planeraren är för gammal för endpointen (404, waiting)
+# eller huset väntar på betalning/skugglägesändring (402, waiting).
+_TERMINAL_CONNECT = ("ok", "unsupported", "payment_required")
 
 _lock = threading.Lock()
 _thread_lock = threading.Lock()
@@ -59,6 +79,25 @@ def endpoint(environ=None) -> str:
     environ = os.environ if environ is None else environ
     return (str(environ.get("EW_PLANNER_ENDPOINT") or "").strip().rstrip("/")
             or DEFAULT_ENDPOINT)
+
+
+def _existing_key(get):
+    """(nyckel, ska_lyftas) för en redan sparad molnnyckel.
+
+    Portalnyckeln är den nyaste när den skiljer sig från
+    planner_token (e-postregistreringen sparade bara i
+    portal_signup.api_key, se planner_bridge._saved_remote_config)
+    och lyfts då till planner_token så bryggan hittar den. Finns
+    bara portalnyckeln lyfts den av samma skäl."""
+    token = str(get("planner_token") or "").strip()
+    portal = get("portal_signup")
+    portal_key = (str(portal.get("api_key") or "").strip()
+                  if isinstance(portal, dict) else "")
+    if portal_key and portal_key != token:
+        return portal_key, True
+    if token:
+        return token, False
+    return "", False
 
 
 def skip_reason(get, environ=None):
@@ -74,7 +113,7 @@ def skip_reason(get, environ=None):
         return "auto_off"
     if get("planner_opt_out") is True:
         return "opt_out"
-    if str(get("planner_token") or "").strip():
+    if _existing_key(get)[0]:
         return "already_connected"
     portal = get("portal_signup")
     if isinstance(portal, dict) and portal.get("dismissed") is True \
@@ -91,13 +130,63 @@ def skip_reason(get, environ=None):
     return None
 
 
+def _connect(post, url, key, echo) -> dict:
+    """Första anropet till planeraren: POST {url}/connect, Bearer.
+
+    Det är det här anropet som flyttar huset från pending hos
+    planeraren — det får aldrig vänta på motorloopen eller ett
+    tryck. "waiting" betyder fortfarande att ingen plan räknats.
+    404 (äldre planerare utan endpointen) och 402 (skuggläge/
+    betalkrav) är ärligt waiting, inte fel som låser eller hamras
+    om; nätverksfel och andra HTTP-fel är error och försöks igen.
+    Nyckeln loggas aldrig."""
+    try:
+        r = post(f"{url}/connect", json={},
+                 headers={"Authorization": f"Bearer {key}"}, timeout=15)
+    except Exception as e:
+        echo(f"🧭 Molnplaneringens första anrop nådde inte planeraren "
+             f"({type(e).__name__}). Den lokala grunden styr, och "
+             f"EnergyWizard försöker igen automatiskt.")
+        return {"ok": False, "connected": False, "status": "error",
+                "connect": "error", "error": type(e).__name__}
+    code = getattr(r, "status_code", None)
+    if isinstance(code, int) and 200 <= code < 300:
+        echo("🧭 Molnplaneringen anslöts automatiskt (första anropet "
+             "gjort, ingen plan räknad än). Husets skugg-/skarpläge "
+             "ändras inte av detta.")
+        return {"ok": True, "connected": True, "status": "waiting",
+                "connect": "ok"}
+    if code == 404:
+        echo("🧭 Planeraren känner inte /connect än (äldre version), "
+             "så molnplaneringen väntar ärligt på första planen via "
+             "bryggan. Inget tryck behövs.")
+        return {"ok": True, "connected": True, "status": "waiting",
+                "connect": "unsupported"}
+    if code == 402:
+        echo("🧭 Planeraren svarade betalkrav/skuggläge (HTTP 402), "
+             "så molnplaneringen väntar ärligt. Den lokala grunden "
+             "styr; husets skugg-/skarpläge ändras inte av detta.")
+        return {"ok": False, "connected": True, "status": "waiting",
+                "connect": "payment_required"}
+    echo(f"🧭 Molnplaneringens första anrop gick inte igenom "
+         f"(HTTP {code if code is not None else '?'}). Den lokala "
+         f"grunden styr, och EnergyWizard försöker igen automatiskt.")
+    return {"ok": False, "connected": False, "status": "error",
+            "connect": "error",
+            "error": f"http_{code if code is not None else 'unknown'}"}
+
+
 def ensure_connected(get=None, update=None, environ=None, post=None,
                      house_hash=None, echo=print) -> dict:
     """Koppla på molnplaneringen anonymt om den inte redan är på.
 
     Returnerar {ok, connected, status, reason|error} — aldrig nyckeln.
-    status "waiting" betyder: nyckel sparad, ingen plan räknad än.
-    Vid fel sparas ingenting alls."""
+    status "waiting" betyder: nyckel sparad och första anropet
+    (/connect) gjort eller ärligt väntande (404/402), ingen plan
+    räknad än. connected=False vid connect-fel betyder att första
+    anropet inte nått fram än — nyckeln/registreringen ligger kvar
+    och nästa försök ansluter utan att registrera igen. Vid
+    registreringsfel sparas ingenting alls."""
     get = ew_settings.get if get is None else get
     update = ew_settings.update if update is None else update
     environ = os.environ if environ is None else environ
@@ -106,11 +195,35 @@ def ensure_connected(get=None, update=None, environ=None, post=None,
         house_hash = lambda: telemetry.house_hash(create=True)  # noqa: E731
     with _lock:
         reason = skip_reason(get, environ)
-        if reason:
-            connected = reason == "already_connected"
-            return {"ok": connected, "connected": connected,
-                    "status": "waiting" if connected else "skipped",
-                    "reason": reason}
+        if reason and reason != "already_connected":
+            return {"ok": False, "connected": False,
+                    "status": "skipped", "reason": reason}
+        if reason == "already_connected":
+            # Nyckel finns: registrera inte igen, men gör första
+            # anropet automatiskt vid start — annars står huset
+            # pending hos planeraren tills motorloopen evaluerar.
+            key, lift = _existing_key(get)
+            url = (str(get("planner_url") or "").strip().rstrip("/")
+                   or endpoint(environ))
+            if lift:
+                # Bara portalnyckel (eller nyare portalnyckel): lyft
+                # den så bryggan, som kräver planner_token, hittar
+                # den. Ett sparat shadow/remote-läge behålls; annars
+                # remote som vid registrering. Skugg-/skarpläget
+                # (shadow_mode) rörs aldrig.
+                mode = str(get("planner_mode") or "").strip().lower()
+                values = {"planner_token": key,
+                          "planner_mode": mode if mode in ("remote", "shadow")
+                          else "remote",
+                          "planner_url": url}
+                if not get("planner_status"):
+                    values["planner_status"] = "waiting"
+                update(**values)
+            result = _connect(post, url, key, echo)
+            if result.get("connect") == "payment_required":
+                update(planner_status="payment_required")
+            return {**result, "reason": "already_connected",
+                    **({"lifted": True} if lift else {})}
         url = endpoint(environ)
         hh = house_hash()
         try:
@@ -160,10 +273,12 @@ def ensure_connected(get=None, update=None, environ=None, post=None,
                            "dismissed": True, "anonymous": email is None},
         )
         echo("🧭 Molnplaneringen kopplades på automatiskt (anonymt, "
-             "gratis under öppen beta). Första planen hämtas nu; "
+             "gratis under öppen beta). Första anropet görs nu; "
              "husets skugg-/skarpläge ändras inte av detta.")
-        return {"ok": True, "connected": True, "status": "waiting",
-                "plan": plan}
+        result = _connect(post, url, key, echo)
+        if result.get("connect") == "payment_required":
+            update(planner_status="payment_required")
+        return {**result, "plan": plan}
 
 
 def opt_out(get=None, update=None, echo=print) -> dict:
@@ -199,8 +314,12 @@ def opt_in(get=None, update=None, environ=None, post=None,
 
 
 def run_forever(ensure=None, sleep=time.sleep, echo=print) -> dict:
-    """Bakgrundsförsök tills molnplaneringen är på eller ägaren/miljön
-    sagt nej. Blockerar aldrig huvudloopen — körs i egen tråd."""
+    """Bakgrundsförsök tills molnplaneringen är ansluten (första
+    anropet gjort eller ärligt väntande vid 404/402) eller
+    ägaren/miljön sagt nej. already_connected är inte terminalt i
+    sig — det är connect-försöket i ensure_connected som avgör.
+    Nätverksfel försöks igen med befintliga pauser. Blockerar
+    aldrig huvudloopen — körs i egen tråd."""
     ensure = ensure_connected if ensure is None else ensure
     attempt = 0
     while True:
@@ -211,8 +330,10 @@ def run_forever(ensure=None, sleep=time.sleep, echo=print) -> dict:
                  f"påkoppling ({type(e).__name__}). Försöker igen senare.")
             result = {"ok": False, "connected": False, "status": "error",
                       "error": type(e).__name__}
-        if result.get("connected") or \
-                result.get("reason") in _TERMINAL_REASONS:
+        if result.get("reason") in _TERMINAL_REASONS or \
+                result.get("connect") in _TERMINAL_CONNECT or \
+                (result.get("connected")
+                 and result.get("status") != "error"):
             return result
         delay = RETRY_DELAYS_S[min(attempt, len(RETRY_DELAYS_S) - 1)]
         attempt += 1

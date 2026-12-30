@@ -2,11 +2,16 @@
 påkoppling utan e-post, skuggläge tills ägaren godkänner skarpt, tydlig
 avstängning, aldrig fake-success.
 
-Bevisar: skip-fallen (token finns, uttrycklig miljö, EW_PLANNER_AUTO=0,
-opt-out, tidigare nej), lyckad anonym registrering sparar "waiting"
-(aldrig "active" innan en plan räknats), fel sparar ingenting,
-opt-out rensar nyckeln, opt-in kopplar på igen, och att husets
-skugg-/skarpläge aldrig rörs av den här vägen."""
+Bevisar: skip-fallen (uttrycklig miljö, EW_PLANNER_AUTO=0, opt-out,
+tidigare nej), lyckad anonym registrering sparar "waiting" (aldrig
+"active" innan en plan räknats) och gör första anropet (/connect)
+direkt, befintlig nyckel ansluter vid start utan omregistrering,
+portalnyckel lyfts till planner_token, 404/402 är terminalt
+"waiting", nätverksfel på connect försöks igen utan omregistrering,
+registreringsfel sparar ingenting, opt-out rensar nyckeln och
+stoppar även connect, opt-in kopplar på igen, inget nästa-steg-kort
+ber om anslutningstryck, och att husets skugg-/skarpläge aldrig
+rörs av den här vägen."""
 import os
 import sys
 
@@ -16,6 +21,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(ROOT, "smartbox"))
 
 import ew_settings  # noqa: E402
+import onboarding_status  # noqa: E402
 import planner_auto as pa  # noqa: E402
 import planner_status  # noqa: E402
 import portal_signup as ps  # noqa: E402
@@ -39,14 +45,18 @@ class _Resp:
 
 
 def _ok_post(seen):
-    def post(url, json=None, timeout=None):
-        seen.update(url=url, json=json)
+    def post(url, json=None, timeout=None, headers=None):
+        seen.setdefault("calls", []).append(
+            {"url": url, "json": json, "headers": headers})
+        seen.update(url=url, json=json, headers=headers)
+        if url.endswith("/connect"):
+            return _Resp(200, {"ok": True})
         return _Resp(200, {"ok": True, "plan": "beta_free",
                            "api_key": "hemlig-nyckel"})
     return post
 
 
-def _never_post(url, json=None, timeout=None):
+def _never_post(url, json=None, timeout=None, headers=None):
     raise AssertionError("ska inte anropas")
 
 
@@ -59,10 +69,20 @@ def _ensure(post=_never_post, environ=None, logs=None):
 
 # ---- skip-fall: ägarens nej och uttrycklig miljö respekteras alltid ----
 
-def test_skip_nar_token_redan_finns():
-    ew_settings.update(planner_token="finns-redan", planner_mode="remote")
-    r = _ensure()
+def test_token_finns_ansluter_vid_start_utan_registrering():
+    # Emil 2026-12-30: already_connected är inte terminalt utan
+    # connect-försök — annars står huset pending hos planeraren.
+    ew_settings.update(planner_token="finns-redan", planner_mode="remote",
+                       shadow_mode=True)
+    seen = {}
+    r = _ensure(post=_ok_post(seen))
     assert r["reason"] == "already_connected" and r["connected"] is True
+    assert r["status"] == "waiting" and r["connect"] == "ok"
+    assert [c["url"] for c in seen["calls"]] == [
+        "https://energywizzard.profitalgos.com/planner/connect"]
+    assert seen["calls"][0]["headers"] == {
+        "Authorization": "Bearer finns-redan"}
+    assert ew_settings.get("shadow_mode") is True  # orört
 
 
 @pytest.mark.parametrize("mode", ["local", "shadow", "remote"])
@@ -129,12 +149,22 @@ def test_email_dismiss_blockerar_inte_molnet():
 
 def test_registrerad_med_epost_kopplas_pa():
     # E-postregistrering sätter dismissed=True men med nyckel: ett ja.
+    # Nyckeln finns bara i portal_signup — den lyfts till
+    # planner_token så bryggan hittar den, och connect görs med den.
     ew_settings.update(portal_signup={
         "api_key": "gammal-nyckel", "plan": "beta_free",
         "email": "test@example.se", "dismissed": True})
     seen = {}
     r = _ensure(post=_ok_post(seen))
-    assert r["connected"] is True
+    assert r["connected"] is True and r["lifted"] is True
+    assert [c["url"] for c in seen["calls"]] == [
+        "https://energywizzard.profitalgos.com/planner/connect"]
+    assert seen["calls"][0]["headers"] == {
+        "Authorization": "Bearer gammal-nyckel"}
+    assert ew_settings.get("planner_token") == "gammal-nyckel"
+    assert ew_settings.get("planner_mode") == "remote"
+    assert ew_settings.get("planner_url") == \
+        "https://energywizzard.profitalgos.com/planner"
     assert ew_settings.get("portal_signup")["email"] == "test@example.se"
 
 
@@ -144,11 +174,17 @@ def test_anonym_registrering_sparar_waiting_inte_active():
     seen, logs = {}, []
     ew_settings.update(shadow_mode=True)
     r = _ensure(post=_ok_post(seen), logs=logs)
-    assert seen["url"] == \
-        "https://energywizzard.profitalgos.com/planner/register"
-    assert seen["json"] == {"house_hash": "abc123abc123abcd"}  # ingen e-post
+    # Registrering och direkt därefter första anropet — inget tryck,
+    # ingen väntan på motorloopen.
+    assert [c["url"] for c in seen["calls"]] == [
+        "https://energywizzard.profitalgos.com/planner/register",
+        "https://energywizzard.profitalgos.com/planner/connect"]
+    assert seen["calls"][0]["json"] == {
+        "house_hash": "abc123abc123abcd"}  # ingen e-post
+    assert seen["calls"][1]["headers"] == {
+        "Authorization": "Bearer hemlig-nyckel"}
     assert r == {"ok": True, "connected": True, "status": "waiting",
-                 "plan": "beta_free"}
+                 "connect": "ok", "plan": "beta_free"}
     assert ew_settings.get("planner_token") == "hemlig-nyckel"
     assert ew_settings.get("planner_mode") == "remote"
     assert ew_settings.get("planner_url") == \
@@ -175,16 +211,18 @@ def test_endpoint_ur_env():
     seen = {}
     _ensure(post=_ok_post(seen),
             environ={"EW_PLANNER_ENDPOINT": "https://exempel.se/planner/"})
-    assert seen["url"] == "https://exempel.se/planner/register"
+    assert [c["url"] for c in seen["calls"]] == [
+        "https://exempel.se/planner/register",
+        "https://exempel.se/planner/connect"]
     assert ew_settings.get("planner_url") == "https://exempel.se/planner"
 
 
 # ---- fel: ingenting sparas, ärlig status ----
 
 @pytest.mark.parametrize("post", [
-    lambda url, json=None, timeout=None: _Resp(500, {}),
-    lambda url, json=None, timeout=None: _Resp(200, {"ok": True}),
-    lambda url, json=None, timeout=None: (_ for _ in ()).throw(
+    lambda url, json=None, timeout=None, headers=None: _Resp(500, {}),
+    lambda url, json=None, timeout=None, headers=None: _Resp(200, {"ok": True}),
+    lambda url, json=None, timeout=None, headers=None: (_ for _ in ()).throw(
         ConnectionError("nere")),
 ])
 def test_fel_sparar_ingenting(post):
@@ -236,7 +274,7 @@ def test_opt_in_kopplar_pa_igen():
 def test_opt_in_fel_ar_arligt():
     ew_settings.update(planner_opt_out=True)
     r = pa.opt_in(environ={},
-                  post=lambda url, json=None, timeout=None: _Resp(503, {}),
+                  post=lambda url, json=None, timeout=None, headers=None: _Resp(503, {}),
                   house_hash=lambda: "abc123abc123abcd",
                   echo=lambda *a: None)
     assert r["ok"] is False and r["status"] == "error"
@@ -259,6 +297,86 @@ def test_auto_pending_bara_nar_automatiken_forsoker():
     assert st["auto_pending"] is False and st["env_locked"] is True
 
 
+# ---- connect: 404/402 waiting, nätfel retry utan omregistrering ----
+
+def _register_then_connect(connect_resp):
+    def post(url, json=None, timeout=None, headers=None):
+        if url.endswith("/connect"):
+            if isinstance(connect_resp, Exception):
+                raise connect_resp
+            return connect_resp
+        return _Resp(200, {"ok": True, "plan": "beta_free",
+                           "api_key": "hemlig-nyckel"})
+    return post
+
+
+def test_connect_404_ar_arligt_waiting_inte_fel():
+    # Äldre planerare utan /connect: waiting, nyckeln kvar, inget lås.
+    ew_settings.update(shadow_mode=True)
+    r = _ensure(post=_register_then_connect(_Resp(404, {})))
+    assert r["ok"] is True and r["connected"] is True
+    assert r["status"] == "waiting" and r["connect"] == "unsupported"
+    assert ew_settings.get("planner_token") == "hemlig-nyckel"
+    assert ew_settings.get("planner_status") == "waiting"
+    assert ew_settings.get("shadow_mode") is True
+
+
+def test_connect_402_ar_terminalt_waiting():
+    ew_settings.update(planner_token="finns-redan", shadow_mode=True)
+    r = _ensure(post=lambda url, json=None, timeout=None, headers=None:
+                _Resp(402, {}))
+    assert r["connected"] is True and r["status"] == "waiting"
+    assert r["connect"] == "payment_required"
+    assert ew_settings.get("planner_status") == "payment_required"
+    assert ew_settings.get("shadow_mode") is True  # orört
+
+
+def test_connect_natfel_forsoks_igen_utan_omregistrering():
+    ew_settings.update(shadow_mode=True)
+    r = _ensure(post=_register_then_connect(ConnectionError("nere")))
+    assert r["ok"] is False and r["connected"] is False
+    assert r["status"] == "error" and r["connect"] == "error"
+    # Registreringen ligger kvar — nästa försök ansluter bara.
+    assert ew_settings.get("planner_token") == "hemlig-nyckel"
+    seen = {}
+    r = _ensure(post=_ok_post(seen))
+    assert r["connected"] is True and r["connect"] == "ok"
+    assert [c["url"] for c in seen["calls"]] == [
+        "https://energywizzard.profitalgos.com/planner/connect"]
+    assert ew_settings.get("shadow_mode") is True
+
+
+def test_portalnyckel_lyfts_aven_i_skugglage_med_dismissed():
+    # dismissed + nyckel är ett ja, inte ett nej: lyft + connect.
+    ew_settings.update(shadow_mode=True, portal_signup={
+        "api_key": "portal-nyckel", "dismissed": True})
+    seen = {}
+    r = _ensure(post=_ok_post(seen))
+    assert r["connected"] is True and r["lifted"] is True
+    assert ew_settings.get("planner_token") == "portal-nyckel"
+    assert ew_settings.get("planner_mode") == "remote"
+    assert ew_settings.get("planner_url") == \
+        "https://energywizzard.profitalgos.com/planner"
+    assert ew_settings.get("planner_status") == "waiting"
+    assert seen["calls"][0]["headers"] == {
+        "Authorization": "Bearer portal-nyckel"}
+    assert ew_settings.get("shadow_mode") is True
+
+
+def test_opt_out_ingen_connect():
+    # Uttrycklig avstängning stoppar även connect, nyckel eller inte.
+    ew_settings.update(planner_opt_out=True, planner_token="finns-redan",
+                       portal_signup={"api_key": "portal-nyckel"})
+    r = _ensure()  # _never_post: varken register eller connect
+    assert r["reason"] == "opt_out" and r["connected"] is False
+
+
+def test_inget_nasta_steg_kort_ber_om_anslutning():
+    # Anslutningen är automatisk: inget nästa-steg-id för den.
+    assert not any("planner" in step_id
+                   for step_id in onboarding_status.NEXT_STEP_IDS)
+
+
 # ---- bakgrundstrådens backoff ----
 
 def test_bakgrund_forsoker_igen_med_backoff_tills_kopplad():
@@ -275,6 +393,29 @@ def test_bakgrund_forsoker_igen_med_backoff_tills_kopplad():
                        sleep=sleeps.append, echo=lambda *a: None)
     assert r["connected"] is True
     assert sleeps == [60, 300, 900, 3600, 3600]
+
+
+def test_bakgrund_already_connected_med_natfel_forsoker_igen():
+    results = iter([
+        {"ok": False, "connected": False, "status": "error",
+         "connect": "error", "reason": "already_connected"},
+        {"ok": True, "connected": True, "status": "waiting",
+         "connect": "ok", "reason": "already_connected"},
+    ])
+    sleeps = []
+    r = pa.run_forever(ensure=lambda echo=None: next(results),
+                       sleep=sleeps.append, echo=lambda *a: None)
+    assert r["connect"] == "ok" and sleeps == [60]
+
+
+@pytest.mark.parametrize("connect", ["unsupported", "payment_required"])
+def test_bakgrund_404_402_terminalt_waiting(connect):
+    sleeps = []
+    r = pa.run_forever(
+        ensure=lambda echo=None: {"ok": True, "connected": True,
+                                  "status": "waiting", "connect": connect},
+        sleep=sleeps.append, echo=lambda *a: None)
+    assert r["status"] == "waiting" and sleeps == []
 
 
 def test_bakgrund_avslutas_vid_opt_out():
