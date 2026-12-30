@@ -112,6 +112,9 @@ def nodes(row, decision_items=None, cars=None, has_spa=None, pump_w=None, manual
     add("hus", "Hemmet", "🏠", house, True,
         "–" if house is None else _effekt(house) + (" · sol okänd" if solar_unknown else ""),
         "oversikt", "hub")
+    _ute = _f(r.get("outdoor_temp"))
+    if _ute is not None:
+        out[-1]["ute_c"] = round(_ute, 1)   # utetemperatur i husbilden (liveflow.js), bara när givaren finns
 
     if bat is not None:
         soc = _f(r.get("battery_soc"))

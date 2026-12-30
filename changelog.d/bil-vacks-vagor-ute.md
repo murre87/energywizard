@@ -1,0 +1,1 @@
+- **Bilen väcks, vågor och utetemperatur (idéer från larsfrisk-forken).** Efter värmeknappen visar Bil-sidan "Bilen väcks…" tills värmen bevisat är på (och "Stänger av…" vid stopp), knappen visar att den väntar, bilkortet får orange värmevågor eller blå kylvågor när klimatet går, och husbilden på Hem visar utetemperaturen.

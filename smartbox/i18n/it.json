@@ -6714,5 +6714,10 @@
   "🌡️ Klimatet är på": "🌡️ Il clima è acceso",
   "🌡️ Klimatet är på{v1}": "🌡️ Il clima è acceso{v1}",
   "❄️ Kyla": "❄️ Raffreddamento",
-  "🌡️ Klimat": "🌡️ Clima"
+  "🌡️ Klimat": "🌡️ Clima",
+  "Bilen väcks…": "L'auto si sta svegliando…",
+  "Stänger av…": "Spegnimento…",
+  "ute -#°": "fuori -# °",
+  "⏳ Bilen väcks…{x}": "⏳ L'auto si sta svegliando…{x}",
+  "⏳ Stänger av…{x}": "⏳ Spegnimento…{x}"
 }

@@ -6714,5 +6714,10 @@
   "🌡️ Klimatet är på": "🌡️ Loftkæling er á",
   "🌡️ Klimatet är på{v1}": "🌡️ Loftkæling er á{v1}",
   "❄️ Kyla": "❄️ Kæling",
-  "🌡️ Klimat": "🌡️ Loftkæling"
+  "🌡️ Klimat": "🌡️ Loftkæling",
+  "Bilen väcks…": "Bíllinn er að vakna…",
+  "Stänger av…": "Slökkt er á…",
+  "ute -#°": "úti -#°",
+  "⏳ Bilen väcks…{x}": "⏳ Bíllinn er að vakna…{x}",
+  "⏳ Stänger av…{x}": "⏳ Slökkt er á…{x}"
 }

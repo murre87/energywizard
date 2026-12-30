@@ -6714,5 +6714,10 @@
   "🌡️ Klimatet är på": "🌡️ Iklim menyala",
   "🌡️ Klimatet är på{v1}": "🌡️ Iklim menyala{v1}",
   "❄️ Kyla": "❄️ Pendinginan",
-  "🌡️ Klimat": "🌡️ Iklim"
+  "🌡️ Klimat": "🌡️ Iklim",
+  "Bilen väcks…": "Mobil sedang bangun…",
+  "Stänger av…": "Mematikan…",
+  "ute -#°": "diluar -# °",
+  "⏳ Bilen väcks…{x}": "⏳ Mobil sedang bangun…{x}",
+  "⏳ Stänger av…{x}": "⏳ Mematikan…{x}"
 }

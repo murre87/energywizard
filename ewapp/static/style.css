@@ -1227,3 +1227,18 @@ html[data-native] .greet b { font-size:.98rem; }
 @media (prefers-color-scheme: light) { :root:not([data-theme]) .chip.cool { color:#0369a1; } }
 html:not([data-classic]):not([data-flat]):not([data-glass]) .card.cooling { border-color:color-mix(in srgb, #38bdf8 55%, transparent); background-image:none; }
 html:not([data-classic]):not([data-flat]):not([data-glass]) .chip.cool { color:#38bdf8; }
+
+/* Värme-/kylvågor i bilkortet (larsfrisk-idé 2026-12-30): bara när värme/kyla
+   bevisat är på, aldrig i vänteläge. Lugn rörelse, av vid reduced-motion,
+   nedtonad i flat/Nordisk-blå så kortet förblir rent. */
+.card.heating, .card.cooling { position:relative; overflow:hidden; }
+.card.heating > *:not(.climwaves), .card.cooling > *:not(.climwaves) { position:relative; z-index:1; }
+.climwaves { position:absolute; left:0; right:0; bottom:0; height:36px; overflow:hidden; pointer-events:none; opacity:.55; }
+html[data-classic] .climwaves { opacity:.9; }
+.climwaves i { position:absolute; inset:0; background-repeat:repeat-x; background-position:0 bottom; background-size:60px 24px; animation:climwave 2.6s linear infinite; }
+.climwaves i + i { opacity:.45; animation-duration:4.2s; animation-direction:reverse; background-position:30px bottom; }
+.climwaves.heat i { background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2760%27 height=%2724%27 viewBox=%270 0 60 24%27%3E%3Cpath d=%27M0 12 Q15 2 30 12 T60 12%27 fill=%27none%27 stroke=%27%23ff8a4c%27 stroke-width=%272.5%27 stroke-linecap=%27round%27/%3E%3C/svg%3E"); }
+.climwaves.cool i { background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2760%27 height=%2724%27 viewBox=%270 0 60 24%27%3E%3Cpath d=%27M0 12 Q15 2 30 12 T60 12%27 fill=%27none%27 stroke=%27%2338bdf8%27 stroke-width=%272.5%27 stroke-linecap=%27round%27/%3E%3C/svg%3E"); }
+@keyframes climwave { from { background-position-x:0; } to { background-position-x:60px; } }
+.mini.waiting { opacity:.55; }
+@media (prefers-reduced-motion:reduce) { .climwaves i { animation:none !important; } }
