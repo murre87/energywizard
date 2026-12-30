@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.480 (2026-12-30)
+- **Köp och kundportal direkt i appen.** Köpknapparna 49/399 skapar nu en Stripe-session kopplad till huset via planeraren, och betalande hus får en "Hantera Premium"-knapp som öppnar kundportalen direkt utan e-postkod. Betalande ser aldrig köpknappar, så ingen köper dubbel prenumeration; misslyckas sessionen öppnas betalningslänken i stället.
+
 ## 1.2.479 (2026-12-30)
 - **Laddmål syns i telemetrin och planner-väntande hus får ett konkret nästa steg.** Bilens och husbatteriets SOC-mål skickas som målprocent och klar-tid som tid-typ (aldrig klockslag eller namn), så det går att se om hus målladdar till 100 %. Hus som väntat på molnplaneringen i över ett dygn får ett nästa-steg-kort i webdashboarden och appen med en Anslut-knapp (anonymt, skuggläget ändras inte) och kan avstå för alltid.
 - **Pristillägg och huvudsäkring bekräftas i ett kort.** Obekräftade pristillägg visas nu på Översikt med det faktiska värdet och bekräftas med ett tryck, i samma kort som huvudsäkringen. Tills säkringen är vald räknar planen med högst 16 A, så ett obekräftat standardvärde på 25 A aldrig ger en farlig plan. Standardvärden kopieras inte längre in som om de vore valda.
