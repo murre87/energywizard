@@ -119,6 +119,7 @@ import signal
 import spa_bath           # Badtider för spabadet: eco-golv utanför, uppvärmning inför nästa badtid
 import car_climate_watch # Följer upp bilens värme från appen tills den faktiskt startar (annars avisering)
 import fuse_guard        # Termisk säkringsmodell: elbilarna mot huvudsäkringen (I² med 60 s tidskonstant)
+import confirm_defaults  # Veckokoll 2026-12-30: obekräftad säkring/pristillägg räknas aldrig som valt (tak 16 A)
 import grid_rewards      # #930: Tibber Grid Rewards - ägarskap per enhet, samordning (premium), avfärdsgaranti
 import control_owners    # "Vem styr vad?" - ägarval per sak från wd (pump själv, av-lägen, batteriläge)
 import sharp_gate        # Skarp-grind mot trasig grunddata: paus per styrning tills givaren lever (veckokoll punkt 4)
@@ -2879,14 +2880,21 @@ while True:
                     "heating_model": _ev_heating_model(now), "has_solar": HAS_SOLAR,
                     "flex_reserved_kw": _flex_reserved_kw(),   # #782: spa/varmvatten före elbilen i budgeten
                 })
-                _ev_cfg = cfg
+                # Veckokoll 2026-12-30 punkt 2: laddplanen kläms till
+                # samma tak som skyddet — obekräftad säkring ger aldrig
+                # en plan över 16 A.
+                _ev_cfg = dict(cfg, fuse_size_a=confirm_defaults.effective_fuse_a(
+                    cfg.get('fuse_size_a', decisions.MAX_FUSE_A),
+                    confirm_defaults.fuse_chosen(
+                        house_cfg,
+                        {"fuse_choice": _ew_settings.get("fuse_choice")})))
                 try:    # effekttariffens gräns + nattvikt till EV-planen (#781); av = cfg som förut
                     _cap_plan = _capacity_tariff_plan(now)
                 except Exception as _cte:
                     print(f"⚠️ Effektavgiften (EV-plan): {_cte}")
                     _cap_plan = None
                 if _cap_plan:
-                    _ev_cfg = dict(cfg, capacity_tariff_limit_kw=_cap_plan["weighted_today_kw"],
+                    _ev_cfg = dict(_ev_cfg, capacity_tariff_limit_kw=_cap_plan["weighted_today_kw"],
                                    capacity_tariff_night_weight=_cap_plan["night_weight"])
                 ev_charge_plan = decisions.calculate_ev_charge_plan(now, ev_schedule, car_data_for_plan, _ev_cfg)
                 try:
@@ -3447,7 +3455,15 @@ while True:
 
             # Termisk säkringsmodell: tak för bilarnas totala ström (None = ingen färsk Tibber-data,
             # gpm.py använder då den gamla formeln säkring - husets last).
-            _fuse_cfg["fuse_a"] = cfg.get('fuse_size_a', decisions.MAX_FUSE_A)
+            # Veckokoll 2026-12-30 punkt 2: obekräftad säkring (171 hus,
+            # 94 på standard 25 A) får aldrig ge en farlig plan. Tills
+            # ägaren valt storleken i bekräftelsekortet räknar skyddet
+            # och planen med högst 16 A. Vald storlek rörs aldrig.
+            _fuse_cfg["chosen"] = confirm_defaults.fuse_chosen(
+                house_cfg, {"fuse_choice": _ew_settings.get("fuse_choice")})
+            _fuse_cfg["fuse_a"] = confirm_defaults.effective_fuse_a(
+                cfg.get('fuse_size_a', decisions.MAX_FUSE_A),
+                _fuse_cfg["chosen"])
             _fuse_cfg["margin_a"] = float(cfg.get('fuse_safety_margin_a', 0.0) or 0.0)
             _fuse_charger_ids.clear()
             _fuse_charger_ids.update({c: i for c, i in car_charger_id.items() if i})
@@ -3852,6 +3868,17 @@ while True:
             # ============================================================
             # 🧠 GPM UTVÄRDERING
             # ============================================================
+            _cost_for_planner = nordpool.cost_settings()
+            try:
+                _cost_for_planner = {
+                    **_cost_for_planner,
+                    "price_extra_confirmed": not confirm_defaults.price_unconfirmed(
+                        _ew_settings.load(), _cost_for_planner),
+                    "fuse_confirmed": bool(_fuse_cfg.get("chosen")),
+                    "fuse_cap_a": _fuse_cfg.get("fuse_a"),
+                }
+            except Exception:
+                pass  # status får aldrig stoppa planeringen; värdena gäller ändå
             gpm_state = {
                 'now': now, 'current_price': current_price, 'all_prices': all_prices,
                 'pv_power_w': solar_now, 'avg_net_w': solar_net_w, 'grid_net_w': avg_net,  # #787
@@ -3894,7 +3921,7 @@ while True:
                 'hw_profile': hw_profile, 'hw_ml': _ew_settings.get('hw_ml'),      # ML-styrt varmvatten (hw_ml.py)
                 'temp_cheap': cfg.get("temp_cheap", 22.0), 'temp_expensive': cfg.get("temp_expensive", 20.0),
                 'support_rate': support_rate,   # kr/kWh, elstöd (#606). Saknas: komfortavvägningen är som förut.
-                'cost_settings': nordpool.cost_settings(),   # husets avgifter till molnplaneraren, annars standard där
+                'cost_settings': _cost_for_planner,   # husets avgifter + bekräftelsestatus till molnplaneraren
                 'heat_feedback': _ew_settings.get("heat_feedback", "av"), 'heat_feedback_boost': float(_ew_settings.get("heat_feedback_boost", 1.0) or 1.0),
                 'heat_feedback_min_sp': _ew_settings.get("heat_feedback_min_sp"), 'heat_feedback_max_sp': _ew_settings.get("heat_feedback_max_sp"),
                 'heat_lead_minutes': _ew_settings.get("heat_lead_minutes"), 'heat_lead_up_minutes': _ew_settings.get("heat_lead_up_minutes"),
@@ -3906,7 +3933,7 @@ while True:
                 'hysteresis': strategy.get("hysteresis", 0.10), 'dynamic_limit': dynamic_limit if dynamic_limit else 99.0,
                 'all_prices_tou': strategy.get("prices_tou"),    # spot + tidstariff per kvart (#179), för pumpens prisval
                 'prices_tomorrow_tou': nordpool.tomorrow_prices_tou(now),   # morgondagens dito när de är publicerade, annars None (varmvatten-ML över midnatt)
-                'max_fuse_a': cfg.get('fuse_size_a', decisions.MAX_FUSE_A), 'house_load_a': house_load_excluding_ev_a, 'ev_actual_a': 0,
+                'max_fuse_a': _fuse_cfg["fuse_a"], 'house_load_a': house_load_excluding_ev_a, 'ev_actual_a': 0,
                 'ev_power_kw': sum(max(0.0, float((car_charger_data.get(_c) or {}).get("power_kw") or 0)) for _c in car_ids),
                 'ev_fuse_cap_a': ev_fuse_cap_a, 'ev_load_cap_a': ev_load_cap_a,
                 'ev_fuse_cap_fresh': _fuse_cap_fresh and _load_cap_fresh,
@@ -3951,6 +3978,13 @@ while True:
             for _eh_line in electric_heat.plan((house_cfg or {}).get("electric_heat"), gpm_actions.get("pump_mode"),
                                               homeassistant.get_power_w):
                 gpm_actions["log"].append(_eh_line)   # #431: börvärde och uppmätt effekt, ingen skrivning till elementet
+            # Veckokoll 2026-12-30 punkt 1+2: planen märks ärligt när
+            # den räknar på obekräftade standardvärden.
+            if not _fuse_cfg.get("chosen") and confirm_defaults.FUSE_CAP_LOG not in gpm_actions["log"]:
+                gpm_actions["log"].append(confirm_defaults.FUSE_CAP_LOG)
+            if _cost_for_planner.get("price_extra_confirmed") is False \
+                    and confirm_defaults.PRICE_UNCONFIRMED_LOG not in gpm_actions["log"]:
+                gpm_actions["log"].append(confirm_defaults.PRICE_UNCONFIRMED_LOG)
             _hw_manual = (all_overrides.get("hotwater", "auto") != "auto"
                           or all_overrides.get("pump_smart_mode", "auto") == "manual")
             _hw_hygiene = bool(days_since_leg >= leg_max_days or (days_since_leg >= leg_max_days - 2

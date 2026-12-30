@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "Tengt — fyrsta áætlunin er sótt núna",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: skýjaáætlunin bíður",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Húsið er skráð fyrir skýjaáætlunina en áætlunargerðin hefur aldrei verið kölluð, svo engin áætlun er reiknuð enn. Opnaðu EnergyWizard og ýttu á Tengdu skýjaáætlunina á næsta-skrefs-kortinu — það er eitt ýti og breytir ekki skuggahamnum.",
-  "Bara ägaren kan stänga kortet": "Aðeins eigandinn getur lokað kortinu"
+  "Bara ägaren kan stänga kortet": "Aðeins eigandinn getur lokað kortinu",
+  "och ersättning vid försäljning": "og greiðsla við sölu",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "geta verið staðal eða afrituð frá öðru húsi. Berðu saman við rafmagnsreikninginn og staðfestu með einum smelli. Þangað til er heildarávinningur sýndur sem bil.",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "Áætlunin reiknar með mest 16 A þar til stærð aðalöryggisins er valin.",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "Verðálögin eru óstaðfest — áætlunin reiknar með staðalgildum þar til þú staðfestir samninginn þinn."
 }

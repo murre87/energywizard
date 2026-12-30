@@ -1,0 +1,1 @@
+- **Pristillägg och huvudsäkring bekräftas i ett kort.** Obekräftade pristillägg visas nu på Översikt med det faktiska värdet och bekräftas med ett tryck, i samma kort som huvudsäkringen. Tills säkringen är vald räknar planen med högst 16 A, så ett obekräftat standardvärde på 25 A aldrig ger en farlig plan. Standardvärden kopieras inte längre in som om de vore valda.

@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "Ligado — a obter o primeiro plano agora",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard: o planeamento na nuvem está à espera",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "A casa está registada para o planeamento na nuvem, mas o planeador nunca foi chamado, por isso ainda não é calculado nenhum plano. Abra o EnergyWizard e toque em Ligar o planeamento na nuvem no cartão do próximo passo — é um toque e não muda o modo sombra.",
-  "Bara ägaren kan stänga kortet": "Só o proprietário pode fechar o cartão"
+  "Bara ägaren kan stänga kortet": "Só o proprietário pode fechar o cartão",
+  "och ersättning vid försäljning": "e compensação na venda",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "podem ser padrão ou copiados de outra casa. Verifique na sua conta de eletricidade e confirme com um toque. Até lá, o benefício total é mostrado como intervalo.",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "O plano conta com no máximo 16 A até que o tamanho do fusível principal seja escolhido.",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "Os suplementos de preço não estão confirmados — o plano conta com valores padrão até você confirmar seu contrato."
 }

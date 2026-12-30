@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "已连接 — 正在获取第一个计划",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard：云规划正在等待",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "房屋已注册云规划，但规划器从未被调用，因此尚未计算任何计划。打开 EnergyWizard，在下一步卡片中点按“连接云规划”——只需点按一次，不会改变影子模式。",
-  "Bara ägaren kan stänga kortet": "只有所有者才能关闭卡片"
+  "Bara ägaren kan stänga kortet": "只有所有者才能关闭卡片",
+  "och ersättning vid försäljning": "和售电补偿",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "可能是标准值，或是从另一户复制的。请对照电费账单核对，并一键确认。在此之前，总收益以区间显示。",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "在选定主保险丝规格之前，计划最多按 16 A 计算。",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "价格附加费未经确认 — 在您确认合同之前，计划按标准值计算。"
 }

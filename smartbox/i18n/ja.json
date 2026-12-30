@@ -6777,5 +6777,9 @@
   "Ansluten — första planen hämtas nu": "接続済み — 最初の計画を取得中",
   "EnergyWizard: molnplaneringen väntar": "EnergyWizard：クラウド計画が待機中",
   "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "家はクラウド計画に登録されていますが、プランナーが一度も呼び出されていないため、まだ計画は計算されていません。EnergyWizardを開き、次のステップのカードで「クラウド計画を接続」をタップしてください。1回のタップで、シャドウモードは変わりません。",
-  "Bara ägaren kan stänga kortet": "カードを閉じられるのは所有者だけです"
+  "Bara ägaren kan stänga kortet": "カードを閉じられるのは所有者だけです",
+  "och ersättning vid försäljning": "売却時の補償",
+  "kan vara standard eller kopierade från ett annat hus. Kontrollera mot din elräkning och bekräfta med ett tryck. Tills dess visas total nytta som intervall.": "標準値か、別の家からコピーされた値の可能性があります。電気料金の請求書と照らし合わせて、ワンタップで確認してください。それまでは合計のメリットは区間で表示されます。",
+  "Planen räknar med högst 16 A tills huvudsäkringen är vald.": "メインヒューズのサイズが選択されるまで、計画は最大16 Aで計算します。",
+  "Pristilläggen är obekräftade — planen räknar med standardvärden tills du bekräftar ditt avtal.": "価格の追加料金は未確認です — 契約を確認するまで、計画は標準値で計算します。"
 }

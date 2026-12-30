@@ -423,8 +423,11 @@ spa:
 #       phases: 3
 
 # --- Huvudsäkring ---
-fuse:
-  main_fuse_a: 25
+# Ingen storlek är förvald: välj den som sitter i elcentralen, i
+# bekräftelsekortet på Översikt eller här. Tills dess räknar planen
+# med högst 16 A.
+# fuse:
+#   main_fuse_a: 16
 #  load_side_a: 20     # märkvärde för lastsidans säkring/brytare (kräver load_meter ovan)
 
 # --- Tibber Grid Rewards (#930, valfri) ---
