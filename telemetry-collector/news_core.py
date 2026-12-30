@@ -12,6 +12,22 @@ BASE = os.environ.get("NEWS_BASE_URL", "https://energywizzard.profitalgos.com/te
 NEWS_DIR = os.environ.get("NEWS_DIR", "/data/news")
 
 
+def customer_bcc() -> str:
+    """Hemlig kopia till Emil på alla kundmejl (Emil 2026-12-30: alla mejl
+    till kunder oavsett vad). En konfiguration på ett ställe:
+    EW_CUSTOMER_BCC, tomt värde stänger av. Samma env som planeraren."""
+    return os.environ.get("EW_CUSTOMER_BCC", "axfors@gmail.com").strip()
+
+
+def add_customer_bcc(msg, recipient: str) -> None:
+    """Sätt Bcc på ett kundmejl. smtplib tar med Bcc i kuvertet men tar
+    bort headern före sändning, så kunden ser aldrig kopian. Ingen dubbel
+    kopia om Emil själv är mottagaren."""
+    bcc = customer_bcc()
+    if bcc and bcc.lower() != str(recipient or "").strip().lower():
+        msg["Bcc"] = bcc
+
+
 SCHEMA = """CREATE TABLE IF NOT EXISTS news_subscribers (
     email TEXT PRIMARY KEY, lang TEXT, status TEXT, token TEXT UNIQUE, client_token TEXT UNIQUE,
     created_at TEXT, confirmed_at TEXT, unsubscribed_at TEXT, last_confirm_mail REAL)"""

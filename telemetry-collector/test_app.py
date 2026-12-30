@@ -259,6 +259,7 @@ def test_anmalan_kraver_bekraftelse_och_ger_status(monkeypatch):
         ct = r.json()["t"]
         assert len(sent) == 1 and sent[0]["To"] == "anna@example.com" and "Bekräfta" in sent[0]["Subject"]
         assert sent[0]["From"] == "EnergyWizards skapare <info@example.com>"
+        assert sent[0]["Bcc"] == "axfors@gmail.com"   # hemlig kopia till Emil pa alla kundmejl
         assert client.get("/news/status", params={"t": ct}).json()["status"] == "pending"
         tok = _mail_token(sent[0], "confirm")
         assert "Du är anmäld" not in client.get("/news/confirm", params={"t": "fel"}).text          # fel länk bekräftar inget
