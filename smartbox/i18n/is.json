@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Skiptu um kort eða segðu upp sjálfur í gáttinni. Hér eru engir kauphnappar, svo þú getur ekki borgað tvöfalt fyrir slysni.",
   "Period": "Tímabil",
   "Nästa betalning": "Næsta greiðsla",
-  "verifierat snitt sparat per månad med smartstyrning": "staðfest meðaltal sparað á mánuði með snjallstýringu"
+  "verifierat snitt sparat per månad med smartstyrning": "staðfest meðaltal sparað á mánuði með snjallstýringu",
+  "spärrar varmvattnet i pumpen": "lokar fyrir heita vatnið í varmadælunni",
+  "låter varmvattnet vila med sänkta temperaturer": "lætur heita vatnið hvíla við lækkað hitastig",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "lætur heita vatnið hvíla (lokað í varmadælunni þar sem það er stutt) og heita pottinn kólna. Þú getur alltaf skipt aftur í Heima.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "Heita vatnið er lokað af varmadælunni sjálfri í fjarverustillingu.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "Heita vatnið hvílir við lækkað hitastig í fjarverustillingu.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "Ekki tókst að aflétta lokun heita vatnsins enn. EnergyWizard reynir aftur.",
+  "varmvatten spärrat av pumpen": "heitt vatn lokað af varmadælunni",
+  "varmvatten vilar med sänkta temperaturer": "heitt vatn hvílir við lækkað hitastig",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Fjarvera frostverndar húsið við {x} °C, {x} og lætur heita pottinn kólna. Heima gildir áætlunin aftur.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Fjarvera frostverndar húsið við {x} °C, lætur heita vatnið hvíla (lokað í dælunni þar sem það er stutt) og heita pottinn kólna. Þú getur alltaf skipt aftur í Heima.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "og lætur heita pottinn kólna. Heima gildir áætlunin aftur.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Fjarvera frostverndar húsið við {x} °C, {x} og lætur heita pottinn kólna. Heima gildir áætlunin aftur.{x}"
 }

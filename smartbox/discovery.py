@@ -490,6 +490,15 @@ def _nibe_bt_entities(ents) -> dict:
                                           f"{x.get('n') or ''} {x['e']}", re.I)), None)
         if hit:
             out[key] = hit
+    # Varmvatten-spärr i bortaläge (Nibe S-serien AUX via Modbus, funktion 34
+    # Block hot water): 42740 = funktion, 42741 = på/av i nibe_heatpump.
+    # Bara entydiga number-entiteter med registernumret i namnet kopplas -
+    # utan dem vilar varmvattnet med sänkta temperaturer, ärligt märkt.
+    for key, reg in (("aux_function", "42740"), ("aux_control", "42741")):
+        hits = [x["e"] for x in ents if x["e"].startswith("number.")
+                and re.search(rf"[(_]{reg}\b", f"{x.get('n') or ''} {x['e']}", re.I)]
+        if len(hits) == 1:
+            out[key] = hits[0]
     comfort = next((x["e"] for x in sorted(ents, key=lambda x: not x["e"].startswith("select."))
                     if _is_comfort_candidate(x)), None)
     if comfort:

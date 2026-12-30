@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "在入口網站更換卡片或自行取消。這裡沒有購買按鈕，不會誤付兩次。",
   "Period": "期間",
   "Nästa betalning": "下次付款",
-  "verifierat snitt sparat per månad med smartstyrning": "智慧控制每月已驗證平均節省"
+  "verifierat snitt sparat per månad med smartstyrning": "智慧控制每月已驗證平均節省",
+  "spärrar varmvattnet i pumpen": "在熱泵中封鎖熱水",
+  "låter varmvattnet vila med sänkta temperaturer": "讓熱水以降低的溫度休息",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "讓熱水休息（在支援的熱泵中封鎖），並讓水療池冷卻。您可以隨時切換回家。",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "離家模式下，熱水被熱泵本身封鎖。",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "離家模式下，熱水以降低的溫度休息。",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "熱水封鎖尚未能解除。EnergyWizard 將重試。",
+  "varmvatten spärrat av pumpen": "熱水被熱泵封鎖",
+  "varmvatten vilar med sänkta temperaturer": "熱水以降低的溫度休息",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "离家模式将房屋防冻保持在 {x} °C，{x}，并让水疗池冷却。回家后恢复计划。",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "离家模式将房屋防冻保持在 {x} °C，让热水休息（在支持的泵中阻断）并让水疗池冷却。您随时可以切换回在家。",
+  "och låter spabadet svalna. Hemma följer planen igen.": "并让水疗池冷却。回家后恢复计划。",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "离家模式将房屋防冻保持在 {x} °C，{x}，并让水疗池冷却。回家后恢复计划。{x}"
 }

@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Změňte kartu nebo sami zrušte v portálu. Nejsou tu žádná nákupní tlačítka, takže nemůžete omylem zaplatit dvakrát.",
   "Period": "Období",
   "Nästa betalning": "Další platba",
-  "verifierat snitt sparat per månad med smartstyrning": "ověřený průměr úspor měsíčně s chytrým řízením"
+  "verifierat snitt sparat per månad med smartstyrning": "ověřený průměr úspor měsíčně s chytrým řízením",
+  "spärrar varmvattnet i pumpen": "blokuje teplou vodu v tepelném čerpadle",
+  "låter varmvattnet vila med sänkta temperaturer": "nechává teplou vodu odpočívat při snížených teplotách",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "nechává teplou vodu odpočívat (blokovanou v tepelném čerpadle, kde je to podporováno) a vířivku vychladnout. Vždy se můžete vrátit na Doma.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "Teplá voda je v režimu pryč blokována samotným tepelným čerpadlem.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "Teplá voda v režimu pryč odpočívá při snížených teplotách.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "Blokování teplé vody zatím nelze zrušit. EnergyWizard to zkusí znovu.",
+  "varmvatten spärrat av pumpen": "teplá voda blokována tepelným čerpadlem",
+  "varmvatten vilar med sänkta temperaturer": "teplá voda odpočívá při snížených teplotách",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Režim Mimo chrání dům před mrazem na {x} °C, {x} a nechá vířivku vychladnout. Doma opět platí plán.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Režim Mimo chrání dům před mrazem na {x} °C, nechá teplou vodu odpočívat (kde to jde, zablokuje ji v čerpadle) a vířivku vychladnout. Kdykoli se můžete vrátit na Doma.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "a nechá vířivku vychladnout. Doma opět platí plán.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Režim Mimo chrání dům před mrazem na {x} °C, {x} a nechá vířivku vychladnout. Doma opět platí plán.{x}"
 }

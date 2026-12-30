@@ -571,3 +571,57 @@ def test_unknown_or_missing_priority_is_unknown_not_heating(heater):
     heater.points["9001"] = point(9001, 1028, 77, divisor=1, unit="")
     values = nibe.NibeLocalHeatPumpDriver().read_sensors()
     assert values["operating_priority"] is None and values["hotwater_valve"] is None        # okänt värde gissas inte
+
+
+# --- AUX varmvatten-spärr (2740 funktion 34, 2741 på/av; S1155/S1255) ---
+def aux_points(heater, function=0, on=0):
+    heater.points["42740"] = point(42740, 2740, function, divisor=1, unit="", writable=True)
+    heater.points["42741"] = point(42741, 2741, on, divisor=1, unit="", writable=True)
+
+
+def test_aux_block_preset_s1255_writes_and_reads_back(heater):
+    aux_points(heater)
+    d = driver(control_enabled=True)
+    assert "hot_water_block" in d.capabilities()
+    assert d.read_aux() == (0, False)
+    assert d.write_aux(function=34, on=True)
+    assert d.read_aux() == (34, True)
+    assert d.write_aux(on=False)
+    assert d.read_aux() == (34, False)
+
+
+def test_aux_block_no_preset_for_other_models(heater):
+    aux_points(heater)
+    heater.product = "NIBE S735"
+    d = nibe.NibeLocalHeatPumpDriver(
+        connection={"expected_product": "NIBE S735"}, control_enabled=True)
+    assert "hot_water_block" not in d.capabilities()
+    assert d.read_aux() is None and not d.write_aux(function=34, on=True)
+    assert not heater.writes
+
+
+def test_aux_block_rejects_other_functions_and_bad_binding(heater):
+    aux_points(heater)
+    d = driver(control_enabled=True)
+    assert not d.write_aux(function=3, on=True)
+    assert not heater.writes
+    bad = driver(control_enabled=True, points={
+        "aux_function": {"register": 999, "register_type": HOLDING, "unit": "",
+                         "allowed_values": [34]},
+        "aux_control": {"register": 2741, "register_type": HOLDING, "unit": "",
+                        "allowed_values": [0, 1]}})
+    assert not bad.write_aux(function=34, on=True)
+    assert not heater.writes
+
+
+def test_aux_release_goes_through_in_shadow_but_set_does_not(heater, monkeypatch):
+    aux_points(heater, function=34, on=1)
+    import shadow
+    monkeypatch.setattr(shadow, "active", lambda: True)
+    d = driver(control_enabled=True)
+    assert d.write_aux(on=False)                 # återställning: skarpt även i skugga
+    assert heater.points["42741"]["value"]["integerValue"] == 0
+    writes = len(heater.writes)
+    assert d.write_aux(function=34, on=True)     # sätta: journalförs bara
+    assert len(heater.writes) == writes
+    assert heater.points["42741"]["value"]["integerValue"] == 0

@@ -3607,7 +3607,7 @@ async def overview(request: Request):
         "ok": True,
         "mode": mode,
         "heat_mode": ov.get("heat", "auto"), "hotwater_mode": ov.get("hotwater", "auto"),
-        "away": bool(cfg.get("away_mode_enabled")), "away_target": _n(cfg.get("away_target_temp")) or 15.0, "away_why": _away_why(ov), "away_return": (cfg["away_return_date"].astimezone(installation_timezone()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
+        "away": bool(cfg.get("away_mode_enabled")), "away_target": _n(cfg.get("away_target_temp")) or 15.0, "away_why": _away_why(ov), "away_hw_block": ew_settings.get("away_hw_block_status") if ew_settings else None, "away_return": (cfg["away_return_date"].astimezone(installation_timezone()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
         "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1],
         "indoor_min": _comfort_band(cfg)[0], "indoor_max": _comfort_band(cfg)[1],   # #884: bandet som gäller
         "legionella_days": _n(cfg.get("legionella_days")) or 14, "legionella_temp": _n(cfg.get("legionella_temp")) or 60.0,

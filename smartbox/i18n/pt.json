@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Troque o cartão ou cancele você mesmo no portal. Não há botões de compra aqui, por isso não pode pagar duas vezes por engano.",
   "Period": "Período",
   "Nästa betalning": "Próximo pagamento",
-  "verifierat snitt sparat per månad med smartstyrning": "média verificada poupada por mês com controlo inteligente"
+  "verifierat snitt sparat per månad med smartstyrning": "média verificada poupada por mês com controlo inteligente",
+  "spärrar varmvattnet i pumpen": "bloqueia a água quente na bomba de calor",
+  "låter varmvattnet vila med sänkta temperaturer": "deixa a água quente em repouso a temperaturas reduzidas",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "deixa a água quente em repouso (bloqueada na bomba de calor onde suportado) e o spa arrefecer. Pode sempre voltar a Casa.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "A água quente é bloqueada pela própria bomba de calor no modo ausente.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "A água quente está em repouso a temperaturas reduzidas no modo ausente.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "O bloqueio da água quente ainda não pôde ser libertado. O EnergyWizard tentará novamente.",
+  "varmvatten spärrat av pumpen": "água quente bloqueada pela bomba de calor",
+  "varmvatten vilar med sänkta temperaturer": "água quente em repouso a temperaturas reduzidas",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "O modo Ausente protege a casa da geada a {x} °C, {x} e deixa o spa arrefecer. Em casa o plano volta a aplicar-se.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "O modo Ausente protege a casa da geada a {x} °C, deixa a água quente descansar (bloqueada na bomba onde suportado) e o spa arrefecer. Pode sempre voltar a Casa.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "e deixa o spa arrefecer. Em casa o plano volta a aplicar-se.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "O modo Ausente protege a casa da geada a {x} °C, {x} e deixa o spa arrefecer. Em casa o plano volta a aplicar-se.{x}"
 }

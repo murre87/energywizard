@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Schimbă cardul sau anulează singur în portal. Nu există butoane de cumpărare aici, deci nu poți plăti de două ori din greșeală.",
   "Period": "Perioadă",
   "Nästa betalning": "Următoarea plată",
-  "verifierat snitt sparat per månad med smartstyrning": "medie verificată economisită lunar cu control inteligent"
+  "verifierat snitt sparat per månad med smartstyrning": "medie verificată economisită lunar cu control inteligent",
+  "spärrar varmvattnet i pumpen": "blochează apa caldă în pompa de căldură",
+  "låter varmvattnet vila med sänkta temperaturer": "lasă apa caldă în repaus la temperaturi reduse",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "lasă apa caldă în repaus (blocată în pompa de căldură unde este acceptat) și spa-ul să se răcească. Poți reveni oricând la Acasă.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "Apa caldă este blocată de pompa de căldură însăși în modul plecat.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "Apa caldă este în repaus la temperaturi reduse în modul plecat.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "Blocarea apei calde nu a putut fi ridicată încă. EnergyWizard va încerca din nou.",
+  "varmvatten spärrat av pumpen": "apă caldă blocată de pompa de căldură",
+  "varmvatten vilar med sänkta temperaturer": "apă caldă în repaus la temperaturi reduse",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Modul Absent protejează casa de îngheț la {x} °C, {x} și lasă spa-ul să se răcească. Acasă planul se aplică din nou.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Modul Absent protejează casa de îngheț la {x} °C, lasă apa caldă să se odihnească (blocată în pompă unde este acceptat) și spa-ul să se răcească. Poți reveni oricând la Acasă.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "și lasă spa-ul să se răcească. Acasă planul se aplică din nou.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Modul Absent protejează casa de îngheț la {x} °C, {x} și lasă spa-ul să se răcească. Acasă planul se aplică din nou.{x}"
 }

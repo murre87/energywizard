@@ -389,6 +389,46 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
         return bool(homeassistant.call_service(
             "water_heater", "set_temperature", {"entity_id": ent, "temperature": v}))
 
+    def read_aux(self):
+        """Nibe S-seriens AUX via HA (nibe_heatpump: aux_from_modbus
+        42740 = funktion, 42741 = på/av). Bara när båda entiteterna är
+        mappade och svarar med heltal; annars None (ingen verifierad spärr)."""
+        fn = self._num("aux_function")
+        ctl = self._num("aux_control")
+        if fn is None or ctl is None or fn != int(fn) or ctl not in (0, 1):
+            return None
+        return int(fn), bool(ctl)
+
+    def write_aux(self, function=None, on=None) -> bool:
+        if not self._e.get("aux_function") or not self._e.get("aux_control"):
+            return False
+        from drivers.host import shadow
+        # Hävning är återställning och går igenom skarpt även i skugga;
+        # att sätta spärren kräver skarp styrning + bekräftad pump.
+        releasing = function is None and on is False
+        if not releasing and (shadow.active()
+                              or not pump_shadow.allowed({**self._cfg, "enabled": True})):
+            shadow.record("Värmepump (HA, AUX-spärr)",
+                          f"funktion={function} på={on}")
+            return False
+        if function is not None:
+            if function != 34 or not homeassistant.set_number(self._e["aux_function"], 34):
+                return False
+        if on is not None:
+            if type(on) is not bool:
+                return False
+            if not homeassistant.set_number(self._e["aux_control"], 1 if on else 0):
+                return False
+        # Bekräfta med återläsning ur HA:s tillstånd; set_number-svar räcker inte.
+        got = self.read_aux()
+        if got is None:
+            return False
+        if function is not None and got[0] != function:
+            return False
+        if on is not None and got[1] is not on:
+            return False
+        return True
+
     def set_water_stop_temp(self, target_c: float) -> bool:
         if self._water_entities("stop"):
             return self._write_water("stop", target_c)

@@ -1848,7 +1848,7 @@ def home():
     cfg = get_settings_row()
     _eco_manual = timed_override.spa_eco_manual(ov, time.time())
     return {"ok": True,
-            "away": bool(cfg.get("away_mode_enabled")), "away_target": float(cfg["away_target_temp"]) if cfg.get("away_target_temp") is not None else 15.0, "away_why": _away_why(ov), "away_return": (cfg["away_return_date"].astimezone(tz()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
+            "away": bool(cfg.get("away_mode_enabled")), "away_target": float(cfg["away_target_temp"]) if cfg.get("away_target_temp") is not None else 15.0, "away_why": _away_why(ov), "away_hw_block": ew_settings.get("away_hw_block_status") if ew_settings else None, "away_return": (cfg["away_return_date"].astimezone(tz()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
             "heat": {"inside": num(st, "sensor.smartbox_inomhustemp"), "target": num(st, "sensor.smartbox_maltemperatur"), "outside": num(st, "sensor.smartbox_utetemperatur"), "mode": ov.get("heat", "auto"),
                      "pump_w": num(st, "sensor.smartbox_effekt_varmepump"), "price_mode": val(st, "sensor.smartbox_lage"), "cop": num(st, "sensor.smartbox_cop"), "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1], "aux": _aux_heat(),
                      "until": intval(ov.get("heat_until")) or None if ov.get("heat") in ("on", "off") else None},

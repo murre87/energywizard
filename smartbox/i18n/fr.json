@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "Changez de carte ou résiliez vous-même dans le portail. Aucun bouton d'achat ici, impossible de payer deux fois par erreur.",
   "Period": "Période",
   "Nästa betalning": "Prochain paiement",
-  "verifierat snitt sparat per månad med smartstyrning": "moyenne vérifiée économisée par mois avec le pilotage intelligent"
+  "verifierat snitt sparat per månad med smartstyrning": "moyenne vérifiée économisée par mois avec le pilotage intelligent",
+  "spärrar varmvattnet i pumpen": "bloque l'eau chaude dans la pompe à chaleur",
+  "låter varmvattnet vila med sänkta temperaturer": "laisse l'eau chaude au repos à températures réduites",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "laisse l'eau chaude au repos (bloquée dans la pompe à chaleur si pris en charge) et le spa refroidir. Vous pouvez toujours revenir à Maison.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "L'eau chaude est bloquée par la pompe à chaleur elle-même en mode absent.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "L'eau chaude est au repos à températures réduites en mode absent.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "Le blocage de l'eau chaude n'a pas encore pu être levé. EnergyWizard réessaiera.",
+  "varmvatten spärrat av pumpen": "eau chaude bloquée par la pompe à chaleur",
+  "varmvatten vilar med sänkta temperaturer": "eau chaude au repos à températures réduites",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "Le mode Absent protège la maison du gel à {x} °C, {x} et laisse le spa refroidir. À la maison, le plan s'applique à nouveau.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "Le mode Absent protège la maison du gel à {x} °C, laisse l'eau chaude au repos (bloquée dans la pompe si pris en charge) et le spa refroidir. Vous pouvez toujours revenir à Maison.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "et laisse le spa refroidir. À la maison, le plan s'applique à nouveau.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "Le mode Absent protège la maison du gel à {x} °C, {x} et laisse le spa refroidir. À la maison, le plan s'applique à nouveau.{x}"
 }

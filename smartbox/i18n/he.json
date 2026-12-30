@@ -6813,5 +6813,17 @@
   "Byt kort eller säg upp själv i portalen. Här finns inga köpknappar, så du kan inte råka betala dubbelt.": "החליפו כרטיס או בטלו בעצמכם בפורטל. אין כאן כפתורי קנייה, כך שלא תשלמו בטעות פעמיים.",
   "Period": "תקופה",
   "Nästa betalning": "התשלום הבא",
-  "verifierat snitt sparat per månad med smartstyrning": "ממוצע מאומת שנחסך בחודש עם בקרה חכמה"
+  "verifierat snitt sparat per månad med smartstyrning": "ממוצע מאומת שנחסך בחודש עם בקרה חכמה",
+  "spärrar varmvattnet i pumpen": "חוסם את המים החמים במשאבת החום",
+  "låter varmvattnet vila med sänkta temperaturer": "משאיר את המים החמים במנוחה בטמפרטורות מופחתות",
+  "låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "משאיר את המים החמים במנוחה (חסומים במשאבת החום היכן שנתמך) ונותן לספא להתקרר. תמיד אפשר לחזור לבית.",
+  "Varmvattnet är spärrat av pumpen själv i bortaläget.": "המים החמים חסומים על ידי משאבת החום עצמה במצב חוץ.",
+  "Varmvattnet vilar med sänkta temperaturer i bortaläget.": "המים החמים במנוחה בטמפרטורות מופחתות במצב חוץ.",
+  "Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen.": "לא ניתן היה לשחרר עדיין את חסימת המים החמים. EnergyWizard ינסה שוב.",
+  "varmvatten spärrat av pumpen": "מים חמים חסומים על ידי משאבת החום",
+  "varmvatten vilar med sänkta temperaturer": "מים חמים במנוחה בטמפרטורות מופחתות",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, {x} ומאפשר לג'קוזי להתקרר. בבית התוכנית חוזרת.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, מאפשר למים החמים לנוח (נחסמים במשאבה היכן שנתמך) ולג'קוזי להתקרר. תמיד אפשר לחזור לבית.",
+  "och låter spabadet svalna. Hemma följer planen igen.": "ומאפשר לג'קוזי להתקרר. בבית התוכנית חוזרת.",
+  "Borta frostskyddar huset till {x} °C, {x} och låter spabadet svalna. Hemma följer planen igen.{x}": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, {x} ומאפשר לג'קוזי להתקרר. בבית התוכנית חוזרת.{x}"
 }
