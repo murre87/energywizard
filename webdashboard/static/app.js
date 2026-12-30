@@ -788,27 +788,35 @@ function premiumSalesHtml(planner, savedKr, benefit) {
   const trial = !paying && !paused && (planner.trial_state === "active" || planner.trial_state === "warn");
   if (!paying && !paused && !trial) return "";
   const loc = ((window.I18N && window.I18N.locale) || "sv-SE");
+  const markSvg = `<svg viewBox="0 0 24 24" fill="none" width="20" height="20" aria-hidden="true"><path d="M3 11.5 12 3l9 8.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 8.2 9.4 13h2.4l-1 3.4 3.6-4.9h-2.5l.9-3.3Z" fill="currentColor"/></svg>`;
+  const headHtml = (pillTxt, pillBg, pillCol) => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+    <span style="width:36px;height:36px;border-radius:10px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;flex:none">${markSvg}</span>
+    <div style="font-size:1.18rem;font-weight:800;line-height:1.15"><span>Premium</span></div>
+    <span style="margin-left:auto;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.82rem;white-space:nowrap;background:${pillBg};color:${pillCol}">${pillTxt}</span>
+  </div>`;
   if (paying) {
     const pEnd = planner.current_period_end ? new Date(planner.current_period_end) : null;
     const pEndTxt = pEnd && Number.isFinite(+pEnd)
       ? new Intl.DateTimeFormat(loc, { day: "numeric", month: "short", year: "numeric" }).format(pEnd) : "";
     const planLabel = planner.billing_plan === "yearly"
-      ? `<span>Årsprenumeration · 399 kr/år</span>`
+      ? `<span>399 kr/år</span>`
       : planner.billing_plan === "monthly"
-      ? `<span>Månadsprenumeration · 49 kr/mån</span>`
+      ? `<span>49 kr/månad</span>`
       : `<span>Aktiv prenumeration</span>`;
-    return `<div data-premium-card data-premium-state="paying" style="border:2px solid var(--acc);border-radius:14px;padding:16px;margin-top:12px;background:var(--card);box-sizing:border-box;max-width:100%;overflow-wrap:anywhere">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div style="font-size:1.12rem;font-weight:800"><span>EnergyWizard Premium är aktiv</span></div>
-        <span class="badge on"><span>Betalande</span></span>
-      </div>
-      <div class="note" style="margin-top:6px">${planLabel}${pEndTxt ? ` · <span>Periodslut</span>: <span data-noi18n>${pEndTxt}</span>` : ""} · <span>Automatisk förnyelse</span></div>
-      ${planner.email ? `<div class="note" style="margin-top:4px"><span>Konto</span>: <span data-noi18n>${esc(planner.email)}</span></div>` : ""}
-      <div style="margin-top:12px" data-premium-saved>${premiumSavedInner(savedKr, benefit)}</div>
-      <div style="margin-top:14px">
-        <button type="button" data-premium-portal-btn style="width:100%;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px 16px;font-weight:800;font-size:1rem;min-height:48px;cursor:pointer;box-sizing:border-box"><span>Hantera prenumeration</span></button>
-      </div>
-      <div class="note" data-premium-portal-msg style="margin-top:8px"></div>
+    return `<div data-premium-card data-premium-state="paying" style="border:1.5px solid var(--line);border-radius:16px;padding:18px;margin-top:12px;background:var(--card);box-sizing:border-box;max-width:100%;overflow-wrap:anywhere">
+      ${headHtml(`<span>Aktivt</span>`, "rgba(23,114,69,.14)", "var(--ok,#177245)")}
+      <div style="font-size:1.05rem;font-weight:800;margin-bottom:4px"><span>Premium är aktivt</span></div>
+      <div class="note" style="margin-bottom:12px"><span>Molnplaneringen styr huset efter elpris, sol och väder.</span></div>
+      <dl style="margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 12px;font-size:.92rem"><dt class="note" style="margin:0"><span>Period</span></dt><dd style="margin:0;font-weight:700;text-align:right">${planLabel}</dd></div>
+        ${pEndTxt ? `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 12px;font-size:.92rem;border-top:1px solid var(--line)"><dt class="note" style="margin:0"><span>Nästa betalning</span></dt><dd style="margin:0;font-weight:700;text-align:right" data-noi18n>${pEndTxt}</dd></div>` : ""}
+        ${planner.email ? `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 12px;font-size:.92rem;border-top:1px solid var(--line)"><dt class="note" style="margin:0"><span>Konto</span></dt><dd style="margin:0;font-weight:700;text-align:right" data-noi18n>${esc(planner.email)}</dd></div>` : ""}
+      </dl>
+      <div style="margin-bottom:14px" data-premium-saved>${premiumSavedInner(savedKr, benefit)}</div>
+      <button type="button" data-premium-portal-btn style="width:100%;background:var(--acc);color:#fff;border:0;border-radius:13px;padding:13px 16px;font-weight:800;font-size:1rem;min-height:52px;cursor:pointer;box-sizing:border-box"><span>Hantera prenumeration</span></button>
+      <div class="note" style="text-align:center;margin-top:8px"><span>Öppnar kundportalen direkt inloggad — ingen e-postkod.</span></div>
+      <div class="note" data-premium-portal-msg style="margin-top:6px"></div>
+      <div class="note" style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><span>Byt kort, byt till årspris eller säg upp själv i portalen.</span> <span>Här finns inga köpknappar, så du kan inte råka betala dubbelt.</span></div>
     </div>`;
   }
   const warn = planner.trial_state === "warn";
@@ -816,58 +824,56 @@ function premiumSalesHtml(planner, savedKr, benefit) {
   const until = planner.trial_until ? new Date(planner.trial_until) : null;
   const untilTxt = until && Number.isFinite(+until)
     ? new Intl.DateTimeFormat(loc, { day: "numeric", month: "short", year: "numeric" }).format(until) : "";
-  const pct = paused ? 0 : Math.max(0, Math.min(100, Math.round((days || 0) / 30 * 100)));
-  const ringCol = paused ? "var(--bad)" : warn ? "var(--warn)" : "var(--acc)";
   const eur = (window.I18N && window.I18N.lang && window.I18N.lang !== "sv");
   const mEur = eur ? "€4.40" : "€4,40", yEur = eur ? "€35.60" : "€35,60";
-  const priceBtn = (href, interval, main, sub, best) => `<a href="${href}" data-premium-buy="${interval}" target="_blank" rel="noopener" style="flex:1 1 140px;min-width:0;min-height:48px;position:relative;display:block;border:2px solid ${best ? "var(--acc)" : "var(--line)"};border-radius:12px;padding:12px;text-decoration:none;color:inherit;background:var(--card);box-sizing:border-box">
-      ${best ? `<span style="position:absolute;top:-10px;right:10px;background:var(--acc);color:#fff;font-size:.7rem;font-weight:800;border-radius:99px;padding:2px 9px"><span>Bäst värde · spara 189 kr</span></span>` : ""}
-      <span style="font-size:1.25rem;font-weight:800">${main}</span>
-      <span class="note" style="display:block;margin-top:2px">${sub}</span></a>`;
+  const priceBtn = (href, interval, main, sub, best) => `<a href="${href}" data-premium-buy="${interval}" target="_blank" rel="noopener" style="flex:1 1 140px;min-width:0;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid ${best ? "var(--acc)" : "var(--line)"};border-radius:13px;padding:10px 8px;text-decoration:none;color:inherit;background:${best ? "rgba(27,95,170,.08)" : "var(--card)"};text-align:center;box-sizing:border-box">
+      <span style="font-size:1.25rem;font-weight:800;line-height:1.15">${main}</span>
+      <span class="note" style="display:block;margin-top:2px">${sub}</span>
+      ${best ? `<span style="display:inline-block;margin-top:5px;background:rgba(23,114,69,.14);color:var(--ok,#177245);border-radius:999px;padding:2px 10px;font-size:.76rem;font-weight:800"><span>Spara 189 kr</span></span>` : ""}</a>`;
   const prices = eur
     ? priceBtn(premiumStripeUrl(PREMIUM_STRIPE_MONTH, planner), "monthly", `<span>${mEur}/mån cirka</span>`, `<span>debiteras 49 kr/mån</span>`, false)
       + priceBtn(premiumStripeUrl(PREMIUM_STRIPE_YEAR, planner), "yearly", `<span>${yEur}/år cirka</span>`, `<span>debiteras 399 kr/år</span>`, true)
     : priceBtn(premiumStripeUrl(PREMIUM_STRIPE_MONTH, planner), "monthly", `<span>49 kr/mån</span>`, `<span>cirka ${mEur}/mån</span>`, false)
       + priceBtn(premiumStripeUrl(PREMIUM_STRIPE_YEAR, planner), "yearly", `<span>399 kr/år</span>`, `<span>cirka ${yEur}/år</span>`, true);
-  const title = paused ? `<span>Huset är i skuggläge</span>`
+  const pill = paused
+    ? headHtml(`<span>Stoppad</span>`, "rgba(192,57,43,.14)", "var(--bad,#a93226)")
+    : headHtml(`<span>Provperiod</span>`, "rgba(27,95,170,.14)", "var(--acc)");
+  const statusLine = paused
+    ? `<span>Premium har stoppats</span>`
+    : untilTxt ? `<span>Provperiod till</span> <span data-noi18n>${untilTxt}</span>`
     : warn ? `<span>Premium upphör snart</span>` : `<span>Premium är gratis just nu</span>`;
-  const sub = paused
-    ? `<span>Molnstyrningen är pausad till skuggläge.</span> <span>Gratisperioden är slut</span>${untilTxt ? ` <span data-noi18n>(${untilTxt})</span>` : ""}. <span>Starta Premium igen</span>.`
-    : warn ? `<span>Köp månad eller år för att behålla molnplaneringen.</span>`
-    : `<span>Notis och mejl skickas 3 dagar innan gratisperioden upphör.</span>`;
-  const ring = `<div style="width:96px;height:96px;flex:none;border-radius:50%;background:conic-gradient(${ringCol} ${pct}%,var(--line) 0);display:grid;place-items:center"><div style="width:76px;height:76px;background:var(--card);border-radius:50%;display:grid;place-items:center;text-align:center"><div><b style="font-size:1.7rem;line-height:1" data-noi18n>${paused ? 0 : (days == null ? "–" : days)}</b><div class="note" style="font-size:.68rem;font-weight:700"><span>dagar kvar</span></div></div></div></div>`;
+  const descLine = paused
+    ? `<span>Molnstyrningen är pausad till skuggläge.</span> <span>Grunden fungerar som vanligt, gratis.</span>`
+    : `${days != null ? `<b data-noi18n>${days}</b> <span>dagar kvar</span>. ` : ""}<span>Molnplaneringen styr värme, varmvatten, bil och batteri efter elpris, sol och väder — automatiskt, dygnet runt.</span>`;
+  const account = planner.email
+    ? `<div class="note" style="margin-top:10px"><span>Konto</span>: <span data-noi18n>${esc(planner.email)}</span> · <span>Samma konto i appen och webbdashboarden. Betalningen kopplas till kontot.</span></div>`
+    : `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <div style="font-weight:800"><span>Mejl/konto krävs för att fortsätta med molnplaneringen</span></div>
+        <div class="note" style="margin-top:3px"><span>Efter gratisperioden krävs e-post för att molnplaneringen ska fortsätta. Utan e-post går huset automatiskt över i skuggläge.</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <input type="email" inputmode="email" autocomplete="email" data-premium-email-input placeholder="din@epost.se" aria-label="E-postadress" style="flex:1 1 180px;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:1rem;color:inherit;background:var(--card)">
+          <button type="button" data-premium-email-btn style="background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:800;min-height:46px"><span>Spara e-post</span></button>
+        </div>
+        <div class="note" data-premium-email-msg style="margin-top:6px"><span>Samma konto i appen och webbdashboarden. Betalningen kopplas till kontot.</span></div>
+      </div>`;
+  const finePrint = paused
+    ? `<span>Starta igen när du vill — planeringen är igång direkt efter betalning.</span> <span>Förnyas automatiskt tills du säger upp själv i kundportalen.</span>`
+    : `<span>Förnyas automatiskt tills du säger upp själv i kundportalen.</span> <span>Ingen bindningstid.</span> <span>Betalar du inte går huset automatiskt över i skuggläge: molnplaneringen jämför bara, den styr inte.</span> <span>Grunden är alltid gratis — utan Premium fortsätter huset fungera som vanligt.</span>`;
   const tl = (label, sub2, col) => `<div style="flex:1;min-width:0;text-align:center;padding-top:16px;position:relative"><span style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid ${col}"></span><div style="font-weight:700;font-size:.78rem">${label}</div><div class="note" style="font-size:.72rem">${sub2}</div></div>`;
-  const timeline = `<div style="display:flex;gap:6px;margin-top:14px;position:relative"><span style="position:absolute;left:10%;right:10%;top:6px;height:3px;background:var(--line);border-radius:9px"></span>
+  const timeline = `<div style="display:flex;gap:6px;margin:12px 0 14px;position:relative"><span style="position:absolute;left:10%;right:10%;top:6px;height:3px;background:var(--line);border-radius:9px"></span>
     ${tl(`<span>Nu</span>`, `<span>gratis pågår</span>`, "var(--acc)")}
     ${tl(`<span>Mejl/konto</span>`, `<span>krävs för molnet</span>`, "var(--acc)")}
     ${tl(`<span>3 dagar kvar</span>`, `<span>notis + mejl</span>`, "var(--warn)")}
     ${tl(untilTxt ? `<span data-noi18n>${untilTxt}</span>` : `<span>Gratis till</span>`, `<span>betala eller skuggläge</span>`, "var(--bad)")}</div>`;
-  const account = `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
-    <div style="font-weight:800"><span>Mejl/konto krävs för att fortsätta med molnplaneringen</span></div>
-    <div class="note" style="margin-top:3px"><span>Efter gratisperioden krävs e-post för att molnplaneringen ska fortsätta. Utan e-post går huset automatiskt över i skuggläge.</span></div>
-    ${planner.email
-      ? `<div class="note" style="margin-top:8px"><span>Konto</span>: <span data-noi18n>${esc(planner.email)}</span> · <span>Samma konto i appen och webbdashboarden. Betalningen kopplas till kontot.</span></div>`
-      : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          <input type="email" inputmode="email" autocomplete="email" data-premium-email-input placeholder="din@epost.se" aria-label="E-postadress" style="flex:1 1 180px;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:1rem;color:inherit;background:var(--card)">
-          <button type="button" data-premium-email-btn style="background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:800;min-height:46px"><span>Spara e-post</span></button>
-        </div>
-        <div class="note" data-premium-email-msg style="margin-top:6px"><span>Samma konto i appen och webbdashboarden. Betalningen kopplas till kontot.</span></div>`}
-  </div>`;
-  return `<div data-premium-card data-premium-state="${paused ? "paused" : "trial"}" style="border:2px solid ${ringCol};border-radius:14px;padding:16px;margin-top:12px;background:var(--card);box-sizing:border-box;max-width:100%;overflow-wrap:anywhere">
-    <div style="font-size:1.12rem;font-weight:800">${title}</div>
-    <div class="note" style="margin-top:3px">${sub}</div>
-    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px">
-      <div data-premium-saved style="flex:1 1 160px;min-width:0">${premiumSavedInner(savedKr, benefit)}</div>
-      <div style="display:flex;align-items:center;gap:12px">${ring}
-        <div>${days != null && !paused ? `<div style="font-weight:800"><span data-noi18n>${days}</span> <span>dagar kvar</span></div>` : ""}
-        ${untilTxt ? `<div class="note"><span>Gratis till</span> <span data-noi18n>${untilTxt}</span></div>` : ""}</div>
-      </div>
-    </div>
+  return `<div data-premium-card data-premium-state="${paused ? "paused" : "trial"}" style="border:1.5px solid ${paused ? "var(--bad)" : warn ? "var(--warn)" : "var(--line)"};border-radius:16px;padding:18px;margin-top:12px;background:var(--card);box-sizing:border-box;max-width:100%;overflow-wrap:anywhere">
+    ${pill}
+    <div style="font-size:1.05rem;font-weight:800;margin-bottom:4px">${statusLine}</div>
+    <div class="note" style="margin-bottom:12px">${descLine}</div>
+    <div style="margin-bottom:10px" data-premium-saved>${premiumSavedInner(savedKr, benefit)}</div>
     ${timeline}
-    <div style="font-weight:700;margin-top:16px"><span>Välj månad eller år</span></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${prices}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">${prices}</div>
     <div class="note" data-premium-checkout-msg style="margin-top:8px"></div>
-    <div class="note" style="margin-top:10px"><span>Automatisk förnyelse, avsluta när du vill.</span> <span>Ingen betalning under gratisperioden och ingen automatisk debitering — du väljer själv månad eller år.</span> <span>Betalar du inte går huset automatiskt över i skuggläge: molnplaneringen jämför bara, den styr inte. Lokal grund och säkerhet fortsätter alltid.</span></div>
+    <div class="note" style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">${finePrint}</div>
     ${account}
   </div>`;
 }

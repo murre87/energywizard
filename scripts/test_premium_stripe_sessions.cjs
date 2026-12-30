@@ -129,8 +129,8 @@ async function runSuite(relPath) {
     email: 'test@example.com',
   });
   assert.ok(payingHtml.includes('data-premium-state="paying"'), `${relPath}: paying state attr`);
-  assert.ok(payingHtml.includes('Årsprenumeration · 399 kr/år'), `${relPath}: yearly plan label`);
-  assert.ok(payingHtml.includes('Periodslut') && payingHtml.includes('2027'), `${relPath}: period end shown`);
+  assert.ok(payingHtml.includes('Aktivt') && payingHtml.includes('399 kr/år'), `${relPath}: yearly plan label`);
+  assert.ok(payingHtml.includes('Nästa betalning') && payingHtml.includes('2027'), `${relPath}: period end shown`);
   assert.ok(payingHtml.includes('Hantera prenumeration') && payingHtml.includes('data-premium-portal-btn'), `${relPath}: manage button`);
   assert.ok(!payingHtml.includes('data-premium-buy'), `${relPath}: paying has NO buy buttons`);
   assert.ok(!payingHtml.includes('buy.stripe.com'), `${relPath}: paying has NO payment links`);
