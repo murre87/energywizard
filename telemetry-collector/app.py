@@ -958,7 +958,19 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
         # inte på loggbegäran, användaren trycker "Kopiera logg" själv.
         approved_text = _homey_roles_text(homey["approved"])
         found_text = _homey_roles_text(homey["found"])
-        if homey.get("active"):
+        if homey.get("active") and silent_h is not None and silent_h > 36:
+            stuck, help_sv, help_en = (
+                "tyst (Homey) — var skarpt",
+                f"Homey-hus styrde skarpt ({homey['sharp_count']} enheter) "
+                f"men har inte hörts på {silent_h / 24:.0f} dygn. Appen/"
+                "Homey kan vara avstängd eller avinstallerad.",
+                f"Homey home controlled sharp but has been silent for "
+                f"{silent_h / 24:.0f} days.")
+            paste_sv = ("jag ser att din Homey-installation inte hört av "
+                        "sig på ett tag. Kör appen fortfarande?")
+            paste_en = ("I can see your Homey install has not reported "
+                        "for a while. Is the app still running?")
+        elif homey.get("active"):
             stuck, help_sv, help_en = (
                 "igång skarpt (Homey)",
                 f"Homey-hus styr skarpt ({homey['sharp_count']} enheter, "
@@ -971,13 +983,21 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
                         "Let me know if anything misbehaves.")
         elif homey.get("opt_out") and homey["approved_total"] > 0 \
                 and not homey["errors"]:
+            _silent_note = (f" — tyst sedan {silent_h / 24:.0f} dygn"
+                            if silent_h is not None and silent_h > 36
+                            else "")
             stuck, help_sv, help_en = (
-                "i skuggläge med flit (Homey, opt-out)",
+                "i skuggläge med flit (Homey, opt-out)" + _silent_note,
                 "Användaren har valt att stanna i skuggläge "
                 "(countdown:opt_out). Det är ett val, inte ett fastnat "
-                "hus — följ inte upp som strul.",
+                "hus — följ inte upp som strul."
+                + (" Huset har dessutom tystnat; det ändrar inte valet, "
+                   "men appen/Homey kan vara avstängd."
+                   if _silent_note else ""),
                 "The user chose to stay in shadow mode (opt-out). "
-                "That is a choice, not a stuck home.")
+                "That is a choice, not a stuck home."
+                + (" The home has also gone silent; that does not "
+                   "change the choice." if _silent_note else ""))
             paste_sv = ("din Homey-installation kör i skuggläge som du "
                         "valt. Säg till om du vill slå på skarp styrning.")
             paste_en = ("your Homey install runs in shadow mode as you "
@@ -1178,6 +1198,18 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
         paste_en = ("I can see your control is on but no command has been "
                     "confirmed yet. Do your devices answer in Home Assistant? "
                     "Tell me what equipment you have and I will help you onward.")
+    elif sharp and silent_h is not None and silent_h > 36:
+        stuck, help_sv, help_en = (
+            "tyst — var skarpt",
+            f"Huset styrde skarpt men har inte hörts på "
+            f"{silent_h / 24:.0f} dygn. Installationen kan vara "
+            "avstängd eller avinstallerad.",
+            f"The home controlled sharp but has been silent for "
+            f"{silent_h / 24:.0f} days.")
+        paste_sv = ("jag ser att din installation inte hört av sig på "
+                    "ett tag. Kör den fortfarande?")
+        paste_en = ("I can see your install has not reported for a "
+                    "while. Is it still running?")
     elif sharp:
         stuck, help_sv, help_en = ("igång skarpt", "Inget att göra. 🎉", "Nothing to do. 🎉")
         paste_sv = "din installation är igång skarpt. 🎉 Hör av dig om något strular."
@@ -1214,15 +1246,20 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
     health_trouble = bool(health) and stage != "h1"
     if homey is not None and homey.get("active"):
         sharp = True
+    # Valt skuggläge (opt-out) blir aldrig "fastnade" enbart på tystnad
+    # (001849f2 2026-12-30): tystnaden skrivs ut i texten, statusen
+    # förblir ok så länge inga fel rapporterats.
+    opt_out_ok = bool(homey is not None and homey.get("opt_out")
+                      and not homey.get("active") and not homey["errors"]
+                      and homey["approved_total"] > 0)
     trouble = bool(
         f["error_total"] or health_trouble or cmd_bad > cmd_ok or homey_trouble
         or (not sharp and not equipment_ok and not f["ping_only"]
             and homey is None)
-        or (silent_h is not None and silent_h > 36))
+        or (silent_h is not None and silent_h > 36 and not opt_out_ok))
     # Ok först när skarpt är bevisat (kvitto eller bekräftat kommando):
     # ett overifierat skarpt hus ska följas upp 1/7 dygn, inte tystna.
-    if homey is not None and homey.get("opt_out") and not homey.get("active") \
-            and not homey["errors"] and not (silent_h and silent_h > 36):
+    if opt_out_ok:
         status = "ok"      # valt skuggläge följs inte upp som fastnat
     elif sharp and (verified or cmd_ok or (homey is not None and homey.get("active"))) \
             and not (silent_h and silent_h > 36) \
@@ -1403,11 +1440,121 @@ def _looks_like_test_house(f: dict) -> bool:
              or "planner:waiting" in tags))
 
 
+_STAGE_ORDER = {"h1": 0, "d1": 1, "d7": 2}
+
+
+def _version_family(v) -> str:
+    """Versionsfamilj: hus rapporterar commit (HA-tillägg/allt-i-ett),
+    1.2.N (HA-byggt tillägg), 1.N (Docker-compose) eller homey-X.Y.Z.
+    Bara inom samma familj går versioner att jämföra ärligt."""
+    v = str(v or "").strip()
+    if v.startswith("homey-"):
+        return "homey"
+    if re.fullmatch(r"[0-9a-f]{7,40}", v):
+        return "commit"
+    if re.fullmatch(r"\d+\.\d+", v):
+        return "num2"
+    if re.fullmatch(r"\d+\.\d+\.\d+", v):
+        return "num3"
+    return ""
+
+
+def _ver_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except (TypeError, ValueError):
+        return None
+
+
+def _latest_known_versions(c, now):
+    """Senaste kända version per familj, ur flottan själv (snapshotar
+    senaste 30 dygnen). Commit-versioner har ingen ordning i sig, så
+    senaste = den commit som först sågs senast hos minst 5 hus (en
+    ensam dev-byggd version får aldrig markera hela flottan som
+    efter). Homey: collectorns miljövariabel är sanningen när den
+    finns (Emil sätter den vid släpp), annars flottans högsta hos
+    minst 3 hus. Returnerar (senaste per familj, först sedd per
+    version)."""
+    rows = c.execute(
+        "SELECT version, MIN(received_at), COUNT(DISTINCT house) "
+        "FROM driver_snapshots WHERE received_at >= ? "
+        "AND version IS NOT NULL AND version != '' GROUP BY version",
+        ((now - timedelta(days=30)).isoformat(),)).fetchall()
+    first, latest = {}, {}
+    for version, first_seen, houses in rows:
+        fam, dt = _version_family(version), _parse_ts(first_seen)
+        if not fam or not dt:
+            continue
+        first[version] = dt
+        if fam == "commit":
+            if houses >= 5 and (fam not in latest
+                                or dt > first[latest[fam]]):
+                latest[fam] = version
+        elif houses >= 3:
+            cur = latest.get(fam)
+            mine = _ver_tuple(version[6:] if fam == "homey" else version)
+            theirs = _ver_tuple(cur[6:] if fam == "homey" else cur) if cur else None
+            if mine and (not theirs or mine > theirs):
+                latest[fam] = version
+    try:
+        status, payload = latest_version.latest_for("homey")
+        if status == 200 and payload.get("latest"):
+            latest["homey"] = "homey-" + payload["latest"]
+    except Exception:
+        pass
+    return latest, first
+
+
+def _behind_latest(version, latest, first) -> str:
+    """Senaste kända version om husets bevisat ligger efter, annars ''.
+    Commit: bara när husets version sågs i flottan före senaste kända
+    (en nyare dev-commit markeras aldrig som efter)."""
+    fam = _version_family(version)
+    cur = latest.get(fam)
+    if not fam or not cur or cur == version:
+        return ""
+    if fam == "commit":
+        if version in first and cur in first and first[version] < first[cur]:
+            return cur
+        return ""
+    mine = _ver_tuple(version[6:] if fam == "homey" else version)
+    theirs = _ver_tuple(cur[6:] if fam == "homey" else cur)
+    return cur if mine and theirs and mine < theirs else ""
+
+
+def _digest_log_ref(c, house: str) -> str:
+    """Loggnumret var det än hamnade: new_install_mails.ref (Pajala
+    EW-PM58Y/Karmėlava EW-KVS5V saknades i digesten 2026-12-30 för
+    att bara log_requests via log_request_id lästes), annars en
+    uppfylld loggbegäran eller senaste supportloggen."""
+    row = c.execute(
+        "SELECT ref FROM new_install_mails WHERE house = ? "
+        "AND ref IS NOT NULL AND ref != '' "
+        "ORDER BY claimed_at DESC LIMIT 1", (house,)).fetchone()
+    if row:
+        return row[0]
+    row = c.execute(
+        "SELECT ref FROM log_requests WHERE house = ? "
+        "AND status = 'fulfilled' AND ref != '' "
+        "ORDER BY id DESC LIMIT 1", (house,)).fetchone()
+    if row:
+        return row[0]
+    row = c.execute(
+        "SELECT ref FROM support_bundles WHERE house = ? "
+        "ORDER BY received_at DESC LIMIT 1", (house,)).fetchone()
+    return row[0] if row else ""
+
+
 def _send_install_digest(now: datetime | None = None, send=None) -> list[str]:
     """En sammanfattning per dygn av köade installationsmejl, efter
     INSTALL_MAIL_DIGEST_HOUR Europe/Stockholm. Tom kö = inget mejl.
     Markeras skickat först när SMTP tog emot det; annars ligger kön
-    kvar till nästa kontroll."""
+    kvar till nästa kontroll.
+
+    En rad per hus (senaste steget vinner — afc5be6c stod två gånger
+    2026-12-30 och ämnet räknade rader som hus) och varje rad bedöms
+    om vid utskick ur färsk telemetri, så köade rader aldrig blir
+    inaktuella över natten (6fe99d65 'Fastnade/ingen åtgärd')."""
     now = now or datetime.now(timezone.utc)
     send = send or _send_alert_email
     try:
@@ -1418,17 +1565,13 @@ def _send_install_digest(now: datetime | None = None, send=None) -> list[str]:
     if local.hour < INSTALL_MAIL_DIGEST_HOUR:
         return []
     with _db() as c:
-        rows = c.execute(
-            "SELECT d.house, d.stage, d.status, d.stuck, d.place, d.help, "
-            "lr.ref FROM new_install_digest d "
-            "LEFT JOIN new_install_mails m "
-            "ON m.house = d.house AND m.stage = d.stage "
-            "LEFT JOIN log_requests lr ON lr.id = m.log_request_id "
-            "WHERE d.sent_at IS NULL").fetchall()
+        queued = c.execute(
+            "SELECT house, stage, status, stuck, place, help, queued_at "
+            "FROM new_install_digest WHERE sent_at IS NULL").fetchall()
         sent_today = c.execute(
             "SELECT MAX(sent_at) FROM new_install_digest "
             "WHERE sent_at IS NOT NULL").fetchone()[0]
-    if not rows:
+    if not queued:
         return []
     last = _parse_ts(sent_today)
     if last:
@@ -1438,39 +1581,86 @@ def _send_install_digest(now: datetime | None = None, send=None) -> list[str]:
                 return []          # dagens sammanfattning redan skickad
         except Exception:
             pass
+    # En rad per hus: senaste steget (d7 > d1 > h1) är den som visas;
+    # äldre köade rader för samma hus markeras skickade med den, så de
+    # aldrig dyker upp igen som dubbletter.
+    by_house: dict = {}
+    for row in queued:
+        cur = by_house.get(row[0])
+        if cur is None or _STAGE_ORDER.get(row[1], -1) > _STAGE_ORDER.get(cur[1], -1):
+            by_house[row[0]] = row
+    rows = []
+    with _db() as c:
+        latest_versions, first_seen_versions = _latest_known_versions(c, now)
+        for house, stage, q_status, q_stuck, q_place, q_help, queued_at in by_house.values():
+            first_seen = _parse_ts((c.execute(
+                "SELECT first_seen FROM known_houses WHERE house = ?",
+                (house,)).fetchone() or [None])[0])
+            f = _house_facts(c, house, first_seen)
+            a = _assess_new_install(f, now, stage)
+            tags = f["tags"]
+            def _tag(prefix):
+                return next((t[len(prefix):] for t in tags
+                             if t.startswith(prefix)), "")
+            place = (" · ".join(x for x in (_tag("city:"), _tag("country:"),
+                                            _tag("area:")) if x)
+                     or q_place or "okänd plats")
+            version = f["version"] or ""
+            rows.append({
+                "house": house, "stage": stage, "status": a["status"],
+                "stuck": a["stuck"], "place": place, "help": a["help_sv"],
+                "ref": _digest_log_ref(c, house), "version": version,
+                "behind": _behind_latest(version, latest_versions,
+                                         first_seen_versions),
+                "last_seen": f["last_seen"], "silent_h": a["silent_h"],
+                "queued_at": _parse_ts(queued_at),
+            })
     order = {"stuck": 0, "shadow": 1, "ok": 2}
-    rows.sort(key=lambda r: (order.get(r[2], 3), r[0]))
-    counts = {k: sum(1 for r in rows if r[2] == k) for k in order}
+    rows.sort(key=lambda r: (order.get(r["status"], 3), r["house"]))
+    counts = {k: sum(1 for r in rows if r["status"] == k) for k in order}
     icons = {"stuck": "🆘", "shadow": "🌗", "ok": "✅"}
     subject = (f"🌗 Installationsmejl sammanfattning: {len(rows)} hus "
                f"({counts['stuck']} 🆘 fastnade, {counts['shadow']} 🌗 "
-               f"skuggläge, {counts['ok']} ✅ skarpt)")
+               f"skuggläge, {counts['ok']} ✅ klart)")
     lines = ["Ett mejl per dygn i stället för ett per hus. "
              "Fastnade först, med nästa hjälp och loggnummer när loggen "
-             "hunnit in.", ""]
+             f"hunnit in. Bedömt vid utskick {_sv_time(now)}.", ""]
     for status, title in (("stuck", "🆘 Fastnade — hjälp behövs"),
                           ("shadow", "🌗 Skuggläge — uppföljning"),
-                          ("ok", "✅ Skarpt — klart")):
-        group = [r for r in rows if r[2] == status]
+                          ("ok", "✅ Klart — inget att göra")):
+        group = [r for r in rows if r["status"] == status]
         if not group:
             continue
         lines.append(f"{title} ({len(group)}):")
-        for house, stage, _st, stuck, place, help_sv, ref in group[:30]:
-            lines.append(f"  {icons[status]} {house[:8]} · {place} · "
-                         f"{_STAGE_LABEL[stage]} — {stuck}"
-                         + (f" · logg {ref}" if ref else ""))
-            if status == "stuck" and help_sv:
-                lines.append(f"      Nästa hjälp: {help_sv}")
+        for r in group[:30]:
+            line = (f"  {icons[status]} {r['house'][:8]} · {r['place']} · "
+                    f"{_STAGE_LABEL[r['stage']]} — {r['stuck']}")
+            line += f" · version {r['version'] or 'okänd'}"
+            if r["behind"]:
+                line += (f" · fix finns, väntar på uppdatering "
+                         f"(senaste kända {r['behind']})")
+            if r["last_seen"]:
+                line += f" · senast hörd {_sv_time(r['last_seen'])}"
+                if r["silent_h"] and r["silent_h"] > 36:
+                    line += f" (tyst {_age_text(now - r['last_seen'])})"
+            if r["ref"]:
+                line += f" · logg {r['ref']}"
+            lines.append(line)
+            if status == "stuck" and r["help"]:
+                lines.append(f"      Nästa hjälp: {r['help']}")
         if len(group) > 30:
             lines.append(f"  …och {len(group) - 30} till — se kundportalen.")
         lines.append("")
     if not send(subject, "\n".join(lines) + "\n"):
         return [f"digest-failed:{len(rows)}"]
+    shown = {r["house"]: r for r in rows}
     with _db() as c:
-        for house, stage, status, *_rest in rows:
+        for house, stage, *_rest in queued:
             c.execute("UPDATE new_install_digest SET sent_at = ? "
                       "WHERE house = ? AND stage = ?",
                       (now.isoformat(), house, stage))
+            r = shown.get(house)
+            status = r["status"] if r and r["stage"] == stage else "superseded"
             c.execute("UPDATE new_install_mails SET status = ?, sent_at = ? "
                       "WHERE house = ? AND stage = ?",
                       (status, now.isoformat(), house, stage))
