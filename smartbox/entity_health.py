@@ -30,7 +30,8 @@ from datetime import datetime, timezone
 # Fasta listor — telemetrin får bara innehålla dessa, inget annat.
 TYPES = ("lastmatare", "innetemp", "sol", "varme", "laddbox", "sakring")
 ERROR_CODES = ("unavailable", "unknown", "frozen", "wrong_unit",
-               "unreasonable", "forecast_as_meter", "default_unconfirmed")
+               "unreasonable", "forecast_as_meter", "default_unconfirmed",
+               "price_as_meter")
 
 # Entitetstyp -> verifieringskort (verification.build_items).
 ITEM_BY_TYPE = {"lastmatare": "lastmatare", "innetemp": "innetemp",
@@ -50,6 +51,15 @@ _ENERGY_UNITS = {"Wh", "kWh", "MWh", "GWh"}
 _FROZEN_HOURS = {"power_w": 6.0, "current_a": 6.0, "voltage_v": 12.0,
                  "temp_c": 24.0, "soc_pct": 72.0}
 _FORECAST_HINT = re.compile(r"forecast[._ ]?solar|solcast", re.I)
+# Prissensor vald som elmätare (veckokoll punkt 5: Tibber Price Sensor
+# i 1 hus). Den visar kr/kWh, mäter ingen effekt — säkringsskyddet är
+# lika blint som utan mätare.
+_PRICE_HINT = re.compile(
+    r"price[._ ]?sensor|elpris|spotpris|nordpool.*price|tibber.*price|"
+    r"price.*tibber|_price$|prisgivare", re.I)
+_PRICE_UNITS = {"kr/kwh", "sek/kwh", "öre/kwh", "ore/kwh", "eur/kwh",
+                "€/kwh", "czk/kwh", "nok/kwh", "dkk/kwh", "gbp/kwh",
+                "kr/mwh", "sek/mwh", "eur/mwh", "czk/mwh"}
 
 
 def _d(v) -> dict:
@@ -118,7 +128,8 @@ def _blocking_codes(type_, codes) -> bool:
         return "default_unconfirmed" in codes
     if type_ == "lastmatare":
         return any(c in codes for c in
-                   ("unavailable", "unknown", "wrong_unit", "forecast_as_meter"))
+                   ("unavailable", "unknown", "wrong_unit",
+                    "forecast_as_meter", "price_as_meter"))
     return False
 
 
@@ -156,6 +167,16 @@ def assess(type_, label, entity, state, kind, now=None, *, noun=None):
                 f"Det här ser ut som en prognos (Forecast.Solar/Solcast), inte en "
                 f"mätare. En prognos mäter ingenting — välj den riktiga {noun}n "
                 "i stället.")
+    # Prissensor vald som elmätare: visar elpriset, mäter ingen effekt.
+    if type_ == "lastmatare":
+        haystack = " ".join(str(x or "") for x in (
+            entity, attrs.get("friendly_name"), attrs.get("attribution")))
+        if unit.lower() in _PRICE_UNITS or _PRICE_HINT.search(haystack):
+            codes.append("price_as_meter")
+            messages.append(
+                "Det här är en prissensor, inte en elmätare. Den visar "
+                "elpriset och mäter ingen effekt — välj elmätaren "
+                "(Pulse/P1) i stället.")
 
     if kind == "status":
         return _finish(type_, label, entity, str(raw), codes, messages)

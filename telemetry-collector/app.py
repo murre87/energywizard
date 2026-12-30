@@ -513,10 +513,24 @@ def _scrub_driver_tag(tag: str) -> str:
 # med något annat efter prefixet (entitets-id, värde, fri text) tappas helt.
 _ENTITY_HEALTH_TYPES = {"lastmatare", "innetemp", "sol", "varme", "laddbox", "sakring"}
 _ENTITY_HEALTH_CODES = {"unavailable", "unknown", "frozen", "wrong_unit",
-                        "unreasonable", "forecast_as_meter", "default_unconfirmed"}
+                        "unreasonable", "forecast_as_meter", "default_unconfirmed",
+                        "price_as_meter"}
+
+# Skarp-grindens paus (smartbox/sharp_gate.py): bara styrning + kod ur
+# fasta listor lagras, allt annat efter prefixet tappas.
+_SHARP_GATE_CONTROLS = {"heat", "battery", "ev", "spa"}
+_SHARP_GATE_CODES = {"meter_missing", "meter_dead", "meter_frozen",
+                     "meter_wrong", "indoor_dead", "indoor_frozen",
+                     "indoor_wrong"}
 
 
 def _clean_entity_health_tag(tag: str) -> str | None:
+    if tag.startswith("sharpgate:"):
+        parts = tag.split(":")
+        if len(parts) == 3 and parts[1] in _SHARP_GATE_CONTROLS \
+                and parts[2] in _SHARP_GATE_CODES:
+            return tag
+        return None
     if not tag.startswith("entityhealth:"):
         return tag
     parts = tag.split(":")
@@ -1328,7 +1342,7 @@ def _new_install_mail(f: dict, a: dict, stage: str, now: datetime,
              or ("Homey" if homey is not None else "okänd plats"))
     equipment = [t for t in tags if not t.startswith(
         ("mode:", "size:", "temp:", "indoor:", "country:", "area:", "city:", "price:", "entityhealth:",
-         "platform:", "funnel:", "found:", "approved:", "error:", "homey:", "homeyfw:"))]
+         "sharpgate:", "platform:", "funnel:", "found:", "approved:", "error:", "homey:", "homeyfw:"))]
     sizes = [t[5:] for t in tags if t.startswith("size:")]
     icon = {"ok": "✅", "shadow": "🌗", "stuck": "🆘"}[a["status"]]
     subject = (f"{icon} Ny EnergyWizard-installation — {a['stuck']} "

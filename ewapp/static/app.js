@@ -1011,6 +1011,8 @@ function nextStepCard() {                       // exakt nästa steg (punkt 3), 
       "Utrustningen är på plats men huset går i skuggläge, så ingenting styrs ännu. Gå igenom verifieringen i webdashboarden och slå på skarp styrning."],
     system_test: ["🧪", "Nästa steg: kör systemtestet",
       "Skarp styrning är på men inget kommando har bekräftats av Home Assistant på över ett dygn. Kör systemtestet i webdashboarden under System så ser du exakt vilken enhet som inte svarar."],
+    fix_sensor: ["🛑", "Nästa steg: givaren som pausar styrningen",
+      (step && step.detail) || "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar."],
   };
   const r = step && rows[step.id];
   if (!r) return "";

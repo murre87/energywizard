@@ -1311,6 +1311,9 @@ function nextStepCardHtml(step) {
     verify_sharp: { icon: "🧪", title: "Nästa steg: verifiera skarp styrning",
       desc: "Skarp styrning står på, men den har aldrig verifierats och inget kommando har bekräftats ännu. Gå igenom verifieringen — provskrivningen (skicka, läsa tillbaka, sätta tillbaka) ingår i trycket, så du ser exakt om styrningen når fram.",
       btn: "Verifiera nu", target: "verification" },
+    fix_sensor: { icon: "⏸️", title: "Nästa steg: givaren som pausar styrningen",
+      desc: "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.",
+      btn: "Öppna Inställningar", target: "installningar" },
     system_test: { icon: "🧪", title: "Nästa steg: kör systemtestet",
       desc: "Skarp styrning är på men inget kommando har bekräftats på över ett dygn. Ett tryck kör systemtestet: det skickar riktiga kommandon, läser tillbaka och sätter tillbaka allt, så du ser exakt vilken enhet som inte svarar.",
       btn: "Kör systemtestet", target: "systemtest" },
@@ -1325,7 +1328,7 @@ function nextStepCardHtml(step) {
     ? `<div class="note" style="margin-top:4px" data-noi18n>${(step.probe_blocked || []).map(esc).join(" ")}</div>` : "";
   const desc = noProbe
     ? "Ingen enhet i huset går att provstyra just nu, så EnergyWizard kan inte bevisa att ett kommando landar. Det betyder oftast att en annan tjänst styr utrustningen, eller att styrning inte är vald för den. Välj vem som styr under Inställningar."
-    : r.desc;
+    : (step.id === "fix_sensor" && step.text) ? step.text : r.desc;
   const btn = noProbe ? "Öppna Inställningar" : r.btn;
   const target = noProbe ? "installningar" : r.target;
   return `<div class="card" id="nextstepcard" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
@@ -1954,6 +1957,18 @@ async function renderOversikt() {
     // #1121: även när huset styrs skarpt ska en obekräftad overifierad
     // värmepump synas här - den simuleras bara tills ägaren bekräftar.
     const pumpShadowed = sh && Array.isArray(sh.shadowed_controls) && sh.shadowed_controls.includes("heat_pump");
+    // Skarp-grind (veckokoll punkt 4): pausad styrning på trasig
+    // grunddata syns med orsak även när huset i övrigt är skarpt.
+    const gate = sh && sh.sharp_gate;
+    if (!sh.active && gate && (gate.reasons || []).length) {
+      if (!setBanner("shadowslot", `<div class="card" id="gatebanner" style="margin-bottom:16px;border-color:var(--warn)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>⏸️ <b>Skarp styrning pausad:</b> ${(gate.reasons || []).map((r) => `<span>${esc(I18N.tr(r.text))}</span>`).join(" ")}
+            <a href="#" id="gatego" style="margin-left:6px">Öppna Inställningar</a></div>
+        </div></div>`)) return;
+      document.getElementById("gatego").onclick = (e) => { e.preventDefault(); openPage("installningar"); };
+      return;
+    }
     if (!sh || (!sh.active && !pumpShadowed)) { setBanner("shadowslot", ""); return; }
     const actBtn = !sh.active || sh.forced_by_env ? "" : `<button type="button" class="icobtn" id="shadowactivate" style="font-weight:700">⚡ Slå på skarp styrning</button>`;
     if (!setBanner("shadowslot", `<div class="card" id="shadowbanner" style="margin-bottom:16px;border-color:var(--warn)">
