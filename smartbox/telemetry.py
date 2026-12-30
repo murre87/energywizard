@@ -470,6 +470,19 @@ def _entity_health_tags(cfg: dict) -> list[str]:
         return []
 
 
+def _sharp_gate_tags() -> list[str]:
+    """Skarp-grindens paus anonymt: bara "sharpgate:<styrning>:<kod>"
+    ur fasta listor (sharp_gate.CONTROLS/CODES), så veckokollen ser
+    att grinden faktiskt pausar — och släpper — i flottan."""
+    try:
+        import ew_settings
+        import sharp_gate
+        return sharp_gate.telemetry_tags(
+            ew_settings.get(sharp_gate.SETTING_KEY) or {})
+    except Exception:
+        return []
+
+
 def maybe_send_daily(cfg: dict, now: datetime | None = None) -> None:
     """Anropas varje varv i huvudloopen: skickar översikten igen när ett dygn gått (signalen "aktiv")."""
     global _last_snapshot
@@ -895,7 +908,7 @@ def send_driver_snapshot(cfg: dict, with_savings: bool = False) -> None:
             "house": house_hash(cfg),
             "version": _software_version(),
             "drivers": _driver_summary(cfg, _ha_maker) + _state_summary(_ha_maker)
-                       + _entity_health_tags(cfg),
+                       + _entity_health_tags(cfg) + _sharp_gate_tags(),
             "ts": datetime.now(timezone.utc).isoformat(),
         }
         try:

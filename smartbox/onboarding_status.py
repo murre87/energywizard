@@ -199,7 +199,7 @@ def missing(cfg: dict | None, settings: dict | None = None,
 # i ett hus som redan styr.
 NEXT_STEP_IDS = ("approve_equipment", "connect_pump",
                  "connect_pump_setpoint", "connect_meter",
-                 "choose_fuse", "turn_sharp", "verify_sharp",
+                 "choose_fuse", "fix_sensor", "turn_sharp", "verify_sharp",
                  "system_test")
 
 
@@ -241,6 +241,20 @@ def next_step(cfg: dict | None, settings: dict | None = None,
     mode = funnel.mode(settings, cfg)
     if mode == "shadow":
         return {"id": "turn_sharp"}
+    # Skarp-grinden pausar styrning på trasig grunddata (veckokoll
+    # punkt 4): det konkreta nästa steget är givaren, inte
+    # verifiering/systemtest — de kan inte lyckas på en död givare.
+    # Tillståndet skrivs av motorn (sharp_gate_state); här läses det
+    # bara, aldrig räknas om.
+    gate = _d(settings.get("sharp_gate_state"))
+    paused = _d(gate.get("paused"))
+    if paused:
+        reasons = [r for r in gate.get("reasons") or []
+                   if isinstance(r, dict) and r.get("text")]
+        return {"id": "fix_sensor",
+                "paused": sorted(paused),
+                "code": next(iter(paused.values())),
+                "text": reasons[0]["text"] if reasons else None}
     # Skarpt: bara ett steg kvar att bevisa — att ett kommando landar.
     if steps.get("first_command_ok"):
         return None

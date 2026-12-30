@@ -44,7 +44,17 @@ NOT_CAR_OR_HOME_BATTERY = re.compile(
     r"^_tz|\b(aqara|lumi|mammotion|yuka|luba|husqvarna|automower|worx|landroid|segway|navimow|ecovacs|roborock|dreame|irobot|"
     r"roomba|apc|eaton|cyberpower|lenovo|tb\d{3}|teclast|pritom|tractive|tuya|ikea|sonoff|shelly|philips|signify|netatmo|"
     r"verisure|ajax|ring|nest|garmin|fitbit|withings|airthings|ecowitt|frient|zbeacon|athom|smartthings|"
-    r"pixel|iphone|ipad|galaxy|mobile_app)\b", re.I)
+    r"pixel|iphone|ipad|galaxy|mobile_app|awow|computer|laptop|notebook|"
+    r"chromebook|macbook|thinkpad|tablet|surfplatta)\b", re.I)
+# Bil-specifikt (veckokoll punkt 5): SmartShunt/telefon/dator har
+# batteriprocent men är aldrig elbil. Victron/SmartShunt får INTE ligga
+# i NOT_CAR_OR_HOME_BATTERY ovan — en Victron-anläggning är ett riktigt
+# husbatteri. Därför egen koll bara i bilslingan, mot hela enhetens
+# entiteter (tillverkare/modell kan vara tomma, namnet bär signalen).
+NOT_CAR_THING = re.compile(
+    r"smart ?shunt|\bshunt\b|mobile[._ ]app|smartphone|\btelefon\b|"
+    r"awow|\bcomputer\b|\bdator\b|laptop|notebook|chromebook|macbook|"
+    r"thinkpad|surfplatta", re.I)
 # Prognostjänster (inte fysiska mätare eller växelriktare) — får aldrig väljas som elmätare eller solgivare.
 FORECAST_SERVICES = re.compile(r"forecast\.?solar|solcast|open.?meteo|met\.no|weather|väder|prognos", re.I)
 # Givare som bara en bil har (räckvidd, mätarställning, laddkabel/laddlucka, laddgräns). En positionsspårare
@@ -1994,6 +2004,13 @@ def discover_house(entities: list[dict] | None = None) -> dict:
         # tom tillverkare/modell). Kräv då också bilbevis (räckvidd/plugged/laddning) så en
         # batteriprocent på en namngiven pryl inte blir en bil.
         entity_blob = " ".join(f"{x['e'].replace('_', ' ')} {x.get('n') or ''}" for x in ents)
+        # Telefon/dator/SmartShunt föreslås aldrig som bil, inte ens
+        # med tracker + laddningsgivare (HA-appen ger båda). Ett
+        # riktigt bilmärke vinner alltid.
+        if _has(f"{maker} {model} {dname} {entity_blob}", NOT_CAR_THING) \
+                and not _has(maker, CAR_MAKER_START) \
+                and not _has(entity_blob, CAR_ENTITY_BRAND):
+            continue
         entity_brand = _has(entity_blob, CAR_ENTITY_BRAND)
         car_brand = _has(maker, CAR_MAKER_START) or _has(model, CAR_MODEL_START)
         car_sensors = any(_has(x.get("n"), CAR_EVIDENCE) or _has(x["e"].replace("_", " "), CAR_EVIDENCE)
@@ -2959,7 +2976,7 @@ def discover_house(entities: list[dict] | None = None) -> dict:
     # tryck utan omskanning. Samma rumheuristik som givarkortet
     # (webdashboard /api/sensors): källare/tvättstuga/ute föreslås aldrig.
     _room_hint = re.compile(r"inne|inomhus|vardagsrum|sovrum|kök|kok|hall|kontor|living|bedroom|kitchen|room|rum|indoor|matter|zigbee|aqara|timmerflotte|esp|tempsensor|temperaturgivare", re.I)
-    _not_room = re.compile(r"cpu|processor|battery|batteri|tesla|leaf|car|bil|inverter|växelriktare|framledning|retur|forward|return|brine|köldbärare|varmvatten|hot ?water|dhw|spa|pool|bad|tank|frys|kyl|freezer|fridge|motor|chip|disk|nas|router|compressor|kompressor|wled|esp32 internal|board|matkällare|tvättstuga|garage|uterum|förråd|källare|basement|laundry", re.I)
+    _not_room = re.compile(r"cpu|processor|battery|batteri|tesla|leaf|car|bil|inverter|växelriktare|framledning|retur|forward|return|brine|köldbärare|varmvatten|hot ?water|dhw|spa|pool|bad|tank|frys|kyl|freezer|fridge|motor|chip|disk|nas|router|compressor|kompressor|wled|esp32 internal|board|matkällare|tvättstuga|garage|uterum|förråd|källare|basement|laundry|verisure|rökdetektor|rokdetektor|brandvarnare|smoke|fire ?alarm", re.I)
     _outdoor_hint = re.compile(r"\bute\b|utomhus|outdoor|outside|ute_|_ute", re.I)
     indoor_sensors = []
     for e in entities:

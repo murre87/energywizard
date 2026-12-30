@@ -121,6 +121,7 @@ import car_climate_watch # Följer upp bilens värme från appen tills den fakti
 import fuse_guard        # Termisk säkringsmodell: elbilarna mot huvudsäkringen (I² med 60 s tidskonstant)
 import grid_rewards      # #930: Tibber Grid Rewards - ägarskap per enhet, samordning (premium), avfärdsgaranti
 import control_owners    # "Vem styr vad?" - ägarval per sak från wd (pump själv, av-lägen, batteriläge)
+import sharp_gate        # Skarp-grind mot trasig grunddata: paus per styrning tills givaren lever (veckokoll punkt 4)
 import os
 
 # Tidszon (reserv: Sverige; i drift hämtas installationens tidszon via nordpool.price_timezone())
@@ -339,13 +340,31 @@ def _gr_charger_blocked(cid):
         return False
 
 
+# Skarp-grinden (sharp_gate.py): tillståndet räknas om varje minutvarv
+# nedan och läses av skrivvägarna här. Paus = skugga för berörd
+# styrning: ingenting skickas, laddboxens egen gräns gäller.
+_sharp_gate = sharp_gate.Gate()
+_gate_last_amps: dict = {}
+
+
 def charger_set_limit(cid, amps, reason=None):
     if system_test.active():              # systemtestet provar laddboxen: motorns egen skrivning pausas så att den inte ändrar under testet
         return False
     if _gr_charger_blocked(cid):
         return False
+    if _sharp_gate.paused("ev"):
+        # Säkerhet fortsätter alltid: en sänkning (säkringsbromsen)
+        # går igenom även i paus, en höjning/start gör det inte.
+        last = _gate_last_amps.get(cid)
+        if last is None or amps >= last:
+            shadow.record("laddgräns (skarp-grind pausad)",
+                          f"{cid} {amps} A")
+            return False
     drv = physical_charger_drivers.get(cid)
-    return drv.set_limit_a(amps, reason=reason) if drv else homeassistant.set_ev_dynamic_limit(cid, amps, reason=reason)
+    ok = drv.set_limit_a(amps, reason=reason) if drv else homeassistant.set_ev_dynamic_limit(cid, amps, reason=reason)
+    if ok:
+        _gate_last_amps[cid] = amps
+    return ok
 
 
 def charger_set_handover_cap(cid, amps):
@@ -365,12 +384,18 @@ def charger_set_handover_cap(cid, amps):
 def charger_turn_on(cid):
     if _gr_charger_blocked(cid):
         return False
+    if _sharp_gate.paused("ev"):
+        shadow.record("laddstart (skarp-grind pausad)", str(cid))
+        return False
     drv = physical_charger_drivers.get(cid)
     return drv.turn_on() if drv else False         # okänd laddbox: inget att slå på
 
 
 def charger_set_phases(cid, phases):
     if _gr_charger_blocked(cid):
+        return False
+    if _sharp_gate.paused("ev"):
+        shadow.record("fasbyte (skarp-grind pausad)", f"{cid} {phases}-fas")
         return False
     drv = physical_charger_drivers.get(cid)
     return drv.set_phases(phases) if drv else homeassistant.set_easee_phases(cid, phases)
@@ -3037,6 +3062,21 @@ while True:
                     {c: _cdp_soc.get(f"{c}_ready_soc") for c in car_soc})
             except Exception:
                 pass
+            # Skarp-grinden mot trasig grunddata (veckokoll punkt 4):
+            # räknas om varje varv ur config + HA-cachen. I skuggläge
+            # pausas ingenting extra (allt är redan skugga) och
+            # tillståndet nollas så bannern aldrig ljuger om paus.
+            try:
+                if shadow.active():
+                    _sharp_gate.clear()
+                else:
+                    _sharp_gate.refresh(
+                        house_cfg, homeassistant.states_snapshot(fetch=False),
+                        indoor_sensors=_indoor_sensors,
+                        indoor_chosen=len(
+                            homeassistant.sensor_config().get("indoor") or []))
+            except Exception as _sge:
+                print(f"⚠️ Skarp-grinden hoppade över: {_sge}")
             # Pumpen lever om den svarar med något mätvärde - inte bara utetemperatur (#204: en climate-pump utan utegivare
             # räknades som tappad kontakt i all evighet, och vakthunden tvingade 21 °C och visade det som status)
             _pump_ok = bool(pump_data) and any(isinstance(v, (int, float)) and not isinstance(v, bool)
@@ -4151,11 +4191,24 @@ while True:
                         print(f"🔋 {_zendure}")
                     if battery_cfg["control"] == "styr":
                         battery_driver.set_balancing(_bdec.get("rule") == "balance")
-                    if (battery_cfg["control"] == "styr"
+                    # Skarp-grind: pausat batteri får bara säkerhets-
+                    # regler och auto (växelriktarens eget läge = lokal
+                    # grund). Planens ladd/urladdning skickas inte och
+                    # last minns inte beslutet, så det tillämpas när
+                    # grinden släpper.
+                    _gate_battery = bool(_sharp_gate.paused("battery")) \
+                        and _bdec.get("rule") not in battery_control.SAFETY_RULES \
+                        and _bdec.get("intent") != "auto"
+                    if _gate_battery:
+                        gpm_actions["log"].append(
+                            "🔋 (BATTERI): skarp-grind pausad "
+                            f"({_sharp_gate.paused('battery')}) — "
+                            "växelriktarens eget läge gäller.")
+                    if (battery_cfg["control"] == "styr" and not _gate_battery
                             and battery_control.keepalive_allowed(_bdec.get("rule"), _battery.get("last"))
                             and not system_test.active()):
                         battery_driver.refresh()       # håller pågående tvångsladdning och reservnivåns håll vid liv (Solis RC m.fl.)
-                    if not _battery_released and not system_test.active() and battery_control.should_apply(    # pausas medan systemtestet pågår
+                    if not _battery_released and not _gate_battery and not system_test.active() and battery_control.should_apply(    # pausas medan systemtestet pågår
                             _bdec, _battery["last"], _battery["at"], now, battery_cfg["min_change_minutes"]):
                         if battery_commands.apply(_battery_commands, battery_driver, _bdec["intent"], _bdec.get("power_w")):
                             _bat_order.update(intent=_bdec["intent"], power_w=_bdec.get("power_w"), t=time.time())
@@ -4164,7 +4217,7 @@ while True:
                                                         - max(0.0, float(battery_state.get("power_w") or 0.0))) / 230.0 / battery_cfg["phases"])
                             _battery.update(last=_bdec, at=now)
                             print(f"🔋 Batteri: {_bdec['intent']} - {_bdec['reason']}")
-                    if (not _battery_released and not system_test.active()
+                    if (not _battery_released and not _gate_battery and not system_test.active()
                             and battery_cfg["control"] == "styr"
                             and _bdec.get('rule') not in battery_control.SAFETY_RULES
                             and hasattr(battery_driver, 'supervise_power')):
@@ -4177,7 +4230,7 @@ while True:
                         except Exception:
                             pass  # Observability must not change existing follow/control behavior.
                     _battery_command_surface()
-                    if (not _battery_released and not system_test.active() and not shadow.active()
+                    if (not _battery_released and not _gate_battery and not system_test.active() and not shadow.active()
                             and battery_cfg["control"] == "styr"
                             and _bdec.get("rule") not in battery_control.SAFETY_RULES):
                         try:
@@ -4605,8 +4658,10 @@ while True:
                 # overifierad pump) journalförs av drivrutinen men skickas aldrig.
                 # Den får varken sätta last_sent_temp eller blockera den första
                 # verkliga skrivningen efter bekräftelse i 15 minuter.
-                _pump_simulated = shadow.active() or not pump_shadow.allowed(
-                    house_cfg.get("heat_pump") or {})
+                _gate_heat = _sharp_gate.paused("heat")
+                _pump_simulated = shadow.active() or bool(_gate_heat) \
+                    or not pump_shadow.allowed(
+                        house_cfg.get("heat_pump") or {})
                 if needs_update and not system_test.active() and (
                         not _space_heat.owns_room_control
                         and _pump_write_guard.should_attempt(
@@ -4627,7 +4682,9 @@ while True:
                         # skuggläge): säg rakt ut att inget skickats. Vakten
                         # stryper samma simulerade mål till en rad per kvart.
                         print(f"🧪 Skuggläge: skulle sätta pumpens måltemp till "
-                              f"{effective_chosen_temp/10.0}°C – inte skickat till pumpen.")
+                              f"{effective_chosen_temp/10.0}°C – inte skickat till pumpen."
+                              + (f" (skarp-grind pausad: {_gate_heat})"
+                                 if _gate_heat and not shadow.active() else ""))
                     elif _pump_ok:
                         last_sent_temp = effective_chosen_temp
                         print(f"🔧 Sätter pumpens måltemp till {effective_chosen_temp/10.0}°C...")
@@ -4734,7 +4791,15 @@ while True:
             # eller inte svarar ska inte få kommandon varje minut för evigt.
             _spa_throttled = (not _spa_changed and last_spa_send_at is not None
                               and (now - last_spa_send_at) < timedelta(minutes=15))
+            if (HAS_SPA and _sharp_gate.paused("spa")
+                    and (_spa_changed or _spa_drift)):
+                # Skarp-grind: spabadets eget mål gäller tills mätaren
+                # lever igen. last_sent rörs inte, så målet skickas
+                # när grinden släpper.
+                shadow.record("spabad (skarp-grind pausad)",
+                              f"mål {new_spa_target} eco {new_spa_eco}")
             if (HAS_SPA and not control_owners.spa_off()
+                    and not _sharp_gate.paused("spa")
                     and not system_test.active() and not _spa_throttled
                     and (_spa_changed or _spa_drift)):
                 print(f"🛁 => SKICKAR NYA VÄRDEN TILL SPABADET! (Eco: {new_spa_eco}, Target: {new_spa_target}°C)")
@@ -5139,7 +5204,8 @@ while True:
                         now, _eh_price, dynamic_limit, (strategy or {}).get("hysteresis", 0.10), solar_net_w,
                         is_summer_now, away_mode_enabled, bool(strategy and strategy.get("price_fallback")),
                         lambda entity: homeassistant._get_numeric_attribute(entity, "temperature"),
-                        homeassistant.set_climate_temperature, shadow.record, shadow.active(),
+                        homeassistant.set_climate_temperature, shadow.record,
+                        shadow.active() or bool(_sharp_gate.paused("heat")),
                         planner_targets=(gpm_actions or {}).get("electric_heat_targets"),
                         fuse_headroom_w=_eh_headroom,
                         read_mode=homeassistant._get_raw_state,
@@ -5156,7 +5222,8 @@ while True:
                         return None if spot is None else _buy(spot, t)
                     night_run = _night_charge.tick(
                         now, _night_price, ev_fuse_cap_a, homeassistant._get_raw_state,
-                        homeassistant.call_service, shadow.record, shadow.active(),
+                        homeassistant.call_service, shadow.record,
+                        shadow.active() or bool(_sharp_gate.paused("ev")),
                         homeassistant.get_power_w)
                     if night_run and _night_charge.control and not shadow.active():
                         print("Nattladdning: " + "; ".join(night_run))

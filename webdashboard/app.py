@@ -1120,11 +1120,26 @@ async def shadow_get():
     except Exception:
         scopes = None
         shadowed = None
+    # Skarp-grinden (veckokoll punkt 4): motorns paustillstånd, läst
+    # ur ew_settings — webben räknar aldrig om grinden själv, så
+    # bannern visar samma sanning motorn styr efter. I skuggläge är
+    # pausen meningslös och visas inte.
+    gate = ew_settings.get("sharp_gate_state") or {}
+    gate_paused = gate.get("paused") if isinstance(gate, dict) else None
+    sharp_gate_state = None
+    if not shadow.active() and isinstance(gate_paused, dict) and gate_paused:
+        sharp_gate_state = {
+            "paused": sorted(gate_paused),
+            "reasons": [r for r in gate.get("reasons") or []
+                        if isinstance(r, dict) and r.get("text")],
+            "ts": gate.get("ts"),
+        }
     return {"ok": True, "active": shadow.active(), "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "no_equipment": any(m["id"] == "utrustning"
                                 for m in (_onboarding_missing() or [])),
             "scoped_controls": scopes,
             "shadowed_controls": shadowed,
+            "sharp_gate": sharp_gate_state,
             "actions": [{"ts": str(r[0])[:16], "what": r[1], "detail": r[2]} for r in rows]}
 
 
@@ -1640,7 +1655,14 @@ async def verification_sanity(request: Request):
             sensors = dict(ew_settings.get("sensors") or {})
             indoor = [s for s in (sensors.get("indoor") or [])
                       if isinstance(s, dict)]
-            cold = [s for s in indoor if planner_sanity.is_cold_room_sensor(
+            # Byt bara den sort frågan gällde (kallrum/rökdetektor/
+            # misstänkt rum) — övriga valda givare rörs inte.
+            predicate = {
+                "indoor_smoke_detector": planner_sanity.is_smoke_detector,
+                "indoor_suspect_room": planner_sanity.is_suspect_room_sensor,
+            }.get(item.get("sanity_code"),
+                  planner_sanity.is_cold_room_sensor)
+            cold = [s for s in indoor if predicate(
                 s.get("entity"), s.get("label"))]
             candidate = planner_sanity.indoor_candidate(
                 entities, exclude={s.get("entity") for s in indoor})
@@ -1690,6 +1712,87 @@ async def verification_sanity(request: Request):
             message = "Laddnivån hämtas nu från {entitet} ({varde} %).".replace(
                 "{entitet}", candidate["entity"]).replace(
                 "{varde}", f"{candidate['state']:g}")
+        elif action == "remove_wrong_car":
+            # Telefon/dator/SmartShunt vald som bil (veckokoll punkt
+            # 5): ta bort bilen, men laddboxen flyttas till egna
+            # laddboxar så laddstyrningen inte försvinner med den.
+            identity = json.loads(item.get("identity") or "{}")
+            car_id = identity.get("car")
+
+            def _remove(cfg):
+                evs = [c for c in (cfg.get("evs") or [])
+                       if isinstance(c, dict)]
+                car = next((c for c in evs if c.get("id") == car_id), None)
+                if car is None or not planner_sanity.car_wrong_thing(car):
+                    raise ValueError(
+                        "Bilen gäller inte längre. Ladda om verifieringen.")
+                charger = car.get("charger")
+                cfg["evs"] = [c for c in evs if c is not car]
+                if isinstance(charger, dict) and charger.get("id"):
+                    chargers = [c for c in (cfg.get("chargers") or [])
+                                if isinstance(c, dict)]
+                    if not any(c.get("id") == charger["id"]
+                               for c in chargers):
+                        chargers.append(charger)
+                    cfg["chargers"] = chargers
+                return {"ok": True,
+                        "message": "Borttagen som bil. Laddboxen finns kvar i installationen."}
+            result = _manual_car_save(request, _remove)
+            if not (isinstance(result, dict) and result.get("ok")):
+                return result
+            message = result["message"]
+        elif action in ("replace_meter_from_scan",
+                        "replace_solar_from_scan"):
+            # Prissensor som mätare / prognos som sol: byt till den
+            # riktiga givaren ur en färsk skanning på servern.
+            found = await asyncio.to_thread(discovery.discover_house)
+            if action == "replace_meter_from_scan":
+                pm = (found or {}).get("power_meter") or {}
+                entities_found = pm.get("entities") or {}
+                main_entity = entities_found.get("power_w") \
+                    or entities_found.get("import_w")
+                if not entities_found or not main_entity \
+                        or planner_sanity.meter_wrong_thing(
+                            {"power_meter": pm}):
+                    return JSONResponse(
+                        {"error": "Ingen riktig elmätare hittades i skanningen. Välj elmätaren (Pulse/P1) under Inställningar, Elmätare."},
+                        status_code=409)
+
+                def _swap_meter(cfg):
+                    cfg["power_meter"] = {
+                        "driver": pm.get("driver") or "power_w",
+                        "entities": dict(entities_found)}
+                    return {"ok": True,
+                            "message": "Elmätaren är bytt. Motorn läser in den inom en minut."}
+                result = _manual_car_save(request, _swap_meter)
+            else:
+                solar_found = (found or {}).get("solar") or {}
+                entity = solar_found.get("pv_power_entity")
+                if not entity or "," in str(entity) \
+                        or planner_sanity.solar_forecast_entity(
+                            {"solar": {"enabled": True, "entities":
+                                       {"pv_power_w": entity}}}):
+                    return JSONResponse(
+                        {"error": "Ingen riktig solmätare hittades i skanningen. Välj växelriktarens effektgivare under Inställningar, Solceller."},
+                        status_code=409)
+
+                def _swap_solar(cfg):
+                    solar = cfg.get("solar") \
+                        if isinstance(cfg.get("solar"), dict) else None
+                    if not solar or not solar.get("enabled"):
+                        raise ValueError(
+                            "Solcellerna finns inte längre i installationen.")
+                    entities_cfg = dict(solar.get("entities") or {})
+                    key = "pv_power_w" if "pv_power_w" in entities_cfg \
+                        else "power_w"
+                    entities_cfg[key] = entity
+                    solar["entities"] = entities_cfg
+                    return {"ok": True,
+                            "message": "Solmätaren är bytt. Motorn läser in den inom en minut."}
+                result = _manual_car_save(request, _swap_solar)
+            if not (isinstance(result, dict) and result.get("ok")):
+                return result
+            message = result["message"]
         else:  # pragma: no cover - allowed-kollen ovan täcker
             return JSONResponse({"error": "Okänd åtgärd"}, status_code=400)
     except Exception:
@@ -2970,7 +3073,9 @@ _INDOOR_HINT = re.compile(r"inne|inomhus|vardagsrum|sovrum|kök|kok|hall|kontor|
 _OUTDOOR_HINT = re.compile(r"\bute\b|utomhus|outdoor|outside|ute_|_ute", re.I)
 _NOT_ROOM = re.compile(r"cpu|processor|battery|batteri|tesla|leaf|car|bil|inverter|växelriktare|framledning|retur|forward|return|"
                        r"brine|köldbärare|varmvatten|hot ?water|dhw|spa|pool|bad|tank|frys|kyl|freezer|fridge|motor|chip|disk|nas|router|"
-                       r"compressor|kompressor|wled|esp32 internal|board|matkällare|tvättstuga|garage|uterum|förråd|källare", re.I)
+                       r"compressor|kompressor|wled|esp32 internal|board|matkällare|tvättstuga|garage|uterum|förråd|källare|"
+                       r"verisure|rökdetektor|rokdetektor|brandvarnare|smoke|fire ?alarm", re.I)
+_SMOKE_HINT = re.compile(r"verisure|rökdetektor|rokdetektor|brandvarnare|smoke|fire ?alarm", re.I)
 
 
 @app.get("/api/sensors")
@@ -3001,7 +3106,8 @@ async def sensors_get(request: Request):
             room = bool(_INDOOR_HINT.search(text_)) and not _NOT_ROOM.search(text_) and not _OUTDOOR_HINT.search(text_)
             suggest = room and val is not None and 10 <= val <= 30
             # Varför en givare inte föreslås ska aldrig vara tyst.
-            reason = None if suggest else ("not_room" if _NOT_ROOM.search(text_)
+            reason = None if suggest else ("smoke" if _SMOKE_HINT.search(text_)
+                                           else "not_room" if _NOT_ROOM.search(text_)
                                            else "outdoor" if _OUTDOOR_HINT.search(text_)
                                            else "value" if val is None or not 10 <= val <= 30
                                            else "no_hint")

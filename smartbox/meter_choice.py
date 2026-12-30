@@ -23,6 +23,13 @@ import re
 
 # Ord som betyder att sensorn INTE är momentan förbrukningseffekt.
 _WRONG = [
+    # Prissensor (Tibber Price Sensor) är ingen mätare, oavsett enhet
+    # i listan (veckokoll punkt 5).
+    (re.compile(r"price[._ ]?sensor|elpris|spotpris|tibber.*price|"
+                r"price.*tibber|_price$|prisgivare|forecast[._ ]?solar|"
+                r"solcast", re.I),
+     "Det här är en prissensor eller prognos, inte en elmätare. Den "
+     "mäter ingen effekt."),
     (re.compile(r"max|peak|topp", re.I),
      "Det här är den högsta effekten under en period, inte effekten just nu."),
     (re.compile(r"min[ _-]?effekt|min[ _-]?power|minimum|lägsta", re.I),

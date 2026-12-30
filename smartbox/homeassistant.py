@@ -140,14 +140,31 @@ def indoor_sensors() -> list:
     # samma mönster som utegivaren nedan. Bekräftad givare räknas in
     # som förut; frågan och ett-tryck-bytet bor i planner_sanity.py.
     cold_confirmed = True
+    smoke_confirmed = True
     try:
         import ew_settings
         import planner_sanity
+        _settings = ew_settings.load()
         cold_confirmed = planner_sanity.indoor_confirmed(
-            ew_settings.load(), cfg.get("indoor") or [])
+            _settings, cfg.get("indoor") or [])
+        # Veckokoll punkt 5: rökdetektor (Verisure) vald som innegivare
+        # räknas inte in förrän ägaren bekräftat den i verifieringen —
+        # den mäter vid taket vid larmet, inte rummet.
+        smoke_confirmed = planner_sanity.indoor_smoke_confirmed(
+            _settings, cfg.get("indoor") or [])
     except Exception:
         cold_confirmed = True   # läsfel får aldrig tysta alla givare
+        smoke_confirmed = True
     for i, s in enumerate(cfg.get("indoor") or [], start=1):
+        if not smoke_confirmed and isinstance(s, dict) \
+                and planner_sanity.is_smoke_detector(
+                    s.get("entity"), s.get("label")):
+            key = str(s.get("entity") or s.get("label"))
+            if key not in _cold_room_skip_warned:
+                print(f"⚠️ Givaren {s.get('label') or s.get('entity')} sitter i en rökdetektor - räknas inte in i "
+                      "innetemperaturen förrän den bekräftats i verifieringen.")
+                _cold_room_skip_warned.add(key)
+            continue
         if not cold_confirmed and isinstance(s, dict) \
                 and planner_sanity.is_cold_room_sensor(
                     s.get("entity"), s.get("label")):
