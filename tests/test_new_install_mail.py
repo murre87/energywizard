@@ -516,6 +516,13 @@ def test_homey_skarpt_optout_och_tyst_klassas_ratt(tmp_path):
          "i skuggläge med flit (Homey, opt-out)", "ok"),
         ("bc" * 8, base + ["mode:shadow", "sharp:0", "planner:none"],
          "tyst (Homey)", "stuck"),
+        # 0c43f863 2026-12-30: mode:active + sharp:0 + bara solceller
+        # godkända är aktiv planerare utan något att styra, aldrig
+        # "igång skarpt (0 enheter)".
+        ("bd" * 8, ["platform:homey", "funnel:shadow", "mode:active",
+                    "sharp:0", "auto:approved", "found:solar_1",
+                    "approved:solar_1", "planner:connected"],
+         "igång, men inget att styra (Homey)", "shadow"),
     ]
     for house, tags, stuck, status in cases:
         _ingest(mod, house, tags, version="homey-0.7.17")

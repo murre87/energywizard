@@ -869,11 +869,15 @@ def _homey_facts(tags: list) -> dict | None:
     for t in tags:
         if t.startswith("sharp:") and t[6:].isdigit():
             sharp_count = max(sharp_count, int(t[6:]))
+    # mode:active ensam är inte skarpt (0c43f863 2026-12-30: bara
+    # solceller godkända, sharp:0, auto:approved — planeraren aktiv
+    # men inget att styra; digesten sa "igång skarpt (0 enheter)").
+    # Skarpt bevisas av sharp:<antal> eller auto:sharp; i flottan
+    # följs de alltid åt.
     return {"funnel": funnel, "found": found, "approved": approved,
             "found_total": sum(found.values()),
             "approved_total": sum(approved.values()), "errors": errors,
-            "active": "mode:active" in tags or sharp_count > 0
-                      or "auto:sharp" in tags,
+            "active": sharp_count > 0 or "auto:sharp" in tags,
             "sharp_count": sharp_count,
             "opt_out": "countdown:opt_out" in tags}
 
@@ -1002,6 +1006,25 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
                         "valt. Säg till om du vill slå på skarp styrning.")
             paste_en = ("your Homey install runs in shadow mode as you "
                         "chose. Let me know if you want sharp control.")
+        elif homey["approved_total"] > 0 and not homey["errors"] \
+                and not any(r in homey["approved"] for r in
+                            ("heatpump", "heating", "evcharger", "ev",
+                             "homebattery", "spa", "socketload")) \
+                and not (silent_h is not None and silent_h > 36):
+            stuck, help_sv, help_en = (
+                "igång, men inget att styra (Homey)",
+                f"Homey-hus med godkänd utrustning ({approved_text}), "
+                "men inget styrbart — bara mätning. Skarpt antal är 0 "
+                "av naturliga skäl; ingen åtgärd om hen inte skaffar "
+                "värme, batteri eller laddbox.",
+                f"Homey home with approved equipment ({approved_text}) "
+                "but nothing controllable — measurement only.")
+            paste_sv = ("jag ser att din Homey-installation är igång, "
+                        "men att den bara mäter än så länge. Skaffar du "
+                        "värme, batteri eller laddbox kan den börja styra.")
+            paste_en = ("I can see your Homey install is running, but "
+                        "only measuring so far. With heating, a battery "
+                        "or a charger it can start controlling.")
         elif homey["approved_total"] > 0 and not homey["errors"] \
                 and silent_h is not None and silent_h > 36:
             stuck, help_sv, help_en = (
