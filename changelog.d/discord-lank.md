@@ -1,1 +1,0 @@
-- **Discord-länk i appen och webdashboarden.** Under Inställningar (och Om EnergyWizard i webdashboarden) finns nu en länk till EnergyWizards Discord, där du kan fråga andra användare, få hjälp och följa utvecklingen.
