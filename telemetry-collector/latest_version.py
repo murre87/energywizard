@@ -73,6 +73,16 @@ ADDON_CONFIG_URL = ("https://raw.githubusercontent.com/murre87/"
                     "energywizard/main/ha-addon/smartbox/config.yaml")
 DOCKER_RUNS_URL = ("https://api.github.com/repos/murre87/energywizard/"
                    "actions/workflows/docker.yml/runs")
+# Allt-i-ett-Docker (docker run ghcr.io/murre87/energywizard) bär
+# commit-SHA som version, inte 1.N. Jämförelsen mot main sker här
+# centralt via GitHubs compare: bara en commit som bevisat är
+# förfader till main och ligger efter räknas som gammal. En dev-
+# eller grencommit (diverged/behind) påstås aldrig vara gammal.
+COMPARE_URL = ("https://api.github.com/repos/murre87/energywizard/"
+               "compare/{running}...main")
+_COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
+_COMMIT_CACHE_S = 6 * 3600
+_commit_cache: dict = {}   # running -> (tid, payload eller None)
 _CACHE_S = 3600
 _cache: dict = {}          # plattform -> (tid, version)
 
@@ -130,11 +140,74 @@ def _auto_latest(platform: str):
     return value
 
 
-def latest_for(platform: str):
+def _fetch_commit_compare(running: str):
+    """GitHub compare running...main -> (status, ahead_by, latest_sha).
+    status ahead = main har ahead_by commits som running saknar och
+    running är förfader; identical = samma; diverged/behind = dev/
+    gren, aldrig bevisat gammal."""
+    import json
+    text = _get_json_or_text(
+        COMPARE_URL.format(running=running),
+        accept="application/vnd.github+json")
+    d = json.loads(text) or {}
+    commits = d.get("commits") or []
+    latest = None
+    if commits and isinstance(commits[-1], dict):
+        latest = commits[-1].get("sha")
+    if not latest and isinstance(d.get("base_commit"), dict):
+        latest = d["base_commit"].get("sha")
+    return d.get("status"), d.get("ahead_by"), latest
+
+
+def _commit_latest(running: str):
+    """(status, payload) för allt-i-ett-commit. Okänd/fel = 404,
+    appen påstår då ingenting. Svar cachas 6 h per commit så
+    GitHubs publika gräns inte hamras av flottan."""
+    if not isinstance(running, str) or not _COMMIT_RE.match(running.strip().lower()):
+        return 404, {"error": "no_latest_version", "platform": "commit"}
+    running = running.strip().lower()
+    now = time.time()
+    at, cached = _commit_cache.get(running, (0.0, "saknas"))
+    if cached != "saknas" and now - at < _COMMIT_CACHE_S:
+        if cached is None:
+            return 404, {"error": "no_latest_version", "platform": "commit"}
+        return 200, cached
+    try:
+        status, ahead_by, latest = _fetch_commit_compare(running)
+    except Exception as e:
+        print(f"⚠️ latest-version commit: GitHub-jämförelse misslyckades "
+              f"({type(e).__name__}: {e}) - okänt, ingen banner påstås",
+              flush=True)
+        _commit_cache[running] = (now, None)
+        return 404, {"error": "no_latest_version", "platform": "commit"}
+    if status == "ahead" and isinstance(ahead_by, int) and ahead_by > 0 \
+            and isinstance(latest, str) and _COMMIT_RE.match(latest):
+        payload = {"platform": "commit", "latest": latest[:7],
+                   "running": running[:7], "outdated": True,
+                   "versions_behind": ahead_by}
+    elif status == "identical":
+        payload = {"platform": "commit", "latest": running[:7],
+                   "running": running[:7], "outdated": False,
+                   "versions_behind": 0}
+    elif status in ("diverged", "behind"):
+        # Dev/nyare än main: ingen banner och inget "senaste"-påstående.
+        payload = {"platform": "commit", "latest": None,
+                   "running": running[:7], "outdated": False,
+                   "versions_behind": None}
+    else:
+        _commit_cache[running] = (now, None)
+        return 404, {"error": "no_latest_version", "platform": "commit"}
+    _commit_cache[running] = (now, payload)
+    return 200, payload
+
+
+def latest_for(platform: str, running: str = ""):
     """(status, payload) för en plattform. Ren funktion för tester
     (addon/docker läser GitHub via _FETCHERS, som tester mockar)."""
     if not isinstance(platform, str) or not _PLATFORM_RE.match(platform):
         return 404, {"error": "unknown_platform"}
+    if platform == "commit":
+        return _commit_latest(running)
     env_value = os.environ.get(
         "EW_LATEST_VERSION_" + platform.upper().replace("-", "_"), ""
     ).strip()
@@ -169,8 +242,8 @@ def latest_for(platform: str):
 
 def register(app):
     @app.get("/api/latest-version")
-    async def latest_version(platform: str = ""):
-        status, payload = latest_for(platform)
+    async def latest_version(platform: str = "", running: str = ""):
+        status, payload = latest_for(platform, running)
         return JSONResponse(
             payload,
             status_code=status,

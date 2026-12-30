@@ -241,3 +241,60 @@ def test_android_status_plockar_direkt_apk(monkeypatch):
     s = uc.android_status(block=True)
     assert s["latest"] == "v0.4.0"
     assert s["apk"] == "https://example.invalid/energywizard-android.apk"
+
+
+def _commit_och_collector(monkeypatch, collector):
+    import requests
+
+    def get(url, *a, **k):
+        assert "latest-version" in url, url
+        assert k.get("params", {}).get("platform") == "commit"
+        if isinstance(collector, Exception):
+            raise collector
+        return collector
+    monkeypatch.delenv("SUPERVISOR_TOKEN", raising=False)
+    monkeypatch.delenv("EW_CHANNEL", raising=False)
+    monkeypatch.setenv("APP_VERSION", "cd49118" + "0" * 33)
+    monkeypatch.setattr(requests, "get", get)
+
+
+def test_allt_i_ett_commit_efter_far_banner(monkeypatch):
+    # Pajala-fallet: allt-i-ett på gammal commit fick ingen banner alls.
+    reset()
+    _commit_och_collector(monkeypatch, R(
+        {"platform": "commit", "latest": "abcdef1", "running": "cd49118",
+         "outdated": True, "versions_behind": 42}))
+    s = uc.status(block=True)
+    assert s["kind"] == "docker" and s["install"] == "commit"
+    assert s["running"] == "cd49118" and s["latest"] == "abcdef1"
+    assert s["outdated"] and s["versions_behind"] == 42 and s["banner_due"]
+
+
+def test_allt_i_ett_commit_lika_eller_dev_ingen_banner(monkeypatch):
+    reset()
+    _commit_och_collector(monkeypatch, R(
+        {"platform": "commit", "latest": "cd49118", "running": "cd49118",
+         "outdated": False, "versions_behind": 0}))
+    s = uc.status(block=True)
+    assert s["outdated"] is False and s["banner_due"] is False
+    reset()
+    _commit_och_collector(monkeypatch, R(
+        {"platform": "commit", "latest": None, "running": "cd49118",
+         "outdated": False, "versions_behind": None}))
+    s = uc.status(block=True)
+    assert s["outdated"] is False and s["latest"] is None
+    assert s["banner_due"] is False
+
+
+def test_allt_i_ett_commit_collector_nere_paststar_inget(monkeypatch):
+    import requests
+    reset()
+    _commit_och_collector(monkeypatch, requests.ConnectionError())
+    s = uc.status(block=True)
+    assert s["outdated"] is False and s["latest"] is None
+    assert s["banner_due"] is False
+    reset()
+    _commit_och_collector(monkeypatch, R({"error": "no_latest_version"},
+                                         status_code=404))
+    s = uc.status(block=True)
+    assert s["outdated"] is False and s["latest"] is None

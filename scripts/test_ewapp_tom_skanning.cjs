@@ -14,7 +14,7 @@ ctx.window = ctx;
 vm.runInContext(fs.readFileSync('ewapp/static/app.js', 'utf8').replace(/\nstart\(\);\s*$/, ''), ctx);
 const card = (role, approval) => vm.runInContext(
   `page = "hem"; ROLE = ${JSON.stringify(role)}; VIEWAS = ""; APPRSaved = null;` +
-  `APPR = {ok: true, approval: ${JSON.stringify(approval)}}; approveCard();`, ctx);
+  `APPR = {ok: true, approval: ${JSON.stringify(approval)}}; UPD = null; approveCard();`, ctx);
 
 // Helt tom plan: kort, inte tystnad.
 const empty = card('owner', { recommended: [], uncertain: [], already_saved: [] });
@@ -42,3 +42,16 @@ assert.match(found, /Vi hittade: värmepump/);
 assert.match(found, /id="approveall"/);
 assert.doesNotMatch(found, /approverescan/);
 console.log('Empty-scan card, already-saved, roles and found-card regression passed');
+
+// Guideknuff (2026-12-30): tom skanning på bevisat gammal version
+// säger uppdatera först; aktuell version säger det inte.
+const knuffCard = (upd) => vm.runInContext(
+  `page = "hem"; ROLE = "owner"; VIEWAS = ""; APPRSaved = null;` +
+  `APPR = {ok: true, approval: {recommended: [], uncertain: [], already_saved: []}};` +
+  `UPD = ${JSON.stringify(upd)}; approveCard();`, ctx);
+assert.match(knuffCard({status: {outdated: true, latest: "abc1234", banner_due: true}}),
+  /Uppdatera först — en fix kan redan finnas/);
+assert.doesNotMatch(knuffCard({status: {outdated: false, latest: "abc1234", banner_due: false}}),
+  /Uppdatera först/);
+assert.doesNotMatch(knuffCard(null), /Uppdatera först/);
+console.log('Guideknuff vid tom skanning på gammal version passed');
