@@ -399,3 +399,72 @@ def test_skanningen_foreslar_aldrig_rokdetektor_som_innegivare():
          "u": "°C", "st": "20"},
     ])
     assert candidate["entity"] == "sensor.sovrum"
+
+
+# ------------------------------------- Android-halvan: pausen i appen
+# ewapps /api/shadow bär samma sharp_gate-fält som webdashboarden, så
+# den native Android-appen visar pausen med orsak (paritet). Formen
+# ägs av sharp_gate.public_state — en sanning för alla ytor.
+
+def _gate_state(paused, code="meter_dead"):
+    return {"paused": paused,
+            "reasons": [{"control": "all", "code": code,
+                         "text": sharp_gate.TEXTS[code]}],
+            "ts": 123}
+
+
+def test_public_state_dod_matare_pausar_all_laststyrning():
+    out = sharp_gate.public_state(
+        _gate_state({"heat": "meter_dead", "battery": "meter_dead",
+                     "ev": "meter_dead", "spa": "meter_dead"}),
+        shadow_active=False)
+    assert out["paused"] == ["heat", "battery", "ev", "spa"]
+    assert out["reasons"][0]["code"] == "meter_dead"
+    assert "grundstyrning fortsätter" in out["reasons"][0]["text"]
+    assert out["ts"] == 123
+
+
+def test_public_state_dod_innegivare_pausar_bara_varmen():
+    out = sharp_gate.public_state(
+        _gate_state({"heat": "indoor_dead"}, code="indoor_dead"),
+        shadow_active=False)
+    assert out["paused"] == ["heat"]
+    assert out["reasons"][0]["code"] == "indoor_dead"
+
+
+def test_public_state_doljs_i_skugglage_och_utan_paus():
+    gate = _gate_state({"heat": "indoor_dead"}, code="indoor_dead")
+    assert sharp_gate.public_state(gate, shadow_active=True) is None
+    assert sharp_gate.public_state(None, shadow_active=False) is None
+    assert sharp_gate.public_state({}, shadow_active=False) is None
+    assert sharp_gate.public_state(
+        {"paused": {}, "reasons": []}, shadow_active=False) is None
+    # Trasigt/okänt tillstånd påstår ingenting.
+    assert sharp_gate.public_state(
+        {"paused": {"garage": "meter_dead"}}, shadow_active=False) is None
+    assert sharp_gate.public_state("skräp", shadow_active=False) is None
+
+
+def test_public_state_okand_kod_blir_unknown_inte_tystnad():
+    gate = _gate_state({"heat": "framtida_kod"}, code="meter_dead")
+    gate["reasons"] = [{"control": "heat", "code": "framtida_kod",
+                        "text": "Något är fel."}]
+    out = sharp_gate.public_state(gate, shadow_active=False)
+    assert out["paused"] == ["heat"]
+    assert out["reasons"][0]["code"] == "unknown"
+
+
+def test_ewapp_shadow_bar_skarp_grinden_som_webdashboarden():
+    # Android-appen läser ewapps /api/shadow med enhetstoken; fältet
+    # måste finnas där, inte bara i webdashboarden.
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    ewapp = (root / "ewapp" / "app.py").read_text(encoding="utf-8")
+    wd = (root / "webdashboard" / "app.py").read_text(encoding="utf-8")
+    assert '"sharp_gate": sharp_gate_state' in ewapp
+    assert "sharp_gate.public_state" in ewapp
+    assert "sharp_gate.public_state" in wd
+    # Nästa-steg-kortet visar serverns ärliga orsak (text), inte bara
+    # den allmänna reservtexten.
+    js = (root / "ewapp" / "static" / "app.js").read_text(encoding="utf-8")
+    assert "step.text || step.detail" in js

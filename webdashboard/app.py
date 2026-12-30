@@ -1124,16 +1124,9 @@ async def shadow_get():
     # ur ew_settings — webben räknar aldrig om grinden själv, så
     # bannern visar samma sanning motorn styr efter. I skuggläge är
     # pausen meningslös och visas inte.
-    gate = ew_settings.get("sharp_gate_state") or {}
-    gate_paused = gate.get("paused") if isinstance(gate, dict) else None
-    sharp_gate_state = None
-    if not shadow.active() and isinstance(gate_paused, dict) and gate_paused:
-        sharp_gate_state = {
-            "paused": sorted(gate_paused),
-            "reasons": [r for r in gate.get("reasons") or []
-                        if isinstance(r, dict) and r.get("text")],
-            "ts": gate.get("ts"),
-        }
+    import sharp_gate
+    sharp_gate_state = sharp_gate.public_state(
+        ew_settings.get("sharp_gate_state"), shadow.active())
     return {"ok": True, "active": shadow.active(), "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "no_equipment": any(m["id"] == "utrustning"
                                 for m in (_onboarding_missing() or [])),

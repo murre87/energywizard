@@ -345,6 +345,40 @@ def assess(cfg, states, indoor_sensors=None, now=None, dead_since=None,
     return {"paused": paused, "reasons": reasons}
 
 
+def public_state(gate, shadow_active: bool):
+    """Pausläget som webben/ewapp/Android-appen visar, eller None.
+
+    Samma form överallt (webdashboardens banderoll, ewapps
+    /api/shadow, native Android-banderoll): {"paused": [styrningar],
+    "reasons": [{control, code, text}], "ts": epoch}. Motorns
+    persisterade tillstånd läses bara — grinden räknas aldrig om i
+    visningslagret, så alla ytor visar samma sanning motorn styr
+    efter. I skuggläge är pausen meningslös och visas inte. Bara
+    fasta styrningar/koder släpps igenom; trasigt tillstånd ger None
+    (inget påstås) i stället för en halv banderoll.
+    """
+    if shadow_active or not isinstance(gate, dict):
+        return None
+    paused = gate.get("paused")
+    if not isinstance(paused, dict) or not paused:
+        return None
+    controls = [c for c in CONTROLS if c in paused]
+    if not controls:
+        return None
+    reasons = []
+    for reason in gate.get("reasons") or []:
+        if not isinstance(reason, dict) or not reason.get("text"):
+            continue
+        reasons.append({
+            "control": reason.get("control")
+            if reason.get("control") in CONTROLS + ("all",) else "all",
+            "code": reason.get("code")
+            if reason.get("code") in CODES else "unknown",
+            "text": reason["text"],
+        })
+    return {"paused": controls, "reasons": reasons, "ts": gate.get("ts")}
+
+
 def telemetry_tags(state) -> list:
     """Anonymt: bara "sharpgate:<styrning>:<kod>" ur fasta listor."""
     tags = []

@@ -2077,10 +2077,24 @@ def shadow_get(request: Request):
             shadow_house=shadow.active())
     except Exception:
         planner_cloud = None
+    # Skarp-grinden (veckokoll punkt 4, Android-halvan): samma
+    # paustillstånd med orsak som webdashboardens banderoll, så den
+    # native Android-appen visar pausen — död elmätare pausar all
+    # laststyrning, död innegivare bara värmen, pausen släpper av sig
+    # själv när givaren lever. Läses ur motorns persisterade
+    # tillstånd, räknas aldrig om här; döljs i skuggläge.
+    try:
+        import sharp_gate
+        sharp_gate_state = sharp_gate.public_state(
+            ew_settings.get("sharp_gate_state") if ew_settings else None,
+            shadow.active())
+    except Exception:
+        sharp_gate_state = None
     return {"ok": True, "active": shadow.active(), "verified": valid,
             "no_equipment": any(i["id"] == "utrustning" for i in _items),
             "scoped_controls": scopes,
             "shadowed_controls": shadowed,
+            "sharp_gate": sharp_gate_state,
             "planner_cloud": planner_cloud,
             "forced_by_env": os.environ.get("SHADOW_MODE", "").lower()
             in ("1", "true", "ja", "yes")}
