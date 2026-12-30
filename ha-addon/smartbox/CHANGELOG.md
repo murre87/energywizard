@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.479 (2026-12-30)
+- **Laddmål syns i telemetrin och planner-väntande hus får ett konkret nästa steg.** Bilens och husbatteriets SOC-mål skickas som målprocent och klar-tid som tid-typ (aldrig klockslag eller namn), så det går att se om hus målladdar till 100 %. Hus som väntat på molnplaneringen i över ett dygn får ett nästa-steg-kort i webdashboarden och appen med en Anslut-knapp (anonymt, skuggläget ändras inte) och kan avstå för alltid.
+- **Pristillägg och huvudsäkring bekräftas i ett kort.** Obekräftade pristillägg visas nu på Översikt med det faktiska värdet och bekräftas med ett tryck, i samma kort som huvudsäkringen. Tills säkringen är vald räknar planen med högst 16 A, så ett obekräftat standardvärde på 25 A aldrig ger en farlig plan. Standardvärden kopieras inte längre in som om de vore valda.
+
 ## 1.2.478 (2026-12-30)
 - **Molnplaneringen ansluts automatiskt, utan tryck.** Första anropet till planeraren görs direkt efter registrering och vid start när nyckel redan finns, i stället för att vänta på motorloopen — hus som aldrig evaluerade stod förut registrerade men aldrig anslutna. Skugg-/skarpläget ändras inte, och avstängning respekteras som förut.
 
