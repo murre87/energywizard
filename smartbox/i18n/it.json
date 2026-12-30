@@ -6770,5 +6770,11 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "L'auto non vale più. Ricarica la verifica.",
   "Nästa steg: givaren som pausar styrningen": "Passo successivo: il sensore che mette in pausa il controllo",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Il controllo attivo è in pausa per il controllo interessato finché il sensore non torna attivo. Il controllo di base della casa continua e il controllo riprende da solo quando il sensore risponde.",
-  "Skarp styrning pausad:": "Controllo attivo in pausa:"
+  "Skarp styrning pausad:": "Controllo attivo in pausa:",
+  "Nästa steg: anslut molnplaneringen": "Passo successivo: collega la pianificazione cloud",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "La casa è in attesa della pianificazione cloud ma il pianificatore non è mai stato chiamato, quindi nessun piano viene ancora calcolato. Un tocco collega in modo anonimo senza email. La modalità ombra non cambia — nulla viene controllato finché non attivi tu il controllo attivo.",
+  "Anslut molnplaneringen": "Collega la pianificazione cloud",
+  "Ansluten — första planen hämtas nu": "Collegato — recupero del primo piano in corso",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: la pianificazione cloud è in attesa",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "La casa è registrata per la pianificazione cloud ma il pianificatore non è mai stato chiamato, quindi nessun piano viene ancora calcolato. Apri EnergyWizard e tocca Collega la pianificazione cloud nella scheda del passo successivo — basta un tocco e la modalità ombra non cambia."
 }

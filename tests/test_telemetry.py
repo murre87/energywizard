@@ -57,7 +57,7 @@ def test_tom_endpoint_betyder_standardadressen(monkeypatch):
 
 def _equipment(items):
     """Bara utrustningen - inställningarna (pris, land, läge, moln) testas för sig."""
-    return [x for x in items if not x.startswith(("price:", "country:", "mode:", "area:", "city:", "entityhealth:", "planner:"))]
+    return [x for x in items if not x.startswith(("price:", "country:", "mode:", "area:", "city:", "entityhealth:", "planner:", "soc_target:", "ready_by:", "size:", "temp:"))]
 
 
 def test_marke_fran_enhetsregistret_men_aldrig_entiteten(monkeypatch):
@@ -99,7 +99,7 @@ def test_driver_snapshot_skickar_bara_tillatna_falt(monkeypatch, tmp_path):
         "house_id": "mitt-hus",
         "solar": {"enabled": True, "driver": "solaredge"},
         "heat_pump": {"enabled": True, "driver": "husdata"},
-        "evs": [{"driver": "tesla"}],
+        "evs": [{"id": "tesla1", "driver": "tesla"}],
     }
     with patch("telemetry.requests.post") as mock_post:
         t.send_driver_snapshot(cfg)
@@ -126,6 +126,10 @@ def test_driver_snapshot_skickar_bara_tillatna_falt(monkeypatch, tmp_path):
     assert set(_equipment(payload["drivers"])) == {"solar:solaredge", "heatpump:husdata", "car:tesla"}
     # Entitetshälsa A: bara typ/felkod ur fast lista (här ovald säkring).
     assert "entityhealth:sakring:default_unconfirmed" in payload["drivers"]
+    # SOC-mål/ready-by (veckokoll 2026-12-30 punkt 6): bara målprocent
+    # och tid-typ, aldrig klockslag/namn/entitet.
+    assert "soc_target:car_floor_50" in payload["drivers"]
+    assert "ready_by:car_guess" in payload["drivers"]
     assert not any("mitt-hus" in x for x in payload["drivers"])
 
 

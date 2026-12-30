@@ -6770,5 +6770,11 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "該汽車已不適用。請重新載入驗證。",
   "Nästa steg: givaren som pausar styrningen": "下一步：暫停控制的感測器",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "受影響的控制會暫停主動控制，直到感測器恢復。房屋本身的基本控制繼續，感測器回應後控制會自動繼續。",
-  "Skarp styrning pausad:": "主動控制已暫停："
+  "Skarp styrning pausad:": "主動控制已暫停：",
+  "Nästa steg: anslut molnplaneringen": "下一步：连接云规划",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "房屋正在等待云规划，但规划器从未被调用，因此尚未计算任何计划。点按一次即可匿名连接，无需电子邮件。影子模式不会改变——在您亲自开启主动控制之前，不会控制任何设备。",
+  "Anslut molnplaneringen": "连接云规划",
+  "Ansluten — första planen hämtas nu": "已连接 — 正在获取第一个计划",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard：云规划正在等待",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "房屋已注册云规划，但规划器从未被调用，因此尚未计算任何计划。打开 EnergyWizard，在下一步卡片中点按“连接云规划”——只需点按一次，不会改变影子模式。"
 }

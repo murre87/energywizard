@@ -1007,6 +1007,8 @@ function nextStepCard() {                       // exakt nästa steg (punkt 3), 
       "Skarp styrning står på, men den har aldrig verifierats och inget kommando har bekräftats ännu. Gå igenom verifieringen — provskrivningen (skicka, läsa tillbaka, sätta tillbaka) ingår i trycket, så du ser exakt om styrningen når fram."],
     approve_equipment: ["🏠", "Nästa steg: godkänn din utrustning",
       "Ingen styrbar utrustning är godkänd ännu, så EnergyWizard kan inte styra något. Öppna webdashboarden, sök i ditt hem och godkänn det som hittas."],
+    connect_planner: ["🧭", "Nästa steg: anslut molnplaneringen",
+      "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning."],
     turn_sharp: ["⚡", "Nästa steg: slå på skarp styrning",
       "Utrustningen är på plats men huset går i skuggläge, så ingenting styrs ännu. Gå igenom verifieringen i webdashboarden och slå på skarp styrning."],
     system_test: ["🧪", "Nästa steg: kör systemtestet",
@@ -1026,9 +1028,34 @@ function nextStepCard() {                       // exakt nästa steg (punkt 3), 
         <button class="mini" id="pumpsave" style="font-weight:700">Spara adressen</button>
       </div><div class="note" id="pumpresult" style="margin-top:6px"></div>`
     : "";
-  return `<section class="card nextstep" ${CL() ? 'style="border:1.5px solid var(--warn,#f59e0b)"' : ""}><b>${r[0]} <span>${r[1]}</span></b><div class="note" style="margin-top:4px">${r[2]}</div>${pumpAction}</section>`;
+  const plannerAction = step.id === "connect_planner"
+    ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <button class="mini" id="plannerconnect" style="font-weight:700">Anslut molnplaneringen</button>
+        <button class="mini" id="plannerdismiss">Inte nu</button>
+      </div><div class="note" id="plannerresult" style="margin-top:6px"></div>`
+    : "";
+  return `<section class="card nextstep" ${CL() ? 'style="border:1.5px solid var(--warn,#f59e0b)"' : ""}><b>${r[0]} <span>${r[1]}</span></b><div class="note" style="margin-top:4px">${r[2]}</div>${pumpAction}${plannerAction}</section>`;
 }
 function wireNextStep() {
+  const connect = $("#plannerconnect");
+  if (connect) connect.onclick = async () => {
+    connect.disabled = true;
+    const box = $("#plannerresult");
+    try {
+      await api("planner/opt-in", {});
+      if (box) box.innerHTML = `<span>Ansluten — första planen hämtas nu</span>`;
+      setTimeout(() => load(), 1200);
+    } catch (e) {
+      connect.disabled = false;
+      if (box) box.textContent = e.message;
+    }
+  };
+  const dismiss = $("#plannerdismiss");
+  if (dismiss) dismiss.onclick = async () => {
+    dismiss.disabled = true;
+    try { await api("planner/next-step-dismiss", {}); } catch (e) { /* stängs ändå */ }
+    load();
+  };
   const search = $("#pumpsearch");
   const save = $("#pumpsave");
   const input = $("#pumpip");

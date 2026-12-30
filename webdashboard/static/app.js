@@ -1305,6 +1305,9 @@ function nextStepCardHtml(step) {
     choose_fuse: { icon: "⚡", title: "Nästa steg: välj huvudsäkringens storlek",
       desc: "Storleken är ett standardvärde som ingen valt för ert hus. Välj storleken som sitter i elcentralen — fel storlek ger fel skydd. Storlekarna finns i kortet nedan.",
       btn: "Välj storlek", target: "onboardingcard" },
+    connect_planner: { icon: "🧭", title: "Nästa steg: anslut molnplaneringen",
+      desc: "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.",
+      btn: "Anslut molnplaneringen", target: "connectplanner" },
     turn_sharp: { icon: "⚡", title: "Nästa steg: slå på skarp styrning",
       desc: "Utrustningen är på plats men huset går i skuggläge, så ingenting styrs ännu. Gå igenom verifieringen och slå på skarp styrning.",
       btn: "Slå på skarp styrning", target: "verification" },
@@ -1336,12 +1339,33 @@ function nextStepCardHtml(step) {
       <div style="flex:1 1 260px"><b>${r.icon} <span>${esc(r.title)}</span></b>
         <div class="note" style="margin-top:4px">${esc(desc)}</div>${blocked}</div>
       <button type="button" class="icobtn nextstep-action" data-target="${target}" style="font-weight:700">${esc(btn)}</button>
+      ${step.id === "connect_planner" ? `<button type="button" class="icobtn nextstep-dismiss" style="font-weight:400">Inte nu</button>` : ""}
     </div></div>`;
 }
 function mountNextStepCard() {
+  document.querySelectorAll(".nextstep-dismiss").forEach((btn) => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try { await postJSON("api/planner/next-step-dismiss", {}); } catch (e) { /* kortet stängs ändå lokalt */ }
+      const card = document.getElementById("nextstepcard");
+      if (card) card.remove();
+    };
+  });
   document.querySelectorAll(".nextstep-action").forEach((btn) => {
     btn.onclick = async () => {
       const target = btn.dataset.target;
+      if (target === "connectplanner") {
+        btn.disabled = true;
+        try {
+          await postJSON("api/planner/opt-in", {});
+          btn.textContent = "Ansluten — första planen hämtas nu";
+          setTimeout(() => location.reload(), 1200);
+        } catch (e) {
+          btn.disabled = false;
+          alert(userErr(e) || "Molnplaneringen kunde inte kopplas på just nu. Den lokala grunden styr, och EnergyWizard försöker igen automatiskt.");
+        }
+        return;
+      }
       if (target === "verification") {
         if (window.openVerification) window.openVerification();
         return;

@@ -2211,6 +2211,17 @@ async def planner_opt_in(request: Request):
             status_code=409)
     return {"ok": True, **result, "planner_cloud": _planner_cloud_status()}
 
+@app.post("/api/planner/next-step-dismiss")
+async def planner_next_step_dismiss(request: Request):
+    """Ägaren avstår nästa-steg-kortet för molnplaneringen: stängs för
+    alltid, som onboarding-påminnelsen. Bara ägaren."""
+    role, _ = AUTH.session(request)
+    if role != "owner":
+        return JSONResponse({"error": "Bara ägaren kan stänga kortet"}, status_code=403)
+    import planner_next_step
+    planner_next_step.dismiss()
+    return {"ok": True}
+
 
 @app.post("/api/planner/portal")
 async def planner_portal(request: Request):
@@ -3752,10 +3763,14 @@ def _next_step(has_indoor=None):
         import funnel
         import onboarding_status
         cfg = house_config.load_house_config(HOUSE_CONFIG_FILE)
+        import planner_next_step
         step = onboarding_status.next_step(
             cfg, ew_settings.load(),
             funnel_steps=(funnel._load().get("steps") or {}),
-            has_indoor=has_indoor)
+            has_indoor=has_indoor,
+            planner_waiting=planner_next_step.due())
+        if step and step.get("id") == "connect_planner":
+            planner_next_step.mark_shown()
         if step and step.get("id") in ("system_test", "verify_sharp"):
             tests = _system_test_tests()
             step["probe_tests"] = [t["label"] for t in tests

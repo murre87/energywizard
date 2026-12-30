@@ -6770,5 +6770,11 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "Auto už neplatí. Načtěte ověření znovu.",
   "Nästa steg: givaren som pausar styrningen": "Další krok: čidlo, které pozastavuje řízení",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Aktivní řízení je pozastaveno pro dotčené řízení, dokud čidlo znovu neožije. Základní řízení domu pokračuje a řízení se samo obnoví, když čidlo odpoví.",
-  "Skarp styrning pausad:": "Aktivní řízení pozastaveno:"
+  "Skarp styrning pausad:": "Aktivní řízení pozastaveno:",
+  "Nästa steg: anslut molnplaneringen": "Další krok: připojit cloudové plánování",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "Dům čeká na cloudové plánování, ale plánovač nebyl nikdy zavolán, takže se zatím žádný plán nepočítá. Jedno klepnutí připojí anonymně bez e-mailu. Stínový režim se nemění — nic se neřídí, dokud sami nezapnete aktivní řízení.",
+  "Anslut molnplaneringen": "Připojit cloudové plánování",
+  "Ansluten — första planen hämtas nu": "Připojeno — právě se načítá první plán",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: cloudové plánování čeká",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Dům je registrován pro cloudové plánování, ale plánovač nebyl nikdy zavolán, takže se zatím žádný plán nepočítá. Otevřete EnergyWizard a klepněte na Připojit cloudové plánování na kartě dalšího kroku — je to jedno klepnutí a stínový režim se nemění."
 }

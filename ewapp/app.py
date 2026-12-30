@@ -779,6 +779,11 @@ async def planner_opt_in_post(request: Request):
     _require_owner(request)
     return _wd_proxy("POST", "/api/planner/opt-in", {})
 
+@app.post("/api/planner/next-step-dismiss")
+async def planner_next_step_dismiss_post(request: Request):
+    _require_owner(request)
+    return _wd_proxy("POST", "/api/planner/next-step-dismiss", {})
+
 
 @app.post("/api/onboarding-reminder/dismiss")
 async def onboarding_reminder_dismiss(request: Request):
@@ -2351,9 +2356,13 @@ def savings_api(request: Request):
     try:
         import funnel
         import onboarding_status
+        import planner_next_step
         next_step = onboarding_status.next_step(
             HC.load_house_config(HOUSE_CONFIG_PATH), ew_settings.load(),
-            funnel_steps=(funnel._load().get("steps") or {}))
+            funnel_steps=(funnel._load().get("steps") or {}),
+            planner_waiting=planner_next_step.due())
+        if next_step and next_step.get("id") == "connect_planner":
+            planner_next_step.mark_shown()
     except Exception:
         next_step = None
     # Auto-skarpt om 7 dagar (auto_sharp.py): nedräkningskortet på Hem,

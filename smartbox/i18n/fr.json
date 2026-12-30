@@ -6770,5 +6770,11 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "La voiture ne s'applique plus. Rechargez la vérification.",
   "Nästa steg: givaren som pausar styrningen": "Étape suivante : le capteur qui met le contrôle en pause",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Le contrôle actif est en pause pour le contrôle concerné jusqu'au retour du capteur. Le contrôle de base de la maison continue, et le contrôle reprendra tout seul quand le capteur répondra.",
-  "Skarp styrning pausad:": "Contrôle actif en pause :"
+  "Skarp styrning pausad:": "Contrôle actif en pause :",
+  "Nästa steg: anslut molnplaneringen": "Étape suivante : connecter la planification cloud",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "La maison attend la planification cloud mais le planificateur n'a jamais été appelé, donc aucun plan n'est encore calculé. Un appui connecte de façon anonyme sans e-mail. Le mode ombre ne change pas — rien n'est contrôlé tant que vous n'activez pas vous-même le contrôle actif.",
+  "Anslut molnplaneringen": "Connecter la planification cloud",
+  "Ansluten — första planen hämtas nu": "Connecté — récupération du premier plan",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard : la planification cloud attend",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "La maison est enregistrée pour la planification cloud mais le planificateur n'a jamais été appelé, donc aucun plan n'est encore calculé. Ouvrez EnergyWizard et appuyez sur Connecter la planification cloud dans la carte d'étape suivante — un seul appui, sans changer le mode ombre."
 }

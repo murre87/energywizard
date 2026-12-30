@@ -199,13 +199,14 @@ def missing(cfg: dict | None, settings: dict | None = None,
 # i ett hus som redan styr.
 NEXT_STEP_IDS = ("approve_equipment", "connect_pump",
                  "connect_pump_setpoint", "connect_meter",
-                 "choose_fuse", "fix_sensor", "turn_sharp", "verify_sharp",
-                 "system_test")
+                 "choose_fuse", "fix_sensor", "connect_planner",
+                 "turn_sharp", "verify_sharp", "system_test")
 
 
 def next_step(cfg: dict | None, settings: dict | None = None,
               funnel_steps: dict | None = None, now: float | None = None,
-              has_indoor: bool | None = None) -> dict | None:
+              has_indoor: bool | None = None,
+              planner_waiting: bool | None = None) -> dict | None:
     """{id} för det enda nästa steget, eller None när huset redan styr
     (första kommandot bekräftat) eller nyss blivit skarpt (<24 h: ge
     motorn tid att skicka första kommandot innan vi jagar användaren).
@@ -238,6 +239,21 @@ def next_step(cfg: dict | None, settings: dict | None = None,
         return {"id": "connect_meter"}
     if "sakring" in blocking:
         return {"id": "choose_fuse"}
+    # Planner-väntande (veckokoll 2026-12-30 punkt 7): huset har ingen
+    # molnnyckel och planeraren anropas aldrig. Det konkreta steget är
+    # att ansluta (ett tryck i kortet), före skarp-steget: molnet är
+    # halva skarpa styrningen. planner_waiting räknas av anroparen
+    # (planner_next_step.due: väntande >= 1 dygn, inget opt-out/nej);
+    # None = räkna här ur settings, utan dygnsgrinden.
+    if planner_waiting is None:
+        try:
+            import planner_next_step
+            planner_waiting = planner_next_step.waiting(
+                get=lambda k, d=None: settings.get(k, d))
+        except Exception:
+            planner_waiting = False
+    if planner_waiting:
+        return {"id": "connect_planner"}
     mode = funnel.mode(settings, cfg)
     if mode == "shadow":
         return {"id": "turn_sharp"}

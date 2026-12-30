@@ -23,7 +23,9 @@ Vad som skickas (och bara det):
     dygn, avrundat till hela tiotal i installationens valuta (Emils beslut 2026-12-01)
   - inställningar/plats på ortsnivå i dygnsrapporten: priskälla, land, elområde, ort (bara ortnamnet, aldrig
     koordinater/adress), batteriläge/förinställning, skuggläge/skarp, tidstariff, storleksintervall
-    (batteri/bil/säkring), inne-/utetemperatur avrundad till hela grader, anonym entitetshälsa (typ+felkod)
+    (batteri/bil/säkring), inne-/utetemperatur avrundad till hela grader, anonym entitetshälsa (typ+felkod),
+    SOC-mål för bil/husbatteri som målprocent + ready-by som tid-typ (aldrig klockslag/namn, soc_targets.py)
+    och om nästa-steg-kortet för molnplaneringen visats (planner:next_step_shown, för aktiveringsmätning)
   - en sanerad logg för de senaste 14 dygnen, bara när en administratör bett om den (#559) eller ägaren själv
     tryckt skicka. Saknas inställningen skickas den då. "Kräv mitt godkännande" gör att inget skickas förrän
     ägaren godkänt. Husets känsliga ord skrubbas bort före sändning (send_support_bundle).
@@ -446,6 +448,22 @@ def _setup_summary(cfg: dict) -> list[str]:
     try:
         import planner_auto
         out.append(planner_auto.telemetry_tag())
+    except Exception:
+        pass
+    # SOC-mål + ready-by-typ (veckokoll 2026-12-30 punkt 6): bara
+    # målprocent och tid-typ ur fast lista (soc_targets.py), aldrig
+    # klockslag, bilnamn eller entiteter. Nästa-steg-kortet för
+    # planner-väntande hus märks likadant (punkt 7) så aktiveringen
+    # går att mäta: kortet visat -> planeraren anropas.
+    try:
+        import soc_targets
+        out.extend(soc_targets.collect(cfg))
+    except Exception:
+        pass
+    try:
+        import planner_next_step
+        if planner_next_step.shown():
+            out.append("planner:next_step_shown")
     except Exception:
         pass
     return out

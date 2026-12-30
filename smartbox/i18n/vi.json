@@ -6770,5 +6770,11 @@
   "Bilen gäller inte längre. Ladda om verifieringen.": "Xe không còn áp dụng. Tải lại xác minh.",
   "Nästa steg: givaren som pausar styrningen": "Bước tiếp theo: cảm biến đang tạm dừng điều khiển",
   "Skarp styrning är pausad för den berörda styrningen tills givaren lever igen. Husets egen grundstyrning fortsätter, och styrningen återupptas av sig själv när givaren svarar.": "Điều khiển chủ động bị tạm dừng cho điều khiển bị ảnh hưởng cho đến khi cảm biến hoạt động lại. Điều khiển cơ bản của nhà vẫn tiếp tục, và điều khiển tự tiếp tục khi cảm biến phản hồi.",
-  "Skarp styrning pausad:": "Điều khiển chủ động bị tạm dừng:"
+  "Skarp styrning pausad:": "Điều khiển chủ động bị tạm dừng:",
+  "Nästa steg: anslut molnplaneringen": "Bước tiếp theo: kết nối lập kế hoạch đám mây",
+  "Huset väntar på molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Ett tryck ansluter anonymt utan e-post. Skuggläget ändras inte — ingenting styrs förrän du själv slår på skarp styrning.": "Ngôi nhà đang chờ lập kế hoạch đám mây nhưng trình lập kế hoạch chưa bao giờ được gọi, nên chưa có kế hoạch nào được tính. Một lần chạm sẽ kết nối ẩn danh không cần email. Chế độ bóng không thay đổi — không có gì được điều khiển cho đến khi bạn tự bật điều khiển chủ động.",
+  "Anslut molnplaneringen": "Kết nối lập kế hoạch đám mây",
+  "Ansluten — första planen hämtas nu": "Đã kết nối — đang lấy kế hoạch đầu tiên",
+  "EnergyWizard: molnplaneringen väntar": "EnergyWizard: lập kế hoạch đám mây đang chờ",
+  "Huset är registrerat för molnplaneringen men planeraren har aldrig anropats, så ingen plan räknas ännu. Öppna EnergyWizard och tryck Anslut molnplaneringen i nästa-steg-kortet — det tar ett tryck och ändrar inte skuggläget.": "Ngôi nhà đã đăng ký lập kế hoạch đám mây nhưng trình lập kế hoạch chưa bao giờ được gọi, nên chưa có kế hoạch nào được tính. Mở EnergyWizard và chạm Kết nối lập kế hoạch đám mây trong thẻ bước tiếp theo — chỉ một lần chạm và không thay đổi chế độ bóng."
 }
