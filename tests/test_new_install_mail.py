@@ -529,3 +529,115 @@ def test_homey_skarpt_optout_och_tyst_klassas_ratt(tmp_path):
         a = mod._assess_new_install(f, now, "d7")
         assert a["stuck"] == stuck, (house, a)
         assert a["status"] == status, (house, a)
+
+
+def test_digest_en_rad_per_hus_loggref_och_ombedomning_vid_utskick(tmp_path, monkeypatch):
+    """2026-12-30: afc5be6c stod två gånger (h1 köad efter gårdagens
+    digest, d1 i morse) och ämnet räknade rader som hus; Pajalas
+    loggnummer EW-PM58Y saknades för att bara log_requests lästes,
+    inte new_install_mails.ref; köade rader bedömdes vid köning och
+    blev inaktuella över natten. Nu: en rad per hus (senaste steget),
+    loggref var den än ligger, ombedömning vid utskick, version +
+    senast hörd i raden och ärlig ok-rubrik."""
+    monkeypatch.setenv("EW_LATEST_VERSION_HOMEY", "0.7.17")
+    mod = _mod(tmp_path, "tc_new_install_digest_dedupe")
+    sent = []
+    send = lambda s, b: sent.append((s, b)) or True
+    now = datetime.datetime.now(UTC)
+    # Slovakien-huset: fastnat, två köade steg, loggref bara i mails.
+    h = "afc5be6c" + "0" * 8
+    _ingest(mod, h, ["country:SK", "city:Veľký Šariš", "mode:shadow"],
+            funnel={"steps": {"installed": 0, "verification_opened": 21},
+                    "commands": {}, "mode": "shadow"}, version="cc750c2")
+    _set_first_seen(mod, h, now - datetime.timedelta(days=1, hours=1))
+    # Pajala-huset: aktivt men på gammal commit; flottans senaste
+    # kända commit ses hos minst 5 hus.
+    pajala = "62819ea7" + "0" * 8
+    _ingest(mod, pajala, ["country:SE", "area:SE1", "city:Pajala kommun",
+                          "mode:shadow"],
+            funnel={"steps": {"installed": 0, "scan_done": 600},
+                    "commands": {}, "mode": "shadow"}, version="cd49118")
+    _set_first_seen(mod, pajala, now - datetime.timedelta(days=2))
+    for i in range(5):
+        _ingest(mod, f"{i:02x}" * 8, ["country:SE", "area:SE3",
+                                      "heatpump:thermia", "meter:ha",
+                                      "mode:shadow"], version="4b41b61")
+    # Opt-out-Homey som tystnat: köad som stuck av gammal bedömning,
+    # ska ombedömas till ok med tystnaden utskriven, aldrig fastnade.
+    opt = "001849f2" + "0" * 8
+    _ingest(mod, opt, ["platform:homey", "mode:shadow", "funnel:shadow",
+                       "found:heating_1", "approved:heating_1",
+                       "countdown:opt_out"], version="homey-0.7.17")
+    _set_first_seen(mod, opt, now - datetime.timedelta(days=2))
+    with mod._db() as c:
+        old = (now - datetime.timedelta(days=2)).isoformat()
+        c.execute("UPDATE driver_snapshots SET received_at = ? "
+                  "WHERE house = ?", (old, opt))
+        # Gamla versioner sågs före senaste kända i flottan.
+        c.execute("UPDATE driver_snapshots SET received_at = ? "
+                  "WHERE version IN ('cc750c2', 'cd49118')",
+                  ((now - datetime.timedelta(days=2)).isoformat(),))
+        c.execute("UPDATE driver_snapshots SET received_at = ? "
+                  "WHERE house = ?", (now.isoformat(), pajala))
+        for house, stage, status, stuck in (
+                (h, "h1", "stuck", "utrustning ej sparad"),
+                (h, "d1", "stuck", "utrustning ej sparad"),
+                (pajala, "d1", "stuck", "utrustning ej sparad"),
+                (opt, "d1", "stuck", "i skuggläge (Homey)")):
+            c.execute("INSERT INTO new_install_digest (house, stage, "
+                      "status, stuck, place, help, queued_at, sent_at) "
+                      "VALUES (?, ?, ?, ?, 'plats', 'hjälp', ?, NULL)",
+                      (house, stage, status, stuck, old))
+            c.execute("INSERT INTO new_install_mails (house, stage, "
+                      "claimed_at, sent_at, status, log_request_id, ref) "
+                      "VALUES (?, ?, ?, ?, ?, NULL, ?)",
+                      (house, stage, old, old, f"queued:{status}",
+                       "EW-PM58Y" if house == pajala else ""))
+    after = now + datetime.timedelta(hours=2)
+    # Säkerställ efter 09:00 Stockholm oavsett när testet körs.
+    after = after.replace(hour=10, minute=0)
+    assert mod._send_install_digest(after, send=send) == ["digest-sent:3"]
+    subject, body = sent[0]
+    assert "sammanfattning: 3 hus" in subject
+    assert "2 🆘 fastnade" in subject and "1 ✅ klart" in subject
+    assert "Skarpt — klart" not in body
+    assert "✅ Klart — inget att göra (1):" in body
+    assert body.count(h[:8]) == 1          # en rad per hus
+    assert "uppföljning efter 1 dygn" in body
+    assert "logg EW-PM58Y" in body         # ref från new_install_mails
+    assert "version cd49118" in body
+    assert "fix finns, väntar på uppdatering (senaste kända 4b41b61)" in body
+    assert "senast hörd" in body and "Bedömt vid utskick" in body
+    # Opt-out ombedömd: ok-gruppen, tystnaden rakt utskriven.
+    ok_part = body.split("✅ Klart", 1)[1]
+    assert opt[:8] in ok_part and "opt-out" in ok_part
+    assert "tyst sedan" in ok_part
+    assert opt[:8] not in body.split("✅ Klart", 1)[0]
+    # Alla köade rader markerade skickade; äldre steget superseded.
+    with mod._db() as c:
+        assert c.execute("SELECT COUNT(*) FROM new_install_digest "
+                         "WHERE sent_at IS NULL").fetchone()[0] == 0
+        rows = dict(c.execute("SELECT stage, status FROM new_install_mails "
+                              "WHERE house = ?", (h,)).fetchall())
+    assert rows == {"h1": "superseded", "d1": "stuck"}
+
+
+def test_homey_optout_tyst_blir_aldrig_fastnade(tmp_path):
+    """001849f2 2026-12-30: valt skuggläge + >36 h tystnad gav status
+    stuck i gamla koden (opt-out-ok krävde färsk kontakt). Valet är
+    fortfarande ett val; tystnaden skrivs ut, statusen förblir ok."""
+    mod = _mod(tmp_path, "tc_new_install_optout_silent")
+    now = datetime.datetime.now(UTC)
+    h = "001849f2" + "0" * 8
+    _ingest(mod, h, ["platform:homey", "mode:shadow", "funnel:shadow",
+                     "found:heating_1", "approved:heating_1",
+                     "countdown:opt_out"], version="homey-0.7.17")
+    _set_first_seen(mod, h, now - datetime.timedelta(days=3))
+    with mod._db() as c:
+        c.execute("UPDATE driver_snapshots SET received_at = ? "
+                  "WHERE house = ?",
+                  ((now - datetime.timedelta(days=3)).isoformat(), h))
+        f = mod._house_facts(c, h, now - datetime.timedelta(days=3))
+    a = mod._assess_new_install(f, now, "d7")
+    assert a["status"] == "ok" and not a["trouble"]
+    assert "opt-out" in a["stuck"] and "tyst sedan" in a["stuck"]
