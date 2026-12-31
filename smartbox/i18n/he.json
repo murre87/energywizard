@@ -6924,5 +6924,7 @@
   "Kopiera MCP-adressen": "העתקת כתובת MCP",
   "Adressen är kopierad": "הכתובת הועתקה",
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "כך מתחברים: 1. הוסיפו את הכתובת כשרת MCP באפליקציית הבינה המלאכותית. 2. הבינה המלאכותית פותחת כאן את דף האישור. 3. סמנו מה מותר לה לעשות ולחצו אישור.",
-  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "בינה מלאכותית בענן זקוקה לכתובת https ציבורית לדף הזה. בינה מלאכותית באותה רשת יכולה להשתמש בכתובת המקומית."
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "בינה מלאכותית בענן זקוקה לכתובת https ציבורית לדף הזה. בינה מלאכותית באותה רשת יכולה להשתמש בכתובת המקומית.",
+  "senaste": "האחרונה",
+  "tryck för att uppdatera": "הקש לעדכון"
 }

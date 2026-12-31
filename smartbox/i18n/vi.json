@@ -6924,5 +6924,7 @@
   "Kopiera MCP-adressen": "Sao chép địa chỉ MCP",
   "Adressen är kopierad": "Đã sao chép địa chỉ",
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Cách kết nối: 1. Thêm địa chỉ làm máy chủ MCP trong ứng dụng AI của bạn. 2. AI mở trang phê duyệt tại đây. 3. Đánh dấu những gì AI được làm và nhấn Phê duyệt.",
-  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "AI trên đám mây cần địa chỉ https công khai tới trang này. AI trên cùng mạng có thể dùng địa chỉ cục bộ."
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "AI trên đám mây cần địa chỉ https công khai tới trang này. AI trên cùng mạng có thể dùng địa chỉ cục bộ.",
+  "senaste": "mới nhất",
+  "tryck för att uppdatera": "chạm để cập nhật"
 }
