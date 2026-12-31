@@ -245,8 +245,10 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - GET /style.css (css)
 - GET /sw.js (sw)
 
-### Web dashboard (244 routes)
+### Web dashboard (248 routes)
 
+- GET /.well-known/oauth-authorization-server (ai_oauth_metadata_wd)
+- GET /.well-known/oauth-protected-resource (ai_resource_metadata_wd)
 - GET /ai_assistant.js (ai_assistant_js_wd)
 - GET /api/ai (ai_overview_wd)
 - POST /api/ai/decide (ai_decide_wd)
@@ -485,6 +487,8 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - GET /journal.js (journal_js)
 - GET /liveflow.js (liveflow_js)
 - GET /mobile (mobile_redirect)
+- POST /oauth/register (ai_register_wd)
+- POST /oauth/token (ai_token_wd)
 - GET /planclock.js (planclock_js)
 - GET /planskyline.js (planskyline_js)
 - GET /wd2 (wd2_redirect)
