@@ -218,142 +218,7 @@
       <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Neověřeno</b> — nejdřív stínový režim, dokud se neprokáže na hardwaru</span>
       <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Čte</b> — ukazuje a plánuje (jen pro čtení)</span>
     </div>
-    <div class="eq-grid" id="eqgrid">
-      <div class="card eq-card wide" data-cat="battery">
-        <div class="eq-card-head"><h3>🔋 Domácí baterie</h3><span class="eq-count">Řídí a čte</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>SAJ <small>H2/HS2/HS3 (čtení ověřené na hardwaru)</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solax <small>Gen2 a Gen4–6</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Growatt</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>FoxESS</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solis <small>solis_modbus</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fronius Gen24</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>HomeWizard <small>Plug-In Battery</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GoodWe</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SolarEdge</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Huawei Luna <small>vlastní ovladač s podržením, neověřeno</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sonnen</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Victron ESS</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow SH <small>i dva střídače, neověřeno</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sigenergy</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solinteg</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Emaldo</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Kostal Plenticore <small>pouze podržení</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tesla Powerwall <small>nabíjí do plna</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Enphase IQ <small>nabíjí do plna</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Felicity</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>GivEnergy</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Ferroamp <small>umí řídit, neověřeno — nejdřív stínový režim, volitelné zapnutí</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Pixii</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Deye / Sunsynk <small>Modbus/FTW</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Atmoce · Sofar · KSTAR · VARTA · AlphaESS <small>Modbus/FTW</small></span>
-        </div>
-        <div class="eq-callout">
-          <span><b>Baterie za střídačem</b> (Pylontech, BYD, Dyness …) se řídí přes střídač, ne přes značku baterie.</span>
-          <a href="kunskapsbank/home-battery.html">Celá tabulka baterií →</a>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="heatpump">
-        <div class="eq-card-head"><h3>🌡️ Tepelné čerpadlo</h3><span class="eq-count">Řídí</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Thermia <small>Husdata H66</small></span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Libovolná entita <code>climate</code> <small>Home Assistant</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Řada NIBE S <small>místní API</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE <small>nibegw / myUplink</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bosch · Atlantic · Daikin <small>myUplink</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx <small>Husdata</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Panasonic Aquarea <small>HeishaMon</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Thermia <small>ThermIQ</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Thermia Sigrin / Calibra / Atlas <small>neověřeno — nejdřív stínový režim</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 <small>neověřeno — nejdřív stínový režim</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 <small>přednastavení, neověřeno — nejdřív stínový režim</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Přímotopné / vzduch–vzduch <small>přes HA, pásmo komfortu</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="solar">
-        <div class="eq-card-head"><h3>☀️ Solární panely</h3><span class="eq-count">Čte a omezuje dodávku</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>SolarEdge <small>HA</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Huawei SUN2000</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Growatt</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Sungrow</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Fronius</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Solis · Solplanet · Sigenergy <small>omezení dodávky</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>SMA · Enphase · GoodWe · APsystems · Kostal</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Deye · Victron · Ferroamp · Solax</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ · Solinteg · Atmoce · Sofar · KSTAR · AlphaESS <small>FTW</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>OpenDTU / Hoymiles <small>FTW</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="car">
-        <div class="eq-card-head"><h3>🚗 Elektromobil</h3><span class="eq-count">Řídí</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Tesla</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Nissan</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Polestar <small>čte přes HA, neověřeno</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zeekr 7X <small>přes HA, neověřeno</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Jakékoli auto v HA <small>Volvo, VW, Škoda, Kia …</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="charger">
-        <div class="eq-card-head"><h3>🔌 Nabíječka elektromobilu</h3><span class="eq-count">Řídí</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Easee</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>OCPP <small>Charge Amps, cFos, FoxESS …</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow <small>ha-modbus-manager</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Obecná <small>spínač / číslo</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zaptec <small>max. proud + nabíjecí výkon, neověřeno</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Řada Fox ESS A <small>OCPP 1.6J nebo Modbus, neověřeno</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>go-e <small>přes HA</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Alfen · KEBA · Mennekes · Zappi <small>ovladač FTW, čte</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="meter">
-        <div class="eq-card-head"><h3>⚡ Měřič energie</h3><span class="eq-count">Čte</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Tibber Pulse</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>HomeWizard P1</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Měřiče P1 / HAN <small>výkon v HA</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="spa">
-        <div class="eq-card-head"><h3>🛁 Vířivka</h3><span class="eq-count">Řídí</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Gecko</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Balboa</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Relé Shelly</span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="other">
-        <div class="eq-card-head"><h3>💡 Světla a chytré zásuvky</h3><span class="eq-count">Řídí</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Světla v HA <small>vlastní záložka + tlačítka v aplikaci, neřídí se podle ceny</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Chytré zásuvky <small>volitelné skupiny, kritické spotřebiče vyloučeny</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Broadlink RM4 Mini <small>přes SmartIR, stav se předpokládá</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="other">
-        <div class="eq-card-head"><h3>🏠 Homey a koordinace</h3><span class="eq-count">Beta</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip read"><i class="eq-dot read"></i>Homey <small>beta, neověřeno, nejdřív stínový režim — nikdy zámky/alarmy</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tibber Grid Rewards <small>koordinace s Premium + volitelné zapnutí, viz Premium</small></span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Měsíční zpráva <small>účtenka za každý měsíc, PDF; e-mail potřebuje vlastní SMTP</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-empty" id="eqempty" hidden>Vašemu hledání neodpovídají žádné značky.</div>
-    </div>
-    <h3 style="margin-top:28px" id="fabrikat">Všechny značky</h3>
-    <p class="note">Jen výrobci, žádná jména modelů. Co se řídí a co se jen čte, je v kartách výše.</p>
-    <div class="card"><div class="tier"><b>🌡️ Tepelné čerpadlo</b><span>Atlantic · Bosch · Daikin · IVT · NIBE (vč. F370/F730) · Panasonic · Qvantum · Thermia (vč. Sigrin) · přímotopné/vzduch–vzduch · cokoli s entitou climate v Home Assistantu</span><b>🔋 Domácí baterie</b><span>AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron</span><b>☀️ Solární panely</b><span>AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron</span><b>⚡ Měřič výkonu</b><span>HomeWizard · Tibber · libovolný měřič P1/HAN v Home Assistantu</span><b>🚗 Elektromobil</b><span>Nissan · Polestar · Tesla · Zeekr · jakékoli auto v Home Assistantu (např. Kia, Škoda, Volkswagen, Volvo)</span><b>🔌 Nabíječka</b><span>Charge Amps · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · libovolná nabíječka OCPP</span><b>💡 Ostatní</b><span>světla a chytré zásuvky v Home Assistantu · Broadlink (SmartIR) · Homey (beta)</span><b>🛁 Vířivka</b><span>Balboa · Gecko · Shelly (relé)</span></div></div>
+    <div class="eq-grid" id="eqgrid"><noscript><div class="card eq-card wide"><p class="note"><a href="https://github.com/murre87/energywizard/blob/main/docs/markeslista.md">markeslista.md</a></p></div></noscript></div>
     <h3 style="margin-top:28px">Co skutečně běží</h3>
     <p class="note" id="equipnote">Značky v instalacích, z anonymní telemetrie (jen výrobce a počet, nikdy model ani kdo).
       Značka pochází z registru zařízení Home Assistantu: ukazuje, co v domech je, ne že se vše řídí.</p>
@@ -488,6 +353,7 @@
   </footer>
 
 <script src="../app.js"></script>
+<script src="../driver-catalog.js"></script>
 <script src="../compose.js"></script>
 <div class="a17sticky"><span>−17 % na elektřině ve skutečném domě</span><a href="#installera">Začít</a></div>
 <script src="../chat-widget.js?v=3" defer></script>

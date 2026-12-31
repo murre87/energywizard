@@ -498,6 +498,14 @@ async def delete_device_token(token_id: str, request: Request):
 # ---------- AI-assistent med scope: hanteringen proxas till ewapp ----------
 # Samma kort som i appen (smartbox/static/ai_assistant.js); ewapp äger
 # MCP/OAuth och verkställandet, webben duplicerar ingen logik.
+@app.get("/api/driver-catalog")
+async def driver_catalog_wd(request: Request):
+    # Samma genererade katalog som i appen och på sajten, direkt ur
+    # registren — webben duplicerar ingen lista.
+    import driver_catalog
+    return driver_catalog.build_catalog()
+
+
 @app.get("/api/ai")
 async def ai_overview_wd(request: Request):
     _require_token_owner(request)
@@ -4800,6 +4808,14 @@ async def journal_js():
     import plan_clock
     return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "journal.js"),
                         media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+@app.get("/driver_catalog.js")
+def driver_catalog_js_wd():
+    import plan_clock
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "driver_catalog.js"),
+                        media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
 
 @app.get("/ai_assistant.js")
 def ai_assistant_js_wd():

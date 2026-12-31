@@ -218,142 +218,7 @@
       <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Unverified</b> — shadow mode first until proven on hardware</span>
       <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Reads</b> — shows &amp; plans (read-only)</span>
     </div>
-    <div class="eq-grid" id="eqgrid">
-      <div class="card eq-card wide" data-cat="battery">
-        <div class="eq-card-head"><h3>🔋 Home battery</h3><span class="eq-count">Controls &amp; reads</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>SAJ <small>H2/HS2/HS3 (hardware-verified read)</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solax <small>Gen2 &amp; Gen4–6</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Growatt</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>FoxESS</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solis <small>solis_modbus</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fronius Gen24</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>HomeWizard <small>Plug-In Battery</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GoodWe</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SolarEdge</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Huawei Luna <small>own driver with hold, unverified</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sonnen</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Victron ESS</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow SH <small>dual inverters too, unverified</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sigenergy</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solinteg</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Emaldo</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Kostal Plenticore <small>hold only</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tesla Powerwall <small>charges to full</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Enphase IQ <small>charges to full</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Felicity</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>GivEnergy</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Ferroamp <small>can control, unverified — shadow first, opt-in</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Pixii</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Deye / Sunsynk <small>Modbus/FTW</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Atmoce · Sofar · KSTAR · VARTA · AlphaESS <small>Modbus/FTW</small></span>
-        </div>
-        <div class="eq-callout">
-          <span><b>The battery behind the inverter</b> (Pylontech, BYD, Dyness …) is controlled through the inverter, not the battery brand.</span>
-          <a href="kunskapsbank/home-battery.html">Full battery table →</a>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="heatpump">
-        <div class="eq-card-head"><h3>🌡️ Heat pump</h3><span class="eq-count">Controls</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Thermia <small>Husdata H66</small></span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Any <code>climate</code> entity <small>Home Assistant</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE S series <small>local API</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE <small>nibegw / myUplink</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bosch · Atlantic · Daikin <small>myUplink</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx <small>Husdata</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Panasonic Aquarea <small>HeishaMon</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Thermia <small>ThermIQ</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Thermia Sigrin / Calibra / Atlas <small>unverified — shadow first</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 <small>unverified — shadow first</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 <small>preset, unverified — shadow first</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Direct electric / air-to-air <small>via HA, comfort band</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="solar">
-        <div class="eq-card-head"><h3>☀️ Solar</h3><span class="eq-count">Reads &amp; export limit</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>SolarEdge <small>HA</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Huawei SUN2000</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Growatt</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Sungrow</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Fronius</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Solis · Solplanet · Sigenergy <small>export limit</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>SMA · Enphase · GoodWe · APsystems · Kostal</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Deye · Victron · Ferroamp · Solax</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ · Solinteg · Atmoce · Sofar · KSTAR · AlphaESS <small>FTW</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>OpenDTU / Hoymiles <small>FTW</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="car">
-        <div class="eq-card-head"><h3>🚗 EV</h3><span class="eq-count">Controls</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Tesla</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Nissan</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Polestar <small>reads via HA, unverified</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zeekr 7X <small>via HA, unverified</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Any car in HA <small>Volvo, VW, Škoda, Kia …</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="charger">
-        <div class="eq-card-head"><h3>🔌 EV charger</h3><span class="eq-count">Controls</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Easee</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>OCPP <small>Charge Amps, cFos, FoxESS …</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow <small>ha-modbus-manager</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Generic <small>switch / number</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zaptec <small>max current + charging power, unverified</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fox ESS A-series <small>OCPP 1.6J or Modbus, unverified</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>go-e <small>via HA</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Alfen · KEBA · Mennekes · Zappi <small>FTW driver, reads</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="meter">
-        <div class="eq-card-head"><h3>⚡ Energy meter</h3><span class="eq-count">Reads</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Tibber Pulse</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>HomeWizard P1</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>P1 / HAN meters <small>power in HA</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="spa">
-        <div class="eq-card-head"><h3>🛁 Hot tub</h3><span class="eq-count">Controls</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Gecko</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Balboa</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Shelly relay</span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="other">
-        <div class="eq-card-head"><h3>💡 Lights &amp; smart plugs</h3><span class="eq-count">Controls</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Lights in HA <small>own tab + app buttons, not price-controlled</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Smart plugs <small>opt-in groups, critical loads excluded</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Broadlink RM4 Mini <small>via SmartIR, state assumed</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="other">
-        <div class="eq-card-head"><h3>🏠 Homey &amp; coordination</h3><span class="eq-count">Beta</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip read"><i class="eq-dot read"></i>Homey <small>beta, unverified, shadow first — never locks/alarms</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tibber Grid Rewards <small>coordination with premium + opt-in, see Premium</small></span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Monthly report <small>receipt per month, PDF; email needs your own SMTP</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-empty" id="eqempty" hidden>No brands matched your search.</div>
-    </div>
-    <h3 style="margin-top:28px" id="fabrikat">All brands</h3>
-    <p class="note">Manufacturers only, no model names. What is controlled and what is only read is in the cards above.</p>
-    <div class="card"><div class="tier"><b>🌡️ Heat pump</b><span>Atlantic · Bosch · Daikin · IVT · NIBE (incl. F370/F730) · Panasonic · Qvantum · Thermia (incl. Sigrin) · direct electric/air-to-air · anything with a climate entity in Home Assistant</span><b>🔋 Home battery</b><span>AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron</span><b>☀️ Solar</b><span>AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron</span><b>⚡ Power meter</b><span>HomeWizard · Tibber · any P1/HAN meter in Home Assistant</span><b>🚗 EV</b><span>Nissan · Polestar · Tesla · Zeekr · any car in Home Assistant (e.g. Kia, Škoda, Volkswagen, Volvo)</span><b>🔌 Charger</b><span>Charge Amps · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · any OCPP charger</span><b>💡 Other</b><span>lights and smart plugs in Home Assistant · Broadlink (SmartIR) · Homey (beta)</span><b>🛁 Spa</b><span>Balboa · Gecko · Shelly (relay)</span></div></div>
+    <div class="eq-grid" id="eqgrid"><noscript><div class="card eq-card wide"><p class="note"><a href="https://github.com/murre87/energywizard/blob/main/docs/markeslista.md">markeslista.md</a></p></div></noscript></div>
     <h3 style="margin-top:28px">What is actually running</h3>
     <p class="note" id="equipnote">Brands in the installations, from the anonymous telemetry (manufacturer and count only, never model or who).
       The brand comes from Home Assistant's device registry: it shows what is in the homes, not that everything is controlled.</p>
@@ -488,6 +353,7 @@
   </footer>
 
 <script src="../app.js"></script>
+<script src="../driver-catalog.js"></script>
 <script src="../compose.js"></script>
 <div class="a17sticky"><span>−17 % on electricity in a real house</span><a href="#installera">Get started</a></div>
 <script src="../chat-widget.js?v=3" defer></script>

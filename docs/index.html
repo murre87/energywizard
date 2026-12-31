@@ -222,142 +222,7 @@
       <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Overifierad</b> — skuggläge först tills den bevisats på hårdvara</span>
       <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Läser</b> — visar &amp; planerar (styr ej)</span>
     </div>
-    <div class="eq-grid" id="eqgrid">
-      <div class="card eq-card wide" data-cat="battery">
-        <div class="eq-card-head"><h3>🔋 Husbatteri</h3><span class="eq-count">Styr &amp; läser</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>SAJ <small>H2/HS2/HS3 (läser hårdvaruverifierat)</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solax <small>Gen2 &amp; Gen4–6</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Growatt</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>FoxESS</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solis <small>solis_modbus</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fronius Gen24</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>HomeWizard <small>Plug-In Battery</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GoodWe</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SolarEdge</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Huawei Luna <small>egen drivrutin med håll, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sonnen</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Victron ESS</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow SH <small>även dubbla växelriktare, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sigenergy</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solinteg</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Emaldo</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Kostal Plenticore <small>bara håll</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tesla Powerwall <small>laddar fullt</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Enphase IQ <small>laddar fullt</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Felicity</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>GivEnergy</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Ferroamp <small>kan styra, overifierad — skuggläge först, opt-in</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Pixii</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Deye / Sunsynk <small>Modbus/FTW</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Atmoce · Sofar · KSTAR · VARTA · AlphaESS <small>Modbus/FTW</small></span>
-        </div>
-        <div class="eq-callout">
-          <span><b>Batteriet bakom växelriktaren</b> (Pylontech, BYD, Dyness …) styrs via växelriktaren, inte batterimärket.</span>
-          <a href="kunskapsbank/husbatteri.html">Se hela batteritabellen →</a>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="heatpump">
-        <div class="eq-card-head"><h3>🌡️ Värmepump</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Thermia <small>Husdata H66</small></span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Alla med <code>climate</code> <small>Home Assistant</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE S-serien <small>lokalt API</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE <small>nibegw / myUplink</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bosch · Atlantic · Daikin <small>myUplink</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx <small>Husdata</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Panasonic Aquarea <small>HeishaMon</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Thermia <small>ThermIQ</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Thermia Sigrin / Calibra / Atlas <small>overifierad — skuggläge först</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 <small>overifierad — skuggläge först</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 <small>preset, overifierad — skuggläge först</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Direktel / luft-luft <small>via HA, komfortband</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="solar">
-        <div class="eq-card-head"><h3>☀️ Solceller</h3><span class="eq-count">Läser &amp; exportgräns</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>SolarEdge <small>HA</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Huawei SUN2000</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Growatt</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Sungrow</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Fronius</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Solis · Solplanet · Sigenergy <small>exportgräns</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>SMA · Enphase · GoodWe · APsystems · Kostal</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Deye · Victron · Ferroamp · Solax</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ · Solinteg · Atmoce · Sofar · KSTAR · AlphaESS <small>FTW</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>OpenDTU / Hoymiles <small>FTW</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="car">
-        <div class="eq-card-head"><h3>🚗 Elbil</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Tesla</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Nissan</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Polestar <small>läser via HA, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zeekr 7X <small>via HA, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Alla bilar i HA <small>Volvo, VW, Škoda, Kia …</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="charger">
-        <div class="eq-card-head"><h3>🔌 Laddbox</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Easee</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>OCPP <small>Charge Amps, cFos, FoxESS …</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow <small>ha-modbus-manager</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Generisk <small>switch / number</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zaptec <small>max laddström + laddeffekt, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fox ESS A-serien <small>OCPP 1.6J eller Modbus, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>go-e <small>via HA</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Alfen · KEBA · Mennekes · Zappi <small>FTW-drivrutin, läser</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="meter">
-        <div class="eq-card-head"><h3>⚡ Elmätare</h3><span class="eq-count">Läser</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Tibber Pulse</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>HomeWizard P1</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>P1 / HAN-mätare <small>effekt i HA</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="spa">
-        <div class="eq-card-head"><h3>🛁 Spabad</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Gecko</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Balboa</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Shelly-relä</span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="other">
-        <div class="eq-card-head"><h3>💡 Lampor &amp; smarta uttag</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Lampor i HA <small>egen flik + appknappar, ej prisstyrda</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Smarta uttag <small>opt-in-grupper, kritiska laster undantas</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Broadlink RM4 Mini <small>via SmartIR, läge antas</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="other">
-        <div class="eq-card-head"><h3>🏠 Homey &amp; samordning</h3><span class="eq-count">Beta</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip read"><i class="eq-dot read"></i>Homey <small>beta, overifierad, skuggläge först — aldrig lås/larm</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tibber Grid Rewards <small>samordning med premium + opt-in, se Premium</small></span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Månadsrapport <small>kvitto per månad, PDF; mejl kräver egen SMTP</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-empty" id="eqempty" hidden>Inga märken matchade din sökning.</div>
-    </div>
-    <h3 style="margin-top:28px" id="fabrikat">Alla fabrikat</h3>
-    <p class="note">Bara tillverkarna, utan modellnamn. Vad som styrs och vad som bara läses står i korten ovan.</p>
-    <div class="card"><div class="tier"><b>🌡️ Värmepump</b><span>Atlantic · Bosch · Daikin · IVT · NIBE (även F370/F730) · Panasonic · Qvantum · Thermia (även Sigrin) · direktel/luft-luft · alla med en klimatentitet i Home Assistant</span><b>🔋 Husbatteri</b><span>AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron</span><b>☀️ Solceller</b><span>AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron</span><b>⚡ Elmätare</b><span>HomeWizard · Tibber · alla P1/HAN-mätare som finns i Home Assistant</span><b>🚗 Elbil</b><span>Nissan · Polestar · Tesla · Zeekr · alla bilar som finns i Home Assistant (t.ex. Kia, Škoda, Volkswagen, Volvo)</span><b>🔌 Laddbox</b><span>Charge Amps · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · alla OCPP-laddboxar</span><b>💡 Övrigt</b><span>lampor och smarta uttag i Home Assistant · Broadlink (SmartIR) · Homey (beta)</span><b>🛁 Spabad</b><span>Balboa · Gecko · Shelly (relä)</span></div></div>
+    <div class="eq-grid" id="eqgrid"><noscript><div class="card eq-card wide"><p class="note"><a href="https://github.com/murre87/energywizard/blob/main/docs/markeslista.md">markeslista.md</a></p></div></noscript></div>
     <h3 style="margin-top:28px">Vad som faktiskt körs</h3>
     <p class="note" id="equipnote">Märken hos installationerna, ur den anonyma telemetrin (bara tillverkare och antal, aldrig modell eller vem).
       Märket kommer från Home Assistants enhetsregister: det visar vad som finns i husen, inte att allt styrs.</p>
@@ -501,6 +366,7 @@
   </footer>
 
 <script src="app.js"></script>
+<script src="driver-catalog.js"></script>
 <script src="compose.js"></script>
 <div class="a17sticky"><span>−17 % på elen i ett riktigt hus</span><a href="#installera">Kom igång</a></div>
 <script src="chat-widget.js?v=3" defer></script>
