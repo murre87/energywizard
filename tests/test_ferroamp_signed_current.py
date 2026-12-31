@@ -96,7 +96,7 @@ def _blocks(active=(10.0, -20.0, 0.0)):
 
 def test_modbus_rms_tecknas_med_faseffekt(monkeypatch):
     driver, asked = _modbus_driver(monkeypatch, _blocks())
-    assert driver.L.globals().DRIVER.version == "2.2.5"
+    assert driver.L.globals().DRIVER.version == "2.2.6"
     meter = driver.poll()[0]["meter"]
     assert 3136 in asked and 3112 in asked              # RMS- resp. aktivregister
     assert meter["l1_w"] == pytest.approx(2300)
