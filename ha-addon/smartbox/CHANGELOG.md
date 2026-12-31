@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.488 (2026-12-31)
+- **Drivrutinerna provas mot simulerade enheter i CI.** Ferroamp (Modbus och MQTT), Thermia/Husdata, NIBE och OCPP-laddboxar körs nu mot simulerade enheter över riktiga protokoll i varje CI-körning, och FTW-drivrutinerna plus en simulerad OCPP-box mot Sourcefuls enhetssimulator (MIT) även på pull requests. Teckenfel (laddning/urladdning, produktion, fasströmmar), registerfel och tysta enheter fångas utan hårdvara; avvikelser rapporteras öppet i stället för att passera tyst. Simulatorn hittade direkt ett riktigt fel: OCPP-gränsen saknade startSchedule, så en box kunde svara Accepted men aldrig tillämpa gränsen - nu skickas den med.
+
 ## 1.2.487 (2026-12-31)
 - Uppdateringsknappen kan provköra nya versionen och själv rulla tillbaka vid krasch, fel eller provtidens slut (bakom flagga, avstängt som standard; Docker via uppdateringsvakten, HA-tillägget med backup först).
 
