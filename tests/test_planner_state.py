@@ -166,6 +166,14 @@ class StatefulEngine:
         return dict(self.out)
 
 
+def _stamped(decision, wire):
+    """Fejkplaneraren stämplar kontraktkuvertet som den riktiga."""
+    import plan_contract
+    req = (wire or {}).get("contract") or {}
+    return plan_contract.stamp(decision, "1.0", "1.8.0",
+                               req.get("request_id"))
+
+
 def _bridge(**kw):
     kw.setdefault("spawn", False)
     kw.setdefault("echo", lambda *a: None)
@@ -175,17 +183,20 @@ def _bridge(**kw):
 def test_remote_uses_the_planners_decision_and_sends_input_and_state():
     sent = []
     eng = StatefulEngine()
-    b = _bridge(mode="remote", post=lambda p, w: sent.append((p, w)) or {"pump_mode": "EXPENSIVE", "log": ["från planeringen"]})
+    b = _bridge(mode="remote", post=lambda p, w: sent.append((p, w)) or _stamped({"pump_mode": "EXPENSIVE", "log": ["från planeringen"]}, w))
     out = b.evaluate(eng, {"car_ids": ["a"]})
     assert out == {"pump_mode": "EXPENSIVE", "log": ["från planeringen"]} and eng.calls == 1            # den gamla vägen körs ändå (håller tillståndet)
-    assert sent == [("/decide", {"input": {"car_ids": ["a"]}, "state": {"current_pump_mode": "CHEAP"}})]
+    assert sent[0][0] == "/decide"
+    assert sent[0][1]["input"] == {"car_ids": ["a"]}
+    assert sent[0][1]["state"] == {"current_pump_mode": "CHEAP"}
+    assert sent[0][1]["contract"]["accepts"] == ["1.0"]
     assert b.stats["remote"] == 1 and b.stats["diffs"] == 1 and b.stats["fallback"] == 0
     assert "remote" in b.summary() and "1 beslut från planeringens process" in b.summary()
 
 
 def test_remote_with_identical_answers_counts_them_and_returns_the_planners_object():
     eng = StatefulEngine()
-    b = _bridge(mode="remote", post=lambda p, w: {"pump_mode": "CHEAP", "log": ["a"]})
+    b = _bridge(mode="remote", post=lambda p, w: _stamped({"pump_mode": "CHEAP", "log": ["a"]}, w))
     out = b.evaluate(eng, {})
     assert out == eng.out and b.stats["identical"] == 1 and b.stats["diffs"] == 0
 
@@ -197,11 +208,11 @@ def test_remote_falls_back_to_the_old_decision_when_the_service_fails_times_out_
     b = _bridge(mode="remote", post=boom)
     assert b.evaluate(eng, {}) == eng.out
     assert b.stats["fallback"] == 1 and b.stats["errors"] == 1 and b.stats["remote"] == 0
-    b2 = _bridge(mode="remote", post=lambda p, w: {"annat": 1})                                          # andra nycklar än den gamla vägens
+    b2 = _bridge(mode="remote", post=lambda p, w: _stamped({"annat": 1}, w))                                          # andra nycklar än den gamla vägens
     assert b2.evaluate(eng, {}) == eng.out and b2.stats["invalid"] == 1 and b2.stats["fallback"] == 1
     b3 = _bridge(mode="remote", post=lambda p, w: ["inte", "ett", "objekt"])
     assert b3.evaluate(eng, {}) == eng.out and b3.stats["invalid"] == 1
-    b4 = _bridge(mode="remote", post=lambda p, w: {"pump_mode": "CHEAP"})                                # saknar en nyckel
+    b4 = _bridge(mode="remote", post=lambda p, w: _stamped({"pump_mode": "CHEAP"}, w))                                # saknar en nyckel
     assert b4.evaluate(eng, {}) == eng.out and b4.stats["invalid"] == 1
 
 
@@ -239,7 +250,7 @@ def test_a_decision_is_always_from_the_snapshot_taken_before_the_engine_runs():
         def evaluate(self, state):
             order.append("evaluate")
             return super().evaluate(state)
-    b = _bridge(mode="remote", post=lambda p, w: order.append("post") or {"pump_mode": "CHEAP", "log": ["a"]})
+    b = _bridge(mode="remote", post=lambda p, w: order.append("post") or _stamped({"pump_mode": "CHEAP", "log": ["a"]}, w))
     b.evaluate(E(), {})
     assert order == ["export", "evaluate", "post"]
 
@@ -247,26 +258,29 @@ def test_a_decision_is_always_from_the_snapshot_taken_before_the_engine_runs():
 def test_shadow_also_sends_the_state_and_local_stays_untouched():
     sent = []
     eng = StatefulEngine()
-    b = _bridge(mode="shadow", warmup=0, post=lambda p, w: sent.append(w) or {"pump_mode": "CHEAP", "log": ["a"]})
+    b = _bridge(mode="shadow", warmup=0, post=lambda p, w: sent.append(w) or _stamped({"pump_mode": "CHEAP", "log": ["a"]}, w))
     assert b.evaluate(eng, {"x": 1}) == eng.out
     t0 = time.time()
     while not sent and time.time() - t0 < 3:
         time.sleep(0.01)
-    assert sent == [{"input": {"x": 1}, "state": {"current_pump_mode": "CHEAP"}}]
+    assert sent[0]["input"] == {"x": 1}
+    assert sent[0]["state"] == {"current_pump_mode": "CHEAP"}
+    assert sent[0]["contract"]["accepts"] == ["1.0"]
     posts = []
     loc = _bridge(mode="local", post=lambda p, w: posts.append(p))
     eng2 = StatefulEngine()
     assert loc.evaluate(eng2, {}) == eng2.out and posts == [] and eng2.exports == 0                  # local: exakt den gamla vägen, inget export
 
 
-def test_an_engine_without_export_state_sends_the_old_body_form():
+def test_an_engine_without_export_state_sends_input_and_contract():
     class Plain:
         def evaluate(self, state):
             return {"pump_mode": "CHEAP", "log": []}
     sent = []
-    b = _bridge(mode="remote", post=lambda p, w: sent.append(w) or {"pump_mode": "CHEAP", "log": []})
+    b = _bridge(mode="remote", post=lambda p, w: sent.append(w) or _stamped({"pump_mode": "CHEAP", "log": []}, w))
     b.evaluate(Plain(), {"x": 1})
-    assert sent == [{"x": 1}]
+    assert sent[0]["input"] == {"x": 1} and "state" not in sent[0]
+    assert sent[0]["contract"]["accepts"] == ["1.0"]
 
 
 def test_the_service_started_by_the_bridge_follows_core_when_it_stops(monkeypatch):

@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "Ástæða: svar skipuleggjandans var ekki treystandi og var hafnað.",
   "Orsak: prenumerationen är inaktiv.": "Ástæða: áskriftin er óvirk.",
   "Orsak: planeraren höll på att starta.": "Ástæða: skipuleggjandinn var að ræsa sig.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "Ástæða: skipuleggjandinn og húsið nota mismunandi samningsútgáfur, áætluninni var hafnað.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "Ástæða: áætlunin var of gömul og henni var hafnað í stað þess að nota hana.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Ástæða: villa kom í veg fyrir að áætlunin væri reiknuð.",
   "Senaste avbrott kl {tid}.": "Síðasta truflun kl. {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Staðbundni grunnurinn stýrði þá. Premiumskipulagningin virkar aftur.",

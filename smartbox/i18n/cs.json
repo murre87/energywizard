@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "Důvod: odpovědi plánovače nebylo možné důvěřovat a byla odmítnuta.",
   "Orsak: prenumerationen är inaktiv.": "Důvod: předplatné není aktivní.",
   "Orsak: planeraren höll på att starta.": "Důvod: plánovač se právě spouštěl.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "Důvod: plánovač a dům používají různé verze kontraktu, plán byl odmítnut.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "Důvod: plán byl příliš starý a byl odmítnut místo použití.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Důvod: chyba zabránila výpočtu plánu.",
   "Senaste avbrott kl {tid}.": "Poslední přerušení v {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Tehdy řídil místní základ. Prémiové plánování opět funguje.",

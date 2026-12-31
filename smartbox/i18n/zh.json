@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "原因：規劃器的回應不可信，已被拒絕。",
   "Orsak: prenumerationen är inaktiv.": "原因：訂閱未啟用。",
   "Orsak: planeraren höll på att starta.": "原因：規劃器正在啟動。",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "原因：規劃器與房屋使用的合約版本不同，因此計劃被拒絕。",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "原因：計劃太舊，已被拒絕而未被使用。",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "原因：發生錯誤，無法計算計劃。",
   "Senaste avbrott kl {tid}.": "最近一次中斷在 {tid}。",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "當時由本地基礎控制。進階規劃已恢復運作。",

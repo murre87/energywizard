@@ -1,0 +1,1 @@
+- **Versionerat kontrakt mellan molnplaneraren och huset.** Planeraren föreslår, huset validerar och bestämmer, och säkerhetsspärrarna är alltid lokala. En plan med fel kontraktversion eller som blivit för gammal avvisas ärligt (orsaken syns i appen) och den lokala grunden styr i stället — en gammal plan förlängs aldrig tyst när molnet är tyst.
