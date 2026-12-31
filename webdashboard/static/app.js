@@ -8338,6 +8338,8 @@ const HP_ROLES = [
   ["outdoor_temp", "Utetemperatur (BT1)", "temperature"],
   ["forward_temp", "Framledning (BT2)", "temperature"],
   ["return_temp", "Retur (BT3)", "temperature"],
+  ["room_target", "Rumsbörvärde (climate eller number)", "setpoint"],
+  ["water_heater", "Varmvattenberedare (water_heater, valfri)", "water_heater"],
   ["water_temp", "Varmvatten, huvudgivare (valfri om BT7/BT6/BT5 väljs)", "temperature"],
   ["water_temp_top", "Varmvatten topp (BT7, valfri)", "temperature"],
   ["water_temp_mid", "Varmvatten laddning (BT6, valfri)", "temperature"],
@@ -8362,6 +8364,10 @@ function hotWaterHelpUrl() {
 function hpRoleOptions(d, kind, selected) {
   const pool = kind === "compressor" ? (d.compressor_sensors || [])
     : kind === "power" ? (d.power_sensors || [])
+    : kind === "setpoint" ? [
+        ...((d.heat_pump_candidates || {}).climate || []),
+        ...((d.heat_pump_candidates || {}).number || []),
+      ]
     : ((d.heat_pump_candidates || {})[kind] || []);
   const options = [...pool];
   if (selected && !options.some(e => e.entity === selected)) options.push({ entity: selected, name: selected });

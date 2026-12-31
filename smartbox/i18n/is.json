@@ -6838,5 +6838,7 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– hámark baðsins. Þegar tíminn rennur út fylgir baðið áætlun sinni aftur.",
   "Högst #° – badets max.": "Að hámarki #° – hámark nuddpottins.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Að hámarki # – hámark nuddpottins. Þegar tíminn er liðinn fylgir potturinn aftur áætlun sinni.",
-  "· tillfällig #": "· tímabundið #"
+  "· tillfällig #": "· tímabundið #",
+  "Rumsbörvärde (climate eller number)": "Herðisstillt gildi (climate eða number)",
+  "Varmvattenberedare (water_heater, valfri)": "Hitavatnskútur (water_heater, valfrjálst)"
 }

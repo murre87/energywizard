@@ -316,17 +316,16 @@ def test_okant_varmepumpsmarke_flaggas_utan_drivrutin_inte_tyst_fel_eller_krasch
 
 def test_okant_varmepumpsmarke_med_climate_entitet_foreslar_generisk_drivrutin():
     """Samma NIBE-scenario, men med en climate-entitet på enheten (vanligt för
-    integrationer som exponerar värmepumpen via HA:s climate-domän) - ska föreslå
-    GenericClimateHeatPumpDriver istället för att bara vara en återvändsgränd."""
+    integrationer som exponerar värmepumpen via HA:s climate-domän). Climate
+    kopplas som rumsbörvärde via ha_entities (#1396), inte som generic_climate
+    bakom en extra kryssruta."""
     nibe_with_climate = [e for e in SYNTHETIC_ENTITIES if e["d"] == "dev_nibe"] + [
         {"e": "climate.nibe_heatpump", "n": "NIBE Climate", "a": "Källare", "d": "dev_nibe",
          "dn": "NIBE F750", "m": "NIBE", "mo": "F750", "dc": None, "u": None, "st": "heat"},
     ]
     result = discover_house(nibe_with_climate)
-    assert result["heat_pump"]["driver"] is None
-    assert result["heat_pump"]["generic_suggestion"] == {
-        "driver": "generic_climate", "entities": {"climate": "climate.nibe_heatpump"},
-    }
+    assert result["heat_pump"]["driver"] == "ha_entities"
+    assert result["heat_pump"]["entities"]["room_target"] == "climate.nibe_heatpump"
 
 
 def test_okant_laddarmarke_med_switch_foreslar_generisk_drivrutin():
@@ -406,7 +405,8 @@ def test_tomt_hus_ger_inga_fynd_kraschar_inte():
     assert result == {"cars": [], "heat_pump": None, "solar": None, "spa": None, "chargers": [], "grid_meters": [], "power_meter": None, "battery": None, "power_sensors": [], "compressor_sensors": [], "radiators": [], "indoor_sensors": [],
                       "meter_phase_status": {"pulse_detected": False, "phase_data_found": False,
                                              "current_entities": [], "missing_current_phases": [1, 2, 3]},
-                      "heat_pump_candidates": {"temperature": [], "number": [], "select": []}}
+                      "heat_pump_candidates": {"temperature": [], "number": [], "select": [],
+                                               "climate": [], "water_heater": [], "setpoint": []}}
 
 
 def test_ha_fynd_vinner_over_serverchecken_inte_overskrivs():
