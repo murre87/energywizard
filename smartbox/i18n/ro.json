@@ -6886,5 +6886,6 @@
   "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "Versiunile noi se instalează automat noaptea prin Home Assistant, cu o copie de rezervă mai întâi. Dacă ceva merge prost, restaurați copia în Home Assistant. Opriți aici dacă preferați să actualizați singuri.",
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Actualizările automate sunt pornite implicit, dar nu sunt încă activate pentru toate casele.",
   "Autouppdatering på": "Actualizări automate pornite",
-  "Autouppdatering av": "Actualizări automate oprite"
+  "Autouppdatering av": "Actualizări automate oprite",
+  "autouppdatering": "actualizare automată"
 }

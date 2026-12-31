@@ -6886,5 +6886,6 @@
   "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "New versions are installed automatically at night via Home Assistant, with a backup first. If something goes wrong, you restore the backup in Home Assistant. Turn this off here if you prefer to update yourself.",
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Automatic updates are on by default, but not yet activated for all homes.",
   "Autouppdatering på": "Automatic updates on",
-  "Autouppdatering av": "Automatic updates off"
+  "Autouppdatering av": "Automatic updates off",
+  "autouppdatering": "automatic update"
 }

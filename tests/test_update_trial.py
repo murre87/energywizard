@@ -238,6 +238,7 @@ def test_updater_maybe_auto_gates(tmp_path, monkeypatch):
     monkeypatch.setattr(ew_settings, "get", lambda k, d=None: None)
     state = str(tmp_path / "trial.json")
     monkeypatch.setattr(ut, "STATE_PATH", state)
+    monkeypatch.setattr(ut, "UPDATER_HEARTBEAT", str(tmp_path / "hb.json"))
     monkeypatch.setenv("EW_UPDATE_TRIAL", "1")
     monkeypatch.setenv("TZ", "Europe/Stockholm")
     monkeypatch.delenv("EW_CHANNEL", raising=False)
