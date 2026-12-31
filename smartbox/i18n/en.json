@@ -6838,5 +6838,7 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– the spa's maximum. When the time runs out, the spa follows its schedule again.",
   "Högst #° – badets max.": "At most #° – the spa's maximum.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "At most # – the spa's maximum. When the time is up, the spa follows its schedule again.",
-  "· tillfällig #": "· temporary #"
+  "· tillfällig #": "· temporary #",
+  "Rumsbörvärde (climate eller number)": "Room setpoint (climate or number)",
+  "Varmvatten (water_heater, bara stopp)": "Hot water (water_heater, stop only)"
 }

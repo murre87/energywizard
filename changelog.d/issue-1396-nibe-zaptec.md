@@ -1,0 +1,1 @@
+- **NIBE S1255 och Zaptec Go kopplas rätt (#1396).** Ute läses från aktuell BT1, inte medelvärdet, climate och water_heater kopplas på Nibe Heat Pump, och Zaptec Go på svenska får max laddström som strömgräns i stället för min. Skuggläge först.

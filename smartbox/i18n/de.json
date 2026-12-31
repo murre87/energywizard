@@ -6838,5 +6838,7 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan.",
   "Högst #° – badets max.": "Höchstens #° – das Maximum des Whirlpools.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Höchstens # – das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan.",
-  "· tillfällig #": "· vorübergehend #"
+  "· tillfällig #": "· vorübergehend #",
+  "Rumsbörvärde (climate eller number)": "Raumsollwert (climate oder number)",
+  "Varmvatten (water_heater, bara stopp)": "Warmwasser (water_heater, nur Stopp)"
 }
