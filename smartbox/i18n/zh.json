@@ -6841,5 +6841,6 @@
   "· tillfällig #": "· 临时 #",
   "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "离家模式将房屋防冻保持在 {x} °C，{x}{x}。{x}",
   ". Hemma följer planen igen.": "。回家后恢复计划。",
-  ". Du kan alltid byta tillbaka till Hemma.": "。您随时可以切换回在家。"
+  ". Du kan alltid byta tillbaka till Hemma.": "。您随时可以切换回在家。",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "离家模式将房屋防冻保持在 {x} °C，让热水休息（在支持的泵中阻断）{x}。您随时可以切换回在家。"
 }
