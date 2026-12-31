@@ -216,7 +216,7 @@ _TEMPLATE = """{% set ns = namespace(out=[]) %}
       "u": s.attributes.unit_of_measurement | default(none),
       "st": s.state,
       "options": s.attributes.options | default(none) if s.entity_id.startswith('select.') else none,
-      "members": s.attributes.entity_id | default(none) if s.entity_id.startswith('light.') else none,
+      "members": (s.attributes.entity_id | list) if s.entity_id.startswith('light.') and s.attributes.entity_id is defined and s.attributes.entity_id is not none and s.attributes.entity_id is iterable and s.attributes.entity_id is not string else none,
       "ci": s.attributes.id | default(none) if s.entity_id.startswith('sensor.') and (s.attributes.id | default(none)) is string else none,
       "ids": (device_attr(d, 'identifiers') | list) if d else none
   }] %}

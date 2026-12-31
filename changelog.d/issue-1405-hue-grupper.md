@@ -1,0 +1,1 @@
+- **Sök i mitt hem tar med grupperade Hue-lampor (#1405).** Philips Hue-rum lämnar medlemmarna som en mängd som inte gick att skicka som JSON, så skanningen hoppade över lampan. Medlemmarna skickas nu som lista och rummen syns i skanningen och lampmenyn.
