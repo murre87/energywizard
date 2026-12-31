@@ -8351,6 +8351,8 @@ const HP_ROLES = [
   ["water_comfort_mode", "Varmvatten komfortläge (47041, valfri, läses bara)", "select"],
   ["compressor", "Kompressor, frekvens eller status", "compressor"],
   ["curve_offset", "Kurvförskjutning (47011)", "number"],
+  ["room_target", "Rumsbörvärde (climate eller number)", "setpoint"],
+  ["water_heater", "Varmvatten (water_heater, valfri)", "water_heater"],
   ["power_w", "Pumpens elmätare (valfri)", "power"],
 ];
 // #945: hjälplänk till varmvatten/givare (sv/en; tjeckiska sidan finns inte än).
@@ -8360,9 +8362,12 @@ function hotWaterHelpUrl() {
     : "https://murre87.github.io/energywizard/kunskapsbank/styra-varmepump-efter-elpris.html";
 }
 function hpRoleOptions(d, kind, selected) {
+  const cands = d.heat_pump_candidates || {};
   const pool = kind === "compressor" ? (d.compressor_sensors || [])
     : kind === "power" ? (d.power_sensors || [])
-    : ((d.heat_pump_candidates || {})[kind] || []);
+    : kind === "setpoint" ? [...(cands.climate || []), ...(cands.number || [])]
+    : kind === "water_heater" ? (cands.water_heater || [])
+    : (cands[kind] || []);
   const options = [...pool];
   if (selected && !options.some(e => e.entity === selected)) options.push({ entity: selected, name: selected });
   return `<option value="">– ingen –</option>` + options.map(e =>

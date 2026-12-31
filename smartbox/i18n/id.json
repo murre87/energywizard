@@ -6838,5 +6838,7 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maksimum bak mandi. Setelah waktu habis, bak mengikuti jadwalnya lagi.",
   "Högst #° – badets max.": "Maksimal #° – maksimum spa.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Maksimal # – maksimum spa. Setelah waktunya habis, spa mengikuti jadwalnya lagi.",
-  "· tillfällig #": "· sementara #"
+  "· tillfällig #": "· sementara #",
+  "Rumsbörvärde (climate eller number)": "Setel suhu ruang (climate atau number)",
+  "Varmvatten (water_heater, valfri)": "Air panas (water_heater, opsional)"
 }

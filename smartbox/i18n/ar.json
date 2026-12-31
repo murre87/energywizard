@@ -6838,5 +6838,7 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– الحد الأقصى للحوض. عند انتهاء الوقت يعود الحوض إلى جدوله.",
   "Högst #° – badets max.": "بحد أقصى #° – الحد الأقصى للحوض.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "بحد أقصى # – الحد الأقصى للحوض. عند انتهاء الوقت يعود الحوض إلى جدوله.",
-  "· tillfällig #": "· مؤقت #"
+  "· tillfällig #": "· مؤقت #",
+  "Rumsbörvärde (climate eller number)": "نقطة ضبط الغرفة (climate أو number)",
+  "Varmvatten (water_heater, valfri)": "الماء الساخن (water_heater، اختياري)"
 }

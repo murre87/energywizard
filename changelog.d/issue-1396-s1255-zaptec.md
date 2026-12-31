@@ -1,0 +1,1 @@
+- **NIBE S1255 via Nibe Heat Pump och Zaptec Go (#1396).** Utetempen läser aktuell BT1, inte medelvärdet, så Temperaturer visar samma siffra som Home Assistant. Pumpens climate för klimatsystem 1 och water_heater kopplas, så S1255 inte blir bara läsbar när de flesta givare är avstängda. Zaptec-förslaget tar max laddström, aldrig min, även när switchen heter Laddar.
