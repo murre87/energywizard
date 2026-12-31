@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.489 (2026-12-31)
+- **Autouppdatering på som standard (opt-out).** Nya versioner installeras automatiskt på natten (02–05) och provas: i Docker hämtar uppdateringsvakten själv bilderna och rullar tillbaka vid fel, som HA-tillägg installeras via Home Assistant med backup först (ingen automatisk återgång där). Brytare i appen, webben och Android-appen för den som hellre uppdaterar själv. Ännu grindad av flagga och bara aktiv i testhuset tills den godkänts för alla hus.
+
 ## 1.2.488 (2026-12-31)
 - **Drivrutinerna provas mot simulerade enheter i CI.** Ferroamp (Modbus och MQTT), Thermia/Husdata, NIBE och OCPP-laddboxar körs nu mot simulerade enheter över riktiga protokoll i varje CI-körning, och FTW-drivrutinerna plus en simulerad OCPP-box mot Sourcefuls enhetssimulator (MIT) även på pull requests. Teckenfel (laddning/urladdning, produktion, fasströmmar), registerfel och tysta enheter fångas utan hårdvara; avvikelser rapporteras öppet i stället för att passera tyst. Simulatorn hittade direkt ett riktigt fel: OCPP-gränsen saknade startSchedule, så en box kunde svara Accepted men aldrig tillämpa gränsen - nu skickas den med.
 
