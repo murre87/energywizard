@@ -1859,7 +1859,7 @@ function pageHistorik() {
 let UPD = null, updAt = 0;
 let NEWS = null, newsAt = 0;
 let AUTOUPD = null;            // autouppdatering (api/update-trial): på som standard, opt-out, grindad av flagga            // veckobrevet: {status: none|pending|confirmed, email, dismissed} (api/news, bara ägaren)
-function verText() {                                   // "Du kör vX · senaste vY" (Emil 2026-12-31: ska alltid framgå)
+function verText() {                                   // versionsrad kör/senaste (Emil 2026-12-31: ska alltid framgå)
   const u = UPD && UPD.status, v = (u && u.running) || (S && S.version);
   if (!v || ["dev", "local", "unknown"].includes(String(v).toLowerCase())) return "";
   const shown = /^[0-9a-f]{40}$/.test(v) ? v.slice(0, 7) : v;
