@@ -6839,5 +6839,7 @@
   "Högst #° – badets max.": "最高 #° – 水疗池的上限。",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "最高 # – 水疗池的上限。时间结束后，水疗池将恢复其计划。",
   "· tillfällig #": "· 临时 #",
-  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "离家模式将房屋防冻保持在 {x} °C，{x}{x}。{x}"
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "离家模式将房屋防冻保持在 {x} °C，{x}{x}。{x}",
+  ". Hemma följer planen igen.": "。回家后恢复计划。",
+  ". Du kan alltid byta tillbaka till Hemma.": "。您随时可以切换回在家。"
 }
