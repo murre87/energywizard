@@ -40,3 +40,22 @@ def test_de_fem_flaggade_ar_link_knappar():
     for action in ("cardata", "rooms", "spaready", "spabath", "peaks"):
         assert re.search(
             rf'class="link" data-a="{action}"', js), action
+
+
+def test_pnrow2_etikett_klipps_inte():
+    """Självkontrollen 2026-12-31: Hem klippte "Värmepump" (83 px) i
+    beslutskortets fasta 64 px-etikettkolumn; även Varmvatten (80),
+    Wärmepumpe (96) och Varmadæla (77) klipptes, mätt i Chromium
+    390 px och desktop. Kolumnen ska växa till innehållet med tak,
+    och etiketten radbrytas hellre än klippas på alla språk.
+    WD:s motsvarande rad (flow-why) ska kunna krympa/brytas lika."""
+    css = _css()
+    assert "grid-template-columns:64px 1fr" not in css
+    assert "grid-template-columns:84px 1fr" not in css
+    assert css.count(
+        "grid-template-columns:minmax(64px,min(38%,150px)) 1fr") == 2
+    assert ".pnrow2 .pnk { color:var(--mut); min-width:0; " \
+        "overflow-wrap:anywhere; }" in css
+    wd = open(os.path.join(ROOT, "webdashboard", "static", "app.js"),
+              encoding="utf-8").read()
+    assert 'style="min-width:0;overflow-wrap:anywhere"><b' in wd
