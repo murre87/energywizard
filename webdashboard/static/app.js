@@ -5895,6 +5895,7 @@ async function loadImageUpdates(force) {
   try {
     const d = await api(`api/image-updates${force ? "?force=1" : ""}`);
     const us = await api("api/update-status").catch(() => null);          // vilken version som körs (tillägget eller Docker)
+    const tr = await api("api/update-trial").catch(() => null);           // autouppdatering: på som standard, opt-out
     const ver = us && ((us.status && us.status.running) || us.version);
     const labels = {checking: "Kontrollerar uppdateringar…", up_to_date: "Du kör senaste versionen", update_available: "Ny version tillgänglig",
       error: "Kunde inte kontrollera uppdateringar", not_configured: "Versionskontroll är inte konfigurerad"};
@@ -5906,8 +5907,11 @@ async function loadImageUpdates(force) {
       ${d.status === "not_configured" ? '<div class="note">Installationen behöver ange image och körande digest. Se guiden för versionskontroll.</div>' : ""}
       ${d.error ? `<div class="note">${esc(d.error)}</div>` : ""}
       ${d.interval_seconds ? `<div class="note">Automatisk kontroll var ${d.interval_seconds / 3600} timme. Manuella kontroller har 30 sekunders väntetid.</div>` : ""}
+      ${tr ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px"><span><b>Autouppdatering</b><div class="note">${tr.kind === "addon" ? "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv." : "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv."}${tr.auto_active ? "" : " Autouppdatering är på som standard, men ännu inte aktiverad för alla hus."}</div></span><button type="button" class="icobtn" id="autoupdbtn" aria-pressed="${tr.auto_update !== false}">${tr.auto_update !== false ? "Autouppdatering på" : "Autouppdatering av"}</button></div>` : ""}
       <button class="icobtn" id="imagechecknow" style="margin-top:10px" ${d.status === "not_configured" ? "disabled" : ""}>Sök efter uppdateringar</button>
     </div>`;
+    const autoBtn = panel.querySelector("#autoupdbtn");
+    if (autoBtn) autoBtn.onclick = async () => { autoBtn.disabled = true; try { await api("api/update-trial-auto", { method: "POST", body: JSON.stringify({ enabled: !(tr && tr.auto_update !== false) }) }); loadImageUpdates(false); } catch (e) { autoBtn.disabled = false; alert(e.message || "Autouppdatering av"); } };
     const checkBtn = panel.querySelector("#imagechecknow");          // sidan kan ha bytts medan svaret hämtades: då finns ingen knapp att koppla
     if (checkBtn) checkBtn.onclick = () => loadImageUpdates(true);
     if (d.status === "checking") setTimeout(() => {

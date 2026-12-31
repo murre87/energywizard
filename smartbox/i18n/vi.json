@@ -6880,5 +6880,11 @@
   "Uppdateringen startade inte.": "Bản cập nhật chưa bắt đầu.",
   "Bara ägaren kan uppdatera": "Chỉ chủ nhà mới cập nhật được",
   "Bara ägaren kan avbryta uppdateringen": "Chỉ chủ nhà mới hủy được bản cập nhật",
-  "självprov vid start": "tự kiểm tra khi khởi động"
+  "självprov vid start": "tự kiểm tra khi khởi động",
+  "Autouppdatering": "Cập nhật tự động",
+  "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "Phiên bản mới được cài tự động vào ban đêm và được kiểm tra. Nếu có lỗi, bản cài tự quay lại phiên bản cũ. Tắt ở đây nếu bạn muốn tự cập nhật.",
+  "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "Phiên bản mới được cài tự động vào ban đêm qua Home Assistant, với bản sao lưu trước. Nếu có lỗi, bạn khôi phục bản sao lưu trong Home Assistant. Tắt ở đây nếu bạn muốn tự cập nhật.",
+  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Cập nhật tự động bật theo mặc định, nhưng chưa kích hoạt cho mọi nhà.",
+  "Autouppdatering på": "Cập nhật tự động bật",
+  "Autouppdatering av": "Cập nhật tự động tắt"
 }

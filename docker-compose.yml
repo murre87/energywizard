@@ -90,6 +90,8 @@ services:
       # webben, annars styr molnet men knappen visar "Moln av" (Emil 2026-12-18).
       # Token bara till motorn; webben behöver bara läge+URL för status.
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
+      - TZ=${TZ:-Europe/Stockholm}
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
       - EW_PLANNER_TOKEN=${EW_PLANNER_TOKEN:-}
@@ -132,6 +134,8 @@ services:
       - HA_TOKEN=${HA_TOKEN:-}
       # Molnstatus: samma läge/URL som motorn (ingen token här).
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
+      - TZ=${TZ:-Europe/Stockholm}
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
       # Pumpadressen som motorn använder: verifieringen läser H66:ans
@@ -180,6 +184,8 @@ services:
       # Molnstatus: samma läge/URL som motorn, annars visar knappen "Moln av"
       # fast molnet styr (Emil 2026-12-18). Ingen token här.
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
+      - TZ=${TZ:-Europe/Stockholm}
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
       # Pumpadressen som motorn använder: verifieringen läser H66:ans
@@ -293,7 +299,10 @@ services:
       - ew_data:/data
     environment:
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
+      - TZ=${TZ:-Europe/Stockholm}
       - EW_REQUIRE_SIGNATURE=${EW_REQUIRE_SIGNATURE:-}
+      - EW_CHANNEL=${EW_CHANNEL:-}
       - EW_UPDATE_TRIAL_DEADLINE_S=${EW_UPDATE_TRIAL_DEADLINE_S:-600}
 
 volumes:
