@@ -495,6 +495,32 @@ async def delete_device_token(token_id: str, request: Request):
         raise HTTPException(404, "Token hittades inte eller är redan återkallad")
     return {"ok": True}
 
+# ---------- AI-assistent med scope: hanteringen proxas till ewapp ----------
+# Samma kort som i appen (smartbox/static/ai_assistant.js); ewapp äger
+# MCP/OAuth och verkställandet, webben duplicerar ingen logik.
+@app.get("/api/ai")
+async def ai_overview_wd(request: Request):
+    _require_token_owner(request)
+    try:
+        r = requests.get(f"{EWAPP_URL}/api/ai", cookies={"ew": _ewapp_cookie()}, timeout=25)
+        return JSONResponse(r.json(), status_code=r.status_code)
+    except Exception:
+        return JSONResponse({"detail": "Nådde inte ewapp"}, status_code=502)
+
+
+@app.post("/api/ai/revoke")
+async def ai_revoke_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/revoke", await request.json())
+
+
+@app.post("/api/ai/decide")
+async def ai_decide_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/decide", await request.json())
+
+
+
 
 # ---------- Startguiden: lösenord, Home Assistant, prylar (allt i webben) ----------
 import ew_settings  # noqa: E402
@@ -4713,6 +4739,13 @@ async def journal_js():
     import plan_clock
     return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "journal.js"),
                         media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+@app.get("/ai_assistant.js")
+def ai_assistant_js_wd():
+    import plan_clock
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_assistant.js"),
+                        media_type="application/javascript")
+
 
 
 @app.get("/liveflow.js")

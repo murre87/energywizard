@@ -6838,6 +6838,7 @@ async function mountControlOwners() {
         await postJSON("api/control-owners", { id: b.dataset.co, choice: b.dataset.choice });
         toast("Sparat");
         mountControlOwners();
+  if (window.EWAiCard) EWAiCard.mount(document.getElementById("aicard"), (action, b) => api("/api/ai" + (action ? "/" + action : ""), b ? { method: "POST", body: JSON.stringify(b) } : undefined), (m) => { const t = document.getElementById("toast"); if (t) { t.textContent = m; t.className = "show"; setTimeout(() => t.className = "", 3000); } });
         if (b.dataset.co.startsWith("car:") || b.dataset.co === "battery") mountGridRewards();
       } catch (e) { toast(userErr(e)); b.disabled = false; }
     };
@@ -7728,6 +7729,7 @@ async function renderInstallningar() {
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Detaljer för den som vill: mål, avfärdstid, ersättning och exakta siffror via Home Assistant. Det vanliga valet gör du under Vem styr vad? ovan.</span></div>
       <div id="gridrewardsbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
+    <div class="card" style="margin-bottom:16px" id="aicard"></div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span>
