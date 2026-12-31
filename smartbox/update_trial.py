@@ -18,9 +18,19 @@ tar slut. Emils hus först, bakom flagga, han testar själv innan flottan.
   exakt vilken backup som ska återställas i HA. Automatisk återgång i
   tillägget påstås aldrig.
 
+Autouppdatering (Emil 2026-12-31): PÅ som standard (opt-out) i
+inställningarna, men grindad av samma flagga tills Emil testat i sitt hus
+och godkänt för flottan. Docker: uppdateringsvakten hämtar själv nya bilder
+i ett lugnt nattfönster (02-05 lokal tid), provar och rullar tillbaka vid
+fel. HA-tillägg: motorn ber HA installera via update-entiteten med backup
+först i samma fönster; automatisk återgång påstås aldrig där. En version
+som redan rullats tillbaka/fallit provas aldrig automatiskt igen.
+
 Säkerhet:
-- Avstängt som standard. På bara med EW_UPDATE_TRIAL=1 (miljö) eller
-  inställningen update_trial_enabled - Emil sätter den i sitt hus först.
+- Provkörningen är avstängd som standard. På bara med EW_UPDATE_TRIAL=1
+  (miljö) eller inställningen update_trial_enabled - Emil sätter den i
+  sitt hus först. Autouppdateringen är på som standard men gör ingenting
+  förrän den flaggan är på.
 - Bara ägaren startar/avbryter (API-lagret i webben/appen kontrollerar roll;
   familj/gäst/enhetstoken med lägre roll nekas där).
 - Skuggläget rörs aldrig av uppdateringen. Läget före sparas i provet;
@@ -39,6 +49,7 @@ import re
 import tempfile
 import time
 import uuid
+from datetime import datetime
 
 STATE_PATH = os.environ.get("EW_UPDATE_TRIAL_PATH", "/data/update_trial.json")
 UPDATER_HEARTBEAT = os.environ.get("EW_UPDATER_HEARTBEAT", "/data/updater_heartbeat.json")
@@ -57,6 +68,70 @@ def flag_on(env=None) -> bool:
         return ew_settings.get("update_trial_enabled") is True
     except Exception:
         return False
+
+
+
+AUTO_KEY = "auto_update_enabled"
+QUIET_START_H, QUIET_END_H = 2, 5       # lugnt fönster: aldrig mitt i dagen/skarp styrning
+
+
+def auto_update_enabled(env=None) -> bool:
+    """PÅ som standard (opt-out). Bara ett uttryckligt av i inställningarna
+    (eller EW_AUTO_UPDATE=0 i miljön) stänger av. Okänt/trasigt = på, men
+    flag_on() grindar ändå allt tills Emil godkänt för flottan."""
+    env = os.environ if env is None else env
+    if str(env.get("EW_AUTO_UPDATE", "")).strip().lower() in ("0", "false", "nej", "no", "off"):
+        return False
+    try:
+        import ew_settings
+        return ew_settings.get(AUTO_KEY) is not False
+    except Exception:
+        return True
+
+
+def set_auto_update(enabled: bool) -> bool:
+    import ew_settings
+    ew_settings.update(**{AUTO_KEY: bool(enabled)})
+    return auto_update_enabled()
+
+
+def auto_active(env=None) -> bool:
+    """Autouppdatering kör verkligen: default-på OCH flaggan på (Emils hus
+    först). Utan flagga är brytaren på men vilande - UI säger det ärligt."""
+    return flag_on(env) and auto_update_enabled(env)
+
+
+def quiet_window(now=None, env=None) -> bool:
+    """02-05 i installationens tidszon (EW_TIMEZONE/TZ, annars svensk tid)."""
+    env = os.environ if env is None else env
+    now = time.time() if now is None else now
+    tzname = str(env.get("EW_TIMEZONE") or env.get("TZ") or "Europe/Stockholm")
+    try:
+        from zoneinfo import ZoneInfo
+        hour = datetime.fromtimestamp(now, ZoneInfo(tzname)).hour
+    except Exception:
+        hour = datetime.fromtimestamp(now).hour
+    return QUIET_START_H <= hour < QUIET_END_H
+
+
+def auto_due(status, *, now=None, env=None, path=None) -> bool:
+    path = path or STATE_PATH
+    """Får en automatisk uppdatering starta nu? Alla grindar måste hålla:
+    flagga på, opt-out inte vald, lugnt fönster, bevisat nyare version,
+    inget prov pågår, och samma version har inte redan fallit/rullats
+    tillbaka (aldrig en automatisk omprovningsloop)."""
+    now = time.time() if now is None else now
+    if not auto_active(env) or not quiet_window(now, env):
+        return False
+    if not status or not status.get("outdated") or not status.get("latest"):
+        return False
+    trial = _read(path)
+    if trial and trial.get("phase") in ACTIVE_PHASES:
+        return False
+    if (trial and str(trial.get("to_version")) == str(status.get("latest"))
+            and trial.get("phase") in ("rolled_back", "failed", "needs_manual_restore")):
+        return False
+    return True
 
 
 def install_kind(env=None) -> str:
@@ -106,8 +181,8 @@ def _write(data, path=STATE_PATH):
         raise
 
 
-def load(path=STATE_PATH):
-    return _read(path)
+def load(path=None):
+    return _read(path or STATE_PATH)
 
 
 def updater_alive(now=None, path=None) -> bool:
@@ -136,7 +211,8 @@ def shadow_now() -> bool:
         return True                # kan skuggläget inte bevisas av är det på
 
 
-def start(from_version, to_version, *, drill=False, env=None, now=None, path=STATE_PATH):
+def start(from_version, to_version, *, drill=False, trigger="manual", env=None, now=None, path=None):
+    path = path or STATE_PATH
     """Armera ett prov. Returnerar (trial, feltext). Feltext None = armerat.
 
     drill=True är Emils testväg: samma version installeras om och hälsan
@@ -159,18 +235,21 @@ def start(from_version, to_version, *, drill=False, env=None, now=None, path=STA
         "from_version": str(from_version or "")[:40],
         "to_version": str(to_version or "")[:40],
         "drill": bool(drill),
+        "trigger": "auto" if trigger == "auto" else "manual",
         "shadow_before": shadow_now(),
         "started_at": int(now),
         "deadline_s": deadline_s(env),
         "reason": "",
         "history": [{"t": int(now), "phase": "armed",
-                     "note": "provåtergång" if drill else "uppdatering"}],
+                     "note": "provåtergång" if drill else
+                             "autouppdatering" if trigger == "auto" else "uppdatering"}],
     }
     _write(trial, path)
     return trial, None
 
 
-def transition(phase, reason="", *, now=None, path=STATE_PATH, **extra):
+def transition(phase, reason="", *, now=None, path=None, **extra):
+    path = path or STATE_PATH
     now = time.time() if now is None else now
     trial = _read(path)
     if not trial:
@@ -210,7 +289,8 @@ def verdict(trial, health, now=None) -> str:
     return "wait"
 
 
-def request_rollback(reason="Ägaren avbröt provkörningen", *, path=STATE_PATH):
+def request_rollback(reason="Ägaren avbröt provkörningen", *, path=None):
+    path = path or STATE_PATH
     trial = _read(path)
     if not trial or trial.get("phase") not in ACTIVE_PHASES:
         return None, "Ingen provkörning pågår."
@@ -220,7 +300,8 @@ def request_rollback(reason="Ägaren avbröt provkörningen", *, path=STATE_PATH
     return transition("rolling_back", reason, path=path), None
 
 
-def boot_self_check(running_version, *, now=None, path=STATE_PATH):
+def boot_self_check(running_version, *, now=None, path=None):
+    path = path or STATE_PATH
     """Den nya versionen bevisar sig själv vid start: rätt version och
     oförändrat skuggläge skrivs in i provet så vakten (Docker) eller
     ägaren (tillägg) ser det. Ändrar aldrig styrning."""
@@ -239,12 +320,16 @@ def boot_self_check(running_version, *, now=None, path=STATE_PATH):
     return trial
 
 
-def public_status(env=None, now=None, path=STATE_PATH) -> dict:
+def public_status(env=None, now=None, path=None) -> dict:
+    path = path or STATE_PATH
     on = flag_on(env)
     cap = capability(env, now=now)
     trial = _read(path) if on else None
     return {
         "enabled": on,
+        "auto_update": auto_update_enabled(env),
+        "auto_active": bool(on and auto_update_enabled(env)),
+        "quiet_window": f"{QUIET_START_H:02d}:00-{QUIET_END_H:02d}:00",
         "kind": cap["kind"],
         "automatic_rollback": bool(on and cap["automatic_rollback"]),
         "backup_first": cap["backup_first"],
@@ -253,7 +338,7 @@ def public_status(env=None, now=None, path=STATE_PATH) -> dict:
             "EW_REQUIRE_SIGNATURE", "")).strip().lower() in ("1", "true", "ja", "yes"),
         "deadline_s": deadline_s(env),
         "trial": ({k: trial.get(k) for k in
-                   ("id", "kind", "phase", "from_version", "to_version", "drill",
+                   ("id", "kind", "phase", "from_version", "to_version", "drill", "trigger",
                     "shadow_before", "started_at", "deadline_s", "reason")}
                   if trial else None),
     }
@@ -305,3 +390,25 @@ def addon_start_update(env=None, session=None):
     except Exception:
         return False, "Home Assistant tog inte emot uppdateringsbegäran. Ingenting ändrades."
     return True, ""
+
+
+def maybe_auto_addon(status, *, now=None, env=None, path=None, session=None) -> bool:
+    path = path or STATE_PATH
+    """HA-tillägget: i lugnt fönster, med flagga på och utan opt-out, be HA
+    installera den nya versionen via update-entiteten med backup först.
+    Automatisk återgång finns inte här och påstås aldrig. Docker sköts av
+    uppdateringsvakten (updater_agent), inte här. True = startad."""
+    env = os.environ if env is None else env
+    if install_kind(env) != "addon":
+        return False
+    if not auto_due(status, now=now, env=env, path=path):
+        return False
+    trial, err = start((status or {}).get("running"), (status or {}).get("latest"),
+                       trigger="auto", env=env, now=now, path=path)
+    if err or not trial:
+        return False
+    ok, err = addon_start_update(env, session=session)
+    if not ok:
+        transition("failed", err, now=now, path=path)
+        return False
+    return True

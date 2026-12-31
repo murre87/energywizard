@@ -1,1 +1,39 @@
-{"config":{"abort":{"already_configured":"EnergyWizard is already set up."},"step":{"user":{"data":{"wd_url":"EnergyWizard address (WD, Docker only — the add-on uses the sidebar panel)"},"description":"No token needed here. This door runs inside Home Assistant and only reads what Home Assistant already knows.\n\n{checklist}\n\nAs an add-on on Home Assistant OS, EnergyWizard gets access automatically via Supervisor — no token to copy. In Docker, a token is created in Home Assistant and pasted only locally into EnergyWizard, never into the cloud.\n\nWhen the check looks good, open EnergyWizard from the sidebar panel (add-on) or the Visit button on the device page, and run \"Search my home\". It starts in shadow mode: you see the plan before anything is controlled.","title":"EnergyWizard — installation check"}}},"entity":{"sensor":{"install_check":{"name":"Installation check","state":{"action_needed":"Action needed","ready":"Ready","unknown":"Unknown"}}}},"options":{"step":{"init":{"data":{"wd_url":"EnergyWizard address (WD, Docker only)"},"description":"{checklist}","title":"EnergyWizard — installation check"}}}}
+{
+  "config": {
+    "abort": {
+      "already_configured": "EnergyWizard is already set up."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "wd_url": "EnergyWizard address (WD, Docker only — the add-on uses the sidebar panel)"
+        },
+        "description": "No token needed here. This door runs inside Home Assistant and only reads what Home Assistant already knows.\n\n{checklist}\n\nAs an add-on on Home Assistant OS, EnergyWizard gets access automatically via Supervisor — no token to copy. In Docker, a token is created in Home Assistant and pasted only locally into EnergyWizard, never into the cloud.\n\nWhen the check looks good, open EnergyWizard from the sidebar panel (add-on) or the Visit button on the device page, and run \"Search my home\". It starts in shadow mode: you see the plan before anything is controlled.\n\nAutomatic updates are on by default in EnergyWizard (opt out in Settings → App): new versions install at night, as an add-on via Home Assistant with a backup first. This HACS integration itself is updated by HACS/Home Assistant - turn on automatic updates for it in HA if you do not want to tap yourself. Automatic rollback exists only in Docker with the update guard, never in the add-on.",
+        "title": "EnergyWizard — installation check"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "install_check": {
+        "name": "Installation check",
+        "state": {
+          "action_needed": "Action needed",
+          "ready": "Ready",
+          "unknown": "Unknown"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "wd_url": "EnergyWizard address (WD, Docker only)"
+        },
+        "description": "{checklist}",
+        "title": "EnergyWizard — installation check"
+      }
+    }
+  }
+}

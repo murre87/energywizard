@@ -1829,6 +1829,22 @@ async def api_update_trial_start(request: Request):
     return {"ok": True, **update_trial.public_status()}
 
 
+@app.post("/api/update-trial-auto")
+async def api_update_trial_auto(request: Request):
+    """Autouppdatering på som standard (opt-out). Bara ägaren ändrar.
+    Android-appen triggar samma API; servern/vakten gör själva jobbet."""
+    import update_trial
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan ändra autouppdatering")
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    update_trial.set_auto_update(bool((body or {}).get("enabled", True)))
+    return {"ok": True, **update_trial.public_status()}
+
+
 @app.post("/api/update-trial-rollback")
 def api_update_trial_rollback(request: Request):
     import update_trial

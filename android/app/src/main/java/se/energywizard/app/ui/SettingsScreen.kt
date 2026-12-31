@@ -38,6 +38,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,12 +47,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import se.energywizard.app.R
+import se.energywizard.app.data.ApiResult
 import se.energywizard.app.data.AppConfig
+import se.energywizard.app.data.EnergyWizardApi
 import se.energywizard.app.net.LanDiscovery
 import se.energywizard.app.ui.theme.EwColors
 import se.energywizard.app.widget.WidgetRefreshWorker
@@ -59,6 +64,7 @@ import se.energywizard.app.widget.WidgetRefreshWorker
 @Composable
 fun SettingsScreen(
     config: AppConfig,
+    api: EnergyWizardApi,
     onBiometricToggle: (Boolean) -> Unit,
     onBack: () -> Unit,
     onRepair: () -> Unit,
@@ -70,6 +76,19 @@ fun SettingsScreen(
     var searching by remember { mutableStateOf(false) }
     var widgetFeedback by remember { mutableStateOf(false) }
     var confirmUnpair by remember { mutableStateOf(false) }
+    // Autouppdatering på servern: på som standard (opt-out), grindad av
+    // flagga tills Emil godkänt för flottan. Null = läget okänt ännu.
+    var autoUpdate by remember { mutableStateOf<Boolean?>(null) }
+    var autoActive by remember { mutableStateOf(false) }
+    var autoError by remember { mutableStateOf(false) }
+    LaunchedEffect(config.token) {
+        if (config.role.lowercase() == "owner") {
+            when (val r = api.fetchAutoUpdate(config)) {
+                is ApiResult.Success -> { autoUpdate = r.data.first; autoActive = r.data.second }
+                else -> autoError = true
+            }
+        }
+    }
 
     val roleLabel = when (config.role.lowercase()) {
         "owner" -> "Ägare"
@@ -278,6 +297,79 @@ fun SettingsScreen(
                                         color = if (widgetFeedback) EwColors.Emerald else EwColors.TextSecondary,
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // Autouppdatering (bara ägaren): triggar serverns inställning
+                if (config.role.lowercase() == "owner") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.auto_update_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = EwColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = EwColors.Surface,
+                            border = BorderStroke(1.dp, EwColors.Hairline),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.auto_update_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = EwColors.TextPrimary,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.auto_update_desc) +
+                                            if (!autoActive) " " + stringResource(R.string.auto_update_not_active) else "",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = EwColors.TextSecondary,
+                                    )
+                                    if (autoError) {
+                                        Text(
+                                            text = "Kunde inte läsa läget från servern just nu.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = EwColors.Coral,
+                                        )
+                                    }
+                                }
+                                Switch(
+                                    checked = autoUpdate ?: true,
+                                    enabled = autoUpdate != null,
+                                    onCheckedChange = { enabled ->
+                                        scope.launch {
+                                            when (val r = api.setAutoUpdate(config, enabled)) {
+                                                is ApiResult.Success -> {
+                                                    autoUpdate = r.data.first
+                                                    autoActive = r.data.second
+                                                    autoError = false
+                                                }
+                                                else -> autoError = true
+                                            }
+                                        }
+                                    },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = EwColors.EmeraldInk,
+                                        checkedTrackColor = EwColors.Emerald,
+                                        uncheckedThumbColor = EwColors.TextSecondary,
+                                        uncheckedTrackColor = EwColors.SurfaceElevated,
+                                        uncheckedBorderColor = EwColors.Hairline,
+                                    ),
+                                )
                             }
                         }
                     }
