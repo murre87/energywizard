@@ -648,3 +648,33 @@ def test_homey_optout_tyst_blir_aldrig_fastnade(tmp_path):
     a = mod._assess_new_install(f, now, "d7")
     assert a["status"] == "ok" and not a["trouble"]
     assert "opt-out" in a["stuck"] and "tyst sedan" in a["stuck"]
+
+
+def _facts(mod, tags, steps, mode='shadow', silent_days=0):
+    now = datetime.datetime.now(UTC)
+    return {'house': 'ab' * 8, 'steps': steps, 'tags': tags, 'mode': mode,
+            'commands': {}, 'errors': [], 'error_total': 0, 'ping_only': False,
+            'last_seen': now - datetime.timedelta(days=silent_days),
+            'first_seen': now - datetime.timedelta(days=8), 'version': 'x',
+            'scan': None}, now
+
+
+def test_batterisamarbete_utan_steg_ar_inte_utrustning_ej_sparad(tmp_path):
+    # cba98150 2026-12-31: battery:ftw-solinteg + meter i telemetrin men
+    # equipment_saved-steget saknas (gammal klient) -> digests sa felaktigt
+    # 'utrustning ej sparad'.
+    mod = _mod(tmp_path, 'tc_digest_batt')
+    f, now = _facts(mod, ['battery:ftw-solinteg', 'meter:ha', 'mode:shadow',
+                          'indoor:none'], {'installed': 0})
+    a = mod._assess_new_install(f, now, 'd7')
+    assert 'utrustning ej sparad' not in a['stuck']
+
+
+def test_tyst_hus_sager_tystnad_forst(tmp_path):
+    # 0df79a13 Pucioasa: tyst 7 dygn, aldrig igång.
+    mod = _mod(tmp_path, 'tc_digest_tyst')
+    f, now = _facts(mod, ['country:RO', 'mode:shadow', 'indoor:none'],
+                    {'installed': 0, 'verification_opened': 3}, silent_days=7)
+    a = mod._assess_new_install(f, now, 'd7')
+    assert a['stuck'].startswith('tyst i 7 dygn')
+    assert a['status'] == 'stuck'

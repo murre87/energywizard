@@ -1259,7 +1259,25 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
                         "have — heat pump, battery, charger, solar? Tap "
                         "’Copy log’ at the bottom of the settings view "
                         "and send me the text, and I will help you onward.")
-    elif "equipment_saved" not in steps or not has_equipment_tags:
+    elif silent_h is not None and silent_h > 36 and not sharp:
+        # Tystnaden är huvudfaktum (0df79a13/cba98150 2026-12-31): dölj den
+        # inte bakom "utrustning ej sparad" när huset varit borta i dygn.
+        stuck, help_sv, help_en = (
+            f"tyst i {silent_h / 24:.0f} dygn — ej kommit igång",
+            "Huset har inte hörts på flera dygn och kom aldrig igång. "
+            "Installationen kan vara avstängd eller avinstallerad; utan "
+            "e-post finns ingen kontaktväg. Väntar på att huset vaknar "
+            "och uppdaterar.",
+            f"The home has been silent for {silent_h / 24:.0f} days and "
+            "never got going. It may be off or uninstalled; with no "
+            "email there is no contact route.")
+        paste_sv = ("jag ser att din installation inte hört av sig på "
+                    "ett tag och aldrig kom igång. Kör den fortfarande? "
+                    "Uppdatera gärna EnergyWizard och öppna guiden igen.")
+        paste_en = ("I can see your install has not reported for a "
+                    "while and never got going. Is it still running? "
+                    "Please update EnergyWizard and reopen the guide.")
+    elif not has_equipment_tags:
         stuck, help_sv, help_en = (
             "utrustning ej sparad",
             "Troligen fast i guiden/Sök i mitt hem. Fråga vad hen har för "
@@ -1274,7 +1292,7 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
                     "is saved. What equipment do you have — heat pump, "
                     "battery, charger? Does ’Search my home’ find it? Tell "
                     "me what you have and I will help you onward.")
-    elif "meter_selected" not in steps:
+    elif "meter_selected" not in steps and not any(t.startswith("meter:") for t in tags):
         stuck, help_sv, help_en = (
             "huvudmätare ej vald",
             "Utan mätare kan systemet inte räkna rätt. Fråga om hen har Tibber "
@@ -1370,7 +1388,7 @@ def _assess_new_install(f: dict, now: datetime, stage: str | None = None) -> dic
                     "turn on sharp control. Tell me if you want help with that step.")
     # Godkänd Homey-utrustning räknas som sparad utrustning; Homey-strul är
     # rapporterade fel eller att inget godkänts, aldrig skuggläget i sig.
-    equipment_ok = ("equipment_saved" in steps
+    equipment_ok = ("equipment_saved" in steps or has_equipment_tags
                     or (homey is not None and homey["approved_total"] > 0))
     homey_trouble = bool(homey is not None and not f["ping_only"]
                          and not homey.get("active") and not homey.get("opt_out")
@@ -1759,6 +1777,7 @@ def _send_install_digest(now: datetime | None = None, send=None) -> list[str]:
                 "behind": _behind_latest(version, latest_versions,
                                          first_seen_versions),
                 "last_seen": f["last_seen"], "silent_h": a["silent_h"],
+                "missing": a.get("missing") or [],
                 "queued_at": _parse_ts(queued_at),
             })
     order = {"stuck": 0, "shadow": 1, "ok": 2}
@@ -1794,6 +1813,8 @@ def _send_install_digest(now: datetime | None = None, send=None) -> list[str]:
             lines.append(line)
             if status == "stuck" and r["help"]:
                 lines.append(f"      Nästa hjälp: {r['help']}")
+            if r.get("missing"):
+                lines.append("      Saknas exakt: " + ", ".join(r["missing"]))
         if len(group) > 30:
             lines.append(f"  …och {len(group) - 30} till — se kundportalen.")
         lines.append("")
