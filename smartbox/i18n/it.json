@@ -6838,5 +6838,7 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– il massimo della vasca. Scaduto il tempo, la vasca segue di nuovo il suo programma.",
   "Högst #° – badets max.": "Al massimo #° – il massimo della vasca.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Al massimo # – il massimo della vasca. Scaduto il tempo, la vasca segue di nuovo il suo programma.",
-  "· tillfällig #": "· temporaneo #"
+  "· tillfällig #": "· temporaneo #",
+  "Rumsbörvärde (climate eller number)": "Setpoint ambiente (climate o number)",
+  "Varmvatten (water_heater, valfri)": "Acqua calda (water_heater, facoltativo)"
 }

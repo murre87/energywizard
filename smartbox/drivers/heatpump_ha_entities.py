@@ -376,6 +376,14 @@ class HaEntitiesHeatPumpDriver(HeatPumpDriver):
             return False
         self._warn_comfort_mismatch()
         attrs = ((homeassistant._states_cache.get(ent) or {}).get("attributes") or {})
+        feat = attrs.get("supported_features")
+        # Nibe Heat Pump water_heater har bara OPERATION_MODE, inte måltemperatur.
+        # Skriv aldrig set_temperature dit; start/stopp-number går före när de finns.
+        if isinstance(feat, int) and not isinstance(feat, bool) and (feat & 1) == 0:
+            self._warn_once("water_heater_no_temp",
+                            "ℹ️ Varmvatten (Home Assistant-entiteter): water_heater kan inte sätta "
+                            "måltemperatur, så varmvattnet styrs bara via start/stopp-number.")
+            return False
         def num(k):
             v = attrs.get(k)
             return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
