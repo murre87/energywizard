@@ -6880,5 +6880,9 @@
   "Uppdateringen startade inte.": "Aktualizace se nespustila.",
   "Bara ägaren kan uppdatera": "Aktualizovat může jen vlastník",
   "Bara ägaren kan avbryta uppdateringen": "Aktualizaci může zrušit jen vlastník",
-  "självprov vid start": "samokontrola při startu"
+  "självprov vid start": "samokontrola při startu",
+  "Kopiera MCP-adressen": "Kopírovat adresu MCP",
+  "Adressen är kopierad": "Adresa je zkopírovaná",
+  "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Jak se připojit: 1. Přidejte adresu jako server MCP ve své aplikaci AI. 2. AI zde otevře stránku schválení. 3. Zaškrtněte, co smí dělat, a stiskněte Schválit.",
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "AI v cloudu potřebuje veřejnou adresu https na tuto stránku. AI ve stejné síti může použít místní adresu."
 }

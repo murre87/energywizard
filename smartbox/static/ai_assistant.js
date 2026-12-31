@@ -50,6 +50,9 @@
       <div class="note" style="margin-top:4px;line-height:1.5">${esc(tr("Bestående ändringar bekräftar du alltid själv här i appen. Åtkomsten kan återkallas när som helst."))}</div>
       <div class="note" style="margin-top:10px">${esc(tr("MCP-adress att klistra in i AI-appen:"))}</div>
       <div data-noi18n style="overflow-wrap:anywhere;font-family:monospace;font-size:.85rem;margin-top:2px">${esc(data.mcp_url || "")}</div>
+      <div class="seg" style="margin-top:6px"><button type="button" class="mini" data-ai-copy="1">${esc(tr("Kopiera MCP-adressen"))}</button></div>
+      <div class="note" style="margin-top:8px;line-height:1.5">${esc(tr("Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn."))}</div>
+      <div class="note" style="margin-top:4px;line-height:1.5">${esc(tr("AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen."))}</div>
       ${pending.length ? `<div style="font-weight:700;margin-top:14px">${esc(tr("Förslag att bekräfta"))}</div>` +
         pending.map((p) => `
         <div class="setrow" style="display:block">
@@ -72,6 +75,14 @@
       ${audit.length ? `<details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer;min-height:44px">${esc(tr("Senaste AI-anrop"))}</summary>` +
         audit.slice(0, 20).map((a) => `<div class="note" style="margin-top:4px">${esc(when(a.ts))} · ${esc(a.client_name || "")} · <span data-noi18n>${esc(a.tool)}</span> · ${a.ok ? "OK" : esc(tr("Avvisat"))}</div>`).join("") +
         `</details>` : ""}`;
+    el.querySelectorAll("[data-ai-copy]").forEach((b) => {
+      b.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(data.mcp_url || "");
+          if (toast) toast(tr("Adressen är kopierad"));
+        } catch (e) { if (toast) toast(data.mcp_url || ""); }
+      };
+    });
     el.querySelectorAll("[data-ai-revoke]").forEach((b) => {
       b.onclick = async () => {
         try {

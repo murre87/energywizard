@@ -6880,5 +6880,9 @@
   "Uppdateringen startade inte.": "The update did not start.",
   "Bara ägaren kan uppdatera": "Only the owner can update",
   "Bara ägaren kan avbryta uppdateringen": "Only the owner can cancel the update",
-  "självprov vid start": "self-check at start"
+  "självprov vid start": "self-check at start",
+  "Kopiera MCP-adressen": "Copy the MCP address",
+  "Adressen är kopierad": "The address is copied",
+  "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "How to connect: 1. Add the address as an MCP server in your AI app. 2. The AI opens the approval page here. 3. Tick what it may do and press Approve.",
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "A cloud AI needs a public https address to this page. An AI on the same network can use the local address."
 }
