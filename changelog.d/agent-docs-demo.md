@@ -1,1 +1,0 @@
-- **Agentvänlig dokumentation och riktig demo.** Sajten har nu llms.txt, en maskinläsbar referens (MCP-verktyg, API-karta, drivrutinskatalog, felkoder) genererad ur källkoden, och en demo där den riktiga batteriplaneraren körs i webbläsaren på fejkdata — inget hus kopplat, på alla 15 språk.

@@ -498,6 +498,17 @@ async def delete_device_token(token_id: str, request: Request):
 # ---------- AI-assistent med scope: hanteringen proxas till ewapp ----------
 # Samma kort som i appen (smartbox/static/ai_assistant.js); ewapp äger
 # MCP/OAuth och verkställandet, webben duplicerar ingen logik.
+def _ai_forwarded_headers(request: Request) -> dict:
+    """Så ewapp kan bygga MCP-adressen på den adress ägaren faktiskt
+    öppnar webben på, inte den interna containeradressen."""
+    return {
+        "x-forwarded-proto": request.headers.get("x-forwarded-proto") or request.url.scheme,
+        "x-forwarded-host": request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc,
+        "x-forwarded-prefix": (request.headers.get("x-forwarded-prefix")
+                               or request.headers.get("x-ingress-path") or "").rstrip("/"),
+    }
+
+
 @app.get("/api/driver-catalog")
 async def driver_catalog_wd(request: Request):
     # Samma genererade katalog som i appen och på sajten, direkt ur
@@ -510,10 +521,72 @@ async def driver_catalog_wd(request: Request):
 async def ai_overview_wd(request: Request):
     _require_token_owner(request)
     try:
-        r = requests.get(f"{EWAPP_URL}/api/ai", cookies={"ew": _ewapp_cookie()}, timeout=25)
+        r = requests.get(f"{EWAPP_URL}/api/ai", cookies={"ew": _ewapp_cookie()},
+                         headers=_ai_forwarded_headers(request), timeout=25)
         return JSONResponse(r.json(), status_code=r.status_code)
     except Exception:
         return JSONResponse({"detail": "Nådde inte ewapp"}, status_code=502)
+
+
+async def _ai_proxy(request: Request, path: str) -> Response:
+    """MCP/OAuth proxas rakt till ewapp så kundens AI når /mcp på samma
+    adress som webben. Ingen WD-inloggning krävs här: AI:n har sin egen
+    OAuth-token som ewapp validerar. Bara samtycket (/oauth/authorize)
+    får en ägarkaka, och bara när WD-sessionen verkligen är ägaren —
+    annars svarar ewapp ärligt att ägaren ska logga in först."""
+    body = await request.body()
+    headers = _ai_forwarded_headers(request)
+    for h in ("content-type", "authorization", "accept"):
+        if request.headers.get(h):
+            headers[h] = request.headers[h]
+    cookies = {}
+    if path.startswith("/oauth/authorize"):
+        role, _user = AUTH.session(request)
+        if role == "owner":
+            cookies = {"ew": _ewapp_cookie()}
+    url = f"{EWAPP_URL}{path}"
+    if request.url.query:
+        url += f"?{request.url.query}"
+    try:
+        r = await asyncio.to_thread(
+            requests.request, request.method, url, headers=headers,
+            cookies=cookies, data=body or None, allow_redirects=False, timeout=25)
+    except requests.RequestException:
+        return JSONResponse({"detail": "Nådde inte ewapp"}, status_code=502)
+    out = {h: r.headers[h] for h in ("location", "www-authenticate", "cache-control")
+           if r.headers.get(h)}
+    return Response(content=r.content, status_code=r.status_code, headers=out,
+                    media_type=r.headers.get("content-type"))
+
+
+@app.get("/.well-known/oauth-authorization-server")
+async def ai_oauth_metadata_wd(request: Request):
+    return await _ai_proxy(request, "/.well-known/oauth-authorization-server")
+
+
+@app.get("/.well-known/oauth-protected-resource")
+async def ai_resource_metadata_wd(request: Request):
+    return await _ai_proxy(request, "/.well-known/oauth-protected-resource")
+
+
+@app.post("/oauth/register")
+async def ai_register_wd(request: Request):
+    return await _ai_proxy(request, "/oauth/register")
+
+
+@app.api_route("/oauth/authorize", methods=["GET", "POST"])
+async def ai_authorize_wd(request: Request):
+    return await _ai_proxy(request, "/oauth/authorize")
+
+
+@app.post("/oauth/token")
+async def ai_token_wd(request: Request):
+    return await _ai_proxy(request, "/oauth/token")
+
+
+@app.api_route("/mcp", methods=["GET", "POST"])
+async def ai_mcp_wd(request: Request):
+    return await _ai_proxy(request, "/mcp")
 
 
 @app.post("/api/ai/revoke")
