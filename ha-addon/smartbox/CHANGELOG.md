@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.490 (2026-12-31)
+- Drivrutinskatalog med ärlig status: sök märke/modell på sajten, i appen och på webben före installation och se vad som styrs, vad som bara läses och hur det är bevisat (riktig hårdvara, FTW-verifiering, simulator eller skuggläge först). Katalogen genereras ur drivrutinsregistren så den inte ruttnar, på alla 15 språk.
+
 ## 1.2.489 (2026-12-31)
 - **Autouppdatering på som standard (opt-out).** Nya versioner installeras automatiskt på natten (02–05) och provas: i Docker hämtar uppdateringsvakten själv bilderna och rullar tillbaka vid fel, som HA-tillägg installeras via Home Assistant med backup först (ingen automatisk återgång där). Brytare i appen, webben och Android-appen för den som hellre uppdaterar själv. Ännu grindad av flagga och bara aktiv i testhuset tills den godkänts för alla hus.
 
