@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximum vířivky. Po uplynutí času se vířivka znovu řídí svým plánem.",
   "Högst #° – badets max.": "Nejvýše #° – maximum vířivky.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Nejvýše # – maximum vířivky. Po uplynutí času se vířivka znovu řídí svým plánem.",
-  "· tillfällig #": "· dočasně #"
+  "· tillfällig #": "· dočasně #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "Režim Mimo chrání dům před mrazem na {x} °C, {x}{x}. Doma opět platí plán.{x}",
+  ". Hemma följer planen igen.": ". Doma opět platí plán.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". Kdykoli se můžete vrátit na Doma.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "Režim Mimo chrání dům před mrazem na {x} °C, nechá teplou vodu odpočívat (kde to jde, zablokuje ji v čerpadle){x}. Kdykoli se můžete vrátit na Doma."
 }

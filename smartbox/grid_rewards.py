@@ -678,7 +678,7 @@ def load_shift(config, now_ts, *, is_entitled=False, tibber_active=False,
     if not tibber_active and not heavy:
         return out
     out["active"] = True
-    out["reason"] = ("Grid Rewards-block pågår: värme och spabad flyttas undan"
+    out["reason"] = (("Grid Rewards-block pågår: värme och spabad flyttas undan" if spa_target_c is not None else "Grid Rewards-block pågår: värmen flyttas undan")
                      if tibber_active else
                      "Tibber-enheten laddar hårt mot säkringen: egna laster flyttas undan")
     if heat_target_c is not None and heat_floor_c is not None:

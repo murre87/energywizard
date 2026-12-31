@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maksimum bak mandi. Setelah waktu habis, bak mengikuti jadwalnya lagi.",
   "Högst #° – badets max.": "Maksimal #° – maksimum spa.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Maksimal # – maksimum spa. Setelah waktunya habis, spa mengikuti jadwalnya lagi.",
-  "· tillfällig #": "· sementara #"
+  "· tillfällig #": "· sementara #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "Mode Pergi melindungi rumah dari beku pada {x} °C, {x}{x}. Di rumah rencana berlaku lagi.{x}",
+  ". Hemma följer planen igen.": ". Di rumah rencana berlaku lagi.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". Anda selalu dapat kembali ke Rumah.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "Mode Pergi melindungi rumah dari beku pada {x} °C, membiarkan air panas beristirahat (diblokir di pompa bila didukung){x}. Anda selalu dapat kembali ke Rumah."
 }

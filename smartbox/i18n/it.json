@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– il massimo della vasca. Scaduto il tempo, la vasca segue di nuovo il suo programma.",
   "Högst #° – badets max.": "Al massimo #° – il massimo della vasca.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Al massimo # – il massimo della vasca. Scaduto il tempo, la vasca segue di nuovo il suo programma.",
-  "· tillfällig #": "· temporaneo #"
+  "· tillfällig #": "· temporaneo #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "La modalità Fuori casa protegge dal gelo a {x} °C, {x}{x}. A casa il piano torna valido.{x}",
+  ". Hemma följer planen igen.": ". A casa il piano torna valido.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". Puoi sempre tornare a Casa.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "La modalità Fuori casa protegge dal gelo a {x} °C, lascia riposare l'acqua calda (bloccata nella pompa dove supportato){x}. Puoi sempre tornare a Casa."
 }

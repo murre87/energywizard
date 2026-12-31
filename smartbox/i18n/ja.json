@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– スパの上限です。時間が終わると、スパは再びスケジュールに従います。",
   "Högst #° – badets max.": "最大 #° – スパの上限です。",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "最大 # – スパの上限です。時間が過ぎるとスパは再びスケジュールに従います。",
-  "· tillfällig #": "· 一時的 #"
+  "· tillfällig #": "· 一時的 #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "不在モードは家を{x} °Cで凍結防止し、{x}{x}。{x}",
+  ". Hemma följer planen igen.": "。帰宅後は計画に戻ります。",
+  ". Du kan alltid byta tillbaka till Hemma.": "。いつでもホームに戻せます。",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "不在モードは家を{x} °Cで凍結防止し、お湯を休ませ（対応ポンプでは遮断）{x}。いつでもホームに戻せます。"
 }

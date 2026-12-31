@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– mức tối đa của bồn tắm. Khi hết thời gian, bồn sẽ theo lịch trình trở lại.",
   "Högst #° – badets max.": "Tối đa #° – mức tối đa của bồn tắm.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Tối đa # – mức tối đa của bồn tắm. Khi hết thời gian, bồn tắm lại theo lịch của nó.",
-  "· tillfällig #": "· tạm thời #"
+  "· tillfällig #": "· tạm thời #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, {x}{x}. Ở nhà kế hoạch áp dụng lại.{x}",
+  ". Hemma följer planen igen.": ". Ở nhà kế hoạch áp dụng lại.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". Bạn luôn có thể chuyển lại về Nhà.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "Chế độ Vắng bảo vệ nhà khỏi đóng băng ở {x} °C, để nước nóng nghỉ (chặn trong bơm nếu được hỗ trợ){x}. Bạn luôn có thể chuyển lại về Nhà."
 }

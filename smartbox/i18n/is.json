@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– hámark baðsins. Þegar tíminn rennur út fylgir baðið áætlun sinni aftur.",
   "Högst #° – badets max.": "Að hámarki #° – hámark nuddpottins.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Að hámarki # – hámark nuddpottins. Þegar tíminn er liðinn fylgir potturinn aftur áætlun sinni.",
-  "· tillfällig #": "· tímabundið #"
+  "· tillfällig #": "· tímabundið #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "Fjarvera frostverndar húsið við {x} °C, {x}{x}. Heima gildir áætlunin aftur.{x}",
+  ". Hemma följer planen igen.": ". Heima gildir áætlunin aftur.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". Þú getur alltaf skipt aftur í Heima.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "Fjarvera frostverndar húsið við {x} °C, lætur heita vatnið hvíla (lokað í dælunni þar sem það er stutt){x}. Þú getur alltaf skipt aftur í Heima."
 }

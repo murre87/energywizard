@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– the spa's maximum. When the time runs out, the spa follows its schedule again.",
   "Högst #° – badets max.": "At most #° – the spa's maximum.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "At most # – the spa's maximum. When the time is up, the spa follows its schedule again.",
-  "· tillfällig #": "· temporary #"
+  "· tillfällig #": "· temporary #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "Away frost-protects the house at {x} °C, {x}{x}. At home the plan applies again.{x}",
+  ". Hemma följer planen igen.": ". At home the plan applies again.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". You can always switch back to Home.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "Away frost-protects the house at {x} °C, lets the hot water rest (blocked in the pump where supported){x}. You can always switch back to Home."
 }

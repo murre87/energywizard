@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– o máximo da banheira. Quando o tempo termina, a banheira volta a seguir o seu horário.",
   "Högst #° – badets max.": "No máximo #° – o máximo do spa.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "No máximo # – o máximo do spa. Quando o tempo terminar, o spa volta a seguir o seu horário.",
-  "· tillfällig #": "· temporário #"
+  "· tillfällig #": "· temporário #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "O modo Ausente protege a casa da geada a {x} °C, {x}{x}. Em casa o plano volta a aplicar-se.{x}",
+  ". Hemma följer planen igen.": ". Em casa o plano volta a aplicar-se.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". Pode sempre voltar a Casa.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "O modo Ausente protege a casa da geada a {x} °C, deixa a água quente descansar (bloqueada na bomba onde suportado){x}. Pode sempre voltar a Casa."
 }

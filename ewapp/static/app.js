@@ -594,7 +594,7 @@ function auxNote(a) {
 function awayNote(H) {
   if (H.away_why === "manual") return "Pumpen står i manuellt driftläge. Frostskyddet skickas inte till pumpen förrän det är av.";
   if (H.away_why === "shadow") return "Skuggläge är på. Läget sparas, men börvärdena skickas inte.";
-  return `Borta frostskyddar huset till ${H.away_target ?? 15} °C, ${H.away_hw_block === "blocked" || H.away_hw_block === "user_block" ? "spärrar varmvattnet i pumpen" : "låter varmvattnet vila med sänkta temperaturer"} och låter spabadet svalna. Hemma följer planen igen.${H.away_hw_block === "release_failed" ? " Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen." : ""}`;
+  return `Borta frostskyddar huset till ${H.away_target ?? 15} °C, ${H.away_hw_block === "blocked" || H.away_hw_block === "user_block" ? "spärrar varmvattnet i pumpen" : "låter varmvattnet vila med sänkta temperaturer"}${H.has_spa === false ? "" : " och låter spabadet svalna"}. Hemma följer planen igen.${H.away_hw_block === "release_failed" ? " Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen." : ""}`;
 }
 function dialCard(h) {
   // Mockens ratt: nedsänkt ränna med tick-märken, upphöjd inre skiva, ring-knopp.
@@ -648,7 +648,7 @@ function husCardDefs() {
     : [["hus-ratt", "Måltemperatur", t.ratt], ["hus-varmvatten", "Varmvatten", t.varmvatten, true, false, true],
        ["hus-spabad", "Spabad", t.spabad, true, false, true], ["hus-borta", "Hemma eller borta", t.borta],
        ["hus-effekt", "Effekt nu", t.effekt]];
-  registerCards("hus", defs);
+  registerCards("hus", H && H.has_spa === false ? defs.filter((d) => d[0] !== "hus-spabad") : defs);
 }
 function pageHus() {
   if (!H) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
@@ -2300,7 +2300,7 @@ function hotwaterSheet() {
     buzz(); try { const r = await api("home/hotwater", { value: "on", minutes: +b.dataset.x || null }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } };
 }
 function awaySheet() {
-  sheet(`<h3>Sätt huset i Borta-läge?</h3><div class="note">Borta frostskyddar huset till ${(H && H.away_target) ?? 15} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.</div>
+  sheet(`<h3>Sätt huset i Borta-läge?</h3><div class="note">Borta frostskyddar huset till ${(H && H.away_target) ?? 15} °C, låter varmvattnet vila (spärras i pumpen där det stöds)${H && H.has_spa === false ? "" : " och låter spabadet svalna"}. Du kan alltid byta tillbaka till Hemma.</div>
     <label class="note" style="display:block;margin-top:8px"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return-sheet" value="${esc(awayFuture(H && H.away_return))}" min="${nowLocalMin()}" style="max-width:100%"></label>
     <div class="note">Huset värms upp i tid före hemkomsten.</div>
     <button class="mini" data-x="yes" style="width:100%;margin-top:10px">Sätt i Borta-läge</button>
@@ -2640,8 +2640,8 @@ async function settingsSheet() {
   if (!secs.some(([s]) => s === setSec)) setSec = secs[0][0];
   const tabs = `<div class="seg segtabs">${secs.map(([s, l]) => `<button data-s="sec:${s}" class="${setSec === s ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const body = {
-    effekt: () => `${row("peak_shaving_enabled", "Effektvakt (peak shaving)")}${row("power_limit_kw", "Effektgräns", " kW")}${row("fuse_size_a", "Huvudsäkring", " A")}${row("temp_cheap", "Värmare vid billig el", "°")}${row("temp_expensive", "Sänkt värme vid dyr el", "°")}${row("indoor_min", "Komfortband lägst", "°")}${row("indoor_max", "Komfortband högst", "°")}${row("spa_normal_temp", "Spabad normal", "°")}${row("spa_low_temp", "Spabad eco-golv", "°")}` +
-      `<div class="setrow"><span>Spabadets badtider<div class="note">När ni brukar bada - utanför dem får badet svalna till eco-golvet</div></span><button class="mini" data-a="spabath">Ställ in</button></div>` +
+    effekt: () => `${row("peak_shaving_enabled", "Effektvakt (peak shaving)")}${row("power_limit_kw", "Effektgräns", " kW")}${row("fuse_size_a", "Huvudsäkring", " A")}${row("temp_cheap", "Värmare vid billig el", "°")}${row("temp_expensive", "Sänkt värme vid dyr el", "°")}${row("indoor_min", "Komfortband lägst", "°")}${row("indoor_max", "Komfortband högst", "°")}${H && H.has_spa === false ? "" : `${row("spa_normal_temp", "Spabad normal", "°")}${row("spa_low_temp", "Spabad eco-golv", "°")}`}` +
+      (H && H.has_spa === false ? "" : `<div class="setrow"><span>Spabadets badtider<div class="note">När ni brukar bada - utanför dem får badet svalna till eco-golvet</div></span><button class="mini" data-a="spabath">Ställ in</button></div>`) +
       `<div class="setrow"><span>Elpriser inkl. moms${v.nordpool_vat_enabled == null ? ' <span class="note">(nuvarande läge okänt)</span>' : ""}</span><button class="sw${v.nordpool_vat_enabled ? " on" : ""}" data-set="nordpool_vat_enabled" data-bool="1">${v.nordpool_vat_enabled == null ? "?" : ""}</button></div>` +
       `<div class="note">Styr Home Assistants egen Nord Pool-integration direkt (radera+återskapa, ingen enkel "ändra ett fält"-knapp finns i HA) - priserna växlar om efter några sekunder. Kan inte visa nuvarande läge förrän du växlat minst en gång härifrån.</div>`,
     grid: () => {
@@ -2655,12 +2655,12 @@ async function settingsSheet() {
         <div class="note" style="margin:4px 0 8px">${esc(GRD.info.who)} ${esc(GRD.info.why)}</div>
         <div class="setrow"><span>Grid Rewards påslaget<div class="note">${esc(GRD.info.until)}</div></span><button class="sw${GRD.opt_in ? " on" : ""}" data-s="gr:optin" aria-label="Grid Rewards påslaget"></button></div>
         ${(GRD.devices || []).map(dev).join("") || `<div class="note">Ingen bil eller batteri registrerad.</div>`}
-        ${GRD.shift && GRD.shift.active ? `<div class="note" style="margin-top:8px">${esc(GRD.shift.reason)} Värme och spabad flyttas undan inom dina komfortgränser; Tibbers enhet rörs aldrig.</div>` : ""}
+        ${GRD.shift && GRD.shift.active ? `<div class="note" style="margin-top:8px">${esc(GRD.shift.reason)} inom dina komfortgränser; Tibbers enhet rörs aldrig.</div>` : ""}
         <div class="note" style="margin-top:8px">${esc(GRD.info.premium)} ${esc(GRD.info.likely_label)} ${esc(GRD.info.no_password)}</div>
         <div class="setrow" style="margin-top:10px"><span>Aktiv styrning<div class="note">På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.</div><div class="note">${SHD && SHD.active ? (Array.isArray(SHD.scoped_controls) && SHD.scoped_controls.length ? `Övriga enheter planeras bara, men ${SHD.scoped_controls.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : s).join(" och ")} styrs SKARPT även i skuggläge (separat intygat).` : "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden.") : !(SHD && SHD.planner_cloud && SHD.planner_cloud.active) ? "Skuggläge gäller tills du slår på aktiv styrning." : (Array.isArray(SHD && SHD.shadowed_controls) && SHD.shadowed_controls.includes("heat_pump") ? "Skarp styrning är på, men värmepumpen väntar på bekräftelse i webdashboarden och styrs inte skarpt än." : "Skarp styrning är på.")}</div></span><button class="sw${SHD && !SHD.active && SHD.planner_cloud && SHD.planner_cloud.active ? " on" : ""}" data-s="gr:shadow" aria-label="Aktiv styrning"></button></div>`;
     },
     notiser: () => pushTestRow() + (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
-      + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${row("notify_spa_open", "Avisera: spalocket öppet")}`
+      + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${H && H.has_spa === false ? "" : row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${H && H.has_spa === false ? "" : row("notify_spa_open", "Avisera: spalocket öppet")}`
       + (NL && window.EWJournal ? `<div style="margin-top:14px">${EWJournal.notifyHtml(NL, { compact: true })}</div>` : `<div class="note" style="margin-top:14px">Hämtar skickade aviseringar…</div>`),
     logg: () => `<div class="seg">${[["", "Allt"], ["fel", "Fel"], ["varning", "Varningar"], ["notis", "Notiser"]].map(([v, t]) => `<button data-s="lg:${v}" class="${LGL === v ? "on" : ""}">${t}</button>`).join("")}</div>
       <div class="note">Allt EnergyWizard läst in, bestämt, skickat och fått för fel de senaste 6 timmarna. <a href="api/journal/download?days=2">Ladda ner 2 dygn</a> (att bifoga i en issue).</div>
