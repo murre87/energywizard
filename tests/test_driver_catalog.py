@@ -33,7 +33,8 @@ def _find(source, brand=None, driver=None, role=None):
 
 
 def test_katalogen_tacker_alla_register():
-    assert CATALOG["summary"]["brand_rows"] == len(brand_control.BRANDS)
+    assert CATALOG["summary"]["brand_rows"] == (
+        len(brand_control.BRANDS) + len(driver_catalog.EXTRA_ROWS))
     ftw = [m for m in ftw_discovery.catalog() if m["driver"] != "hello"]
     assert CATALOG["summary"]["ftw_drivers"] == len(ftw)
     assert not _find("ftw", driver="hello")  # exempeldrivrutin är inget stöd

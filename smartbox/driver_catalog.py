@@ -183,9 +183,23 @@ def _ftw_entry(meta):
     }
 
 
+# Stöd utan adapterroll i brand_control (lampor/uttag/Homey/Broadlink
+# har ingen styrroll i kontraktet) — samma ärliga nivåer, en enda plats.
+EXTRA_ROWS = (
+    ("Broadlink", "other", "styrbar_skugglage", "ha",
+     "RM4 Mini via SmartIR (tillstånd antas, ingen återkoppling)"),
+    ("Homey", "other", "styrbar_skugglage", "ha",
+     "Homey Pro beta via lokal API, skuggläge först"),
+    ("Lampor och smarta uttag", "other", "lases", "ha",
+     "lampor i HA visas och kan tändas/släckas, ej prisstyrda; "
+     "smarta uttag i opt-in-grupper"),
+)
+
+
 def build_catalog() -> dict:
     """Hela katalogen ur registren. Deterministisk ordning, ingen tid."""
     entries = [_brand_entry(*row) for row in brand_control.BRANDS]
+    entries += [_brand_entry(*row) for row in EXTRA_ROWS]
     entries += [_ftw_entry(meta) for meta in ftw_discovery.catalog()
                 if meta["driver"] != "hello"]  # exempeldrivrutin, inget stöd
     entries.sort(key=lambda e: (ROLES.index(e["role"]),
@@ -193,7 +207,7 @@ def build_catalog() -> dict:
                                 e["source"], e["id"]))
     summary = {
         "total": len(entries),
-        "brand_rows": sum(1 for e in entries if e["source"] == "brand"),
+        "brand_rows": len(brand_control.BRANDS) + len(EXTRA_ROWS),
         "ftw_drivers": sum(1 for e in entries if e["source"] == "ftw"),
         "by_proof": {p: sum(1 for e in entries if e["proof"] == p)
                      for p in PROOFS},

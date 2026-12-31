@@ -5,21 +5,21 @@
   "tests/simulator/"
  ],
  "summary": {
-  "total": 278,
-  "brand_rows": 176,
+  "total": 281,
+  "brand_rows": 179,
   "ftw_drivers": 102,
   "by_proof": {
    "ew_hardware": 9,
    "ftw_hardware": 5,
    "simulator": 11,
-   "shadow": 133,
+   "shadow": 135,
    "unproven": 42,
-   "read_only": 77,
+   "read_only": 78,
    "missing": 1
   },
   "by_control": {
-   "control": 177,
-   "read": 86,
+   "control": 179,
+   "read": 87,
    "missing": 1,
    "unknown": 14
   },
@@ -31,7 +31,7 @@
    "car": 37,
    "charger": 59,
    "spa": 10,
-   "other": 18
+   "other": 21
   }
  },
  "entries": [
@@ -5538,6 +5538,26 @@
    "search": "atmoce atmoce other"
   },
   {
+   "id": "brand:broadlink:other",
+   "source": "brand",
+   "brand": "Broadlink",
+   "name": "Broadlink",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "RM4 Mini via SmartIR (tillstånd antas, ingen återkoppling)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "broadlink other ha rm4 mini via smartir tillstand antas ingen aterkoppling"
+  },
+  {
    "id": "ftw:fronius_api",
    "source": "ftw",
    "brand": "",
@@ -5556,6 +5576,46 @@
    "protocol": "http",
    "verification": "experimental",
    "search": "fronius api fronius api other"
+  },
+  {
+   "id": "brand:homey:other",
+   "source": "brand",
+   "brand": "Homey",
+   "name": "Homey",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Homey Pro beta via lokal API, skuggläge först",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "homey other ha homey pro beta via lokal api skugglage forst"
+  },
+  {
+   "id": "brand:lampor-och-smarta-uttag:other",
+   "source": "brand",
+   "brand": "Lampor och smarta uttag",
+   "name": "Lampor och smarta uttag",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "lampor i HA visas och kan tändas/släckas, ej prisstyrda; smarta uttag i opt-in-grupper",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "lampor och smarta uttag other ha lampor i ha visas och kan tandas slackas ej prisstyrda smarta uttag i opt in grupper"
   },
   {
    "id": "ftw:myuplink",
