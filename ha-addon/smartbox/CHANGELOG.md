@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.494 (2026-12-31)
+- **Snabbare webb och automatisk versionskontroll.** Webbens filer skickas nu komprimerade och versionsmärkta filer cachas i webbläsaren, så Översikt laddar märkbart snabbare. Versionskontrollen på System är konfigurerad automatiskt från start — ingen manuell image/digest behöver anges — och autouppdateringsraden klipps inte längre på smala skärmar.
+
 ## 1.2.493 (2026-12-31)
 - **Inställningsknapparna får plats och versionsraden syns alltid.** Flikraden i Inställningar blåste upp panelens bredd så knapparna såg högerställda och tomma ut och språkvalet klipptes av bottenmenyn; nu är texten centrerad, alla knappar syns och språkvalet radbryts tre per rad. Versionsraden "Du kör vX · senaste vY" syns alltid i appen och på webdashboardens Översikt, och ett tryck uppdaterar med provkörning och automatisk återgång vid fel.
 

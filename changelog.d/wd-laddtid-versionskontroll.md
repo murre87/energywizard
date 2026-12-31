@@ -1,1 +1,0 @@
-- **Snabbare webb och automatisk versionskontroll.** Webbens filer skickas nu komprimerade och versionsmärkta filer cachas i webbläsaren, så Översikt laddar märkbart snabbare. Versionskontrollen på System är konfigurerad automatiskt från start — ingen manuell image/digest behöver anges — och autouppdateringsraden klipps inte längre på smala skärmar.
