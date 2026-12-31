@@ -1,0 +1,501 @@
+# EnergyWizard
+
+> Home energy management that finds the house's equipment itself and steers
+> heat pump, EV charging, home battery, spa and solar by electricity price.
+> Open local base (AGPL) for Home Assistant/Homey/Docker; premium cloud
+> planner is a paid add-on (49 SEK/month or 399 SEK/year, at least 30 days
+> free, payment only when a saving is shown). Site and app in 15 languages.
+
+## For AI agents
+
+- [Full agent reference (plain text)](https://murre87.github.io/energywizard/llms-full.txt): MCP tools and
+  scopes, HTTP route map, driver catalog summary, error codes, honesty rules.
+- [Machine-readable reference (JSON)](https://murre87.github.io/energywizard/data/agent-reference.json):
+  same content structured; generated from the source code, freshness-tested.
+- [Driver catalog (JSON)](https://murre87.github.io/energywizard/data/driver-catalog.json): 281
+  entries (brands + FTW drivers) with control vs read-only and exact proof
+  level per entry. Search brand/model before promising support.
+- [Live demo](https://murre87.github.io/energywizard/demo/): runs the real production battery planner module
+  in the browser (Pyodide) on fake data. No house, no account, no secrets.
+
+## Connecting a user's AI (MCP)
+
+EnergyWizard exposes MCP (Streamable HTTP, JSON-RPC) on the house's own app
+origin at `/mcp`, OAuth 2.1 + PKCE with owner consent in the app. Scopes:
+`ew.read` (default), `ew.diagnostics`, `ew.control` (max 90 days, daily limit;
+persistent changes only become proposals the owner confirms). Tools: ew_control_car, ew_get_diagnostics, ew_get_health, ew_get_history, ew_get_live, ew_get_plan, ew_get_proposal_status, ew_propose_change.
+There is no general API access and no password sharing — never ask a user
+for their EnergyWizard password.
+
+## Honesty rules when writing about EnergyWizard
+
+- Keep saving labels exact: estimated vs verified; total benefit is never
+  unlabelled "savings". elstöd is estimated electricity support, never
+  ancillary services ("stödtjänster").
+- Shadow mode = planning only, no steering. Driver proof levels
+  (ew_hardware / ftw_hardware / simulator / shadow / unproven / read_only /
+  missing) must never be upgraded in prose.
+- The open base is not crippled; premium adds the cloud planner.
+
+## Product
+
+- [Website](https://murre87.github.io/energywizard/) · [Repository](https://github.com/murre87/energywizard) · [Changelog](https://murre87.github.io/energywizard/nyheter.html)
+- [Knowledge base](https://murre87.github.io/energywizard/kunskapsbank/) · [Homey](https://murre87.github.io/energywizard/homey.html)
+
+
+# Full reference
+
+## MCP
+
+Transport: Streamable HTTP, JSON-RPC 2.0. Endpoint: /mcp (on the house's own EnergyWizard app origin).
+Auth: OAuth 2.1 authorization code + PKCE (S256 required), dynamic client registration (public client, exact redirect_uri, https or localhost). Consent only by the owner in the app. The AI gets its own scope-bound token (stored only as SHA-256 hash); existing passwords/tokens are never handed out.
+Discovery: /.well-known/oauth-authorization-server, /.well-known/oauth-protected-resource
+OAuth endpoints: POST /oauth/register, GET /oauth/authorize, POST /oauth/authorize, POST /oauth/token
+
+Scopes:
+- ew.read: Default. Live picture, plan, history, health. Read-only.
+- ew.diagnostics: Separate owner-granted scope: scrubbed journal warnings/errors and version.
+- ew.control: Separate owner-granted scope with expiry (max 90 days) and a daily action limit. Temporary car control applies directly within limits; persistent changes only become proposals the owner confirms in the app.
+
+Limits: {"access_token_ttl_s": 3600, "auth_code_ttl_s": 600, "max_control_days": 90, "default_max_control_per_day": 10, "hard_max_control_per_day": 50, "rate_limit_per_min": 120}
+
+Tools:
+- ew_control_car [ew.control] Temporary car charging control within the owner's limits: start charging now, stop, or back to automatic. Rejected honestly in shadow mode. Requires the control scope.
+  inputSchema: {"type": "object", "properties": {"car": {"type": "string"}, "action": {"type": "string", "enum": ["start", "stop", "auto"]}}, "required": ["car", "action"], "additionalProperties": false}
+- ew_get_diagnostics [ew.diagnostics] Diagnostics for troubleshooting: recent warnings/errors from the installation journal (scrubbed of secrets) and version. Requires the diagnostics scope the owner granted separately.
+  inputSchema: {"type": "object", "properties": {"hours": {"type": "number", "minimum": 1, "maximum": 72, "default": 24}}, "additionalProperties": false}
+- ew_get_health [ew.read] House health: missing/unavailable equipment, shadow or active steering, sharp-gate pauses. Read-only.
+  inputSchema: {"type": "object", "properties": {}, "additionalProperties": false}
+- ew_get_history [ew.read] Energy history: totals and power over time for the chosen range. Read-only.
+  inputSchema: {"type": "object", "properties": {"range": {"type": "string", "enum": ["24h", "7d", "30d"], "default": "24h"}}, "additionalProperties": false}
+- ew_get_live [ew.read] Live picture of the house right now: power flow (grid, solar, battery, cars, heat), car charge state and current prices. Read-only.
+  inputSchema: {"type": "object", "properties": {}, "additionalProperties": false}
+- ew_get_plan [ew.read] The steering plan ahead in plain language: what EnergyWizard plans to do and why, plus cloud planner and shadow/active mode status. Read-only.
+  inputSchema: {"type": "object", "properties": {}, "additionalProperties": false}
+- ew_get_proposal_status [ew.control] Status of a proposed persistent change: pending, confirmed, rejected or expired.
+  inputSchema: {"type": "object", "properties": {"proposal_id": {"type": "string"}}, "required": ["proposal_id"], "additionalProperties": false}
+- ew_propose_change [ew.control] Propose a persistent change. It is NOT applied: the owner confirms or rejects it in the EnergyWizard app. Kinds: shadow_mode {active: bool}, temperatures {temp_cheap, temp_expensive, indoor_min, indoor_max in °C}. Requires the control scope.
+  inputSchema: {"type": "object", "properties": {"kind": {"type": "string", "enum": ["shadow_mode", "temperatures"]}, "params": {"type": "object"}}, "required": ["kind", "params"], "additionalProperties": false}
+
+Safety:
+- Only the named tools exist; there is no general API access, no SSH, no entity secrets.
+- Tool output is scrubbed (secret keys removed, strings scrubbed).
+- Every tool call is audit-logged without payload secrets.
+- Revocation in app/web kills access and refresh tokens immediately.
+- Errors never lie: denied scope/limit/expired token is stated plainly, and failed control changes nothing.
+
+## Error codes
+
+- [mcp] -32600: JSON-RPC Invalid Request: the MCP request body was not a valid JSON-RPC request. Agent action: Fix the request envelope; do not retry unchanged.
+- [mcp] -32601: JSON-RPC Method not found: only the named EnergyWizard tools exist; there is no general API access via MCP. Agent action: Call tools/list and use a listed tool.
+- [mcp] unknown_tool: Tool result isError with 'Unknown tool: … Only the listed EnergyWizard tools exist'. Agent action: Use a tool from tools/list.
+- [mcp] scope_missing: Tool result isError: the connection lacks the scope the tool needs (ew.read / ew.diagnostics / ew.control). Agent action: Ask the owner to grant that scope in the app; never work around it.
+- [mcp] rate_limited: Tool result isError: rate limit reached for this connection. Agent action: Wait a minute and retry.
+- [mcp] daily_control_limit: Tool result isError: the owner's daily control-action limit is reached. Nothing was changed. Agent action: Stop controlling; tell the user the limit was reached.
+- [mcp] shadow_mode: Direct control is rejected while the house is in shadow mode (planning only, no steering). Agent action: Report that shadow mode blocks control; propose a change instead if the owner wants it.
+- [oauth] access_denied: OAuth redirect error=access_denied: the owner did not approve the connection. Agent action: Do not retry silently; the owner must approve in the app.
+- [oauth] invalid_client_metadata: HTTP 400 from POST /oauth/register: client metadata rejected (e.g. redirect_uri not https/localhost). Agent action: Fix registration metadata; exact redirect_uri, https or localhost.
+- [http] 401: Not logged in, or wrong credentials. App/web APIs require the house login; agents should use MCP with an owner-granted token instead. Agent action: Use the MCP OAuth flow; never ask the user for their password.
+- [http] 403: Logged in but the role may not do this (guest is read-only; some pages are owner/admin only). Agent action: Report the role limit; do not try another endpoint to bypass it.
+- [http] 409: Conflict with current state, e.g. approving a device that is no longer in the latest scan. Nothing was saved. Agent action: Re-read current state before retrying.
+- [http] 429: Too many attempts; wait a few minutes. Agent action: Back off and retry later.
+- [http] 502: The app could not reach the house web dashboard; nothing was saved. Agent action: Retry later; never claim the change was saved.
+- [http] 503: Feature not available in this version/installation (e.g. AI assistant, mobile API, push). Agent action: Tell the user it is unavailable here; suggest updating.
+- [support] EW-XXXXX: Support reference code (e.g. EW-7K3F2) shown after a support log was confirmed stored. It is a receipt for admins, not an error code and not a credential. Agent action: Quote it to support if asked; it grants no access.
+
+## Driver catalog
+
+URL: https://murre87.github.io/energywizard/data/driver-catalog.json
+Summary: {"total": 281, "brand_rows": 179, "ftw_drivers": 102, "by_proof": {"ew_hardware": 9, "ftw_hardware": 5, "simulator": 11, "shadow": 135, "unproven": 42, "read_only": 78, "missing": 1}, "by_control": {"control": 179, "read": 87, "missing": 1, "unknown": 14}, "by_role": {"heatpump": 27, "battery": 68, "solar": 55, "meter": 50, "car": 37, "charger": 59, "spa": 10, "other": 21}}
+Search brand/model before installation. Control vs read-only and the proof level are per entry; FTW production proof is not 'proven sharp' in EnergyWizard, and a simulator proof for a protocol does not prove a brand.
+
+## Demo
+
+https://murre87.github.io/energywizard/demo/ — Runs the production battery planner (smartbox/battery_plan.py, copied verbatim to docs/demo/planner/) in the browser via Pyodide on fake price/solar/load/EV data. No real house, no account, no secrets, nothing is sent anywhere; all computation is local in the tab.
+
+## HTTP routes (login-protected product UI APIs, not a stable public API)
+
+The app (ewapp) and web dashboard HTTP routes below are the product's own login-protected UI APIs, listed for orientation and debugging. They are not a stable public API and require the house login and role. Agents acting for a user must use MCP above, never the user's password.
+
+### App (ewapp) (125 routes)
+
+- GET / (index)
+- GET /.well-known/oauth-authorization-server (ai_oauth_metadata)
+- GET /.well-known/oauth-protected-resource (ai_resource_metadata)
+- GET /ai_assistant.js (ai_assistant_js)
+- GET /api/ai (ai_overview)
+- POST /api/ai/decide (ai_decide)
+- POST /api/ai/revoke (ai_revoke)
+- POST /api/approve-all (approve_all_post) — Ett tryck sparar allt och startar aktiv styrning som standard
+- GET /api/approve-card (approve_card_get) — Godkänn-planen ur senaste sökningen, eller ok:false om ingen
+- POST /api/approve-owner (approve_owner_post) — Spara ändå i skuggläge för EN osäker enhet, direkt i appen.
+- POST /api/approve-scan (approve_scan_post) — Auto-skanning (bara Home Assistant, läsande) från appen.
+- POST /api/approve-undo (approve_undo_post)
+- POST /api/auto-sharp/activate-now (auto_sharp_activate_now) — 'Slå på skarpt nu' i nedräkningskortet: motorn kör
+- POST /api/auto-sharp/opt-out (auto_sharp_opt_out) — 'Stanna i skuggläge' i nedräkningskortet (auto_sharp.py):
+- POST /api/battery/full-charge (battery_full_charge) — Periodisk full laddning: av eller var 14:e/30:e/90:e dag (ägaren).
+- POST /api/battery/topup (battery_topup) — #396: "Toppa husbatteriet nu till X %" (0 = avbryt). Motorn laddar inom säkringen tills målet eller 6 h.
+- POST /api/billing/checkout (billing_checkout) — Köpknapp: checkout-session kopplad till huset via planeraren.
+- POST /api/billing/portal (billing_portal) — Kundportalknapp: portal-session direkt för huset, utan e-postkod.
+- POST /api/car/{car}/access (car_access) — Bilens lås och luckor (om de är valda i installationen). what: lock | unlock | trunk | frunk.
+- POST /api/car/{car}/action (action)
+- GET /api/car/{car}/entities (car_entities) — Alla Home Assistant-entiteter för en bil, grupperade, med validering (giltigt värde + färskhet). Visas bara på begäran (Alla data); nyckeltal på första sidan kommer ur de validerade.
+- POST /api/car/{car}/guest (car_guest) — Gästbil på den här bilens laddbox: {"kwh": 20, "until": "07:00" | null} eller {"off": true} (#131).
+- POST /api/car/{car}/press (car_press) — Bilens knappar (blinka, tuta, väck, uppdatera data, start laddning i bilen). Fjärrstart/övrigt kräver inte lösenord; lås/luckor har egen spärr.
+- POST /api/car/{key}/trip (car_trip) — Resplan: engångsmål idag/imorgon med laddnivå (trip_plan.py). {"clear": true} tar bort den.
+- POST /api/clienterr (clienterr)
+- GET /api/control-journal (api_control_journal) — Höll vi planen? Per enhet för ett dygn (0 = idag, 1 = igår), smartbox/control_journal.py - samma i appen och webben.
+- GET /api/driver-catalog (driver_catalog_api)
+- GET /api/electricity-support-rule (electricity_support_rule_get)
+- POST /api/electricity-support-rule (electricity_support_rule_set) — Ägaren ändrar elstödsregeln (tröskel/tak/månader) utan ny release. Ogiltigt avvisas.
+- GET /api/energy (energy)
+- POST /api/energy/{what} (energy_action)
+- GET /api/energyhistory (energyhistory) — Historik-fliken: energisummor + effekt över tid (smartbox/energy_history.py, samma som webben).
+- GET /api/ev-cost (api_ev_cost) — Elbilsladdningens energi och kostnad idag, veckan, månaden (smartbox/ev_cost.py) - samma i appen och webben.
+- GET /api/flow (api_flow) — Hemskärmens "Just nu": vad som ger och drar el, samma bild som webbens Översikt (read_services.py / live_flow.py). Inloggning: mellanlagret.
+- GET /api/greeting (greeting)
+- GET /api/grid-rewards (grid_rewards_get)
+- POST /api/grid-rewards (grid_rewards_post)
+- GET /api/history (history)
+- GET /api/home (home)
+- POST /api/home/spa_ready (spa_ready)
+- POST /api/home/{what} (home_action)
+- GET /api/journal (journal_api) — Installationens logg (smartbox/ew_journal.py) - bara ägaren.
+- GET /api/journal/download (journal_download)
+- GET /api/lights (lights)
+- POST /api/lights (lights_action)
+- GET /api/log (get_log)
+- POST /api/login (login)
+- POST /api/logout (logout)
+- GET /api/mobile/ping (mobile_ping)
+- GET /api/mobile/push (mobile_push_info) — VAPID-nyckeln appen registrerar sig med + egna prenumerationer (metadata, aldrig endpoint).
+- POST /api/mobile/push (mobile_push_register)
+- POST /api/mobile/push/test (mobile_push_test) — Testnotis till den egna användarens telefoner, högst en per minut.
+- POST /api/mobile/push/unregister (mobile_push_unregister)
+- POST /api/mobile/session (mobile_session) — Växlar en giltig Bearer-token mot en 24 h ew-kaka för WebViewn. Sätter aldrig ew2.
+- GET /api/monthly-reports/{month} (api_monthly_report) — #957: notisen om månadsrapporten öppnar just den månaden i appen.
+- GET /api/news (news_state)
+- POST /api/news/cancel (news_cancel)
+- POST /api/news/dismiss (news_dismiss)
+- GET /api/news/issues (news_issues) — Fliken Nyheter: de utskickade veckobreven. Publikt innehåll, så alla inloggade roller får se det.
+- POST /api/news/subscribe (news_subscribe)
+- GET /api/notify-log (api_notify_log) — Aviseringshistorik med leveransstatus (smartbox/notify_log.py) - samma i appen och webben.
+- GET /api/notify-prefs (notify_prefs_get)
+- POST /api/notify-prefs (notify_prefs_set)
+- GET /api/onboarding-reminder (onboarding_reminder_get)
+- POST /api/onboarding-reminder/dismiss (onboarding_reminder_dismiss)
+- POST /api/onboarding-reminder/reply (onboarding_reminder_reply)
+- GET /api/ping (ping)
+- GET /api/plan (plan_api) — Hem- och Plan-fliken: planen framåt i klartext (smartbox/plan_brief.py, samma som webben). Räknas i smartbox/plan_service.py, och kan läsas från
+- GET /api/planclock (planclock_api) — Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som webben).
+- POST /api/planner/next-step-dismiss (planner_next_step_dismiss_post)
+- POST /api/planner/opt-in (planner_opt_in_post) — Slå på molnplaneringen igen från appen, samma proxy och
+- POST /api/planner/opt-out (planner_opt_out_post) — Stäng av molnplaneringen från appen: proxat till webdashboarden
+- POST /api/portal/register (portal_register) — Mejl/konto-steget i premiumkortet: samma registrering som WD
+- POST /api/pump-address (pump_address_post) — Spara Husdata-boxens adress från appen: proxat till
+- POST /api/pump-search (pump_search_post) — Sök Husdata på nätverket från appen (pumpadress-kortet):
+- GET /api/report (report)
+- GET /api/rooms (rooms) — Rummen = de valda innegivarna, live ur HA (homeassistant.room_temps) - inga fasta rum i koden.
+- GET /api/savings (savings_api) — Hem-fliken: besparing Idag/7 dagar/Månad (read_services.py / savings.py, samma formel som webben).
+- GET /api/schedule (get_schedule)
+- POST /api/schedule (set_schedule)
+- GET /api/schedule/climate (get_climate_schedule) — Kupévärme till ett klockslag (#233). Samma climate_schedule som motorn läser.
+- POST /api/schedule/climate (set_climate_schedule)
+- POST /api/secure (secure) — Lås upp och öppna luckor kräver lösenordet igen (10 minuters fönster): den som bara har telefonen upplåst kommer inte åt bilen.
+- GET /api/settings (get_settings)
+- POST /api/settings (set_setting)
+- GET /api/shadow (shadow_get)
+- POST /api/shadow (shadow_post) — Slå på skuggläge går alltid. Stänga av (skarp styrning) kräver samma
+- POST /api/shadow-report/dismiss (shadow_report_dismiss)
+- POST /api/shadow-report/extend (shadow_report_extend) — 'Stanna i skuggläge 14 dygn till' från mobilen: samma utgångsdatum
+- POST /api/spa_bath (spa_bath_set) — Badtider för spabadet (smartbox/spa_bath.py, samma som webben). Bara ägaren.
+- GET /api/state (state)
+- GET /api/stream (stream)
+- GET /api/support-approval (support_approval_get) — #559: om en begärd fullständig logg ska fråga ägaren, och om en begäran väntar.
+- POST /api/support-approval (support_approval_set)
+- GET /api/support/log-text (support_log_text) — Kopiera logg-fallbacken: exakt den sanerade text felrapporten
+- POST /api/support/request (support_request_answer) — Ägaren skickar eller avvisar en begärd fullständig logg. Avvisa skickar ingen text.
+- POST /api/support/send (support_send) — Skicka felrapport (Emil 2026-12-21, bygger på #559): samma flöde
+- GET /api/timeline (timeline_api) — Historik → Elpris: uppmätt 24 h bakåt och elpriserna framåt så långt leverantören har publicerat.
+- GET /api/tokens (list_device_tokens)
+- POST /api/tokens (create_device_token)
+- DELETE /api/tokens/{token_id} (delete_device_token)
+- POST /api/trip (trip)
+- GET /api/update-status (api_update_status) — Finns en nyare EnergyWizard eller Android-app? (smartbox/update_check.py) - samma i appen och webben.
+- GET /api/update-trial (api_update_trial)
+- POST /api/update-trial-auto (api_update_trial_auto) — Autouppdatering på som standard (opt-out). Bara ägaren ändrar.
+- POST /api/update-trial-rollback (api_update_trial_rollback)
+- POST /api/update-trial-start (api_update_trial_start)
+- GET /api/version (version)
+- GET /api/widget/summary (widget_summary_endpoint)
+- GET /app.js (appjs)
+- GET /driver_catalog.js (driver_catalog_js)
+- GET /ew_common.js (ew_common_js)
+- GET /journal.js (journal_js)
+- GET /liveflow.js (liveflow_js)
+- GET /manifest.webmanifest (manifest)
+- GET /mcp (ai_mcp_get)
+- POST /mcp (ai_mcp)
+- GET /oauth/authorize (ai_authorize)
+- POST /oauth/authorize (ai_authorize_post)
+- POST /oauth/register (ai_register)
+- POST /oauth/token (ai_token)
+- GET /planclock.js (planclock_js)
+- GET /planskyline.js (planskyline_js)
+- GET /style.css (css)
+- GET /sw.js (sw)
+
+### Web dashboard (244 routes)
+
+- GET /ai_assistant.js (ai_assistant_js_wd)
+- GET /api/ai (ai_overview_wd)
+- POST /api/ai/decide (ai_decide_wd)
+- POST /api/ai/revoke (ai_revoke_wd)
+- GET /api/auto-found (api_auto_found) — Hittat men inte sparat, med verkliga värden för verifieringskortet.
+- POST /api/auto-found/accept (api_auto_found_accept) — Verifieringsknappen: räkna om förslaget ur en färsk sökning på
+- POST /api/auto-found/dismiss (api_auto_found_dismiss) — Nej tack: kom ihåg valet för just den sensorn, tjata inte igen.
+- GET /api/auto-sharp (auto_sharp_get) — Auto-skarpt om 7 dagar (auto_sharp.py, Emil 2026-12-27): kortets
+- POST /api/auto-sharp/activate-now (auto_sharp_activate_now) — 'Slå på skarpt nu' i nedräkningskortet: samma grind som
+- POST /api/auto-sharp/opt-out (auto_sharp_opt_out) — 'Stanna i skuggläge': permanent opt-out, nedräkningen startar
+- POST /api/battery-invert (battery_invert) — Vänder tecknet på batteriets effekt (ew_settings, gäller om house_config.yaml inte anger power_invert).
+- GET /api/battery-plan-settings (api_battery_plan_settings)
+- POST /api/battery-plan-settings (api_battery_plan_settings_save)
+- GET /api/battery-power-test (api_battery_power_test) — Batteriets effekttest (smartbox/battery_power_test.py): senaste uppmätta effekt, förlopp och om det nattliga provet är på.
+- POST /api/battery-power-test/settings (api_battery_power_test_settings)
+- POST /api/battery-power-test/start (api_battery_power_test_start) — Begär provet nu (bara ägaren, med uttrycklig bekräftelse). Motorn startar det inom några sekunder.
+- POST /api/billing/checkout (api_billing_checkout) — Köpknapp: checkout-session kopplad till huset via planeraren.
+- POST /api/billing/portal (api_billing_portal) — Kundportalknapp: portal-session direkt för huset, utan e-postkod.
+- GET /api/capacity-tariff (capacity_tariff_get) — Effektavgift efter månadens högsta timmar (#141): inställningen och läget just nu (smartbox/capacity_tariff.py).
+- POST /api/capacity-tariff (capacity_tariff_set)
+- GET /api/car (api_car) — Elbil-sidan: SoC/laddstatus för båda bilarna + dagens schema (ev_charging_schedule)
+- POST /api/car/{car}/action (proxy_car_action) — Elbil-sidan: start/max/stop/auto-laddning + värm/stoppa klimatet - ewapp:s egen
+- GET /api/charger-history (api_charger_history) — Månadshistorik ur Home Assistants långtidsstatistik (#988). Ingen vendor-inloggning.
+- GET /api/connection-health (api_connection_health) — #1021: kvitto per koppling i UI - svarar elmätare/bil/laddbox/sol just nu?
+- GET /api/consumption (api_consumption) — Elförbrukning-sidan: fasströmmar/effekt just nu + senaste förklarade uppdelningen
+- GET /api/consumption-year (api_consumption_year) — Årets förbrukning (#603): köpt och använd el per månad, fördelning, kostnad per del och ett spann för hela året.
+- POST /api/consumption-year/history (api_consumption_year_history) — Läser in månader ur mallens CSV. replace=true ersätter allt inskrivet, annars läggs månaderna till.
+- GET /api/control-alerts (control_alerts) — Enheter som inte gör det EnergyWizard säger åt dem (smartbox/control_alerts.py, samma som appen) - visas överst.
+- GET /api/control-journal (api_control_journal) — Höll vi planen? Per enhet för ett dygn (0 = idag, 1 = igår), smartbox/control_journal.py - samma i appen och webben.
+- GET /api/control-owners (api_control_owners)
+- POST /api/control-owners (api_control_owners_save) — Ett tryck = sparat. {id, choice}: car:<id>/battery = ew|tibber|none,
+- GET /api/curves (api_curves) — Kurvlabb (wd2): ett dygn timme för timme - elpris, rumstemp, börvärde, utetemp och värmepumpens gång.
+- POST /api/discover (api_discover) — Entitetsväljare (Inställningar-sidan): skannar husets riktiga Home Assistant
+- POST /api/discover-modbus (api_discover_modbus) — Eget, valfritt steg - söker efter en Husdata-värmepump på det lokala nätverket
+- POST /api/discover/form (api_discover_form) — #173: guidens val (ikryssat, bilnamn, batteristorlek) sparas när man sparar installationen.
+- GET /api/discover/last (api_discover_last) — Senaste skanningens resultat (sparat på servern, #168) - eller ok: False om ingen skanning gjorts.
+- GET /api/distribution-schedules (distribution_schedules)
+- GET /api/driver-catalog (driver_catalog_wd)
+- GET /api/easee-history (api_easee_history) — Laddboxens egen månadshistorik från Easee. Lösenord och token lämnar inte svaret (#605).
+- POST /api/easee-history (api_easee_history_save)
+- GET /api/economy (api_economy) — Ekonomi-sidan: vad elen kostar att köpa idag (min/medel/max, inkl. avgifter) och
+- GET /api/economy/arbitrage (api_arbitrage_preview)
+- POST /api/economy/arbitrage (save_arbitrage_settings)
+- GET /api/economy/electricity-support (api_electricity_support)
+- POST /api/electricity-support-rule (proxy_electricity_support_rule) — Elstödsregeln ändras i ewapp (samma validering/lagring som mobilen).
+- POST /api/energy-action/{what} (proxy_energy_action) — Solceller-sidan: manuell exportgräns, prisgolv, avisering på/av - ewapp:s
+- GET /api/energyhistory (api_energyhistory) — Historik-sidan: energisummor Idag/7 dagar/30 dagar + effekt över tid + senaste värden
+- GET /api/ev-cost (api_ev_cost) — Elbilsladdningens energi och kostnad idag, veckan, månaden (smartbox/ev_cost.py) - samma i appen och webben.
+- GET /api/ev-rules (api_ev_rules) — Per bil: bara sol / maxpris för laddning från nätet (#427, #429),
+- POST /api/ev-rules (api_ev_rules_save)
+- GET /api/ferroamp-commissioning (api_ferroamp_commissioning) — #1049: Ferroamp EnergyHub-kortet i Inställningar (driftsättning utan YAML).
+- POST /api/ferroamp-commissioning (api_ferroamp_commissioning_set)
+- GET /api/flow (api_flow) — Översiktens levande bild: vad som drar/ger el just nu, bara det huset har (read_services.py / live_flow.py).
+- GET /api/forecast (api_forecast) — Prognos-sidan: kommande väder (weather_forecast) och kommande elpriser (elpriser) -
+- GET /api/ftw-drivers (ftw_drivers) — Sourcefuls FTW-drivrutiner som följer med (smartbox/ftw_drivers) och installationens egna (EW_FTW_USER_DRIVERS):
+- POST /api/generate-house-config (api_generate_house_config)
+- GET /api/genomlysning (genomlysning_get) — #986: anonym felrapportering — på/av och exakt nästa rapport (utan id, nyckel och signatur).
+- POST /api/genomlysning (genomlysning_set)
+- POST /api/genomlysning/seen (genomlysning_seen) — Kortet med exakt innehåll har visats. Först därefter får motorn skicka.
+- GET /api/grid-operators (grid_operators_get) — #1022: nätbolag föreslås ur postnummer/ort med avgifter ur bolagets
+- POST /api/grid-operators/confirm (grid_operators_confirm) — #1022: användaren bekräftar nätbolag (inte öre/kWh). Värdena hämtas ur
+- GET /api/grid-rewards (api_grid_rewards) — Opt-in-läge, status, guide och bokföring. Utan premium visas ägarskapet och
+- POST /api/grid-rewards (api_grid_rewards_save) — Sparar opt-in och ägarskap per enhet (vem/varför/till när i info-texten).
+- POST /api/grid-rewards/compensation (api_grid_rewards_compensation) — Bokför bekräftad ersättning (premium). Detektion bokförs aldrig.
+- POST /api/grid-rewards/takeover (api_grid_rewards_takeover) — Manuell övertagning (tar tillbaka enheten med tidsgräns) eller lämna tillbaka.
+- GET /api/ha-auth (api_ha_auth) — #1021: tar Home Assistant emot token? Ett utgånget token ska synas i UI med en väg ut, inte bara i loggen.
+- GET /api/ha-support (ha_support_get) — Supportåtkomst till Home Assistant i läsläge: status för ägaren.
+- POST /api/ha-support/case (ha_support_case) — Variant A: supportkortet under felvarningen. Ett tryck (efter bekräftelse
+- POST /api/ha-support/grant (ha_support_grant) — Ägaren ger tidsbegränsad supportåtkomst (24 timmar eller 7 dygn). HA-token
+- POST /api/ha-support/revoke (ha_support_revoke)
+- POST /api/ha-support/send-now (ha_support_send_now) — Ägaren skickar en HA-ögonblicksbild direkt, utan att ge stående åtkomst.
+- GET /api/heat-feedback (api_heat_feedback) — Rumsåterkoppling för värmepumpen (gpm.py Prio 5b): av / skugga / på.
+- POST /api/heat-feedback (api_heat_feedback_save)
+- GET /api/hidden-loads (api_hidden_loads) — Dolda laster (#1174): kliv mot utetemperatur + alltid-på-last ur historiken.
+- POST /api/hidden-loads/marks (api_hidden_loads_marks) — Användaren namnger/avfärdar en insikt (bara ägaren). Sparas lokalt och
+- GET /api/history-import (api_history_import) — #1020: husets förbrukning ur Home Assistants timstatistik, dag 1.
+- GET /api/historylog (api_historylog) — Historik-sidan: ew_log (familjelogg + systemhändelser) - de senaste 80 posterna,
+- POST /api/home-action/{what} (proxy_home_action) — Spabad-sidan: spa_heat/spa_auto/spa_eco, Värmepump-sidan: heat/hotwater/away - ewapp:s
+- POST /api/home-search (api_home_search) — En knapp: Sök i mitt hem. Kräver uttryckligt samtycke i kroppen,
+- POST /api/home-search/approve-all (api_home_search_approve_all) — Godkänn-allt (Emil 2026-12-24 punkt 1, aktiv standard
+- POST /api/home-search/compare-meters (api_home_search_compare_meters) — #1014: vilken kandidat beter sig som huvudmätare respektive delmätare, ur gårdagens kurvor.
+- GET /api/home-search/demo (api_home_search_demo)
+- POST /api/home-search/history-proof (api_home_search_history) — 24 h-repris för en vald givare före Spara (#1014).
+- GET /api/home-search/last (api_home_search_last) — Senaste sökningen med godkänn-plan, utan ny skanning (punkt 2):
+- POST /api/home-search/owner (api_home_search_owner_choice) — En enhets ägarval = spara den enheten i house_config (punkt 3:
+- POST /api/home-search/restore (api_home_search_restore) — Ångra: återställ house_config, ägarval och skuggläge till
+- POST /api/home-search/sum-helper (api_home_search_sum_helper) — Summa-hjälpare: förhandsvisning först, skapande bara på godkännande
+- POST /api/home-search/support-package (api_home_search_support)
+- GET /api/homey-devices (api_homey_devices) — #1046: Homey-enheter EnergyWizard kan använda, med förslag på configutdrag.
+- GET /api/hot-water-control-status (api_hot_water_control_status)
+- GET /api/hot-water-shadow-status (api_hot_water_shadow_status)
+- GET /api/house-config-status (api_house_config_status)
+- POST /api/house-config/car-phases (api_set_car_phases) — Fasval 1/3 för generic bil (Emil 2026-12-17: användaren väljer själv).
+- POST /api/house-config/car-soc (api_set_car_soc) — #596: byt bilens laddnivåsensor utan att skriva om resten av house_config.yaml.
+- GET /api/house-config/cars (api_configured_cars)
+- GET /api/house-config/charger-phases-learned (api_charger_phases_learned) — #1025: laddfaserna mätta ur huvudmätarens fasströmmar senaste 14 dygnen. Bara förslag.
+- GET /api/house-config/file (api_house_config_file) — #869: filen motorn faktiskt läser, oförändrad. Guidens skapade fil byggs från kryssen
+- POST /api/house-config/husdata (api_adopt_husdata) — #1012: Husdata-pumpen som sökningen hittade sparas direkt (ingen .env, ingen omstart).
+- POST /api/house-config/manual-car (api_add_manual_car) — Bil utan HA-integration (t.ex. Zeekr): namn, kWh, manuell laddnivå och
+- POST /api/house-config/manual-car-remove (api_remove_manual_car)
+- POST /api/house-config/manual-car-soc (api_set_manual_car_soc)
+- POST /api/house-config/ocpp-charger (api_add_ocpp_charger) — Lägg till en uppkopplad OCPP-laddbox med ett tryck (ägaren).
+- GET /api/hw-ml (api_hw_ml) — ML-styrt varmvatten (hw_ml.py): av / skugga / på.
+- POST /api/hw-ml (api_hw_ml_save)
+- GET /api/image-updates (image_updates)
+- GET /api/install-guide (api_install_guide) — Guidens läge utan ny skanning (kända fakta + var man var).
+- POST /api/install-guide/progress (api_install_guide_progress) — Spara var i checklistan man är, så guiden minns det till nästa gång.
+- GET /api/installs (installs) — System-sidan: hur många som kör EnergyWizard och med vilken utrustning (från telemetrisamlaren).
+- GET /api/installs/support (installs_support) — Sanerade loggutdrag för en felgrupp ("modul: feltyp") ur samlaren, för flottvyn. Hämtas med den här installationens
+- GET /api/journal (api_journal) — Installationens logg (smartbox/ew_journal.py): allt motorn, appen och webben skrivit - nyast först. Bara ägaren.
+- GET /api/journal/download (api_journal_download) — Supportfil: hela loggen de senaste dygnen som text - att bifoga i en issue (granska den först).
+- GET /api/lamp-menu (api_lamp_menu) — Menyns läge. Oregistrerad ägare får förklaringen + sin befintliga konfig att se,
+- POST /api/lamp-menu (api_lamp_menu_save)
+- POST /api/lamp-menu/action (api_lamp_menu_action) — Tänd/släck en grupp direkt från menyn (testknapp), med night_skip/skip som schemana.
+- GET /api/lamp-menu/entities (api_lamp_menu_entities)
+- GET /api/learned-house (api_learned_house) — #1025: vad huset lärt sig själv ur historiken — förslag med osäkerhet.
+- POST /api/learned-house/correction (api_learned_house_correction) — Användarens rättelse av en inlärd uppgift. Vinner alltid; inlärningen
+- POST /api/login (login)
+- POST /api/logout (logout)
+- GET /api/me (me)
+- GET /api/meter-editor (api_meter_editor)
+- POST /api/meter-editor (api_meter_editor_save)
+- GET /api/meter-editor/entities (api_meter_editor_entities)
+- GET /api/modbus-current (api_modbus_current) — Aktuell Modbus-anslutning (Emil 2026-12-17: kortet ska visa vad som
+- GET /api/monthly-reports (monthly_reports_list)
+- POST /api/monthly-reports/mail-settings (monthly_report_mail_settings) — Koppla en egen mailtjänst (SMTP) för månadsrapporten. Bara ägaren;
+- GET /api/monthly-reports/{month} (monthly_report_get)
+- POST /api/monthly-reports/{month}/email (monthly_report_email) — 'Skicka till min e-post' i rapporten: adressen sparas för kommande
+- GET /api/monthly-reports/{month}/pdf (monthly_report_pdf)
+- GET /api/mqtt-settings (mqtt_get) — Inställningar -> Home Assistant via MQTT (smartbox/mqtt_bridge.py). Lösenordet skickas aldrig tillbaka.
+- POST /api/mqtt-settings (mqtt_set)
+- GET /api/news (api_news_state)
+- POST /api/news/cancel (api_news_cancel)
+- GET /api/news/issues (api_news_issues) — Fliken Nyheter: de utskickade veckobreven. Publikt innehåll, så alla inloggade roller får se det.
+- POST /api/news/subscribe (api_news_subscribe)
+- GET /api/notifications (api_notifications) — Aviseringar-sidan: nuvarande på/av-läge för varje aviseringstyp (overrides-
+- POST /api/notifications/{key} (set_notification) — Växlar en aviseringstyp - samma overrides-tabell/semantik som ewapp:s notify-
+- GET /api/notify-log (api_notify_log) — Aviseringshistorik med leveransstatus (smartbox/notify_log.py) - samma i appen och webben.
+- GET /api/notify-prefs (notify_prefs_get) — Notiskategorierna och om de är på (smartbox/notify_prefs.py) - alla notiser går att stänga av.
+- POST /api/notify-prefs (notify_prefs_set)
+- GET /api/notify-target (notify_target_get)
+- POST /api/notify-target (notify_target_set)
+- GET /api/ocpp (api_ocpp_status) — Inbyggd OCPP-server: anslutna laddboxar + adressen att skriva i boxen.
+- GET /api/onboarding-reminder (api_onboarding_reminder) — Påminnelse efter 1 dygn utan mål + auto-skanning ska köra eller ej.
+- POST /api/onboarding-reminder/dismiss (api_onboarding_reminder_dismiss) — Ägaren avstår medvetet (t.ex. vill köra skuggläge): aldrig mer.
+- POST /api/onboarding-reminder/reply (api_onboarding_reminder_reply) — Svarsrutan: användaren skriver sin utrustning/fråga, svaret går
+- GET /api/overview (overview) — Fas B, sida 1 (Översikt): beslutsbanner + de åtta nyckeltalen, portade från
+- GET /api/ping (ping) — Bevisar att databaskopplingen fungerar - samma ENGINE-mönster som ewapp/smartbox.
+- GET /api/plan (api_plan) — Planen framåt i klartext: elbilens laddpass + värmepumpens grundläge enligt elpriset.
+- GET /api/planclock (api_planclock) — Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som mobilappen).
+- POST /api/planner/next-step-dismiss (planner_next_step_dismiss) — Ägaren avstår nästa-steg-kortet för molnplaneringen: stängs för
+- POST /api/planner/opt-in (planner_opt_in) — Ägaren slår på molnplaneringen igen: tidigare nej rensas och
+- POST /api/planner/opt-out (planner_opt_out) — Ägaren stänger av aktiv styrning (Emil 2026-12-27: skarp och moln
+- POST /api/planner/portal (planner_portal) — Öppnar Stripes kundportal (kortbyte/kvitton/uppsägning) när Stripe är påslaget på planner-servern.
+- POST /api/planner/register (planner_register) — 1-klicks gratis beta-registrering mot EnergyWizards molnoptimerare (energywizard-planner).
+- GET /api/planner/status (planner_status)
+- GET /api/portal (api_portal_state)
+- POST /api/portal/dismiss (api_portal_dismiss)
+- POST /api/portal/register (api_portal_register)
+- POST /api/price-contract/confirm (price_contract_confirm) — Ett tryck bekräftar husets egna pristillägg (planner-lärdom 3).
+- GET /api/price-entities (price_entities) — Prissensorer i Home Assistant med dygnets priser (Nord Pool, ENTSO-e, EPEX Spot, Energi Data Service, Octopus,
+- GET /api/price-settings (price_settings_get) — Inställningar -> Elpris och avgifter: gällande värden, länderna och ett räkneexempel.
+- POST /api/price-settings (price_settings_set)
+- POST /api/price-source (price_source_set) — Väljer prissensor i HA (tom = standard: elprisetjustnu.se i Sverige) och om priset i den är inklusive moms.
+- GET /api/pump-control (api_pump_control)
+- POST /api/pump-control (api_pump_control_set)
+- GET /api/pump-modes (api_pump_modes) — Värmepumpens driftläge per tiominuters ruta ur sensor_log: tillsats 2 > tillsats 1 > HGW > varmvatten > värme > övrigt > vilar.
+- POST /api/save-house-config (api_save_house_config)
+- GET /api/savings (api_savings) — Besparingskortet: per dag de senaste ~40 dygnen + Idag / 7 dagar / Månad. Samma formel
+- GET /api/schedule (schedule_get) — Laddschemat för hela veckan per bil (mobilappens /api/schedule).
+- POST /api/schedule (proxy_schedule) — Elbil-sidan: redigera laddschemat (klar kl/nivå per veckodag) - ewapp:s
+- GET /api/schedule/climate (climate_schedule_get) — Kupévärme till ett klockslag (#233), samma svar som mobilappen.
+- POST /api/schedule/climate (proxy_climate_schedule)
+- POST /api/secure (secure) — Lösenordet igen innan ett lås-/luckokommando går igenom - samma 10-minutersfönster
+- GET /api/sensors (sensors_get) — Temperatur- och fuktgivare i Home Assistant med förslag (innegivare, utegivare), plus nuvarande val.
+- POST /api/sensors (sensors_set)
+- POST /api/settings-action (proxy_setting) — Elförbrukning-sidan (effektvakt på/av + effektgräns) och Värmepump-sidan
+- POST /api/setup/ha (api_setup_ha) — Testar och sparar adress + token till Home Assistant (bara ägaren).
+- GET /api/setup/ha-suggest (api_setup_ha_suggest) — #1013: Home Assistant hittad i lokala nätet (Docker-drift), som förslag till adressfältet. Sparas aldrig här.
+- POST /api/setup/password (api_setup_password) — Första lösenordet. Går bara när inget lösenord finns; loggar in direkt.
+- GET /api/setup/status (api_setup_status) — Vad som saknas. Öppen före inloggning, men avslöjar inget utöver ja/nej.
+- GET /api/shadow (shadow_get) — Skuggläget (smartbox/shadow.py): på/av och vad EnergyWizard hade gjort de senaste dygnen.
+- POST /api/shadow (shadow_set)
+- GET /api/shadow-report (shadow_report_get) — Skugglägesrapporten (shadow_report.py): beslutet efter 14 dygn i skuggläge
+- POST /api/shadow-report/dismiss (shadow_report_dismiss)
+- POST /api/shadow-report/extend (shadow_report_extend) — 'Stanna i skuggläge 14 dygn till': utgångsdatumet flyttas fram och
+- GET /api/sign-settings (sign_settings_get) — #171: effektgivarnas tecken (batteri, nät) - valen i webben, och om house_config.yaml låser dem.
+- POST /api/sign-settings (sign_settings_set)
+- GET /api/smart-plug-status (api_smart_plug_status) — #217: read-only status/besparing för inskrivna smarta kontakter (smartbox/smart_plug_status.py).
+- GET /api/snapshot-status (api_snapshot_status)
+- GET /api/solar (api_solar) — Solceller-sidan: produktion, dagens energi, exportgräns och husbatteriet - allt
+- GET /api/solar-forecast-settings (solar_forecast_settings_get)
+- POST /api/solar-forecast-settings (solar_forecast_settings_save)
+- GET /api/solar-order (api_solar_order) — #430: ordningen för solöverskottet. #984: laster huset inte har märks
+- POST /api/solar-order (api_solar_order_save)
+- GET /api/solar-payback (api_solar_payback) — Solcellernas nytta månad för månad, per år och totalt, med återbetalning (#599, #602).
+- POST /api/solar-payback/history (api_solar_payback_history) — Läser in månader ur mallens CSV. replace=true ersätter allt inskrivet, annars läggs/ersätts bara månaderna i filen.
+- POST /api/solar-payback/settings (api_solar_payback_settings)
+- GET /api/spa (api_spa) — Spabad-sidan: temperatur, mål, värmarstatus och signalstyrka (RF-kanal till
+- POST /api/spa-bath (spa_bath_set)
+- GET /api/storage-health (api_storage_health) — #1021: disk och databas, med varning långt före full disk. Bara läsning, cachas tio minuter.
+- GET /api/support-approval (support_approval_get) — #559: om en begärd fullständig logg ska fråga ägaren, och om en begäran väntar.
+- POST /api/support-approval (support_approval_set)
+- GET /api/support-diag (support_diag_get) — #227: felsökningsutdrag vid fel — på som standard, kan stängas av.
+- POST /api/support-diag (support_diag_set)
+- GET /api/support-quarters (api_support_quarters) — #386: felsökning per kvart - beställt mot uppmätt per enhet, pris, uppmätt energi och täckning (bara läsning).
+- GET /api/support/log-text (api_support_log_text) — Kopiera logg-fallbacken: exakt den sanerade text felrapporten
+- POST /api/support/request (api_support_request) — Ägaren skickar eller avvisar en begärd fullständig logg. Avvisa skickar ingen text.
+- POST /api/support/send (api_support_send) — Skicka felrapport (Emil 2026-12-21, bygger på #559): frivilligt
+- GET /api/system_test (api_system_test) — "Testa ditt system": vilka tester som finns och hur det gick (smartbox/system_test.py). Motorn skriver förloppet i
+- POST /api/system_test/start (api_system_test_start) — Begär testet (bara ägaren, och bara med uttryckligt bekräftande). Läsningarna körs alltid; styrtesterna väljs i tests.
+- GET /api/temperatures (api_temperatures) — Temperaturer-sidan: rummen är de valda innegivarna (homeassistant.room_temps, samma som appens /api/rooms).
+- POST /api/tesla/access (proxy_tesla_access) — Lås/lås upp bilen, öppna/stäng luckor - ewapp:s /api/tesla/access. Allt utom 'lock'
+- GET /api/tesla/access-state (tesla_access_state) — Lås-/luckostatus (låst/upplåst, bak-/frontlucka öppen) för Elbil-sidan - ewapp:s
+- GET /api/timeline (api_timeline) — Dygnet timme för timme: uppmätt 24 h bakåt och framåt så långt elpriserna räcker (timeline.py).
+- GET /api/tokens (list_device_tokens)
+- POST /api/tokens (create_device_token)
+- DELETE /api/tokens/{token_id} (delete_device_token)
+- GET /api/ui-prefs (api_ui_prefs)
+- POST /api/ui-prefs (api_ui_prefs_save)
+- GET /api/update-status (api_update_status) — Finns en nyare EnergyWizard? (smartbox/update_check.py) - samma i appen och webben. None = inte känt än.
+- GET /api/update-trial (api_update_trial)
+- POST /api/update-trial-auto (api_update_trial_auto) — Autouppdatering på som standard (opt-out). Bara ägaren ändrar.
+- POST /api/update-trial-rollback (api_update_trial_rollback)
+- POST /api/update-trial-start (api_update_trial_start)
+- GET /api/updates (updates) — System-sidan: vilka containrar på hela NUC:en (inte bara EnergyWizard) har en
+- GET /api/verification (verification_get) — Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet
+- POST /api/verification/activate (verification_activate) — Starta skarp styrning (topp 3 punkt 3): bakgrundsverifieringen är
+- POST /api/verification/comfort (verification_comfort) — #980: Ändra gränser i komfortkortet sparar server-side (ew_settings
+- POST /api/verification/draft (verification_draft) — Spara delbekräftelser server-side så de överlever omladdning/omstart och
+- POST /api/verification/fuse (verification_fuse) — Entitetshälsa A: huvudsäkringens storlek vald i verifieringskortet
+- POST /api/verification/sanity (verification_sanity) — Planner-lärdom 1+5: ägarens svar på en sanity-fråga i
+- GET /api/version (api_version) — Running dashboard build and freshness for the configured release channel.
+- GET /driver_catalog.js (driver_catalog_js_wd)
+- GET /ew_common.js (ew_common_js)
+- GET /journal.js (journal_js)
+- GET /liveflow.js (liveflow_js)
+- GET /mobile (mobile_redirect)
+- GET /planclock.js (planclock_js)
+- GET /planskyline.js (planskyline_js)
+- GET /wd2 (wd2_redirect)
+- GET /wd2/ (wd2_spa)
+- GET /wd2/{sub:path} (wd2_spa)
+- GET /{full_path:path} (spa)
+
+## Honesty rules
+
+- Savings figures must keep their labels: estimated vs verified; total benefit is never unlabelled 'savings'.
+- elstöd (electricity support) is estimated support, never 'stödtjänster' (ancillary services).
+- Shadow mode means planning only: no steering happens, and control attempts are rejected.
+- Driver proof levels are exact: ew_hardware, ftw_hardware, simulator, shadow, unproven, read_only, missing. Never upgrade a proof level in prose.
+- The demo runs the real battery planner module in the browser on fake data. It is not connected to any house and its numbers are not a savings promise.

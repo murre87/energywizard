@@ -1,0 +1,43 @@
+# EnergyWizard
+
+> Home energy management that finds the house's equipment itself and steers
+> heat pump, EV charging, home battery, spa and solar by electricity price.
+> Open local base (AGPL) for Home Assistant/Homey/Docker; premium cloud
+> planner is a paid add-on (49 SEK/month or 399 SEK/year, at least 30 days
+> free, payment only when a saving is shown). Site and app in 15 languages.
+
+## For AI agents
+
+- [Full agent reference (plain text)](https://murre87.github.io/energywizard/llms-full.txt): MCP tools and
+  scopes, HTTP route map, driver catalog summary, error codes, honesty rules.
+- [Machine-readable reference (JSON)](https://murre87.github.io/energywizard/data/agent-reference.json):
+  same content structured; generated from the source code, freshness-tested.
+- [Driver catalog (JSON)](https://murre87.github.io/energywizard/data/driver-catalog.json): 281
+  entries (brands + FTW drivers) with control vs read-only and exact proof
+  level per entry. Search brand/model before promising support.
+- [Live demo](https://murre87.github.io/energywizard/demo/): runs the real production battery planner module
+  in the browser (Pyodide) on fake data. No house, no account, no secrets.
+
+## Connecting a user's AI (MCP)
+
+EnergyWizard exposes MCP (Streamable HTTP, JSON-RPC) on the house's own app
+origin at `/mcp`, OAuth 2.1 + PKCE with owner consent in the app. Scopes:
+`ew.read` (default), `ew.diagnostics`, `ew.control` (max 90 days, daily limit;
+persistent changes only become proposals the owner confirms). Tools: ew_control_car, ew_get_diagnostics, ew_get_health, ew_get_history, ew_get_live, ew_get_plan, ew_get_proposal_status, ew_propose_change.
+There is no general API access and no password sharing — never ask a user
+for their EnergyWizard password.
+
+## Honesty rules when writing about EnergyWizard
+
+- Keep saving labels exact: estimated vs verified; total benefit is never
+  unlabelled "savings". elstöd is estimated electricity support, never
+  ancillary services ("stödtjänster").
+- Shadow mode = planning only, no steering. Driver proof levels
+  (ew_hardware / ftw_hardware / simulator / shadow / unproven / read_only /
+  missing) must never be upgraded in prose.
+- The open base is not crippled; premium adds the cloud planner.
+
+## Product
+
+- [Website](https://murre87.github.io/energywizard/) · [Repository](https://github.com/murre87/energywizard) · [Changelog](https://murre87.github.io/energywizard/nyheter.html)
+- [Knowledge base](https://murre87.github.io/energywizard/kunskapsbank/) · [Homey](https://murre87.github.io/energywizard/homey.html)
