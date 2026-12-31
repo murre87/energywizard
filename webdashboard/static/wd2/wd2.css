@@ -181,7 +181,7 @@ html.w2m main .card { padding:13px; }
 html.w2m .topbar { padding:0 8px; gap:5px; min-width:0; }
 html.w2m #menubtn { display:none !important; }
 html.w2m #classicbtn { display:none; }
-html.w2m .running-version { display:none; }
+html.w2m .running-version { display:block; margin-left:14px; font-size:.68rem; opacity:.85; }
 html.w2m #house-id { display:none; }
 html.w2m .brand-block { min-width:0; flex:0 1 auto; }
 html.w2m .brand { min-width:0; overflow:hidden; gap:7px; }

@@ -1866,12 +1866,13 @@ function verText() {                                   // versionsrad kör/senas
   const latest = u && u.latest ? ` · <span>senaste</span> v${esc(u.latest)}${u.outdated ? "" : " ✓"}` : "";
   return `<span>Du kör</span> v${esc(shown)}${latest}`;
 }
-function verBadge() {
-  const u = UPD && UPD.status, t = verText();
-  if (!t) return "";
+function verBadge() {   // diskret i headern (Emil 2027-01-01): v1.1034 ✓, eller ⬆ v1.1034 → v1.1035 tryckbar
+  const u = UPD && UPD.status, v = (u && u.running) || (S && S.version);
+  if (!v || ["dev", "local", "unknown"].includes(String(v).toLowerCase())) return "";
+  const shown = /^[0-9a-f]{40}$/.test(v) ? v.slice(0, 7) : v;
   if (u && u.outdated && u.latest)
-    return `<button class="ver" data-a="update" style="color:var(--warn);background:none;border:0;padding:0;font:inherit;cursor:pointer">⬆️ ${t} · <span>tryck för att uppdatera</span></button>`;
-  return `<span class="ver note">${t}</span>`;
+    return `<button class="ver" data-a="update" title="tryck för att uppdatera" style="color:var(--warn);background:none;border:0;padding:0;font:inherit;font-size:.72rem;cursor:pointer">⬆ v${esc(shown)} → v${esc(u.latest)}</button>`;
+  return `<span class="ver note" style="font-size:.72rem">v${esc(shown)}${u && u.latest ? " ✓" : ""}</span>`;
 }
 function versionFooter() {                             // versionsrad längst ner i Inställningar; tryck uppdaterar (provkörning/rollback)
   const u = UPD && UPD.status, t = verText();
