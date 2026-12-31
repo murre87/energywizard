@@ -4,6 +4,10 @@ The System page can compare a running image's immutable manifest digest with a
 registry tag, independently of Watchtower. Checks fetch manifests only: they never
 pull image layers, restart containers, or change deployment pins.
 
+A Home Assistant add-on install does not set these variables. The System page
+uses Supervisor and the add-on version check instead, and does not ask for an
+image or running digest.
+
 Set these environment variables on the **webdashboard process** (the all-in-one
 image also runs this process):
 

@@ -79,7 +79,8 @@ def test_image_update_endpoint_passes_manual_refresh(wd, monkeypatch):
     checker = MagicMock()
     checker.check.return_value = {"status": "update_available"}
     monkeypatch.setattr(wd, "IMAGE_UPDATES", checker)
-    assert _run(wd.image_updates(_FakeRequest(), force=True)) == {"status": "update_available"}
+    out = _run(wd.image_updates(_FakeRequest(), force=True))
+    assert out["status"] == "update_available"
     checker.check.assert_called_once_with(True)
 
 

@@ -5878,15 +5878,20 @@ async function loadImageUpdates(force) {
     const ver = us && ((us.status && us.status.running) || us.version);
     const labels = {checking: "Kontrollerar uppdateringar…", up_to_date: "Du kör senaste versionen", update_available: "Ny version tillgänglig",
       error: "Kunde inte kontrollera uppdateringar", not_configured: "Versionskontroll är inte konfigurerad"};
+    const addon = !!(d.addon || (us && us.status && us.status.kind === "addon"));
+    const digestCard = !addon || !!d.image;
+    const statusText = labels[d.status] || (addon && d.status === "unknown" ? "" : labels.error);
     const when = d.last_success_at ? new Date(d.last_success_at * 1000).toLocaleString(((window.I18N && window.I18N.locale) || "sv-SE")) : "–";
     panel.innerHTML = `<div class="card" style="margin-bottom:16px">
-      <h2>EnergyWizard – uppdateringar</h2>${ver && ver !== "dev" && ver !== "local" ? `<div style="font-size:1.4rem;font-weight:800;margin:6px 0"><span>Version</span> ${esc(ver)}</div>` : ""}<b>${esc(labels[d.status] || labels.error)}</b>
+      <h2>EnergyWizard – uppdateringar</h2>${ver && ver !== "dev" && ver !== "local" ? `<div style="font-size:1.4rem;font-weight:800;margin:6px 0"><span>Version</span> ${esc(ver)}</div>` : ""}${statusText ? `<b>${esc(statusText)}</b>` : ""}
       <div class="note"><span>Senast kontrollerad utan fel</span>: ${esc(when)}</div>
       ${d.image ? `<div class="note">${esc(d.image)}</div>` : ""}
-      ${d.status === "not_configured" ? '<div class="note">Installationen behöver ange image och körande digest. Se guiden för versionskontroll.</div>' : ""}
+      ${d.status === "not_configured" && digestCard ? '<div class="note">Installationen behöver ange image och körande digest. Se guiden för versionskontroll.</div>' : ""}
+      ${addon && !d.image ? '<div class="note">EnergyWizard uppdateras som tillägg i Home Assistant: Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard och tryck Uppdatera.</div>' : ""}
+      ${addon && d.status === "update_available" && d.latest ? `<div class="note">${esc(d.latest)}</div>` : ""}
       ${d.error ? `<div class="note">${esc(d.error)}</div>` : ""}
-      ${d.interval_seconds ? `<div class="note">Automatisk kontroll var ${d.interval_seconds / 3600} timme. Manuella kontroller har 30 sekunders väntetid.</div>` : ""}
-      <button class="icobtn" id="imagechecknow" style="margin-top:10px" ${d.status === "not_configured" ? "disabled" : ""}>Sök efter uppdateringar</button>
+      ${d.interval_seconds && digestCard ? `<div class="note">Automatisk kontroll var ${d.interval_seconds / 3600} timme. Manuella kontroller har 30 sekunders väntetid.</div>` : ""}
+      <button class="icobtn" id="imagechecknow" style="margin-top:10px" ${d.status === "not_configured" && digestCard ? "disabled" : ""}>Sök efter uppdateringar</button>
     </div>`;
     const checkBtn = panel.querySelector("#imagechecknow");          // sidan kan ha bytts medan svaret hämtades: då finns ingen knapp att koppla
     if (checkBtn) checkBtn.onclick = () => loadImageUpdates(true);
