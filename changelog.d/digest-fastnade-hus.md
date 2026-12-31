@@ -1,1 +1,0 @@
-- **Installationsdigesten säger rätt sak om fastnade hus.** Utrustning och mätare som syns i telemetrin räknas som sparade även när steget saknas från en gammal klient, tysta hus beskrivs som tysta först, och varje rad visar exakt vad som saknas.

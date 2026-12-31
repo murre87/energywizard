@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.484 (2026-12-31)
+- **Installationsdigesten säger rätt sak om fastnade hus.** Utrustning och mätare som syns i telemetrin räknas som sparade även när steget saknas från en gammal klient, tysta hus beskrivs som tysta först, och varje rad visar exakt vad som saknas.
+
 ## 1.2.483 (2026-12-30)
 - **Tvångsvärme med tillfällig temperatur och sluttid.** När du slår på spabadets tvångsvärme i appen eller webdashboarden väljer du nu vilken temperatur badet ska värmas till och när tvångsvärmen ska sluta. Den tillfälliga temperaturen och sluttiden visas tydligt, du kan avbryta när som helst, och när tiden gått ut följer badet sitt schema igen. Temperaturen kan aldrig sättas över badets max.
 
