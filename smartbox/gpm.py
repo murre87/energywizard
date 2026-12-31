@@ -1621,18 +1621,19 @@ class GlobalPriorityManager:
             _hw_block = state.get('away_hw_block_status')
             _hw_word = ("varmvatten spärrat av pumpen" if _hw_block in ("blocked", "user_block")
                         else "varmvatten vilar med sänkta temperaturer")
+            _spa_word = " Spabad i dvala," if state.get('has_spa', True) else ""
             if state.get('away_recovering'):
                 actions["pump_mode"] = "CHEAP"
                 # Rampat börvärde (högst +1,5 °C över inne) när motorn räknat fram det.
                 actions["pump_target_temp"] = state.get('away_ramp_target') or state.get('temp_cheap', 22.0)
                 heat_override = "bortaläget"
-                actions["log"].append(f"✈️ Prio 5.5 (BORTA): Återgångsfas aktiv! Värmer huset inför hemkomst.{" Spabad i dvala," if state.get('has_spa', True) else ""} {_hw_word}.")
+                actions["log"].append(f"✈️ Prio 5.5 (BORTA): Återgångsfas aktiv! Värmer huset inför hemkomst.{_spa_word} {_hw_word}.")
             else:
                 actions["pump_mode"] = "EXPENSIVE"
                 _away_target = state.get('away_target_temp') or 15.0
                 actions["pump_target_temp"] = float(_away_target)
                 heat_override = "bortaläget"
-                actions["log"].append(f"✈️ Prio 5.5 (BORTA): Bortaläge aktivt. Huset frostskyddas ({float(_away_target):g}°C).{" Spabad i dvala," if state.get('has_spa', True) else ""} {_hw_word}.")
+                actions["log"].append(f"✈️ Prio 5.5 (BORTA): Bortaläge aktivt. Huset frostskyddas ({float(_away_target):g}°C).{_spa_word} {_hw_word}.")
 
         # --- Prio 5.8: PREDIKTIVT VARMVATTEN (AI Dusch) ---
         hw_prob = state.get('hw_probability', 0.0)
