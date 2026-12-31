@@ -6872,5 +6872,13 @@
   "Gäller i": "Válido por",
   "Styrning gäller högst 90 dygn.": "O controle é válido por no máximo 90 dias.",
   "Högst styråtgärder per dygn": "Ações de controle máximas por dia",
-  "Godkänn": "Aprovar"
+  "Godkänn": "Aprovar",
+  "Uppdatera med provkörning": "Atualizar com teste",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "A nova versão é testada. Se falhar ou não for comprovada saudável a tempo, a instalação volta sozinha à versão antiga.",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "O Home Assistant faz primeiro uma cópia de segurança. Se algo correr mal, repõe a cópia no Home Assistant.",
+  "Provkörning pågår": "Teste em curso",
+  "Uppdateringen startade inte.": "A atualização não começou.",
+  "Bara ägaren kan uppdatera": "Só o proprietário pode atualizar",
+  "Bara ägaren kan avbryta uppdateringen": "Só o proprietário pode cancelar a atualização",
+  "självprov vid start": "autoverificação no arranque"
 }

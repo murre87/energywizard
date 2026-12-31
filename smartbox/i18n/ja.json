@@ -6872,5 +6872,13 @@
   "Gäller i": "有効期間",
   "Styrning gäller högst 90 dygn.": "制御は最大90日間有効です。",
   "Högst styråtgärder per dygn": "1日あたりの制御アクション上限",
-  "Godkänn": "承認"
+  "Godkänn": "承認",
+  "Uppdatera med provkörning": "試行付きで更新",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "新しいバージョンを試します。クラッシュしたり、時間内に正常と証明されなければ、インストールは自動で古いバージョンに戻ります。",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "Home Assistant が先にバックアップを取ります。問題が起きたら Home Assistant でバックアップを復元してください。",
+  "Provkörning pågår": "試行中",
+  "Uppdateringen startade inte.": "更新は開始されませんでした。",
+  "Bara ägaren kan uppdatera": "更新できるのは所有者だけです",
+  "Bara ägaren kan avbryta uppdateringen": "更新を取り消せるのは所有者だけです",
+  "självprov vid start": "起動時の自己確認"
 }

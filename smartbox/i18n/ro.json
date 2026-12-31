@@ -6872,5 +6872,13 @@
   "Gäller i": "Valabil",
   "Styrning gäller högst 90 dygn.": "Controlul este valabil cel mult 90 de zile.",
   "Högst styråtgärder per dygn": "Acțiuni de control maxime pe zi",
-  "Godkänn": "Aprobă"
+  "Godkänn": "Aprobă",
+  "Uppdatera med provkörning": "Actualizează cu probă",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "Versiunea nouă este probată. Dacă se blochează sau nu este dovedită sănătoasă la timp, instalarea revine singură la versiunea veche.",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "Home Assistant face mai întâi o copie de rezervă. Dacă ceva merge rău, restaurați copia în Home Assistant.",
+  "Provkörning pågår": "Proba este în curs",
+  "Uppdateringen startade inte.": "Actualizarea nu a pornit.",
+  "Bara ägaren kan uppdatera": "Doar proprietarul poate actualiza",
+  "Bara ägaren kan avbryta uppdateringen": "Doar proprietarul poate anula actualizarea",
+  "självprov vid start": "autoverificare la pornire"
 }

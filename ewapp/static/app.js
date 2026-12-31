@@ -1905,7 +1905,22 @@ function updateSheet() {
   const u = (UPD && UPD.status) || {};
   const how = u.kind === "addon" ? "Öppna Home Assistant → <b>Inställningar → Tillägg → ⋮ → Sök efter uppdateringar</b>, öppna sedan <b>EnergyWizard</b> och tryck <b>Uppdatera</b>." : u.install === "commit" ? "<span>Hämta den nya bilden och starta om containern, eller låt Watchtower göra det:</span> <code>docker pull ghcr.io/murre87/energywizard:latest</code>" : "Hämta den nya bilden (<code>docker compose pull</code> och starta om) eller låt Watchtower göra det.";
   const behind = u.versions_behind != null ? ` <span>Du ligger ${u.versions_behind} versioner efter.</span>` : "";
-  sheet(`<h3><span>Ny version: ${esc(u.latest || "")}</span></h3><div class="note" style="margin-bottom:8px"><span>Du kör ${esc(u.running || "en äldre version")}.</span>${behind} <span>Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</span></div><p>${how}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a><button class="mini" data-a="updatedismiss">Visa inte igen för den här versionen</button></div>`);
+  sheet(`<h3><span>Ny version: ${esc(u.latest || "")}</span></h3><div class="note" style="margin-bottom:8px"><span>Du kör ${esc(u.running || "en äldre version")}.</span>${behind} <span>Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</span></div><p id="updtrialhow">${how}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" id="updtrial" hidden style="font-weight:700">Uppdatera med provkörning</button><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a><button class="mini" data-a="updatedismiss">Visa inte igen för den här versionen</button></div>`);
+  api("update-trial").then((tr) => {
+    if (!tr || !tr.enabled) return;
+    const btn = document.getElementById("updtrial");
+    const howEl = document.getElementById("updtrialhow");
+    if (!btn) return;
+    btn.hidden = false;
+    if (howEl) howEl.textContent = tr.automatic_rollback
+      ? "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen."
+      : "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.";
+    btn.onclick = async () => {
+      btn.disabled = true; btn.textContent = "Provkörning pågår";
+      try { await api("update-trial-start", {}); }
+      catch (e) { btn.disabled = false; btn.textContent = "Uppdatera med provkörning"; toast("⚠ " + (e.message || "Uppdateringen startade inte."), 6000); }
+    };
+  }).catch(() => {});
 }
 // unslop 2026-11: överst priset just nu och hur det ligger (i stället för en slumpad rad)
 function priceCard() {

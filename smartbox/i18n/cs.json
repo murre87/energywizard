@@ -6872,5 +6872,13 @@
   "Gäller i": "Platí",
   "Styrning gäller högst 90 dygn.": "Ovládání platí nejvýše 90 dní.",
   "Högst styråtgärder per dygn": "Maximálně ovládacích akcí denně",
-  "Godkänn": "Schválit"
+  "Godkänn": "Schválit",
+  "Uppdatera med provkörning": "Aktualizovat se zkušebním provozem",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "Nová verze se vyzkouší. Pokud spadne nebo se včas neprokáže jako zdravá, instalace se sama vrátí na starou verzi.",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "Home Assistant nejprve vytvoří zálohu. Pokud se něco pokazí, zálohu obnovíte v Home Assistant.",
+  "Provkörning pågår": "Zkušební provoz běží",
+  "Uppdateringen startade inte.": "Aktualizace se nespustila.",
+  "Bara ägaren kan uppdatera": "Aktualizovat může jen vlastník",
+  "Bara ägaren kan avbryta uppdateringen": "Aktualizaci může zrušit jen vlastník",
+  "självprov vid start": "samokontrola při startu"
 }

@@ -6872,5 +6872,13 @@
   "Gäller i": "有效期",
   "Styrning gäller högst 90 dygn.": "控制權限最長有效 90 天。",
   "Högst styråtgärder per dygn": "每日控制動作上限",
-  "Godkänn": "核准"
+  "Godkänn": "核准",
+  "Uppdatera med provkörning": "以試運行更新",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "新版本會先試運行。若當機或未能及時證明正常，安裝會自動回到舊版本。",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "Home Assistant 會先備份。若出問題，請在 Home Assistant 中還原備份。",
+  "Provkörning pågår": "試運行進行中",
+  "Uppdateringen startade inte.": "更新未啟動。",
+  "Bara ägaren kan uppdatera": "只有屋主可以更新",
+  "Bara ägaren kan avbryta uppdateringen": "只有屋主可以取消更新",
+  "självprov vid start": "啟動時自我檢查"
 }
