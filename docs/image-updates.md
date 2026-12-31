@@ -4,8 +4,12 @@ The System page can compare a running image's immutable manifest digest with a
 registry tag, independently of Watchtower. Checks fetch manifests only: they never
 pull image layers, restart containers, or change deployment pins.
 
-Set these environment variables on the **webdashboard process** (the all-in-one
-image also runs this process):
+This is configured automatically in the published images: each image knows
+its own repository (`EW_UPDATE_IMAGE` is baked in), the running digest is
+reported by the updater agent through the shared heartbeat file when it
+runs, and otherwise the baked `APP_VERSION` is compared with the latest
+image's version. No manual setup is needed. The variables below remain as
+overrides, e.g. for Kubernetes pins:
 
 | Variable | Meaning |
 | --- | --- |
@@ -23,13 +27,13 @@ cooldown shared by manual checks. Failed checks show an error and retain the las
 successful check timestamp, never an old green status. Checks are per dashboard
 process; multiple replicas each maintain their own cache and schedule.
 
-Missing image metadata displays Not configured. The checker does not discover its
-own running digest: neither Docker nor the Kubernetes downward API automatically
-exposes it as an environment variable. Deployment tooling must supply the actual
-digest and update it together with every image pin. A stale supplied digest will
-produce a stale comparison. Never resolve the current `latest` tag to infer what
-is already running. Use a registry manifest/index digest, not a Docker image
-configuration ID. No Docker socket, service-account token, or cluster RBAC is needed.
+When neither a digest nor a version can be determined (development builds),
+the page displays Not configured. A stale supplied digest will produce a stale
+comparison. Never resolve the current `latest` tag to infer what is already
+running. Use a registry manifest/index digest, not a Docker image
+configuration ID. No Docker socket, service-account token, or cluster RBAC is
+needed in the dashboard; the updater agent, when present, is the only part
+with socket access and it only reports what is already running.
 
 ## Docker Compose example
 
