@@ -339,8 +339,28 @@ function savingsCardHtml(d) {
       <div class="note" style="margin-top:6px">${sub}</div>
       ${useBenefitHero ? contractIntervalHtml(b) : ""}
       ${useBenefitHero ? benefitRowsHtml(b) : savingsSinceStart(d)}
+      ${hindsightHtml(d)}
       <div id="savingsbars" style="height:90px;margin-top:8px"></div>
+      <div id="whypanel"></div>
     </div>`;
+}
+
+function hindsightHtml(d) {                        // bevisföring: facit i efterhand + varför-knapp
+  const hs = d && d.hindsight;
+  const btn = `<button class="link" id="whybtn">Varför gjorde huset så här?</button>`;
+  if (!hs || hs.pct == null) return `<div class="note" style="margin-top:6px">${btn}</div>`;
+  return `<div class="note" style="margin-top:6px"><span>Facit i efterhand</span>: <b data-noi18n>${hs.pct.toFixed(0)} %</b> <span>av bästa möjliga tajmning senaste ${hs.days} dygn</span> ${btn}</div>`;
+}
+async function whyPanel(slot) {
+  let d = null;
+  try { d = await api("api/why"); } catch (e) { d = null; }
+  const item = (it) => `<div class="note" style="margin-top:4px">${esc(it.icon || "")} <b>${esc(it.label || "")}</b> – ${esc(it.text || "")}</div>`;
+  const cur = d && d.current && d.current.length ? d.current.map(item).join("") : `<div class="note">Inga beslut ännu. När motorn utvärderat huset visas besluten här.</div>`;
+  const ch = d && d.changes && d.changes.length ? `<h4 style="margin-top:10px">Senaste beslutsväxlingarna</h4>` + d.changes.map((c) => `<div class="note" style="margin-top:6px"><b data-noi18n>${esc(String(c.at || "").slice(5, 16).replace("T", " "))}</b></div>` + (c.items || []).map(item).join("")).join("") : "";
+  slot.innerHTML = `<div style="margin-top:8px"><h4>Varför gjorde huset så här?</h4>
+    <div class="note">Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.</div>
+    ${d && d.shadow ? `<div class="note" style="margin-top:6px">Skuggläge: besluten simuleras, ingenting skickas skarpt.</div>` : ""}
+    ${cur}${ch}</div>`;
 }
 
 // Kostnad per dag och besparingsgrafer (costBars, savingsBars) ligger i static/charts.js.
@@ -366,6 +386,8 @@ async function mountSavings(slotId, tries = 0) {
     const n = savingsPeriod === "today" ? 1 : savingsPeriod === "week" ? 7 : days.filter((r) => d.today && r.day && r.day.startsWith(d.today.slice(0, 7))).length;
     savingsBars("savingsbars", days.slice(-Math.max(n, 7)));
     wireContractConfirm(slot, () => mountSavings(slotId));
+    const wb = slot.querySelector("#whybtn");
+    if (wb) wb.onclick = () => whyPanel(slot.querySelector("#whypanel"));
     slot.querySelectorAll("#savingsseg button").forEach((b) => b.onclick = () => {
       savingsPeriod = b.dataset.p;
       try { localStorage.setItem("ew_savings_period", savingsPeriod); } catch (e) { /* privat läge */ }

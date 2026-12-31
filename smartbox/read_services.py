@@ -40,6 +40,11 @@ def compute_savings(conn, now=None, include_days=True):
         ),
         "benefit": benefit,
     }
+    try:
+        import hindsight
+        out["hindsight"] = hindsight.compute(conn, days=30)
+    except Exception:
+        out["hindsight"] = None
     if include_days:
         out["days"] = rows[-31:]
         # Netto-snittpris per period (köpt kr inkl. avgifter − sålt kr) / köpta kWh,
@@ -108,3 +113,44 @@ def compute_planclock(conn, cars):
     """Den dragbara planklockan: en rad per kvart 24 h framåt (plan_clock.py)."""
     import plan_clock
     return plan_clock.load(conn, cars=cars)
+
+
+def compute_why(conn, hours=24, max_changes=8):
+    """Varför gjorde huset så här? Nuvarande beslut per enhet + senaste
+    beslutsväxlingarna ur sensor_log (decision_summary, motorns egen text).
+    Skuggläge markeras ärligt: besluten simuleras, inget skickas skarpt."""
+    from local_sql import local_sql
+    from sqlalchemy import text
+    rows = conn.execute(text(local_sql(
+        "SELECT timestamp AT TIME ZONE __EW_TIMEZONE__ AS ts, decision_summary, active_decision "
+        "FROM sensor_log WHERE decision_summary IS NOT NULL "
+        "AND timestamp >= now() - make_interval(hours => :h) ORDER BY timestamp DESC LIMIT 3000"
+    )), {"h": int(hours)}).fetchall()
+    def items(raw):
+        try:
+            v = json.loads(raw or "[]")
+            return v if isinstance(v, list) else []
+        except (TypeError, ValueError):
+            return []
+    current, changes, seen = [], [], None
+    for ts, raw, _active in rows:
+        cur = items(raw)
+        key = json.dumps(cur, ensure_ascii=False, sort_keys=True)
+        if seen is None:
+            current, seen = cur, key
+            continue
+        if key != seen:
+            # Växlingen skedde vid raden före (nyare) den här; tiden är den
+            # äldre radens slut, visad som ungefärlig start för nya beslutet.
+            changes.append({"at": ts.isoformat() if hasattr(ts, "isoformat") else str(ts),
+                            "items": json.loads(seen)})
+            seen = key
+            if len(changes) >= max_changes:
+                break
+    shadow = False
+    try:
+        import shadow as _shadow
+        shadow = bool(_shadow.active())
+    except Exception:
+        pass
+    return {"ok": True, "shadow": shadow, "current": current, "changes": changes}

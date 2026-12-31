@@ -6838,5 +6838,12 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan.",
   "Högst #° – badets max.": "Höchstens #° – das Maximum des Whirlpools.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Höchstens # – das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan.",
-  "· tillfällig #": "· vorübergehend #"
+  "· tillfällig #": "· vorübergehend #",
+  "Facit i efterhand": "Ergebnis im Rückblick",
+  "av bästa möjliga tajmning senaste # dygn": "des bestmöglichen Timings der letzten # Tage",
+  "Varför gjorde huset så här?": "Warum hat das Haus das getan?",
+  "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "Gleicher Strombezug und gleiche Stundenpreise, billigste Stunden im Rückblick mit Stundendeckel wie die höchste Stunde des Tages. Komfort, Batterieverschleiß und Solarstrom sind nicht enthalten.",
+  "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "Schattenmodus: Entscheidungen werden simuliert, nichts wird echt gesendet.",
+  "Senaste beslutsväxlingarna": "Letzte Entscheidungswechsel",
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "Noch keine Entscheidungen. Sobald die Engine das Haus ausgewertet hat, erscheinen sie hier."
 }

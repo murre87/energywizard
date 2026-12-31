@@ -743,8 +743,10 @@ function svLine() {                                       // besparingen på en 
   const avgNetHtml = avgNet == null ? "" : `<div class="note" style="flex-basis:100%"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
   const sliderPct = !useHero && p.pct != null ? Math.max(4, Math.min(100, 100 - p.pct)) : null;
   const slider = sliderPct == null ? "" : `<div class="slider" aria-hidden="true"><i style="width:${sliderPct}%"></i><em style="left:${sliderPct}%"></em></div><div class="sliderlbl"><span>Vanligt hushåll</span><span>Ditt hus</span></div>`;
+  const hs = SV.hindsight;
+  const hsHtml = hs && hs.pct != null ? `<div class="note" style="flex-basis:100%"><span>Facit i efterhand</span>: <b data-noi18n>${f1(hs.pct, 0)} %</b> <span>av bästa möjliga tajmning senaste ${hs.days} dygn</span> <button class="link" data-a="why">Varför gjorde huset så här?</button></div>` : `<div class="note" style="flex-basis:100%"><button class="link" data-a="why">Varför gjorde huset så här?</button></div>`;
   return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--ok, var(--acc))" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>${avgNetHtml}
-    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${slider}${pills}${useHero ? "" : svSince()}</section>`;
+    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${slider}${pills}${hsHtml}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
   const a = SV && SV.periods && SV.periods.all;
@@ -772,6 +774,20 @@ function benefitSheet() {
     <div class="note" style="margin-top:6px">Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.</div>
     ${b.support_pending ? `<div class="note" style="margin-top:6px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}
     ${supportRuleText()}
+    <button class="mini" data-a="closesheet">Stäng</button>`);
+}
+async function whySheet() {                        // bevisföring: facit + varför, på begäran
+  const hs = SV && SV.hindsight;
+  let d = null;
+  try { d = await api("why"); } catch (e) { d = null; }
+  const item = (it) => `<div class="plrow"><div class="plw">${esc(it.icon || "")}</div><div><b>${esc(it.label || "")}</b><div class="note">${esc(it.text || "")}</div></div></div>`;
+  const cur = d && d.current && d.current.length ? d.current.map(item).join("") : `<div class="note">Inga beslut ännu. När motorn utvärderat huset visas besluten här.</div>`;
+  const ch = d && d.changes && d.changes.length ? `<h4 style="margin-top:10px">Senaste beslutsväxlingarna</h4>` + d.changes.map((c) => `<div class="note" style="margin-top:6px"><b data-noi18n>${esc(String(c.at || "").slice(5, 16).replace("T", " "))}</b></div>` + (c.items || []).map(item).join("")).join("") : "";
+  sheet(`<h3>Varför gjorde huset så här?</h3>
+    ${hs && hs.pct != null ? `<div class="v" style="color:var(--acc)"><span data-noi18n>${f1(hs.pct, 0)} %</span><small> <span>av bästa möjliga tajmning senaste ${hs.days} dygn</span></small></div>
+    <div class="note">Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.</div>` : ""}
+    ${d && d.shadow ? `<div class="note" style="margin-top:6px">Skuggläge: besluten simuleras, ingenting skickas skarpt.</div>` : ""}
+    <div style="margin-top:8px">${cur}</div>${ch}
     <button class="mini" data-a="closesheet">Stäng</button>`);
 }
 function autoSharpCard() {                            // auto-skarpt om 7 dagar (auto_sharp.py), bara ägaren via SV
@@ -2868,6 +2884,7 @@ document.addEventListener("click", async (e) => {
   if (a === "trip") return tripSheet(c);
   if (a === "report") return reportSheet();
   if (a === "benefit") return benefitSheet();
+  if (a === "why") return whySheet();
   if (a === "supportrule") return supportRuleSheet();
   if (a === "awayreturn" || a === "awayreturnclear") { buzz(); try { const ret = a === "awayreturnclear" ? null : (($("#away-return") || {}).value || null); const r = await api("home/away_return", { return_at: ret }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } return; }
   if (a === "autosharpoptout") { try { const r = await api("auto-sharp/opt-out", {}); if (SV) SV.auto_sharp = r; toast("Du stannar i skuggläge. Skarp styrning slås inte på automatiskt igen — du slår på den själv när du vill."); render(); } catch (er) { toast(er.message); } return; }

@@ -6838,5 +6838,12 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– الحد الأقصى للحوض. عند انتهاء الوقت يعود الحوض إلى جدوله.",
   "Högst #° – badets max.": "بحد أقصى #° – الحد الأقصى للحوض.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "بحد أقصى # – الحد الأقصى للحوض. عند انتهاء الوقت يعود الحوض إلى جدوله.",
-  "· tillfällig #": "· مؤقت #"
+  "· tillfällig #": "· مؤقت #",
+  "Facit i efterhand": "النتيجة بعد الحدث",
+  "av bästa möjliga tajmning senaste # dygn": "من أفضل توقيت ممكن خلال آخر # يوم",
+  "Varför gjorde huset så här?": "لماذا فعل المنزل ذلك؟",
+  "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "نفس الكهرباء المشتراة ونفس الأسعار بالساعة، أرخص الساعات بعد الحدث مع سقف ساعي يساوي أعلى ساعة في اليوم. لا يشمل الراحة أو تآكل البطارية أو الطاقة الشمسية.",
+  "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "وضع الظل: القرارات محاكاة، ولا يُرسل شيء فعليًا.",
+  "Senaste beslutsväxlingarna": "أحدث تغييرات القرار",
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "لا قرارات بعد. عندما يقيّم المحرك المنزل تظهر القرارات هنا."
 }

@@ -2432,7 +2432,18 @@ def savings_api(request: Request):
             "auto_sharp": auto_sharp_state,
             "next_step": next_step,
             "electricity_support_rule": _rule, "electricity_support_rule_error": _rule_err,
-            "battery_vs_selfuse": battery, "benefit": base.get("benefit")}
+            "battery_vs_selfuse": battery, "benefit": base.get("benefit"),
+            "hindsight": base.get("hindsight")}
+
+
+@app.get("/api/why")
+def why_api(request: Request):
+    """Varför gjorde huset så här? Beslut per enhet + senaste växlingarna."""
+    if _role(request) != "owner":
+        return {"ok": False, "hidden": True}
+    import read_services
+    with ENGINE.connect() as c:
+        return read_services.compute_why(c)
 
 
 @app.get("/api/electricity-support-rule")

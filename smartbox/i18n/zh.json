@@ -6838,5 +6838,12 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– 浴缸的上限。時間結束後，浴缸會再次按照排程運行。",
   "Högst #° – badets max.": "最高 #° – 水疗池的上限。",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "最高 # – 水疗池的上限。时间结束后，水疗池将恢复其计划。",
-  "· tillfällig #": "· 临时 #"
+  "· tillfällig #": "· 临时 #",
+  "Facit i efterhand": "事后结果",
+  "av bästa möjliga tajmning senaste # dygn": "占过去 # 天最佳时机的比例",
+  "Varför gjorde huset så här?": "房子为什么这样做？",
+  "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "购买电量和每小时价格相同，事后使用最便宜的时段，每小时上限等于当天最高一小时。不包括舒适度、电池损耗和太阳能发电。",
+  "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "影子模式：决策仅为模拟，不会真正发送。",
+  "Senaste beslutsväxlingarna": "最近的决策变化",
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "尚无决策。引擎评估房屋后，决策会显示在这里。"
 }

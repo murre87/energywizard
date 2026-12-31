@@ -6838,5 +6838,12 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximul căzii. Când timpul expiră, cada își urmează din nou programul.",
   "Högst #° – badets max.": "Cel mult #° – maximul căzii.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Cel mult # – maximul căzii. Când timpul expiră, cada urmează din nou programul său.",
-  "· tillfällig #": "· temporar #"
+  "· tillfällig #": "· temporar #",
+  "Facit i efterhand": "Rezultat retrospectiv",
+  "av bästa möjliga tajmning senaste # dygn": "din cel mai bun timing posibil în ultimele # zile",
+  "Varför gjorde huset så här?": "De ce a făcut casa asta?",
+  "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "Aceeași electricitate cumpărată și aceleași prețuri orare, cele mai ieftine ore retrospectiv, cu plafon orar egal cu ora maximă a zilei. Confortul, uzura bateriei și energia solară nu sunt incluse.",
+  "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "Mod umbră: deciziile sunt simulate, nimic nu este trimis real.",
+  "Senaste beslutsväxlingarna": "Ultimele schimbări de decizie",
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "Încă nicio decizie. După ce motorul evaluează casa, deciziile apar aici."
 }

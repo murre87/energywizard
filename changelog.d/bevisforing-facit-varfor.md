@@ -1,0 +1,1 @@
+- **Bevisföring: facit i efterhand och varför.** Sparat-kortet i appen och webdashboarden visar hur nära bästa möjliga tajmning styrningen låg senaste 30 dygn (samma köpta el och timpriser, billigaste timmarna i efterhand), och "Varför gjorde huset så här?" visar beslut per enhet och senaste beslutsväxlingarna. Ingen siffra visas utan tillräckligt mätunderlag.
