@@ -1,1 +1,1 @@
-- **Koppla din egen AI når fram via webben.** MCP/OAuth proxas nu genom webdashboarden så adressen i AI-kortet fungerar utifrån, med kopiera-knapp och tre steg i kortet. Kopplingen är av som standard och slås på per hus med EW_AI_ASSISTANT=1.
+- **Koppla din egen AI når fram via webben.** MCP/OAuth proxas nu genom webdashboarden så adressen i AI-kortet fungerar utifrån, med kopiera-knapp och tre steg i AI-kortet under Inställningar. Kopplingen är av som standard och slås på per hus med EW_AI_ASSISTANT=1.
