@@ -393,7 +393,8 @@ def generic_charger_preset(ents, brand=""):
     out = {"status": status["e"]}
     switch = next((e for e in ents if e["e"].startswith("switch.")
                    and not _CHARGER_SWITCH_EXCLUDE.search(_blob(e))
-                   and re.search(r"charg|enable|start|pause|resume|on.?off", _blob(e))), None)
+                   and re.search(r"charg|enable|start|pause|resume|on.?off|laddar|laddning",
+                                 _blob(e))), None)
     mode = None
     if not switch:
         for sel in (e for e in ents if e["e"].startswith("select.")):
@@ -410,10 +411,15 @@ def generic_charger_preset(ents, brand=""):
         out["mode_select"], out["mode_on"], out["mode_off"] = mode[0]["e"], mode[1], mode[2]
     else:
         return None
-    limit = next((e for e in ents if e["e"].startswith("number.")
-                  and e.get("u") == "A"
-                  and re.search(r"current|ström|ampere", _blob(e))
-                  and not re.search(r"icp|installation|available|phase|fas", _blob(e))), None)
+    limits = [e for e in ents if e["e"].startswith("number.")
+              and e.get("u") == "A"
+              and re.search(r"current|ström|ampere", _blob(e))
+              and not re.search(r"icp|installation|available|phase|fas|"
+                                r"min[ _]?(charge[ _]?)?(current|laddstr)|min_laddstr",
+                                _blob(e))]
+    limit = next((e for e in limits
+                  if re.search(r"max[ _]?(charge[ _]?)?(current|laddstr)|charger[ _]?max",
+                               _blob(e))), None) or (limits[0] if limits else None)
     if limit:
         out["current_limit"] = limit["e"]
     power = _find(ents, "sensor", r"charging power|charge power|laddeffekt|power$", units=("W", "kW"))

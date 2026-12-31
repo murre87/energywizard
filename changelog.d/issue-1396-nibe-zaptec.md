@@ -1,0 +1,1 @@
+- **NIBE S1255 via Nibe Heat Pump och Zaptec Go på svenska (#1396).** Utetempen tar aktuell BT1, inte medelvärdet eller en otillgänglig givare. Climate System S1 och water_heater kopplas även när bara BT1 är påslagen. Zaptec-förslaget tar Max laddström, inte Min laddström.
