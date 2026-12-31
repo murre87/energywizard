@@ -2352,6 +2352,8 @@ while True:
                 pass
             _publish_ftw_status()                           # FTW-enheter som inte svarar syns på Översikt (#184-#186)
             try:
+                import update_trial
+                update_trial.boot_self_check(os.environ.get("APP_VERSION", ""))
                 import update_check
                 update_check.notify_if_new()                # en avisering per ny version (kollas högst var sjätte timme)
                 update_check.notify_android_if_new()        # ny Android-APK aviseras en gång per version

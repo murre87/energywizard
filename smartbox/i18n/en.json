@@ -6872,5 +6872,13 @@
   "Gäller i": "Valid for",
   "Styrning gäller högst 90 dygn.": "Control is valid for at most 90 days.",
   "Högst styråtgärder per dygn": "Max control actions per day",
-  "Godkänn": "Approve"
+  "Godkänn": "Approve",
+  "Uppdatera med provkörning": "Update with trial run",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "The new version is tried out. If it crashes or is not proven healthy in time, the installation goes back to the old version by itself.",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "Home Assistant takes a backup first. If something goes wrong, you restore the backup in Home Assistant.",
+  "Provkörning pågår": "Trial run in progress",
+  "Uppdateringen startade inte.": "The update did not start.",
+  "Bara ägaren kan uppdatera": "Only the owner can update",
+  "Bara ägaren kan avbryta uppdateringen": "Only the owner can cancel the update",
+  "självprov vid start": "self-check at start"
 }

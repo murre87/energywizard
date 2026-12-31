@@ -242,6 +242,12 @@ async def _lifespan(_app):
     yield
 
 
+try:
+    import update_trial as _update_trial
+    _update_trial.boot_self_check(os.environ.get("APP_VERSION", ""))
+except Exception:
+    pass
+
 app = FastAPI(title="EnergyWizard Mobil", docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=_lifespan)
 try:
@@ -1774,6 +1780,53 @@ def api_update_status():
     """Finns en nyare EnergyWizard eller Android-app? (smartbox/update_check.py) - samma i appen och webben."""
     import update_check
     return {"ok": True, "status": update_check.status(block=True), "android": update_check.android_status(block=True)}
+
+
+# --- Provkörning med automatisk återgång (Emil 2026-12-31, steg 2) ---------
+# Samma API i appen och webben. Bara ägaren (kaka eller ägar-enhetstoken,
+# t.ex. Android-appen) får starta/avbryta; familj/gäst ser ingenting.
+
+@app.get("/api/update-trial")
+def api_update_trial(request: Request):
+    import update_trial
+    if _role(request) != "owner":
+        return {"ok": True, "enabled": False}
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-start")
+async def api_update_trial_start(request: Request):
+    import update_check
+    import update_trial
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan uppdatera")
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    st = update_check.status() or {}
+    trial, err = update_trial.start(st.get("running"), st.get("latest"),
+                                    drill=bool((body or {}).get("drill")))
+    if err:
+        raise HTTPException(409, err)
+    if trial["kind"] == "addon" and not trial["drill"]:
+        ok, err = update_trial.addon_start_update()
+        if not ok:
+            update_trial.transition("failed", err)
+            raise HTTPException(409, err)
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-rollback")
+def api_update_trial_rollback(request: Request):
+    import update_trial
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan avbryta uppdateringen")
+    _trial, err = update_trial.request_rollback()
+    if err:
+        raise HTTPException(409, err)
+    return {"ok": True, **update_trial.public_status()}
 
 
 @app.get("/api/control-journal")

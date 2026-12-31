@@ -6872,5 +6872,13 @@
   "Gäller i": "Gültig für",
   "Styrning gäller högst 90 dygn.": "Steuerung gilt höchstens 90 Tage.",
   "Högst styråtgärder per dygn": "Max. Steueraktionen pro Tag",
-  "Godkänn": "Genehmigen"
+  "Godkänn": "Genehmigen",
+  "Uppdatera med provkörning": "Mit Probelauf aktualisieren",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "Die neue Version wird ausprobiert. Stürzt sie ab oder wird sie nicht rechtzeitig als gesund nachgewiesen, geht die Installation von selbst zur alten Version zurück.",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "Home Assistant erstellt zuerst ein Backup. Geht etwas schief, stellst du das Backup in Home Assistant wieder her.",
+  "Provkörning pågår": "Probelauf läuft",
+  "Uppdateringen startade inte.": "Die Aktualisierung wurde nicht gestartet.",
+  "Bara ägaren kan uppdatera": "Nur der Eigentümer kann aktualisieren",
+  "Bara ägaren kan avbryta uppdateringen": "Nur der Eigentümer kann die Aktualisierung abbrechen",
+  "självprov vid start": "Selbstprüfung beim Start"
 }

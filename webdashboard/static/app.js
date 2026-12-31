@@ -2077,9 +2077,29 @@ async function renderOversikt() {
           <button type="button" class="icobtn" id="upddismiss" style="opacity:.8">Visa inte igen för den här versionen</button>
         </div>
       </div></div>`)) return;
-    document.getElementById("updnow").onclick = () => {
-      const el = document.getElementById("updhow");
-      if (el) el.hidden = !el.hidden;
+    document.getElementById("updnow").onclick = async () => {
+      // Provkörning med automatisk återgång (bakom flagga, ägaren): knappen
+      // uppdaterar hela installationen och rullar själv tillbaka vid fel.
+      // Utan flagga/vakt visas den gamla ärliga instruktionen som förut.
+      const tr = await api("api/update-trial").catch(() => null);
+      if (!tr || !tr.enabled) {
+        const el = document.getElementById("updhow");
+        if (el) el.hidden = !el.hidden;
+        return;
+      }
+      const note = tr.automatic_rollback
+        ? "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen."
+        : "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.";
+      if (!confirm(note)) return;
+      const btn = document.getElementById("updnow");
+      btn.disabled = true; btn.textContent = "Provkörning pågår";
+      try {
+        await api("api/update-trial-start", { method: "POST", body: JSON.stringify({}) });
+        btn.textContent = "Provkörning pågår";
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "Uppdatera nu";
+        alert(e.message || "Uppdateringen startade inte.");
+      }
     };
     document.getElementById("upddismiss").onclick = () => {
       localStorage.setItem("ew_update_dismissed_" + st.latest, "1");

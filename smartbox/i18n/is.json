@@ -6872,5 +6872,13 @@
   "Gäller i": "Gildir í",
   "Styrning gäller högst 90 dygn.": "Stjórnun gildir í mesta lagi 90 daga.",
   "Högst styråtgärder per dygn": "Hámark stjórnunaraðgerða á dag",
-  "Godkänn": "Samþykkja"
+  "Godkänn": "Samþykkja",
+  "Uppdatera med provkörning": "Uppfæra með prufukeyrslu",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "Nýja útgáfan er prófuð. Ef hún hrynur eða reynist ekki heilbrigð í tíma fer uppsetningin sjálf til baka í gömlu útgáfuna.",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "Home Assistant tekur öryggisafrit fyrst. Ef eitthvað fer úrskeiðis endurheimtir þú afritið í Home Assistant.",
+  "Provkörning pågår": "Prufukeyrsla í gangi",
+  "Uppdateringen startade inte.": "Uppfærslan hófst ekki.",
+  "Bara ägaren kan uppdatera": "Aðeins eigandinn getur uppfært",
+  "Bara ägaren kan avbryta uppdateringen": "Aðeins eigandinn getur hætt við uppfærsluna",
+  "självprov vid start": "sjálfspróf við ræsingu"
 }

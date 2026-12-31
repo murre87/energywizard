@@ -89,6 +89,7 @@ services:
       # Molnoptimeraren (premium/admin): samma läge/URL måste nå motorn OCH
       # webben, annars styr molnet men knappen visar "Moln av" (Emil 2026-12-18).
       # Token bara till motorn; webben behöver bara läge+URL för status.
+      - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
       - EW_PLANNER_TOKEN=${EW_PLANNER_TOKEN:-}
@@ -130,6 +131,7 @@ services:
       - HA_URL=${HA_URL:-}
       - HA_TOKEN=${HA_TOKEN:-}
       # Molnstatus: samma läge/URL som motorn (ingen token här).
+      - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
       # Pumpadressen som motorn använder: verifieringen läser H66:ans
@@ -177,6 +179,7 @@ services:
       - HA_TOKEN=${HA_TOKEN:-}
       # Molnstatus: samma läge/URL som motorn, annars visar knappen "Moln av"
       # fast molnet styr (Emil 2026-12-18). Ingen token här.
+      - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
       # Pumpadressen som motorn använder: verifieringen läser H66:ans
@@ -267,6 +270,31 @@ services:
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
       - SMTP_FROM=${SMTP_FROM:-}
       - ALERT_EMAIL_TO=${ALERT_EMAIL_TO:-}
+
+  ####################################################################
+  # Uppdateringsvakten (provkörning med automatisk återgång, Emil
+  # 2026-12-31): egen container med docker-socket - stor behörighet,
+  # därför bara via profilen "uppdatering" och flaggan EW_UPDATE_TRIAL=1.
+  #   EW_UPDATE_TRIAL=1 docker compose --profile uppdatering up -d
+  # Knappen i webben/appen uppdaterar då hela installationen, provar
+  # nya versionen och rullar själv tillbaka vid krasch/fel/tidens slut.
+  # Watchtower får inte samtidigt uppdatera samma containrar.
+  ####################################################################
+  updater:
+    image: ghcr.io/murre87/energywizard-updater:latest
+    build:
+      context: .
+      dockerfile: updater/Dockerfile
+    container_name: energywizard-updater
+    restart: unless-stopped
+    profiles: ["uppdatering"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ew_data:/data
+    environment:
+      - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_REQUIRE_SIGNATURE=${EW_REQUIRE_SIGNATURE:-}
+      - EW_UPDATE_TRIAL_DEADLINE_S=${EW_UPDATE_TRIAL_DEADLINE_S:-600}
 
 volumes:
   postgres_data:

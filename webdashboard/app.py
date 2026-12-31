@@ -2816,6 +2816,52 @@ def api_update_status():
             "version": os.environ.get("APP_VERSION") or None}
 
 
+# --- Provkörning med automatisk återgång (Emil 2026-12-31, steg 2) ---------
+# Samma API i webben och appen. Bara ägaren får starta/avbryta.
+
+@app.get("/api/update-trial")
+def api_update_trial(request: Request):
+    import update_trial
+    if AUTH.session(request)[0] != "owner":
+        return {"ok": True, "enabled": False}
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-start")
+async def api_update_trial_start(request: Request):
+    import update_check
+    import update_trial
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Bara ägaren kan uppdatera"}, status_code=403)
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    st = update_check.status() or {}
+    trial, err = update_trial.start(st.get("running"), st.get("latest"),
+                                    drill=bool((body or {}).get("drill")))
+    if err:
+        return JSONResponse({"detail": err}, status_code=409)
+    if trial["kind"] == "addon" and not trial["drill"]:
+        ok, err = update_trial.addon_start_update()
+        if not ok:
+            update_trial.transition("failed", err)
+            return JSONResponse({"detail": err}, status_code=409)
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-rollback")
+def api_update_trial_rollback(request: Request):
+    import update_trial
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Bara ägaren kan avbryta uppdateringen"}, status_code=403)
+    _trial, err = update_trial.request_rollback()
+    if err:
+        return JSONResponse({"detail": err}, status_code=409)
+    return {"ok": True, **update_trial.public_status()}
+
+
 @app.get("/api/version")
 def api_version():
     """Running dashboard build and freshness for the configured release channel."""

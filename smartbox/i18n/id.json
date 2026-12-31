@@ -6872,5 +6872,13 @@
   "Gäller i": "Berlaku selama",
   "Styrning gäller högst 90 dygn.": "Kontrol berlaku paling lama 90 hari.",
   "Högst styråtgärder per dygn": "Maks tindakan kontrol per hari",
-  "Godkänn": "Setujui"
+  "Godkänn": "Setujui",
+  "Uppdatera med provkörning": "Perbarui dengan uji coba",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "Versi baru dicoba terlebih dahulu. Jika mogok atau tidak terbukti sehat tepat waktu, instalasi kembali sendiri ke versi lama.",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "Home Assistant membuat cadangan terlebih dahulu. Jika ada yang salah, pulihkan cadangan di Home Assistant.",
+  "Provkörning pågår": "Uji coba berjalan",
+  "Uppdateringen startade inte.": "Pembaruan tidak dimulai.",
+  "Bara ägaren kan uppdatera": "Hanya pemilik yang dapat memperbarui",
+  "Bara ägaren kan avbryta uppdateringen": "Hanya pemilik yang dapat membatalkan pembaruan",
+  "självprov vid start": "pemeriksaan mandiri saat mulai"
 }

@@ -23,6 +23,8 @@ services:
       # Din tidszon. Standard Europe/Stockholm; sätt TZ i miljön/.env om du bor annanstans
       # (t.ex. TZ=Australia/Perth), annars planerar EnergyWizard efter svensk tid.
       - TZ=${TZ:-Europe/Stockholm}
+      - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_INSTALL_KIND=allinone
       # Husdata-pumpens Modbus-adress, om pumpen styrs direkt (inte via HA):
       # sätt PUMP_IP i .env bredvid den här filen. Utan raden når adressen
       # aldrig containern och appen visar felaktigt "värmepumpen saknar
@@ -46,3 +48,20 @@ services:
     command: --label-enable --cleanup --interval 21600
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+
+  # Uppdateringsvakten (provkörning med automatisk återgång): bara via
+  # profilen "uppdatering" + EW_UPDATE_TRIAL=1, se docker-compose.yml.
+  # Stäng då av watchtower för EnergyWizard (ta bort tjänsten ovan eller
+  # etiketten) så de inte kappkör om samma container.
+  updater:
+    image: ghcr.io/murre87/energywizard-updater:latest
+    container_name: energywizard-updater
+    restart: unless-stopped
+    profiles: ["uppdatering"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/data
+    environment:
+      - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_REQUIRE_SIGNATURE=${EW_REQUIRE_SIGNATURE:-}
+      - EW_INSTALL_KIND=allinone

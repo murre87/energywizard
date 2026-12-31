@@ -6872,5 +6872,13 @@
   "Gäller i": "صالح لمدة",
   "Styrning gäller högst 90 dygn.": "التحكم صالح لمدة 90 يومًا كحد أقصى.",
   "Högst styråtgärder per dygn": "الحد الأقصى لإجراءات التحكم يوميًا",
-  "Godkänn": "موافقة"
+  "Godkänn": "موافقة",
+  "Uppdatera med provkörning": "التحديث مع تشغيل تجريبي",
+  "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen.": "تُجرَّب النسخة الجديدة. إذا تعطّلت أو لم تُثبت سلامتها في الوقت المناسب، تعود المنظومة بنفسها إلى النسخة القديمة.",
+  "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.": "يأخذ Home Assistant نسخة احتياطية أولاً. إذا حدث خطأ، تستعيد النسخة الاحتياطية في Home Assistant.",
+  "Provkörning pågår": "التشغيل التجريبي جارٍ",
+  "Uppdateringen startade inte.": "لم يبدأ التحديث.",
+  "Bara ägaren kan uppdatera": "المالك فقط يمكنه التحديث",
+  "Bara ägaren kan avbryta uppdateringen": "المالك فقط يمكنه إلغاء التحديث",
+  "självprov vid start": "فحص ذاتي عند البدء"
 }
