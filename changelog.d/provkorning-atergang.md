@@ -1,1 +1,0 @@
-- Uppdateringsknappen kan provköra nya versionen och själv rulla tillbaka vid krasch, fel eller provtidens slut (bakom flagga, avstängt som standard; Docker via uppdateringsvakten, HA-tillägget med backup först).
