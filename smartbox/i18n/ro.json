@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximul căzii. Când timpul expiră, cada își urmează din nou programul.",
   "Högst #° – badets max.": "Cel mult #° – maximul căzii.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Cel mult # – maximul căzii. Când timpul expiră, cada urmează din nou programul său.",
-  "· tillfällig #": "· temporar #"
+  "· tillfällig #": "· temporar #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "Modul Absent protejează casa de îngheț la {x} °C, {x}{x}. Acasă planul se aplică din nou.{x}",
+  ". Hemma följer planen igen.": ". Acasă planul se aplică din nou.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". Poți reveni oricând la Acasă.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "Modul Absent protejează casa de îngheț la {x} °C, lasă apa caldă să se odihnească (blocată în pompă unde este acceptat){x}. Poți reveni oricând la Acasă."
 }

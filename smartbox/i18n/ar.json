@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– الحد الأقصى للحوض. عند انتهاء الوقت يعود الحوض إلى جدوله.",
   "Högst #° – badets max.": "بحد أقصى #° – الحد الأقصى للحوض.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "بحد أقصى # – الحد الأقصى للحوض. عند انتهاء الوقت يعود الحوض إلى جدوله.",
-  "· tillfällig #": "· مؤقت #"
+  "· tillfällig #": "· مؤقت #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، {x}{x}. في المنزل تعود الخطة.{x}",
+  ". Hemma följer planen igen.": ". في المنزل تعود الخطة.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". يمكنك دائمًا العودة إلى المنزل.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "وضع الغياب يحمي المنزل من الصقيع عند {x} °C، ويترك الماء الساخن يستريح (يُحظر في المضخة حيث يُدعم){x}. يمكنك دائمًا العودة إلى المنزل."
 }

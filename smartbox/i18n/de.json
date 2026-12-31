@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan.",
   "Högst #° – badets max.": "Höchstens #° – das Maximum des Whirlpools.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Höchstens # – das Maximum des Whirlpools. Wenn die Zeit abläuft, folgt der Whirlpool wieder seinem Zeitplan.",
-  "· tillfällig #": "· vorübergehend #"
+  "· tillfällig #": "· vorübergehend #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "Abwesend schützt das Haus bei {x} °C vor Frost, {x}{x}. Zu Hause gilt wieder der Plan.{x}",
+  ". Hemma följer planen igen.": ". Zu Hause gilt wieder der Plan.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". Sie können jederzeit zu Zuhause zurückwechseln.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "Abwesend schützt das Haus bei {x} °C vor Frost, lässt das Warmwasser ruhen (in der Pumpe gesperrt, wo unterstützt){x}. Sie können jederzeit zu Zuhause zurückwechseln."
 }

@@ -6838,5 +6838,9 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– המקסימום של הג'קוזי. כשהזמן נגמר, הג'קוזי חוזר ללוח הזמנים שלו.",
   "Högst #° – badets max.": "לכל היותר #° – המקסימום של הג'קוזי.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "לכל היותר # – המקסימום של הג'קוזי. כשנגמר הזמן, הג'קוזי חוזר ללוח הזמנים שלו.",
-  "· tillfällig #": "· זמני #"
+  "· tillfällig #": "· זמני #",
+  "Borta frostskyddar huset till {x} °C, {x}{x}. Hemma följer planen igen.{x}": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, {x}{x}. בבית התוכנית חוזרת.{x}",
+  ". Hemma följer planen igen.": ". בבית התוכנית חוזרת.",
+  ". Du kan alltid byta tillbaka till Hemma.": ". תמיד אפשר לחזור לבית.",
+  "Borta frostskyddar huset till {x} °C, låter varmvattnet vila (spärras i pumpen där det stöds){x}. Du kan alltid byta tillbaka till Hemma.": "מצב היעדרות מגן על הבית מפני קפיאה ב-{x} °C, מאפשר למים החמים לנוח (נחסמים במשאבה היכן שנתמך){x}. תמיד אפשר לחזור לבית."
 }
