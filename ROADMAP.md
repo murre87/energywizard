@@ -15,9 +15,11 @@ tydligt vad som redan är beslutat och vad som väntar på mer underlag.
   – Sungrow, Sonnen, Victron och SMA först. Guiden namnger FTW-drivrutinen (deye, sigenergy, solinteg, pixii) när Home Assistant kan läsa märket men inte styra batteriet. Användaren fyller i IP själv, och styrning förblir av.
 - **Tillägget använder färdigbyggda images** – klart 2026-11-06: CI-jobbet `tillagg` taggar imagen med tilläggets
   version och höjer `version` i config.yaml först när imagen är pushad (ny version = ny rubrik i CHANGELOG.md, eller en fil i changelog.d/ som släppjobbet slår ihop till nästa version).
-- **Testa Modbus-drivrutinerna mot srcfl/device-simulator i CI** (Solax, Ferroamp, Thermia, Pixii) - utan hårdvara.
-  (Kollat 2026-11-07: simulatorn byggs från Go-källkod och har profiler för Sungrow, SolarEdge, Fronius, Huawei, SMA,
-  Solis, Deye och Pixii, men inte för Solax, Ferroamp eller Thermia. Mest värde för FTW-drivrutinerna.)
+- **Testa drivrutinerna mot simulerade enheter i CI** - byggt 2026-12-31 (steg 3 av 6): FTW-drivrutinerna
+  (Sungrow, Huawei, SolarEdge, Fronius, SMA, Solis, Deye, Pixii, Ferroamp) + SDM630-mätare fasvis + simulerad
+  OCPP-laddbox mot srcfl/device-simulator (MIT) i GitHub Actions även på PR, och våra egna drivrutiner
+  (Ferroamp Modbus/MQTT, Thermia/Husdata, NIBE, OCPP) mot egna fake-enheter i vanlig CI. Kvar: Solax saknar
+  simulatorprofil, och simulatorns Ferroamp-profil saknar RevD-register (Ferroamp bevisas i egna lagret).
 - **Max laddström och faser känns av själv** – klart (`ev_limits.py`): lärs av laddboxens fasströmmar där
   installationen inte anger `phases`/`max_a`. Startguiden visar det inlärda vid bilens id (och övriga inlärda
   id:n), och den nedladdade konfigurationen får en kommentar. `phases` och `max_a` skrivs inte in, så de kan
