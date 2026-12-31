@@ -60,7 +60,11 @@ bestämma själv: ta bort `watchtower`-tjänsten och etiketten
 uppdatera med `docker compose pull && docker compose up -d`, eller pinna en
 version i image-raden (t.ex. `ghcr.io/murre87/energywizard:1.2.355`) så att du
 kan gå tillbaka. Sajten genererar en compose-fil där automatisk uppdatering är
-ett uttryckligt val (standard: nej).
+ett uttryckligt val (standard: nej). Samma svar ger också mallar för
+Portainer, Unraid och TrueNAS och ett Proxmox-skript. De är inte
+provade på de värdarna än. Före installationen kan du på sajten välja
+utrustning och se vad som kan styras, vad som bara läses och vad som
+börjar i skuggläge.
 
 🕶️ **Vill du prova säkert först?** Slå på **Skuggläge** under Inställningar. Då räknar och planerar EnergyWizard som vanligt
 bredvid ditt nuvarande system, men skickar ingenting till prylarna, och du ser en lista över vad den *hade* gjort.
