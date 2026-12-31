@@ -2,9 +2,6 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
-## Kommande
-- **Ingen spatext för hus utan spabad.** Borta-texten, inställningar, notisval och spabadskortet i appen och webdashboarden nämner bara spabadet när huset har ett, och beslutsloggen säger inte längre "Spabad i dvala" för hus utan bad. Idé från larsfrisk, tack!
-
 ## 1.2.483 (2026-12-30)
 - **Tvångsvärme med tillfällig temperatur och sluttid.** När du slår på spabadets tvångsvärme i appen eller webdashboarden väljer du nu vilken temperatur badet ska värmas till och när tvångsvärmen ska sluta. Den tillfälliga temperaturen och sluttiden visas tydligt, du kan avbryta när som helst, och när tiden gått ut följer badet sitt schema igen. Temperaturen kan aldrig sättas över badets max.
 
