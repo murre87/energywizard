@@ -6926,5 +6926,7 @@
   "Kopiera MCP-adressen": "Salin alamat MCP",
   "Adressen är kopierad": "Alamat telah disalin",
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Cara menghubungkan: 1. Tambahkan alamat sebagai server MCP di aplikasi AI Anda. 2. AI membuka halaman persetujuan di sini. 3. Centang apa yang boleh dilakukannya dan tekan Setujui.",
-  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "AI di cloud memerlukan alamat https publik ke halaman ini. AI di jaringan yang sama dapat menggunakan alamat lokal."
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "AI di cloud memerlukan alamat https publik ke halaman ini. AI di jaringan yang sama dapat menggunakan alamat lokal.",
+  "senaste": "terbaru",
+  "tryck för att uppdatera": "ketuk untuk memperbarui"
 }

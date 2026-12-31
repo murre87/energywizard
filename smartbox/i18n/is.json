@@ -6926,5 +6926,7 @@
   "Kopiera MCP-adressen": "Afrita MCP-vistfangið",
   "Adressen är kopierad": "Vistfangið hefur verið afritað",
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Svona tengir þú: 1. Bættu vistfanginu við sem MCP-þjóni í gervigreindarappinu þínu. 2. Gervigreindin opnar samþykktarsíðuna hér. 3. Merktu við það sem hún má gera og ýttu á Samþykkja.",
-  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "Gervigreind í skýinu þarf opinbert https-vistfang á þessa síðu. Gervigreind á sama neti getur notað staðbundna vistfangið."
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "Gervigreind í skýinu þarf opinbert https-vistfang á þessa síðu. Gervigreind á sama neti getur notað staðbundna vistfangið.",
+  "senaste": "nýjasta",
+  "tryck för att uppdatera": "ýttu til að uppfæra"
 }

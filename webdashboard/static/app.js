@@ -2064,22 +2064,31 @@ async function renderOversikt() {
   api("api/update-status").then((u) => {                // uppdateringstryck (punkt 2): banner först när huset ligger >2 versioner efter
     const st = u && u.status;
     window._ewUpdateStatus = st || null;                // guideknuffen i tom skanning läser samma svar
-    if (!st || !st.outdated || !st.latest || st.banner_due === false) return;
-    if (localStorage.getItem("ew_update_dismissed_" + st.latest) === "1") return;
+    if (!st) return;
+    // Versionsraden ska alltid synas på Översikt (Emil 2026-12-31): vilken
+    // version man kör och vilken som är senaste. Är en nyare ute är raden
+    // tryckbar och uppdaterar med provkörning/rollback (updnow nedan);
+    // avfärdad banner eller <=2 versioner efter ger en smal rad i stället
+    // för ingenting.
+    const slim = !st.outdated || !st.latest || st.banner_due === false
+      || localStorage.getItem("ew_update_dismissed_" + st.latest) === "1";
+    const verRow = `<span>Du kör</span> v${esc(st.running || "?")}${st.latest ? ` · <span>senaste</span> v${esc(st.latest)}${st.outdated ? "" : " ✓"}` : ""}`;
     const how = st.kind === "addon" ? "Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera" : st.install === "commit" ? "docker pull ghcr.io/murre87/energywizard:latest och starta om containern (eller Watchtower)" : "docker compose pull (eller Watchtower)";
     const behind = st.versions_behind != null ? ` <span>Du ligger ${st.versions_behind} versioner efter.</span>` : "";
-    const lead = u.nudge && u.nudge.text ? esc(u.nudge.text)
-      : `Ny version ${esc(st.latest)} (du kör ${esc(st.running || "en äldre")}).`;
-    if (!fillBanner("updslot", `<div class="card" id="updbanner" style="margin-bottom:16px;border-color:var(--warn)">
+    const lead = slim ? verRow
+      : (u.nudge && u.nudge.text ? esc(u.nudge.text)
+      : `Ny version ${esc(st.latest)} (du kör ${esc(st.running || "en äldre")}).`);
+    if (!fillBanner("updslot", `<div class="card" id="updbanner" style="margin-bottom:16px${slim ? ";padding:10px 14px" : ";border-color:var(--warn)"}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-        <div>⬆️ <b>${lead}</b>${behind}
+        <div>${slim && !st.outdated ? "✓" : "⬆️"} <b>${lead}</b>${slim ? "" : behind}
           <div class="note" id="updhow" hidden style="margin-top:4px"><span>Uppdatera:</span> ${how}. <a href="${esc(st.changelog)}" target="_blank" rel="noopener">Vad är nytt</a></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="icobtn" id="updnow" style="font-weight:700">Uppdatera nu</button>
-          <button type="button" class="icobtn" id="upddismiss" style="opacity:.8">Visa inte igen för den här versionen</button>
+          ${st.outdated && st.latest ? `<button type="button" class="icobtn" id="updnow" style="font-weight:700">Uppdatera nu</button>` : ""}
+          ${slim ? "" : `<button type="button" class="icobtn" id="upddismiss" style="opacity:.8">Visa inte igen för den här versionen</button>`}
         </div>
       </div></div>`)) return;
-    document.getElementById("updnow").onclick = async () => {
+    const updBtn = document.getElementById("updnow");
+    if (updBtn) updBtn.onclick = async () => {
       // Provkörning med automatisk återgång (bakom flagga, ägaren): knappen
       // uppdaterar hela installationen och rullar själv tillbaka vid fel.
       // Utan flagga/vakt visas den gamla ärliga instruktionen som förut.
@@ -2103,10 +2112,17 @@ async function renderOversikt() {
         alert(e.message || "Uppdateringen startade inte.");
       }
     };
-    document.getElementById("upddismiss").onclick = () => {
+    const disBtn = document.getElementById("upddismiss");
+    if (disBtn) disBtn.onclick = () => {
+      // Avfärda krymper bannern till den smala versionsraden - raden med
+      // kör/senaste och Uppdatera-knappen ska alltid finnas kvar.
       localStorage.setItem("ew_update_dismissed_" + st.latest, "1");
-      const slot = document.getElementById("updslot");
-      if (slot) slot.innerHTML = "";
+      const card = document.getElementById("updbanner");
+      if (card) {
+        card.style.borderColor = ""; card.style.padding = "10px 14px";
+        const leadEl = card.querySelector("b"); if (leadEl) leadEl.innerHTML = verRow;
+        disBtn.remove();
+      }
     };
   }).catch(() => {});
   const loadShadow = (attempt = 0) => api("api/shadow").then((sh) => {                       // skuggläget syns i sin plats överst, så ingen tror att huset styrs

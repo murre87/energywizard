@@ -6926,5 +6926,7 @@
   "Kopiera MCP-adressen": "Copier l’adresse MCP",
   "Adressen är kopierad": "L’adresse est copiée",
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Pour vous connecter : 1. Ajoutez l’adresse comme serveur MCP dans votre application d’IA. 2. L’IA ouvre ici la page d’approbation. 3. Cochez ce qu’elle peut faire et appuyez sur Approuver.",
-  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "Une IA dans le cloud a besoin d’une adresse https publique vers cette page. Une IA sur le même réseau peut utiliser l’adresse locale."
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "Une IA dans le cloud a besoin d’une adresse https publique vers cette page. Une IA sur le même réseau peut utiliser l’adresse locale.",
+  "senaste": "dernière",
+  "tryck för att uppdatera": "touchez pour mettre à jour"
 }

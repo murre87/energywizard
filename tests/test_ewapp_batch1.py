@@ -46,7 +46,7 @@ def test_native_ager_insets_och_kugghjul():
     for rule in ("html[data-native] body { padding-top:0; }",
                  "html[data-native] .tabs { padding-bottom:8px; }",
                  "html[data-native] #toast { bottom:86px; }",
-                 "html[data-native] .panel { padding-bottom:18px; }"):
+                 "html[data-native] .panel { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }"):
         assert rule in CSS
     # data-native sätts före CSS:en (index.html) så insets aldrig dubblas.
     assert 'dataset.native="1"' in INDEX.split("style.css")[0]

@@ -6926,5 +6926,7 @@
   "Kopiera MCP-adressen": "Copiază adresa MCP",
   "Adressen är kopierad": "Adresa a fost copiată",
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Cum te conectezi: 1. Adaugă adresa ca server MCP în aplicația ta de IA. 2. IA deschide aici pagina de aprobare. 3. Bifează ce are voie să facă și apasă Aprobă.",
-  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "O IA în cloud are nevoie de o adresă https publică către această pagină. O IA din aceeași rețea poate folosi adresa locală."
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "O IA în cloud are nevoie de o adresă https publică către această pagină. O IA din aceeași rețea poate folosi adresa locală.",
+  "senaste": "cea mai recentă",
+  "tryck för att uppdatera": "atinge pentru actualizare"
 }

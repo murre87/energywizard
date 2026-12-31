@@ -392,3 +392,10 @@ html:not([data-flat]) .w2-grip { background:var(--bg); box-shadow:var(--sn-in-sm
 .w2-editbody { pointer-events:none; }
 .w2-editbody > .w2-kpis, .w2-editbody > .w2-two, .w2-editbody > .w2-devcard, .w2-editbody > .w2-runscard { margin-bottom:0; }
 
+
+/* Samma felklass som ewapp (Emil 2026-12-31): bottenmenyns kolumner får
+   krympa, och sponsorbannern ska ligga ovanför bottenmenyn på mobil
+   i stället för att täcka den/klippas av den. */
+html.w2m .bnav { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+html.w2m .bnav button { min-width:0; }
+html.w2m #sponsorbanner { bottom:calc(86px + env(safe-area-inset-bottom)); }

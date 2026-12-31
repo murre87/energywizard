@@ -1242,3 +1242,36 @@ html[data-classic] .climwaves { opacity:.9; }
 @keyframes climwave { from { background-position-x:0; } to { background-position-x:60px; } }
 .mini.waiting { opacity:.55; }
 @media (prefers-reduced-motion:reduce) { .climwaves i { animation:none !important; } }
+
+/* Inställningspanelen (Emils skärmbild 2026-12-31): flikraden (.segtabs)
+   har 8 knappar utan krympning och overflow-x:auto, men panelens gridkolumn
+   växte ändå till flikradens min-bredd (mätt 1133 px i Chromium 390 px).
+   Alla andra .seg-rader sträcktes till samma bredd: knapparna blev
+   370-1126 px breda, texten centrerad utanför skärmen (såg högerställd ut)
+   och de övriga knapparna tomma utanför kanten. Kolumnen ska aldrig bli
+   bredare än panelen; flikraden scrollar i sidled inom panelen. */
+.panel { grid-template-columns:minmax(0, 1fr); }
+.panel > * { min-width:0; }
+.panel .segtabs { max-width:100%; }
+.panel .seg button { text-align:center; }
+/* Språkvalet: 15 språk på en rad klipptes till oläsliga remsor; radbryt
+   till tre per rad med full tryckyta och centrerad text. */
+.panel .seg.langseg { flex-wrap:wrap; gap:6px; }
+.panel .seg.langseg button { flex:1 1 30%; min-height:44px; }
+/* Native-appens bottenmeny ligger över webbvyns nederkant (toasten har
+   samma 86 px): panelens sista rader (språkvalet) ska kunna scrollas
+   fram ovanför menyn i stället för att klippas av den. */
+html[data-native] .panel { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+
+/* Samma felklass i hela appen (Emil 2026-12-31: flera ställen får ej plats):
+   gridkolumn-skydd - gridbarn får krympa under sitt innehålls min-bredd,
+   annars blåser långt/nowrap-innehåll upp kolumnen som flikraden gjorde
+   i Inställningar. Gäller alla skärmtyper: Hem, Bil, Hus, Plan, Historik. */
+.grid2 > *, .sched > *, .charts > *, .login > *, .ljrow > *, .cn-tg > *,
+.pricecard > *, .kv > *, .qgrid > *, .carsrow > *, .card-editing > *,
+.hxtot > *, .plannow > *, .nyh > *, .insl > *, .tabs > * { min-width:0; }
+.setrow > span { min-width:0; }
+.setrow .mini, .setrow .sw { flex:none; }
+/* Native bottenmeny ligger över webbvyn: sidinnehållets sista kort ska
+   kunna nås ovanför menyn, inte klippas av den. */
+html[data-native-nav] #app { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
