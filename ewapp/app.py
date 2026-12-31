@@ -393,7 +393,7 @@ async def guard(request: Request, call_next):
         if role == "guest" and request.method != "GET" and p not in ("/api/clienterr", "/api/mobile/session"):
             return JSONResponse({"detail": "Gästläge: du kan bara titta, inte ändra något"}, status_code=403)
         if role == "guest" and request.method == "GET" and p.startswith(
-                ("/api/settings", "/api/log", "/api/tokens", "/api/installs",
+                ("/api/settings", "/api/log", "/api/tokens", "/api/installs", "/api/ai",
                  "/api/support", "/api/export", "/api/easee")):
             return JSONResponse({"detail": "Gästläge: den här sidan är bara för ägaren"}, status_code=403)
         if role == "family" and request.method != "GET" and p != "/api/mobile/session" and not (p.startswith(("/api/car/", "/api/tesla/", "/api/lights", "/api/trip", "/api/schedule", "/api/secure", "/api/clienterr", "/api/mobile/push"))):
@@ -855,6 +855,371 @@ async def delete_device_token(token_id: str, request: Request):
         raise HTTPException(404, "Token hittades inte eller är redan återkallad")
     logact(request, "Enhetstoken återkallad")
     return {"ok": True}
+
+
+# -- AI-assistent med scope (MCP + OAuth, Emil 2026-12-31) ------------------------------------
+# Kundens egen AI (ChatGPT/Claude/Cursor) ansluter till /mcp efter ägarens
+# samtycke på /oauth/authorize. Kärnan (scope, gränser, audit, förslag) ligger
+# i smartbox/ai_assistant.py; här bara HTTP + husets datakällor. Ingen
+# godtycklig API-läsning, inga befintliga tokens ut, ingen SSH.
+try:
+    import ai_assistant
+except ImportError:                   # äldre smartbox/ på värden: AI-assistenten är av
+    ai_assistant = None
+
+
+def _ai_base(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    prefix = request.headers.get("x-forwarded-prefix", "").rstrip("/")
+    return f"{proto}://{host}{prefix}"
+
+
+def _ai_providers():
+    def live():
+        import read_services
+        with ENGINE.connect() as c:
+            res = read_services.compute_flow(c, house_config_path=HOUSE_CONFIG_PATH,
+                                             include_battery_plan=True)
+        if isinstance(res, dict):
+            raise ValueError("No live data yet in this house.")
+        out, _row = res
+        st = state(_FakeReq())
+        return {"flow": out, "cars": st.get("cars") or [], "price": st.get("price") or {},
+                "solar_w": st.get("solar_w"), "health": st.get("health") or [],
+                "ts": st.get("ts")}
+
+    def health():
+        import shadow
+        st = state(_FakeReq())
+        return {"ok": st.get("ok"), "problems": st.get("health") or [],
+                "shadow_mode": shadow.active(),
+                "steering": "shadow (plans only, sends nothing)" if shadow.active() else "active"}
+
+    def diagnostics(hours):
+        import ew_journal
+        with ENGINE.connect() as c:
+            rows = ew_journal.read(c, since_h=hours, lvl="fel", limit=100)
+            warns = ew_journal.read(c, since_h=hours, lvl="varning", limit=100)
+        return {"version": os.environ.get("APP_VERSION", "dev"),
+                "errors": rows, "warnings": warns, "hours": hours}
+
+    def control_car(car, action):
+        import shadow
+        if action not in ("start", "stop", "auto"):
+            raise ValueError("action must be start, stop or auto")
+        if car not in CARS:
+            raise ValueError("Unknown car. Known cars: " + ", ".join(sorted(CARS)) or "none")
+        if shadow.active():
+            raise ValueError("Shadow mode is on: EnergyWizard plans but sends nothing to "
+                             "equipment, so AI control is rejected. The owner can turn on "
+                             "active steering in the app.")
+        try:
+            out = car_command(car, action, {})
+        except HTTPException as e:
+            raise ValueError(str(e.detail))
+        if not out or not out.get("ok"):
+            raise ValueError((out or {}).get("msg") or "The charger did not answer. Nothing was changed.")
+        return {"ok": True, "car": car, "action": action, "msg": out.get("msg")}
+
+    return {"live": live, "plan": plan_api, "history": energyhistory,
+            "health": health, "diagnostics": diagnostics, "control_car": control_car}
+
+
+class _FakeReq:
+    """state() vill ha en request för rollen; AI-vägen visar aldrig kronor/roll."""
+    cookies = {}
+    headers = {}
+
+
+def _ai_apply_change(kind, params):
+    """Ägarens bekräftelse i appen verkställer förslaget — samma regler som
+    appens egna knappar (verifieringsgrind för skarp styrning, komfortband)."""
+    if kind == "shadow_mode":
+        active = params["active"] is True
+        if not active:
+            import verification
+            if os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"):
+                raise ValueError(verification.LEAVE_SHADOW_ERROR["sv"])
+            err = verification.gate_error("sv", HOUSE_CONFIG_PATH)
+            if err:
+                raise ValueError(err)
+        if ew_settings is None:
+            raise ValueError("Inställningarna är inte tillgängliga i den här versionen")
+        was = bool(ew_settings.get("shadow_mode", False))
+        ew_settings.update(shadow_mode=True if active else None,
+                           shadow_choice={"mode": "shadow" if active else "active",
+                                          "via": "ai_proposal_confirmed",
+                                          "at": int(time.time()), "explicit": True})
+        if active and not was:
+            import shadow_report
+            shadow_report.start_period()
+        if not active:
+            try:
+                import planner_auto
+                planner_auto.ensure_on_sharp()
+            except Exception:
+                pass
+        return "Skuggläge på" if active else "Skarp styrning på"
+    if kind == "temperatures":
+        cfg = get_settings_row()
+        merged = {k: params.get(k, cfg.get(k)) for k in
+                  ("temp_cheap", "temp_expensive", "indoor_min", "indoor_max")}
+        cheap = float(merged["temp_cheap"] if merged["temp_cheap"] is not None else 22.0)
+        exp = float(merged["temp_expensive"] if merged["temp_expensive"] is not None else 20.0)
+        lo = float(merged["indoor_min"] if merged["indoor_min"] is not None else 19.0)
+        hi = float(merged["indoor_max"]) if merged["indoor_max"] is not None else _effective_indoor_max(cfg)
+        if exp >= cheap:
+            raise ValueError("Dyrt-temperaturen måste vara lägre än billigt-temperaturen")
+        if lo >= hi or hi < cheap + 1.0:
+            raise ValueError("Komfortbandet går inte ihop: lägst under högst, och högst minst billigt + 1 °C")
+        with ENGINE.begin() as c:
+            for k, v in params.items():
+                c.execute(SETTING_UPDATES[k], {"v": float(v)})
+        return "Temperaturer uppdaterade: " + ", ".join(f"{k}={v:g} °C" for k, v in params.items())
+    raise ValueError("Okänd ändring")
+
+
+@app.get("/.well-known/oauth-authorization-server")
+def ai_oauth_metadata(request: Request):
+    base = _ai_base(request)
+    return {"issuer": base, "authorization_endpoint": base + "/oauth/authorize",
+            "token_endpoint": base + "/oauth/token",
+            "registration_endpoint": base + "/oauth/register",
+            "response_types_supported": ["code"],
+            "grant_types_supported": ["authorization_code", "refresh_token"],
+            "code_challenge_methods_supported": ["S256"],
+            "token_endpoint_auth_methods_supported": ["none"],
+            "scopes_supported": list(ai_assistant.ALL_SCOPES) if ai_assistant else []}
+
+
+@app.get("/.well-known/oauth-protected-resource")
+def ai_resource_metadata(request: Request):
+    base = _ai_base(request)
+    return {"resource": base + "/mcp", "authorization_servers": [base],
+            "scopes_supported": list(ai_assistant.ALL_SCOPES) if ai_assistant else [],
+            "bearer_methods_supported": ["header"]}
+
+
+@app.post("/oauth/register")
+async def ai_register(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    try:
+        with ENGINE.begin() as conn:
+            return JSONResponse(ai_assistant.register_client(conn, body or {}), status_code=201)
+    except ValueError as e:
+        return JSONResponse({"error": "invalid_client_metadata", "error_description": str(e)},
+                            status_code=400)
+
+
+@app.get("/oauth/authorize")
+def ai_authorize(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    if _ai_cookie_owner(request) is None:
+        return Response("<!doctype html><meta charset=utf-8><title>EnergyWizard</title>"
+                        "<p>Logga in som ägare i EnergyWizard-appen först och öppna sedan "
+                        "länken från din AI igen.</p>", media_type="text/html", status_code=401)
+    try:
+        with ENGINE.begin() as conn:
+            rid = ai_assistant.create_auth_request(conn, dict(request.query_params))
+            req = ai_assistant.get_auth_request(conn, rid)
+    except ValueError as e:
+        return Response(f"<!doctype html><meta charset=utf-8><p>{_esc(str(e))}</p>",
+                        media_type="text/html", status_code=400)
+    import i18n_py
+    lang = i18n_py.language()
+    tr = lambda s: _esc(i18n_py.tr(s, lang))  # noqa: E731
+    asked = req["scopes"].split()
+    name = _esc(req["client_name"])
+    html = f"""<!doctype html><html lang="{_esc(lang)}"><head><meta charset=utf-8>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{tr("AI-assistent")}</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:560px;margin:24px auto;padding:0 16px;line-height:1.5}}
+label{{display:block;margin:12px 0}}button{{min-height:48px;padding:0 20px;font-size:1rem;border-radius:12px}}
+.note{{opacity:.75}}</style></head><body>
+<h1>{tr("AI-assistent")}</h1>
+<p><b>{name}</b> {tr("vill ansluta till ditt EnergyWizard-hus.")}</p>
+<p class="note">{tr("Standard är bara läsning: live, plan, historik och hälsa. Diagnostik och styrning är separata tillstånd som du aktivt kryssar i. Bestående ändringar bekräftar du alltid själv i appen. Du kan återkalla åtkomsten när som helst i appen eller på webben.")}</p>
+<form method="post" action="authorize">
+<input type="hidden" name="rid" value="{_esc(rid)}">
+<input type="hidden" name="nonce" value="{_esc(req['nonce'])}">
+<label><input type="checkbox" checked disabled> {tr("Läsa live, plan, historik och hälsa")}</label>
+<label><input type="checkbox" name="scope_diagnostics" {"checked" if ai_assistant.SCOPE_DIAGNOSTICS in asked else ""}> {tr("Läsa diagnostik (fel och varningar ur loggen, sanerade)")}</label>
+<label><input type="checkbox" name="scope_control" {"checked" if ai_assistant.SCOPE_CONTROL in asked else ""}> {tr("Styra tillfälligt (bil start/stopp/auto) och föreslå bestående ändringar som du bekräftar i appen")}</label>
+<label>{tr("Gäller i")} <select name="days">
+<option value="7">7 {tr("dygn")}</option><option value="30" selected>30 {tr("dygn")}</option>
+<option value="90">90 {tr("dygn")}</option><option value="365">365 {tr("dygn")}</option></select>
+<span class="note">{tr("Styrning gäller högst 90 dygn.")}</span></label>
+<label>{tr("Högst styråtgärder per dygn")} <input type="number" name="max_control" value="10" min="1" max="50"></label>
+<p><button name="decision" value="approve">{tr("Godkänn")}</button>
+<button name="decision" value="deny">{tr("Avvisa")}</button></p>
+</form></body></html>"""
+    return Response(html, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+def _ai_form(body: bytes) -> dict:
+    """application/x-www-form-urlencoded utan python-multipart (finns inte i bilden)."""
+    from urllib.parse import parse_qs
+    return {k: v[0] for k, v in parse_qs(body.decode("utf-8", "replace")).items()}
+
+
+def _ai_cookie_owner(request: Request):
+    """Ägare via sessionskakan bara — en enhetstoken (Bearer) får aldrig
+    godkänna AI-åtkomst eller hantera den."""
+    v = request.cookies.get("ew", "")
+    try:
+        exp, role, user, sig = v.split(".", 3)
+        if int(exp) > time.time() and role == "owner" and _ct_eq(
+                sig, hmac.new(SECRET, f"{exp}.{role}.{user}".encode(), hashlib.sha256).hexdigest()):
+            return user
+    except Exception:
+        pass
+    return None
+
+
+def _esc(s):
+    return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;"))
+
+
+@app.post("/oauth/authorize")
+async def ai_authorize_post(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    user = _ai_cookie_owner(request)
+    if user is None:
+        raise HTTPException(401, "Logga in som ägare först")
+    form = _ai_form(await request.body())
+    try:
+        with ENGINE.begin() as conn:
+            if form.get("decision") == "approve":
+                scopes = [ai_assistant.SCOPE_READ]
+                if form.get("scope_diagnostics"):
+                    scopes.append(ai_assistant.SCOPE_DIAGNOSTICS)
+                if form.get("scope_control"):
+                    scopes.append(ai_assistant.SCOPE_CONTROL)
+                url = ai_assistant.approve_auth_request(
+                    conn, form.get("rid"), form.get("nonce"), scopes=scopes,
+                    days=int(form.get("days") or 30),
+                    max_control_per_day=int(form.get("max_control") or 10),
+                    approved_by=user)
+            else:
+                url = ai_assistant.deny_auth_request(conn, form.get("rid"), form.get("nonce"))
+    except ValueError as e:
+        return Response(f"<!doctype html><meta charset=utf-8><p>{_esc(str(e))}</p>",
+                        media_type="text/html", status_code=400)
+    logact(request, "AI-assistent: samtycke " + ("godkänt" if form.get("decision") == "approve" else "avvisat"))
+    return Response(status_code=302, headers={"Location": url, "Cache-Control": "no-store"})
+
+
+@app.post("/oauth/token")
+async def ai_token(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    form = _ai_form(await request.body())
+    try:
+        with ENGINE.begin() as conn:
+            if form.get("grant_type") == "authorization_code":
+                out = ai_assistant.exchange_code(conn, form)
+            elif form.get("grant_type") == "refresh_token":
+                out = ai_assistant.refresh_tokens(conn, form)
+            else:
+                raise ValueError("unsupported_grant_type")
+    except ValueError as e:
+        return JSONResponse({"error": "invalid_grant", "error_description": str(e)}, status_code=400)
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/mcp")
+async def ai_mcp(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    auth = request.headers.get("authorization", "")
+    bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+    with ENGINE.begin() as conn:
+        grant = ai_assistant.authenticate(conn, bearer)
+    if grant is None:
+        base = _ai_base(request)
+        return JSONResponse(
+            {"error": "invalid_token",
+             "error_description": "No valid AI access. The owner must approve this AI in EnergyWizard."},
+            status_code=401,
+            headers={"WWW-Authenticate":
+                     f'Bearer resource_metadata="{base}/.well-known/oauth-protected-resource"'})
+    try:
+        msg = await request.json()
+    except Exception:
+        return JSONResponse({"jsonrpc": "2.0", "id": None,
+                             "error": {"code": -32700, "message": "Parse error"}}, status_code=400)
+    providers = _ai_providers()
+    with ENGINE.begin() as conn:
+        if isinstance(msg, list):
+            out = [r for r in (ai_assistant.mcp_handle(conn, grant, m, providers) for m in msg)
+                   if r is not None]
+            return JSONResponse(out, headers={"Cache-Control": "no-store"})
+        out = ai_assistant.mcp_handle(conn, grant, msg, providers)
+    if out is None:
+        return Response(status_code=202)
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/mcp")
+def ai_mcp_get():
+    return JSONResponse({"error": "method_not_allowed",
+                         "error_description": "Use POST (Streamable HTTP, stateless)."},
+                        status_code=405)
+
+
+def _ai_owner(request: Request) -> str:
+    user = _ai_cookie_owner(request)
+    if user is None:
+        raise HTTPException(403, "Det här kan bara administratören ändra")
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    return user
+
+
+@app.get("/api/ai")
+def ai_overview(request: Request):
+    _ai_owner(request)
+    with ENGINE.begin() as conn:
+        return {"ok": True, "mcp_url": _ai_base(request) + "/mcp",
+                "grants": ai_assistant.list_grants(conn),
+                "pending": ai_assistant.list_pending(conn),
+                "audit": ai_assistant.list_audit(conn)}
+
+
+@app.post("/api/ai/revoke")
+async def ai_revoke(request: Request):
+    user = _ai_owner(request)
+    body = await request.json()
+    with ENGINE.begin() as conn:
+        ok = ai_assistant.revoke_grant(conn, str(body.get("id") or ""), user)
+    if not ok:
+        raise HTTPException(404, "Åtkomsten hittades inte eller är redan återkallad")
+    logact(request, "AI-assistent: åtkomst återkallad")
+    return {"ok": True}
+
+
+@app.post("/api/ai/decide")
+async def ai_decide(request: Request):
+    user = _ai_owner(request)
+    body = await request.json()
+    try:
+        with ENGINE.begin() as conn:
+            out = ai_assistant.decide_proposal(
+                conn, str(body.get("id") or ""), approve=body.get("approve") is True,
+                decided_by=user, apply_fn=_ai_apply_change)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    logact(request, "AI-förslag " + ("bekräftat" if body.get("approve") else "avvisat"))
+    return out
 
 
 # -- data --------------------------------------------------------------------------------------------------------------
@@ -2729,6 +3094,13 @@ def planclock_js(request: Request):
 def journal_js(request: Request):
     import plan_clock
     return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "journal.js"),
+                            "application/javascript")
+
+
+@app.get("/ai_assistant.js")
+def ai_assistant_js(request: Request):
+    import plan_clock
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_assistant.js"),
                             "application/javascript")
 
 

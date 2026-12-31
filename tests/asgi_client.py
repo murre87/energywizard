@@ -31,12 +31,18 @@ class ASGIClient:
     def __init__(self, app):
         self.app = app
 
-    def request(self, method, path, headers=None, json=None):
+    def request(self, method, path, headers=None, json=None, data=None):
         parts = urlsplit(path)
-        body = b"" if json is None else json_mod.dumps(json).encode()
+        if data is not None:
+            from urllib.parse import urlencode
+            body = urlencode(data).encode()
+            ctype = b"application/x-www-form-urlencoded"
+        else:
+            body = b"" if json is None else json_mod.dumps(json).encode()
+            ctype = b"application/json"
         hdrs = [(b"host", b"testserver")]
         if body:
-            hdrs.append((b"content-type", b"application/json"))
+            hdrs.append((b"content-type", ctype))
             hdrs.append((b"content-length", str(len(body)).encode()))
         for k, v in (headers or {}).items():
             hdrs.append((k.lower().encode(), str(v).encode()))
@@ -75,8 +81,8 @@ class ASGIClient:
     def get(self, path, headers=None):
         return self.request("GET", path, headers=headers)
 
-    def post(self, path, headers=None, json=None):
-        return self.request("POST", path, headers=headers, json=json)
+    def post(self, path, headers=None, json=None, data=None):
+        return self.request("POST", path, headers=headers, json=json, data=data)
 
     def delete(self, path, headers=None):
         return self.request("DELETE", path, headers=headers)
