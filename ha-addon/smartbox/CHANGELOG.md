@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.491 (2026-12-31)
+- **Agentvänlig dokumentation och riktig demo.** Sajten har nu llms.txt, en maskinläsbar referens (MCP-verktyg, API-karta, drivrutinskatalog, felkoder) genererad ur källkoden, och en demo där den riktiga batteriplaneraren körs i webbläsaren på fejkdata — inget hus kopplat, på alla 15 språk.
+
 ## 1.2.490 (2026-12-31)
 - Drivrutinskatalog med ärlig status: sök märke/modell på sajten, i appen och på webben före installation och se vad som styrs, vad som bara läses och hur det är bevisat (riktig hårdvara, FTW-verifiering, simulator eller skuggläge först). Katalogen genereras ur drivrutinsregistren så den inte ruttnar, på alla 15 språk.
 
