@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.485 (2026-12-31)
+- **Ingen spatext för hus utan spabad.** Borta-texten, inställningar, notisval och spabadskortet i appen och webdashboarden nämner bara spabadet när huset har ett, och beslutsloggen säger inte längre "Spabad i dvala" för hus utan bad. Idé från larsfrisk, tack!
+
 ## 1.2.484 (2026-12-31)
 - **Installationsdigesten säger rätt sak om fastnade hus.** Utrustning och mätare som syns i telemetrin räknas som sparade även när steget saknas från en gammal klient, tysta hus beskrivs som tysta först, och varje rad visar exakt vad som saknas.
 

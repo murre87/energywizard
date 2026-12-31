@@ -1,1 +1,0 @@
-- **Ingen spatext för hus utan spabad.** Borta-texten, inställningar, notisval och spabadskortet i appen och webdashboarden nämner bara spabadet när huset har ett, och beslutsloggen säger inte längre "Spabad i dvala" för hus utan bad. Idé från larsfrisk, tack!
