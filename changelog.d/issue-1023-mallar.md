@@ -1,0 +1,1 @@
+- **Installationsmallar för Unraid, TrueNAS, Portainer och Proxmox (#1023).** Sajtens Installera-sida frågar var EnergyWizard ska köras och skriver en Unraid-mall, en TrueNAS-compose, en Portainer-stack eller ett Proxmox LXC-skript. Mallarna är inte körda mot riktiga installationer av de plattformarna. Automatisk uppdatering är fortfarande av som standard.
