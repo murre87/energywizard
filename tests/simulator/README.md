@@ -44,6 +44,11 @@ som 0 W mot simulatorn; simulatorns Ferroamp-profil saknar
 RevD-registeruppsättningen, så den vägen bevisar inget om Ferroamp ännu
 (vår egen Ferroamp-drivrutin bevisas i lager 1 i stället).
 
+Första körningen hittade ett riktigt fel i vår OCPP-drivrutin: profilen
+saknade `startSchedule` (krävs för Absolute i OCPP 1.6), så simulatorboxen
+svarade Accepted på 10 A men bilen drog ändå 16 A. Fixat i
+`smartbox/ocpp_charger.py` och låst med test i båda lagren.
+
 Simulatorverifiering ersätter inte riktig hårdvara: styrning slås på hos
 användare först efter prov på verklig enhet, som förut.
 

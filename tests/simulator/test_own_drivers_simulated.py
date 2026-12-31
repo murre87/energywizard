@@ -313,6 +313,10 @@ def test_ocpp_profilavslag_utan_fasvaxling_raknas_om(tmp_path):
         p1 = first[3]["csChargingProfiles"]["chargingSchedule"]["chargingSchedulePeriod"][0]
         p2 = second[3]["csChargingProfiles"]["chargingSchedule"]["chargingSchedulePeriod"][0]
         assert p1["limit"] == 16.0 and p1["numberPhases"] == 1
+        # Absolute-profil utan startSchedule tillämpas aldrig av boxen
+        # (OCPP 1.6 kräver den; simulatorn visade Accepted men 16 A ändå).
+        schedule = first[3]["csChargingProfiles"]["chargingSchedule"]
+        assert schedule["startSchedule"].endswith("Z")
         # Samma totala effekt på 3 kopplade faser: 16/3 -> 5 A < 6 A minimum = paus,
         # aldrig 16 A x 3 faser mot huvudsäkringen.
         assert p2["limit"] == 0.0 and "numberPhases" not in p2
