@@ -1,0 +1,1 @@
+- Drivrutinskatalog med ärlig status: sök märke/modell på sajten, i appen och på webben före installation och se vad som styrs, vad som bara läses och hur det är bevisat (riktig hårdvara, FTW-verifiering, simulator eller skuggläge först). Katalogen genereras ur drivrutinsregistren så den inte ruttnar, på alla 15 språk.

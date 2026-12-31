@@ -5895,6 +5895,7 @@ async function loadImageUpdates(force) {
   try {
     const d = await api(`api/image-updates${force ? "?force=1" : ""}`);
     const us = await api("api/update-status").catch(() => null);          // vilken version som körs (tillägget eller Docker)
+    const tr = await api("api/update-trial").catch(() => null);           // autouppdatering: på som standard, opt-out
     const ver = us && ((us.status && us.status.running) || us.version);
     const labels = {checking: "Kontrollerar uppdateringar…", up_to_date: "Du kör senaste versionen", update_available: "Ny version tillgänglig",
       error: "Kunde inte kontrollera uppdateringar", not_configured: "Versionskontroll är inte konfigurerad"};
@@ -5906,8 +5907,11 @@ async function loadImageUpdates(force) {
       ${d.status === "not_configured" ? '<div class="note">Installationen behöver ange image och körande digest. Se guiden för versionskontroll.</div>' : ""}
       ${d.error ? `<div class="note">${esc(d.error)}</div>` : ""}
       ${d.interval_seconds ? `<div class="note">Automatisk kontroll var ${d.interval_seconds / 3600} timme. Manuella kontroller har 30 sekunders väntetid.</div>` : ""}
+      ${tr ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px"><span><b>Autouppdatering</b><div class="note">${tr.kind === "addon" ? "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv." : "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv."}${tr.auto_active ? "" : " Autouppdatering är på som standard, men ännu inte aktiverad för alla hus."}</div></span><button type="button" class="icobtn" id="autoupdbtn" aria-pressed="${tr.auto_update !== false}">${tr.auto_update !== false ? "Autouppdatering på" : "Autouppdatering av"}</button></div>` : ""}
       <button class="icobtn" id="imagechecknow" style="margin-top:10px" ${d.status === "not_configured" ? "disabled" : ""}>Sök efter uppdateringar</button>
     </div>`;
+    const autoBtn = panel.querySelector("#autoupdbtn");
+    if (autoBtn) autoBtn.onclick = async () => { autoBtn.disabled = true; try { await api("api/update-trial-auto", { method: "POST", body: JSON.stringify({ enabled: !(tr && tr.auto_update !== false) }) }); loadImageUpdates(false); } catch (e) { autoBtn.disabled = false; alert(e.message || "Autouppdatering av"); } };
     const checkBtn = panel.querySelector("#imagechecknow");          // sidan kan ha bytts medan svaret hämtades: då finns ingen knapp att koppla
     if (checkBtn) checkBtn.onclick = () => loadImageUpdates(true);
     if (d.status === "checking") setTimeout(() => {
@@ -6859,6 +6863,7 @@ async function mountControlOwners() {
         toast("Sparat");
         mountControlOwners();
   if (window.EWAiCard) EWAiCard.mount(document.getElementById("aicard"), (action, b) => api("/api/ai" + (action ? "/" + action : ""), b ? { method: "POST", body: JSON.stringify(b) } : undefined), (m) => { const t = document.getElementById("toast"); if (t) { t.textContent = m; t.className = "show"; setTimeout(() => t.className = "", 3000); } });
+  if (window.EWDriverCatalog) EWDriverCatalog.mount(document.getElementById("catalogcard"), () => api("/api/driver-catalog"));
         if (b.dataset.co.startsWith("car:") || b.dataset.co === "battery") mountGridRewards();
       } catch (e) { toast(userErr(e)); b.disabled = false; }
     };
@@ -7750,6 +7755,7 @@ async function renderInstallningar() {
       <div id="gridrewardsbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
     <div class="card" style="margin-bottom:16px" id="aicard"></div>
+    <div class="card" style="margin-bottom:16px" id="catalogcard"></div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span>

@@ -1200,6 +1200,17 @@ def _ai_owner(request: Request) -> str:
     return user
 
 
+@app.get("/api/driver-catalog")
+def driver_catalog_api(request: Request):
+    # Katalogen genereras vid anrop ur registren (brand_control +
+    # FTW-drivrutiner + simulatorbevis) — samma data som sajtens
+    # genererade JSON, aldrig en handskriven lista som ruttnar.
+    # Publik information om stöd, så även gäst får se den före
+    # installation; inloggning krävs som för resten av appen.
+    import driver_catalog
+    return driver_catalog.build_catalog()
+
+
 @app.get("/api/ai")
 def ai_overview(request: Request):
     _ai_owner(request)
@@ -1824,6 +1835,22 @@ async def api_update_trial_start(request: Request):
         if not ok:
             update_trial.transition("failed", err)
             raise HTTPException(409, err)
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-auto")
+async def api_update_trial_auto(request: Request):
+    """Autouppdatering på som standard (opt-out). Bara ägaren ändrar.
+    Android-appen triggar samma API; servern/vakten gör själva jobbet."""
+    import update_trial
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan ändra autouppdatering")
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    update_trial.set_auto_update(bool((body or {}).get("enabled", True)))
     return {"ok": True, **update_trial.public_status()}
 
 
@@ -3159,6 +3186,13 @@ def journal_js(request: Request):
                             "application/javascript")
 
 
+@app.get("/driver_catalog.js")
+def driver_catalog_js(request: Request):
+    import plan_clock
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "driver_catalog.js"),
+                            "application/javascript")
+
+
 @app.get("/ai_assistant.js")
 def ai_assistant_js(request: Request):
     import plan_clock
@@ -4384,7 +4418,7 @@ def index(request: Request):
     with open("static/index.html", encoding="utf-8") as f:
         html = f.read()
     for asset in ("style.css", "i18n/i18n.js", "ew_common.js", "planclock.js",
-                  "planskyline.js", "liveflow.js", "journal.js", "app.js"):
+                  "planskyline.js", "liveflow.js", "journal.js", "driver_catalog.js", "app.js"):
         html = html.replace(f'"{asset}"', f'"{asset}?v={VERSION}"')
     raw = html.encode("utf-8")
     gz = gzip.compress(raw, compresslevel=6) if len(raw) > 1024 else None

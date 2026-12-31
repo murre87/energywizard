@@ -45,3 +45,18 @@ Version 0.1.0: checklistan och knappen är byggda och testade mot
 logiken, men ännu inte provade i en riktig Home Assistant-installation
 av en testare. Checklistan säger okänt när något inte går att se —
 den låtsas aldrig att allt är klart.
+
+## Autouppdatering
+
+Autouppdatering är på som standard i EnergyWizard (opt-out i
+Inställningar → Appen i appen/webben): nya versioner installeras på
+natten (02–05), som tillägg via Home Assistants update-entitet med
+backup först, i Docker av uppdateringsvakten med provkörning och
+automatisk återgång vid fel. I tillägget finns ingen automatisk
+återgång — går något fel återställs backupen i Home Assistant.
+Själva HACS-integrationen (den här dörren) uppdateras av
+HACS/Home Assistant; slå på automatiska uppdateringar för den i HA
+(Inställningar → Enheter och tjänster → EnergyWizard) om du vill
+slippa trycka själv. Tills vidare är autouppdateringen grindad av en
+flagga och kör bara i testhuset — brytaren är på som standard men
+vilande tills den aktiveras för alla hus.

@@ -24,6 +24,7 @@ services:
       # (t.ex. TZ=Australia/Perth), annars planerar EnergyWizard efter svensk tid.
       - TZ=${TZ:-Europe/Stockholm}
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
       - EW_INSTALL_KIND=allinone
       # Husdata-pumpens Modbus-adress, om pumpen styrs direkt (inte via HA):
       # sätt PUMP_IP i .env bredvid den här filen. Utan raden når adressen
@@ -63,5 +64,8 @@ services:
       - ./data:/data
     environment:
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
+      - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
+      - TZ=${TZ:-Europe/Stockholm}
       - EW_REQUIRE_SIGNATURE=${EW_REQUIRE_SIGNATURE:-}
+      - EW_CHANNEL=${EW_CHANNEL:-}
       - EW_INSTALL_KIND=allinone

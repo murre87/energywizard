@@ -128,3 +128,134 @@ def test_addon_start_without_entity_is_honest():
 
     ok, err = ut.addon_start_update({"HA_URL": "http://ha:8123", "HA_TOKEN": "x"}, session=Http())
     assert ok is False and "uppdateringsentitet" in err
+
+
+# --- Autouppdatering på som standard (opt-out), grindad av flaggan ---------
+
+def _night_ts():
+    # 2027-01-01 03:00 Europe/Stockholm = 02:00 UTC
+    import datetime
+    return datetime.datetime(2027, 1, 1, 2, 0, tzinfo=datetime.timezone.utc).timestamp()
+
+
+def test_auto_update_on_by_default_opt_out(tmp_path, monkeypatch):
+    import ew_settings
+    monkeypatch.setattr(ew_settings, "get", lambda k, d=None: None)
+    assert ut.auto_update_enabled({}) is True
+    assert ut.auto_active({}) is False            # grindad: ingen flagga, ingen auto
+    assert ut.auto_active({"EW_UPDATE_TRIAL": "1"}) is True
+    monkeypatch.setattr(ew_settings, "get",
+                        lambda k, d=None: False if k == "auto_update_enabled" else None)
+    assert ut.auto_update_enabled({}) is False
+    assert ut.auto_active({"EW_UPDATE_TRIAL": "1"}) is False
+    assert ut.auto_update_enabled({"EW_AUTO_UPDATE": "0"}) is False
+    st = ut.public_status(env={"EW_UPDATE_TRIAL": "1"})
+    assert st["auto_update"] is False and st["auto_active"] is False
+
+
+def test_auto_due_gates(tmp_path, monkeypatch):
+    import ew_settings
+    monkeypatch.setattr(ew_settings, "get", lambda k, d=None: None)
+    state = str(tmp_path / "trial.json")
+    env = {"EW_UPDATE_TRIAL": "1", "TZ": "Europe/Stockholm"}
+    status = {"outdated": True, "latest": "1.2.500", "running": "1.2.487"}
+    assert ut.quiet_window(_night_ts(), env) is True
+    assert ut.quiet_window(_night_ts() + 12 * 3600, env) is False
+    assert ut.auto_due(status, now=_night_ts(), env=env, path=state) is True
+    assert ut.auto_due(status, now=_night_ts() + 12 * 3600, env=env, path=state) is False
+    assert ut.auto_due(status, now=_night_ts(), env={}, path=state) is False
+    assert ut.auto_due({"outdated": False, "latest": "1.2.500"},
+                       now=_night_ts(), env=env, path=state) is False
+    # samma version föll redan: aldrig automatisk omprovning
+    ut._write({"phase": "rolled_back", "to_version": "1.2.500", "history": []}, state)
+    assert ut.auto_due(status, now=_night_ts(), env=env, path=state) is False
+    ut._write({"phase": "proving", "to_version": "1.2.499", "history": []}, state)
+    assert ut.auto_due(status, now=_night_ts(), env=env, path=state) is False
+
+
+def test_maybe_auto_addon_backup_first_no_rollback_claim(tmp_path, monkeypatch):
+    import ew_settings
+    monkeypatch.setattr(ew_settings, "get", lambda k, d=None: None)
+    state = str(tmp_path / "trial.json")
+    env = {"EW_UPDATE_TRIAL": "1", "SUPERVISOR_TOKEN": "x", "TZ": "Europe/Stockholm"}
+    status = {"outdated": True, "latest": "1.2.500", "running": "1.2.487"}
+    calls = []
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return [{"entity_id": "update.energywizard_update",
+                     "attributes": {"title": "EnergyWizard"}}]
+
+    class Http:
+        def get(self, *a, **k):
+            return Resp()
+
+        def post(self, url, json=None, **k):
+            calls.append(json)
+            return Resp()
+
+    assert ut.maybe_auto_addon(status, now=_night_ts(), env=env, path=state,
+                               session=Http()) is True
+    assert calls == [{"entity_id": "update.energywizard_update", "backup": True}]
+    trial = ut.load(state)
+    assert trial["trigger"] == "auto" and trial["kind"] == "addon"
+    assert ut.capability(env)["automatic_rollback"] is False
+    # dagtid: ingenting startas
+    state2 = str(tmp_path / "trial2.json")
+    assert ut.maybe_auto_addon(status, now=_night_ts() + 12 * 3600, env=env,
+                               path=state2, session=Http()) is False
+
+
+class FakeAutoDocker:
+    def __init__(self, new_id="newimg"):
+        self.new_id = new_id
+        self.pulled = []
+
+    def containers(self):
+        return [{"Id": "a" * 64, "Names": ["/smartbox"],
+                 "Image": "ghcr.io/murre87/energywizard-smartbox:latest",
+                 "Labels": {"com.docker.compose.service": "smartbox"},
+                 "State": "running"}]
+
+    def pull(self, ref):
+        self.pulled.append(ref)
+
+    def inspect_image(self, ref):
+        return {"Id": self.new_id,
+                "Config": {"Env": ["APP_VERSION=1.2.500"]}}
+
+    def inspect(self, cid):
+        return {"Id": cid, "Image": "oldimg",
+                "Config": {"Env": ["APP_VERSION=1.2.487"]},
+                "State": {"Running": True}, "RestartCount": 0}
+
+
+def test_updater_maybe_auto_gates(tmp_path, monkeypatch):
+    import ew_settings
+    monkeypatch.setattr(ew_settings, "get", lambda k, d=None: None)
+    state = str(tmp_path / "trial.json")
+    monkeypatch.setattr(ut, "STATE_PATH", state)
+    monkeypatch.setattr(ut, "UPDATER_HEARTBEAT", str(tmp_path / "hb.json"))
+    monkeypatch.setenv("EW_UPDATE_TRIAL", "1")
+    monkeypatch.setenv("TZ", "Europe/Stockholm")
+    monkeypatch.delenv("EW_CHANNEL", raising=False)
+    ran = []
+    monkeypatch.setattr(ua, "run_trial", lambda docker, trial: ran.append(trial))
+    docker = FakeAutoDocker()
+    # dagtid: hämtar ingenting
+    assert ua.maybe_auto(docker, now=_night_ts() + 12 * 3600) is False
+    assert docker.pulled == []
+    # natt + ny bild: armerar auto-prov och kör
+    assert ua.maybe_auto(docker, now=_night_ts()) is True
+    assert ran and ran[0]["trigger"] == "auto" and ran[0]["to_version"] == "1.2.500"
+    # samma version rullades tillbaka: ingen omprovning
+    ut._write({"phase": "rolled_back", "to_version": "1.2.500", "history": []}, state)
+    assert ua.maybe_auto(docker, now=_night_ts()) is False
+    # opt-out: ingenting
+    monkeypatch.setattr(ew_settings, "get",
+                        lambda k, d=None: False if k == "auto_update_enabled" else None)
+    ut._write({"phase": "confirmed", "to_version": "1.2.499", "history": []}, state)
+    assert ua.maybe_auto(docker, now=_night_ts()) is False
