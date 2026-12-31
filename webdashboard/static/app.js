@@ -4048,7 +4048,7 @@ function api(path, opts) {
   const isGet = !opts || !opts.method || opts.method === "GET";
   if (isGet && _apiInFlight.has(path)) return _apiInFlight.get(path);
   const p = _apiFetch(path, opts);
-  if (isGet) { _apiInFlight.set(path, p); p.finally(() => { if (_apiInFlight.get(path) === p) _apiInFlight.delete(path); }); }
+  if (isGet) { _apiInFlight.set(path, p); const done = () => { if (_apiInFlight.get(path) === p) _apiInFlight.delete(path); }; p.then(done, done); }
   return p;
 }
 async function _apiFetch(path, opts) {
