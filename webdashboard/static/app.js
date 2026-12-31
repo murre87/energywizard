@@ -1080,7 +1080,7 @@ async function mountFlow(slotId) {
     const whyRows = (d.nodes || []).filter((n) => why[n.key] || (n.key === "batteri" && batteryUpcoming)).map((n) => {
       const named = window.EWLiveFlow && EWLiveFlow.name ? EWLiveFlow.name(n) : n.label;
       const own = window.EWLiveFlow && EWLiveFlow.fixed && EWLiveFlow.fixed(n);
-      return `<div style="display:flex;gap:10px;align-items:baseline;padding-top:8px;border-top:1px solid var(--line)"><span>${esc(n.icon)}</span><div><b${own ? "" : " data-noi18n"}>${esc(named)}</b> <span class="note" style="font-size:.9rem">${esc(why[n.key] || "")}</span>${n.key === "batteri" ? batteryUpcoming : ""}</div></div>`;
+      return `<div style="display:flex;gap:10px;align-items:baseline;padding-top:8px;border-top:1px solid var(--line)"><span>${esc(n.icon)}</span><div style="min-width:0;overflow-wrap:anywhere"><b${own ? "" : " data-noi18n"}>${esc(named)}</b> <span class="note" style="font-size:.9rem">${esc(why[n.key] || "")}</span>${n.key === "batteri" ? batteryUpcoming : ""}</div></div>`;
     }).join("");
     // #166: batterisensorn verkar ha omvänt tecken (huset räknas negativt) - föreslå att vända det
     const bs = d.battery_sign, kw = (w) => (w / 1000).toFixed(1).replace(".", ",");

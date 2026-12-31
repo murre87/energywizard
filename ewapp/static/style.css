@@ -392,9 +392,9 @@ html:not([data-classic]) .tabs { backdrop-filter:none; -webkit-backdrop-filter:n
 html:not([data-classic]) .qt .qn, html:not([data-classic]) .cr .crn, html:not([data-classic]) .plan .pt, html:not([data-classic]) .planrow .pt { white-space:normal; overflow:visible; text-overflow:clip; }
 html:not([data-classic]) .alertdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:1px; background:var(--warn); }
 html:not([data-classic]) .alertdot.info { background:var(--acc2); }
-html:not([data-classic]) .pnrow2 { display:grid; grid-template-columns:84px 1fr; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:.9rem; line-height:1.35; }
+html:not([data-classic]) .pnrow2 { display:grid; grid-template-columns:minmax(64px,min(38%,150px)) 1fr; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:.9rem; line-height:1.35; }
 html:not([data-classic]) .pnrow2:first-child { border-top:0; padding-top:2px; }
-html:not([data-classic]) .pnrow2 .pnk { color:var(--mut); }
+html:not([data-classic]) .pnrow2 .pnk { color:var(--mut); min-width:0; overflow-wrap:anywhere; } /* lång etikett på något språk radbryts hellre än klipps */
 html:not([data-classic]) .greet .gprice { font-size:.85rem; color:var(--txt); }
 .greet .gprice { display:flex; flex-wrap:wrap; column-gap:12px; row-gap:2px; }
 .gprice > span { white-space:nowrap; }
@@ -1194,7 +1194,7 @@ html .carseg button.on { background:var(--soft); color:var(--txt); box-shadow:va
 html #toast { background:var(--card); color:var(--txt); max-width:min(420px,92vw); padding:9px 14px; font-size:.85rem; text-align:center; }
 html:not([data-classic]):not([data-flat]):not([data-glass]) .card.heating { border-color:color-mix(in srgb, var(--warn) 55%, transparent); }   /* värme är inte ett fel - inte rött */
 html:not([data-classic]):not([data-flat]):not([data-glass]) .chip.heat { color:var(--warn); }
-html:not([data-classic]) .pnrow2 { grid-template-columns:64px 1fr; }
+html:not([data-classic]) .pnrow2 { grid-template-columns:minmax(64px,min(38%,150px)) 1fr; } /* etiketten (Värmepump 83px, Wärmepumpe 96px) klipptes i fast 64px-kolumn (självkontrollen 2026-12-31): kolumnen växer till innehållet, tak 38%/150px så beslutstexten behåller plats */
 html:not([data-classic]) .pnrow2 > span:last-child { color:var(--txt); }
 .tilelink { display:grid; gap:2px; overflow-wrap:normal; }
 .pc-txt { font-size:.78rem; color:var(--txt); }
