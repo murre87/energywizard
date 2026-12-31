@@ -28,6 +28,7 @@ sys.path.insert(0, "/opt/energywizard/smartbox" if os.path.isdir("/opt/energywiz
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from sqlalchemy import create_engine, text
 
 import webauth
@@ -218,6 +219,10 @@ async def _lifespan(_app):
 
 app = FastAPI(title="EnergyWizard Webdashboard", docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=_lifespan)
+# Laddtid (Emil 2026-12-31): JS/CSS skickades okomprimerade (app.js 727 kB)
+# genom proxyn, vars gzip bara täckte text/html. Komprimera här i stället,
+# så alla installationer får det utan proxykonfiguration.
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 
 async def _start_image_checks():
@@ -318,11 +323,14 @@ async def guard(request: Request, call_next):
     resp.headers.update(webauth.SECURITY_HEADERS)
     if request.url.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
-    elif request.url.path.startswith("/static/") or request.url.path == "/":
-        # Statiska filer (JS/CSS/HTML) ska alltid hämtas om - annars ser man kvarbliven
-        # gammal kod efter en uppdatering tills man själv tömmer webbläsarens cache
-        # (upptäckt 2026-10-31 - samma fix som ewapp redan hade för sina statiska filer).
-        resp.headers["Cache-Control"] = "no-cache"
+    elif request.url.path.startswith("/static/") or request.url.path == "/" or request.url.path.endswith(".js"):
+        # Versionsmärkta filer (?v=innehållshash) kan cachas för evigt: ny
+        # version = ny URL. Omärkta hämtas alltid om, annars ser man kvarbliven
+        # gammal kod efter en uppdatering (2026-10-31).
+        if request.query_params.get("v"):
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            resp.headers["Cache-Control"] = "no-cache"
     return resp
 
 
@@ -8550,13 +8558,24 @@ def _index_html() -> str:
     import hashlib
     assets = ("app.js", "charts.js", "news_systest.js", "style.css", "wd2/wd2.css", "wd2/wd2.js",
               "verification.css", "verification.js")
-    files = ("static/index.html", *(f"static/{name}" for name in assets))
-    key = tuple(os.path.getmtime(f) for f in files)
+    shared = ("ew_common.js", "planclock.js", "planskyline.js", "liveflow.js",
+              "journal.js", "ai_assistant.js", "driver_catalog.js")
+    shared_dir = next((d for d in ("/opt/energywizard/smartbox/static", "/smartbox/static",
+                                   "../smartbox/static") if os.path.isdir(d)), None)
+    files = ("static/index.html", *(f"static/{name}" for name in assets),
+             *([os.path.join(shared_dir, name) for name in shared] if shared_dir else []))
+    key = tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in files)
     if _INDEX_CACHE["key"] != key:
         html = open(files[0], encoding="utf-8").read()
         for name in assets:
             v = hashlib.sha1(open(f"static/{name}", "rb").read()).hexdigest()[:10]
             html = html.replace(f'"static/{name}"', f'"static/{name}?v={v}"')
+        if shared_dir:
+            for name in shared:
+                path = os.path.join(shared_dir, name)
+                if os.path.exists(path):
+                    v = hashlib.sha1(open(path, "rb").read()).hexdigest()[:10]
+                    html = html.replace(f'"{name}"', f'"{name}?v={v}"')
         _INDEX_CACHE.update(key=key, html=html)
     return _INDEX_CACHE["html"]
 

@@ -346,7 +346,7 @@ def maybe_auto(docker, now=None):
     if (trial and str(trial.get("to_version")) == to_version
             and trial.get("phase") in ("rolled_back", "failed", "needs_manual_restore")):
         return False
-    update_trial._write({"t": int(now)}, update_trial.UPDATER_HEARTBEAT)
+    write_heartbeat(docker)
     trial, err = update_trial.start(from_version, to_version, trigger="auto", now=now)
     if err or not trial:
         print(f"autouppdatering: {err}", flush=True)
@@ -356,11 +356,46 @@ def maybe_auto(docker, now=None):
     return True
 
 
+_DIGEST_CACHE = {}
+
+
+def heartbeat_containers(docker):
+    """Running image + digest per EW container, for the dashboard's
+    plug-and-play version check (it has no Docker socket of its own)."""
+    out = []
+    for t in ew_containers(docker):
+        try:
+            info = docker.inspect(t["id"])
+            image_id = info.get("Image") or ""
+            digest = _DIGEST_CACHE.get(image_id)
+            if digest is None:
+                img = docker.inspect_image(image_id)
+                digest = next((d.split("@", 1)[1] for d in (img.get("RepoDigests") or [])
+                               if d.startswith(t["repo"] + "@")), "")
+                _DIGEST_CACHE[image_id] = digest
+            out.append({"service": t["service"], "name": t["name"], "repo": t["repo"],
+                        "image": t["image"], "running_digest": digest,
+                        "version": _env_value((info.get("Config") or {}).get("Env"), "APP_VERSION")})
+        except Exception:
+            continue
+    return out
+
+
+def write_heartbeat(docker=None):
+    data = {"t": int(time.time())}
+    if docker is not None:
+        try:
+            data["containers"] = heartbeat_containers(docker)
+        except Exception:
+            pass
+    update_trial._write(data, update_trial.UPDATER_HEARTBEAT)
+
+
 def main():
     last_auto_check = 0.0
     while True:
         try:
-            update_trial._write({"t": int(time.time())}, update_trial.UPDATER_HEARTBEAT)
+            write_heartbeat(Docker())
             trial = update_trial.load()
             if trial and trial.get("phase") == "armed" and update_trial.flag_on():
                 run_trial(Docker(), trial)

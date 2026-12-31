@@ -7,6 +7,8 @@ RUN apt-get update && apt-get upgrade -y \
     && python -m pip install --no-cache-dir --only-binary=:all: --upgrade pip==26.3 setuptools==84.2.1 wheel==0.46.3
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
+# Plug-and-play versionskontroll: bilden vet själv vad den heter.
+ENV EW_UPDATE_IMAGE=ghcr.io/murre87/energywizard-webdashboard:latest EW_UPDATE_SERVICE=webdashboard
 # Bygghashen i bilden (2026-12-17): okänd version ska vara omöjlig att rapportera.
 LABEL org.opencontainers.image.revision=$APP_VERSION
 WORKDIR /wd

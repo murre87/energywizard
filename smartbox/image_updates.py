@@ -1,5 +1,14 @@
-"""Read-only OCI registry checks, independent of the container runtime."""
+"""Read-only OCI registry checks, plug-and-play by default.
+
+No manual configuration: the image reference is baked into each published
+image (EW_UPDATE_IMAGE in the Dockerfile), the running digest is reported
+by the updater agent through the shared heartbeat file when it runs, and
+otherwise the baked APP_VERSION is compared with the latest image's
+version. EW_UPDATE_IMAGE / EW_RUNNING_IMAGE_DIGEST remain as overrides
+(e.g. Kubernetes pins).
+"""
 import hashlib
+import json
 import os
 import platform
 import re
@@ -24,6 +33,10 @@ class ImageUpdates:
         env = os.environ if env is None else env
         self.image = env.get('EW_UPDATE_IMAGE', '').strip()
         self.running = env.get('EW_RUNNING_IMAGE_DIGEST', '').strip()
+        self.version = env.get('APP_VERSION', '').strip()
+        self.service = env.get('EW_UPDATE_SERVICE', '').strip()
+        self.heartbeat = env.get('EW_UPDATER_HEARTBEAT', '/data/updater_heartbeat.json')
+        self._auth = {}
         arch = {'x86_64': 'amd64', 'aarch64': 'arm64', 'AMD64': 'amd64'}.get(platform.machine(), platform.machine())
         self.platform = env.get('EW_UPDATE_PLATFORM', f'{platform.system().lower()}/{arch}')
         self.username = env.get('EW_UPDATE_REGISTRY_USERNAME', '')
@@ -38,6 +51,40 @@ class ImageUpdates:
         self.attempted_at = None
         self.success_at = None
         self.result = {'status': 'not_configured'}
+
+    def _discover(self):
+        """Fill image/running digest from the updater heartbeat, if present.
+
+        The updater agent has the Docker socket and reports every EW
+        container's image and running digest; the dashboard only reads the
+        shared file. Explicit env configuration always wins.
+        """
+        if self.image and self.running:
+            return
+        try:
+            with open(self.heartbeat, encoding='utf-8') as f:
+                containers = json.load(f).get('containers') or []
+        except (OSError, ValueError, AttributeError):
+            return
+        order = [self.service] if self.service else []
+        order += ['webdashboard', 'energywizard', 'ewapp', 'smartbox']
+        for want in order:
+            for c in containers:
+                if not isinstance(c, dict) or c.get('service') != want:
+                    continue
+                repo = str(c.get('repo') or '').strip()
+                digest = str(c.get('running_digest') or '').strip()
+                if repo and DIGEST.fullmatch(digest):
+                    self.image = self.image or f'{repo}:latest'
+                    self.running = self.running or digest
+                    return
+
+    @staticmethod
+    def _version_key(value):
+        parts = str(value or '').strip().lstrip('v').split('.')
+        if not parts or not all(part.isdigit() for part in parts):
+            return None
+        return tuple(int(part) for part in parts)
 
     def snapshot(self):
         return {**self.result, 'image': self.image, 'running_digest': self.running,
@@ -76,6 +123,7 @@ class ImageUpdates:
             if not isinstance(token, str) or not token:
                 raise ValueError('Missing registry access token')
             headers['Authorization'] = f'Bearer {token}'
+            self._auth[(registry, repo)] = headers['Authorization']
             response = self._get(url, headers=headers)
         response.raise_for_status()
         if response.status_code != 200:
@@ -113,11 +161,47 @@ class ImageUpdates:
             raise ValueError('Platform missing or ambiguous in registry manifest')
         return candidates[0]
 
+    def _blob(self, registry, repo, digest):
+        url = f'https://{registry}/v2/{repo}/blobs/{digest}'
+        headers = {}
+        if (registry, repo) in self._auth:
+            headers['Authorization'] = self._auth[(registry, repo)]
+        response = self._get(url, headers=headers)
+        if response.status_code in (301, 302, 303, 307, 308):
+            location = response.headers.get('Location', '')
+            parsed = urlparse(location)
+            if parsed.scheme != 'https' or not parsed.hostname:
+                raise ValueError('Invalid blob redirect')
+            # Never forward registry credentials to the storage host.
+            response = self._get(location)
+        response.raise_for_status()
+        if response.status_code != 200:
+            raise ValueError('Unexpected registry response')
+        if 'sha256:' + hashlib.sha256(response.content).hexdigest() != digest:
+            raise ValueError('Registry blob digest mismatch')
+        return response.json()
+
+    def _latest_version(self, registry, repo, remote, manifest):
+        """APP_VERSION baked into the latest image, via its config blob."""
+        platform_digest = self._platform_digest(remote, manifest)
+        if platform_digest != remote:
+            _, manifest = self._manifest(registry, repo, platform_digest)
+        config_digest = (manifest.get('config') or {}).get('digest', '')
+        if not DIGEST.fullmatch(config_digest or ''):
+            raise ValueError('Image config digest missing')
+        config = self._blob(registry, repo, config_digest)
+        inner = config.get('config') or {}
+        for entry in inner.get('Env') or []:
+            if isinstance(entry, str) and entry.startswith('APP_VERSION='):
+                return entry.split('=', 1)[1].strip()
+        return str((inner.get('Labels') or {}).get('org.opencontainers.image.revision', '')).strip()
+
     def check(self, force=False):
         if not self.lock.acquire(blocking=False):
             return self.snapshot()
         try:
-            if not self.image or not self.running:
+            self._discover()
+            if not self.image or (not self.running and not self.version):
                 self.result = {'status': 'not_configured'}
                 return self.snapshot()
             now = self.clock()
@@ -127,12 +211,25 @@ class ImageUpdates:
             self.attempted_at = now
             self.result = {'status': 'checking'}
             match = IMAGE.fullmatch(self.image)
-            if not match or not DIGEST.fullmatch(self.running):
+            if not match or (self.running and not DIGEST.fullmatch(self.running)):
                 self.result = {'status': 'error', 'error': 'Invalid image reference or running SHA-256 manifest digest.'}
                 return self.snapshot()
             registry, repo, tag = match.groups()
             try:
                 remote, manifest = self._manifest(registry, repo, tag)
+                if not self.running:
+                    # No digest known (no updater agent): compare the baked
+                    # APP_VERSION with the latest image's version instead.
+                    latest_version = self._latest_version(registry, repo, remote, manifest)
+                    if not latest_version:
+                        raise ValueError('Latest image version unknown')
+                    latest_key, running_key = self._version_key(latest_version), self._version_key(self.version)
+                    newer = latest_key > running_key if latest_key and running_key else latest_version != self.version
+                    self.success_at = now
+                    self.result = {'status': 'update_available' if newer else 'up_to_date',
+                                   'latest_digest': remote, 'latest_version': latest_version,
+                                   'platform': self.platform}
+                    return self.snapshot()
                 current = self.running
                 latest = remote
                 if current != remote:

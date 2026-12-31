@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 sys.path.insert(0, "/opt/energywizard/smartbox" if os.path.isdir("/opt/energywizard/smartbox") else "/smartbox")
 import requests
 from fastapi import FastAPI, HTTPException, Request
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, text
@@ -250,6 +251,7 @@ except Exception:
 
 app = FastAPI(title="EnergyWizard Mobil", docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=_lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=500)
 try:
     import ew_journal
     ew_journal.install("app")                  # installationens logg (smartbox/ew_journal.py)
