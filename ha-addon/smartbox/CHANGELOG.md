@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.486 (2026-12-31)
+- **AI-assistent med scope.** Koppla din egen AI (ChatGPT, Claude eller Cursor) till huset via MCP-adressen under Inställningar → AI-assistent (appen och webben). Standard är bara läsning (live, plan, historik, hälsa); diagnostik och styrning ger du separat tillstånd till med utgångstid och gränser, bestående ändringar bekräftar du alltid själv i appen, och åtkomsten kan återkallas när som helst.
+
 ## 1.2.485 (2026-12-31)
 - **Ingen spatext för hus utan spabad.** Borta-texten, inställningar, notisval och spabadskortet i appen och webdashboarden nämner bara spabadet när huset har ett, och beslutsloggen säger inte längre "Spabad i dvala" för hus utan bad. Idé från larsfrisk, tack!
 
