@@ -346,7 +346,7 @@ def maybe_auto(docker, now=None):
     if (trial and str(trial.get("to_version")) == to_version
             and trial.get("phase") in ("rolled_back", "failed", "needs_manual_restore")):
         return False
-    write_heartbeat(docker)
+    write_heartbeat(docker, now=now)
     trial, err = update_trial.start(from_version, to_version, trigger="auto", now=now)
     if err or not trial:
         print(f"autouppdatering: {err}", flush=True)
@@ -381,8 +381,8 @@ def heartbeat_containers(docker):
     return out
 
 
-def write_heartbeat(docker=None):
-    data = {"t": int(time.time())}
+def write_heartbeat(docker=None, now=None):
+    data = {"t": int(now if now is not None else time.time())}
     if docker is not None:
         try:
             data["containers"] = heartbeat_containers(docker)
