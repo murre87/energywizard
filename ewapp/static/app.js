@@ -2651,7 +2651,7 @@ async function settingsSheet() {
   if (setSec === "logg" && LOGREQ === null && ER() === "owner") { LOGREQ = undefined; api("support-approval").then((d) => { LOGREQ = d; settingsSheet(); }).catch(() => { LOGREQ = { approval_required: false, pending: null }; settingsSheet(); }); }
   const v = SET.values, R = SET.rules, off = (k) => k === "power_limit_kw" && !v.peak_shaving_enabled, row = (k, label, unit) => { const r = R[k]; return `<div class="setrow${off(k) ? " dim" : ""}"${off(k) ? ' title="Gäller bara när effektvakten är på"' : ""}><span>${label}${off(k) ? ' <span class="note">(effektvakt av)</span>' : ""}</span>${r[0] === "bool" ? `<button class="sw ${v[k] ? "on" : ""}" data-set="${k}" data-bool="1"></button>` : `<div class="step"><button data-set="${k}" data-d="-${r[3]}" ${off(k) ? "disabled" : ""}>−</button><span>${f1(v[k], r[3] < 1 ? 1 : 0)}${unit}</span><button data-set="${k}" data-d="${r[3]}" ${off(k) ? "disabled" : ""}>+</button></div>`}</div>`; };
   const standalone = isStandalone();
-  const owner = ER() === "owner", secs = [...(owner ? [["effekt", "Effekt"], ["grid", "Grid Rewards"], ["ai", "AI-assistent"], ["notiser", "Notiser"], ["logg", "Logg"]] : []), ["appen", "Appen"], ["konto", "Konto"]];
+  const owner = ER() === "owner", secs = [...(owner ? [["effekt", "Effekt"], ["grid", "Grid Rewards"], ["ai", "AI-assistent"], ["notiser", "Notiser"], ["logg", "Logg"]] : []), ["utrustning", "Utrustning"], ["appen", "Appen"], ["konto", "Konto"]];
   if (!secs.some(([s]) => s === setSec)) setSec = secs[0][0];
   const tabs = `<div class="seg segtabs">${secs.map(([s, l]) => `<button data-s="sec:${s}" class="${setSec === s ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const body = {
@@ -2675,6 +2675,7 @@ async function settingsSheet() {
         <div class="setrow" style="margin-top:10px"><span>Aktiv styrning<div class="note">På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.</div><div class="note">${SHD && SHD.active ? (Array.isArray(SHD.scoped_controls) && SHD.scoped_controls.length ? `Övriga enheter planeras bara, men ${SHD.scoped_controls.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : s).join(" och ")} styrs SKARPT även i skuggläge (separat intygat).` : "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden.") : !(SHD && SHD.planner_cloud && SHD.planner_cloud.active) ? "Skuggläge gäller tills du slår på aktiv styrning." : (Array.isArray(SHD && SHD.shadowed_controls) && SHD.shadowed_controls.includes("heat_pump") ? "Skarp styrning är på, men värmepumpen väntar på bekräftelse i webdashboarden och styrs inte skarpt än." : "Skarp styrning är på.")}</div></span><button class="sw${SHD && !SHD.active && SHD.planner_cloud && SHD.planner_cloud.active ? " on" : ""}" data-s="gr:shadow" aria-label="Aktiv styrning"></button></div>`;
     },
     ai: () => `<div id="aicard"></div>`,
+    utrustning: () => `<div id="catalogcard"></div>`,
     notiser: () => pushTestRow() + (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
       + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${H && H.has_spa === false ? "" : row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${H && H.has_spa === false ? "" : row("notify_spa_open", "Avisera: spalocket öppet")}`
       + (NL && window.EWJournal ? `<div style="margin-top:14px">${EWJournal.notifyHtml(NL, { compact: true })}</div>` : `<div class="note" style="margin-top:14px">Hämtar skickade aviseringar…</div>`),
@@ -2692,6 +2693,7 @@ async function settingsSheet() {
   }[setSec]();
   sheet(`<h3>Inställningar</h3>${tabs}${body}${versionFooter()}`);
   if (setSec === "ai" && window.EWAiCard) EWAiCard.mount(document.getElementById("aicard"), (action, b) => api("ai" + (action ? "/" + action : ""), b), toast);
+  if (setSec === "utrustning" && window.EWDriverCatalog) EWDriverCatalog.mount(document.getElementById("catalogcard"), () => api("driver-catalog"));
   $("#sheet").onclick = async (e) => {
     if (e.target.id === "sheet") return closeSheet();
     const x = e.target.closest("[data-set]");

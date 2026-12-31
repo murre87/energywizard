@@ -1,0 +1,5853 @@
+{
+ "generated_from": [
+  "smartbox/brand_control.py",
+  "smartbox/ftw_drivers/*.lua",
+  "tests/simulator/"
+ ],
+ "summary": {
+  "total": 278,
+  "brand_rows": 176,
+  "ftw_drivers": 102,
+  "by_proof": {
+   "ew_hardware": 9,
+   "ftw_hardware": 5,
+   "simulator": 11,
+   "shadow": 133,
+   "unproven": 42,
+   "read_only": 77,
+   "missing": 1
+  },
+  "by_control": {
+   "control": 177,
+   "read": 86,
+   "missing": 1,
+   "unknown": 14
+  },
+  "by_role": {
+   "heatpump": 27,
+   "battery": 68,
+   "solar": 55,
+   "meter": 50,
+   "car": 37,
+   "charger": 59,
+   "spa": 10,
+   "other": 18
+  }
+ },
+ "entries": [
+  {
+   "id": "brand:aira:heatpump",
+   "source": "brand",
+   "brand": "Aira",
+   "name": "Aira",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "sg_ready",
+   "note": "SG Ready / climate via HA där den finns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "aira heatpump sg ready sg ready climate via ha dar den finns"
+  },
+  {
+   "id": "brand:atlantic:heatpump",
+   "source": "brand",
+   "brand": "Atlantic",
+   "name": "Atlantic",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Cozytouch/Overkiz climate+water_heater (moln, modellberoende)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "atlantic heatpump ha cozytouch overkiz climate water heater moln modellberoende"
+  },
+  {
+   "id": "brand:bosch:heatpump",
+   "source": "brand",
+   "brand": "Bosch",
+   "name": "Bosch",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset / myUplink",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "bosch heatpump ha climate preset myuplink"
+  },
+  {
+   "id": "brand:ctc:heatpump",
+   "source": "brand",
+   "brand": "CTC",
+   "name": "CTC",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ctc heatpump ha climate preset"
+  },
+  {
+   "id": "ftw:ctc_ecozenith",
+   "source": "ftw",
+   "brand": "CTC",
+   "name": "CTC EcoZenith i250/i255",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "CTC EcoZenith i250/i255 heat pump controller via Modbus TCP (BMS). Read-only: temperatures, compressor speed and status, immersion heater power, heat curve settings, and, with the owner's figures, estimated electrical input and heat to the house and to hot water. It is read-only because FTW does not control this pump yet.",
+   "models": [
+    "EcoZenith i255"
+   ],
+   "driver": "ctc_ecozenith",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "ctc ctc ecozenith i250 i255 ctc ecozenith ecozenith i255 heatpump ctc ecozenith i250 i255 heat pump controller via modbus tcp bms read only temperatures compressor speed and status immersion heater power heat curve settings and with the owner s figures estimated electrical input and heat to the house and to hot water it is read only because ftw does not control this pump yet"
+  },
+  {
+   "id": "brand:daikin:heatpump",
+   "source": "brand",
+   "brand": "Daikin",
+   "name": "Daikin",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset (Onecta/Altherma)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "daikin heatpump ha climate preset onecta altherma"
+  },
+  {
+   "id": "brand:ecoforest:heatpump",
+   "source": "brand",
+   "brand": "Ecoforest",
+   "name": "Ecoforest",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ecoforest heatpump ha climate preset via ha"
+  },
+  {
+   "id": "brand:fujitsu:heatpump",
+   "source": "brand",
+   "brand": "Fujitsu",
+   "name": "Fujitsu",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "fujitsu heatpump ha climate preset via ha"
+  },
+  {
+   "id": "brand:hitachi:heatpump",
+   "source": "brand",
+   "brand": "Hitachi",
+   "name": "Hitachi",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA (Hi-Kumo)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "hitachi heatpump ha climate preset via ha hi kumo"
+  },
+  {
+   "id": "brand:ivt:heatpump",
+   "source": "brand",
+   "brand": "IVT",
+   "name": "IVT",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA (Rego/myUplink-väg)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ivt heatpump ha climate preset via ha rego myuplink vag"
+  },
+  {
+   "id": "brand:lg:heatpump",
+   "source": "brand",
+   "brand": "LG",
+   "name": "LG",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Therma V climate-preset via HA (ThinQ)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "lg heatpump ha therma v climate preset via ha thinq"
+  },
+  {
+   "id": "ftw:lk_arc",
+   "source": "ftw",
+   "brand": "LK Systems",
+   "name": "LK Systems LK Arc",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "LK Systems LK Arc underfloor heating gateway via Modbus TCP. Read-only: per-zone room temperature, humidity, setpoint, thermostat battery and signal, and actuator state. It is read-only because FTW does not control underfloor zones yet.",
+   "models": [
+    "LK Arc gateway (software 0.53.0)"
+   ],
+   "driver": "lk_arc",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "lk systems lk systems lk arc lk arc lk arc gateway software 0 53 0 heatpump lk systems lk arc underfloor heating gateway via modbus tcp read only per zone room temperature humidity setpoint thermostat battery and signal and actuator state it is read only because ftw does not control underfloor zones yet"
+  },
+  {
+   "id": "brand:mitsubishi:heatpump",
+   "source": "brand",
+   "brand": "Mitsubishi",
+   "name": "Mitsubishi",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "MELCloud climate-preset",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "mitsubishi heatpump ha melcloud climate preset"
+  },
+  {
+   "id": "ftw:mitsubishi_ln35",
+   "source": "ftw",
+   "brand": "Mitsubishi Electric",
+   "name": "Mitsubishi MSZ-LN35 (CN105 Modbus)",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Mitsubishi MSZ-LN35 air-to-air heat pump via an M5Stack Atom CN105 Modbus TCP bridge. Read-only: room temperature, setpoint, mode, fan, vanes and compressor frequency. It is read-only because FTW reads heat-pump telemetry; heating and comfort control stay with Home Assistant on the ESP32 bridge.",
+   "models": [],
+   "driver": "mitsubishi_ln35",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "mitsubishi electric mitsubishi msz ln35 cn105 modbus mitsubishi ln35 heatpump mitsubishi msz ln35 air to air heat pump via an m5stack atom cn105 modbus tcp bridge read only room temperature setpoint mode fan vanes and compressor frequency it is read only because ftw reads heat pump telemetry heating and comfort control stay with home assistant on the esp32 bridge"
+  },
+  {
+   "id": "brand:mitsubishi-heavy:heatpump",
+   "source": "brand",
+   "brand": "Mitsubishi Heavy",
+   "name": "Mitsubishi Heavy",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "mitsubishi heavy heatpump ha climate preset via ha"
+  },
+  {
+   "id": "brand:nibe:heatpump",
+   "source": "brand",
+   "brand": "NIBE",
+   "name": "NIBE",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "simulator",
+   "proof_note": "own_fake",
+   "via": "ha",
+   "note": "S-serien lokalt API / F370/F730 preset / myUplink",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "nibe heatpump ha s serien lokalt api f370 f730 preset myuplink"
+  },
+  {
+   "id": "brand:panasonic:heatpump",
+   "source": "brand",
+   "brand": "Panasonic",
+   "name": "Panasonic",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Aquarea via HeishaMon",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "panasonic heatpump ha aquarea via heishamon"
+  },
+  {
+   "id": "ftw:heishamon",
+   "source": "ftw",
+   "brand": "Panasonic",
+   "name": "Panasonic Aquarea (Heishamon)",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Panasonic Aquarea H/J/K/L/M-series heat pump via Heishamon MQTT bridge. Read-only: outdoor, inlet, outlet and target temperatures, the Zone 1 heat curve offset and heat-mode power. It is read-only because FTW controls energy, not comfort, and the heat curve is comfort.",
+   "models": [
+    "WH-SXC09H3E8"
+   ],
+   "driver": "heishamon",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "panasonic panasonic aquarea heishamon heishamon wh sxc09h3e8 heatpump panasonic aquarea h j k l m series heat pump via heishamon mqtt bridge read only outdoor inlet outlet and target temperatures the zone 1 heat curve offset and heat mode power it is read only because ftw controls energy not comfort and the heat curve is comfort"
+  },
+  {
+   "id": "brand:qvantum:heatpump",
+   "source": "brand",
+   "brand": "Qvantum",
+   "name": "Qvantum",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "qvantum_qe6 preset",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "qvantum heatpump ha qvantum qe6 preset"
+  },
+  {
+   "id": "brand:samsung:heatpump",
+   "source": "brand",
+   "brand": "Samsung",
+   "name": "Samsung",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "EHS climate-preset via HA (SmartThings)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "samsung heatpump ha ehs climate preset via ha smartthings"
+  },
+  {
+   "id": "brand:sg-ready:heatpump",
+   "source": "brand",
+   "brand": "SG Ready",
+   "name": "SG Ready",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "sg_ready",
+   "note": "fyra lägen block/normal/extra/max via select/switch",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sg ready heatpump sg ready fyra lagen block normal extra max via select switch"
+  },
+  {
+   "id": "brand:sigrin:heatpump",
+   "source": "brand",
+   "brand": "Sigrin",
+   "name": "Sigrin",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "thermia_sigrin preset (Genesis, aldrig Husdata)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sigrin heatpump ha thermia sigrin preset genesis aldrig husdata"
+  },
+  {
+   "id": "brand:stiebel-eltron:heatpump",
+   "source": "brand",
+   "brand": "Stiebel Eltron",
+   "name": "Stiebel Eltron",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA (ISG)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "stiebel eltron heatpump ha climate preset via ha isg"
+  },
+  {
+   "id": "brand:thermia:heatpump",
+   "source": "brand",
+   "brand": "Thermia",
+   "name": "Thermia",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "modbus",
+   "note": "Husdata H66 Modbus",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "thermia heatpump modbus husdata h66 modbus"
+  },
+  {
+   "id": "brand:toshiba:heatpump",
+   "source": "brand",
+   "brand": "Toshiba",
+   "name": "Toshiba",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "toshiba heatpump ha climate preset via ha"
+  },
+  {
+   "id": "brand:vaillant:heatpump",
+   "source": "brand",
+   "brand": "Vaillant",
+   "name": "Vaillant",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA (myVaillant)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "vaillant heatpump ha climate preset via ha myvaillant"
+  },
+  {
+   "id": "brand:viessmann:heatpump",
+   "source": "brand",
+   "brand": "Viessmann",
+   "name": "Viessmann",
+   "role": "heatpump",
+   "roles": [
+    "heatpump"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate-preset via HA (ViCare)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "viessmann heatpump ha climate preset via ha vicare"
+  },
+  {
+   "id": "brand:1komma5:battery",
+   "source": "brand",
+   "brand": "1KOMMA5",
+   "name": "1KOMMA5",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "cooperation",
+   "note": "Heartbeat AI styr; API visar bara beslut",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "1komma5 battery cooperation heartbeat ai styr api visar bara beslut"
+  },
+  {
+   "id": "brand:alphaess:battery",
+   "source": "brand",
+   "brand": "AlphaESS",
+   "name": "AlphaESS",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "ha-alphaess-modbus dispatch",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "alphaess battery ha ha alphaess modbus dispatch"
+  },
+  {
+   "id": "ftw:alphaess",
+   "source": "ftw",
+   "brand": "AlphaESS",
+   "name": "AlphaESS inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "AlphaESS Smile and G2 series inverters via Modbus TCP. Read-only: no control code has been written for it yet, so FTW reads it but cannot charge or discharge the battery.",
+   "models": [],
+   "driver": "alphaess",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "alphaess alphaess inverter alphaess battery solar meter alphaess smile and g2 series inverters via modbus tcp read only no control code has been written for it yet so ftw reads it but cannot charge or discharge the battery"
+  },
+  {
+   "id": "brand:anker-solix:battery",
+   "source": "brand",
+   "brand": "Anker Solix",
+   "name": "Anker Solix",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Anker Solix Official third_party_control / X1 Modbus",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "anker solix battery ha anker solix official third party control x1 modbus"
+  },
+  {
+   "id": "brand:byd:battery",
+   "source": "brand",
+   "brand": "BYD",
+   "name": "BYD",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "inverter",
+   "note": "batteriet styrs alltid via växelriktaren (Fronius/SMA/Kostal/GoodWe)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "byd battery inverter batteriet styrs alltid via vaxelriktaren fronius sma kostal goodwe"
+  },
+  {
+   "id": "brand:deye:battery",
+   "source": "brand",
+   "brand": "Deye",
+   "name": "Deye",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "Work Mode + max urladdningsström (ingen nätladdning)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "deye battery ha work mode max urladdningsstrom ingen natladdning"
+  },
+  {
+   "id": "ftw:deye",
+   "source": "ftw",
+   "brand": "Deye",
+   "name": "Deye hybrid inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "simulator",
+   "proof_note": "ftw_simulator",
+   "via": "ftw",
+   "note": "Deye SUN three-phase hybrid inverters via Modbus. Detects LV vs HV battery from register 0. A single-phase hybrid keeps its values elsewhere and is not supported yet.",
+   "models": [
+    "SUN-SG04LP3"
+   ],
+   "driver": "deye",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "deye deye hybrid inverter deye sun sg04lp3 battery solar meter deye sun three phase hybrid inverters via modbus detects lv vs hv battery from register 0 a single phase hybrid keeps its values elsewhere and is not supported yet"
+  },
+  {
+   "id": "ftw:deye-svk",
+   "source": "ftw",
+   "brand": "Deye",
+   "name": "Deye SUN hybrid — lean SvK fast-poll variant",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Deye three-phase hybrid via Modbus RTU; lean single-read poll for SvK FFR/FCR with the deye@2.4.4 Remote Mode control path verbatim.",
+   "models": [
+    "SUN-12K-SG04LP3",
+    "SUN-50K-SG01HP3"
+   ],
+   "driver": "deye-svk",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "deye deye sun hybrid lean svk fast poll variant deye svk sun 12k sg04lp3 sun 50k sg01hp3 battery deye three phase hybrid via modbus rtu lean single read poll for svk ffr fcr with the deye 2 4 4 remote mode control path verbatim"
+  },
+  {
+   "id": "brand:e3-dc:battery",
+   "source": "brand",
+   "brand": "E3/DC",
+   "name": "E3/DC",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "hacs-e3dc RSCP set_power_mode (AI360 av)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "e3 dc battery ha hacs e3dc rscp set power mode ai360 av"
+  },
+  {
+   "id": "brand:ecoflow:battery",
+   "source": "brand",
+   "brand": "EcoFlow",
+   "name": "EcoFlow",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "EcoFlow Energy lokal Modbus Automatic/Hold/Charge/Discharge",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ecoflow battery ha ecoflow energy lokal modbus automatic hold charge discharge"
+  },
+  {
+   "id": "brand:emaldo:battery",
+   "source": "brand",
+   "brand": "Emaldo",
+   "name": "Emaldo",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "ha-emaldo set_slot_range",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "emaldo battery ha ha emaldo set slot range"
+  },
+  {
+   "id": "brand:enphase:battery",
+   "source": "brand",
+   "brand": "Enphase",
+   "name": "Enphase",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "molnprofiler/reserv/charge-from-grid via ha-enphase-energy (lokal styrning borttagen i ny firmware)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "enphase battery ha molnprofiler reserv charge from grid via ha enphase energy lokal styrning borttagen i ny firmware"
+  },
+  {
+   "id": "brand:felicity:battery",
+   "source": "brand",
+   "brand": "Felicity",
+   "name": "Felicity",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "cooperation",
+   "note": "ha_felicity:s egen EMS styr; EW läser",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "felicity battery cooperation ha felicity s egen ems styr ew laser"
+  },
+  {
+   "id": "brand:fenecon:battery",
+   "source": "brand",
+   "brand": "Fenecon",
+   "name": "Fenecon",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "ha_openems läs/skriv mot FEMS/OpenEMS, REST-börvärde 60 s",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "fenecon battery ha ha openems las skriv mot fems openems rest borvarde 60 s"
+  },
+  {
+   "id": "brand:ferroamp:battery",
+   "source": "brand",
+   "brand": "Ferroamp",
+   "name": "Ferroamp",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "simulator",
+   "proof_note": "own_fake",
+   "via": "modbus",
+   "note": "egen Modbus-drivrutin, opt-in",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ferroamp battery modbus egen modbus drivrutin opt in"
+  },
+  {
+   "id": "ftw:ferroamp",
+   "source": "ftw",
+   "brand": "Ferroamp",
+   "name": "Ferroamp EnergyHub",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "ftw_hardware",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Ferroamp EnergyHub with ESO battery + SSO solar strings (3-phase).",
+   "models": [
+    "EnergyHub XL"
+   ],
+   "driver": "ferroamp",
+   "protocol": "mqtt",
+   "verification": "production",
+   "search": "ferroamp ferroamp energyhub ferroamp energyhub xl battery solar meter ferroamp energyhub with eso battery sso solar strings 3 phase"
+  },
+  {
+   "id": "ftw:ferroamp_modbus",
+   "source": "ftw",
+   "brand": "Ferroamp",
+   "name": "Ferroamp EnergyHub (Modbus)",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "unproven",
+   "proof_note": "simulator_gap",
+   "via": "ftw",
+   "note": "Read-only Ferroamp EnergyHub XL telemetry over Modbus TCP. Use the MQTT driver for battery control.",
+   "models": [
+    "EnergyHub XL"
+   ],
+   "driver": "ferroamp_modbus",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "ferroamp ferroamp energyhub modbus ferroamp modbus energyhub xl battery solar meter read only ferroamp energyhub xl telemetry over modbus tcp use the mqtt driver for battery control"
+  },
+  {
+   "id": "ftw:foxess_h3_smart",
+   "source": "ftw",
+   "brand": "Fox ESS",
+   "name": "FoxESS H3-Smart / 1K5",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "ftw_hardware",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Fox ESS H3-Smart register map: 1K5-HI series and H3-Smart three-phase hybrids. Modbus-TCP port 502, unit 247. Battery dispatch and PV curtailment via the vendor remote-control block.",
+   "models": [
+    "1K5-HI-10-V1"
+   ],
+   "driver": "foxess_h3_smart",
+   "protocol": "modbus",
+   "verification": "production",
+   "search": "fox ess foxess h3 smart 1k5 foxess h3 smart 1k5 hi 10 v1 battery solar meter fox ess h3 smart register map 1k5 hi series and h3 smart three phase hybrids modbus tcp port 502 unit 247 battery dispatch and pv curtailment via the vendor remote control block"
+  },
+  {
+   "id": "brand:foxess:battery",
+   "source": "brand",
+   "brand": "FoxESS",
+   "name": "FoxESS",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "foxess_modbus Work Mode / foxess-ha moln",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "foxess battery ha foxess modbus work mode foxess ha moln"
+  },
+  {
+   "id": "brand:fronius:battery",
+   "source": "brand",
+   "brand": "Fronius",
+   "name": "Fronius",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "fronius_modbus Storage Control Mode",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "fronius battery ha fronius modbus storage control mode"
+  },
+  {
+   "id": "ftw:fronius",
+   "source": "ftw",
+   "brand": "Fronius",
+   "name": "Fronius GEN24",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar"
+   ],
+   "control": "read",
+   "proof": "unproven",
+   "proof_note": "simulator_gap",
+   "via": "ftw",
+   "note": "Fronius Symo / Primo GEN24 hybrid inverters via Modbus TCP (SunSpec).",
+   "models": [
+    "Symo GEN24",
+    "Primo GEN24"
+   ],
+   "driver": "fronius",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "fronius fronius gen24 fronius symo gen24 primo gen24 battery solar fronius symo primo gen24 hybrid inverters via modbus tcp sunspec"
+  },
+  {
+   "id": "ftw:solis",
+   "source": "ftw",
+   "brand": "Ginlong Solis",
+   "name": "Solis hybrid inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "simulator",
+   "proof_note": "ftw_simulator",
+   "via": "ftw",
+   "note": "Solis S5/S6 hybrid inverters via Modbus TCP.",
+   "models": [
+    "S6-EH",
+    "S5-GR",
+    "S6-GR"
+   ],
+   "driver": "solis",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "ginlong solis solis hybrid inverter solis s6 eh s5 gr s6 gr battery solar meter solis s5 s6 hybrid inverters via modbus tcp"
+  },
+  {
+   "id": "brand:givenergy:battery",
+   "source": "brand",
+   "brand": "GivEnergy",
+   "name": "GivEnergy",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "GivTCP mode Eco/Timed Charge/Timed Export",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "givenergy battery ha givtcp mode eco timed charge timed export"
+  },
+  {
+   "id": "brand:goodwe:battery",
+   "source": "brand",
+   "brand": "GoodWe",
+   "name": "GoodWe",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "goodwe Inverter operation mode",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "goodwe battery ha goodwe inverter operation mode"
+  },
+  {
+   "id": "ftw:goodwe",
+   "source": "ftw",
+   "brand": "GoodWe",
+   "name": "GoodWe hybrid inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "GoodWe ET-Plus / EH series hybrid inverters via Modbus TCP.",
+   "models": [
+    "ET-Plus",
+    "EH series"
+   ],
+   "driver": "goodwe",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "goodwe goodwe hybrid inverter goodwe et plus eh series battery solar meter goodwe et plus eh series hybrid inverters via modbus tcp"
+  },
+  {
+   "id": "brand:growatt:battery",
+   "source": "brand",
+   "brand": "Growatt",
+   "name": "Growatt",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "solax_modbus Time 1 Mode",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "growatt battery ha solax modbus time 1 mode"
+  },
+  {
+   "id": "ftw:growatt",
+   "source": "ftw",
+   "brand": "Growatt",
+   "name": "Growatt hybrid inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Growatt SPH / MOD hybrid inverters via Modbus TCP.",
+   "models": [
+    "SPH",
+    "MOD"
+   ],
+   "driver": "growatt",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "growatt growatt hybrid inverter growatt sph mod battery solar meter growatt sph mod hybrid inverters via modbus tcp"
+  },
+  {
+   "id": "brand:homewizard:battery",
+   "source": "brand",
+   "brand": "HomeWizard",
+   "name": "HomeWizard",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "homewizard Battery group charging strategy",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "homewizard battery ha homewizard battery group charging strategy"
+  },
+  {
+   "id": "brand:huawei:battery",
+   "source": "brand",
+   "brand": "Huawei",
+   "name": "Huawei",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "huawei_solar forcible charge/discharge",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "huawei battery ha huawei solar forcible charge discharge"
+  },
+  {
+   "id": "ftw:huawei",
+   "source": "ftw",
+   "brand": "Huawei",
+   "name": "Huawei SUN2000 Hybrid Inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "simulator",
+   "proof_note": "ftw_simulator",
+   "via": "ftw",
+   "note": "Huawei SUN2000 hybrid inverter telemetry with LUNA2000 battery via Modbus TCP. Read-only until a held-zero command is verified on hardware.",
+   "models": [
+    "SUN2000L1",
+    "SUN2000-LUNA2000"
+   ],
+   "driver": "huawei",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "huawei huawei sun2000 hybrid inverter huawei sun2000l1 sun2000 luna2000 battery solar meter huawei sun2000 hybrid inverter telemetry with luna2000 battery via modbus tcp read only until a held zero command is verified on hardware"
+  },
+  {
+   "id": "ftw:konja-261-svk",
+   "source": "ftw",
+   "brand": "Konja Power",
+   "name": "Konja MG 261 kWh / 125 kW C&I BESS (SvK)",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Konja Power MG-series 261 kWh liquid-cooled cabinet with MG500 EMS + Enjoy Power 125 kW PCS, Modbus TCP; SvK fast-frequency battery control.",
+   "models": [
+    "MG-261"
+   ],
+   "driver": "konja-261-svk",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "konja power konja mg 261 kwh 125 kw c i bess svk konja 261 svk mg 261 battery meter konja power mg series 261 kwh liquid cooled cabinet with mg500 ems enjoy power 125 kw pcs modbus tcp svk fast frequency battery control"
+  },
+  {
+   "id": "brand:kostal:battery",
+   "source": "brand",
+   "brand": "Kostal",
+   "name": "Kostal",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "modbus",
+   "note": "extern batteristyrning via Modbus (installatör) + Min SoC i core",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "kostal battery modbus extern batteristyrning via modbus installator min soc i core"
+  },
+  {
+   "id": "ftw:kostal",
+   "source": "ftw",
+   "brand": "Kostal",
+   "name": "Kostal Plenticore",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Kostal Plenticore Plus and Piko IQ via Modbus TCP (SunSpec plus Kostal custom map).",
+   "models": [
+    "Plenticore Plus",
+    "Piko IQ"
+   ],
+   "driver": "kostal",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "kostal kostal plenticore kostal plenticore plus piko iq battery solar meter kostal plenticore plus and piko iq via modbus tcp sunspec plus kostal custom map"
+  },
+  {
+   "id": "brand:kstar:battery",
+   "source": "brand",
+   "brand": "KSTAR",
+   "name": "KSTAR",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "exportgräns osäker; batteristyrning ej verifierad",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "kstar battery ha exportgrans osaker batteristyrning ej verifierad"
+  },
+  {
+   "id": "ftw:kstar",
+   "source": "ftw",
+   "brand": "KSTAR",
+   "name": "KSTAR inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "KSTAR KSE and BluE-S series inverters via Modbus TCP. Read-only: no control code has been written for it yet, so FTW reads it but cannot charge or discharge the battery.",
+   "models": [],
+   "driver": "kstar",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "kstar kstar inverter kstar battery solar meter kstar kse and blue s series inverters via modbus tcp read only no control code has been written for it yet so ftw reads it but cannot charge or discharge the battery"
+  },
+  {
+   "id": "brand:lg-ess:battery",
+   "source": "brand",
+   "brand": "LG ESS",
+   "name": "LG ESS",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "inverter",
+   "note": "RESU via växelriktaren; Home 8/10 saknar HA-styrning",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "lg ess battery inverter resu via vaxelriktaren home 8 10 saknar ha styrning"
+  },
+  {
+   "id": "brand:pixii:battery",
+   "source": "brand",
+   "brand": "Pixii",
+   "name": "Pixii",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "pixiihome-controller beta charge/discharge (aggregator-varning)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "pixii battery ha pixiihome controller beta charge discharge aggregator varning"
+  },
+  {
+   "id": "ftw:pixii",
+   "source": "ftw",
+   "brand": "Pixii",
+   "name": "Pixii PowerShaper",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "simulator",
+   "proof_note": "ftw_simulator",
+   "via": "ftw",
+   "note": "Pixii PowerShaper commercial battery storage via Modbus TCP.",
+   "models": [
+    "PowerShaper"
+   ],
+   "driver": "pixii",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "pixii pixii powershaper pixii powershaper battery meter pixii powershaper commercial battery storage via modbus tcp"
+  },
+  {
+   "id": "brand:pylontech:battery",
+   "source": "brand",
+   "brand": "Pylontech",
+   "name": "Pylontech",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "inverter",
+   "note": "PYLON CAN/RS485 till växelriktaren; styrning via den",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "pylontech battery inverter pylon can rs485 till vaxelriktaren styrning via den"
+  },
+  {
+   "id": "brand:pytes:battery",
+   "source": "brand",
+   "brand": "Pytes",
+   "name": "Pytes",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "inverter",
+   "note": "styrs via växelriktaren",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "pytes battery inverter styrs via vaxelriktaren"
+  },
+  {
+   "id": "brand:rct-power:battery",
+   "source": "brand",
+   "brand": "RCT Power",
+   "name": "RCT Power",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "closed",
+   "note": "HA läser bara; styrning kräver direkt protokolldrivrutin",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "rct power battery closed ha laser bara styrning kraver direkt protokolldrivrutin"
+  },
+  {
+   "id": "brand:saj:battery",
+   "source": "brand",
+   "brand": "SAJ",
+   "name": "SAJ",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "saj-h2-modbus Passive Mode",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "saj battery ha saj h2 modbus passive mode"
+  },
+  {
+   "id": "ftw:saj",
+   "source": "ftw",
+   "brand": "SAJ",
+   "name": "SAJ H2/HS2/HS3 hybrid inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "SAJ H2/HS2/HS3 three- and single-phase hybrids (and AS2 string) via Modbus TCP. Battery telemetry when the BMS block reports a pack, or when the BMS block is all zero but the inverter itself measures a pack voltage. Read-only until a held-zero command is verified on hardware.",
+   "models": [
+    "H2",
+    "HS2",
+    "HS3",
+    "AS2"
+   ],
+   "driver": "saj",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "saj saj h2 hs2 hs3 hybrid inverter saj h2 hs2 hs3 as2 battery solar meter saj h2 hs2 hs3 three and single phase hybrids and as2 string via modbus tcp battery telemetry when the bms block reports a pack or when the bms block is all zero but the inverter itself measures a pack voltage read only until a held zero command is verified on hardware"
+  },
+  {
+   "id": "ftw:saj-emanager",
+   "source": "ftw",
+   "brand": "SAJ",
+   "name": "SAJ eManager C1 Pro",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "SAJ eManager C1 Pro site controller (Modbus TCP only, port 502; RTU is not supported) in front of CHS2/CH2 hybrids. Aggregate PV, battery and grid telemetry. Read-only. Not tested on hardware.",
+   "models": [
+    "eManager C1 Pro"
+   ],
+   "driver": "saj-emanager",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "saj saj emanager c1 pro saj emanager emanager c1 pro battery solar meter saj emanager c1 pro site controller modbus tcp only port 502 rtu is not supported in front of chs2 ch2 hybrids aggregate pv battery and grid telemetry read only not tested on hardware"
+  },
+  {
+   "id": "brand:sigenergy:battery",
+   "source": "brand",
+   "brand": "Sigenergy",
+   "name": "Sigenergy",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Sigenergy-Local-Modbus Remote EMS",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sigenergy battery ha sigenergy local modbus remote ems"
+  },
+  {
+   "id": "brand:sma:battery",
+   "source": "brand",
+   "brand": "SMA",
+   "name": "SMA",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "modbus",
+   "note": "HA läser bara; styrning kräver direkt Modbus/SunSpec-drivrutin",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sma battery modbus ha laser bara styrning kraver direkt modbus sunspec drivrutin"
+  },
+  {
+   "id": "ftw:sma",
+   "source": "ftw",
+   "brand": "SMA",
+   "name": "SMA hybrid inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "simulator",
+   "proof_note": "ftw_simulator",
+   "via": "ftw",
+   "note": "SMA Sunny Tripower / Sunny Boy Storage via Modbus TCP (SunSpec).",
+   "models": [
+    "Sunny Tripower",
+    "Sunny Boy Storage"
+   ],
+   "driver": "sma",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "sma sma hybrid inverter sma sunny tripower sunny boy storage battery solar meter sma sunny tripower sunny boy storage via modbus tcp sunspec"
+  },
+  {
+   "id": "brand:sofar:battery",
+   "source": "brand",
+   "brand": "Sofar",
+   "name": "Sofar",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "solax_modbus Energy Storage Mode/Passive Mode",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sofar battery ha solax modbus energy storage mode passive mode"
+  },
+  {
+   "id": "ftw:sofar",
+   "source": "ftw",
+   "brand": "Sofar Solar",
+   "name": "Sofar hybrid inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Sofar Solar HYD-3PH, HYD-EP and HYD-ES hybrid inverters via Modbus TCP.",
+   "models": [
+    "HYD-3PH",
+    "HYD-EP",
+    "HYD-ES",
+    "ME3000SP"
+   ],
+   "driver": "sofar",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "sofar solar sofar hybrid inverter sofar hyd 3ph hyd ep hyd es me3000sp battery solar meter sofar solar hyd 3ph hyd ep and hyd es hybrid inverters via modbus tcp"
+  },
+  {
+   "id": "brand:solaredge:battery",
+   "source": "brand",
+   "brand": "SolarEdge",
+   "name": "SolarEdge",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "solaredge-modbus-multi Storage Command Mode",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solaredge battery ha solaredge modbus multi storage command mode"
+  },
+  {
+   "id": "brand:solax:battery",
+   "source": "brand",
+   "brand": "SolaX",
+   "name": "SolaX",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "solax_modbus (Charger Use Mode/Manual Mode)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solax battery ha solax modbus charger use mode manual mode"
+  },
+  {
+   "id": "ftw:solax",
+   "source": "ftw",
+   "brand": "SolaX",
+   "name": "SolaX X1/X3 inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "SolaX X1 and X3 hybrid and string inverters via Modbus TCP. Read-only: no control code has been written for it yet, so FTW reads it but cannot charge or discharge the battery.",
+   "models": [],
+   "driver": "solax",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "solax solax x1 x3 inverter solax battery solar meter solax x1 and x3 hybrid and string inverters via modbus tcp read only no control code has been written for it yet so ftw reads it but cannot charge or discharge the battery"
+  },
+  {
+   "id": "brand:solinteg:battery",
+   "source": "brand",
+   "brand": "Solinteg",
+   "name": "Solinteg",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "solax_modbus EMS BattCtrl",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solinteg battery ha solax modbus ems battctrl"
+  },
+  {
+   "id": "brand:solis:battery",
+   "source": "brand",
+   "brand": "Solis",
+   "name": "Solis",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "solis_modbus RC Force Charge/Discharge",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solis battery ha solis modbus rc force charge discharge"
+  },
+  {
+   "id": "ftw:50-125k-svk",
+   "source": "ftw",
+   "brand": "Solis",
+   "name": "Solis S6 50-125 kW C&I hybrid (SvK)",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Solis 50-125 kW three-phase C&I hybrid via Modbus RTU; SvK fast-frequency battery control (no slew).",
+   "models": [
+    "S6-GC3P50K",
+    "S6-GC3P100K",
+    "S6-GC3P125K"
+   ],
+   "driver": "50-125k-svk",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "solis solis s6 50 125 kw c i hybrid svk 50 125k svk s6 gc3p50k s6 gc3p100k s6 gc3p125k battery solis 50 125 kw three phase c i hybrid via modbus rtu svk fast frequency battery control no slew"
+  },
+  {
+   "id": "ftw:50-125k-svk-ac-slew",
+   "source": "ftw",
+   "brand": "Solis",
+   "name": "Solis S6 50-125 kW C&I hybrid (SvK, AC-stage slew-limited)",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Solis 50-125 kW three-phase C&I hybrid via Modbus RTU; SvK fast-frequency control on the AC power register with configurable deactivation slew.",
+   "models": [
+    "S6-GC3P50K",
+    "S6-GC3P100K",
+    "S6-GC3P125K"
+   ],
+   "driver": "50-125k-svk-ac-slew",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "solis solis s6 50 125 kw c i hybrid svk ac stage slew limited 50 125k svk ac slew s6 gc3p50k s6 gc3p100k s6 gc3p125k battery solis 50 125 kw three phase c i hybrid via modbus rtu svk fast frequency control on the ac power register with configurable deactivation slew"
+  },
+  {
+   "id": "ftw:50-125k-svk-slew",
+   "source": "ftw",
+   "brand": "Solis",
+   "name": "Solis S6 50-125 kW C&I hybrid (SvK, slew-limited)",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Solis 50-125 kW three-phase C&I hybrid via Modbus RTU; SvK fast-frequency battery control with configurable deactivation slew.",
+   "models": [
+    "S6-GC3P50K",
+    "S6-GC3P100K",
+    "S6-GC3P125K"
+   ],
+   "driver": "50-125k-svk-slew",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "solis solis s6 50 125 kw c i hybrid svk slew limited 50 125k svk slew s6 gc3p50k s6 gc3p100k s6 gc3p125k battery solis 50 125 kw three phase c i hybrid via modbus rtu svk fast frequency battery control with configurable deactivation slew"
+  },
+  {
+   "id": "brand:sonnen:battery",
+   "source": "brand",
+   "brand": "Sonnen",
+   "name": "Sonnen",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "ha_sonnenbatterie tjänster",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sonnen battery ha ha sonnenbatterie tjanster"
+  },
+  {
+   "id": "ftw:sonnen",
+   "source": "ftw",
+   "brand": "sonnen",
+   "name": "sonnenBatterie (local API)",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "sonnenBatterie local JSON API v2: SoC, charge/discharge power and battery setpoints.",
+   "models": [],
+   "driver": "sonnen",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "sonnen sonnenbatterie local api sonnen battery sonnenbatterie local json api v2 soc charge discharge power and battery setpoints"
+  },
+  {
+   "id": "ftw:zap",
+   "source": "ftw",
+   "brand": "Sourceful",
+   "name": "Sourceful Zap (P1/HAN meter)",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "ftw_hardware",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "P1/HAN site meter from a Sourceful Zap. Optionally read PV and battery telemetry from devices Zap already talks to. Prefer a native driver; use this when Zap is the only reader. The driver never writes.",
+   "models": [
+    "Sourceful Zap (ESP32-C3 controller firmware)"
+   ],
+   "driver": "zap",
+   "protocol": "http",
+   "verification": "production",
+   "search": "sourceful sourceful zap p1 han meter zap sourceful zap esp32 c3 controller firmware battery solar meter p1 han site meter from a sourceful zap optionally read pv and battery telemetry from devices zap already talks to prefer a native driver use this when zap is the only reader the driver never writes"
+  },
+  {
+   "id": "brand:sungrow:battery",
+   "source": "brand",
+   "brand": "Sungrow",
+   "name": "Sungrow",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "mkaiser Modbus EMS mode",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sungrow battery ha mkaiser modbus ems mode"
+  },
+  {
+   "id": "ftw:sungrow",
+   "source": "ftw",
+   "brand": "Sungrow",
+   "name": "Sungrow SH Hybrid Inverter",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "simulator",
+   "proof_note": "ftw_simulator",
+   "via": "ftw",
+   "note": "Sungrow SH-series hybrid inverters with LFP battery, via Modbus TCP.",
+   "models": [
+    "SH5.0RT",
+    "SH6.0RT",
+    "SH8.0RT",
+    "SH10RT"
+   ],
+   "driver": "sungrow",
+   "protocol": "modbus",
+   "verification": "production",
+   "search": "sungrow sungrow sh hybrid inverter sungrow sh5 0rt sh6 0rt sh8 0rt sh10rt battery solar meter sungrow sh series hybrid inverters with lfp battery via modbus tcp"
+  },
+  {
+   "id": "brand:sunsynk:battery",
+   "source": "brand",
+   "brand": "Sunsynk",
+   "name": "Sunsynk",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Load Limit + max urladdningsström",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sunsynk battery ha load limit max urladdningsstrom"
+  },
+  {
+   "id": "brand:tesla-powerwall:battery",
+   "source": "brand",
+   "brand": "Tesla Powerwall",
+   "name": "Tesla Powerwall",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "TEDAPI dispatch ladda/urladda + operation mode/backup reserve (odokumenterat, främst PW3)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "tesla powerwall battery ha tedapi dispatch ladda urladda operation mode backup reserve odokumenterat framst pw3"
+  },
+  {
+   "id": "ftw:varta",
+   "source": "ftw",
+   "brand": "VARTA",
+   "name": "VARTA storage",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "VARTA pulse neo, element and link storage via Modbus TCP. Read-only: no control code has been written for it yet, so FTW reads it but cannot charge or discharge the battery.",
+   "models": [],
+   "driver": "varta",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "varta varta storage varta battery meter varta pulse neo element and link storage via modbus tcp read only no control code has been written for it yet so ftw reads it but cannot charge or discharge the battery"
+  },
+  {
+   "id": "brand:victron:battery",
+   "source": "brand",
+   "brand": "Victron",
+   "name": "Victron",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "hass-victron ESS börvärde",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "victron battery ha hass victron ess borvarde"
+  },
+  {
+   "id": "ftw:victron",
+   "source": "ftw",
+   "brand": "Victron Energy",
+   "name": "Victron Energy GX",
+   "role": "battery",
+   "roles": [
+    "battery",
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Victron Cerbo GX / Venus GX monitoring via Modbus TCP.",
+   "models": [
+    "Cerbo GX",
+    "Venus GX"
+   ],
+   "driver": "victron",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "victron energy victron energy gx victron cerbo gx venus gx battery solar meter victron cerbo gx venus gx monitoring via modbus tcp"
+  },
+  {
+   "id": "brand:zendure:battery",
+   "source": "brand",
+   "brand": "Zendure",
+   "name": "Zendure",
+   "role": "battery",
+   "roles": [
+    "battery"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Zendure RestAPI operation_mode (lokalt)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "zendure battery ha zendure restapi operation mode lokalt"
+  },
+  {
+   "id": "brand:alphaess:solar",
+   "source": "brand",
+   "brand": "AlphaESS",
+   "name": "AlphaESS",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "soleffekt läses",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "alphaess solar ha soleffekt lases"
+  },
+  {
+   "id": "brand:apsystems:solar",
+   "source": "brand",
+   "brand": "APsystems",
+   "name": "APsystems",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "EZ1 output_limit / ECU zero export",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "apsystems solar ha ez1 output limit ecu zero export"
+  },
+  {
+   "id": "brand:atmoce:solar",
+   "source": "brand",
+   "brand": "Atmoce",
+   "name": "Atmoce",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "force charge/discharge + exportgräns via Modbus-gateway",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "atmoce solar ha force charge discharge exportgrans via modbus gateway"
+  },
+  {
+   "id": "brand:deye:solar",
+   "source": "brand",
+   "brand": "Deye",
+   "name": "Deye",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "export via Work Mode",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "deye solar ha export via work mode"
+  },
+  {
+   "id": "ftw:deye_micro",
+   "source": "ftw",
+   "brand": "Deye",
+   "name": "Deye microinverter",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Deye microinverters through their built-in Solarman Wi-Fi logger. Reads only: Core sends no write through a Solarman logger. Offline at night, when the panels give no power.",
+   "models": [],
+   "driver": "deye_micro",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "deye deye microinverter deye micro solar deye microinverters through their built in solarman wi fi logger reads only core sends no write through a solarman logger offline at night when the panels give no power"
+  },
+  {
+   "id": "brand:enphase:solar",
+   "source": "brand",
+   "brand": "Enphase",
+   "name": "Enphase",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "exportgräns via moln (installatör, av som standard)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "enphase solar ha exportgrans via moln installator av som standard"
+  },
+  {
+   "id": "ftw:enphase",
+   "source": "ftw",
+   "brand": "Enphase",
+   "name": "Enphase IQ Gateway",
+   "role": "solar",
+   "roles": [
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Enphase microinverters and grid meter through the IQ Gateway (Envoy) on the local network. Reads only: it has no commands for the inverters or an Enphase battery.",
+   "models": [],
+   "driver": "enphase",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "enphase enphase iq gateway enphase solar meter enphase microinverters and grid meter through the iq gateway envoy on the local network reads only it has no commands for the inverters or an enphase battery"
+  },
+  {
+   "id": "brand:ferroamp:solar",
+   "source": "brand",
+   "brand": "Ferroamp",
+   "name": "Ferroamp",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "simulator",
+   "proof_note": "own_fake",
+   "via": "modbus",
+   "note": "exportgräns opt-in via egen Modbus",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ferroamp solar modbus exportgrans opt in via egen modbus"
+  },
+  {
+   "id": "brand:fronius:solar",
+   "source": "brand",
+   "brand": "Fronius",
+   "name": "Fronius",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "fronius solar ha generisk exportgrans"
+  },
+  {
+   "id": "ftw:solis_string",
+   "source": "ftw",
+   "brand": "Ginlong Solis",
+   "name": "Solis string inverter",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Solis non-hybrid PV inverters via Modbus TCP.",
+   "models": [
+    "S5-GC",
+    "S6-GR1P",
+    "3P-G4",
+    "1P-G4"
+   ],
+   "driver": "solis_string",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "ginlong solis solis string inverter solis string s5 gc s6 gr1p 3p g4 1p g4 solar solis non hybrid pv inverters via modbus tcp"
+  },
+  {
+   "id": "brand:goodwe:solar",
+   "source": "brand",
+   "brand": "GoodWe",
+   "name": "GoodWe",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "goodwe solar ha generisk exportgrans"
+  },
+  {
+   "id": "ftw:goodwe_string",
+   "source": "ftw",
+   "brand": "GoodWe",
+   "name": "GoodWe string inverter",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "GoodWe grid-tied inverters without a battery (DT, SDT, SMT, MT, MS, DNS, NS, XS) via Modbus TCP. Read-only: FTW reads the solar production and does not limit it.",
+   "models": [],
+   "driver": "goodwe_string",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "goodwe goodwe string inverter goodwe string solar goodwe grid tied inverters without a battery dt sdt smt mt ms dns ns xs via modbus tcp read only ftw reads the solar production and does not limit it"
+  },
+  {
+   "id": "brand:growatt:solar",
+   "source": "brand",
+   "brand": "Growatt",
+   "name": "Growatt",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "ha",
+   "note": "soleffekt via HA (summa)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "growatt solar ha soleffekt via ha summa"
+  },
+  {
+   "id": "brand:hoymiles:solar",
+   "source": "brand",
+   "brand": "Hoymiles",
+   "name": "Hoymiles",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "mqtt",
+   "note": "OpenDTU/AhoyDTU effektgräns via MQTT/HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "hoymiles solar mqtt opendtu ahoydtu effektgrans via mqtt ha"
+  },
+  {
+   "id": "brand:huawei:solar",
+   "source": "brand",
+   "brand": "Huawei",
+   "name": "Huawei",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "exportgräns via huawei_solar-tjänster",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "huawei solar ha exportgrans via huawei solar tjanster"
+  },
+  {
+   "id": "brand:kostal:solar",
+   "source": "brand",
+   "brand": "Kostal",
+   "name": "Kostal",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "kostal solar ha generisk exportgrans"
+  },
+  {
+   "id": "brand:kstar:solar",
+   "source": "brand",
+   "brand": "KSTAR",
+   "name": "KSTAR",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "soleffekt läses",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "kstar solar ha soleffekt lases"
+  },
+  {
+   "id": "brand:pixii:solar",
+   "source": "brand",
+   "brand": "Pixii",
+   "name": "Pixii",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "soleffekt läses",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "pixii solar ha soleffekt lases"
+  },
+  {
+   "id": "ftw:pixii_pv",
+   "source": "ftw",
+   "brand": "Pixii",
+   "name": "Pixii PowerShaper (PV + meter)",
+   "role": "solar",
+   "roles": [
+    "solar",
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Read-only Pixii telemetry: PV (external CTs) + grid meter (meter_w). Battery / SoC comes from the Modbus driver, not this one.",
+   "models": [],
+   "driver": "pixii_pv",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "pixii pixii powershaper pv meter pixii pv solar meter read only pixii telemetry pv external cts grid meter meter w battery soc comes from the modbus driver not this one"
+  },
+  {
+   "id": "brand:saj:solar",
+   "source": "brand",
+   "brand": "SAJ",
+   "name": "SAJ",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "saj solar ha generisk exportgrans"
+  },
+  {
+   "id": "brand:sigenergy:solar",
+   "source": "brand",
+   "brand": "Sigenergy",
+   "name": "Sigenergy",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sigenergy solar ha generisk exportgrans"
+  },
+  {
+   "id": "brand:sma:solar",
+   "source": "brand",
+   "brand": "SMA",
+   "name": "SMA",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "modbus",
+   "note": "läses via HA/Modbus; exportgräns kräver direktdrivrutin",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sma solar modbus lases via ha modbus exportgrans kraver direktdrivrutin"
+  },
+  {
+   "id": "ftw:sma_pv",
+   "source": "ftw",
+   "brand": "SMA",
+   "name": "SMA PV inverter (non-hybrid)",
+   "role": "solar",
+   "roles": [
+    "solar",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "ftw_hardware",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "SMA Sunny Tripower commercial string inverters (STP 50-40 / 50-41 / X-class) via Modbus TCP, with active-power curtailment over Modbus holding register 40915.",
+   "models": [
+    "Sunny Tripower STP 50-40 (CORE1)",
+    "Sunny Tripower STP 50-41 (CORE2)"
+   ],
+   "driver": "sma_pv",
+   "protocol": "modbus",
+   "verification": "tested",
+   "search": "sma sma pv inverter non hybrid sma pv sunny tripower stp 50 40 core1 sunny tripower stp 50 41 core2 solar meter sma sunny tripower commercial string inverters stp 50 40 50 41 x class via modbus tcp with active power curtailment over modbus holding register 40915"
+  },
+  {
+   "id": "brand:sofar:solar",
+   "source": "brand",
+   "brand": "Sofar",
+   "name": "Sofar",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "feed-in limit via solax_modbus/core",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sofar solar ha feed in limit via solax modbus core"
+  },
+  {
+   "id": "brand:solaredge:solar",
+   "source": "brand",
+   "brand": "SolarEdge",
+   "name": "SolarEdge",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "ha",
+   "note": "soleffekt + exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solaredge solar ha soleffekt exportgrans"
+  },
+  {
+   "id": "ftw:solaredge",
+   "source": "ftw",
+   "brand": "SolarEdge",
+   "name": "SolarEdge inverter + meter",
+   "role": "solar",
+   "roles": [
+    "solar",
+    "meter"
+   ],
+   "control": "control",
+   "proof": "simulator",
+   "proof_note": "ftw_simulator",
+   "via": "ftw",
+   "note": "SolarEdge HD-Wave / StorEdge via Modbus TCP (SunSpec) with PV active-power-limit curtail.",
+   "models": [
+    "HD-Wave",
+    "StorEdge"
+   ],
+   "driver": "solaredge",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "solaredge solaredge inverter meter solaredge hd wave storedge solar meter solaredge hd wave storedge via modbus tcp sunspec with pv active power limit curtail"
+  },
+  {
+   "id": "ftw:solaredge_legacy",
+   "source": "ftw",
+   "brand": "SolarEdge",
+   "name": "SolarEdge legacy (K-series with display)",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "SolarEdge K-series (SE7K / SE10K / SE17K / SE25K) PV inverter via Modbus TCP — reads use FC 0x03 holding; curtail writes use FC 0x10 multi-holding on the same Advanced Power Control registers (0xF000/0xF001) as HD-Wave.",
+   "models": [
+    "SE17K (display, legacy firmware)"
+   ],
+   "driver": "solaredge_legacy",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "solaredge solaredge legacy k series with display solaredge legacy se17k display legacy firmware solar solaredge k series se7k se10k se17k se25k pv inverter via modbus tcp reads use fc 0x03 holding curtail writes use fc 0x10 multi holding on the same advanced power control registers 0xf000 0xf001 as hd wave"
+  },
+  {
+   "id": "ftw:solaredge_pv",
+   "source": "ftw",
+   "brand": "SolarEdge",
+   "name": "SolarEdge inverter (PV only)",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "SolarEdge HD-Wave / StorEdge PV-only via Modbus TCP (SunSpec) with PV active-power-limit curtail.",
+   "models": [
+    "HD-Wave",
+    "StorEdge"
+   ],
+   "driver": "solaredge_pv",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "solaredge solaredge inverter pv only solaredge pv hd wave storedge solar solaredge hd wave storedge pv only via modbus tcp sunspec with pv active power limit curtail"
+  },
+  {
+   "id": "brand:solax:solar",
+   "source": "brand",
+   "brand": "SolaX",
+   "name": "SolaX",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solax solar ha generisk exportgrans"
+  },
+  {
+   "id": "brand:solinteg:solar",
+   "source": "brand",
+   "brand": "Solinteg",
+   "name": "Solinteg",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solinteg solar ha generisk exportgrans"
+  },
+  {
+   "id": "brand:solis:solar",
+   "source": "brand",
+   "brand": "Solis",
+   "name": "Solis",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solis solar ha generisk exportgrans"
+  },
+  {
+   "id": "brand:solplanet:solar",
+   "source": "brand",
+   "brand": "Solplanet",
+   "name": "Solplanet",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "generisk exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solplanet solar ha generisk exportgrans"
+  },
+  {
+   "id": "brand:sungrow:solar",
+   "source": "brand",
+   "brand": "Sungrow",
+   "name": "Sungrow",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ftw_simulator",
+   "via": "ha",
+   "note": "generisk exportgräns (W)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sungrow solar ha generisk exportgrans w"
+  },
+  {
+   "id": "brand:tigo:solar",
+   "source": "brand",
+   "brand": "Tigo",
+   "name": "Tigo",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "soleffekt läses; ingen exportgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "tigo solar ha soleffekt lases ingen exportgrans"
+  },
+  {
+   "id": "brand:victron:solar",
+   "source": "brand",
+   "brand": "Victron",
+   "name": "Victron",
+   "role": "solar",
+   "roles": [
+    "solar"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "ESS-börvärde styr nätflödet",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "victron solar ha ess borvarde styr natflodet"
+  },
+  {
+   "id": "ftw:acuvim",
+   "source": "ftw",
+   "brand": "Accuenergy",
+   "name": "Accuenergy Acuvim II meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Accuenergy Acuvim II three-phase revenue-grade meter via Modbus RTU or TCP.",
+   "models": [
+    "Acuvim II"
+   ],
+   "driver": "acuvim",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "accuenergy accuenergy acuvim ii meter acuvim acuvim ii meter accuenergy acuvim ii three phase revenue grade meter via modbus rtu or tcp"
+  },
+  {
+   "id": "ftw:acrel",
+   "source": "ftw",
+   "brand": "Acrel",
+   "name": "Acrel DTSD1352 meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Acrel DTSD1352 three-phase meter via Modbus. Read-only.",
+   "models": [],
+   "driver": "acrel",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "acrel acrel dtsd1352 meter acrel meter acrel dtsd1352 three phase meter via modbus read only"
+  },
+  {
+   "id": "brand:aeotec:meter",
+   "source": "brand",
+   "brand": "Aeotec",
+   "name": "Aeotec",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Home Energy Meter läses via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "aeotec meter ha home energy meter lases via ha"
+  },
+  {
+   "id": "ftw:carlo_gavazzi",
+   "source": "ftw",
+   "brand": "Carlo Gavazzi",
+   "name": "Carlo Gavazzi EM24/EM300/EM530 meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Carlo Gavazzi EM24, EM340, EM300/ET300 and EM530 three-phase meters via Modbus. Read-only. A home that exports power must have the meter in its bidirectional mode: in easy connection mode the meter counts export as import.",
+   "models": [],
+   "driver": "carlo_gavazzi",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "carlo gavazzi carlo gavazzi em24 em300 em530 meter carlo gavazzi meter carlo gavazzi em24 em340 em300 et300 and em530 three phase meters via modbus read only a home that exports power must have the meter in its bidirectional mode in easy connection mode the meter counts export as import"
+  },
+  {
+   "id": "ftw:chint",
+   "source": "ftw",
+   "brand": "Chint",
+   "name": "Chint DDSU666/DTSU666 meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Chint DDSU666 single-phase and DTSU666 three-phase meters via Modbus. Read-only. The meter must be set to Modbus RTU; it leaves the factory speaking DL/T 645. The DTSU666-H that inverter makers sell has another register map and is not supported.",
+   "models": [],
+   "driver": "chint",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "chint chint ddsu666 dtsu666 meter chint meter chint ddsu666 single phase and dtsu666 three phase meters via modbus read only the meter must be set to modbus rtu it leaves the factory speaking dl t 645 the dtsu666 h that inverter makers sell has another register map and is not supported"
+  },
+  {
+   "id": "ftw:circutor",
+   "source": "ftw",
+   "brand": "Circutor",
+   "name": "Circutor CVM-C10 meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Circutor CVM-C10 three-phase meter via Modbus. Read-only. The CEM-C, CVM-MINI and CVM-E3-MINI meters have other register maps and are not supported. A home that exports power must have the meter set to 4 quadrants, which is how it is delivered.",
+   "models": [],
+   "driver": "circutor",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "circutor circutor cvm c10 meter circutor meter circutor cvm c10 three phase meter via modbus read only the cem c cvm mini and cvm e3 mini meters have other register maps and are not supported a home that exports power must have the meter set to 4 quadrants which is how it is delivered"
+  },
+  {
+   "id": "ftw:sdm630",
+   "source": "ftw",
+   "brand": "Eastron",
+   "name": "Eastron SDM630 meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "simulator",
+   "proof_note": "ftw_simulator",
+   "via": "ftw",
+   "note": "Eastron SDM630 three-phase meter via Modbus TCP or RTU.",
+   "models": [
+    "SDM630 Modbus"
+   ],
+   "driver": "sdm630",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "eastron eastron sdm630 meter sdm630 sdm630 modbus meter eastron sdm630 three phase meter via modbus tcp or rtu"
+  },
+  {
+   "id": "brand:emporia:meter",
+   "source": "brand",
+   "brand": "Emporia",
+   "name": "Emporia",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "effekt läses via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "emporia meter ha effekt lases via ha"
+  },
+  {
+   "id": "ftw:esphome_dsmr",
+   "source": "ftw",
+   "brand": "ESPHome",
+   "name": "ESPHome DSMR (P1)",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Smart meter via ESPHome web_server v3 + dsmr component (Sourceful Zap on open firmware, DIY ESP32+P1, etc.).",
+   "models": [
+    "Sourceful Zap P1 (sourceful-zap-esphome firmware)",
+    "ESPHome DSMR P1 readers using name-derived object_ids (SlimmeLezer+)"
+   ],
+   "driver": "esphome_dsmr",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "esphome esphome dsmr p1 esphome dsmr sourceful zap p1 sourceful zap esphome firmware esphome dsmr p1 readers using name derived object ids slimmelezer meter smart meter via esphome web server v3 dsmr component sourceful zap on open firmware diy esp32 p1 etc"
+  },
+  {
+   "id": "brand:frient:meter",
+   "source": "brand",
+   "brand": "Frient",
+   "name": "Frient",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "HAN-mätare läses via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "frient meter ha han matare lases via ha"
+  },
+  {
+   "id": "ftw:fronius_smart_meter",
+   "source": "ftw",
+   "brand": "Fronius",
+   "name": "Fronius Smart Meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Fronius Smart Meter three-phase energy meter via Modbus TCP (SunSpec).",
+   "models": [
+    "Smart Meter 50kA-3",
+    "Smart Meter 63A-3",
+    "Smart Meter TS 65A-3"
+   ],
+   "driver": "fronius_smart_meter",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "fronius fronius smart meter fronius smart meter smart meter 50ka 3 smart meter 63a 3 smart meter ts 65a 3 meter fronius smart meter three phase energy meter via modbus tcp sunspec"
+  },
+  {
+   "id": "brand:homewizard-p1:meter",
+   "source": "brand",
+   "brand": "HomeWizard P1",
+   "name": "HomeWizard P1",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "ha",
+   "note": "effekt + fasström",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "homewizard p1 meter ha effekt fasstrom"
+  },
+  {
+   "id": "ftw:janitza",
+   "source": "ftw",
+   "brand": "Janitza",
+   "name": "Janitza UMG meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Janitza UMG 96, UMG 96RM, UMG 511, UMG 512 and UMG 604-PRO meters via Modbus. Read-only.",
+   "models": [],
+   "driver": "janitza",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "janitza janitza umg meter janitza meter janitza umg 96 umg 96rm umg 511 umg 512 and umg 604 pro meters via modbus read only"
+  },
+  {
+   "id": "brand:kamstrup:meter",
+   "source": "brand",
+   "brand": "Kamstrup",
+   "name": "Kamstrup",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "HAN/P1 läses via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "kamstrup meter ha han p1 lases via ha"
+  },
+  {
+   "id": "ftw:remne_p1ib",
+   "source": "ftw",
+   "brand": "Remne Technologies",
+   "name": "Remne P1IB",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Smart meter via the Remne P1IB bridge's /meterData JSON endpoint (P1/HAN, DLMS Mode D and HDLC meters).",
+   "models": [
+    "P1IB hardware rev F, firmware 757b45d, on Landis+Gyr E360 (LGF5E360, Mode-D)"
+   ],
+   "driver": "remne_p1ib",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "remne technologies remne p1ib remne p1ib p1ib hardware rev f firmware 757b45d on landis gyr e360 lgf5e360 mode d meter smart meter via the remne p1ib bridge s meterdata json endpoint p1 han dlms mode d and hdlc meters"
+  },
+  {
+   "id": "ftw:schneider_meter",
+   "source": "ftw",
+   "brand": "Schneider Electric",
+   "name": "Schneider Electric iEM3000 meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Schneider Electric iEM3150, iEM3155, iEM3250, iEM3255, iEM3350 and iEM3355 meters via Modbus. Read-only. The PowerLogic PM meters are not supported.",
+   "models": [],
+   "driver": "schneider_meter",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "schneider electric schneider electric iem3000 meter schneider meter meter schneider electric iem3150 iem3155 iem3250 iem3255 iem3350 and iem3355 meters via modbus read only the powerlogic pm meters are not supported"
+  },
+  {
+   "id": "brand:sense:meter",
+   "source": "brand",
+   "brand": "Sense",
+   "name": "Sense",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "effekt läses via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sense meter ha effekt lases via ha"
+  },
+  {
+   "id": "brand:shelly:meter",
+   "source": "brand",
+   "brand": "Shelly",
+   "name": "Shelly",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "effekt läses via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "shelly meter ha effekt lases via ha"
+  },
+  {
+   "id": "ftw:siemens_pac",
+   "source": "ftw",
+   "brand": "Siemens",
+   "name": "Siemens SENTRON PAC2200/PAC3200 meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Siemens SENTRON PAC2200 and PAC3200 three-phase meters via Modbus TCP. Read-only. The PAC1020 has another register map and is not supported.",
+   "models": [],
+   "driver": "siemens_pac",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "siemens siemens sentron pac2200 pac3200 meter siemens pac meter siemens sentron pac2200 and pac3200 three phase meters via modbus tcp read only the pac1020 has another register map and is not supported"
+  },
+  {
+   "id": "ftw:socomec",
+   "source": "ftw",
+   "brand": "Socomec",
+   "name": "Socomec Diris A-10/A14 and Countis E meter",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Socomec Diris A-10 and A14 and Countis E23, E24, E34, E44 and E47 meters via Modbus. Read-only. The Diris A20 and A40 have other register maps and are not supported.",
+   "models": [],
+   "driver": "socomec",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "socomec socomec diris a 10 a14 and countis e meter socomec meter socomec diris a 10 and a14 and countis e23 e24 e34 e44 and e47 meters via modbus read only the diris a20 and a40 have other register maps and are not supported"
+  },
+  {
+   "id": "brand:sourceful-zap:meter",
+   "source": "brand",
+   "brand": "Sourceful Zap",
+   "name": "Sourceful Zap",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "lokal REST effekt per fas",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sourceful zap meter ha lokal rest effekt per fas"
+  },
+  {
+   "id": "ftw:tibber",
+   "source": "ftw",
+   "brand": "Tibber",
+   "name": "Tibber Pulse",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Tibber Pulse grid meter via GraphQL-transport-ws liveMeasurement stream.",
+   "models": [
+    "Pulse IR",
+    "Pulse HAN",
+    "Pulse P1"
+   ],
+   "driver": "tibber",
+   "protocol": "websocket",
+   "verification": "experimental",
+   "search": "tibber tibber pulse tibber pulse ir pulse han pulse p1 meter tibber pulse grid meter via graphql transport ws livemeasurement stream"
+  },
+  {
+   "id": "brand:tibber-pulse:meter",
+   "source": "brand",
+   "brand": "Tibber Pulse",
+   "name": "Tibber Pulse",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "ha",
+   "note": "effekt + fasström",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "tibber pulse meter ha effekt fasstrom"
+  },
+  {
+   "id": "ftw:zuidwijk_p1",
+   "source": "ftw",
+   "brand": "Zuidwijk",
+   "name": "Zuidwijk P1 Reader Ethernet",
+   "role": "meter",
+   "roles": [
+    "meter"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Dutch DSMR P1 smart-meter via Zuidwijk Serial-to-Ethernet bridge (raw TCP, port 23).",
+   "models": [
+    "Sagemcom T210-D",
+    "Kaifa MA105/MA304",
+    "Iskra ME382"
+   ],
+   "driver": "zuidwijk_p1",
+   "protocol": "tcp",
+   "verification": "experimental",
+   "search": "zuidwijk zuidwijk p1 reader ethernet zuidwijk p1 sagemcom t210 d kaifa ma105 ma304 iskra me382 meter dutch dsmr p1 smart meter via zuidwijk serial to ethernet bridge raw tcp port 23"
+  },
+  {
+   "id": "brand:audi:car",
+   "source": "brand",
+   "brand": "Audi",
+   "name": "Audi",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "VW Group climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "audi car ha vw group climate laddgrans via ha"
+  },
+  {
+   "id": "brand:bmw:car",
+   "source": "brand",
+   "brand": "BMW",
+   "name": "BMW",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "CarData SOC läses; climate/laddgräns osäkert",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "bmw car ha cardata soc lases climate laddgrans osakert"
+  },
+  {
+   "id": "brand:byd:car",
+   "source": "brand",
+   "brand": "BYD",
+   "name": "BYD",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "byd car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:citroen:car",
+   "source": "brand",
+   "brand": "Citroën",
+   "name": "Citroën",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Stellantis climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "citroen car ha stellantis climate laddgrans via ha"
+  },
+  {
+   "id": "brand:cupra:car",
+   "source": "brand",
+   "brand": "Cupra",
+   "name": "Cupra",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "läsning; kommandon blockerade sedan 2026",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "cupra car ha lasning kommandon blockerade sedan 2026"
+  },
+  {
+   "id": "brand:fiat:car",
+   "source": "brand",
+   "brand": "Fiat",
+   "name": "Fiat",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Stellantis climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "fiat car ha stellantis climate laddgrans via ha"
+  },
+  {
+   "id": "brand:ford:car",
+   "source": "brand",
+   "brand": "Ford",
+   "name": "Ford",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ford car ha climate laddgrans via ha"
+  },
+  {
+   "id": "ftw:home_assistant_vehicle",
+   "source": "ftw",
+   "brand": "Home Assistant",
+   "name": "Vehicle (Home Assistant MQTT)",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Reads a car's charge level, limit, charging state, cable and place from a message a Home Assistant automation publishes over MQTT. Read-only: the driver only listens and sends nothing back, so FTW cannot start or stop charging through it. Control the charge with a charger FTW can control.",
+   "models": [
+    "Model Y"
+   ],
+   "driver": "home_assistant_vehicle",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "home assistant vehicle home assistant mqtt home assistant vehicle model y car reads a car s charge level limit charging state cable and place from a message a home assistant automation publishes over mqtt read only the driver only listens and sends nothing back so ftw cannot start or stop charging through it control the charge with a charger ftw can control"
+  },
+  {
+   "id": "brand:honda:car",
+   "source": "brand",
+   "brand": "Honda",
+   "name": "Honda",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "honda car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:hyundai:car",
+   "source": "brand",
+   "brand": "Hyundai",
+   "name": "Hyundai",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Bluelink climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "hyundai car ha bluelink climate laddgrans via ha"
+  },
+  {
+   "id": "brand:jaguar:car",
+   "source": "brand",
+   "brand": "Jaguar",
+   "name": "Jaguar",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "jaguar car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:kia:car",
+   "source": "brand",
+   "brand": "Kia",
+   "name": "Kia",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Bluelink climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "kia car ha bluelink climate laddgrans via ha"
+  },
+  {
+   "id": "brand:lexus:car",
+   "source": "brand",
+   "brand": "Lexus",
+   "name": "Lexus",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "lexus car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:mazda:car",
+   "source": "brand",
+   "brand": "Mazda",
+   "name": "Mazda",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "mazda car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:mercedes:car",
+   "source": "brand",
+   "brand": "Mercedes",
+   "name": "Mercedes",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "mercedes car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:nio:car",
+   "source": "brand",
+   "brand": "Nio",
+   "name": "Nio",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "missing",
+   "proof": "missing",
+   "proof_note": "",
+   "via": "closed",
+   "note": "inget HA-repo hittat",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "nio car closed inget ha repo hittat"
+  },
+  {
+   "id": "brand:nissan:car",
+   "source": "brand",
+   "brand": "Nissan",
+   "name": "Nissan",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "nissan car ha climate"
+  },
+  {
+   "id": "brand:opel:car",
+   "source": "brand",
+   "brand": "Opel",
+   "name": "Opel",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Stellantis climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "opel car ha stellantis climate laddgrans via ha"
+  },
+  {
+   "id": "brand:peugeot:car",
+   "source": "brand",
+   "brand": "Peugeot",
+   "name": "Peugeot",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Stellantis climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "peugeot car ha stellantis climate laddgrans via ha"
+  },
+  {
+   "id": "brand:polestar:car",
+   "source": "brand",
+   "brand": "Polestar",
+   "name": "Polestar",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA där de finns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "polestar car ha climate laddgrans via ha dar de finns"
+  },
+  {
+   "id": "brand:porsche:car",
+   "source": "brand",
+   "brand": "Porsche",
+   "name": "Porsche",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "porsche car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:renault:car",
+   "source": "brand",
+   "brand": "Renault",
+   "name": "Renault",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "renault car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:seat:car",
+   "source": "brand",
+   "brand": "Seat",
+   "name": "Seat",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "läsning; kommandon blockerade sedan 2026",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "seat car ha lasning kommandon blockerade sedan 2026"
+  },
+  {
+   "id": "brand:skoda:car",
+   "source": "brand",
+   "brand": "Škoda",
+   "name": "Škoda",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "VW Group climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "skoda car ha vw group climate laddgrans via ha"
+  },
+  {
+   "id": "brand:smart:car",
+   "source": "brand",
+   "brand": "Smart",
+   "name": "Smart",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "smart car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:subaru:car",
+   "source": "brand",
+   "brand": "Subaru",
+   "name": "Subaru",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "subaru car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:tesla:car",
+   "source": "brand",
+   "brand": "Tesla",
+   "name": "Tesla",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate + laddgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "tesla car ha climate laddgrans"
+  },
+  {
+   "id": "ftw:tesla_cloud",
+   "source": "ftw",
+   "brand": "Tesla",
+   "name": "Tesla Vehicle (Fleet API)",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Reads a Tesla's charge level, limit, charging state and cable from Tesla's Fleet API. Read-only: Tesla accepts a command only when it is signed with a key paired to the car, and this driver cannot sign. Use tesla_vehicle (BLE) to start the car's charge, or a charger FTW can control.",
+   "models": [
+    "Model Y",
+    "Model 3"
+   ],
+   "driver": "tesla_cloud",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "tesla tesla vehicle fleet api tesla cloud model y model 3 car reads a tesla s charge level limit charging state and cable from tesla s fleet api read only tesla accepts a command only when it is signed with a key paired to the car and this driver cannot sign use tesla vehicle ble to start the car s charge or a charger ftw can control"
+  },
+  {
+   "id": "ftw:tesla_fleet",
+   "source": "ftw",
+   "brand": "Tesla",
+   "name": "Tesla Vehicle (Fleet API, signed commands)",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Reads a Tesla's charge level, limit, charging state and cable from Tesla's Fleet API, and starts, stops and limits its charge through Tesla's command signer (vehicle-command proxy) run on the same machine. Needs the vehicle_charging_cmds scope and the app's virtual key in the car.",
+   "models": [
+    "Model Y",
+    "Model 3"
+   ],
+   "driver": "tesla_fleet",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "tesla tesla vehicle fleet api signed commands tesla fleet model y model 3 car reads a tesla s charge level limit charging state and cable from tesla s fleet api and starts stops and limits its charge through tesla s command signer vehicle command proxy run on the same machine needs the vehicle charging cmds scope and the app s virtual key in the car"
+  },
+  {
+   "id": "ftw:tesla_vehicle",
+   "source": "ftw",
+   "brand": "Tesla",
+   "name": "Tesla Vehicle (BLE Proxy)",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Vehicle SoC and charge limit via a local Tesla BLE proxy, with bounded telemetry wake and charge-start support.",
+   "models": [
+    "Model Y",
+    "Model 3"
+   ],
+   "driver": "tesla_vehicle",
+   "protocol": "http",
+   "verification": "beta",
+   "search": "tesla tesla vehicle ble proxy tesla vehicle model y model 3 car vehicle soc and charge limit via a local tesla ble proxy with bounded telemetry wake and charge start support"
+  },
+  {
+   "id": "ftw:teslamate_vehicle",
+   "source": "ftw",
+   "brand": "Tesla",
+   "name": "Tesla Vehicle (TeslaMate)",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Reads a Tesla's charge level, limit, charging state, cable and place from TeslaMate over MQTT. Read-only: TeslaMate only logs the car and takes no commands, so FTW cannot start or stop charging through it. Use tesla_vehicle (BLE) to start the car's charge, or a charger FTW can control.",
+   "models": [
+    "Model Y",
+    "Model 3"
+   ],
+   "driver": "teslamate_vehicle",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "tesla tesla vehicle teslamate teslamate vehicle model y model 3 car reads a tesla s charge level limit charging state cable and place from teslamate over mqtt read only teslamate only logs the car and takes no commands so ftw cannot start or stop charging through it use tesla vehicle ble to start the car s charge or a charger ftw can control"
+  },
+  {
+   "id": "brand:toyota:car",
+   "source": "brand",
+   "brand": "Toyota",
+   "name": "Toyota",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "SOC läses; climate/laddgräns osäkert",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "toyota car ha soc lases climate laddgrans osakert"
+  },
+  {
+   "id": "brand:volkswagen:car",
+   "source": "brand",
+   "brand": "Volkswagen",
+   "name": "Volkswagen",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "ID via EU Data Act läsning; kommandon blockerade sedan 2026",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "volkswagen car ha id via eu data act lasning kommandon blockerade sedan 2026"
+  },
+  {
+   "id": "ftw:vag_vehicle",
+   "source": "ftw",
+   "brand": "Volkswagen Group",
+   "name": "VAG Vehicle (EU Data Act)",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Read-only VW / Audi / Škoda / SEAT / Cupra SoC and charge state from the EU Data Act portal. Not live BMS; charging does not need this cloud.",
+   "models": [
+    "ID.3",
+    "ID.4",
+    "Enyaq",
+    "Q4 e-tron"
+   ],
+   "driver": "vag_vehicle",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "volkswagen group vag vehicle eu data act vag vehicle id 3 id 4 enyaq q4 e tron car read only vw audi skoda seat cupra soc and charge state from the eu data act portal not live bms charging does not need this cloud"
+  },
+  {
+   "id": "brand:volvo:car",
+   "source": "brand",
+   "brand": "Volvo",
+   "name": "Volvo",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "volvo car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:xpeng:car",
+   "source": "brand",
+   "brand": "XPeng",
+   "name": "XPeng",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/laddgräns via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "xpeng car ha climate laddgrans via ha"
+  },
+  {
+   "id": "brand:zeekr:car",
+   "source": "brand",
+   "brand": "Zeekr",
+   "name": "Zeekr",
+   "role": "car",
+   "roles": [
+    "car"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ha",
+   "note": "SOC/range läses; climate/laddgräns osäkert, nycklar ur appen",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "zeekr car ha soc range lases climate laddgrans osakert nycklar ur appen"
+  },
+  {
+   "id": "brand:abb:charger",
+   "source": "brand",
+   "brand": "ABB",
+   "name": "ABB",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "Terra AC via OCPP 1.6J",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "abb charger ocpp terra ac via ocpp 1 6j"
+  },
+  {
+   "id": "ftw:abb_terra",
+   "source": "ftw",
+   "brand": "ABB",
+   "name": "ABB Terra AC",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "ABB Terra AC wallbox over Modbus TCP. Telemetry and current-limit control through register 0x4100.",
+   "models": [
+    "Terra AC W7",
+    "Terra AC W11",
+    "Terra AC W22"
+   ],
+   "driver": "abb_terra",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "abb abb terra ac abb terra terra ac w7 terra ac w11 terra ac w22 charger abb terra ac wallbox over modbus tcp telemetry and current limit control through register 0x4100"
+  },
+  {
+   "id": "brand:alfen:charger",
+   "source": "brand",
+   "brand": "Alfen",
+   "name": "Alfen",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server / HA-profil",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "alfen charger ocpp ocpp 1 6j mot inbyggd server ha profil"
+  },
+  {
+   "id": "ftw:alfen",
+   "source": "ftw",
+   "brand": "Alfen",
+   "name": "Alfen Eve (NG9xx)",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Alfen Eve Single/Double Pro-line and S-line (NG9xx) over Modbus TCP. Telemetry and current-limit control through the Modbus server max current.",
+   "models": [
+    "Eve Single Pro-line",
+    "Eve Double Pro-line",
+    "Eve Single S-line"
+   ],
+   "driver": "alfen",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "alfen alfen eve ng9xx alfen eve single pro line eve double pro line eve single s line charger alfen eve single double pro line and s line ng9xx over modbus tcp telemetry and current limit control through the modbus server max current"
+  },
+  {
+   "id": "brand:ambibox:charger",
+   "source": "brand",
+   "brand": "Ambibox",
+   "name": "Ambibox",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "ambiCHARGE OCPP 1.6J/Modbus ström i mA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ambibox charger ocpp ambicharge ocpp 1 6j modbus strom i ma"
+  },
+  {
+   "id": "ftw:ambibox_v2x",
+   "source": "ftw",
+   "brand": "Ambibox",
+   "name": "Ambibox V2X",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Ambibox bidirectional V2X charger via MQTT.",
+   "models": [],
+   "driver": "ambibox_v2x",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "ambibox ambibox v2x ambibox v2x charger ambibox bidirectional v2x charger via mqtt"
+  },
+  {
+   "id": "brand:cfos:charger",
+   "source": "brand",
+   "brand": "cFos",
+   "name": "cFos",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "powerbrain current_limit_override",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "cfos charger ha powerbrain current limit override"
+  },
+  {
+   "id": "brand:charge-amps:charger",
+   "source": "brand",
+   "brand": "Charge Amps",
+   "name": "Charge Amps",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "uttagsswitch + max strömgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "charge amps charger ha uttagsswitch max stromgrans"
+  },
+  {
+   "id": "brand:ctek:charger",
+   "source": "brand",
+   "brand": "CTEK",
+   "name": "CTEK",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "CC2 via OCPP 1.6J / HA-profil",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ctek charger ocpp cc2 via ocpp 1 6j ha profil"
+  },
+  {
+   "id": "ftw:ctek",
+   "source": "ftw",
+   "brand": "CTEK",
+   "name": "CTEK Chargestorm (API v1)",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "CTEK Chargestorm Connected 2/3 via Modbus/TCP Automation API v1 (CSOS ≥ 4.9.3). Full telemetry + current-limit control.",
+   "models": [
+    "Chargestorm Connected 2",
+    "Chargestorm Connected 3"
+   ],
+   "driver": "ctek",
+   "protocol": "modbus",
+   "verification": "beta",
+   "search": "ctek ctek chargestorm api v1 ctek chargestorm connected 2 chargestorm connected 3 charger ctek chargestorm connected 2 3 via modbus tcp automation api v1 csos 4 9 3 full telemetry current limit control"
+  },
+  {
+   "id": "ftw:ctek_hybrid",
+   "source": "ftw",
+   "brand": "CTEK",
+   "name": "CTEK Chargestorm (Modbus + MQTT)",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "CTEK Chargestorm Connected 2/3 — MQTT for state + live telemetry (preferred), Modbus/TCP for control + telemetry fallback.",
+   "models": [
+    "Chargestorm Connected 2",
+    "Chargestorm Connected 3"
+   ],
+   "driver": "ctek_hybrid",
+   "protocol": "modbus",
+   "verification": "alpha",
+   "search": "ctek ctek chargestorm modbus mqtt ctek hybrid chargestorm connected 2 chargestorm connected 3 charger ctek chargestorm connected 2 3 mqtt for state live telemetry preferred modbus tcp for control telemetry fallback"
+  },
+  {
+   "id": "ftw:ctek_v2",
+   "source": "ftw",
+   "brand": "CTEK",
+   "name": "CTEK Chargestorm (API v2)",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "CTEK Chargestorm Connected 2/3 via Modbus/TCP Automation API v2 (CSOS ≥ 4.9.3). Full telemetry + current-limit control.",
+   "models": [
+    "Chargestorm Connected 2",
+    "Chargestorm Connected 3"
+   ],
+   "driver": "ctek_v2",
+   "protocol": "modbus",
+   "verification": "beta",
+   "search": "ctek ctek chargestorm api v2 ctek v2 chargestorm connected 2 chargestorm connected 3 charger ctek chargestorm connected 2 3 via modbus tcp automation api v2 csos 4 9 3 full telemetry current limit control"
+  },
+  {
+   "id": "brand:defa:charger",
+   "source": "brand",
+   "brand": "DEFA",
+   "name": "DEFA",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "ha-defa-power strömgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "defa charger ha ha defa power stromgrans"
+  },
+  {
+   "id": "brand:easee:charger",
+   "source": "brand",
+   "brand": "Easee",
+   "name": "Easee",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Easee-integration",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "easee charger ha easee integration"
+  },
+  {
+   "id": "ftw:easee_cloud",
+   "source": "ftw",
+   "brand": "Easee",
+   "name": "Easee Cloud",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "ftw_hardware",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Easee Home/Charge via Cloud REST API. No local protocol needed.",
+   "models": [
+    "Home",
+    "Charge"
+   ],
+   "driver": "easee_cloud",
+   "protocol": "http",
+   "verification": "production",
+   "search": "easee easee cloud easee cloud home charge charger easee home charge via cloud rest api no local protocol needed"
+  },
+  {
+   "id": "brand:ensto:charger",
+   "source": "brand",
+   "brand": "Ensto",
+   "name": "Ensto",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J / HA-profil",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ensto charger ocpp ocpp 1 6j ha profil"
+  },
+  {
+   "id": "brand:etrel:charger",
+   "source": "brand",
+   "brand": "Etrel",
+   "name": "Etrel",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "etrel charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "ftw:etrel",
+   "source": "ftw",
+   "brand": "Etrel",
+   "name": "Etrel INCH",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Etrel INCH Home, Pro and Duo (connector 1) over Modbus TCP. Reads power, phase currents and charger state, and sets the charging current. Enable Modbus in the charger's web interface.",
+   "models": [
+    "INCH Home",
+    "INCH Pro",
+    "INCH Duo"
+   ],
+   "driver": "etrel",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "etrel etrel inch etrel inch home inch pro inch duo charger etrel inch home pro and duo connector 1 over modbus tcp reads power phase currents and charger state and sets the charging current enable modbus in the charger s web interface"
+  },
+  {
+   "id": "brand:evbox:charger",
+   "source": "brand",
+   "brand": "EVBox",
+   "name": "EVBox",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "evbox charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "ftw:ferroamp_dc2_v2x",
+   "source": "ftw",
+   "brand": "Ferroamp",
+   "name": "Ferroamp DC2 V2X",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Ferroamp DC2 V2X 20 kW bidirectional CCS2 charger via local MQTT.",
+   "models": [],
+   "driver": "ferroamp_dc2_v2x",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "ferroamp ferroamp dc2 v2x ferroamp dc2 v2x charger ferroamp dc2 v2x 20 kw bidirectional ccs2 charger via local mqtt"
+  },
+  {
+   "id": "brand:ferroamp-dc2:charger",
+   "source": "brand",
+   "brand": "Ferroamp DC2",
+   "name": "Ferroamp DC2",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "closed",
+   "note": "V2X utan dokumenterad lokal styrväg ännu",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ferroamp dc2 charger closed v2x utan dokumenterad lokal styrvag annu"
+  },
+  {
+   "id": "brand:foxess:charger",
+   "source": "brand",
+   "brand": "FoxESS",
+   "name": "FoxESS",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "A-serien via inbyggd OCPP 1.6J-server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "foxess charger ocpp a serien via inbyggd ocpp 1 6j server"
+  },
+  {
+   "id": "brand:fronius-wattpilot:charger",
+   "source": "brand",
+   "brand": "Fronius Wattpilot",
+   "name": "Fronius Wattpilot",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "HA-entiteter",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "fronius wattpilot charger ha ha entiteter"
+  },
+  {
+   "id": "brand:garo:charger",
+   "source": "brand",
+   "brand": "GARO",
+   "name": "GARO",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "garo_wallbox lägesväljare + strömgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "garo charger ha garo wallbox lagesvaljare stromgrans"
+  },
+  {
+   "id": "ftw:garo_glb",
+   "source": "ftw",
+   "brand": "GARO",
+   "name": "GARO GLB",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "GARO GLB/GLB+ wallbox telemetry via the local REST API. Read-only.",
+   "models": [
+    "GLB+"
+   ],
+   "driver": "garo_glb",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "garo garo glb garo glb glb charger garo glb glb wallbox telemetry via the local rest api read only"
+  },
+  {
+   "id": "brand:go-e:charger",
+   "source": "brand",
+   "brand": "go-e",
+   "name": "go-e",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "HA-entiteter",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "go e charger ha ha entiteter"
+  },
+  {
+   "id": "ftw:goe",
+   "source": "ftw",
+   "brand": "go-e",
+   "name": "go-e Charger (Modbus TCP)",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "go-e Charger with API v2 firmware over Modbus TCP. Reads power, phases and session energy, and sets the charging current and start/stop (firmware 55.6 or later).",
+   "models": [
+    "Gemini flex 11kW",
+    "Gemini flex 22kW",
+    "go-e Pro"
+   ],
+   "driver": "goe",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "go e go e charger modbus tcp goe gemini flex 11kw gemini flex 22kw go e pro charger go e charger with api v2 firmware over modbus tcp reads power phases and session energy and sets the charging current and start stop firmware 55 6 or later"
+  },
+  {
+   "id": "ftw:goe_http",
+   "source": "ftw",
+   "brand": "go-e",
+   "name": "go-e Charger (HTTP API v2)",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "go-e Charger with HTTP API v2 on the LAN. Reads power, phases and session energy, and sets the charging current and start/stop.",
+   "models": [
+    "Gemini flex 11kW",
+    "Gemini flex 22kW",
+    "go-e Pro"
+   ],
+   "driver": "goe_http",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "go e go e charger http api v2 goe http gemini flex 11kw gemini flex 22kw go e pro charger go e charger with http api v2 on the lan reads power phases and session energy and sets the charging current and start stop"
+  },
+  {
+   "id": "brand:growatt-thor:charger",
+   "source": "brand",
+   "brand": "Growatt THOR",
+   "name": "Growatt THOR",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "growatt thor charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "brand:hardy-barth:charger",
+   "source": "brand",
+   "brand": "Hardy Barth",
+   "name": "Hardy Barth",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "hardy barth charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "ftw:hardybarth",
+   "source": "ftw",
+   "brand": "HardyBarth",
+   "name": "Hardy Barth / eCharge",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Hardy Barth / eCharge wallbox on the LAN, eCB1 (cPH1) or Salia (cPH2, cPu2) controller. Reads power and energy, and sets the charging current and start/stop.",
+   "models": [
+    "cPH1",
+    "cPH2",
+    "cPu2"
+   ],
+   "driver": "hardybarth",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "hardybarth hardy barth echarge hardybarth cph1 cph2 cpu2 charger hardy barth echarge wallbox on the lan ecb1 cph1 or salia cph2 cpu2 controller reads power and energy and sets the charging current and start stop"
+  },
+  {
+   "id": "ftw:home_assistant_charger",
+   "source": "ftw",
+   "brand": "Home Assistant",
+   "name": "Charger (Home Assistant MQTT)",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Any charger Home Assistant can read and steer, through two Home Assistant automations over MQTT. Reads power, cable, charging and session energy, and sets the charging current or starts and stops the charger.",
+   "models": [],
+   "driver": "home_assistant_charger",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "home assistant charger home assistant mqtt home assistant charger charger any charger home assistant can read and steer through two home assistant automations over mqtt reads power cable charging and session energy and sets the charging current or starts and stops the charger"
+  },
+  {
+   "id": "brand:huawei-fusioncharge:charger",
+   "source": "brand",
+   "brand": "Huawei FusionCharge",
+   "name": "Huawei FusionCharge",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "huawei fusioncharge charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "brand:hypervolt:charger",
+   "source": "brand",
+   "brand": "Hypervolt",
+   "name": "Hypervolt",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "HA-entiteter",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "hypervolt charger ha ha entiteter"
+  },
+  {
+   "id": "brand:keba:charger",
+   "source": "brand",
+   "brand": "KEBA",
+   "name": "KEBA",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J / HA-entiteter",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "keba charger ocpp ocpp 1 6j ha entiteter"
+  },
+  {
+   "id": "ftw:keba",
+   "source": "ftw",
+   "brand": "KEBA",
+   "name": "KEBA KeContact P30",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "KEBA KeContact P30 c-series (firmware 3.10.16 or later) and x-series (1.11 or later) over Modbus TCP. Reads power, phase currents and charger state, and sets the charging current. Set DIP switch DSW1.3 to ON and the Modbus unit ID to 255; the UDP interface must stay off.",
+   "models": [
+    "P30 c-series",
+    "P30 x-series"
+   ],
+   "driver": "keba",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "keba keba kecontact p30 keba p30 c series p30 x series charger keba kecontact p30 c series firmware 3 10 16 or later and x series 1 11 or later over modbus tcp reads power phase currents and charger state and sets the charging current set dip switch dsw1 3 to on and the modbus unit id to 255 the udp interface must stay off"
+  },
+  {
+   "id": "brand:kostal-enector:charger",
+   "source": "brand",
+   "brand": "Kostal Enector",
+   "name": "Kostal Enector",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "kostal enector charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "brand:mennekes:charger",
+   "source": "brand",
+   "brand": "Mennekes",
+   "name": "Mennekes",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "mennekes charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "ftw:mennekes",
+   "source": "ftw",
+   "brand": "Mennekes",
+   "name": "Mennekes AMTRON",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Mennekes AMTRON Professional, Charge Control and AMEDIO (ECU) and AMTRON Xtra/Premium (HCC3) over Modbus TCP. Telemetry and current-limit control.",
+   "models": [
+    "AMTRON Professional",
+    "AMTRON Charge Control",
+    "AMEDIO Professional",
+    "AMTRON Xtra",
+    "AMTRON Premium"
+   ],
+   "driver": "mennekes",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "mennekes mennekes amtron mennekes amtron professional amtron charge control amedio professional amtron xtra amtron premium charger mennekes amtron professional charge control and amedio ecu and amtron xtra premium hcc3 over modbus tcp telemetry and current limit control"
+  },
+  {
+   "id": "ftw:myenergi_zappi",
+   "source": "ftw",
+   "brand": "myenergi",
+   "name": "myenergi zappi",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "myenergi zappi through myenergi's cloud API, with the hub serial and an API key. Reads power, cable, charging and session energy. myenergi's API sets a charge mode, not a current, so FTW starts the zappi in Fast at its full current and stops it.",
+   "models": [
+    "zappi"
+   ],
+   "driver": "myenergi_zappi",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "myenergi myenergi zappi myenergi zappi zappi charger myenergi zappi through myenergi s cloud api with the hub serial and an api key reads power cable charging and session energy myenergi s api sets a charge mode not a current so ftw starts the zappi in fast at its full current and stops it"
+  },
+  {
+   "id": "brand:myenergi-zappi:charger",
+   "source": "brand",
+   "brand": "myenergi zappi",
+   "name": "myenergi zappi",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "myenergi-integration läge/strömgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "myenergi zappi charger ha myenergi integration lage stromgrans"
+  },
+  {
+   "id": "brand:nexblue:charger",
+   "source": "brand",
+   "brand": "NexBlue",
+   "name": "NexBlue",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "charging switch + dynamisk strömgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "nexblue charger ha charging switch dynamisk stromgrans"
+  },
+  {
+   "id": "brand:ohme:charger",
+   "source": "brand",
+   "brand": "Ohme",
+   "name": "Ohme",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "HA-entiteter (moln)",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "ohme charger ha ha entiteter moln"
+  },
+  {
+   "id": "brand:openevse:charger",
+   "source": "brand",
+   "brand": "OpenEVSE",
+   "name": "OpenEVSE",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "HA-entiteter / MQTT",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "openevse charger ha ha entiteter mqtt"
+  },
+  {
+   "id": "ftw:openevse",
+   "source": "ftw",
+   "brand": "OpenEVSE",
+   "name": "OpenEVSE",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "OpenEVSE with the WiFi firmware's HTTP API on the LAN. Reads power and session energy, and sets the charging current and start/stop through a claim.",
+   "models": [
+    "OpenEVSE WiFi"
+   ],
+   "driver": "openevse",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "openevse openevse openevse openevse wifi charger openevse with the wifi firmware s http api on the lan reads power and session energy and sets the charging current and start stop through a claim"
+  },
+  {
+   "id": "brand:pod-point:charger",
+   "source": "brand",
+   "brand": "Pod Point",
+   "name": "Pod Point",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "closed",
+   "note": "moln läser status/energi; ingen styrning, supports_ocpp false",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "pod point charger closed moln laser status energi ingen styrning supports ocpp false"
+  },
+  {
+   "id": "brand:schneider-evlink:charger",
+   "source": "brand",
+   "brand": "Schneider EVlink",
+   "name": "Schneider EVlink",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "schneider evlink charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "brand:schrack:charger",
+   "source": "brand",
+   "brand": "Schrack",
+   "name": "Schrack",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "schrack charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "ftw:schrack_ev",
+   "source": "ftw",
+   "brand": "Schrack",
+   "name": "Schrack i-CHARGE CION",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Schrack i-CHARGE CION Home and Semipublic over Modbus RTU, through a Modbus TCP to RTU gateway. Reads charger state and sets the charging current. The charger reports no power, so FTW cannot see what the car draws. The CION Pro is not covered: connect it to FTW's OCPP central system.",
+   "models": [
+    "i-CHARGE CION Home",
+    "i-CHARGE CION Semipublic"
+   ],
+   "driver": "schrack_ev",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "schrack schrack i charge cion schrack ev i charge cion home i charge cion semipublic charger schrack i charge cion home and semipublic over modbus rtu through a modbus tcp to rtu gateway reads charger state and sets the charging current the charger reports no power so ftw cannot see what the car draws the cion pro is not covered connect it to ftw s ocpp central system"
+  },
+  {
+   "id": "brand:sigenergy-sigen-ev:charger",
+   "source": "brand",
+   "brand": "Sigenergy Sigen EV",
+   "name": "Sigenergy Sigen EV",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sigenergy sigen ev charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "brand:solax-ev-charger:charger",
+   "source": "brand",
+   "brand": "SolaX EV Charger",
+   "name": "SolaX EV Charger",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J mot inbyggd server",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "solax ev charger charger ocpp ocpp 1 6j mot inbyggd server"
+  },
+  {
+   "id": "brand:sungrow:charger",
+   "source": "brand",
+   "brand": "Sungrow",
+   "name": "Sungrow",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "ha-modbus-manager start/stopp + strömgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sungrow charger ha ha modbus manager start stopp stromgrans"
+  },
+  {
+   "id": "ftw:tesla_wall_connector",
+   "source": "ftw",
+   "brand": "Tesla",
+   "name": "Tesla Wall Connector",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Reads a Tesla Wall Connector Gen 3 on your network. FTW can read it but not control it: Tesla offers no way for another system to set its current. Control goes through the car (tesla_vehicle) or a charger FTW can control, such as one on OCPP.",
+   "models": [
+    "Wall Connector Gen 3"
+   ],
+   "driver": "tesla_wall_connector",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "tesla tesla wall connector tesla wall connector wall connector gen 3 charger reads a tesla wall connector gen 3 on your network ftw can read it but not control it tesla offers no way for another system to set its current control goes through the car tesla vehicle or a charger ftw can control such as one on ocpp"
+  },
+  {
+   "id": "brand:tesla-wall-connector:charger",
+   "source": "brand",
+   "brand": "Tesla Wall Connector",
+   "name": "Tesla Wall Connector",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "closed",
+   "note": "HA core läser bara; ingen OCPP - styr via bilens laddgräns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "tesla wall connector charger closed ha core laser bara ingen ocpp styr via bilens laddgrans"
+  },
+  {
+   "id": "brand:wallbox:charger",
+   "source": "brand",
+   "brand": "Wallbox",
+   "name": "Wallbox",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "pause/resume + max charging current",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "wallbox charger ha pause resume max charging current"
+  },
+  {
+   "id": "ftw:wallbox",
+   "source": "ftw",
+   "brand": "Wallbox",
+   "name": "Wallbox (Modbus, reads only)",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Cannot control: we found no documented local Modbus interface for the Pulsar Plus, Pulsar Max, Commander 2 or Copper SB. The power and energy this driver reports come from registers no Wallbox document lists, and are unverified. Connect the charger to FTW's built-in OCPP central system instead; Wallbox supports OCPP 1.6J, and FTW reads and controls it that way without a driver.",
+   "models": [
+    "Commander 2",
+    "Pulsar Plus"
+   ],
+   "driver": "wallbox",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "wallbox wallbox modbus reads only wallbox commander 2 pulsar plus charger cannot control we found no documented local modbus interface for the pulsar plus pulsar max commander 2 or copper sb the power and energy this driver reports come from registers no wallbox document lists and are unverified connect the charger to ftw s built in ocpp central system instead wallbox supports ocpp 1 6j and ftw reads and controls it that way without a driver"
+  },
+  {
+   "id": "brand:webasto:charger",
+   "source": "brand",
+   "brand": "Webasto",
+   "name": "Webasto",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "ocpp_server",
+   "via": "ocpp",
+   "note": "OCPP 1.6J / HA-profil",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "webasto charger ocpp ocpp 1 6j ha profil"
+  },
+  {
+   "id": "brand:zaptec:charger",
+   "source": "brand",
+   "brand": "Zaptec",
+   "name": "Zaptec",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "max laddström + laddningsswitch",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "zaptec charger ha max laddstrom laddningsswitch"
+  },
+  {
+   "id": "ftw:zaptec_cloud",
+   "source": "ftw",
+   "brand": "Zaptec",
+   "name": "Zaptec Cloud",
+   "role": "charger",
+   "roles": [
+    "charger"
+   ],
+   "control": "control",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Zaptec Go / Go 2 / Pro via Zaptec Cloud. Email + password; optional charger serial. FTW sets the charging current and pauses or resumes.",
+   "models": [
+    "Go",
+    "Go 2",
+    "Pro"
+   ],
+   "driver": "zaptec_cloud",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "zaptec zaptec cloud zaptec cloud go go 2 pro charger zaptec go go 2 pro via zaptec cloud email password optional charger serial ftw sets the charging current and pauses or resumes"
+  },
+  {
+   "id": "brand:arctic-spas:spa",
+   "source": "brand",
+   "brand": "Arctic Spas",
+   "name": "Arctic Spas",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/water_heater via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "arctic spas spa ha climate water heater via ha"
+  },
+  {
+   "id": "brand:balboa:spa",
+   "source": "brand",
+   "brand": "Balboa",
+   "name": "Balboa",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate / BWA water_heater",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "balboa spa ha climate bwa water heater"
+  },
+  {
+   "id": "brand:bestway:spa",
+   "source": "brand",
+   "brand": "Bestway",
+   "name": "Bestway",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "bestway spa ha climate via ha"
+  },
+  {
+   "id": "brand:gecko:spa",
+   "source": "brand",
+   "brand": "Gecko",
+   "name": "Gecko",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "ew_hardware",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/water_heater + givare",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "gecko spa ha climate water heater givare"
+  },
+  {
+   "id": "brand:intex:spa",
+   "source": "brand",
+   "brand": "Intex",
+   "name": "Intex",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "intex spa ha climate via ha"
+  },
+  {
+   "id": "brand:jacuzzi:spa",
+   "source": "brand",
+   "brand": "Jacuzzi",
+   "name": "Jacuzzi",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "SmartTub climate via HA där den finns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "jacuzzi spa ha smarttub climate via ha dar den finns"
+  },
+  {
+   "id": "brand:lay-z-spa:spa",
+   "source": "brand",
+   "brand": "Lay-Z-Spa",
+   "name": "Lay-Z-Spa",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "Bestway climate via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "lay z spa spa ha bestway climate via ha"
+  },
+  {
+   "id": "brand:mspa:spa",
+   "source": "brand",
+   "brand": "MSpa",
+   "name": "MSpa",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "climate/water_heater via HA",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "mspa spa ha climate water heater via ha"
+  },
+  {
+   "id": "brand:shelly:spa",
+   "source": "brand",
+   "brand": "Shelly",
+   "name": "Shelly",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "relä + temperaturgivare",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "shelly spa ha rela temperaturgivare"
+  },
+  {
+   "id": "brand:sundance:spa",
+   "source": "brand",
+   "brand": "Sundance",
+   "name": "Sundance",
+   "role": "spa",
+   "roles": [
+    "spa"
+   ],
+   "control": "control",
+   "proof": "shadow",
+   "proof_note": "",
+   "via": "ha",
+   "note": "SmartTub climate via HA där den finns",
+   "models": [],
+   "driver": "",
+   "protocol": "",
+   "verification": "",
+   "search": "sundance spa ha smarttub climate via ha dar den finns"
+  },
+  {
+   "id": "ftw:abb_meter",
+   "source": "ftw",
+   "brand": "",
+   "name": "abb_meter",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "abb_meter",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "abb meter abb meter other"
+  },
+  {
+   "id": "ftw:ambibox",
+   "source": "ftw",
+   "brand": "",
+   "name": "ambibox",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "ambibox",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "ambibox ambibox other"
+  },
+  {
+   "id": "ftw:atmoce",
+   "source": "ftw",
+   "brand": "",
+   "name": "atmoce",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "atmoce",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "atmoce atmoce other"
+  },
+  {
+   "id": "ftw:fronius_api",
+   "source": "ftw",
+   "brand": "",
+   "name": "fronius_api",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "fronius_api",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "fronius api fronius api other"
+  },
+  {
+   "id": "ftw:myuplink",
+   "source": "ftw",
+   "brand": "MyUplink (NIBE, Bosch, Atlantic, Daikin, ...)",
+   "name": "MyUplink Heat Pump (telemetry)",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Read-only heat-pump telemetry via MyUplink Cloud REST API v2: compressor power + hot-water/indoor/outdoor temperatures. Observe-only — no control. OAuth: authorization-code + refresh-token (connect in Settings → Devices).",
+   "models": [
+    "NIBE F1145",
+    "NIBE S1255",
+    "NIBE F730",
+    "NIBE F750"
+   ],
+   "driver": "myuplink",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "myuplink nibe bosch atlantic daikin myuplink heat pump telemetry myuplink nibe f1145 nibe s1255 nibe f730 nibe f750 other read only heat pump telemetry via myuplink cloud rest api v2 compressor power hot water indoor outdoor temperatures observe only no control oauth authorization code refresh token connect in settings devices"
+  },
+  {
+   "id": "ftw:nibe_local",
+   "source": "ftw",
+   "brand": "NIBE",
+   "name": "NIBE REST API S-series",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "NIBE S-series heat-pump telemetry over the on-prem Local REST API (HTTPS + Basic auth, self-signed cert pinned via tls_pin_sha256). Emits compressor/used power, lifetime energy meters, and the full ~980-point register map. Read-only by default; one opt-in write path feeds the pump's native Solar PV surplus input (registers 2107/2109) so the pump soaks up excess solar.",
+   "models": [
+    "NIBE S735"
+   ],
+   "driver": "nibe_local",
+   "protocol": "http",
+   "verification": "beta",
+   "search": "nibe nibe rest api s series nibe local nibe s735 other nibe s series heat pump telemetry over the on prem local rest api https basic auth self signed cert pinned via tls pin sha256 emits compressor used power lifetime energy meters and the full 980 point register map read only by default one opt in write path feeds the pump s native solar pv surplus input registers 2107 2109 so the pump soaks up excess solar"
+  },
+  {
+   "id": "ftw:opendtu",
+   "source": "ftw",
+   "brand": "",
+   "name": "opendtu",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "opendtu",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "opendtu opendtu other"
+  },
+  {
+   "id": "ftw:opendtu_mqtt",
+   "source": "ftw",
+   "brand": "",
+   "name": "opendtu_mqtt",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "opendtu_mqtt",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "opendtu mqtt opendtu mqtt other"
+  },
+  {
+   "id": "ftw:p1_dsmr",
+   "source": "ftw",
+   "brand": "",
+   "name": "p1_dsmr",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "p1_dsmr",
+   "protocol": "serial",
+   "verification": "experimental",
+   "search": "p1 dsmr p1 dsmr other"
+  },
+  {
+   "id": "ftw:p1_encrypted",
+   "source": "ftw",
+   "brand": "",
+   "name": "p1_encrypted",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "p1_encrypted",
+   "protocol": "serial",
+   "verification": "experimental",
+   "search": "p1 encrypted p1 encrypted other"
+  },
+  {
+   "id": "ftw:p1_hdlc",
+   "source": "ftw",
+   "brand": "",
+   "name": "p1_hdlc",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "p1_hdlc",
+   "protocol": "serial",
+   "verification": "experimental",
+   "search": "p1 hdlc p1 hdlc other"
+  },
+  {
+   "id": "ftw:p1_meter",
+   "source": "ftw",
+   "brand": "",
+   "name": "p1_meter",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "p1_meter",
+   "protocol": "serial",
+   "verification": "experimental",
+   "search": "p1 meter p1 meter other"
+  },
+  {
+   "id": "ftw:wiser_heat",
+   "source": "ftw",
+   "brand": "Schneider Electric",
+   "name": "Wiser heating hub",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "Schneider Electric / Drayton Wiser heating hub via its local HTTPS API. Read-only: room temperatures, setpoints and demand, floor thermostat floor temperature and limits, smoke alarm temperatures, heating channel demand. It is read-only because FTW does not control Wiser rooms yet.",
+   "models": [
+    "Wiser Hub R gen 2 (WT704R1B30S4)",
+    "Renova Connected Thermostat 16 A (WDE011680)"
+   ],
+   "driver": "wiser_heat",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "schneider electric wiser heating hub wiser heat wiser hub r gen 2 wt704r1b30s4 renova connected thermostat 16 a wde011680 other schneider electric drayton wiser heating hub via its local https api read only room temperatures setpoints and demand floor thermostat floor temperature and limits smoke alarm temperatures heating channel demand it is read only because ftw does not control wiser rooms yet"
+  },
+  {
+   "id": "ftw:wiser_room",
+   "source": "ftw",
+   "brand": "Schneider Electric",
+   "name": "Wiser heating hub, one room",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "read",
+   "proof": "read_only",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "One room of a Schneider Electric / Drayton Wiser heating hub via its local HTTPS API. Read-only: air and floor temperature, setpoint, heat demand and an estimated heat input, for the thermal twin.",
+   "models": [
+    "Wiser Hub R gen 2 (WT704R1B30S4)"
+   ],
+   "driver": "wiser_room",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "schneider electric wiser heating hub one room wiser room wiser hub r gen 2 wt704r1b30s4 other one room of a schneider electric drayton wiser heating hub via its local https api read only air and floor temperature setpoint heat demand and an estimated heat input for the thermal twin"
+  },
+  {
+   "id": "ftw:shelly",
+   "source": "ftw",
+   "brand": "",
+   "name": "shelly",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "shelly",
+   "protocol": "http",
+   "verification": "experimental",
+   "search": "shelly shelly other"
+  },
+  {
+   "id": "ftw:sigenergy",
+   "source": "ftw",
+   "brand": "",
+   "name": "sigenergy",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "sigenergy",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "sigenergy sigenergy other"
+  },
+  {
+   "id": "ftw:solinteg",
+   "source": "ftw",
+   "brand": "",
+   "name": "solinteg",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "solinteg",
+   "protocol": "modbus",
+   "verification": "experimental",
+   "search": "solinteg solinteg other"
+  },
+  {
+   "id": "ftw:victron_mqtt",
+   "source": "ftw",
+   "brand": "",
+   "name": "victron_mqtt",
+   "role": "other",
+   "roles": [
+    "other"
+   ],
+   "control": "unknown",
+   "proof": "unproven",
+   "proof_note": "",
+   "via": "ftw",
+   "note": "",
+   "models": [],
+   "driver": "victron_mqtt",
+   "protocol": "mqtt",
+   "verification": "experimental",
+   "search": "victron mqtt victron mqtt other"
+  }
+ ]
+}
