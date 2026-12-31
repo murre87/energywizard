@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "自動更新預設開啟，但尚未為所有家庭啟用。",
   "Autouppdatering på": "自動更新開啟",
   "Autouppdatering av": "自動更新關閉",
-  "autouppdatering": "自動更新"
+  "autouppdatering": "自動更新",
+  "Bara ägaren kan ändra autouppdatering": "只有屋主可以更改自動更新"
 }

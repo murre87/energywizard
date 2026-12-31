@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Actualizările automate sunt pornite implicit, dar nu sunt încă activate pentru toate casele.",
   "Autouppdatering på": "Actualizări automate pornite",
   "Autouppdatering av": "Actualizări automate oprite",
-  "autouppdatering": "actualizare automată"
+  "autouppdatering": "actualizare automată",
+  "Bara ägaren kan ändra autouppdatering": "Doar proprietarul poate schimba actualizările automate"
 }

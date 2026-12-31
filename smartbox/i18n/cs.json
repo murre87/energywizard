@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Automatické aktualizace jsou ve výchozím stavu zapnuté, ale zatím nejsou aktivované pro všechny domy.",
   "Autouppdatering på": "Automatické aktualizace zapnuté",
   "Autouppdatering av": "Automatické aktualizace vypnuté",
-  "autouppdatering": "automatická aktualizace"
+  "autouppdatering": "automatická aktualizace",
+  "Bara ägaren kan ändra autouppdatering": "Automatické aktualizace může měnit jen vlastník"
 }

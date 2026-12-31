@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Sjálfvirkar uppfærslur eru á sem staðall, en ekki enn virkjaðar fyrir öll hús.",
   "Autouppdatering på": "Sjálfvirkar uppfærslur á",
   "Autouppdatering av": "Sjálfvirkar uppfærslur af",
-  "autouppdatering": "sjálfvirk uppfærsla"
+  "autouppdatering": "sjálfvirk uppfærsla",
+  "Bara ägaren kan ändra autouppdatering": "Aðeins eigandinn getur breytt sjálfvirkum uppfærslum"
 }

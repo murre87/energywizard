@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "التحديثات التلقائية مفعّلة افتراضيًا، لكنها لم تُفعَّل بعد لجميع المنازل.",
   "Autouppdatering på": "التحديثات التلقائية مفعّلة",
   "Autouppdatering av": "التحديثات التلقائية متوقفة",
-  "autouppdatering": "تحديث تلقائي"
+  "autouppdatering": "تحديث تلقائي",
+  "Bara ägaren kan ändra autouppdatering": "المالك فقط يمكنه تغيير التحديثات التلقائية"
 }

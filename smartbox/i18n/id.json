@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Pembaruan otomatis aktif secara bawaan, tetapi belum diaktifkan untuk semua rumah.",
   "Autouppdatering på": "Pembaruan otomatis aktif",
   "Autouppdatering av": "Pembaruan otomatis mati",
-  "autouppdatering": "pembaruan otomatis"
+  "autouppdatering": "pembaruan otomatis",
+  "Bara ägaren kan ändra autouppdatering": "Hanya pemilik yang dapat mengubah pembaruan otomatis"
 }

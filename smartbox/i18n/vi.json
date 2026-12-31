@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Cập nhật tự động bật theo mặc định, nhưng chưa kích hoạt cho mọi nhà.",
   "Autouppdatering på": "Cập nhật tự động bật",
   "Autouppdatering av": "Cập nhật tự động tắt",
-  "autouppdatering": "cập nhật tự động"
+  "autouppdatering": "cập nhật tự động",
+  "Bara ägaren kan ändra autouppdatering": "Chỉ chủ nhà mới thay đổi được cập nhật tự động"
 }

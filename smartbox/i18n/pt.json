@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "As atualizações automáticas estão ligadas por padrão, mas ainda não ativadas para todas as casas.",
   "Autouppdatering på": "Atualizações automáticas ligadas",
   "Autouppdatering av": "Atualizações automáticas desligadas",
-  "autouppdatering": "atualização automática"
+  "autouppdatering": "atualização automática",
+  "Bara ägaren kan ändra autouppdatering": "Só o proprietário pode alterar as atualizações automáticas"
 }

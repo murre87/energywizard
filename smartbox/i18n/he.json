@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "עדכונים אוטומטיים מופעלים כברירת מחדל, אבל עדיין לא הופעלו לכל הבתים.",
   "Autouppdatering på": "עדכונים אוטומטיים מופעלים",
   "Autouppdatering av": "עדכונים אוטומטיים כבויים",
-  "autouppdatering": "עדכון אוטומטי"
+  "autouppdatering": "עדכון אוטומטי",
+  "Bara ägaren kan ändra autouppdatering": "רק הבעלים יכולים לשנות עדכונים אוטומטיים"
 }

@@ -6887,5 +6887,6 @@
   "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "自動更新は標準でオンですが、まだすべての家で有効になっていません。",
   "Autouppdatering på": "自動更新オン",
   "Autouppdatering av": "自動更新オフ",
-  "autouppdatering": "自動更新"
+  "autouppdatering": "自動更新",
+  "Bara ägaren kan ändra autouppdatering": "自動更新を変更できるのは所有者だけです"
 }
