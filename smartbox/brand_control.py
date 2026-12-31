@@ -410,10 +410,15 @@ def generic_charger_preset(ents, brand=""):
         out["mode_select"], out["mode_on"], out["mode_off"] = mode[0]["e"], mode[1], mode[2]
     else:
         return None
-    limit = next((e for e in ents if e["e"].startswith("number.")
-                  and e.get("u") == "A"
-                  and re.search(r"current|ström|ampere", _blob(e))
-                  and not re.search(r"icp|installation|available|phase|fas", _blob(e))), None)
+    limits = [e for e in ents if e["e"].startswith("number.")
+              and e.get("u") == "A"
+              and re.search(r"current|ström|strom|ampere", _blob(e))
+              and not re.search(r"icp|installation|available|phase|fas|"
+                                r"\bmin\b|minimum|charger min|min ladd", _blob(e))]
+    limit = next((e for e in limits
+                  if re.search(r"\bmax\b|maximum|charger max|max ladd", _blob(e))), None)
+    if not limit:
+        limit = limits[0] if limits else None
     if limit:
         out["current_limit"] = limit["e"]
     power = _find(ents, "sensor", r"charging power|charge power|laddeffekt|power$", units=("W", "kW"))

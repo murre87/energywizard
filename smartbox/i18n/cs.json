@@ -6838,5 +6838,7 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– maximum vířivky. Po uplynutí času se vířivka znovu řídí svým plánem.",
   "Högst #° – badets max.": "Nejvýše #° – maximum vířivky.",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "Nejvýše # – maximum vířivky. Po uplynutí času se vířivka znovu řídí svým plánem.",
-  "· tillfällig #": "· dočasně #"
+  "· tillfällig #": "· dočasně #",
+  "Rumsbörvärde (climate eller number)": "Požadovaná teplota místnosti (climate nebo number)",
+  "Varmvatten (water_heater, bara stopp)": "Teplá voda (water_heater, jen stop)"
 }

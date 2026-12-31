@@ -55,7 +55,7 @@ def test_nibe_via_myuplink_hittas_med_givarkoderna():
         text = mod._build_house_config_yaml({"heat_pump": hp})
     finally:
         os.chdir(cwd)
-    assert "# room_target: number.XXX" in text
+    assert "# room_target: climate.XXX" in text
     cfg = yaml.safe_load(text)
     drv = house_config.build_heat_pump_driver(cfg)
     assert isinstance(drv, HaEntitiesHeatPumpDriver)

@@ -6838,5 +6838,7 @@
   "– badets max. När tiden gått ut följer badet sitt schema igen.": "– 浴缸的上限。時間結束後，浴缸會再次按照排程運行。",
   "Högst #° – badets max.": "最高 #° – 水疗池的上限。",
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "最高 # – 水疗池的上限。时间结束后，水疗池将恢复其计划。",
-  "· tillfällig #": "· 临时 #"
+  "· tillfällig #": "· 临时 #",
+  "Rumsbörvärde (climate eller number)": "室溫設定（climate 或 number）",
+  "Varmvatten (water_heater, bara stopp)": "熱水（water_heater，僅停止）"
 }
