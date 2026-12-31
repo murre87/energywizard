@@ -85,6 +85,7 @@ class MainActivity : AppCompatActivity() {
                         )
                         Screen.SETTINGS -> SettingsScreen(
                             config = config,
+                            api = api,
                             onBiometricToggle = { enabled ->
                                 store.setBiometricEnabled(enabled)
                                 config = store.load()

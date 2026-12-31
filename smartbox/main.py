@@ -2355,6 +2355,10 @@ while True:
                 import update_trial
                 update_trial.boot_self_check(os.environ.get("APP_VERSION", ""))
                 import update_check
+                # Autouppdatering på som standard (opt-out), grindad av flaggan:
+                # tillägget ber HA installera med backup i lugnt nattfönster.
+                # Docker sköts av uppdateringsvakten, aldrig härifrån.
+                update_trial.maybe_auto_addon(update_check.status())
                 update_check.notify_if_new()                # en avisering per ny version (kollas högst var sjätte timme)
                 update_check.notify_android_if_new()        # ny Android-APK aviseras en gång per version
             except Exception:

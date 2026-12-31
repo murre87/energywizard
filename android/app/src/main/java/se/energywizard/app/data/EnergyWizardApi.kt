@@ -147,6 +147,51 @@ class EnergyWizardApi {
             }
         }
 
+
+    /** Autouppdatering på servern (på som standard, opt-out). Android
+     *  triggar bara serverns inställning; vakten/HA gör själva jobbet.
+     *  Returnerar (på, aktiv) eller fel. Bara ägar-token får ändra. */
+    suspend fun fetchAutoUpdate(config: AppConfig): ApiResult<Pair<Boolean, Boolean>> =
+        autoUpdateCall(config, null)
+
+    suspend fun setAutoUpdate(config: AppConfig, enabled: Boolean): ApiResult<Pair<Boolean, Boolean>> =
+        autoUpdateCall(config, enabled)
+
+    private suspend fun autoUpdateCall(
+        config: AppConfig,
+        enabled: Boolean?
+    ): ApiResult<Pair<Boolean, Boolean>> = withContext(Dispatchers.IO) {
+        when (val resolved = resolveEndpoint(config.localUrl, config.remoteUrl, config.token)) {
+            is ApiResult.Unauthorized -> ApiResult.Unauthorized
+            is ApiResult.Error -> resolved
+            is ApiResult.Success -> {
+                val base = resolved.baseUrl
+                val builder = Request.Builder()
+                    .header("Authorization", "Bearer ${config.token}")
+                val req = if (enabled == null) {
+                    builder.url("$base/api/update-trial").get().build()
+                } else {
+                    builder.url("$base/api/update-trial-auto")
+                        .post("{\"enabled\":$enabled}".toRequestBody(JSON_MEDIA_TYPE))
+                        .build()
+                }
+                try {
+                    remoteClient.newCall(req).execute().use { resp ->
+                        if (resp.code == 401 || resp.code == 403) return@withContext ApiResult.Unauthorized
+                        if (!resp.isSuccessful) return@withContext ApiResult.Error("HTTP ${resp.code}")
+                        val json = org.json.JSONObject(resp.body?.string().orEmpty())
+                        ApiResult.Success(
+                            json.optBoolean("auto_update", true) to json.optBoolean("auto_active", false),
+                            base
+                        )
+                    }
+                } catch (e: Exception) {
+                    ApiResult.Error(e.message ?: "Nätverksfel")
+                }
+            }
+        }
+    }
+
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         private val CAR_ID_REGEX = Regex("^[a-zA-Z0-9_-]{1,40}$")

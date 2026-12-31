@@ -6880,5 +6880,13 @@
   "Uppdateringen startade inte.": "A atualização não começou.",
   "Bara ägaren kan uppdatera": "Só o proprietário pode atualizar",
   "Bara ägaren kan avbryta uppdateringen": "Só o proprietário pode cancelar a atualização",
-  "självprov vid start": "autoverificação no arranque"
+  "självprov vid start": "autoverificação no arranque",
+  "Autouppdatering": "Atualizações automáticas",
+  "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "As novas versões são instaladas automaticamente durante a noite e testadas. Se algo correr mal, a instalação volta sozinha à versão antiga. Desligue aqui se preferir atualizar você mesmo.",
+  "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "As novas versões são instaladas automaticamente durante a noite via Home Assistant, com backup primeiro. Se algo correr mal, restaura o backup no Home Assistant. Desligue aqui se preferir atualizar você mesmo.",
+  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "As atualizações automáticas estão ligadas por padrão, mas ainda não ativadas para todas as casas.",
+  "Autouppdatering på": "Atualizações automáticas ligadas",
+  "Autouppdatering av": "Atualizações automáticas desligadas",
+  "autouppdatering": "atualização automática",
+  "Bara ägaren kan ändra autouppdatering": "Só o proprietário pode alterar as atualizações automáticas"
 }

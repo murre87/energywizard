@@ -6880,5 +6880,13 @@
   "Uppdateringen startade inte.": "更新未啟動。",
   "Bara ägaren kan uppdatera": "只有屋主可以更新",
   "Bara ägaren kan avbryta uppdateringen": "只有屋主可以取消更新",
-  "självprov vid start": "啟動時自我檢查"
+  "självprov vid start": "啟動時自我檢查",
+  "Autouppdatering": "自動更新",
+  "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "新版本會在夜間自動安裝並測試。如果出錯，安裝會自行回復到舊版本。如果你想自己更新，請在這裡關閉。",
+  "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "新版本會在夜間透過 Home Assistant 自動安裝，並先備份。如果出錯，你在 Home Assistant 中還原備份。如果你想自己更新，請在這裡關閉。",
+  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "自動更新預設開啟，但尚未為所有家庭啟用。",
+  "Autouppdatering på": "自動更新開啟",
+  "Autouppdatering av": "自動更新關閉",
+  "autouppdatering": "自動更新",
+  "Bara ägaren kan ändra autouppdatering": "只有屋主可以更改自動更新"
 }

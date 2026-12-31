@@ -6880,5 +6880,13 @@
   "Uppdateringen startade inte.": "Uppfærslan hófst ekki.",
   "Bara ägaren kan uppdatera": "Aðeins eigandinn getur uppfært",
   "Bara ägaren kan avbryta uppdateringen": "Aðeins eigandinn getur hætt við uppfærsluna",
-  "självprov vid start": "sjálfspróf við ræsingu"
+  "självprov vid start": "sjálfspróf við ræsingu",
+  "Autouppdatering": "Sjálfvirkar uppfærslur",
+  "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "Nýjar útgáfur setjast upp sjálfkrafa á nóttunni og eru prófaðar. Ef eitthvað fer úrskeiðis fer uppsetningin sjálf til baka í gömlu útgáfuna. Slökktu hér ef þú vilt frekar uppfæra sjálf/ur.",
+  "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "Nýjar útgáfur setjast upp sjálfkrafa á nóttunni í gegnum Home Assistant, með öryggisafriti fyrst. Ef eitthvað fer úrskeiðis endurheimtir þú afritið í Home Assistant. Slökktu hér ef þú vilt frekar uppfæra sjálf/ur.",
+  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Sjálfvirkar uppfærslur eru á sem staðall, en ekki enn virkjaðar fyrir öll hús.",
+  "Autouppdatering på": "Sjálfvirkar uppfærslur á",
+  "Autouppdatering av": "Sjálfvirkar uppfærslur af",
+  "autouppdatering": "sjálfvirk uppfærsla",
+  "Bara ägaren kan ändra autouppdatering": "Aðeins eigandinn getur breytt sjálfvirkum uppfærslum"
 }

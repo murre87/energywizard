@@ -1,8 +1,11 @@
 """updater_agent.py - uppdateringsvakten för Docker (compose + allt-i-ett).
 
 Egen liten container (compose-profilen "uppdatering") med docker-socket.
-Den gör ingenting förrän ägaren tryckt på uppdateringsknappen och provet
-armerats i /data/update_trial.json (smartbox/update_trial.py). Då:
+Ägaren kan trycka på uppdateringsknappen, och med autouppdatering på
+(standard, opt-out i inställningarna) hämtar vakten själv nya bilder i
+lugnt nattfönster 02-05 - men bara bakom flaggan EW_UPDATE_TRIAL tills
+Emil testat och godkänt för flottan. Provet armeras i
+/data/update_trial.json (smartbox/update_trial.py). Då:
 
 1. Hämtar de nya EnergyWizard-bilderna pinnade på digest. Med
    EW_REQUIRE_SIGNATURE=1 verifieras cosign-signaturen (CI signerar
@@ -298,13 +301,72 @@ def _rollback(docker, plan, swapped, reason):
                             reason if ok else reason + " (återgången blev inte klar - kontrollera containrarna)")
 
 
+
+def _env_value(env_list, key):
+    for item in env_list or []:
+        if str(item).startswith(key + "="):
+            return str(item)[len(key) + 1:]
+    return ""
+
+
+def maybe_auto(docker, now=None):
+    """Autouppdatering (default på, opt-out): i lugnt fönster, bakom
+    flaggan, hämtar vakten själv latest-bilderna. Skiljer sig någon från
+    den körande bilden armeras ett prov (trigger=auto) och körs direkt -
+    samma hälsoprov och automatiska återgång som knappen. En version som
+    redan fallit/rullats tillbaka provas aldrig automatiskt igen.
+    Skuggläget sparas i provet och rörs aldrig; skugga före + skarpt
+    efter ger återgång. True = prov kördes."""
+    now = time.time() if now is None else now
+    if not update_trial.auto_active() or not update_trial.quiet_window(now):
+        return False
+    if str(os.environ.get("EW_CHANNEL", "")).strip().lower() == "stable":
+        return False        # latest är dev-kanalen; stable autouppdateras inte härifrån
+    trial = update_trial.load()
+    if trial and trial.get("phase") in update_trial.ACTIVE_PHASES:
+        return False
+    targets = ew_containers(docker)
+    if not targets or watchtower_conflict(docker, targets):
+        return False
+    changed, from_version, to_version = False, "", ""
+    for t in targets:
+        ref = f"{t['repo']}:latest"
+        docker.pull(ref)
+        img = docker.inspect_image(ref)
+        running = docker.inspect(t["id"])
+        if not from_version:
+            from_version = _env_value((running.get("Config") or {}).get("Env"), "APP_VERSION")
+        if img.get("Id") and img.get("Id") != running.get("Image"):
+            changed = True
+            if not to_version:
+                to_version = _env_value((img.get("Config") or {}).get("Env"), "APP_VERSION")
+    if not changed:
+        return False
+    to_version = to_version or "latest"
+    if (trial and str(trial.get("to_version")) == to_version
+            and trial.get("phase") in ("rolled_back", "failed", "needs_manual_restore")):
+        return False
+    update_trial._write({"t": int(now)}, update_trial.UPDATER_HEARTBEAT)
+    trial, err = update_trial.start(from_version, to_version, trigger="auto", now=now)
+    if err or not trial:
+        print(f"autouppdatering: {err}", flush=True)
+        return False
+    print(f"autouppdatering: provar {to_version} (var {from_version or 'okänd'})", flush=True)
+    run_trial(docker, trial)
+    return True
+
+
 def main():
+    last_auto_check = 0.0
     while True:
         try:
             update_trial._write({"t": int(time.time())}, update_trial.UPDATER_HEARTBEAT)
             trial = update_trial.load()
             if trial and trial.get("phase") == "armed" and update_trial.flag_on():
                 run_trial(Docker(), trial)
+            elif time.time() - last_auto_check >= 900:   # högst var 15:e minut, bara i nattfönstret hämtas något
+                last_auto_check = time.time()
+                maybe_auto(Docker())
         except Exception as e:
             print(f"uppdateringsvakten: {e}", flush=True)
         time.sleep(POLL_S)

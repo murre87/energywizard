@@ -1,1 +1,39 @@
-{"config":{"abort":{"already_configured":"EnergyWizard är redan uppsatt."},"step":{"user":{"data":{"wd_url":"EnergyWizard-adress (WD, bara Docker — tillägget använder panelen i sidomenyn)"},"description":"Ingen token behövs här. Dörren kör inne i Home Assistant och läser bara det Home Assistant redan vet.\n\n{checklist}\n\nSom tillägg på Home Assistant OS får EnergyWizard åtkomst automatiskt via Supervisor — ingen token att kopiera. I Docker skapas en token i Home Assistant och klistras bara in lokalt i EnergyWizard, aldrig i molnet.\n\nNär checklistan ser bra ut: öppna EnergyWizard från panelen i sidomenyn (tillägg) eller Besök-knappen på enhetssidan och kör \"Sök i mitt hem\". Det börjar i skuggläge: du ser planen innan något styrs.","title":"EnergyWizard — installationscheck"}}},"entity":{"sensor":{"install_check":{"name":"Installationscheck","state":{"action_needed":"Åtgärd behövs","ready":"Redo","unknown":"Okänt"}}}},"options":{"step":{"init":{"data":{"wd_url":"EnergyWizard-adress (WD, bara Docker)"},"description":"{checklist}","title":"EnergyWizard — installationscheck"}}}}
+{
+  "config": {
+    "abort": {
+      "already_configured": "EnergyWizard är redan uppsatt."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "wd_url": "EnergyWizard-adress (WD, bara Docker — tillägget använder panelen i sidomenyn)"
+        },
+        "description": "Ingen token behövs här. Dörren kör inne i Home Assistant och läser bara det Home Assistant redan vet.\n\n{checklist}\n\nSom tillägg på Home Assistant OS får EnergyWizard åtkomst automatiskt via Supervisor — ingen token att kopiera. I Docker skapas en token i Home Assistant och klistras bara in lokalt i EnergyWizard, aldrig i molnet.\n\nNär checklistan ser bra ut: öppna EnergyWizard från panelen i sidomenyn (tillägg) eller Besök-knappen på enhetssidan och kör \"Sök i mitt hem\". Det börjar i skuggläge: du ser planen innan något styrs.\n\nAutouppdatering är på som standard i EnergyWizard (opt-out i Inställningar → Appen): nya versioner installeras på natten, som tillägg via Home Assistant med backup först. Själva HACS-integrationen uppdateras av HACS/Home Assistant - slå på automatiska uppdateringar för den i HA om du vill slippa trycka själv. Automatisk återgång finns bara i Docker med uppdateringsvakt, aldrig i tillägget.",
+        "title": "EnergyWizard — installationscheck"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "install_check": {
+        "name": "Installationscheck",
+        "state": {
+          "action_needed": "Åtgärd behövs",
+          "ready": "Redo",
+          "unknown": "Okänt"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "wd_url": "EnergyWizard-adress (WD, bara Docker)"
+        },
+        "description": "{checklist}",
+        "title": "EnergyWizard — installationscheck"
+      }
+    }
+  }
+}
