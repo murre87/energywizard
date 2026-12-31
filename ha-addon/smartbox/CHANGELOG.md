@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.493 (2026-12-31)
+- **Inställningsknapparna får plats och versionsraden syns alltid.** Flikraden i Inställningar blåste upp panelens bredd så knapparna såg högerställda och tomma ut och språkvalet klipptes av bottenmenyn; nu är texten centrerad, alla knappar syns och språkvalet radbryts tre per rad. Versionsraden "Du kör vX · senaste vY" syns alltid i appen och på webdashboardens Översikt, och ett tryck uppdaterar med provkörning och automatisk återgång vid fel.
+
 ## 1.2.492 (2026-12-31)
 - **Koppla din egen AI når fram via webben.** MCP/OAuth proxas nu genom webdashboarden så adressen i AI-kortet fungerar utifrån, med kopiera-knapp och tre steg i AI-kortet under Inställningar. Kopplingen är av som standard och slås på per hus med EW_AI_ASSISTANT=1.
 - **Versionerat kontrakt mellan molnplaneraren och huset.** Planeraren föreslår, huset validerar och bestämmer, och säkerhetsspärrarna är alltid lokala. En plan med fel kontraktversion eller som blivit för gammal avvisas ärligt (orsaken syns i appen) och den lokala grunden styr i stället — en gammal plan förlängs aldrig tyst när molnet är tyst.
