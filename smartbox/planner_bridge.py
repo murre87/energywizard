@@ -21,10 +21,13 @@ import sys
 import threading
 import time
 import urllib.request
+import uuid
+from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 
 import contracts
 import parity
+import plan_contract
 import planner_throttle
 
 MODES = ("local", "shadow", "remote")
@@ -295,6 +298,7 @@ class Bridge:
             else planner_throttle.mode()
         self._throttle = planner_throttle.Throttle()
         self._cached_remote = None
+        self._cached_valid_until = None   # monotonic deadline: cachad plan får aldrig återanvändas efter valid_until
         self.stats["throttle"] = self._throttle_mode
         if not self._explicit_mode:
             self._refresh_from_settings(force=True)
@@ -340,6 +344,13 @@ class Bridge:
             self._throttle_mode != "off"
             and (self.mode == "shadow" or self._cached_remote is not None)
             and not self._throttle.should_call(state, now))
+        if self._cached_remote is not None and self._cached_valid_until is not None \
+                and now >= self._cached_valid_until:
+            # Gammal plan: förlängs aldrig tyst. Anropa planeraren igen;
+            # svarar den inte styr den lokala grunden varvet.
+            self._cached_remote = None
+            self._cached_valid_until = None
+            self._would_skip = False
         if self._throttle_mode == "on" and self._would_skip \
                 and self.mode == "remote":
             actions = engine.evaluate(state)
@@ -384,10 +395,15 @@ class Bridge:
 
     @staticmethod
     def _request(engine, state):
-        """Anropet till tjänsten: planner-input, och motorns tillstånd när motorn kan ge det (annars som förut, bara indata)."""
+        """Anropet till tjänsten: planner-input, motorns tillstånd när motorn kan ge det, och kontraktkuvertet (steg 6):
+        versioner kärnan accepterar + request_id som svaret måste bära tillbaka. En gammal planerare ignorerar kuvertet
+        och svarar naket — det svaret avvisas då ärligt i _remote och den lokala grunden styr."""
         wire = contracts.planner_input_to_wire(dict(state))
         export = getattr(engine, "export_state", None)
-        return {"input": wire, "state": export()} if callable(export) else wire
+        body = {"input": wire, "state": export()} if callable(export) else {"input": wire}
+        body["contract"] = plan_contract.request_envelope(
+            contracts.API_VERSION, uuid.uuid4().hex)
+        return body
 
     def _store_trial_until(self, value, clear_if_empty=False):
         """Sparar gratisperiodens slut från planeraren (premiumkortets
@@ -496,6 +512,15 @@ class Bridge:
                 self._rate_limited("402", "⚠️ Planerare: prenumeration inaktiv (HTTP 402) – lokalt basläge styr tills vidare.")
                 self._fallback("prenumeration inaktiv")
                 return local_actions
+            if e.code == 409:
+                # Planeraren talar ingen kontraktversion kärnan accepterar.
+                # Ärligt avvisat: lokal grund styr, orsaken syns i appen.
+                with self._lock:
+                    self.stats["invalid"] += 1
+                self._rate_limited("contract409",
+                                   "⚠️ Planerare: inkompatibel kontraktversion (HTTP 409) – den lokala grunden styr. Uppdatera huset eller planeraren.")
+                self._fallback("inkompatibel planerare (kontraktversion)")
+                return local_actions
             starting = self._clock() < self._starting_until
             if not starting:
                 self._error(_http_error_text(e))
@@ -508,6 +533,25 @@ class Bridge:
             self._fallback("tjänsten startar" if starting else f"{type(e).__name__}")
             return local_actions
         self._strip_trial_metadata(remote)
+        expected_id = ((body.get("contract") or {}).get("request_id")
+                       if isinstance(body, dict) else None)
+        problems, category, valid_until = plan_contract.validate_response(
+            remote, expected_id)
+        if problems:
+            # Inkompatibel/gammal/omspelad plan: avvisas helt, aldrig
+            # delvis, och den lokala planen styr varvet.
+            with self._lock:
+                self.stats["invalid"] += 1
+            self._rate_limited("contract",
+                               f"⚠️ Planerare: planen avvisades ({'; '.join(problems[:2])}), den lokala grunden styr det här varvet.")
+            self._fallback(
+                "inkompatibel planerare (kontraktversion)"
+                if category == "incompatible"
+                else "gammal plan avvisades" if category == "stale"
+                else "ogiltigt svar")
+            return local_actions
+        if isinstance(remote, dict):
+            remote.pop("contract", None)
         if isinstance(remote, dict) and set(local) - set(remote) == {"electric_heat_targets"} and not set(remote) - set(local):
             remote["electric_heat_targets"] = {}   # äldre planner (#926): enkel prisstyrning gäller
         problems = validate_remote_decision(remote, local)
@@ -533,6 +577,9 @@ class Bridge:
                 # Bara ett anrop som var förfallet (5 min eller ändrat läge)
                 # blir ny baslinje; skuggjämförelsen gäller hela fönstret.
                 self._cached_remote = copy.deepcopy(remote)
+                remaining = (valid_until - datetime.now(timezone.utc)).total_seconds() \
+                    if valid_until else 0.0
+                self._cached_valid_until = self._clock() + max(0.0, remaining)
                 self._throttle.note_call(state or {}, self._clock())
         # Ärlighetsrättningen först: diffen ska gälla beslutet som faktiskt
         # används, inte remote-text vi själva rättar (spa/EV vid 0 kW).
@@ -558,6 +605,7 @@ class Bridge:
         # Ett misslyckat varv får inte förlänga ett gammalt beslut:
         # nästa varv anropar planeraren direkt igen.
         self._cached_remote = None
+        self._cached_valid_until = None
         self._evidence("fallback", why)
         with self._lock:
             self.stats["fallback"] += 1
@@ -587,8 +635,20 @@ class Bridge:
             self._error(_http_error_text(e) if isinstance(e, urllib.error.HTTPError)
                         else f"{type(e).__name__}: {e}")
             return
-        self._evidence("ok")
         self._strip_trial_metadata(remote)
+        expected_id = ((wire.get("contract") or {}).get("request_id")
+                       if isinstance(wire, dict) else None)
+        problems, _category, _valid = plan_contract.validate_response(
+            remote, expected_id)
+        if problems:
+            with self._lock:
+                self.stats["invalid"] += 1
+            self._rate_limited("contract-shadow",
+                               f"⚠️ Planerare (skugga): planen avvisades ({'; '.join(problems[:2])}).")
+            return
+        if isinstance(remote, dict):
+            remote.pop("contract", None)
+        self._evidence("ok")
         diffs = parity.diff(local, remote)
         with self._lock:
             warm = self._warm > 0

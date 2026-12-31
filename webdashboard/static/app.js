@@ -570,6 +570,8 @@ function premiumFallbackCauseHtml(planner) {
     invalid: "Orsak: planerarens svar gick inte att lita på och avvisades.",
     payment: "Orsak: prenumerationen är inaktiv.",
     starting: "Orsak: planeraren höll på att starta.",
+    incompatible: "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.",
+    stale: "Orsak: planen var för gammal och avvisades i stället för att användas.",
     error: "Orsak: ett fel gjorde att planeringen inte kunde räknas.",
   };
   return `<span>${texts[planner && planner.last_fallback_why] || texts.error}</span>`;

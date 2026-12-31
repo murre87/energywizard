@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "السبب: لم تكن استجابة المخطط موثوقة وتم رفضها.",
   "Orsak: prenumerationen är inaktiv.": "السبب: الاشتراك غير نشط.",
   "Orsak: planeraren höll på att starta.": "السبب: كان المخطط قيد البدء.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "السبب: يستخدم المخطط والمنزل إصدارات عقد مختلفة، فتم رفض الخطة.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "السبب: كانت الخطة قديمة جدًا وتم رفضها بدلاً من استخدامها.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "السبب: منع خطأ من حساب الخطة.",
   "Senaste avbrott kl {tid}.": "آخر انقطاع في الساعة {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "كان الأساس المحلي يتحكم حينها. يعمل التخطيط المميز مجددًا.",

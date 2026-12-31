@@ -5,7 +5,7 @@ En liten HTTP-tjänst på loopback som håller en egen GlobalPriorityManager och
     POST /decide   planner-input (JSON)  ->  planner-decision (JSON)
                    eller {"input": planner-input, "state": planner-state} -> planner-decision: motorn får då Core:s tillstånd först (steg 4d)
     POST /reset    ny motor (tom historik), för tester och omstart
-    GET  /health   {"ok": true, "calls": N, "api_version": "1.4.0", "pid": N}
+    GET  /health   {"ok": true, "calls": N, "api_version": "1.8.0", "contract_version": "1.0", "pid": N}
 
 Bara stdlib (ThreadingHTTPServer): inga nya beroenden i imagen, och tjänsten lyssnar bara på 127.0.0.1. Motorn är tillståndsfull (den minns mellan
 varven), så ALLA anrop går genom samma instans under lås. I skuggläge är tjänsten tyst: notiser skickas inte (gpm.notifier ersätts), så den kan
@@ -18,6 +18,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import contracts
+import plan_contract
 
 MAX_BODY = 4 * 1024 * 1024        # laddplanen är några hundra rader; 4 MB är gott om marginal
 
@@ -31,6 +32,14 @@ class SilentNotifier:
         def noop(*a, **k):
             self.calls += 1
         return noop
+
+
+class ContractIncompatible(Exception):
+    """Planeraren talar ingen kontraktversion kärnan accepterar (409)."""
+
+    def __init__(self, payload):
+        super().__init__(payload.get("error", "contract_incompatible"))
+        self.payload = payload
 
 
 class Planner:
@@ -55,13 +64,25 @@ class Planner:
             wire_state, snapshot = body["input"], body.get("state")
         else:
             wire_state, snapshot = body, None
+        # Kontraktförhandling (steg 6): gammal kärna utan kuvert får
+        # naket svar som förut; ny kärna får stämplat svar eller ärlig
+        # 409. Ingen plan räknas vid inkompatibelt kontrakt.
+        chosen, error = plan_contract.negotiate(body.get("contract"))
+        if error:
+            error["planner_version"] = contracts.API_VERSION
+            raise ContractIncompatible(error)
         state = contracts.planner_input_from_wire(wire_state)
         with self._lock:
             if isinstance(snapshot, dict):
                 self.engine.import_state(snapshot)
             actions = self.engine.evaluate(state)
             self.calls += 1
-        return contracts.decision_to_wire(actions)
+        decision = contracts.decision_to_wire(actions)
+        if chosen:
+            decision = plan_contract.stamp(
+                decision, chosen, contracts.API_VERSION,
+                (body.get("contract") or {}).get("request_id"))
+        return decision
 
 
 def make_server(planner, host="127.0.0.1", port=0) -> ThreadingHTTPServer:
@@ -91,7 +112,10 @@ def make_server(planner, host="127.0.0.1", port=0) -> ThreadingHTTPServer:
 
         def do_GET(self):
             if self.path == "/health":
-                return self._send(200, {"ok": True, "calls": planner.calls, "api_version": contracts.API_VERSION, "pid": os.getpid()})
+                return self._send(200, {"ok": True, "calls": planner.calls, "api_version": contracts.API_VERSION,
+                                        "contract_version": plan_contract.CONTRACT_VERSION,
+                                        "supported_contracts": list(plan_contract.SUPPORTED_CONTRACTS),
+                                        "pid": os.getpid()})
             self._send(404, {"error": "unknown path"})
 
         def do_POST(self):
@@ -107,6 +131,8 @@ def make_server(planner, host="127.0.0.1", port=0) -> ThreadingHTTPServer:
                 return self._send(400, {"error": "body must be a JSON object"})
             try:
                 return self._send(200, planner.decide(body))
+            except ContractIncompatible as e:
+                return self._send(409, e.payload)
             except Exception as e:           # ett fel i ett beslut får aldrig fälla tjänsten
                 return self._send(500, {"error": f"{type(e).__name__}: {e}"[:300]})
 

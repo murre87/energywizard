@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "Reason: the planner's response could not be trusted and was rejected.",
   "Orsak: prenumerationen är inaktiv.": "Reason: the subscription is inactive.",
   "Orsak: planeraren höll på att starta.": "Reason: the planner was starting up.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "Reason: the planner and the house speak different contract versions, so the plan was rejected.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "Reason: the plan was too old and was rejected instead of being used.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Reason: an error prevented the plan from being calculated.",
   "Senaste avbrott kl {tid}.": "Latest interruption at {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "The local base was in control then. Premium planning is working again.",

@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "Lý do: phản hồi của trình lập kế hoạch không đáng tin cậy và đã bị từ chối.",
   "Orsak: prenumerationen är inaktiv.": "Lý do: gói đăng ký không hoạt động.",
   "Orsak: planeraren höll på att starta.": "Lý do: trình lập kế hoạch đang khởi động.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "Lý do: bộ lập kế hoạch và ngôi nhà dùng các phiên bản hợp đồng khác nhau nên kế hoạch bị từ chối.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "Lý do: kế hoạch quá cũ và bị từ chối thay vì được sử dụng.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Lý do: một lỗi đã ngăn việc tính toán kế hoạch.",
   "Senaste avbrott kl {tid}.": "Lần gián đoạn gần nhất lúc {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Khi đó nền tảng cục bộ điều khiển. Lập kế hoạch cao cấp đang hoạt động trở lại.",

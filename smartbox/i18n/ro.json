@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "Motiv: răspunsul planificatorului nu a fost de încredere și a fost respins.",
   "Orsak: prenumerationen är inaktiv.": "Motiv: abonamentul este inactiv.",
   "Orsak: planeraren höll på att starta.": "Motiv: planificatorul pornea.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "Motiv: planificatorul și casa folosesc versiuni diferite de contract, planul a fost respins.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "Motiv: planul era prea vechi și a fost respins în loc să fie folosit.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Motiv: o eroare a împiedicat calcularea planului.",
   "Senaste avbrott kl {tid}.": "Ultima întrerupere la {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Atunci controla baza locală. Planificarea premium funcționează din nou.",

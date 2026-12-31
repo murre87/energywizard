@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "סיבה: לא ניתן היה לסמוך על תשובת המתכנן והיא נדחתה.",
   "Orsak: prenumerationen är inaktiv.": "סיבה: המנוי אינו פעיל.",
   "Orsak: planeraren höll på att starta.": "סיבה: המתכנן היה בתהליך הפעלה.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "סיבה: המתכנן והבית משתמשים בגרסאות חוזה שונות, לכן התוכנית נדחתה.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "סיבה: התוכנית הייתה ישנה מדי ונדחתה במקום לשמש.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "סיבה: שגיאה מנעה את חישוב התוכנית.",
   "Senaste avbrott kl {tid}.": "ההפסקה האחרונה בשעה {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "הבסיס המקומי שלט אז. תכנון הפרימיום עובד שוב.",

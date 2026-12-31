@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "Raison : la réponse du planificateur n'était pas fiable et a été rejetée.",
   "Orsak: prenumerationen är inaktiv.": "Raison : l'abonnement est inactif.",
   "Orsak: planeraren höll på att starta.": "Raison : le planificateur était en train de démarrer.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "Raison : le planificateur et la maison utilisent des versions de contrat différentes, le plan a été rejeté.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "Raison : le plan était trop ancien et a été rejeté au lieu d'être utilisé.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Raison : une erreur a empêché le calcul du plan.",
   "Senaste avbrott kl {tid}.": "Dernière interruption à {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "La base locale contrôlait alors la maison. La planification premium fonctionne à nouveau.",

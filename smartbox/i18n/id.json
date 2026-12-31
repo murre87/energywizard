@@ -5775,6 +5775,8 @@
   "Orsak: planerarens svar gick inte att lita på och avvisades.": "Alasan: respons perencana tidak dapat dipercaya dan ditolak.",
   "Orsak: prenumerationen är inaktiv.": "Alasan: langganan tidak aktif.",
   "Orsak: planeraren höll på att starta.": "Alasan: perencana sedang memulai.",
+  "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.": "Alasan: perencana dan rumah menggunakan versi kontrak yang berbeda, jadi rencana ditolak.",
+  "Orsak: planen var för gammal och avvisades i stället för att användas.": "Alasan: rencana terlalu lama dan ditolak alih-alih digunakan.",
   "Orsak: ett fel gjorde att planeringen inte kunde räknas.": "Alasan: kesalahan mencegah rencana dihitung.",
   "Senaste avbrott kl {tid}.": "Gangguan terakhir pukul {tid}.",
   "Den lokala grunden styrde då. Premiumplaneringen arbetar igen.": "Basis lokal yang mengendalikan saat itu. Perencanaan premium bekerja lagi.",

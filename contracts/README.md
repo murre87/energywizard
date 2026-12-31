@@ -23,6 +23,15 @@ det som gör att en del kan flyttas till en egen process eller ett eget repo uta
 - **Per bil** används nyckelmönster (`<bil>_limit_a`, `<bil>_panic`, `<bil>_set_phases`, `<bil>_kw`), så antalet bilar är inte hårdkodat.
 - **Omvandling:** `smartbox/contracts.py` gör beslut och planer JSON-säkra (numpy-tal, NaN -> null, datum -> ISO-text) och filtrerar inget.
 
+## Kuvertet: förhandlad version och giltighet (steg 6 av 6)
+
+`plan-envelope.schema.json` + `smartbox/plan_contract.py` är det uttryckligt versionerade kontraktet mellan planeraren och kärnan. Planeraren **föreslår**, kärnan **validerar och bestämmer**, och säkerhetsspärrarna är alltid lokala — modulen innehåller medvetet ingen planeringslogik, så inget värdefullt ligger hos användaren utöver säkerheten.
+
+- Kärnan skickar `contract: {version, accepts, core_version, request_id, sent_at}` med varje `/decide`.
+- Planeraren stämplar svaret med `{version, planner_version, request_id, issued_at, valid_until}` (15 min) — eller svarar HTTP 409 `contract_incompatible` med sina stödda versioner. Ingen plan räknas vid inkompatibelt kontrakt.
+- Gammal kärna utan kuvert får naket svar som förut (gamla hus bryts aldrig). Ny kärna avvisar svar utan kuvert, med inkompatibel version, fel `request_id` (omspelat svar) eller passerad `valid_until` — ärligt, med orsak i appen, och den lokala grunden styr varvet. En cachad plan återanvänds aldrig efter `valid_until`; molntystnad förlänger aldrig en gammal plan.
+- Samma `plan_contract.py`, samma schema och samma testfall (`tests/fixtures/plan_contract_cases.json`) finns i planerarrepot; båda sidors kontraktstester kräver samma hash.
+
 ## Paritetsverktyget
 
 `smartbox/parity.py` kör två implementationer av samma beslut på samma följd av indata och visar exakt var de skiljer sig. Före varje flytt körs
