@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-30",
- "installations": 105,
+ "updated": "2026-12-31",
+ "installations": 154,
  "equipment": {
   "heatpump": [
    {
@@ -32,6 +32,10 @@
    {
     "name": "Gecko",
     "n": 3
+   },
+   {
+    "name": "Bestway",
+    "n": 1
    }
   ],
   "solar": [
@@ -44,7 +48,7 @@
     "n": 4
    },
    {
-    "name": "SolaX",
+    "name": "Sungrow",
     "n": 3
    },
    {
@@ -60,11 +64,11 @@
     "n": 2
    },
    {
-    "name": "SolarEdge",
+    "name": "SolaX",
     "n": 2
    },
    {
-    "name": "Sungrow",
+    "name": "SolarEdge",
     "n": 2
    },
    {
@@ -79,7 +83,7 @@
   "battery": [
    {
     "name": "Growatt",
-    "n": 3
+    "n": 4
    },
    {
     "name": "Huawei",
@@ -102,15 +106,15 @@
     "n": 2
    },
    {
-    "name": "SolaX",
-    "n": 2
-   },
-   {
     "name": "Victron",
     "n": 2
    },
    {
     "name": "FoxESS",
+    "n": 1
+   },
+   {
+    "name": "SolaX",
     "n": 1
    },
    {
@@ -125,37 +129,33 @@
   "charger": [
    {
     "name": "Easee",
-    "n": 20
+    "n": 19
    },
    {
     "name": "Zaptec",
-    "n": 6
-   },
-   {
-    "name": "Garo",
-    "n": 3
+    "n": 8
    },
    {
     "name": "Charge Amps",
-    "n": 1
+    "n": 2
    },
    {
-    "name": "go-e",
-    "n": 1
+    "name": "Garo",
+    "n": 2
    }
   ],
   "car": [
    {
     "name": "Tesla",
-    "n": 16
+    "n": 15
+   },
+   {
+    "name": "Kia",
+    "n": 7
    },
    {
     "name": "Volvo",
     "n": 7
-   },
-   {
-    "name": "Kia",
-    "n": 6
    },
    {
     "name": "Volkswagen",
@@ -170,12 +170,12 @@
     "n": 3
    },
    {
-    "name": "Zeekr",
+    "name": "Mercedes-Benz",
     "n": 3
    },
    {
-    "name": "Mercedes-Benz",
-    "n": 2
+    "name": "Zeekr",
+    "n": 3
    },
    {
     "name": "Audi",
@@ -197,7 +197,7 @@
   "meter": [
    {
     "name": "Tibber",
-    "n": 32
+    "n": 30
    },
    {
     "name": "HomeWizard",
@@ -233,6 +233,10 @@
    },
    {
     "name": "Sonnen",
+    "n": 1
+   },
+   {
+    "name": "Sungrow",
     "n": 1
    }
   ]
