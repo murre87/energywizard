@@ -2,6 +2,10 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.492 (2026-12-31)
+- **Koppla din egen AI når fram via webben.** MCP/OAuth proxas nu genom webdashboarden så adressen i AI-kortet fungerar utifrån, med kopiera-knapp och tre steg i AI-kortet under Inställningar. Kopplingen är av som standard och slås på per hus med EW_AI_ASSISTANT=1.
+- **Versionerat kontrakt mellan molnplaneraren och huset.** Planeraren föreslår, huset validerar och bestämmer, och säkerhetsspärrarna är alltid lokala. En plan med fel kontraktversion eller som blivit för gammal avvisas ärligt (orsaken syns i appen) och den lokala grunden styr i stället — en gammal plan förlängs aldrig tyst när molnet är tyst.
+
 ## 1.2.491 (2026-12-31)
 - **Agentvänlig dokumentation och riktig demo.** Sajten har nu llms.txt, en maskinläsbar referens (MCP-verktyg, API-karta, drivrutinskatalog, felkoder) genererad ur källkoden, och en demo där den riktiga batteriplaneraren körs i webbläsaren på fejkdata — inget hus kopplat, på alla 15 språk.
 
