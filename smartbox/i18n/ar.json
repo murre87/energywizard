@@ -6920,5 +6920,9 @@
   "Stöds min utrustning?": "هل معداتي مدعومة؟",
   "Sök märke eller modell. Katalogen genereras ur drivrutinsregistren och visar ärligt vad som styrs, vad som bara läses och hur det är bevisat: riktig hårdvara, simulator eller skuggläge först.": "ابحث عن علامة أو موديل. يُولَّد الكتالوج من سجلات المشغلات ويُظهر بصدق ما يُتحكم فيه وما يُقرأ فقط وكيف يُثبت: عتاد حقيقي أو محاكي أو وضع الظل أولًا.",
   "Sök märke eller modell (t.ex. Solis, NIBE, SH10RT)": "ابحث عن علامة أو موديل (مثل Solis, NIBE, SH10RT)",
-  "Katalogen kunde inte laddas.": "تعذر تحميل الكتالوج."
+  "Katalogen kunde inte laddas.": "تعذر تحميل الكتالوج.",
+  "Kopiera MCP-adressen": "نسخ عنوان MCP",
+  "Adressen är kopierad": "تم نسخ العنوان",
+  "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "كيفية الاتصال: 1. أضف العنوان كخادم MCP في تطبيق الذكاء الاصطناعي. 2. يفتح الذكاء الاصطناعي صفحة الموافقة هنا. 3. حدّد ما يجوز له فعله واضغط موافقة.",
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "يحتاج الذكاء الاصطناعي في السحابة إلى عنوان https عام لهذه الصفحة. ويمكن للذكاء الاصطناعي على الشبكة نفسها استخدام العنوان المحلي."
 }

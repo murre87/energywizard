@@ -6920,5 +6920,9 @@
   "Stöds min utrustning?": "私の機器はサポートされていますか？",
   "Sök märke eller modell. Katalogen genereras ur drivrutinsregistren och visar ärligt vad som styrs, vad som bara läses och hur det är bevisat: riktig hårdvara, simulator eller skuggläge först.": "ブランドまたはモデルを検索。カタログはドライバーレジストリから生成され、何が制御され、何が読み取りのみで、どう証明されているかを正直に示します：実ハードウェア、シミュレーター、またはまずシャドウモード。",
   "Sök märke eller modell (t.ex. Solis, NIBE, SH10RT)": "ブランドまたはモデルを検索（例：Solis、NIBE、SH10RT）",
-  "Katalogen kunde inte laddas.": "カタログを読み込めませんでした。"
+  "Katalogen kunde inte laddas.": "カタログを読み込めませんでした。",
+  "Kopiera MCP-adressen": "MCPアドレスをコピー",
+  "Adressen är kopierad": "アドレスをコピーしました",
+  "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "接続方法：1. AIアプリにこのアドレスをMCPサーバーとして追加します。2. AIがここで承認ページを開きます。3. 許可する内容にチェックして「承認」を押します。",
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "クラウドのAIには、このページへの公開httpsアドレスが必要です。同じネットワーク上のAIはローカルアドレスを使えます。"
 }

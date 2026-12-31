@@ -215,6 +215,7 @@ def test_http_flode_register_samtycke_token_mcp(tmp_path, monkeypatch):
     for k, v in (("POSTGRES_USER", "u"), ("POSTGRES_PASSWORD", "p"),
                  ("POSTGRES_DB", "d"), ("EW_TEST_NO_TELEMETRY", "1")):
         os.environ.setdefault(k, v)
+    monkeypatch.setenv("EW_AI_ASSISTANT", "1")  # flaggan: av som standard
     monkeypatch.syspath_prepend(os.path.join(ROOT, "ewapp"))
     sys.modules.pop("app", None)
     os.makedirs(os.path.join(ROOT, "ewapp", "static", "icons"), exist_ok=True)
@@ -280,3 +281,15 @@ def test_http_flode_register_samtycke_token_mcp(tmp_path, monkeypatch):
     guest = {"cookie": "ew=" + mod._sign(int(_time.time()) + 3600, "guest", "guest")}
     assert client.get("/api/ai", headers=guest).status_code == 403
     sys.modules.pop("app", None)  # webdashboard-testerna importerar sin egen app
+
+
+def test_flaggan_av_som_standard():
+    """Emils hus först: utan EW_AI_ASSISTANT=1 är kopplingen av."""
+    src = open(os.path.join(ROOT, "ewapp", "app.py"), encoding="utf-8").read()
+    assert 'os.environ.get("EW_AI_ASSISTANT"' in src
+    assert "if not _ai_enabled():" in src
+    # WD proxar MCP/OAuth till ewapp, annars når AI:n aldrig /mcp utifrån.
+    wd = open(os.path.join(ROOT, "webdashboard", "app.py"), encoding="utf-8").read()
+    for route in ('"/mcp"', '"/oauth/authorize"', '"/oauth/token"',
+                  '"/oauth/register"', '"/.well-known/oauth-protected-resource"'):
+        assert route in wd, route

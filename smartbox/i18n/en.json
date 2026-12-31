@@ -6920,5 +6920,9 @@
   "Stöds min utrustning?": "Is my equipment supported?",
   "Sök märke eller modell. Katalogen genereras ur drivrutinsregistren och visar ärligt vad som styrs, vad som bara läses och hur det är bevisat: riktig hårdvara, simulator eller skuggläge först.": "Search brand or model. The catalogue is generated from the driver registries and honestly shows what is controlled, what is only read and how it is proven: real hardware, simulator or shadow mode first.",
   "Sök märke eller modell (t.ex. Solis, NIBE, SH10RT)": "Search brand or model (e.g. Solis, NIBE, SH10RT)",
-  "Katalogen kunde inte laddas.": "The catalogue could not be loaded."
+  "Katalogen kunde inte laddas.": "The catalogue could not be loaded.",
+  "Kopiera MCP-adressen": "Copy the MCP address",
+  "Adressen är kopierad": "The address is copied",
+  "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "How to connect: 1. Add the address as an MCP server in your AI app. 2. The AI opens the approval page here. 3. Tick what it may do and press Approve.",
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "A cloud AI needs a public https address to this page. An AI on the same network can use the local address."
 }

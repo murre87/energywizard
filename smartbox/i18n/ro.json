@@ -6920,5 +6920,9 @@
   "Stöds min utrustning?": "Echipamentul meu este suportat?",
   "Sök märke eller modell. Katalogen genereras ur drivrutinsregistren och visar ärligt vad som styrs, vad som bara läses och hur det är bevisat: riktig hårdvara, simulator eller skuggläge först.": "Caută marcă sau model. Catalogul este generat din registrele de drivere și arată onest ce este controlat, ce este doar citit și cum este dovedit: hardware real, simulator sau mai întâi mod umbră.",
   "Sök märke eller modell (t.ex. Solis, NIBE, SH10RT)": "Caută marcă sau model (ex. Solis, NIBE, SH10RT)",
-  "Katalogen kunde inte laddas.": "Catalogul nu s-a încărcat."
+  "Katalogen kunde inte laddas.": "Catalogul nu s-a încărcat.",
+  "Kopiera MCP-adressen": "Copiază adresa MCP",
+  "Adressen är kopierad": "Adresa a fost copiată",
+  "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Cum te conectezi: 1. Adaugă adresa ca server MCP în aplicația ta de IA. 2. IA deschide aici pagina de aprobare. 3. Bifează ce are voie să facă și apasă Aprobă.",
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "O IA în cloud are nevoie de o adresă https publică către această pagină. O IA din aceeași rețea poate folosi adresa locală."
 }

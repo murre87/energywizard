@@ -868,9 +868,18 @@ async def delete_device_token(token_id: str, request: Request):
 # samtycke på /oauth/authorize. Kärnan (scope, gränser, audit, förslag) ligger
 # i smartbox/ai_assistant.py; här bara HTTP + husets datakällor. Ingen
 # godtycklig API-läsning, inga befintliga tokens ut, ingen SSH.
+def _ai_enabled() -> bool:
+    """AI-kopplingen är av som standard och slås på per hus med
+    EW_AI_ASSISTANT=1 (Emils hus först, Emil 2026-12-31). Utan flaggan
+    svarar alla AI-vägar 503 och kortet döljs i app/webb."""
+    return os.environ.get("EW_AI_ASSISTANT", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 try:
     import ai_assistant
 except ImportError:                   # äldre smartbox/ på värden: AI-assistenten är av
+    ai_assistant = None
+if not _ai_enabled():
     ai_assistant = None
 
 

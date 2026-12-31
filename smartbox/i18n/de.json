@@ -6920,5 +6920,9 @@
   "Stöds min utrustning?": "Wird meine Ausrüstung unterstützt?",
   "Sök märke eller modell. Katalogen genereras ur drivrutinsregistren och visar ärligt vad som styrs, vad som bara läses och hur det är bevisat: riktig hårdvara, simulator eller skuggläge först.": "Marke oder Modell suchen. Der Katalog wird aus den Treiberregistern generiert und zeigt ehrlich, was gesteuert wird, was nur gelesen wird und wie es bewiesen ist: echte Hardware, Simulator oder zuerst Schattenmodus.",
   "Sök märke eller modell (t.ex. Solis, NIBE, SH10RT)": "Marke oder Modell suchen (z. B. Solis, NIBE, SH10RT)",
-  "Katalogen kunde inte laddas.": "Katalog konnte nicht geladen werden."
+  "Katalogen kunde inte laddas.": "Katalog konnte nicht geladen werden.",
+  "Kopiera MCP-adressen": "MCP-Adresse kopieren",
+  "Adressen är kopierad": "Die Adresse ist kopiert",
+  "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "So verbinden Sie: 1. Fügen Sie die Adresse als MCP-Server in Ihrer KI-App hinzu. 2. Die KI öffnet hier die Genehmigungsseite. 3. Kreuzen Sie an, was sie tun darf, und drücken Sie Genehmigen.",
+  "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "Eine KI in der Cloud braucht eine öffentliche https-Adresse zu dieser Seite. Eine KI im selben Netzwerk kann die lokale Adresse verwenden."
 }
