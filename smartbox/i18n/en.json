@@ -6995,5 +6995,12 @@
   "Idag hittills": "Today so far",
   "Senaste 7 dagarna": "Last 7 days",
   "Denna månad hittills": "This month so far",
-  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "Same purchased electricity. Electricity price incl. VAT only — grid fee and tax are added equally for both."
+  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "Same purchased electricity. Electricity price incl. VAT only — grid fee and tax are added equally for both.",
+  "Facit i efterhand": "Hindsight result",
+  "av bästa möjliga tajmning senaste # dygn": "of the best possible timing over the last # days",
+  "Varför gjorde huset så här?": "Why did the house do that?",
+  "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "Same purchased electricity and same hourly prices, cheapest hours in hindsight with an hourly cap equal to the day's highest hour. Comfort, battery wear and solar power are not included.",
+  "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "Shadow mode: decisions are simulated, nothing is sent for real.",
+  "Senaste beslutsväxlingarna": "Latest decision changes",
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "No decisions yet. Once the engine has evaluated the house, decisions appear here."
 }

@@ -3065,7 +3065,18 @@ def savings_api(request: Request):
             "auto_sharp": auto_sharp_state,
             "next_step": next_step,
             "electricity_support_rule": _rule, "electricity_support_rule_error": _rule_err,
-            "battery_vs_selfuse": battery, "benefit": base.get("benefit")}
+            "battery_vs_selfuse": battery, "benefit": base.get("benefit"),
+            "hindsight": base.get("hindsight")}
+
+
+@app.get("/api/why")
+def why_api(request: Request):
+    """Varför gjorde huset så här? Beslut per enhet + senaste växlingarna."""
+    if _role(request) != "owner":
+        return {"ok": False, "hidden": True}
+    import read_services
+    with ENGINE.connect() as c:
+        return read_services.compute_why(c)
 
 
 @app.get("/api/electricity-support-rule")
@@ -3093,6 +3104,41 @@ async def electricity_support_rule_set(request: Request):
         raise HTTPException(400, str(e))
     ew_settings.update(**{es.SETTING_KEY: clean})
     return {"ok": True, "rule": clean, "msg": "Elstödsregeln är sparad"}
+
+
+# ---- Lampgrupper (appens Inställningar → Lampor): samma konfig och regler som webbens lampmeny ----
+def _lamp_owner(request: Request):
+    import lamp_menu
+    if (bad := lamp_menu.authorize(_role(request))) is not None:
+        raise HTTPException(*bad)
+    return lamp_menu
+
+
+@app.get("/api/lamp-menu")
+def lamp_menu_get(request: Request):
+    """Oregistrerad ägare ser sina grupper men kan inte ändra dem."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren")
+    import lamp_menu
+    import portal_signup
+    return {"ok": True, "entitled": portal_signup.state()["entitled"], "config": lamp_menu.load()}
+
+
+@app.get("/api/lamp-menu/entities")
+def lamp_menu_entities(request: Request):
+    lamp_menu = _lamp_owner(request)
+    import discovery
+    return {"ok": True, **lamp_menu.choices(discovery.read_all_entities())}
+
+
+@app.post("/api/lamp-menu")
+async def lamp_menu_save(request: Request):
+    lamp_menu = _lamp_owner(request)
+    body = await request.json()
+    try:
+        return {"ok": True, "config": lamp_menu.save((body or {}).get("config"))}
+    except lamp_menu.LampError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/api/shadow-report/dismiss")
@@ -4590,6 +4636,16 @@ def appjs(request: Request):
     return _static_response(request, "static/app.js", "application/javascript")
 
 
+@app.get("/stram.js")
+def stramjs(request: Request):
+    return _static_response(request, "static/stram.js", "application/javascript")
+
+
+@app.get("/stram.css")
+def stramcss(request: Request):
+    return _static_response(request, "static/stram.css", "text/css")
+
+
 @app.get("/style.css")
 def css(request: Request):
     return _static_response(request, "static/style.css", "text/css")
@@ -4603,7 +4659,7 @@ def index(request: Request):
     # (checkVersion laddar dessutom om sidan när VERSION bytts).
     with open("static/index.html", encoding="utf-8") as f:
         html = f.read()
-    for asset in ("style.css", "i18n/i18n.js", "ew_common.js", "planclock.js",
+    for asset in ("style.css", "stram.css", "stram.js", "i18n/i18n.js", "ew_common.js", "planclock.js",
                   "planskyline.js", "liveflow.js", "journal.js", "driver_catalog.js", "app.js"):
         html = html.replace(f'"{asset}"', f'"{asset}?v={VERSION}"')
     raw = html.encode("utf-8")

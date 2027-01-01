@@ -6995,5 +6995,12 @@
   "Idag hittills": "Dnes zatím",
   "Senaste 7 dagarna": "Posledních 7 dní",
   "Denna månad hittills": "Tento měsíc zatím",
-  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "Stejná odebraná elektřina. Jen cena elektřiny vč. DPH — poplatek za síť a daň se přičítají oběma stejně."
+  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "Stejná odebraná elektřina. Jen cena elektřiny vč. DPH — poplatek za síť a daň se přičítají oběma stejně.",
+  "Facit i efterhand": "Výsledek zpětně",
+  "av bästa möjliga tajmning senaste # dygn": "z nejlepšího možného načasování za posledních # dní",
+  "Varför gjorde huset så här?": "Proč dům udělal tohle?",
+  "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "Stejná nakoupená elektřina a stejné hodinové ceny, zpětně nejlevnější hodiny s hodinovým stropem jako nejvyšší hodina dne. Komfort, opotřebení baterie a solární energie nejsou zahrnuty.",
+  "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "Stínový režim: rozhodnutí se simulují, nic se neposílá doopravdy.",
+  "Senaste beslutsväxlingarna": "Poslední změny rozhodnutí",
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "Zatím žádná rozhodnutí. Až motor dům vyhodnotí, rozhodnutí se zobrazí zde."
 }

@@ -6995,5 +6995,12 @@
   "Idag hittills": "Aujourd'hui jusqu'ici",
   "Senaste 7 dagarna": "7 derniers jours",
   "Denna månad hittills": "Ce mois-ci jusqu'ici",
-  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "Même électricité achetée. Prix de l'électricité TVA incluse uniquement — frais de réseau et taxes s'ajoutent également pour les deux."
+  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "Même électricité achetée. Prix de l'électricité TVA incluse uniquement — frais de réseau et taxes s'ajoutent également pour les deux.",
+  "Facit i efterhand": "Résultat avec le recul",
+  "av bästa möjliga tajmning senaste # dygn": "du meilleur timing possible sur les # derniers jours",
+  "Varför gjorde huset så här?": "Pourquoi la maison a-t-elle fait cela ?",
+  "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "Même électricité achetée et mêmes prix horaires, heures les moins chères avec le recul, plafond horaire égal à l'heure la plus élevée du jour. Confort, usure de la batterie et solaire non inclus.",
+  "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "Mode ombre : les décisions sont simulées, rien n'est envoyé réellement.",
+  "Senaste beslutsväxlingarna": "Derniers changements de décision",
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "Aucune décision pour l'instant. Une fois la maison évaluée par le moteur, les décisions s'affichent ici."
 }

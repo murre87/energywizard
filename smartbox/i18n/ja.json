@@ -6995,5 +6995,12 @@
   "Idag hittills": "今日これまで",
   "Senaste 7 dagarna": "過去7日間",
   "Denna månad hittills": "今月これまで",
-  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "同じ購入電力量です。電気料金（税込）のみ — 託送料金と税金はどちらにも同じだけ加わります。"
+  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "同じ購入電力量です。電気料金（税込）のみ — 託送料金と税金はどちらにも同じだけ加わります。",
+  "Facit i efterhand": "振り返り結果",
+  "av bästa möjliga tajmning senaste # dygn": "過去#日間の最良のタイミングに対して",
+  "Varför gjorde huset så här?": "なぜ家はそうしたのですか？",
+  "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "購入電力量と時間別価格は同じで、振り返って最も安い時間帯を使い、1時間の上限はその日の最大時間と同じです。快適さ、バッテリーの劣化、太陽光発電は含まれません。",
+  "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "シャドーモード：決定はシミュレーションされ、実際には何も送信されません。",
+  "Senaste beslutsväxlingarna": "最新の決定変更",
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "まだ決定はありません。エンジンが家を評価すると、決定がここに表示されます。"
 }
