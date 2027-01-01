@@ -117,14 +117,20 @@ https://murre87.github.io/energywizard/demo/ — Runs the production battery pla
 
 The app (ewapp) and web dashboard HTTP routes below are the product's own login-protected UI APIs, listed for orientation and debugging. They are not a stable public API and require the house login and role. Agents acting for a user must use MCP above, never the user's password.
 
-### App (ewapp) (125 routes)
+### App (ewapp) (131 routes)
 
 - GET / (index)
 - GET /.well-known/oauth-authorization-server (ai_oauth_metadata)
 - GET /.well-known/oauth-protected-resource (ai_resource_metadata)
 - GET /ai_assistant.js (ai_assistant_js)
+- GET /ai_gateway.js (ai_gateway_js)
 - GET /api/ai (ai_overview)
 - POST /api/ai/decide (ai_decide)
+- GET /api/ai/gateway (ai_gateway_overview)
+- POST /api/ai/gateway/decide (ai_gateway_decide)
+- POST /api/ai/gateway/enable (ai_gateway_enable)
+- POST /api/ai/gateway/pairing (ai_gateway_pairing)
+- POST /api/ai/gateway/revoke (ai_gateway_revoke)
 - POST /api/ai/revoke (ai_revoke)
 - POST /api/approve-all (approve_all_post) — Ett tryck sparar allt och startar aktiv styrning som standard
 - GET /api/approve-card (approve_card_get) — Godkänn-planen ur senaste sökningen, eller ok:false om ingen
@@ -245,13 +251,19 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - GET /style.css (css)
 - GET /sw.js (sw)
 
-### Web dashboard (248 routes)
+### Web dashboard (254 routes)
 
 - GET /.well-known/oauth-authorization-server (ai_oauth_metadata_wd)
 - GET /.well-known/oauth-protected-resource (ai_resource_metadata_wd)
 - GET /ai_assistant.js (ai_assistant_js_wd)
+- GET /ai_gateway.js (ai_gateway_js_wd)
 - GET /api/ai (ai_overview_wd)
 - POST /api/ai/decide (ai_decide_wd)
+- GET /api/ai/gateway (ai_gateway_overview_wd)
+- POST /api/ai/gateway/decide (ai_gateway_decide_wd)
+- POST /api/ai/gateway/enable (ai_gateway_enable_wd)
+- POST /api/ai/gateway/pairing (ai_gateway_pairing_wd)
+- POST /api/ai/gateway/revoke (ai_gateway_revoke_wd)
 - POST /api/ai/revoke (ai_revoke_wd)
 - GET /api/auto-found (api_auto_found) — Hittat men inte sparat, med verkliga värden för verifieringskortet.
 - POST /api/auto-found/accept (api_auto_found_accept) — Verifieringsknappen: räkna om förslaget ur en färsk sökning på

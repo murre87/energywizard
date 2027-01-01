@@ -219,6 +219,12 @@
    },
    {
     "method": "GET",
+    "path": "/ai_gateway.js",
+    "handler": "ai_gateway_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
     "path": "/api/ai",
     "handler": "ai_overview",
     "summary": ""
@@ -227,6 +233,36 @@
     "method": "POST",
     "path": "/api/ai/decide",
     "handler": "ai_decide",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/gateway",
+    "handler": "ai_gateway_overview",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/decide",
+    "handler": "ai_gateway_decide",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/enable",
+    "handler": "ai_gateway_enable",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/pairing",
+    "handler": "ai_gateway_pairing",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/revoke",
+    "handler": "ai_gateway_revoke",
     "summary": ""
    },
    {
@@ -965,6 +1001,12 @@
    },
    {
     "method": "GET",
+    "path": "/ai_gateway.js",
+    "handler": "ai_gateway_js_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
     "path": "/api/ai",
     "handler": "ai_overview_wd",
     "summary": ""
@@ -973,6 +1015,36 @@
     "method": "POST",
     "path": "/api/ai/decide",
     "handler": "ai_decide_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/gateway",
+    "handler": "ai_gateway_overview_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/decide",
+    "handler": "ai_gateway_decide_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/enable",
+    "handler": "ai_gateway_enable_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/pairing",
+    "handler": "ai_gateway_pairing_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/revoke",
+    "handler": "ai_gateway_revoke_wd",
     "summary": ""
    },
    {
