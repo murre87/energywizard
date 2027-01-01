@@ -117,3 +117,6 @@ section.newsline { flex-direction:row; } a[href*="journal/download"] { display:i
 .cells.wrap { gap:1px; background:var(--line); overflow:hidden; } .cells.wrap > div, .cells.wrap > div:nth-child(n+4) { border:0; background:var(--card); }
 .nlx, .appupdx { flex:none; } .latest { display:flex; flex-wrap:wrap; gap:8px 14px; font-size:13px; color:var(--mut); } .latest > span { padding-left:8px; border-left:3px solid; }
 .setrow > span:first-child { min-width:min-content; overflow-wrap:break-word; } .setrow:has(input[type=date]) { flex-wrap:wrap; } .setrow:has(input[type=date]) > * { max-width:none; }
+.key i.dash { width:0; height:12px; border-left:1px dashed var(--mut); }
+/* diagram och flöde läses alltid från vänster till höger, även på arabiska och hebreiska */
+svg, .chx, .lane > div, .ax { direction:ltr; } .step button { flex:none; } .step span { white-space:nowrap; }

@@ -1,0 +1,3 @@
+- **Ny stil i appen: Stram.** Ett nytt kantigt utseende med fast meny längst ner, inställningar som en lista och raka staplar med belopp i kronor. Välj det under Inställningar, Appen, Stil. Dagens utseende är oförändrat.
+- **Facit i efterhand och "Varför gjorde huset så här?" i appen.** I stilen Stram visar Historik hur nära bästa möjliga tajmning huset kom och vilka beslut som togs.
+- **Lampgrupper i appen.** I stilen Stram väljer du under Inställningar, Lampor vilka grupper som ska gå att tända och släcka från Hem.
