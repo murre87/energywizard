@@ -6928,5 +6928,10 @@
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Cum te conectezi: 1. Adaugă adresa ca server MCP în aplicația ta de IA. 2. IA deschide aici pagina de aprobare. 3. Bifează ce are voie să facă și apasă Aprobă.",
   "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "O IA în cloud are nevoie de o adresă https publică către această pagină. O IA din aceeași rețea poate folosi adresa locală.",
   "senaste": "cea mai recentă",
-  "tryck för att uppdatera": "atinge pentru actualizare"
+  "tryck för att uppdatera": "atinge pentru actualizare",
+  "Bilen är inte hemma": "Mașina nu este acasă",
+  "Sätt i kabeln för att ladda": "Conectați cablul pentru încărcare",
+  "gammal · tryck för att väcka bilen": "vechi · atingeți pentru a trezi mașina",
+  "inkl. nät, skatt och moms": "inclusiv rețea, taxe și TVA",
+  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "Nicio adresă publică încă - deschideți EnergyWizard prin adresa https publică și adresa MCP va fi afișată aici."
 }

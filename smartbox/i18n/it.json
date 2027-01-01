@@ -6928,5 +6928,10 @@
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "Come collegarsi: 1. Aggiungi l’indirizzo come server MCP nella tua app di IA. 2. L’IA apre qui la pagina di approvazione. 3. Spunta cosa può fare e premi Approva.",
   "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "Un’IA nel cloud richiede un indirizzo https pubblico a questa pagina. Un’IA sulla stessa rete può usare l’indirizzo locale.",
   "senaste": "ultima",
-  "tryck för att uppdatera": "tocca per aggiornare"
+  "tryck för att uppdatera": "tocca per aggiornare",
+  "Bilen är inte hemma": "L'auto non è a casa",
+  "Sätt i kabeln för att ladda": "Collega il cavo per caricare",
+  "gammal · tryck för att väcka bilen": "vecchio · tocca per svegliare l'auto",
+  "inkl. nät, skatt och moms": "rete, imposte e IVA incluse",
+  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "Nessun indirizzo pubblico ancora - apri EnergyWizard tramite il tuo indirizzo https pubblico e l'indirizzo MCP verrà mostrato qui."
 }
