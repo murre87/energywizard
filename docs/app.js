@@ -217,3 +217,16 @@ loadEquipment();
     });
   } catch (e) { /* generisk länk kvarstår, webhook kopplar via e-post */ }
 })();
+
+
+// Google Analytics (GA4)
+(function () {
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=G-JJNP7H7CHL';
+  document.head.appendChild(s);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date());
+  gtag('config', 'G-JJNP7H7CHL');
+})();
