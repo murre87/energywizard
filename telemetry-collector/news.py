@@ -51,9 +51,9 @@ TXT = {
 
 def _page(lang: str, head: str, para: str, form: str = "") -> HTMLResponse:
     return HTMLResponse(f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-                        f'<title>EnergyWizard</title></head><body style="margin:0;background:#f1f5f9;font-family:Inter,Arial,sans-serif;color:#0f172a">'
-                        f'<div style="max-width:480px;margin:40px auto;padding:0 16px"><div style="font-size:22px;font-weight:700;margin-bottom:14px">Energy<span style="color:#04ce78">Wizard</span></div>'
-                        f'<div style="background:#fff;border:1px solid #e8eef3;border-radius:18px;padding:24px"><h1 style="font-size:22px;margin:0 0 10px">{html.escape(head)}</h1>'
+                        f'<title>EnergyWizard</title></head><body style="margin:0;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f172a">'
+                        f'<div style="max-width:480px;margin:40px auto;padding:0 16px"><div style="font-size:22px;font-weight:700;margin-bottom:14px">Energy<span style="color:#0369a1">Wizard</span></div>'
+                        f'<div style="background:#fff;border:1px solid #e8eef3;border-radius:6px;padding:24px"><h1 style="font-size:22px;margin:0 0 10px">{html.escape(head)}</h1>'
                         f'<p style="line-height:1.5;color:#475569">{html.escape(para)}</p>{form}</div></div></body></html>')
 
 
@@ -71,7 +71,7 @@ def register(app, db, smtp_send):
         msg.attach(MIMEText(plain, "plain", "utf-8"))
         msg.attach(MIMEText(
             f'<div style="font-family:Inter,Arial,sans-serif;max-width:520px;color:#0f172a"><p>{html.escape(t["hi"])}</p><p style="line-height:1.5">{html.escape(t["body"])}</p>'
-            f'<p><a href="{link}" style="display:inline-block;background:#04ce78;color:#04210f;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:12px">{html.escape(t["btn"])}</a></p>'
+            f'<p><a href="{link}" style="display:inline-block;background:#0369a1;color:#ffffff;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:4px">{html.escape(t["btn"])}</a></p>'
             f'<p style="font-size:12px;color:#64748b;line-height:1.5">{html.escape(t["ctl"])}</p></div>', "html", "utf-8"))
         smtp_send(msg)
 
@@ -136,7 +136,7 @@ def register(app, db, smtp_send):
         lang = row[0] if row[0] in TXT else "en"
         x = TXT[lang]
         form = (f'<form method="post" action="{BASE}/news/unsubscribe"><input type="hidden" name="t" value="{html.escape(t)}">'
-                f'<button style="background:#0f172a;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:15px;cursor:pointer">{html.escape(x["un_btn"])}</button></form>')
+                f'<button style="background:#0f172a;color:#fff;border:0;border-radius:4px;padding:12px 20px;font-weight:700;font-size:15px;cursor:pointer">{html.escape(x["un_btn"])}</button></form>')
         return _page(lang, x["un_h"], x["un_p"], form)
 
     @app.post("/news/unsubscribe")

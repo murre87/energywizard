@@ -52,15 +52,16 @@ curl -fsSL https://raw.githubusercontent.com/murre87/energywizard/main/install.s
 2. **Koppla Home Assistant.** Skriv in adressen och klistra in en token. Guiden testar anslutningen innan den sparar.
 3. **Välj dina prylar.** Entitetsväljaren hittar dem i Home Assistant. Kryssa i det du har och tryck **Spara och starta**.
 
-Ingen fil behöver redigeras. Allt sparas i `~/energywizard/data`. Den medföljande
-Watchtower uppdaterar EnergyWizard var sjätte timme till senaste versionen, utan
-att fråga och utan automatisk återställning om en version krånglar. Vill du
-bestämma själv: ta bort `watchtower`-tjänsten och etiketten
-`com.centurylinklabs.watchtower.enable=true` ur `docker-compose.yml` och
-uppdatera med `docker compose pull && docker compose up -d`, eller pinna en
-version i image-raden (t.ex. `ghcr.io/murre87/energywizard:1.2.355`) så att du
-kan gå tillbaka. Sajten genererar en compose-fil där automatisk uppdatering är
-ett uttryckligt val (standard: nej).
+Ingen fil behöver redigeras. Allt sparas i `~/energywizard/data`.
+Autouppdatering är påslaget som standard: den medföljande uppdateringsvakten
+installerar nya versioner på natten 02–05, provar dem och rullar själv
+tillbaka (automatisk återställning) om en version krånglar; en version som
+fallit provas aldrig automatiskt igen och skuggläget flippas aldrig till
+skarpt. Vill du bestämma själv: stäng av autouppdatering i appens
+inställningar (eller ta bort `updater`-tjänsten ur `docker-compose.yml`) och
+uppdatera med `docker compose pull && docker compose up -d`. Kör du redan
+Watchtower mot EnergyWizard, stäng av den för de containrarna — vakten vägrar
+kappköra med den.
 
 🕶️ **Vill du prova säkert först?** Slå på **Skuggläge** under Inställningar. Då räknar och planerar EnergyWizard som vanligt
 bredvid ditt nuvarande system, men skickar ingenting till prylarna, och du ser en lista över vad den *hade* gjort.
@@ -85,9 +86,9 @@ docker run -d --name energywizard --restart unless-stopped -p 8503:8503 -p 8502:
    Motorns logg börjar med `📄 Husets konfiguration:` och visar filen, house_id och vad som är påslaget,
    så du ser att det är din fil som läses. En huvudsäkring som ändras i appen efteråt går före filen.
 3. `docker compose --profile webdashboard up -d --build`. Utan `--build` hämtas den
-   publicerade imagen och källkoden i repot används inte. Kör inte Watchtower mot
-   de här containrarna medan du provar egen kod: etiketten på tjänsterna gör att
-   den byter tillbaka till den publicerade imagen.
+   publicerade imagen och källkoden i repot används inte. Stäng av
+   autouppdatering (eller stoppa `updater`-tjänsten) medan du provar egen kod,
+   annars byter vakten tillbaka till den publicerade imagen på natten.
    Motorn (`smartbox`) syns i `docker compose logs -f smartbox`, webben på port 8503.
 4. En egen drivrutin måste registreras i `smartbox/house_config.py` under samma
    namn som `heat_pump.driver` (eller motsvarande register för bil, laddbox, sol,
@@ -177,7 +178,7 @@ för den delen, och det ska i så fall sägas rakt ut i stället för att gömma
 - `webdashboard/` – ny dator-/surfplatte-dashboard. `ewapp/` – mobilappen (PWA).
 - `docs/` – den publika sidan (GitHub Pages).
 - Bilderna byggs av GitHub (`.github/workflows/docker.yml`) till
-  `ghcr.io/murre87/energywizard-*` och hämtas automatiskt av Watchtower.
+  `ghcr.io/murre87/energywizard-*` och hämtas automatiskt av uppdateringsvakten.
 
 ## Avinstallera — släpp styrningen först
 

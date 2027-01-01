@@ -490,6 +490,7 @@ class Bridge:
             self._fallback("prenumeration inaktiv")
             return local_actions
         local = contracts.decision_to_wire(local_actions)
+        _gw_sent = self._ai_gateway_attach(body)
         try:
             self._ensure_started()
             remote = self._post("/decide", body)
@@ -552,6 +553,7 @@ class Bridge:
             return local_actions
         if isinstance(remote, dict):
             remote.pop("contract", None)
+        self._ai_gateway_receive(remote, _gw_sent)
         if isinstance(remote, dict) and set(local) - set(remote) == {"electric_heat_targets"} and not set(remote) - set(local):
             remote["electric_heat_targets"] = {}   # äldre planner (#926): enkel prisstyrning gäller
         problems = validate_remote_decision(remote, local)
@@ -600,6 +602,48 @@ class Bridge:
             self._log_diff(diffs, who="remote", remote=remote)
         self._maybe_report()
         return remote
+
+    # ---- gemensam MCP-gateway: snapshot upp, kommandokö ned via decide ----
+    def _ai_gateway_conn(self):
+        """(modul, connection-context) eller (None, None). Bara molnplanerare:
+        lokal planner_service ska aldrig få ai-fält eller kommandon."""
+        if self.spawn or not str(self.url).startswith("https://"):
+            return None, None
+        try:
+            import ai_gateway_house as gw
+            import ew_settings
+            if not gw.gateway_enabled(ew_settings.get):
+                return None, None
+            from database_engine import engine
+            return gw, engine.begin()
+        except Exception:
+            return None, None
+
+    def _ai_gateway_attach(self, body):
+        gw, ctx = self._ai_gateway_conn()
+        if gw is None:
+            return []
+        try:
+            with ctx as conn:
+                return gw.bridge_attach(body, conn)
+        except Exception as e:
+            self._error(f"AI-gateway: {type(e).__name__}: {e}")
+            return []
+
+    def _ai_gateway_receive(self, remote, sent_ids):
+        gw, ctx = self._ai_gateway_conn()
+        if gw is None:
+            if isinstance(remote, dict):
+                remote.pop("ai_commands", None)
+            return
+        try:
+            with ctx as conn:
+                gw.bridge_handle_response(remote, conn)
+                gw.mark_results_sent(conn, sent_ids)
+        except Exception as e:
+            if isinstance(remote, dict):
+                remote.pop("ai_commands", None)
+            self._error(f"AI-gateway: {type(e).__name__}: {e}")
 
     def _fallback(self, why):
         # Ett misslyckat varv får inte förlänga ett gammalt beslut:

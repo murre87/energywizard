@@ -46,17 +46,19 @@ def test_varje_kombination_ar_giltig_compose():
         if a["mqtt"] == "new":
             host = "127.0.0.1" if a["lan"] else "mosquitto"
             assert f"MQTT_HOST={host}" in ew["environment"]
-        assert ("watchtower" in doc["services"]) == a["update"]
+        assert ("updater" in doc["services"]) == a["update"]
         tz = [e for e in ew["environment"] if e.startswith("TZ=")][0]
         assert tz in ("TZ=Europe/Stockholm", "TZ=Europe/Prague")
         assert set(doc) == {"services"}
 
 
-def test_aldrig_tyst_uppdatering_som_standard():
+def test_autouppdatering_standard_ja():
+    # Emil 2027-01-01: påslaget som standard, opt-out kvar i formuläret.
     for p in (DOCS / "index.html", DOCS / "en" / "index.html"):
         html = p.read_text(encoding="utf-8")
-        i = html.index('name="update" value="no"')
+        i = html.index('name="update" value="yes"')
         assert "checked" in html[i:i + 40]
+        assert 'name="update" value="no"' in html
         assert "compose.js" in html and 'id="installera"' in html
 
 

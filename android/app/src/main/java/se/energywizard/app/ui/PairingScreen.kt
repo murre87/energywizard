@@ -182,14 +182,9 @@ fun PairingScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    IconButton(onClick = onCancel) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Tillbaka",
-                            tint = EwColors.TextPrimary,
-                        )
-                    }
+                    EwBackButton(onClick = onCancel)
                     Text(
                         text = "Byt server",
                         style = MaterialTheme.typography.titleMedium,

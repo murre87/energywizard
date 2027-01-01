@@ -1,0 +1,27 @@
+{
+    "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+    "description": "Your house energy, live: power, plan, history and health. Owner-approved, read-only by default.",
+    "icons": [
+        {
+            "mimeType": "image/png",
+            "sizes": [
+                "512x512"
+            ],
+            "src": "https://murre87.github.io/energywizard/energywizard-icon-512.png"
+        }
+    ],
+    "name": "io.github.murre87/energywizard",
+    "remotes": [
+        {
+            "type": "streamable-http",
+            "url": "https://energywizzard.profitalgos.com/planner/mcp"
+        }
+    ],
+    "repository": {
+        "source": "github",
+        "url": "https://github.com/murre87/energywizard"
+    },
+    "title": "EnergyWizard",
+    "version": "1.0.0",
+    "websiteUrl": "https://murre87.github.io/energywizard/"
+}

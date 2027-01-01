@@ -12,8 +12,11 @@ en tjänstekontonyckel på servern - externa konton/nycklar som varje
 självhostare skulle behöva skaffa. UnifiedPush kräver ingenting externt:
 VAPID-nyckelparet genereras lokalt första gången och sparas i
 /data/energywizard.json (samma fil, samma 0600-skydd som lösenordet).
-Transporten sparas per prenumeration ("unifiedpush") så att en framtida
-FCM-transport kan läggas till bredvid utan schemaändring.
+Transporten sparas per prenumeration. Sedan 2027-01-01 finns också
+"fcm": appen registrerar sin Firebase-token och sändningen går via
+planerarens relä (tjänstekontonyckeln bor bara där, aldrig i huset).
+FCM är förstahandsvalet i appen - ingen ntfy behövs - och
+UnifiedPush/ntfy är reserven för hus utan molnkoppling.
 
 Säkerhet:
 - Endpointen är en hemlighet (den som har den kan skicka notiser till
@@ -48,6 +51,7 @@ from urllib.parse import urlparse
 from sqlalchemy import text
 
 TRANSPORT_UNIFIEDPUSH = "unifiedpush"
+TRANSPORT_FCM = "fcm"
 MAX_ENDPOINT_LEN = 1000          # UnifiedPush-specen: endpoint högst 1000 byte
 MAX_MESSAGE_LEN = 1500
 DEDUPE_SECONDS = 60
@@ -144,6 +148,17 @@ def validate_endpoint(endpoint: str, *, resolver=None, allow_private=None) -> st
     return ep
 
 
+_FCM_TOKEN_RE = re.compile(r"^[A-Za-z0-9_\-:.]{20,4096}$")
+
+
+def validate_fcm_token(token: str) -> str:
+    """FCM-token: ogenomskinlig sträng från Firebase. Loggas aldrig."""
+    tok = str(token or "").strip()
+    if not _FCM_TOKEN_RE.match(tok):
+        raise ValueError("Ogiltig FCM-token")
+    return tok
+
+
 def _validate_keys(p256dh, auth):
     """(p256dh, auth) som base64url-strängar eller (None, None). Fel längd = ValueError."""
     if not p256dh and not auth:
@@ -175,9 +190,20 @@ def ensure_table(conn) -> None:
 def register(conn, *, endpoint, p256dh=None, auth=None, user_name, role,
              token_id=None, device_name=None, transport=TRANSPORT_UNIFIEDPUSH,
              now_ts=None, resolver=None) -> dict:
-    """Registrerar/uppdaterar en prenumeration. Returnerar metadata UTAN endpoint/nycklar."""
-    ep = validate_endpoint(endpoint, resolver=resolver)
-    pub, secret = _validate_keys(p256dh, auth)
+    """Registrerar/uppdaterar en prenumeration. Returnerar metadata UTAN endpoint/nycklar.
+
+    transport="fcm": endpoint är telefonens FCM-token (ingen URL, inga
+    WebPush-nycklar). Sändningen går via planerarens FCM-relä - tjänste-
+    kontonyckeln kan inte ligga i varje självhostat hus.
+    """
+    if transport == TRANSPORT_FCM:
+        ep = validate_fcm_token(endpoint)
+        pub = secret = None
+    elif transport == TRANSPORT_UNIFIEDPUSH:
+        ep = validate_endpoint(endpoint, resolver=resolver)
+        pub, secret = _validate_keys(p256dh, auth)
+    else:
+        raise ValueError("Okänd push-transport")
     if role not in ("owner", "family"):
         raise ValueError("Bara ägare och familj kan ta emot pushnotiser")
     ensure_table(conn)
@@ -394,6 +420,61 @@ def send_one(sub: dict, payload: dict, *, post=None, now_ts=None) -> str:
     return "ok" if 200 <= code < 300 else "failed"
 
 
+def _planner_relay():
+    """(bas-url, husnyckel) mot planerarens FCM-relä, eller (None, None).
+
+    Samma källor som ai_gateway_house: EW_MCP_GATEWAY_URL/planner_url
+    och planner_token/EW_PLANNER_TOKEN. Huset måste vara kopplat till
+    molnplaneraren för FCM - annars finns ingen som kan hålla tjänste-
+    kontonyckeln, och UnifiedPush/ntfy är vägen.
+    """
+    url = os.environ.get("EW_MCP_GATEWAY_URL", "").strip()
+    token = ""
+    try:
+        import ew_settings
+        if not url:
+            url = str(ew_settings.get("planner_url") or "").strip()
+        token = str(ew_settings.get("planner_token") or "").strip()
+    except Exception:
+        pass
+    if not token:
+        token = os.environ.get("EW_PLANNER_TOKEN", "").strip()
+    if not token:
+        return None, None
+    return (url or "https://energywizzard.profitalgos.com/planner").rstrip("/"), token
+
+
+def send_one_fcm(sub: dict, payload: dict, *, post=None) -> str:
+    """Skickar via planerarens /push/send. "ok"/"gone"/"failed" som send_one.
+
+    post(url, json_body, headers) -> (status, dict); injicerbar i tester.
+    Tokenen loggas aldrig.
+    """
+    base, house_key = _planner_relay()
+    if not base:
+        return "failed"
+    if post is None:
+        import requests
+
+        def post(url, json_body, headers):
+            resp = requests.post(url, json=json_body, headers=headers, timeout=15)
+            try:
+                return resp.status_code, resp.json()
+            except Exception:
+                return resp.status_code, {}
+    try:
+        status, data = post(base + "/push/send",
+                            {"fcm_token": sub["endpoint"], "payload": payload},
+                            {"Authorization": f"Bearer {house_key}"})
+    except Exception:
+        return "failed"
+    if status == 200 and data.get("ok"):
+        return "ok"
+    if status == 200 and data.get("gone"):
+        return "gone"
+    return "failed"
+
+
 def _db_engine():
     global _engine
     if _engine is None:
@@ -413,7 +494,7 @@ def _db_engine():
 
 
 def send_all(title: str, message: str, category: str | None = None, tag: str | None = None,
-             *, conn=None, post=None, user_name=None, now_ts=None, dedupe=True,
+             *, conn=None, post=None, fcm_post=None, user_name=None, now_ts=None, dedupe=True,
              url: str | None = None) -> dict:
     """Skickar notisen till alla aktiva prenumerationer (eller en användares, för testnotis).
 
@@ -439,9 +520,13 @@ def send_all(title: str, message: str, category: str | None = None, tag: str | N
             subs = _active_subscriptions(conn, user_name=user_name)
             result["subscriptions"] = len(subs)
             for sub in subs:
-                if sub.get("transport") != TRANSPORT_UNIFIEDPUSH:
-                    continue            # framtida transporter (FCM) hanteras här
-                outcome = send_one(sub, payload, post=post, now_ts=now)
+                if sub.get("transport") == TRANSPORT_FCM:
+                    outcome = send_one_fcm(sub, payload,
+                                           post=fcm_post)
+                elif sub.get("transport") == TRANSPORT_UNIFIEDPUSH:
+                    outcome = send_one(sub, payload, post=post, now_ts=now)
+                else:
+                    continue            # okänd transport: skicka aldrig blint
                 if outcome == "ok":
                     result["sent"] += 1
                     conn.execute(text("UPDATE push_subscriptions SET last_ok_at=:now,"

@@ -450,6 +450,23 @@ def test_flik_nyheter_visar_bara_utskickade_utgavor_pa_ratt_sprak(monkeypatch, t
     assert mod.news.issue_time("skräp") is None and mod.news.issue_time("2026-w48").isoformat().startswith("2026-11-26T11:00")
 
 
+def test_extrautgava_med_published_at_visas_forst_och_fore_tiden_aldrig(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    client, mod = _client(monkeypatch)
+    (tmp_path / "2026-w48.json").write_text(_json.dumps({"id": "2026-w48", "period": {"sv": "p"},
+                                                          "items": {"sv": [["Veckans", "text"]]}}), encoding="utf-8")
+    (tmp_path / "2027-01-01-claude.json").write_text(_json.dumps(
+        {"id": "2027-01-01-claude", "published_at": "2027-01-01T18:47:00+01:00", "period": {"sv": "1 januari 2027"},
+         "items": {"sv": [["Claude", "text"]]}}), encoding="utf-8")
+    (tmp_path / "trasig-extra.json").write_text(_json.dumps(
+        {"id": "trasig-extra", "published_at": "inte-en-tid", "items": {"sv": [["x", "y"]]}}), encoding="utf-8")
+    mod.news.NEWS_DIR = str(tmp_path); import news_core as _nc; _nc.NEWS_DIR = str(tmp_path)
+    fore = datetime(2027, 1, 1, 17, 0, tzinfo=timezone.utc)            # 18:00 svensk tid: extrautgåvan inte ute än
+    assert [i["id"] for i in mod.news.published_issues("sv", now=fore)] == ["2026-w48"]
+    efter = datetime(2027, 1, 1, 18, 0, tzinfo=timezone.utc)           # 19:00 svensk tid: extrautgåvan överst
+    assert [i["id"] for i in mod.news.published_issues("sv", now=efter)] == ["2027-01-01-claude", "2026-w48"]
+
+
 def test_felstrypning_pooltimeout_huset(monkeypatch):
     """2026-12-17: hus 556484fe på gammal version skickade PoolTimeout från ~15
     moduler varje timme i en månad (11 364 rapporter). Samlaren ska slå ihop

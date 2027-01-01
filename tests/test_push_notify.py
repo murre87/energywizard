@@ -307,3 +307,70 @@ def test_ewapp_push_endpoints_require_bearer_and_hide_endpoint():
                   '@app.post("/api/mobile/push/test")'):
         assert route in src
     assert '"/api/mobile/push"' in src.split("role == \"family\"")[1].split("\n")[0]
+
+
+# --- FCM-transport (2027-01-01: push utan ntfy) ---------------------------------
+FCM_TOKEN = "dGVzdA:APA91b" + "x" * 100
+
+
+def test_fcm_register_hides_token(engine):
+    with engine.begin() as c:
+        meta = push_notify.register(c, endpoint=FCM_TOKEN, user_name="Emil",
+                                    role="owner", transport="fcm",
+                                    device_name="Pixel")
+        assert meta["transport"] == "fcm" and meta["encrypted"] is False
+        listed = push_notify.list_meta(c)
+    assert FCM_TOKEN not in json.dumps(listed)
+
+
+def test_fcm_register_rejects_bad_token(engine):
+    with engine.begin() as c:
+        with pytest.raises(ValueError):
+            push_notify.register(c, endpoint="https://ntfy.sh/x", user_name="Emil",
+                                 role="owner", transport="fcm")
+        with pytest.raises(ValueError):
+            push_notify.register(c, endpoint=ENDPOINT, user_name="Emil",
+                                 role="owner", transport="okand", resolver=PUBLIC)
+
+
+def test_fcm_send_all_via_planner_relay(engine, monkeypatch):
+    monkeypatch.setenv("EW_PLANNER_TOKEN", "husnyckel-test")
+    calls = []
+
+    def fcm_post(url, body, headers):
+        calls.append((url, body, headers))
+        return 200, {"ok": True, "gone": False}
+
+    with engine.begin() as c:
+        push_notify.register(c, endpoint=FCM_TOKEN, user_name="Emil",
+                             role="owner", transport="fcm")
+        result = push_notify.send_all("Larm", "Pumpen", category="varmepump",
+                                      tag="pump", conn=c, fcm_post=fcm_post,
+                                      dedupe=False)
+    assert result["sent"] == 1 and result["subscriptions"] == 1
+    url, body, headers = calls[0]
+    assert url.endswith("/push/send")
+    assert body["fcm_token"] == FCM_TOKEN
+    assert body["payload"]["category"] == "varmepump"
+    assert headers["Authorization"] == "Bearer husnyckel-test"
+
+
+def test_fcm_gone_removes_subscription(engine, monkeypatch):
+    monkeypatch.setenv("EW_PLANNER_TOKEN", "husnyckel-test")
+    with engine.begin() as c:
+        push_notify.register(c, endpoint=FCM_TOKEN, user_name="Emil",
+                             role="owner", transport="fcm")
+        result = push_notify.send_all(
+            "Hej", "Text", conn=c, dedupe=False,
+            fcm_post=lambda u, b, h: (200, {"ok": False, "gone": True}))
+        assert result["gone"] == 1
+        assert push_notify.list_meta(c) == []
+
+
+def test_fcm_without_planner_key_fails_honestly(engine, monkeypatch):
+    monkeypatch.delenv("EW_PLANNER_TOKEN", raising=False)
+    with engine.begin() as c:
+        push_notify.register(c, endpoint=FCM_TOKEN, user_name="Emil",
+                             role="owner", transport="fcm")
+        result = push_notify.send_all("Hej", "Text", conn=c, dedupe=False)
+    assert result["sent"] == 0 and result["failed"] == 1

@@ -30,7 +30,8 @@ def _pkce():
 
 def _grant(conn, scopes=("ew.read",), days=30, limit=2):
     client = ai.register_client(conn, {"client_name": "TestAI",
-                                       "redirect_uris": ["https://ai.example/cb"]})
+                                       "redirect_uris": ["https://ai.example/cb"],
+                                       "token_endpoint_auth_method": "none"})
     _verifier, challenge = _pkce()
     rid = ai.create_auth_request(conn, {
         "response_type": "code", "client_id": client["client_id"],
@@ -88,7 +89,8 @@ def test_utdata_saneras(conn):
 
 
 def test_pkce_och_engangskod(conn):
-    client = ai.register_client(conn, {"redirect_uris": ["https://ai.example/cb"]})
+    client = ai.register_client(conn, {"redirect_uris": ["https://ai.example/cb"],
+                                       "token_endpoint_auth_method": "none"})
     _v, challenge = _pkce()
     rid = ai.create_auth_request(conn, {
         "response_type": "code", "client_id": client["client_id"],
@@ -241,7 +243,8 @@ def test_http_flode_register_samtycke_token_mcp(tmp_path, monkeypatch):
     assert meta.status_code == 200 and meta.json()["code_challenge_methods_supported"] == ["S256"]
 
     reg = client.post("/oauth/register", json={
-        "client_name": "TestAI", "redirect_uris": ["https://ai.example/cb"]})
+        "client_name": "TestAI", "redirect_uris": ["https://ai.example/cb"],
+        "token_endpoint_auth_method": "none"})
     assert reg.status_code == 201
     cid = reg.json()["client_id"]
     verifier, challenge = _pkce()
@@ -293,3 +296,50 @@ def test_flaggan_av_som_standard():
     for route in ('"/mcp"', '"/oauth/authorize"', '"/oauth/token"',
                   '"/oauth/register"', '"/.well-known/oauth-protected-resource"'):
         assert route in wd, route
+
+
+def test_dcr_konfidentiell_klient_utan_klientid_for_hand(conn):
+    # Muse m.fl.: utelämnad metod = client_secret_basic med utfärdad secret (RFC 7591)
+    c = ai.register_client(conn, {"client_name": "Muse",
+                                  "redirect_uris": ["https://agent.meta.ai/cb"]})
+    assert c["token_endpoint_auth_method"] == "client_secret_basic"
+    assert c["client_secret"] and c["client_id_issued_at"] and c["scope"]
+    verifier, challenge = _pkce()
+    rid = ai.create_auth_request(conn, {
+        "response_type": "code", "client_id": c["client_id"],
+        "redirect_uri": "https://agent.meta.ai/cb", "state": "s",
+        "code_challenge": challenge, "code_challenge_method": "S256", "scope": "ew.read"})
+    req = ai.get_auth_request(conn, rid)
+    url = ai.approve_auth_request(conn, rid, req["nonce"], scopes=["ew.read"], days=30,
+                                  max_control_per_day=2, approved_by="owner",
+                                  issuer="https://hus.example")
+    assert "iss=https%3A%2F%2Fhus.example" in url
+    code = url.split("code=")[1].split("&")[0]
+    with pytest.raises(ValueError):
+        ai.exchange_code(conn, {"code": code, "client_id": c["client_id"],
+                                "redirect_uri": "https://agent.meta.ai/cb",
+                                "code_verifier": verifier})
+    tokens = ai.exchange_code(conn, {"code": code, "client_id": c["client_id"],
+                                     "client_secret": c["client_secret"],
+                                     "redirect_uri": "https://agent.meta.ai/cb",
+                                     "code_verifier": verifier})
+    assert tokens["access_token"]
+
+
+def test_dcr_publik_klient_fortsatter_funka(conn):
+    c = ai.register_client(conn, {"redirect_uris": ["https://ai.example/cb"],
+                                  "token_endpoint_auth_method": "none"})
+    assert c["token_endpoint_auth_method"] == "none" and "client_secret" not in c
+
+
+def test_cimd_claude_identitet(conn, monkeypatch):
+    cid = "https://claude.ai/oauth/claude-code-client-metadata"
+    monkeypatch.setattr(ai, "_fetch_cimd", lambda u: {
+        "name": "Claude", "redirect_uris": ["https://claude.ai/api/mcp/auth_callback"],
+        "auth_method": "none"})
+    _v, challenge = _pkce()
+    rid = ai.create_auth_request(conn, {
+        "response_type": "code", "client_id": cid,
+        "redirect_uri": "https://claude.ai/api/mcp/auth_callback", "state": "s",
+        "code_challenge": challenge, "code_challenge_method": "S256", "scope": "ew.read"})
+    assert ai.get_auth_request(conn, rid)["client_name"] == "Claude"

@@ -2,5 +2,5 @@
 <resources>
     <string name="auto_update_title">Automatic updates</string>
     <string name="auto_update_desc">New versions are installed automatically at night and tested. If something goes wrong, the installation rolls back to the old version by itself. Turn this off here if you prefer to update yourself.</string>
-    <string name="auto_update_not_active">Automatic updates are on by default, but not yet activated for all homes.</string>
+    <string name="auto_update_not_active">Automatic updates are turned off in this installation.</string>
 </resources>

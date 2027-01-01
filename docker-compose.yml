@@ -42,13 +42,11 @@ services:
   # Smartbox: Värmepumpsstyrning (Hjärnan)
   ####################################################################
   smartbox:
-    image: ghcr.io/murre87/energywizard-smartbox:latest   # publicerad image, hämtas av Watchtower. Egen kod: docker compose up -d --build (#869)
+    image: ghcr.io/murre87/energywizard-smartbox:latest   # publicerad image, uppdateras av uppdateringsvakten (standard). Egen kod: docker compose up -d --build (#869)
     build:
       context: ./smartbox
       args:
         APP_VERSION: ${APP_VERSION:-local}
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
     container_name: smartbox
     restart: unless-stopped
     ports:
@@ -88,7 +86,7 @@ services:
       - NOTIFY_TARGET=${NOTIFY_TARGET:-}
       # Molnoptimeraren (premium/admin): samma läge/URL måste nå motorn OCH
       # webben, annars styr molnet men knappen visar "Moln av" (Emil 2026-12-18).
-      # Token bara till motorn; webben behöver bara läge+URL för status.
+      # Token till motorn och ewapp (AI-kortet); webdashboarden får bara läge+URL.
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
       - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
       - TZ=${TZ:-Europe/Stockholm}
@@ -100,14 +98,12 @@ services:
   # EnergyWizard Mobil: lätt mobilsida (PWA) för laddning. Nås på /m/ (nginx)
   ####################################################################
   ewapp:
-    image: ghcr.io/murre87/energywizard-ewapp:latest   # byggs av GitHub vid push och hämtas av Watchtower
+    image: ghcr.io/murre87/energywizard-ewapp:latest   # byggs av GitHub vid push, uppdateras av uppdateringsvakten (standard)
     build:
       context: .
       dockerfile: ewapp/Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-local}
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
     container_name: ewapp
     restart: unless-stopped
     env_file:
@@ -132,12 +128,15 @@ services:
       - HA_IP=${HA_IP:-}
       - HA_URL=${HA_URL:-}
       - HA_TOKEN=${HA_TOKEN:-}
-      # Molnstatus: samma läge/URL som motorn (ingen token här).
+      # Molnstatus: samma läge/URL som motorn. Tokenen behövs här sedan
+      # AI-gateway-kortet (parning/grants mot planeraren körs i ewapp med
+      # husets tenant-nyckel; den skickas aldrig till webbläsaren).
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
       - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
       - TZ=${TZ:-Europe/Stockholm}
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
+      - EW_PLANNER_TOKEN=${EW_PLANNER_TOKEN:-}
       # Pumpadressen som motorn använder: verifieringen läser H66:ans
       # registerkarta härifrån. Utan den står kortet overifierat/blockerande
       # och "Verifiera igen" kommer tillbaka trots giltigt kvitto (Emil 2026-12-18).
@@ -149,14 +148,12 @@ services:
   # vanlig "docker compose up -d" (punkt 36: webben ska vara nåbar).
   ####################################################################
   webdashboard:
-    image: ghcr.io/murre87/energywizard-webdashboard:latest   # byggs av GitHub vid push och hämtas av Watchtower
+    image: ghcr.io/murre87/energywizard-webdashboard:latest   # byggs av GitHub vid push, uppdateras av uppdateringsvakten (standard)
     build:
       context: .
       dockerfile: webdashboard/Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-local}
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
     container_name: webdashboard
     restart: unless-stopped
     env_file:
@@ -278,13 +275,16 @@ services:
       - ALERT_EMAIL_TO=${ALERT_EMAIL_TO:-}
 
   ####################################################################
-  # Uppdateringsvakten (provkörning med automatisk återgång, Emil
-  # 2026-12-31): egen container med docker-socket - stor behörighet,
-  # därför bara via profilen "uppdatering" och flaggan EW_UPDATE_TRIAL=1.
-  #   EW_UPDATE_TRIAL=1 docker compose --profile uppdatering up -d
-  # Knappen i webben/appen uppdaterar då hela installationen, provar
-  # nya versionen och rullar själv tillbaka vid krasch/fel/tidens slut.
-  # Watchtower får inte samtidigt uppdatera samma containrar.
+  # Uppdateringsvakten (provkörning med automatisk återgång): standardtjänst
+  # sedan 2027-01-01 - autouppdatering är påslaget som standard för alla,
+  # opt-out i appens/webbens inställningar. Egen container med docker-socket
+  # (stor behörighet, därför bara EnergyWizards egna containrar rörs).
+  # Nya versioner installeras på natten 02-05, provas och rullas själv
+  # tillbaka vid krasch/fel/tidens slut; en version som fallit provas
+  # aldrig automatiskt igen och skuggläget flippas aldrig till skarpt.
+  # Vill du uppdatera själv: stäng av autouppdatering i inställningarna
+  # (eller sätt EW_AUTO_UPDATE=0 / EW_UPDATE_TRIAL=0) och ta bort tjänsten.
+  # Watchtower får inte samtidigt uppdatera samma containrar (vakten vägrar då).
   ####################################################################
   updater:
     image: ghcr.io/murre87/energywizard-updater:latest
@@ -293,7 +293,6 @@ services:
       dockerfile: updater/Dockerfile
     container_name: energywizard-updater
     restart: unless-stopped
-    profiles: ["uppdatering"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ew_data:/data

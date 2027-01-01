@@ -49,6 +49,23 @@ def authorize(role, is_registered=None):
     return None
 
 
+def choices(ents) -> dict:
+    """Lampor och färdiga grupper att välja mellan (webben och appen), från discovery.read_all_entities()."""
+    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st"),
+            "members": e.get("members")}
+           for e in ents if str(e.get("e", "")).startswith(("light.", "switch."))]
+    out.sort(key=lambda e: (e["area"] or "", e["name"].lower()))
+    # HA:s egna grupper: light-entiteter med medlemmar + områden med lampor.
+    groups = [{"name": e["name"], "entities": [m for m in e["members"] if str(m).startswith(("light.", "switch."))]}
+              for e in out if isinstance(e.get("members"), list) and len(e["members"]) > 1]
+    areas = {}
+    for e in out:
+        if e["area"] and not (isinstance(e.get("members"), list) and len(e["members"]) > 1):
+            areas.setdefault(e["area"], []).append(e["entity"])
+    groups += [{"name": a, "entities": v} for a, v in sorted(areas.items()) if len(v) > 1]
+    return {"entities": out, "ha_groups": groups}
+
+
 def _entities(value) -> list:
     if isinstance(value, str):
         value = [value]

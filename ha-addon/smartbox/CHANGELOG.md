@@ -2,6 +2,14 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.496 (2027-01-01)
+- **Ny stil i appen: Stram.** Ett nytt kantigt utseende med fast meny längst ner, inställningar som en lista och raka staplar med belopp i kronor. Välj det under Inställningar, Appen, Stil. Dagens utseende är oförändrat.
+- **Facit i efterhand och "Varför gjorde huset så här?" i appen.** I stilen Stram visar Historik hur nära bästa möjliga tajmning huset kom och vilka beslut som togs.
+- **Lampgrupper i appen.** I stilen Stram väljer du under Inställningar, Lampor vilka grupper som ska gå att tända och släcka från Hem.
+
+## 1.2.495 (2027-01-01)
+- **Autouppdatering påslaget som standard för alla.** Nya versioner installeras på natten, provas och rullas själv tillbaka om en version krånglar; en version som fallit provas aldrig automatiskt igen och skuggläget flippas aldrig till skarpt. Opt-out-brytaren i appen/webben finns kvar för den som hellre uppdaterar själv. Docker får uppdateringsvakten som standardtjänst i compose-filerna i stället för Watchtower, och HA-tillägget installerar via Home Assistant med backup först.
+
 ## 1.2.494 (2026-12-31)
 - **Snabbare webb och automatisk versionskontroll.** Webbens filer skickas nu komprimerade och versionsmärkta filer cachas i webbläsaren, så Översikt laddar märkbart snabbare. Versionskontrollen på System är konfigurerad automatiskt från start — ingen manuell image/digest behöver anges — och autouppdateringsraden klipps inte längre på smala skärmar.
 

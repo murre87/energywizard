@@ -573,6 +573,7 @@ async def ai_oauth_metadata_wd(request: Request):
 
 
 @app.get("/.well-known/oauth-protected-resource")
+@app.get("/.well-known/oauth-protected-resource/mcp")
 async def ai_resource_metadata_wd(request: Request):
     return await _ai_proxy(request, "/.well-known/oauth-protected-resource")
 
@@ -602,6 +603,39 @@ async def ai_revoke_wd(request: Request):
     _require_token_owner(request)
     return await _ewapp_proxy("/api/ai/revoke", await request.json())
 
+
+@app.get("/api/ai/gateway")
+async def ai_gateway_overview_wd(request: Request):
+    _require_token_owner(request)
+    try:
+        r = requests.get(f"{EWAPP_URL}/api/ai/gateway", cookies={"ew": _ewapp_cookie()}, timeout=25)
+        return JSONResponse(r.json(), status_code=r.status_code)
+    except Exception:
+        return JSONResponse({"detail": "Nådde inte ewapp"}, status_code=502)
+
+
+@app.post("/api/ai/gateway/enable")
+async def ai_gateway_enable_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/enable", await request.json())
+
+
+@app.post("/api/ai/gateway/pairing")
+async def ai_gateway_pairing_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/pairing", await request.json())
+
+
+@app.post("/api/ai/gateway/revoke")
+async def ai_gateway_revoke_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/revoke", await request.json())
+
+
+@app.post("/api/ai/gateway/decide")
+async def ai_gateway_decide_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/decide", await request.json())
 
 @app.post("/api/ai/decide")
 async def ai_decide_wd(request: Request):
@@ -1595,7 +1629,7 @@ def _comfort_payload(cfg):
 
 
 @app.get("/api/verification")
-async def verification_get(request: Request):
+def verification_get(request: Request):
     """Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet
     är alltid på — det ingår som egen post och väntar aldrig på verifieringen."""
     import shadow
@@ -3731,7 +3765,7 @@ def _hot_water(row) -> dict:
 
 
 @app.get("/api/overview")
-async def overview(request: Request):
+def overview(request: Request):
     """Fas B, sida 1 (Översikt): beslutsbanner + de åtta nyckeltalen, portade från
     smartdashboard/app.py:s page_overview() (samma SQL, samma fält - bara flyttat
     bakom ett JSON-API istället för Streamlit-rendering)."""
@@ -4692,6 +4726,10 @@ async def api_plan():
             return plan_service.compute(c, now or _wall)
     from starlette.concurrency import run_in_threadpool            # klientens nätanrop (högst 1,5 s) ska inte blockera webbens händelseslinga
     base = await run_in_threadpool(lambda: core_read.serve("plan", "plan", local, plain=contracts.plain))
+    return await run_in_threadpool(lambda: _plan_tail(base, now, nordpool, plan_service))
+
+
+def _plan_tail(base, now, nordpool, plan_service):
     with ENGINE.connect() as c:
         prices = plan_service.load_prices(c)
         try:                       # bilarnas mål till planklockan: närmaste påslagna schema idag eller imorgon
@@ -4739,7 +4777,7 @@ def _car_goals(sched, now):
 
 
 @app.get("/api/flow")
-async def api_flow():
+def api_flow():
     """Översiktens levande bild: vad som drar/ger el just nu, bara det huset har (read_services.py / live_flow.py)."""
     import read_services
     with ENGINE.connect() as c:
@@ -4862,7 +4900,7 @@ def _house_parts():
 
 
 @app.get("/api/planclock")
-async def api_planclock():
+def api_planclock():
     """Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som mobilappen)."""
     import read_services
     cars, _spa, _heat = _house_parts()
@@ -4896,6 +4934,13 @@ def driver_catalog_js_wd():
     return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "driver_catalog.js"),
                         media_type="application/javascript",
                         headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/ai_gateway.js")
+def ai_gateway_js_wd():
+    import plan_clock
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_gateway.js"),
+                        media_type="application/javascript")
 
 
 @app.get("/ai_assistant.js")
@@ -4976,7 +5021,7 @@ async def api_hidden_loads_marks(request: Request):
 
 
 @app.get("/api/consumption")
-async def api_consumption():
+def api_consumption():
     """Elförbrukning-sidan: fasströmmar/effekt just nu + senaste förklarade uppdelningen
     (load_breakdown - EV/pump/spa/oförklarat) och effektvaktens status."""
     with ENGINE.connect() as c:
@@ -5456,19 +5501,8 @@ async def api_lamp_menu_entities(request: Request):
     if (bad := _lamp_guard(request)) is not None:
         return bad
     ents = await asyncio.to_thread(discovery.read_all_entities)
-    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st"),
-            "members": e.get("members")}
-           for e in ents if str(e.get("e", "")).startswith(("light.", "switch."))]
-    out.sort(key=lambda e: (e["area"] or "", e["name"].lower()))
-    # HA:s egna grupper: light-entiteter med medlemmar + områden med lampor.
-    groups = [{"name": e["name"], "entities": [m for m in e["members"] if str(m).startswith(("light.", "switch."))]}
-              for e in out if isinstance(e.get("members"), list) and len(e["members"]) > 1]
-    areas = {}
-    for e in out:
-        if e["area"] and not (isinstance(e.get("members"), list) and len(e["members"]) > 1):
-            areas.setdefault(e["area"], []).append(e["entity"])
-    groups += [{"name": a, "entities": v} for a, v in sorted(areas.items()) if len(v) > 1]
-    return {"ok": True, "entities": out, "ha_groups": groups}
+    import lamp_menu
+    return {"ok": True, **lamp_menu.choices(ents)}
 
 
 @app.post("/api/lamp-menu")

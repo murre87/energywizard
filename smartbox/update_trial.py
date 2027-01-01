@@ -2,7 +2,8 @@
 
 Emil 2026-12-31 (steg 2 av 6): uppdateringsknappen ska uppdatera, prova den
 nya versionen och själv rulla tillbaka vid krasch, fel eller när provtiden
-tar slut. Emils hus först, bakom flagga, han testar själv innan flottan.
+tar slut. Emils hus testade först; 2027-01-01 godkände Emil för flottan:
+autouppdatering är påslaget som standard för alla installationstyper.
 
 Ärligt per installationstyp:
 - compose / allt-i-ett Docker: en separat uppdateringsvakt (updater_agent.py,
@@ -18,19 +19,19 @@ tar slut. Emils hus först, bakom flagga, han testar själv innan flottan.
   exakt vilken backup som ska återställas i HA. Automatisk återgång i
   tillägget påstås aldrig.
 
-Autouppdatering (Emil 2026-12-31): PÅ som standard (opt-out) i
-inställningarna, men grindad av samma flagga tills Emil testat i sitt hus
-och godkänt för flottan. Docker: uppdateringsvakten hämtar själv nya bilder
+Autouppdatering (Emil 2026-12-31, flottgodkänd 2027-01-01): PÅ som
+standard (opt-out) i inställningarna för alla installationstyper.
+Docker: uppdateringsvakten (standardtjänst i compose-filerna) hämtar själv nya bilder
 i ett lugnt nattfönster (02-05 lokal tid), provar och rullar tillbaka vid
 fel. HA-tillägg: motorn ber HA installera via update-entiteten med backup
 först i samma fönster; automatisk återgång påstås aldrig där. En version
 som redan rullats tillbaka/fallit provas aldrig automatiskt igen.
 
 Säkerhet:
-- Provkörningen är avstängd som standard. På bara med EW_UPDATE_TRIAL=1
-  (miljö) eller inställningen update_trial_enabled - Emil sätter den i
-  sitt hus först. Autouppdateringen är på som standard men gör ingenting
-  förrän den flaggan är på.
+- Provkörning och autouppdatering är på som standard. Bara ett uttryckligt
+  av stänger av: EW_UPDATE_TRIAL=0 (miljö), inställningen
+  update_trial_enabled=false, eller opt-out-brytaren i appen/webben
+  (auto_update_enabled=false / EW_AUTO_UPDATE=0).
 - Bara ägaren startar/avbryter (API-lagret i webben/appen kontrollerar roll;
   familj/gäst/enhetstoken med lägre roll nekas där).
 - Skuggläget rörs aldrig av uppdateringen. Läget före sparas i provet;
@@ -60,14 +61,17 @@ TERMINAL_PHASES = ("confirmed", "rolled_back", "failed", "needs_manual_restore")
 
 
 def flag_on(env=None) -> bool:
+    """På som standard (Emil 2027-01-01, flottgodkänd). Bara ett uttryckligt
+    av stänger av: EW_UPDATE_TRIAL=0/false/nej/no/off i miljön eller
+    inställningen update_trial_enabled=false. Okänt/trasigt = på."""
     env = os.environ if env is None else env
-    if str(env.get("EW_UPDATE_TRIAL", "")).strip().lower() in ("1", "true", "ja", "yes"):
-        return True
+    if str(env.get("EW_UPDATE_TRIAL", "")).strip().lower() in ("0", "false", "nej", "no", "off"):
+        return False
     try:
         import ew_settings
-        return ew_settings.get("update_trial_enabled") is True
+        return ew_settings.get("update_trial_enabled") is not False
     except Exception:
-        return False
+        return True
 
 
 
@@ -77,8 +81,7 @@ QUIET_START_H, QUIET_END_H = 2, 5       # lugnt fönster: aldrig mitt i dagen/sk
 
 def auto_update_enabled(env=None) -> bool:
     """PÅ som standard (opt-out). Bara ett uttryckligt av i inställningarna
-    (eller EW_AUTO_UPDATE=0 i miljön) stänger av. Okänt/trasigt = på, men
-    flag_on() grindar ändå allt tills Emil godkänt för flottan."""
+    (eller EW_AUTO_UPDATE=0 i miljön) stänger av. Okänt/trasigt = på."""
     env = os.environ if env is None else env
     if str(env.get("EW_AUTO_UPDATE", "")).strip().lower() in ("0", "false", "nej", "no", "off"):
         return False
@@ -96,8 +99,8 @@ def set_auto_update(enabled: bool) -> bool:
 
 
 def auto_active(env=None) -> bool:
-    """Autouppdatering kör verkligen: default-på OCH flaggan på (Emils hus
-    först). Utan flagga är brytaren på men vilande - UI säger det ärligt."""
+    """Autouppdatering kör verkligen: default-på och inget uttryckligt av.
+    Är den uttryckligt avstängd i installationen säger UI det ärligt."""
     return flag_on(env) and auto_update_enabled(env)
 
 
@@ -217,7 +220,7 @@ def start(from_version, to_version, *, drill=False, trigger="manual", env=None, 
 
     drill=True är Emils testväg: samma version installeras om och hälsan
     tvingas fallera så återgången bevisas utan att vänta på nästa version.
-    Bara bakom samma flagga och bara ägaren (API-lagret)."""
+    Bara ägaren (API-lagret), och aldrig när provkörning uttryckligt stängts av."""
     now = time.time() if now is None else now
     if not flag_on(env):
         return None, "Provkörning är avstängd i den här installationen."
@@ -314,8 +317,22 @@ def boot_self_check(running_version, *, now=None, path=None):
     trial["self_check"] = note
     if trial.get("phase") == "armed":
         trial["phase"] = "proving"
+    note_text = "självprov vid start"
+    if trial.get("kind") == "addon":
+        # Tillägget har ingen vakt som bekräftar provet: den nya versionen
+        # gör det själv här, annars fastnar provet i proving och blockerar
+        # alla framtida autouppdateringar. Skugga före + skarpt efter larmar
+        # högt (needs_manual_restore) - automatisk återgång påstås aldrig.
+        if trial.get("shadow_before") and note["shadow_now"] is False:
+            trial["phase"] = "needs_manual_restore"
+            trial["reason"] = ("Skuggläget var på före uppdateringen men är av efter. "
+                               "Återställ backupen från före uppdateringen i Home Assistant.")
+            note_text = trial["reason"]
+        elif note["version"].lstrip("v") == str(trial.get("to_version") or "").lstrip("v") and note["version"]:
+            trial["phase"] = "confirmed"
+            note_text = "nya versionen bevisad vid start, skuggläget oförändrat"
     trial.setdefault("history", []).append(
-        {"t": int(now), "phase": trial["phase"], "note": "självprov vid start"})
+        {"t": int(now), "phase": trial["phase"], "note": note_text})
     _write(trial, path)
     return trial
 
@@ -394,7 +411,7 @@ def addon_start_update(env=None, session=None):
 
 def maybe_auto_addon(status, *, now=None, env=None, path=None, session=None) -> bool:
     path = path or STATE_PATH
-    """HA-tillägget: i lugnt fönster, med flagga på och utan opt-out, be HA
+    """HA-tillägget: i lugnt fönster, på som standard och utan opt-out, be HA
     installera den nya versionen via update-entiteten med backup först.
     Automatisk återgång finns inte här och påstås aldrig. Docker sköts av
     uppdateringsvakten (updater_agent), inte här. True = startad."""

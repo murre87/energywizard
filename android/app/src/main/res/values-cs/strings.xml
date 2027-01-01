@@ -2,5 +2,5 @@
 <resources>
     <string name="auto_update_title">Automatické aktualizace</string>
     <string name="auto_update_desc">Nové verze se instalují automaticky v noci a otestují se. Pokud se něco pokazí, instalace se sama vrátí na starou verzi. Vypněte to zde, pokud raději aktualizujete sami.</string>
-    <string name="auto_update_not_active">Automatické aktualizace jsou ve výchozím stavu zapnuté, ale zatím nejsou aktivované pro všechny domy.</string>
+    <string name="auto_update_not_active">Automatické aktualizace jsou v této instalaci vypnuté.</string>
 </resources>

@@ -1,8 +1,9 @@
 """Provkörning med automatisk återgång (Emil 2026-12-31, steg 2).
 
-Flagga av som standard, bara ägaren via API-lagret, skuggläget får aldrig
-tyst slås av, krasch/fel/tidens slut ger återgång, tillägget påstår aldrig
-automatisk återgång.
+På som standard för alla installationstyper (Emil 2027-01-01), opt-out
+kvar, bara ägaren via API-lagret, skuggläget får aldrig tyst slås av,
+krasch/fel/tidens slut ger återgång, en fallen version provas aldrig
+automatiskt igen, tillägget påstår aldrig automatisk återgång.
 """
 import os
 import sys
@@ -18,13 +19,19 @@ def _paths(tmp_path):
     return str(tmp_path / "trial.json"), str(tmp_path / "hb.json")
 
 
-def test_flag_off_by_default(tmp_path, monkeypatch):
+def test_flag_on_by_default_explicit_off(tmp_path, monkeypatch):
+    import ew_settings
     monkeypatch.delenv("EW_UPDATE_TRIAL", raising=False)
+    monkeypatch.setattr(ew_settings, "get", lambda k, d=None: None)
     monkeypatch.setattr(ut, "STATE_PATH", str(tmp_path / "t.json"))
-    assert ut.flag_on({}) is False
-    trial, err = ut.start("1.1", "1.2", env={})
+    assert ut.flag_on({}) is True
+    assert ut.public_status(env={})["enabled"] is True
+    assert ut.flag_on({"EW_UPDATE_TRIAL": "0"}) is False
+    trial, err = ut.start("1.1", "1.2", env={"EW_UPDATE_TRIAL": "0"})
     assert trial is None and err
-    assert ut.public_status(env={})["enabled"] is False
+    monkeypatch.setattr(ew_settings, "get",
+                        lambda k, d=None: False if k == "update_trial_enabled" else None)
+    assert ut.flag_on({}) is False
 
 
 def test_start_requires_updater_for_docker(tmp_path, monkeypatch):
@@ -130,7 +137,7 @@ def test_addon_start_without_entity_is_honest():
     assert ok is False and "uppdateringsentitet" in err
 
 
-# --- Autouppdatering på som standard (opt-out), grindad av flaggan ---------
+# --- Autouppdatering på som standard (opt-out), alla installationstyper ---
 
 def _night_ts():
     # 2027-01-01 03:00 Europe/Stockholm = 02:00 UTC
@@ -142,8 +149,8 @@ def test_auto_update_on_by_default_opt_out(tmp_path, monkeypatch):
     import ew_settings
     monkeypatch.setattr(ew_settings, "get", lambda k, d=None: None)
     assert ut.auto_update_enabled({}) is True
-    assert ut.auto_active({}) is False            # grindad: ingen flagga, ingen auto
-    assert ut.auto_active({"EW_UPDATE_TRIAL": "1"}) is True
+    assert ut.auto_active({}) is True             # på som standard, ingen grind
+    assert ut.auto_active({"EW_UPDATE_TRIAL": "0"}) is False
     monkeypatch.setattr(ew_settings, "get",
                         lambda k, d=None: False if k == "auto_update_enabled" else None)
     assert ut.auto_update_enabled({}) is False
@@ -163,7 +170,11 @@ def test_auto_due_gates(tmp_path, monkeypatch):
     assert ut.quiet_window(_night_ts() + 12 * 3600, env) is False
     assert ut.auto_due(status, now=_night_ts(), env=env, path=state) is True
     assert ut.auto_due(status, now=_night_ts() + 12 * 3600, env=env, path=state) is False
-    assert ut.auto_due(status, now=_night_ts(), env={}, path=state) is False
+    assert ut.auto_due(status, now=_night_ts(), env={"TZ": "Europe/Stockholm"},
+                       path=state) is True   # standard på, ingen flagga behövs
+    assert ut.auto_due(status, now=_night_ts(),
+                       env={"EW_UPDATE_TRIAL": "0", "TZ": "Europe/Stockholm"},
+                       path=state) is False
     assert ut.auto_due({"outdated": False, "latest": "1.2.500"},
                        now=_night_ts(), env=env, path=state) is False
     # samma version föll redan: aldrig automatisk omprovning
@@ -259,3 +270,24 @@ def test_updater_maybe_auto_gates(tmp_path, monkeypatch):
                         lambda k, d=None: False if k == "auto_update_enabled" else None)
     ut._write({"phase": "confirmed", "to_version": "1.2.499", "history": []}, state)
     assert ua.maybe_auto(docker, now=_night_ts()) is False
+
+
+def test_addon_boot_self_check_confirms_and_shadow_flip_alarms(tmp_path, monkeypatch):
+    import shadow
+    state = str(tmp_path / "trial.json")
+    monkeypatch.setattr(shadow, "active", lambda: True)
+    ut._write({"phase": "proving", "kind": "addon", "to_version": "1.2.500",
+               "shadow_before": True, "history": []}, state)
+    trial = ut.boot_self_check("1.2.500", path=state)
+    assert trial["phase"] == "confirmed"      # fastnar inte i proving
+    # skugga före, skarpt efter: larm, aldrig tyst skarp styrning
+    monkeypatch.setattr(shadow, "active", lambda: False)
+    ut._write({"phase": "proving", "kind": "addon", "to_version": "1.2.501",
+               "shadow_before": True, "history": []}, state)
+    trial = ut.boot_self_check("1.2.501", path=state)
+    assert trial["phase"] == "needs_manual_restore" and "backupen" in trial["reason"]
+    # fallen version provas aldrig automatiskt igen
+    status = {"outdated": True, "latest": "1.2.501", "running": "1.2.500"}
+    assert ut.auto_due(status, now=_night_ts(),
+                       env={"SUPERVISOR_TOKEN": "x", "TZ": "Europe/Stockholm"},
+                       path=state) is False

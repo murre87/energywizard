@@ -16,8 +16,12 @@ LANGS = ["sv", "en", "fr", "it", "he", "ja", "ro", "zh", "is", "id",
 
 
 def _public_html():
+    # Googles verifieringsfil (docs/google<hash>.html) är ingen sida:
+    # den ska innehålla exakt en verifieringsrad och inget annat.
     return [p for p in sorted(DOCS.rglob("*.html"))
-            if p != DOCS / "facebook" / "index.html"]
+            if p != DOCS / "facebook" / "index.html"
+            and not (p.parent == DOCS and p.name.startswith("google")
+                     and p.suffix == ".html")]
 
 
 def test_auto_only_on_root_and_manual_save_everywhere():

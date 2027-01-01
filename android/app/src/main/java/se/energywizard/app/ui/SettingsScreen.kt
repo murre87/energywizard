@@ -111,22 +111,18 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(horizontal = 8.dp),
+                    .height(64.dp)
+                    .padding(start = 16.dp, end = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Tillbaka",
-                        tint = EwColors.TextPrimary,
-                    )
-                }
+                EwBackButton(onClick = onBack)
                 Text(
                     text = "Inställningar",
                     style = MaterialTheme.typography.titleLarge,
                     color = EwColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             HorizontalDivider(color = EwColors.Hairline)
@@ -335,7 +331,7 @@ fun SettingsScreen(
                                     )
                                     Text(
                                         text = stringResource(R.string.auto_update_desc) +
-                                            if (!autoActive) " " + stringResource(R.string.auto_update_not_active) else "",
+                                            if (!autoActive && autoUpdate != false) " " + stringResource(R.string.auto_update_not_active) else "",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = EwColors.TextSecondary,
                                     )

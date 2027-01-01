@@ -178,7 +178,7 @@ jobs:
         run: bash scripts/tillagg.sh "${{ github.sha }}"
 
   # Uppdateringsvakten (provkörning med automatisk återgång): liten bild
-  # med cosign, körs bara via compose-profilen "uppdatering".
+  # med cosign, standardtjänst i compose-filerna.
   vakt:
     needs: tester
     runs-on: ubuntu-latest

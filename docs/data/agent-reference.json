@@ -213,8 +213,20 @@
    },
    {
     "method": "GET",
+    "path": "/.well-known/oauth-protected-resource/mcp",
+    "handler": "ai_resource_metadata",
+    "summary": ""
+   },
+   {
+    "method": "GET",
     "path": "/ai_assistant.js",
     "handler": "ai_assistant_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/ai_gateway.js",
+    "handler": "ai_gateway_js",
     "summary": ""
    },
    {
@@ -227,6 +239,36 @@
     "method": "POST",
     "path": "/api/ai/decide",
     "handler": "ai_decide",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/gateway",
+    "handler": "ai_gateway_overview",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/decide",
+    "handler": "ai_gateway_decide",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/enable",
+    "handler": "ai_gateway_enable",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/pairing",
+    "handler": "ai_gateway_pairing",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/revoke",
+    "handler": "ai_gateway_revoke",
     "summary": ""
    },
    {
@@ -449,6 +491,24 @@
     "method": "GET",
     "path": "/api/journal/download",
     "handler": "journal_download",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/lamp-menu",
+    "handler": "lamp_menu_get",
+    "summary": "Oregistrerad ägare ser sina grupper men kan inte ändra dem."
+   },
+   {
+    "method": "POST",
+    "path": "/api/lamp-menu",
+    "handler": "lamp_menu_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/lamp-menu/entities",
+    "handler": "lamp_menu_entities",
     "summary": ""
    },
    {
@@ -843,6 +903,12 @@
    },
    {
     "method": "GET",
+    "path": "/api/why",
+    "handler": "why_api",
+    "summary": "Varför gjorde huset så här? Beslut per enhet + senaste växlingarna."
+   },
+   {
+    "method": "GET",
     "path": "/api/widget/summary",
     "handler": "widget_summary_endpoint",
     "summary": ""
@@ -933,6 +999,18 @@
    },
    {
     "method": "GET",
+    "path": "/stram.css",
+    "handler": "stramcss",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/stram.js",
+    "handler": "stramjs",
+    "summary": ""
+   },
+   {
+    "method": "GET",
     "path": "/style.css",
     "handler": "css",
     "summary": ""
@@ -959,8 +1037,20 @@
    },
    {
     "method": "GET",
+    "path": "/.well-known/oauth-protected-resource/mcp",
+    "handler": "ai_resource_metadata_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
     "path": "/ai_assistant.js",
     "handler": "ai_assistant_js_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/ai_gateway.js",
+    "handler": "ai_gateway_js_wd",
     "summary": ""
    },
    {
@@ -973,6 +1063,36 @@
     "method": "POST",
     "path": "/api/ai/decide",
     "handler": "ai_decide_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/gateway",
+    "handler": "ai_gateway_overview_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/decide",
+    "handler": "ai_gateway_decide_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/enable",
+    "handler": "ai_gateway_enable_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/pairing",
+    "handler": "ai_gateway_pairing_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/revoke",
+    "handler": "ai_gateway_revoke_wd",
     "summary": ""
    },
    {

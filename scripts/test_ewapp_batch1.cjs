@@ -37,10 +37,10 @@ const NATIVE_UA = BROWSER_UA + ' EnergyWizardAndroid/0.2.0';
 let { ctx } = makeCtx(NATIVE_UA);
 assert.equal(vm.runInContext('document.documentElement.dataset.native', ctx), '1');
 vm.runInContext('S = { version: "1.2.3" }; UPD = null; NEWS = { status: "none" }; ROLE = "owner"; VIEWAS = "";', ctx);
-assert.match(vm.runInContext('verBadge()', ctx), /Du kör<\/span> v1\.2\.3/, 'native: versionsraden syns alltid');
+assert.match(vm.runInContext('verBadge()', ctx), />v1\.2\.3</, 'native: versionsraden syns alltid');
 assert.equal(vm.runInContext('newsLine()', ctx), '', 'native: ingen nyhetsbrevsbanner på Hem');
 vm.runInContext('UPD = { status: { outdated: true, latest: "1.2.4", running: "1.2.3" } };', ctx);
-assert.match(vm.runInContext('verBadge()', ctx), /senaste<\/span> v1\.2\.4/, 'native: kör + senaste i raden');
+assert.match(vm.runInContext('verBadge()', ctx), /⬆ v1\.2\.3 → v1\.2\.4/, 'native: kör + senaste i raden');
 assert.match(vm.runInContext('verBadge()', ctx), /tryck för att uppdatera/, 'native: raden är tryckbar');
 assert.equal(vm.runInContext('typeof window.__ewOpenHouseSettings', ctx), 'function',
   'native-menyn kan öppna husinställningarna');
@@ -49,7 +49,7 @@ assert.equal(vm.runInContext('typeof window.__ewOpenHouseSettings', ctx), 'funct
 ({ ctx } = makeCtx(BROWSER_UA));
 assert.equal(vm.runInContext('document.documentElement.dataset.native', ctx), undefined);
 vm.runInContext('S = { version: "1.2.3" }; UPD = null; NEWS = { status: "none" }; ROLE = "owner"; VIEWAS = "";', ctx);
-assert.match(vm.runInContext('verBadge()', ctx), /Du kör<\/span> v1\.2\.3/, 'webbläsare: versionsraden syns på Hem');
+assert.match(vm.runInContext('verBadge()', ctx), />v1\.2\.3</, 'webbläsare: versionsraden syns på Hem');
 assert.match(vm.runInContext('versionFooter()', ctx), /Du kör<\/span> v1\.2\.3/, 'versionsraden står i Inställningar');
 assert.match(vm.runInContext('newsLine()', ctx), /Anmäl/);
 
