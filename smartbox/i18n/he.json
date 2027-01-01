@@ -6933,5 +6933,11 @@
   "Sätt i kabeln för att ladda": "חבר את הכבל כדי לטעון",
   "gammal · tryck för att väcka bilen": "ישן · הקש כדי להעיר את המכונית",
   "inkl. nät, skatt och moms": "כולל רשת, מס ומע\"מ",
-  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "אין עדיין כתובת ציבורית - פתח את EnergyWizard דרך כתובת ה-https הציבורית שלך וכתובת ה-MCP תוצג כאן."
+  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "אין עדיין כתובת ציבורית - פתח את EnergyWizard דרך כתובת ה-https הציבורית שלך וכתובת ה-MCP תוצג כאן.",
+  "Välj din AI för exakta steg:": "בחר את ה-AI שלך לשלבים המדויקים:",
+  "Muse: säg till Muse i chatten: Koppla EnergyWizard, adressen är {url}. Muse skapar en säker anslutningslänk — tryck den och godkänn här. Du ska aldrig behöva fylla i något klient-id.": "Muse: אמור ל-Muse בצ'אט: חבר את EnergyWizard, הכתובת היא {url}. Muse יוצר קישור חיבור מאובטח — הקש עליו ואשר כאן. לעולם לא תצטרך להזין client ID.",
+  "ChatGPT (webben): öppna chatgpt.com/plugins, tryck plus och välj Add custom MCP server. Namn EnergyWizard, adress {url}, inloggning OAuth. Godkänn varningen, skapa och godkänn sedan här.": "ChatGPT (אינטרנט): פתח את chatgpt.com/plugins, הקש על פלוס ובחר Add custom MCP server. שם EnergyWizard, כתובת {url}, כניסה OAuth. קבל את האזהרה, צור ואז אשר כאן.",
+  "Claude: öppna claude.ai/customize/connectors, välj Add och Add custom connector. Klistra in {url}, fortsätt, välj Register automatically (DCR) eller Claudes identitet, lägg till och godkänn här.": "Claude: פתח את claude.ai/customize/connectors, בחר Add ו-Add custom connector. הדבק {url}, המשך, בחר Register automatically (DCR) או את זהות Claude, הוסף ואשר כאן.",
+  "Gemini: Gemini-appen kan ännu inte lägga till egna MCP-servrar. I Gemini CLI kör du: gemini mcp add --transport http energywizard {url} -s user, sedan /mcp auth energywizard och godkänner här.": "Gemini: אפליקציית Gemini עדיין לא יכולה להוסיף שרתי MCP מותאמים. ב-Gemini CLI: gemini mcp add --transport http energywizard {url} -s user, ואז /mcp auth energywizard ואשר כאן.",
+  "Cursor: öppna Settings, MCP, Add new MCP server. Lägg till energywizard med url {url} i JSON-filen, slå på servern och godkänn här i webbläsaren som öppnas.": "Cursor: פתח Settings, MCP, Add new MCP server. הוסף energywizard עם url {url} בקובץ JSON, הפעל את השרת ואשר כאן בדפדפן."
 }

@@ -6933,5 +6933,11 @@
   "Sätt i kabeln för att ladda": "插入电缆充电",
   "gammal · tryck för att väcka bilen": "旧 · 点按唤醒汽车",
   "inkl. nät, skatt och moms": "含电网费、税和增值税",
-  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "尚无公开地址 - 通过您的公开 https 地址打开 EnergyWizard，MCP 地址将显示在此处。"
+  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "尚无公开地址 - 通过您的公开 https 地址打开 EnergyWizard，MCP 地址将显示在此处。",
+  "Välj din AI för exakta steg:": "选择你的 AI 查看确切步骤：",
+  "Muse: säg till Muse i chatten: Koppla EnergyWizard, adressen är {url}. Muse skapar en säker anslutningslänk — tryck den och godkänn här. Du ska aldrig behöva fylla i något klient-id.": "Muse：在聊天中告诉 Muse：连接 EnergyWizard，地址是 {url}。Muse 会创建一个安全连接链接——点按它并在此批准。你永远不需要输入 client ID。",
+  "ChatGPT (webben): öppna chatgpt.com/plugins, tryck plus och välj Add custom MCP server. Namn EnergyWizard, adress {url}, inloggning OAuth. Godkänn varningen, skapa och godkänn sedan här.": "ChatGPT（网页）：打开 chatgpt.com/plugins，点按加号并选择 Add custom MCP server。名称 EnergyWizard，地址 {url}，登录方式 OAuth。接受警告，创建，然后在此批准。",
+  "Claude: öppna claude.ai/customize/connectors, välj Add och Add custom connector. Klistra in {url}, fortsätt, välj Register automatically (DCR) eller Claudes identitet, lägg till och godkänn här.": "Claude：打开 claude.ai/customize/connectors，选择 Add 和 Add custom connector。粘贴 {url}，继续，选择 Register automatically (DCR) 或 Claude 的身份，添加并在此批准。",
+  "Gemini: Gemini-appen kan ännu inte lägga till egna MCP-servrar. I Gemini CLI kör du: gemini mcp add --transport http energywizard {url} -s user, sedan /mcp auth energywizard och godkänner här.": "Gemini：Gemini 应用尚不能添加自定义 MCP 服务器。在 Gemini CLI 中运行：gemini mcp add --transport http energywizard {url} -s user，然后 /mcp auth energywizard 并在此批准。",
+  "Cursor: öppna Settings, MCP, Add new MCP server. Lägg till energywizard med url {url} i JSON-filen, slå på servern och godkänn här i webbläsaren som öppnas.": "Cursor：打开 Settings、MCP、Add new MCP server。在 JSON 文件中添加 energywizard，url 为 {url}，启用服务器并在打开的浏览器中在此批准。"
 }

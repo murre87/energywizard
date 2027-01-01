@@ -6933,5 +6933,11 @@
   "Sätt i kabeln för att ladda": "Plug in the cable to charge",
   "gammal · tryck för att väcka bilen": "old · tap to wake the car",
   "inkl. nät, skatt och moms": "incl. grid, tax and VAT",
-  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "No public address yet - open EnergyWizard via your public https address and the MCP address will be shown here."
+  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "No public address yet - open EnergyWizard via your public https address and the MCP address will be shown here.",
+  "Välj din AI för exakta steg:": "Choose your AI for exact steps:",
+  "Muse: säg till Muse i chatten: Koppla EnergyWizard, adressen är {url}. Muse skapar en säker anslutningslänk — tryck den och godkänn här. Du ska aldrig behöva fylla i något klient-id.": "Muse: tell Muse in the chat: Connect EnergyWizard, the address is {url}. Muse creates a secure connection link — tap it and approve here. You should never have to enter a client ID.",
+  "ChatGPT (webben): öppna chatgpt.com/plugins, tryck plus och välj Add custom MCP server. Namn EnergyWizard, adress {url}, inloggning OAuth. Godkänn varningen, skapa och godkänn sedan här.": "ChatGPT (web): open chatgpt.com/plugins, tap plus and choose Add custom MCP server. Name EnergyWizard, address {url}, sign-in OAuth. Accept the warning, create it, then approve here.",
+  "Claude: öppna claude.ai/customize/connectors, välj Add och Add custom connector. Klistra in {url}, fortsätt, välj Register automatically (DCR) eller Claudes identitet, lägg till och godkänn här.": "Claude: open claude.ai/customize/connectors, choose Add and Add custom connector. Paste {url}, continue, choose Register automatically (DCR) or Claude's identity, add it and approve here.",
+  "Gemini: Gemini-appen kan ännu inte lägga till egna MCP-servrar. I Gemini CLI kör du: gemini mcp add --transport http energywizard {url} -s user, sedan /mcp auth energywizard och godkänner här.": "Gemini: the Gemini app cannot add custom MCP servers yet. In Gemini CLI run: gemini mcp add --transport http energywizard {url} -s user, then /mcp auth energywizard and approve here.",
+  "Cursor: öppna Settings, MCP, Add new MCP server. Lägg till energywizard med url {url} i JSON-filen, slå på servern och godkänn här i webbläsaren som öppnas.": "Cursor: open Settings, MCP, Add new MCP server. Add energywizard with url {url} in the JSON file, enable the server and approve here in the browser that opens."
 }

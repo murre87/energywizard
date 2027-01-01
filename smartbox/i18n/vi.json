@@ -6933,5 +6933,11 @@
   "Sätt i kabeln för att ladda": "Cắm cáp để sạc",
   "gammal · tryck för att väcka bilen": "cũ · chạm để đánh thức xe",
   "inkl. nät, skatt och moms": "gồm lưới điện, thuế và VAT",
-  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "Chưa có địa chỉ công khai - mở EnergyWizard qua địa chỉ https công khai của bạn và địa chỉ MCP sẽ hiển thị tại đây."
+  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "Chưa có địa chỉ công khai - mở EnergyWizard qua địa chỉ https công khai của bạn và địa chỉ MCP sẽ hiển thị tại đây.",
+  "Välj din AI för exakta steg:": "Chọn AI của bạn để xem các bước chính xác:",
+  "Muse: säg till Muse i chatten: Koppla EnergyWizard, adressen är {url}. Muse skapar en säker anslutningslänk — tryck den och godkänn här. Du ska aldrig behöva fylla i något klient-id.": "Muse: nói với Muse trong chat: Kết nối EnergyWizard, địa chỉ là {url}. Muse tạo liên kết kết nối an toàn — chạm vào và phê duyệt tại đây. Bạn không bao giờ phải nhập client ID.",
+  "ChatGPT (webben): öppna chatgpt.com/plugins, tryck plus och välj Add custom MCP server. Namn EnergyWizard, adress {url}, inloggning OAuth. Godkänn varningen, skapa och godkänn sedan här.": "ChatGPT (web): mở chatgpt.com/plugins, chạm dấu cộng và chọn Add custom MCP server. Tên EnergyWizard, địa chỉ {url}, đăng nhập OAuth. Chấp nhận cảnh báo, tạo, rồi phê duyệt tại đây.",
+  "Claude: öppna claude.ai/customize/connectors, välj Add och Add custom connector. Klistra in {url}, fortsätt, välj Register automatically (DCR) eller Claudes identitet, lägg till och godkänn här.": "Claude: mở claude.ai/customize/connectors, chọn Add và Add custom connector. Dán {url}, tiếp tục, chọn Register automatically (DCR) hoặc danh tính Claude, thêm và phê duyệt tại đây.",
+  "Gemini: Gemini-appen kan ännu inte lägga till egna MCP-servrar. I Gemini CLI kör du: gemini mcp add --transport http energywizard {url} -s user, sedan /mcp auth energywizard och godkänner här.": "Gemini: ứng dụng Gemini chưa thể thêm máy chủ MCP tùy chỉnh. Trong Gemini CLI: gemini mcp add --transport http energywizard {url} -s user, rồi /mcp auth energywizard và phê duyệt tại đây.",
+  "Cursor: öppna Settings, MCP, Add new MCP server. Lägg till energywizard med url {url} i JSON-filen, slå på servern och godkänn här i webbläsaren som öppnas.": "Cursor: mở Settings, MCP, Add new MCP server. Thêm energywizard với url {url} trong tệp JSON, bật máy chủ và phê duyệt tại đây trong trình duyệt."
 }

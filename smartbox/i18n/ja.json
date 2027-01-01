@@ -6933,5 +6933,11 @@
   "Sätt i kabeln för att ladda": "充電するにはケーブルを接続してください",
   "gammal · tryck för att väcka bilen": "古い · タップして車を起こす",
   "inkl. nät, skatt och moms": "送電・税・VAT込み",
-  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "公開アドレスはまだありません。公開httpsアドレスでEnergyWizardを開くとMCPアドレスがここに表示されます。"
+  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "公開アドレスはまだありません。公開httpsアドレスでEnergyWizardを開くとMCPアドレスがここに表示されます。",
+  "Välj din AI för exakta steg:": "正確な手順を見るにはAIを選んでください：",
+  "Muse: säg till Muse i chatten: Koppla EnergyWizard, adressen är {url}. Muse skapar en säker anslutningslänk — tryck den och godkänn här. Du ska aldrig behöva fylla i något klient-id.": "Muse：チャットでClaudeに伝えてください：EnergyWizardを接続して、アドレスは {url} です。Museが安全な接続リンクを作成します — タップしてここで承認してください。client IDの入力は不要です。",
+  "ChatGPT (webben): öppna chatgpt.com/plugins, tryck plus och välj Add custom MCP server. Namn EnergyWizard, adress {url}, inloggning OAuth. Godkänn varningen, skapa och godkänn sedan här.": "ChatGPT（ウェブ）：chatgpt.com/plugins を開き、プラスをタップして Add custom MCP server を選択。名前 EnergyWizard、アドレス {url}、サインイン OAuth。警告を受け入れて作成し、ここで承認してください。",
+  "Claude: öppna claude.ai/customize/connectors, välj Add och Add custom connector. Klistra in {url}, fortsätt, välj Register automatically (DCR) eller Claudes identitet, lägg till och godkänn här.": "Claude：claude.ai/customize/connectors を開き、Add と Add custom connector を選択。{url} を貼り付け、続行し、Register automatically (DCR) かClaudeのIDを選び、追加してここで承認してください。",
+  "Gemini: Gemini-appen kan ännu inte lägga till egna MCP-servrar. I Gemini CLI kör du: gemini mcp add --transport http energywizard {url} -s user, sedan /mcp auth energywizard och godkänner här.": "Gemini：GeminiアプリはまだカスタムMCPサーバーを追加できません。Gemini CLIで：gemini mcp add --transport http energywizard {url} -s user、次に /mcp auth energywizard を実行してここで承認してください。",
+  "Cursor: öppna Settings, MCP, Add new MCP server. Lägg till energywizard med url {url} i JSON-filen, slå på servern och godkänn här i webbläsaren som öppnas.": "Cursor：Settings、MCP、Add new MCP server を開く。JSONファイルに url {url} で energywizard を追加し、サーバーを有効にして、開いたブラウザでここで承認してください。"
 }
