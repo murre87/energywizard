@@ -5501,19 +5501,8 @@ async def api_lamp_menu_entities(request: Request):
     if (bad := _lamp_guard(request)) is not None:
         return bad
     ents = await asyncio.to_thread(discovery.read_all_entities)
-    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st"),
-            "members": e.get("members")}
-           for e in ents if str(e.get("e", "")).startswith(("light.", "switch."))]
-    out.sort(key=lambda e: (e["area"] or "", e["name"].lower()))
-    # HA:s egna grupper: light-entiteter med medlemmar + områden med lampor.
-    groups = [{"name": e["name"], "entities": [m for m in e["members"] if str(m).startswith(("light.", "switch."))]}
-              for e in out if isinstance(e.get("members"), list) and len(e["members"]) > 1]
-    areas = {}
-    for e in out:
-        if e["area"] and not (isinstance(e.get("members"), list) and len(e["members"]) > 1):
-            areas.setdefault(e["area"], []).append(e["entity"])
-    groups += [{"name": a, "entities": v} for a, v in sorted(areas.items()) if len(v) > 1]
-    return {"ok": True, "entities": out, "ha_groups": groups}
+    import lamp_menu
+    return {"ok": True, **lamp_menu.choices(ents)}
 
 
 @app.post("/api/lamp-menu")
