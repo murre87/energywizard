@@ -1,0 +1,1 @@
+- **Extremt högt elpris larmar inte vid några öre (#1311).** Notisen jämförde bara mot dygnets snitt, så 3,4 öre mot 2 öre räknades som extremt högt. Ett pris under 5 öre, eller under samma 50-öresgolv som en billig dag, ger ingen sådan varning.

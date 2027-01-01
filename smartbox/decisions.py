@@ -31,6 +31,7 @@ EV_MARGIN_A = 1     # Säkerhetsmarginal mot säkringen
 # Prisvarningar
 PRICE_HIGH_MULTIPLIER = 2.0   # Notis om priset är >2× dagens snitt
 PRICE_LOW_THRESHOLD   = 0.05  # Notis om priset är under 5 öre
+PRICE_HIGH_FLOOR      = 0.50  # kr/kWh: samma golv som billig dag, under det är elen inte extremt dyr
 
 # Varmvattenlägen som skickas till pumpen
 WATER_ON  = 2
@@ -49,9 +50,30 @@ def safe_get_smart_solar_w(cloud_cover, dt):
     return weather.estimate_solar_w(cloud_cover, dt)
 
 
+def _price_alert_scale():
+    """Samma skala som billig-dag-gränsen: valuta och momsbas."""
+    try:
+        import nordpool
+        scale = nordpool.price_scale()
+        vat = nordpool.VAT_FACTOR if nordpool.prices_include_vat() else 1.0
+        return float(scale) * float(vat)
+    except Exception:
+        return 1.0
+
+
 def is_price_high(current_price, all_prices):
-    """Returnerar True om priset är >2× dagens snitt."""
-    if not all_prices:
+    """True när priset är både >2× dagens snitt och över det absoluta golvet.
+
+    Relativ jämförelse ensam larmar vid några öre (#1311): 3,4 öre mot 2 öre
+    är mer än dubbelt, men fortfarande billig el. Ett pris under 5 öre, eller
+    under samma 0,50 kr som räknas som billig dag, är aldrig extremt högt.
+    """
+    if current_price is None or not all_prices:
+        return False
+    scale = _price_alert_scale()
+    if current_price <= PRICE_LOW_THRESHOLD * scale:
+        return False
+    if current_price < PRICE_HIGH_FLOOR * scale:
         return False
     return current_price >= (sum(all_prices) / len(all_prices)) * PRICE_HIGH_MULTIPLIER
 
