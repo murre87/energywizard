@@ -103,7 +103,7 @@ def test_utgången_pilotdata_markeras():
 def test_easee_diagnostik_bara_rapporterade_fält():
     diag = ev_stop.diag_text({"status": "paused", "reason_no_current": "max_circuit_current_too_low",
                               "output_limit_a": 0, "dynamic_limit_a": 16, "circuit_limit_a": 10, "online": True})
-    assert "status paused" in diag and "erbjuden 0 A" in diag and "kretsgräns 10 A" in diag and "online" in diag
+    assert "laddboxen pausad" in diag and "erbjuden 0 A" in diag and "kretsgräns 10 A" in diag and "online" in diag
     assert ev_stop.diag_text({"status": "paused"}) is None              # generisk laddbox: ingen påhittad diagnostik
     assert ev_stop.diag_text(None) is None
 

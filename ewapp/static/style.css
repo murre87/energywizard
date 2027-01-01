@@ -1275,3 +1275,21 @@ html[data-native] .panel { padding-bottom:calc(96px + env(safe-area-inset-bottom
 /* Native bottenmeny ligger över webbvyn: sidinnehållets sista kort ska
    kunna nås ovanför menyn, inte klippas av den. */
 html[data-native-nav] #app { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+
+/* Emils film 2027-01-01: Ladda nu utan kabel såg aktiv ut (ljusblå, bara
+   45 % opacity). Utan kabel: grå, ingen accent, ärlig text. */
+html .big.nocable, html .mini.nocable { background:var(--card); color:var(--mut); box-shadow:none; border:1px solid var(--line); opacity:1; }
+/* Inställningar: 8 flikar scrollade i sidled utan synlig ledtråd - bara 4
+   syntes och panelen överlappade Hem. Flikarna radbryter nu 4 per rad,
+   alla synliga, och arket tar nästan hela höjden på mobil. */
+.panel .segtabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); overflow:visible; }
+.panel .segtabs button { flex:none; padding:9px 4px; white-space:normal; line-height:1.15; }
+#sheet .panel { max-height:calc(94 * var(--u)); }
+
+/* Död yta under flödesbilden på Hem (Emil 2027-01-01): korten hade naturlig
+   höjd och resten av skärmen stod tom ovanför bottenmenyn. Korten på en
+   sida delar nu på överskottshöjden (flex-grow, aldrig krympning under
+   innehållet - sidan scrollar som förut när innehållet är högre). */
+.page.tscroll > .card, .page.tscroll > .grid2 { flex:1 0 auto; }
+.page.tscroll > .flowcard { display:flex; flex-direction:column; }
+.page.tscroll > .flowcard svg { margin-block:auto; }

@@ -49,7 +49,7 @@
       <div class="note" style="margin-top:4px;line-height:1.5">${esc(tr("Diagnostik och styrning ger du separat tillstånd till när AI:n ansluter, med utgångstid och gränser."))}</div>
       <div class="note" style="margin-top:4px;line-height:1.5">${esc(tr("Bestående ändringar bekräftar du alltid själv här i appen. Åtkomsten kan återkallas när som helst."))}</div>
       <div class="note" style="margin-top:10px">${esc(tr("MCP-adress att klistra in i AI-appen:"))}</div>
-      <div data-noi18n style="overflow-wrap:anywhere;font-family:monospace;font-size:.85rem;margin-top:2px">${esc(data.mcp_url || "")}</div>
+      <div data-noi18n style="overflow-wrap:anywhere;font-family:monospace;font-size:.85rem;margin-top:2px">${esc(data.mcp_url || "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.")}</div>
       <div class="seg" style="margin-top:6px"><button type="button" class="mini" data-ai-copy="1">${esc(tr("Kopiera MCP-adressen"))}</button></div>
       <div class="note" style="margin-top:8px;line-height:1.5">${esc(tr("Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn."))}</div>
       <div class="note" style="margin-top:4px;line-height:1.5">${esc(tr("AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen."))}</div>

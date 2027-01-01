@@ -225,12 +225,13 @@ function ring(pct, color) { const r = 84, C = 2 * Math.PI * r, v = pct == null ?
 function actions(c, big) {
   const can = c.home && c.plugged;
   if (c.charging || c.mode === "manual") return `<button class="${big ? "big stop" : "mini"}" data-a="stop" data-c="${c.key}">${big ? "Stoppa laddning" : "Stoppa"}</button>`;
-  return `<button class="${big ? "big" : "mini"}" data-a="start" data-c="${c.key}" ${can ? "" : "disabled"}>${big ? "Ladda nu" : "Ladda"}</button>`;
+  if (!can) return `<button class="${big ? "big nocable" : "mini nocable"}" disabled aria-disabled="true">${c.home ? "Sätt i kabeln för att ladda" : "Bilen är inte hemma"}</button>`;
+  return `<button class="${big ? "big" : "mini"}" data-a="start" data-c="${c.key}">${big ? "Ladda nu" : "Ladda"}</button>`;
 }
 const awayFuture = (v) => { try { return v && new Date(v) > new Date() ? v : ""; } catch { return ""; } };
 const nowLocalMin = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const ageTxt = (h) => (h < 1 ? Math.round(h * 60) + " min" : h < 48 ? Math.round(h) + " h" : Math.round(h / 24) + " dygn");
-const staleChip = (c) => (c.age_h != null && c.age_h > 2 ? `<button class="chip warn" data-a="cardata" data-c="${c.key}" title="Bilen har inte skickat nya värden. Öppna för att väcka den och uppdatera.">Data ${ageTxt(c.age_h)} gammal</button>` : "");
+const staleChip = (c) => (c.age_h != null && c.age_h > 2 ? `<button class="chip warn" data-a="cardata" data-c="${c.key}" title="Bilen har inte skickat nya värden. Öppna för att väcka den och uppdatera.">Data ${ageTxt(c.age_h)} gammal · tryck för att väcka bilen</button>` : "");
 const chargerStaleChip = (c) => (c.charger_age_h != null && c.charger_age_h > 0.5 ? `<span class="chip warn" title="Laddboxen har inte rapporterat ny status. Det som visas om laddboxen kan vara inaktuellt.">Laddboxdata ${ageTxt(c.charger_age_h)} gammal</span>` : "");
 const stopNote = (c) => {           // #802: senaste laddstoppets skäl / varför bilen väntar, med tid och ev. Easee-diagnostik
   const n = c.stop_note; if (!n || !n.text) return "";
@@ -1934,7 +1935,7 @@ function priceCard() {
   const g = EN && EN.grid; if (!g) return "";
   const perKwh = (v) => v == null ? "–" : `${f1(v, 2)} <small>${moneyUnit()}/kWh</small>`;
   const weather = GR && GR.weather ? `<div class="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 12 3.5 3.5 0 0 0 7 18z"/></svg><span>${esc(GR.weather)}</span></div>` : "";
-  return `<section class="card pricecard"><div><div class="small mut">Spotpris</div><div class="big spot">${perKwh(g.spot_price)}</div><div class="mut sub2">just nu</div></div><div><div class="small mut">Totalt pris</div><div class="big">${perKwh(g.total_purchase_price)}</div><div class="mut sub2">med avgifter</div></div>${weather}</section>`;
+  return `<section class="card pricecard"><div><div class="small mut">Spotpris inkl. moms</div><div class="big spot">${perKwh(g.spot_price)}</div><div class="mut sub2">just nu</div></div><div><div class="small mut">Totalt pris</div><div class="big">${perKwh(g.total_purchase_price)}</div><div class="mut sub2">inkl. nät, skatt och moms</div></div>${weather}</section>`;
 }
 function merJustNu() {
   // Mockens "Mer just nu": förbrukarna som inte står i flödet (varmvatten + bilar),
@@ -2665,8 +2666,8 @@ async function settingsSheet() {
   const body = {
     effekt: () => `${row("peak_shaving_enabled", "Effektvakt (peak shaving)")}${row("power_limit_kw", "Effektgräns", " kW")}${row("fuse_size_a", "Huvudsäkring", " A")}${row("temp_cheap", "Värmare vid billig el", "°")}${row("temp_expensive", "Sänkt värme vid dyr el", "°")}${row("indoor_min", "Komfortband lägst", "°")}${row("indoor_max", "Komfortband högst", "°")}${H && H.has_spa === false ? "" : `${row("spa_normal_temp", "Spabad normal", "°")}${row("spa_low_temp", "Spabad eco-golv", "°")}`}` +
       (H && H.has_spa === false ? "" : `<div class="setrow"><span>Spabadets badtider<div class="note">När ni brukar bada - utanför dem får badet svalna till eco-golvet</div></span><button class="mini" data-a="spabath">Ställ in</button></div>`) +
-      `<div class="setrow"><span>Elpriser inkl. moms${v.nordpool_vat_enabled == null ? ' <span class="note">(nuvarande läge okänt)</span>' : ""}</span><button class="sw${v.nordpool_vat_enabled ? " on" : ""}" data-set="nordpool_vat_enabled" data-bool="1">${v.nordpool_vat_enabled == null ? "?" : ""}</button></div>` +
-      `<div class="note">Styr Home Assistants egen Nord Pool-integration direkt (radera+återskapa, ingen enkel "ändra ett fält"-knapp finns i HA) - priserna växlar om efter några sekunder. Kan inte visa nuvarande läge förrän du växlat minst en gång härifrån.</div>`,
+      `<div class="setrow"><span>Elpriser inkl. moms${v.nordpool_vat_enabled == null ? ' <span class="note">(nuvarande läge okänt)</span>' : v.nordpool_vat_enabled ? ' <span class="note">(på)</span>' : ' <span class="note">(av)</span>'}</span><button class="sw${v.nordpool_vat_enabled ? " on" : ""}" data-set="nordpool_vat_enabled" data-bool="1">${v.nordpool_vat_enabled == null ? "?" : ""}</button></div>` +
+      `<div class="note">Styr Home Assistants egen Nord Pool-integration direkt (radera+återskapa, ingen enkel "ändra ett fält"-knapp finns i HA) - priserna växlar om efter några sekunder. Läget ovan är det motorn räknar med (Nord Pool i HA har moms som standard).</div>`,
     grid: () => {
       if (!GRD) return `<div class="note">Laddar…</div>`;
       if (GRD.error) return `<div class="note">${esc(GRD.error)}</div>`;

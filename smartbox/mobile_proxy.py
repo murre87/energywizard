@@ -125,6 +125,15 @@ def upstream_headers(headers, role: str, user: str, secret: bytes,
         # ewapp litar på XFF från privata avsändare för inloggningsspärren.
         out["x-forwarded-for"] = client_ip
     out["x-forwarded-proto"] = proto
+    # Publik värd/prefix vidare (Emils film 2027-01-01: MCP-adressen blev
+    # https://ewapp:8502/mcp, den interna containeradressen, eftersom
+    # mobilproxyn tappade Host). ewapp bygger AI/MCP-adressen ur dessa.
+    host = headers.get("x-forwarded-host") or headers.get("host")
+    if host:
+        out["x-forwarded-host"] = host
+    prefix = (headers.get("x-forwarded-prefix") or headers.get("x-ingress-path") or "").rstrip("/")
+    if prefix:
+        out["x-forwarded-prefix"] = prefix
     return out
 
 

@@ -6928,5 +6928,10 @@
   "Så kopplar du: 1. Lägg till adressen som MCP-server i din AI-app. 2. AI:n öppnar godkännandesidan här. 3. Kryssa i vad den får göra och tryck Godkänn.": "连接方法：1. 在您的 AI 应用中将此地址添加为 MCP 服务器。2. AI 会在此打开批准页面。3. 勾选它可以做的事情，然后按“批准”。",
   "AI i molnet behöver en publik https-adress till den här sidan. AI på samma nätverk kan använda den lokala adressen.": "云端 AI 需要一个指向此页面的公开 https 地址。同一网络上的 AI 可以使用本地地址。",
   "senaste": "最新",
-  "tryck för att uppdatera": "点按更新"
+  "tryck för att uppdatera": "点按更新",
+  "Bilen är inte hemma": "汽车不在家",
+  "Sätt i kabeln för att ladda": "插入电缆充电",
+  "gammal · tryck för att väcka bilen": "旧 · 点按唤醒汽车",
+  "inkl. nät, skatt och moms": "含电网费、税和增值税",
+  "Ingen publik adress ännu - öppna EnergyWizard via din publika https-adress så visas MCP-adressen här.": "尚无公开地址 - 通过您的公开 https 地址打开 EnergyWizard，MCP 地址将显示在此处。"
 }

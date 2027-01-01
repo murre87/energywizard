@@ -889,6 +889,10 @@ def _ai_base(request: Request) -> str:
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
     prefix = request.headers.get("x-forwarded-prefix", "").rstrip("/")
+    if host.split(":")[0] in ("ewapp", "webdashboard", "smartbox", "localhost", "127.0.0.1"):
+        # Intern containeradress når aldrig kundens AI (film 2027-01-01).
+        # Utan publik värd: säg det ärligt i stället för en död adress.
+        return os.environ.get("EW_PUBLIC_BASE_URL", "").rstrip("/")
     return f"{proto}://{host}{prefix}"
 
 
@@ -1217,7 +1221,8 @@ def driver_catalog_api(request: Request):
 def ai_overview(request: Request):
     _ai_owner(request)
     with ENGINE.begin() as conn:
-        return {"ok": True, "mcp_url": _ai_base(request) + "/mcp",
+        base = _ai_base(request)
+        return {"ok": True, "mcp_url": (base + "/mcp") if base else "",
                 "grants": ai_assistant.list_grants(conn),
                 "pending": ai_assistant.list_pending(conn),
                 "audit": ai_assistant.list_audit(conn)}
@@ -2645,7 +2650,11 @@ def get_settings():
     # Nuvarande VAT-läge går inte att läsa tillbaka från HA på något sätt (varken config
     # entry eller sensorattribut avslöjar det) - alltid None/"okänt" i gränssnittet,
     # aldrig en gissning. Se homeassistant.get_nordpool_config().
-    values["nordpool_vat_enabled"] = None
+    try:
+        import nordpool as _np
+        values["nordpool_vat_enabled"] = _np.prices_include_vat()
+    except Exception:
+        values["nordpool_vat_enabled"] = None
     return {"values": values, "rules": {k: list(v) for k, v in {**SETTING_RULES, **SETTING_RULES_HA_BACKED}.items()}}
 
 
