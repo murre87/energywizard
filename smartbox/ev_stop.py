@@ -112,7 +112,8 @@ def diag_text(reading):
     r = reading or {}
     parts = []
     if r.get("status"):
-        parts.append(f"status {r['status']}")
+        _sv={"awaiting_start":"väntar på start","charging":"laddar","completed":"klar","paused":"pausad","offline":"offline","ready_to_charge":"redo att ladda","disconnected":"ingen kabel"}
+        parts.append("laddboxen "+_sv.get(str(r["status"]).lower(),str(r["status"])))
     why = str(r.get("reason_no_current") or "").strip()
     if why and why.lower() not in _BENIGN:
         parts.append(f"skäl {why}")
