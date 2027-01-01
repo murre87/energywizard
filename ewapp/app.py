@@ -1010,11 +1010,14 @@ def ai_oauth_metadata(request: Request):
             "response_types_supported": ["code"],
             "grant_types_supported": ["authorization_code", "refresh_token"],
             "code_challenge_methods_supported": ["S256"],
-            "token_endpoint_auth_methods_supported": ["none"],
+            "authorization_response_iss_parameter_supported": True,
+            "client_id_metadata_document_supported": True,
+            "token_endpoint_auth_methods_supported": ["none", "client_secret_basic", "client_secret_post"],
             "scopes_supported": list(ai_assistant.ALL_SCOPES) if ai_assistant else []}
 
 
 @app.get("/.well-known/oauth-protected-resource")
+@app.get("/.well-known/oauth-protected-resource/mcp")
 def ai_resource_metadata(request: Request):
     base = _ai_base(request)
     return {"resource": base + "/mcp", "authorization_servers": [base],
@@ -1129,9 +1132,9 @@ async def ai_authorize_post(request: Request):
                     conn, form.get("rid"), form.get("nonce"), scopes=scopes,
                     days=int(form.get("days") or 30),
                     max_control_per_day=int(form.get("max_control") or 10),
-                    approved_by=user)
+                    approved_by=user, issuer=_ai_base(request))
             else:
-                url = ai_assistant.deny_auth_request(conn, form.get("rid"), form.get("nonce"))
+                url = ai_assistant.deny_auth_request(conn, form.get("rid"), form.get("nonce"), issuer=_ai_base(request))
     except ValueError as e:
         return Response(f"<!doctype html><meta charset=utf-8><p>{_esc(str(e))}</p>",
                         media_type="text/html", status_code=400)
@@ -1144,6 +1147,16 @@ async def ai_token(request: Request):
     if ai_assistant is None:
         raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
     form = _ai_form(await request.body())
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("basic "):
+        import base64 as _b64
+        from urllib.parse import unquote_plus as _uq
+        try:
+            cid, _, sec = _b64.b64decode(auth[6:]).decode().partition(":")
+            form.setdefault("client_id", _uq(cid))
+            form["client_secret"] = _uq(sec)
+        except Exception:
+            pass
     try:
         with ENGINE.begin() as conn:
             if form.get("grant_type") == "authorization_code":

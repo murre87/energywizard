@@ -78,7 +78,7 @@ def test_installningspanelen_blaser_inte_upp_bredden():
     assert ".panel .seg.langseg { flex-wrap:wrap; gap:6px; }" in css
     assert ".panel .seg.langseg button { flex:1 1 30%; min-height:44px; }" in css
     assert ("html[data-native] .panel { padding-bottom:"
-            "calc(96px + env(safe-area-inset-bottom)); }") in css
+            "calc(20px + env(safe-area-inset-bottom)); }") in css
     js = open(os.path.join(ROOT, "ewapp", "static", "app.js"),
               encoding="utf-8").read()
     assert 'class="seg langseg" data-noi18n' in js

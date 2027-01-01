@@ -56,3 +56,13 @@ def test_ai_steg_per_ai_med_kopiering():
     assert "data-ai-guide" in js and "data-ai-steps" in js
     assert "data-ai-copy" in js
     assert "Så kopplar du:" not in js
+
+
+def test_dod_yta_native_nav_dubbelraknas_inte():
+    # v1.1040 (Emils skärmbild): död yta kvar under flödeskortet, kortet
+    # klippt mot bottenmenyn. Rotorsak: #app reserverade 96px + safe-area
+    # för native-menyn, men menyn ligger UNDER webbvyn i Android-layouten,
+    # så reservationen dubbelräknade den. Skärmtest 412x716 med
+    # data-native-nav reproducerade det döda bandet.
+    assert "html[data-native-nav] #app { padding-bottom:8px; }" in CSS
+    assert "html[data-native-nav] #app { padding-bottom:calc(96px" not in CSS

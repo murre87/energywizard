@@ -117,11 +117,12 @@ https://murre87.github.io/energywizard/demo/ — Runs the production battery pla
 
 The app (ewapp) and web dashboard HTTP routes below are the product's own login-protected UI APIs, listed for orientation and debugging. They are not a stable public API and require the house login and role. Agents acting for a user must use MCP above, never the user's password.
 
-### App (ewapp) (131 routes)
+### App (ewapp) (132 routes)
 
 - GET / (index)
 - GET /.well-known/oauth-authorization-server (ai_oauth_metadata)
 - GET /.well-known/oauth-protected-resource (ai_resource_metadata)
+- GET /.well-known/oauth-protected-resource/mcp (ai_resource_metadata)
 - GET /ai_assistant.js (ai_assistant_js)
 - GET /ai_gateway.js (ai_gateway_js)
 - GET /api/ai (ai_overview)
@@ -251,10 +252,11 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - GET /style.css (css)
 - GET /sw.js (sw)
 
-### Web dashboard (254 routes)
+### Web dashboard (255 routes)
 
 - GET /.well-known/oauth-authorization-server (ai_oauth_metadata_wd)
 - GET /.well-known/oauth-protected-resource (ai_resource_metadata_wd)
+- GET /.well-known/oauth-protected-resource/mcp (ai_resource_metadata_wd)
 - GET /ai_assistant.js (ai_assistant_js_wd)
 - GET /ai_gateway.js (ai_gateway_js_wd)
 - GET /api/ai (ai_overview_wd)

@@ -1261,7 +1261,7 @@ html[data-classic] .climwaves { opacity:.9; }
 /* Native-appens bottenmeny ligger över webbvyns nederkant (toasten har
    samma 86 px): panelens sista rader (språkvalet) ska kunna scrollas
    fram ovanför menyn i stället för att klippas av den. */
-html[data-native] .panel { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+html[data-native] .panel { padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
 
 /* Samma felklass i hela appen (Emil 2026-12-31: flera ställen får ej plats):
    gridkolumn-skydd - gridbarn får krympa under sitt innehålls min-bredd,
@@ -1272,9 +1272,11 @@ html[data-native] .panel { padding-bottom:calc(96px + env(safe-area-inset-bottom
 .hxtot > *, .plannow > *, .nyh > *, .insl > *, .tabs > * { min-width:0; }
 .setrow > span { min-width:0; }
 .setrow .mini, .setrow .sw { flex:none; }
-/* Native bottenmeny ligger över webbvyn: sidinnehållets sista kort ska
-   kunna nås ovanför menyn, inte klippas av den. */
-html[data-native-nav] #app { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+/* Native bottenmeny ligger UNDER webbvyn (egen rad i Android-layouten),
+   inte över den: ingen extra bottenreservation i #app. 96px-reservationen
+   dubbelräknade menyn och gav en död yta under sista kortet, som klipptes
+   mot den (Emil v1.1040-skärmbild, skärmtest 412x716 reproducerade). */
+html[data-native-nav] #app { padding-bottom:8px; }
 
 /* Emils film 2027-01-01: Ladda nu utan kabel såg aktiv ut (ljusblå, bara
    45 % opacity). Utan kabel: grå, ingen accent, ärlig text. */

@@ -573,6 +573,7 @@ async def ai_oauth_metadata_wd(request: Request):
 
 
 @app.get("/.well-known/oauth-protected-resource")
+@app.get("/.well-known/oauth-protected-resource/mcp")
 async def ai_resource_metadata_wd(request: Request):
     return await _ai_proxy(request, "/.well-known/oauth-protected-resource")
 
