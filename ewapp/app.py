@@ -2068,6 +2068,20 @@ def state(request: Request):
         v = val(st, e)
         if v is None:
             health.append(("Saknas i Home Assistant: " if e not in st else "Otillgänglig: ") + e)
+    # Döda givare (punkt 3): samma varning som webdashboardens Översikt,
+    # ur motorns persisterade tillstånd — appen räknar aldrig om själv,
+    # och varningen försvinner här samtidigt som på webben när givaren
+    # svarar igen. Bara ägaren: entitets-id och åtgärd är ägarens sak.
+    if _session(request)[1] == "owner" and ew_settings is not None:
+        try:
+            import dead_sensors
+            _ds = dead_sensors.validate_public(
+                ew_settings.get(dead_sensors.SETTING_KEY))
+            for _row in (_ds or {}).get("rows") or []:
+                if _row["message"] not in health:
+                    health.append(_row["message"])
+        except Exception:
+            pass
     return {**currency, "ok": True, "role": _role(request), "user": _session(request)[1], "ts": int(time.time()), "version": os.environ.get("APP_VERSION", "dev"), "cars": [car_state(k, st, ov) for k in CARS], "price": prices(), "health": health,
             "solar_w": first_num(st, SOLAR["pv"])}
 

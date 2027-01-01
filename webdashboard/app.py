@@ -1276,12 +1276,24 @@ async def shadow_get():
     import sharp_gate
     sharp_gate_state = sharp_gate.public_state(
         ew_settings.get("sharp_gate_state"), shadow.active())
+    # Döda givare (punkt 3): motorns varningstillstånd, läst ur
+    # ew_settings — webben räknar aldrig om givarna själv. Visas även
+    # i skuggläge (till skillnad från skarp-grinden): en död givare
+    # blockerar verifiering/skarp oavsett läge, och varningen rensas
+    # av motorn när givaren svarar igen.
+    try:
+        import dead_sensors
+        dead_sensors_state = dead_sensors.validate_public(
+            ew_settings.get(dead_sensors.SETTING_KEY))
+    except Exception:
+        dead_sensors_state = None
     return {"ok": True, "active": shadow.active(), "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "no_equipment": any(m["id"] == "utrustning"
                                 for m in (_onboarding_missing() or [])),
             "scoped_controls": scopes,
             "shadowed_controls": shadowed,
             "sharp_gate": sharp_gate_state,
+            "dead_sensors": dead_sensors_state,
             "actions": [{"ts": str(r[0])[:16], "what": r[1], "detail": r[2]} for r in rows]}
 
 
@@ -8388,10 +8400,24 @@ def _auto_found_proposals(fresh: bool = False) -> list:
                         not in ("unavailable", "unknown", "none", "")}
     except Exception:
         live = None
+    # Döda/frusna givare ur motorns tillstånd (punkt 3): en frusen
+    # solmätare/innegivare ser levande ut i live, så bytet mot en
+    # levande givare föreslogs aldrig för den. Motorn äger sanningen;
+    # svarar givaren igen rensar den tillståndet och förslaget
+    # försvinner av sig självt.
+    dead = set()
+    try:
+        import dead_sensors
+        _ds = dead_sensors.validate_public(
+            ew_settings.get(dead_sensors.SETTING_KEY))
+        dead = {r["entity"] for r in (_ds or {}).get("rows") or []
+                if r.get("entity")}
+    except Exception:
+        dead = set()
     return auto_found.proposals(
         cfg, _auto_found_cache["result"],
         dismissed=ew_settings.get("auto_found_dismissed") or [],
-        settings=ew_settings.load(), live=live)
+        settings=ew_settings.load(), live=live, dead=dead)
 
 
 @app.get("/api/auto-found")

@@ -83,14 +83,19 @@ def _profile_summary(text, kind: str):
 
 
 def proposals(cfg: dict, discovery_result: dict, dismissed=None,
-              settings=None, live=None) -> list:
+              settings=None, live=None, dead=None) -> list:
     """Förslag ur en läsande HA-sökning, jämförda mot sparad installation.
 
     live: mängd entitets-id som svarar i HA just nu, eller None när
     det är okänt (HA onåbar). Bara med live känt föreslås byte av en
     vald givare/mätare som slutat svara — och förslaget försvinner av
     sig självt när den valda svarar igen (auto-heal). Utan live påstås
-    aldrig att något är dött."""
+    aldrig att något är dött.
+    dead: entitets-id som dead_sensors bevisat unavailable/frusna
+    (punkt 3). En frusen givare har ett värde och ser levande ut i
+    live, så utan dead föreslogs aldrig byte för den — sol 11 och
+    innetemp 5 hus i veckokollen. Kandidaten måste vara levande och
+    inte själv död/frusen."""
     cfg = cfg or {}
     dismissed = set(dismissed or [])
     owned = _owned_soc(cfg)
@@ -173,20 +178,21 @@ def proposals(cfg: dict, discovery_result: dict, dismissed=None,
     # blir ett-trycksförslag ur samma skanning, med rekommenderat verkligt
     # värde på kortet. Ingen omskanning, ingenting sparas före trycket.
     indoor = _indoor_proposal(cfg, discovery_result, dismissed, settings,
-                              live=live)
+                              live=live, dead=dead)
     if indoor:
         out.append(indoor)
     meter = _meter_proposal(cfg, discovery_result, dismissed)
     if meter:
         out.append(meter)
-    solar = _solar_proposal(cfg, discovery_result, dismissed, live=live)
+    solar = _solar_proposal(cfg, discovery_result, dismissed, live=live,
+                            dead=dead)
     if solar:
         out.append(solar)
     return out
 
 
 def _indoor_proposal(cfg: dict, discovery_result: dict, dismissed: set,
-                     settings=None, live=None):
+                     settings=None, live=None, dead=None):
     """Ingen innegivare vald + skanningen hittade en rumsgivare med
     levande värde -> föreslå den rekommenderade (först i listan).
 
@@ -211,8 +217,10 @@ def _indoor_proposal(cfg: dict, discovery_result: dict, dismissed: set,
         chosen = [s["entity"] for s in selected]
         if hp_indoor and not chosen:
             chosen = [hp_indoor]
-        if any(e in live for e in chosen):
-            return None                # vald givare lever (auto-heal)
+        alive = live - set(dead or ())
+        if any(e in alive for e in chosen):
+            return None                # vald givare lever (auto-heal);
+            # en levande bland flera räcker — byt aldrig bort dem
         replaces_dead = True
         dead_name = (selected[0].get("label") or chosen[0]) if selected \
             else chosen[0]
@@ -221,6 +229,7 @@ def _indoor_proposal(cfg: dict, discovery_result: dict, dismissed: set,
                   and isinstance(c.get("value"), (int, float))
                   and 10 <= c["value"] <= 30
                   and c["entity"] not in [s["entity"] for s in selected]
+                  and c["entity"] not in set(dead or ())
                   and c["entity"] != hp_indoor]
     if not candidates:
         return None
@@ -242,7 +251,7 @@ def _indoor_proposal(cfg: dict, discovery_result: dict, dismissed: set,
 
 
 def _solar_proposal(cfg: dict, discovery_result: dict, dismissed: set,
-                    live=None):
+                    live=None, dead=None):
     """Vald solmätare svarar inte (entityhealth sol:unavailable, 10 hus
     2026-12-25) + skanningen hittade en annan levande solgivare ->
     ett-trycksbyte av bara mätentiteten. Drivrutin, exportgräns och
@@ -255,7 +264,8 @@ def _solar_proposal(cfg: dict, discovery_result: dict, dismissed: set,
     entities = solar.get("entities") if isinstance(
         solar.get("entities"), dict) else {}
     current = entities.get("pv_power_w") or entities.get("power_w")
-    if not isinstance(current, str) or not current or current in live:
+    alive = live - set(dead or ())
+    if not isinstance(current, str) or not current or current in alive:
         return None
     driver = str(solar.get("driver") or "")
     if driver not in ("", "generic", "generic_number"):
@@ -266,7 +276,7 @@ def _solar_proposal(cfg: dict, discovery_result: dict, dismissed: set,
     entity = found.get("pv_power_entity")
     power_w = found.get("power_w")
     if not isinstance(entity, str) or "," in entity or entity == current \
-            or entity not in live or not isinstance(power_w, (int, float)):
+            or entity not in alive or not isinstance(power_w, (int, float)):
         return None
     proposal = {
         "kind": "replace_solar_meter", "target_id": "solar",

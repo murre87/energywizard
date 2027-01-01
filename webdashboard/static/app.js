@@ -1969,6 +1969,7 @@ async function renderOversikt() {
     <div id="autosharpslot"></div>
     <div id="shadowreportslot"></div>
     <div id="autofoundslot"></div>
+    <div id="deadslot"></div>
     <div id="alertslot"></div>
     <div id="diskslot"></div>
     <div id="tokenslot"></div>
@@ -2125,6 +2126,15 @@ async function renderOversikt() {
     };
   }).catch(() => {});
   const loadShadow = (attempt = 0) => api("api/shadow").then((sh) => {                       // skuggläget syns i sin plats överst, så ingen tror att huset styrs
+    // Döda givare (punkt 3): exakt vilken givare som saknas, vad det
+    // betyder och vad som försökts — även i skuggläge. Motorn rensar
+    // tillståndet när givaren svarar igen, så kortet försvinner då.
+    const deadRows = (sh && sh.dead_sensors && sh.dead_sensors.rows) || [];
+    setBanner("deadslot", deadRows.length ? `<div class="card" id="deadbanner" style="margin-bottom:16px;border-color:var(--warn)">
+      <div>⚠️ <b>Givare som inte svarar</b></div>
+      ${deadRows.map((r) => `<div style="margin-top:6px">${esc(I18N.tr(r.message))}</div>`).join("")}
+      <div style="margin-top:8px">${sendLogBtn()}</div>
+    </div>` : "");
     // #1121: även när huset styrs skarpt ska en obekräftad overifierad
     // värmepump synas här - den simuleras bara tills ägaren bekräftar.
     const pumpShadowed = sh && Array.isArray(sh.shadowed_controls) && sh.shadowed_controls.includes("heat_pump");
