@@ -35,6 +35,11 @@ med samma pauser som registreringen.
 Automatiken hoppar över, och respekterar alltid, när:
   - EW_PLANNER_MODE är uttryckligt satt i miljön (local/shadow/remote),
   - EW_PLANNER_AUTO=0 är satt i miljön,
+  - EW_TEST_INSTALL=1 (provkörning): telemetrin är redan tyst då, men
+    planerarregistreringen var det inte — tomma engångsstarter skapade
+    hundratals anonyma planerarhus som aldrig styrde något
+    (2026-12-27–2027-01-01). En provkörning ska varken synas i
+    telemetrin eller hos planeraren,
   - ägaren stängt av molnplaneringen (planner_opt_out i ew_settings),
   - ägaren tidigare sagt nej till registrering (portal_signup
     dismissed utan nyckel) OCH huset kör skuggläge. Ett skarpt hus
@@ -64,7 +69,7 @@ DEFAULT_ENDPOINT = "https://energywizzard.profitalgos.com/planner"
 RETRY_DELAYS_S = (60, 300, 900, 3600)
 # Skäl att inte försöka igen i bakgrundstråden: läget ändras bara av
 # ägaren eller miljön, inte av att vi väntar.
-_TERMINAL_REASONS = ("env_mode", "auto_off", "opt_out", "dismissed")
+_TERMINAL_REASONS = ("env_mode", "auto_off", "test_install", "opt_out", "dismissed")
 # /connect-utfall som bakgrundstråden inte ska försöka om: anropet är
 # gjort (ok), planeraren är för gammal för endpointen (404, waiting)
 # eller huset väntar på betalning/skugglägesändring (402, waiting).
@@ -111,6 +116,9 @@ def skip_reason(get, environ=None):
     if str(environ.get("EW_PLANNER_AUTO") or "").strip().lower() in (
             "0", "false", "no", "off"):
         return "auto_off"
+    if str(environ.get("EW_TEST_INSTALL") or "").strip().lower() in (
+            "1", "true", "yes"):
+        return "test_install"
     if get("planner_opt_out") is True:
         return "opt_out"
     if _existing_key(get)[0]:

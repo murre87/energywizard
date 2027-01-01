@@ -433,3 +433,14 @@ def test_bakgrund_avslutas_vid_opt_out():
                                   "status": "skipped", "reason": "opt_out"},
         sleep=sleeps.append, echo=lambda *a: None)
     assert r["reason"] == "opt_out" and sleeps == []
+
+
+def test_provkorning_registrerar_aldrig_hos_planeraren():
+    """EW_TEST_INSTALL=1: telemetrin är tyst, och planeraren ska vara
+    det också — tomma engångsstarter skapade hundratals anonyma
+    planerarhus 2026-12-27–2027-01-01."""
+    assert pa.skip_reason(ew_settings.get,
+                          environ={"EW_TEST_INSTALL": "1"}) == "test_install"
+    r = pa.ensure_connected(post=_never_post,
+                            environ={"EW_TEST_INSTALL": "1"})
+    assert r["status"] == "skipped" and r["reason"] == "test_install"

@@ -1,0 +1,1 @@
+- **Ärligare flottstatistik.** Tomma engångsinstallationer som aldrig återkommer räknas inte längre som hus på gammal version, och provkörningar registrerar sig inte hos planeraren.

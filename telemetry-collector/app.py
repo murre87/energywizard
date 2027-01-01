@@ -2385,6 +2385,37 @@ def _is_trial(first_seen: str, last_seen: str, now=None) -> bool:
         return False
 
 
+_EQUIPMENT_TAG_PREFIXES = ("heatpump:", "solar:", "battery:", "car:",
+                           "charger:", "spa:", "meter:", "radiator:", "device:")
+
+
+def _is_one_off_empty(tags, snapshots, first_seen, last_seen, now=None) -> bool:
+    """Engångsinstallation, ärligt avskriven (veckokoll punkt 5, 2027-01-01).
+
+    2026-12-30–2027-01-01 såg flottan ut att ha 168 versioner på 48 h och
+    304 hus på 1.1009. Det var ingen versionspridning: det var tomma
+    engångsstarter (provkörningar med färsk datamapp, nytt hus-id varje
+    gång) som rapporterade exakt en gång — ingen utrustning, ingen ort,
+    planner:waiting, skuggläge — och aldrig hördes igen. Autouppdatering
+    kan aldrig nå dem: versionen saknade autouppdateringskoden, processen
+    levde minuter och nattfönstret 02–05 kom aldrig. De skrivs därför av
+    som engångsinstallationer i stället för att räknas som hus långt
+    efter: rådata ligger kvar, antalet redovisas separat
+    (one_off_written_off), och ett hus som återkommer eller får
+    utrustning/ort slutar genast vara engång. Första rapporten från en
+    riktig nyinstallation ser likadan ut, så avskrivning kräver dessutom
+    samma tystnad som provkörningar (_is_trial: tyst ≥6 h)."""
+    tags = set(tags or [])
+    if snapshots != 1 or "planner:waiting" not in tags:
+        return False
+    if any(t.startswith("city:") or t.startswith(_EQUIPMENT_TAG_PREFIXES)
+           for t in tags):
+        return False
+    if any(t.startswith("indoor:") and t != "indoor:none" for t in tags):
+        return False
+    return _is_trial(first_seen, last_seen, now=now)
+
+
 def _suspected_duplicates(latest: dict, first: dict, min_parts: int = 7) -> list:
     """Par av aktiva hus som EFTER ihopslagningen ändå har exakt samma utrustning (minst min_parts delar). Det ska vara noll;
     finns något är det en ny orsak till dubbletter som ska rättas. Returnerar [(hus a, hus b, antal delar)]."""
@@ -2760,11 +2791,12 @@ async def funnel_api(request: Request):
             except ValueError:
                 continue
         # Senaste snapshot per hus (alla tider): aktivitet, version, läge ur taggarna
-        latest = {}
+        latest, snapshot_counts = {}, {}
         for house, version, drivers, received, sanity in c.execute(
                 "SELECT house, version, drivers, received_at, sanity FROM driver_snapshots ORDER BY id"):
             if _is_real_house(house) and drivers != PING_MARK:
                 canon = _canonical_house(amap, house)
+                snapshot_counts[canon] = snapshot_counts.get(canon, 0) + 1
                 if canon in latest and house != canon:
                     latest[canon]["last_seen"] = max(latest[canon]["last_seen"], received)
                     continue
@@ -2789,6 +2821,17 @@ async def funnel_api(request: Request):
                 first[canon] = min(first.get(canon) or t, t)
         vfirst = {v: t for v, t in c.execute(
             "SELECT version, min(received_at) FROM driver_snapshots WHERE version IS NOT NULL GROUP BY version")}
+        # Engångsinstallationer skrivs av ärligt (se _is_one_off_empty):
+        # de räknas varken som hus, mätta hus eller versionspridning,
+        # men antalet redovisas separat i svaret.
+        one_off = [h for h, info in latest.items()
+                   if _is_one_off_empty(
+                       {t.strip() for t in info["drivers"].split(",") if t.strip()},
+                       snapshot_counts.get(h, 0), first.get(h) or info["last_seen"],
+                       info["last_seen"], now=now)]
+        for h in one_off:
+            latest.pop(h, None)
+            reports.pop(h, None)
 
     def _median(xs):
         xs = sorted(xs)
@@ -2963,6 +3006,7 @@ async def funnel_api(request: Request):
                                if shown_houses else None),
         },
         "versions_active": versions,
+        "one_off_written_off": len(one_off),
         "unknown_version_active": unknown_version,
         "old_version_active_14d": old_version_active,
         "note": ("Mätningen börjar med versionen som skickar funnelrapporten. Hus utan rapport är "
@@ -3021,6 +3065,26 @@ async def stats(request: Request, me: str = ""):
     trials = [h for h in latest if _is_trial(first.get(h) or "", last_seen.get(h) or "")]
     for h in trials:                                    # kortlivade testkörningar räknas inte som hus
         latest.pop(h)
+    # Engångsinstallationer (se _is_one_off_empty): total_known och
+    # new_last_7d räknade dem som kända/nya hus — 727 tomma
+    # engångsstarter 2026-12-27–2027-01-01 blåste upp båda. Räknas över
+    # hela historiken (inte bara ACTIVE_DAYS-fönstret ovan), annars
+    # återkommer de i total_known när fönstret passerat.
+    one_off = set()
+    with _db() as c:
+        for _house, _drivers, _at in c.execute(
+                "SELECT house, drivers, received_at FROM driver_snapshots "
+                "WHERE house IN (SELECT house FROM driver_snapshots "
+                "GROUP BY house HAVING COUNT(*) = 1)"):
+            if not _is_real_house(_house) or _drivers == PING_MARK:
+                continue
+            _canon = _canonical_house(amap, _house)
+            if _canon != _house:
+                continue        # alias till riktigt hus är ingen engång
+            if _is_one_off_empty(
+                    {t.strip() for t in (_drivers or "").split(",") if t.strip()},
+                    1, first.get(_canon) or _at, _at):
+                one_off.add(_canon)
     merged = _merge_reinstalls(latest, first, last_seen)
     # När varje version först sågs (hos något hus): de som dök upp inom 2 dygn från den nyaste räknas som aktuella
     with _db() as c:
@@ -3182,8 +3246,9 @@ async def stats(request: Request, me: str = ""):
         "suspected_duplicates": dups,
         "active_days": ACTIVE_DAYS,
         "total_known": len({_canonical_house(amap, h) for h in known if _is_real_house(h)})
-                       - sum(len(v) for v in merged.values()),
-        "new_last_7d": sum(1 for h, f in first.items() if f >= week)
+                       - sum(len(v) for v in merged.values()) - len(one_off),
+        "one_off_written_off": len(one_off),
+        "new_last_7d": sum(1 for h, f in first.items() if f >= week and h not in one_off)
                        - sum(1 for v in merged.values() for o in v if (first.get(o) or "") >= week),
         "house_aliases": len(amap),
         "merged_reinstalls": sum(len(v) for v in merged.values()),
