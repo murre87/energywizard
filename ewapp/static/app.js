@@ -1879,7 +1879,7 @@ function versionFooter() {                             // versionsrad längst ne
   const u = UPD && UPD.status, t = verText();
   if (!t) return "";
   if (u && u.outdated && u.latest)
-    return `<button class="mini" data-a="update" style="width:100%;margin-top:10px">⬆️ ${t} · <span>tryck för att uppdatera</span></button>`;
+    return `<button class="mini" data-a="update" style="width:100%;margin-top:10px;display:block;text-align:center;line-height:1.45;white-space:normal;padding:12px 14px">⬆️ ${t} · <span>tryck för att uppdatera</span></button>`;
   return `<div class="note" style="text-align:center;margin-top:10px">EnergyWizard · ${t}</div>`;
 }
 // ---- Android-appen: ny version (Emil 2026-12-28) ----------------------------------------------------------------------------------

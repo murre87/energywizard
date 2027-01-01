@@ -86,14 +86,14 @@
       <div class="note" style="margin-top:4px;line-height:1.5">${esc(tr("Samma adress för alla hus. Din AI kopplas till just ditt hus med en parningskod som du hämtar här."))}</div>
       <div class="note" style="margin-top:4px;line-height:1.5">${esc(tr("Huset rapporterar live, plan, historik och hälsa till molnplaneraren så att din AI kan läsa dem. Diagnostik och styrning ger du separat tillstånd till när AI:n ansluter."))}</div>
       ${data.cloud_planner ? "" : `<div class="note" style="margin-top:4px;line-height:1.5"><b>${esc(tr("Kräver att molnplaneraren är påkopplad för huset."))}</b></div>`}
-      <div class="seg" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-        <button type="button" class="mini" data-gw-enable="${data.enabled ? "0" : "1"}">${esc(tr(data.enabled ? "AI-anslutningen är på" : "Slå på AI-anslutningen"))}</button>
-        ${data.enabled ? `<button type="button" class="mini" data-gw-pairing="1">${esc(tr("Hämta parningskod"))}</button>` : ""}
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button type="button" class="mini" style="flex:1 1 40%;white-space:normal" data-gw-enable="${data.enabled ? "0" : "1"}">${esc(tr(data.enabled ? "AI-anslutningen är på" : "Slå på AI-anslutningen"))}</button>
+        ${data.enabled ? `<button type="button" class="mini" style="flex:1 1 40%;white-space:normal" data-gw-pairing="1">${esc(tr("Hämta parningskod"))}</button>` : ""}
       </div>
       <div data-gw-code></div>
       <div style="font-weight:700;margin-top:14px">${esc(tr("Välj din AI:"))}</div>
-      <div class="seg" style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
-        ${AIS.map(([n]) => `<button type="button" class="mini${n === ai ? " on" : ""}" data-gw-ai="${esc(n)}" aria-pressed="${n === ai}">${esc(n)}</button>`).join("")}
+      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+        ${AIS.map(([n]) => `<button type="button" class="mini${n === ai ? " on" : ""}" style="flex:1 1 28%;min-width:fit-content;white-space:nowrap;padding:10px 8px" data-gw-ai="${esc(n)}" aria-pressed="${n === ai}">${esc(n)}</button>`).join("")}
       </div>
       <ol style="margin:10px 0 0;padding-left:22px;line-height:1.6">
         ${steps.map((s) => `<li>${esc(tr(s))}</li>`).join("")}
@@ -101,8 +101,8 @@
       </ol>
       <div class="note" style="margin-top:6px">${esc(tr("Stegen kan ändras när AI-apparna uppdateras."))}</div>
       <div class="note" style="margin-top:10px">${esc(tr("MCP-adress att klistra in i AI-appen:"))}</div>
-      <div data-noi18n style="overflow-wrap:anywhere;font-family:monospace;font-size:.85rem;margin-top:2px">${esc(data.mcp_url || "")}</div>
-      <div class="seg" style="margin-top:6px"><button type="button" class="mini" data-gw-copy-url="1">${esc(tr("Kopiera adressen"))}</button></div>
+      <div data-noi18n style="overflow-wrap:break-word;font-family:monospace;font-size:.8rem;line-height:1.5;margin-top:2px">${esc(data.mcp_url || "").replace(/\//g, "/<wbr>")}</div>
+      <div style="margin-top:6px"><button type="button" class="mini" style="width:100%" data-gw-copy-url="1">${esc(tr("Kopiera adressen"))}</button></div>
       <div class="note" style="margin-top:10px">${data.snapshot_ts
         ? esc(tr("Senast rapporterat till din AI:")) + " " + esc(when(data.snapshot_ts))
         : esc(tr("Huset har inte rapporterat ännu."))}</div>
@@ -111,7 +111,7 @@
         <div class="setrow" style="display:block">
           <span>${esc(proposalText(p))}
           <div class="note">${esc(when(p.created_at))}</div></span>
-          <div class="seg" style="display:flex;gap:8px;margin-top:6px">
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
             <button type="button" class="mini" data-gw-decide="1" data-gw-id="${esc(p.id)}">${esc(tr("Bekräfta"))}</button>
             <button type="button" class="mini" data-gw-decide="0" data-gw-id="${esc(p.id)}">${esc(tr("Avvisa"))}</button>
           </div>
@@ -123,7 +123,7 @@
           <span><b>${esc(g.client_name)}</b>
           <div class="note">${esc(scopeText(g.scopes))}</div>
           <div class="note">${esc(tr("Gäller till"))} ${esc(day(g.expires_at))}${g.revoked ? " · " + esc(tr("Återkallad")) : g.expired ? " · " + esc(tr("Utgången")) : ""}</div></span>
-          ${g.revoked || g.expired ? "" : `<div class="seg" style="margin-top:6px"><button type="button" class="mini" data-gw-revoke="${esc(g.id)}">${esc(tr("Återkalla"))}</button></div>`}
+          ${g.revoked || g.expired ? "" : `<div style="margin-top:6px"><button type="button" class="mini" data-gw-revoke="${esc(g.id)}">${esc(tr("Återkalla"))}</button></div>`}
         </div>`).join("")
         : `<div class="note" style="margin-top:4px">${esc(tr("Ingen AI är ansluten ännu."))}</div>`}`;
 
@@ -149,7 +149,7 @@
         box.innerHTML = `
           <div class="note" style="margin-top:10px">${esc(tr("Parningskod (gäller 10 minuter, används en gång):"))}</div>
           <div data-noi18n style="font-family:monospace;font-size:1.3rem;font-weight:700;margin-top:2px">${esc(out.pairing_code || "")}</div>
-          <div class="seg" style="margin-top:6px"><button type="button" class="mini" data-gw-copy-code="1">${esc(tr("Kopiera koden"))}</button></div>`;
+          <div style="margin-top:6px"><button type="button" class="mini" style="width:100%" data-gw-copy-code="1">${esc(tr("Kopiera koden"))}</button></div>`;
         box.querySelector("[data-gw-copy-code]").onclick =
           () => copyText(out.pairing_code || "", toast);
       } catch (e) { if (toast) toast(e.message); }
