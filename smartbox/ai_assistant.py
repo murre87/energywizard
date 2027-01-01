@@ -592,10 +592,27 @@ def _control_count_today(conn, gid):
         "AND ok = 1 AND ts > :s"), {"g": gid, "s": since}).scalar() or 0)
 
 
+_TITLES = {"ew_get_live": "Live house status", "ew_get_plan": "Steering plan",
+           "ew_get_history": "Energy history", "ew_get_health": "House health",
+           "ew_get_diagnostics": "Diagnostics", "ew_control_car": "Control car charging",
+           "ew_propose_change": "Propose a change",
+           "ew_get_proposal_status": "Proposal status"}
+
+
 def tools_for(grant):
-    return [{"name": name, "description": desc, "inputSchema": schema}
-            for name, (scope, desc, schema) in TOOLS.items()
-            if scope in grant["scope_list"]]
+    # Annoteringar krävs av AI-katalogerna (Claude/OpenAI): läs/skriv ärligt märkt.
+    out = []
+    for name, (scope, desc, schema) in TOOLS.items():
+        if scope not in grant["scope_list"]:
+            continue
+        read = scope != SCOPE_CONTROL or name == "ew_get_proposal_status"
+        out.append({"name": name, "title": _TITLES.get(name, name),
+                    "description": desc, "inputSchema": schema,
+                    "annotations": {"title": _TITLES.get(name, name),
+                                    "readOnlyHint": read,
+                                    "destructiveHint": not read,
+                                    "openWorldHint": False}})
+    return out
 
 
 def call_tool(conn, grant, name, args, providers):
