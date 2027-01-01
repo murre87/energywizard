@@ -1255,6 +1255,136 @@ async def ai_decide(request: Request):
     return out
 
 
+# -- Gemensam MCP-gateway: husets sida (2027-01-01) -----------------------------------
+# Samma AI-kort i ewapp och WD (smartbox/static/ai_gateway.js). Ägaren slår på
+# gatewayn, hämtar parningskod och hanterar grants här; huset begär koden från
+# planeraren med sin tenant-nyckel (nyckeln lämnar aldrig huset). Snapshot upp
+# och kommandokö ned går via decide (planner_bridge + ai_gateway_house);
+# verkställande sker här via samma car_command/förslagsväg som appen.
+try:
+    import ai_gateway_house as _gw
+except ImportError:                   # äldre smartbox/: gatewayn är av, ärligt
+    _gw = None
+
+_gw_thread_started = False
+
+
+def _gw_settings_get(key):
+    return ew_settings.get(key) if ew_settings is not None else None
+
+
+def _gw_owner(request: Request):
+    user = _ai_cookie_owner(request)
+    if user is None:
+        raise HTTPException(403, "Det här kan bara administratören ändra")
+    if _gw is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    return user
+
+
+def _gw_loop():
+    """Snapshot var 60:e s (bara påslagen) + bilkommandon var 5:e s.
+    Fel loggas kort och fäller aldrig appen; inget verkställs i skuggläge."""
+    import shadow as _shadow_mod
+    n = 0
+    while True:
+        try:
+            if _gw.gateway_enabled(_gw_settings_get):
+                if n % 12 == 0:
+                    snap = _gw.build_snapshot(_ai_providers(), _shadow_mod.active(),
+                                              os.environ.get("APP_VERSION", "dev"))
+                    with ENGINE.begin() as conn:
+                        _gw.save_snapshot(conn, snap)
+                with ENGINE.begin() as conn:
+                    _gw.process_inbox(conn, _ai_providers()["control_car"],
+                                      _shadow_mod.active)
+        except Exception as e:
+            print(f"AI-gateway: {type(e).__name__}: {str(e)[:120]}", flush=True)
+        n += 1
+        time.sleep(5)
+
+
+def _gw_start():
+    global _gw_thread_started
+    if _gw is None or _gw_thread_started or os.environ.get("EW_NO_WATCH") == "1":
+        return
+    _gw_thread_started = True
+    import threading
+    threading.Thread(target=_gw_loop, daemon=True, name="ew-ai-gateway").start()
+
+
+@app.get("/api/ai/gateway")
+def ai_gateway_overview(request: Request):
+    _gw_owner(request)
+    _gw_start()
+    enabled = _gw.gateway_enabled(_gw_settings_get)
+    out = {"ok": True, "enabled": enabled, "mcp_url": _gw.mcp_url(_gw_settings_get),
+           "cloud_planner": bool(str(_gw_settings_get("planner_token") or "").strip()),
+           "grants": [], "grants_error": None, "pending": [], "snapshot_ts": None}
+    with ENGINE.begin() as conn:
+        _gw.ensure_tables(conn)
+        out["pending"] = _gw.pending_proposals(conn)
+        _snap, out["snapshot_ts"] = _gw.read_snapshot(conn, max_age_s=10 ** 9)
+    if out["cloud_planner"]:
+        try:
+            out["grants"] = _gw.list_grants(_gw_settings_get)
+        except _gw.GatewayError as e:
+            out["grants_error"] = str(e)     # ärligt fel i kortet, ingen tom lista som sanning
+    return out
+
+
+@app.post("/api/ai/gateway/enable")
+async def ai_gateway_enable(request: Request):
+    _gw_owner(request)
+    body = await request.json()
+    if ew_settings is None:
+        raise HTTPException(503, "Inställningarna är inte tillgängliga i den här versionen")
+    ew_settings.update(**{_gw.ENABLED_SETTING: True if body.get("enabled") is True else None})
+    _gw_start()
+    logact(request, "AI-gateway: " + ("påslagen" if body.get("enabled") else "avslagen"))
+    return {"ok": True, "enabled": body.get("enabled") is True}
+
+
+@app.post("/api/ai/gateway/pairing")
+async def ai_gateway_pairing(request: Request):
+    _gw_owner(request)
+    if not _gw.gateway_enabled(_gw_settings_get):
+        raise HTTPException(409, "Slå på AI-anslutningen först")
+    try:
+        out = _gw.request_pairing_code(_gw_settings_get)
+    except _gw.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    logact(request, "AI-gateway: parningskod begärd")
+    return {"ok": True, "pairing_code": out.get("pairing_code"),
+            "expires_in": out.get("expires_in"), "mcp_url": _gw.mcp_url(_gw_settings_get)}
+
+
+@app.post("/api/ai/gateway/revoke")
+async def ai_gateway_revoke(request: Request):
+    _gw_owner(request)
+    body = await request.json()
+    try:
+        _gw.revoke_grant(_gw_settings_get, str(body.get("id") or ""))
+    except _gw.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    logact(request, "AI-gateway: åtkomst återkallad")
+    return {"ok": True}
+
+
+@app.post("/api/ai/gateway/decide")
+async def ai_gateway_decide(request: Request):
+    _gw_owner(request)
+    body = await request.json()
+    try:
+        with ENGINE.begin() as conn:
+            out = _gw.decide_proposal(conn, str(body.get("id") or ""),
+                                      approve=body.get("approve") is True,
+                                      apply_fn=_ai_apply_change)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    logact(request, "AI-förslag (gateway) " + ("bekräftat" if body.get("approve") else "avvisat"))
+    return out
+
 # -- data --------------------------------------------------------------------------------------------------------------
 def states() -> dict:
     if not H._BASE:
@@ -3201,6 +3331,13 @@ def journal_js(request: Request):
 def driver_catalog_js(request: Request):
     import plan_clock
     return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "driver_catalog.js"),
+                            "application/javascript")
+
+
+@app.get("/ai_gateway.js")
+def ai_gateway_js(request: Request):
+    import plan_clock
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_gateway.js"),
                             "application/javascript")
 
 
