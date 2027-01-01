@@ -64,16 +64,23 @@ def test_ingen_sjalvlakning_som_inte_finns():
         assert needle in en, needle
 
 
-def test_watchtower_arligt_ingen_aterstallning():
+def test_autouppdatering_standard_pa_arlig_aterstallning():
+    # Emil 2027-01-01: autouppdatering påslaget som standard för alla,
+    # opt-out kvar, automatisk återställning via uppdateringsvakten.
     for rel in (SV, EN, "docs/compose.js", "docker-compose.enkel.yml",
-                "install.sh", "docs/installation-och-utveckling.md",
+                "docker-compose.yml", "install.sh",
+                "docs/installation-och-utveckling.md",
                 "docs/en/installation-and-development.md"):
         text = read(rel).lower()
-        assert "watchtower" in text, rel
-        assert ("återställning" in text or "rollback" in text), rel
-    # sajtens compose-generator: autoupdate är opt-in (standard nej i HTML)
-    assert 'name="update" value="no" checked' in read(SV)
-    assert 'name="update" value="no" checked' in read(EN)
+        assert ("återställning" in text or "rollback" in text
+                or "tillbaka" in text), rel
+    assert "updater:" in read("docker-compose.enkel.yml")
+    assert "watchtower:" not in read("docker-compose.enkel.yml")
+    assert 'profiles: ["uppdatering"]' not in read("docker-compose.enkel.yml")
+    assert 'profiles: ["uppdatering"]' not in read("docker-compose.yml")
+    # sajtens compose-generator: autoupdate är standard ja i HTML
+    assert 'name="update" value="yes" checked' in read(SV)
+    assert 'name="update" value="yes" checked' in read(EN)
 
 
 def test_android_push_bara_unifiedpush():
@@ -167,7 +174,7 @@ def test_nya_lankar_och_ankare_finns():
         assert target.exists(), href
 
 
-def test_compose_js_bygger_arlig_watchtower_text():
+def test_compose_js_bygger_arlig_uppdateringsvakt_text():
     node = shutil.which("node")
     if not node:
         return  # textlåsen ovan täcker; node finns i CI för cjs-testerna
@@ -175,11 +182,13 @@ def test_compose_js_bygger_arlig_watchtower_text():
         "const {build}=require(process.argv[1]);"
         "const y=build({ha:'docker',mqtt:'none',lan:true,update:true,"
         "tz:'Australia/Perth',lang:'sv'});"
-        "if(!y.includes('utan automatisk återställning'))process.exit(2);"
+        "if(!y.includes('updater:'))process.exit(2);"
+        "if(!y.includes('rullas själv tillbaka'))process.exit(5);"
+        "if(y.includes('watchtower'))process.exit(6);"
         "if(!y.includes('TZ=Australia/Perth'))process.exit(3);"
         "const n=build({ha:'docker',mqtt:'none',lan:true,update:false,"
         "tz:'Europe/Stockholm',lang:'en'});"
-        "if(n.includes('watchtower:'))process.exit(4);"
+        "if(n.includes('updater:'))process.exit(4);"
     )
     r = subprocess.run([node, "-e", script, str(ROOT / "docs/compose.js")],
                        capture_output=True, text=True, timeout=30)

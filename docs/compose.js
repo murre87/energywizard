@@ -19,7 +19,7 @@
         : "ingen Home Assistant: styrning direkt mot utrustningen",
       mqttHa: "MQTT: guiden föreslår Home Assistants broker, lösenordet stannar på servern",
       mqttNew: "egen MQTT-broker utan lösenord, bara för ditt LAN. Sätt lösenord om nätet delas med andra.",
-      upd: "Watchtower: uppdaterar EnergyWizard var sjätte timme till senaste versionen, utan att fråga och utan automatisk återställning. Ta bort tjänsten (och etiketten) om du vill uppdatera själv, eller pinna en version i image-raden för att kunna gå tillbaka.",
+      upd: "Uppdateringsvakten: autouppdatering på som standard. Nya versioner installeras på natten 02-05, provas och rullas själv tillbaka om en version krånglar; en version som fallit provas aldrig automatiskt igen. Stäng av i appens inställningar (eller ta bort tjänsten) om du vill uppdatera själv.",
       updOff: "Uppdatera själv: docker compose pull && docker compose up -d",
       haos: "Du kör Home Assistant OS eller Supervised. Använd tillägget i stället för Docker: en knapp, och token sköts automatiskt. Ärligt märkt: tillägget stöder amd64 och aarch64 (inte 32-bitars armv7) och har ännu inte körts mot en riktig Supervisor-installation — fungerar det inte, öppna ett GitHub-ärende med loggen.",
       addon: "Lägg till i Home Assistant",
@@ -36,7 +36,7 @@
         : "no Home Assistant: control talks to the equipment directly",
       mqttHa: "MQTT: the guide suggests Home Assistant's broker, the password stays on the server",
       mqttNew: "own MQTT broker without a password, for your LAN only. Set a password if the network is shared.",
-      upd: "Watchtower: updates EnergyWizard every six hours to the latest version, without asking and without automatic rollback. Remove the service (and the label) to update yourself, or pin a version in the image line so you can go back.",
+      upd: "Update guard: automatic updates on by default. New versions install at night 02-05, are tested and roll back by themselves if a version misbehaves; a version that failed is never retried automatically. Turn it off in the app settings (or remove the service) to update yourself.",
       updOff: "Update yourself: docker compose pull && docker compose up -d",
       haos: "You run Home Assistant OS or Supervised. Use the add-on instead of Docker: one button, and the token is handled automatically. Honestly labelled: the add-on supports amd64 and aarch64 (not 32-bit armv7) and has not yet been run against a real Supervisor installation — if it does not work, open a GitHub issue with the log.",
       addon: "Add to Home Assistant",
@@ -61,20 +61,20 @@
     } else {
       L.push(`    # ${t.bridge}`, "    ports:", '      - "8503:8503"', '      - "8502:8502"');
     }
-    L.push("    volumes:", "      - ./data:/data", "    environment:", `      - TZ=${tzSafe(a.tz)}`);
+    L.push("    volumes:", "      - ./data:/data", "    environment:", `      - TZ=${tzSafe(a.tz)}`, "      - EW_INSTALL_KIND=allinone");
     if (a.mqtt === "new") L.push(`      - MQTT_HOST=${host ? "127.0.0.1" : "mosquitto"}`);
     if (a.mqtt === "ha") L.push(`    # ${t.mqttHa}`);
     if (a.mqtt === "new") L.push("    depends_on:", "      - mosquitto");
-    if (a.update) L.push("    labels:", "      - com.centurylinklabs.watchtower.enable=true");
     if (a.mqtt === "new") {
       L.push("", `  # ${t.mqttNew}`, "  mosquitto:", "    image: eclipse-mosquitto:2", "    container_name: energywizard-mosquitto",
         "    restart: unless-stopped", "    command: mosquitto -c /mosquitto-no-auth.conf", "    ports:", '      - "1883:1883"',
         "    volumes:", "      - ./mosquitto:/mosquitto/data");
     }
     if (a.update) {
-      L.push("", `  # ${t.upd}`, "  watchtower:", "    image: nickfedor/watchtower:latest", "    container_name: energywizard-watchtower",
-        "    restart: unless-stopped", "    command: --label-enable --cleanup --interval 21600", "    volumes:",
-        "      - /var/run/docker.sock:/var/run/docker.sock");
+      L.push("", `  # ${t.upd}`, "  updater:", "    image: ghcr.io/murre87/energywizard-updater:latest", "    container_name: energywizard-updater",
+        "    restart: unless-stopped", "    volumes:",
+        "      - /var/run/docker.sock:/var/run/docker.sock", "      - ./data:/data",
+        "    environment:", `      - TZ=${tzSafe(a.tz)}`, "      - EW_INSTALL_KIND=allinone");
     } else {
       L.push(`# ${t.updOff}`);
     }

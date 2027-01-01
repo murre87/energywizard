@@ -32,33 +32,19 @@ services:
       # adress" trots att pumpen fungerar (Emil 2026-12-28). Tom = ingen pump.
       - PUMP_IP=${PUMP_IP:-}
       - PUMP_IP_FALLBACK=${PUMP_IP_FALLBACK:-}
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
-
-  # Uppdaterar EnergyWizard av sig själv var sjätte timme till SENASTE versionen,
-  # utan att fråga och utan automatisk återställning om en version krånglar.
-  # Vill du bestämma själv: ta bort watchtower-tjänsten och etiketten ovan och
-  # uppdatera med "docker compose pull && docker compose up -d", eller pinna en
-  # version i image-raden (t.ex. ghcr.io/murre87/energywizard:1.2.355) så att du
-  # kan gå tillbaka. Avinstallera: slå på skuggläge/stäng av styrningen först och
-  # låt systemet släppa prylarna innan du tar bort containern.
-  watchtower:
-    image: nickfedor/watchtower:latest
-    container_name: energywizard-watchtower
-    restart: unless-stopped
-    command: --label-enable --cleanup --interval 21600
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-
-  # Uppdateringsvakten (provkörning med automatisk återgång): bara via
-  # profilen "uppdatering" + EW_UPDATE_TRIAL=1, se docker-compose.yml.
-  # Stäng då av watchtower för EnergyWizard (ta bort tjänsten ovan eller
-  # etiketten) så de inte kappkör om samma container.
+  # Uppdateringsvakten: autouppdatering är påslaget som standard (opt-out i
+  # appens/webbens inställningar). Nya versioner installeras på natten
+  # 02-05, provas och rullas själv tillbaka om en version krånglar; en
+  # version som fallit provas aldrig automatiskt igen och skuggläget
+  # flippas aldrig till skarpt. Vill du bestämma själv: stäng av
+  # autouppdatering i inställningarna (eller EW_AUTO_UPDATE=0) och
+  # uppdatera med "docker compose pull && docker compose up -d".
+  # Avinstallera: slå på skuggläge/stäng av styrningen först och låt
+  # systemet släppa prylarna innan du tar bort containern.
   updater:
     image: ghcr.io/murre87/energywizard-updater:latest
     container_name: energywizard-updater
     restart: unless-stopped
-    profiles: ["uppdatering"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./data:/data

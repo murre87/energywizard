@@ -1,10 +1,9 @@
 """updater_agent.py - uppdateringsvakten för Docker (compose + allt-i-ett).
 
-Egen liten container (compose-profilen "uppdatering") med docker-socket.
+Egen liten container (standardtjänst i compose-filerna) med docker-socket.
 Ägaren kan trycka på uppdateringsknappen, och med autouppdatering på
-(standard, opt-out i inställningarna) hämtar vakten själv nya bilder i
-lugnt nattfönster 02-05 - men bara bakom flaggan EW_UPDATE_TRIAL tills
-Emil testat och godkänt för flottan. Provet armeras i
+(standard för alla, opt-out i inställningarna, Emil 2027-01-01) hämtar
+vakten själv nya bilder i lugnt nattfönster 02-05. Provet armeras i
 /data/update_trial.json (smartbox/update_trial.py). Då:
 
 1. Hämtar de nya EnergyWizard-bilderna pinnade på digest. Med
@@ -310,8 +309,8 @@ def _env_value(env_list, key):
 
 
 def maybe_auto(docker, now=None):
-    """Autouppdatering (default på, opt-out): i lugnt fönster, bakom
-    flaggan, hämtar vakten själv latest-bilderna. Skiljer sig någon från
+    """Autouppdatering (default på, opt-out): i lugnt fönster hämtar
+    vakten själv latest-bilderna. Skiljer sig någon från
     den körande bilden armeras ett prov (trigger=auto) och körs direkt -
     samma hälsoprov och automatiska återgång som knappen. En version som
     redan fallit/rullats tillbaka provas aldrig automatiskt igen.
