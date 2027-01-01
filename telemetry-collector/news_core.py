@@ -44,8 +44,23 @@ def issue_time(issue_id):
         return None
 
 
+def issue_published_time(issue):
+    """När en utgåva blir synlig i appen: veckoutgåvor torsdag kl 11 (issue_time), extrautgåvor vid sin
+    uttryckliga published_at (ISO 8601; utan tidszon räknas Europe/Stockholm). Ogiltig published_at
+    publicerar aldrig — en trasig extrautgåva ska inte smita ut med fel datum."""
+    raw = issue.get("published_at")
+    if raw is None:
+        return issue_time(issue.get("id"))
+    try:
+        t = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except Exception:
+        return None
+    return t.replace(tzinfo=ZoneInfo("Europe/Stockholm")) if t.tzinfo is None else t
+
+
 def published_issues(lang, limit=8, now=None, folder=None):
-    """Utgåvor vars torsdag kl 11 passerat, nyast först, med texterna på språket (annars engelska). Kommande utgåvor syns aldrig."""
+    """Utgåvor vars publiceringstid passerat (veckoutgåvor torsdag kl 11, extrautgåvor published_at),
+    nyast först, med texterna på språket (annars engelska). Kommande utgåvor syns aldrig."""
     now = now or datetime.now(timezone.utc)
     out = []
     for path in glob.glob(os.path.join(folder or NEWS_DIR, "*.json")):
@@ -54,7 +69,7 @@ def published_issues(lang, limit=8, now=None, folder=None):
         except Exception:
             continue
         iid = str(issue.get("id") or os.path.basename(path)[:-5])
-        t = issue_time(iid)
+        t = issue_published_time(issue)
         if t is None or t > now:
             continue
         def pick(d):
