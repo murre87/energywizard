@@ -1320,3 +1320,4 @@ html[data-glass] .big.nocable, html[data-glass] .mini.nocable { background:var(-
 .panel h3 { line-height:1.35; padding-top:4px; }
 #sheet .panel { padding-top:calc(18px + env(safe-area-inset-top)); }
 @media (max-width:380px) { .panel .segtabs button { font-size:.7rem; } }
+.svperiod { flex-basis:100%; }

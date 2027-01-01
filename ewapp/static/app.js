@@ -736,12 +736,12 @@ function svLine() {                                       // besparingen på en 
   const pillHtml = b ? savPills(b, u) : "";
   const pills = pillHtml
     ? pillHtml.replace("</div>", `<button class="link" data-a="benefit" style="margin-left:auto">Se alla poster</button></div>`)
-    : (useHero && b ? `<div class="note" style="flex-basis:100%"><button class="link" data-a="benefit">Se alla poster</button></div>` : "");
+    : (useHero && b ? `<div class="note svperiod"><button class="link" data-a="benefit">Se alla poster</button></div>` : "");
   const title = useHero ? (hasBenSup ? "Total ekonomisk nytta inkl. solel och elstöd" : "Total ekonomisk nytta inkl. solel") : "Sparat mot ett vanligt hushåll";
   // Netto-snittpris för vald period: (köpt kr inkl. avgifter − sålt kr) / köpta kWh, samma som wd.
   // Saknas köpta kWh är avg_net null och raden visas inte (aldrig 0); negativt visas ärligt.
   const avgNet = SV.money && SV.money[svPeriod] ? SV.money[svPeriod].avg_net : null;
-  const avgNetHtml = avgNet == null ? "" : `<div class="note" style="flex-basis:100%"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
+  const avgNetHtml = avgNet == null ? "" : `<div class="note svperiod"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
   // Jämförelsen med båda beloppen (Emil 2027-01-01: stapeln gick ej förstå):
   // samma köpta el, bara elpriset inkl. moms. paid_kr = ditt hus, +saved_kr = vanligt hushåll.
   const periodLbl = { today: "Idag hittills", week: "Senaste 7 dagarna", month: "Denna månad hittills", all: "Sedan start" }[svPeriod] || "";
@@ -757,7 +757,7 @@ function svLine() {                                       // besparingen på en 
     </div>`;
   }
   return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--ok, var(--acc))" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>${avgNetHtml}
-    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${useHero ? "" : `<div class="note" style="flex-basis:100%">${periodLbl}${p.days > 1 ? ` · ${p.days} dagar med data` : ""}</div>`}${compare}${pills}${useHero ? "" : svSince()}</section>`;
+    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${useHero ? "" : `<div class="note svperiod">${periodLbl}${p.days > 1 ? ` · ${p.days} dagar med data` : ""}</div>`}${compare}${pills}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
   const a = SV && SV.periods && SV.periods.all;
@@ -766,7 +766,7 @@ function svSince() {                                      // sparat sedan Energy
   if (b && savPills(b, moneyUnit())) return "";  // redan visat i sv-pills ovan
   const hasSup = Boolean(b && b.items && b.items.some((it) => it.key === "support"));
   const v = b ? b.total_kr : a.saved_kr, lbl = b ? (hasSup ? "Total nytta inkl. solel och elstöd sedan start" : "Total nytta inkl. solel sedan start") : "Sedan start";
-  return `<div class="note" style="flex-basis:100%">${lbl}${a.since ? " (" + a.since + ")" : ""}: <b style="color:${v >= 0 ? "var(--ok, var(--acc))" : "var(--bad)"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${moneyUnit()}</b>${b ? ` <button class="link" data-a="benefit">Se alla poster</button>` : ""}</div>`;
+  return `<div class="note svperiod">${lbl}${a.since ? " (" + a.since + ")" : ""}: <b style="color:${v >= 0 ? "var(--ok, var(--acc))" : "var(--bad)"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${moneyUnit()}</b>${b ? ` <button class="link" data-a="benefit">Se alla poster</button>` : ""}</div>`;
 }
 const BEN_LBL = { timing: ["Prisstyrning av köpt el", "mot vanligt hushåll + kvällsladdning (17–21)"], solar_self: ["Solel som huset använt", "värderad till fullt köppris (nät, skatt, moms)"], solar_sold: ["Såld solel", "intäkt för el som exporterats"], spa_eco: ["Spabadets eco-styrning", "sparade kWh vid badtider (inkl. nät, skatt, moms)"], neg_export: ["Undviken minusprisexport", "strypt export när spotpriset var negativt"], support: ["Uppskattat elstöd", "ersättning för köpt el, betalas ut separat"] };
 function benefitSheet() {
