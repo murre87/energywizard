@@ -30,7 +30,8 @@ def _pkce():
 
 def _grant(conn, scopes=("ew.read",), days=30, limit=2):
     client = ai.register_client(conn, {"client_name": "TestAI",
-                                       "redirect_uris": ["https://ai.example/cb"]})
+                                       "redirect_uris": ["https://ai.example/cb"],
+                                       "token_endpoint_auth_method": "none"})
     _verifier, challenge = _pkce()
     rid = ai.create_auth_request(conn, {
         "response_type": "code", "client_id": client["client_id"],
@@ -88,7 +89,8 @@ def test_utdata_saneras(conn):
 
 
 def test_pkce_och_engangskod(conn):
-    client = ai.register_client(conn, {"redirect_uris": ["https://ai.example/cb"]})
+    client = ai.register_client(conn, {"redirect_uris": ["https://ai.example/cb"],
+                                       "token_endpoint_auth_method": "none"})
     _v, challenge = _pkce()
     rid = ai.create_auth_request(conn, {
         "response_type": "code", "client_id": client["client_id"],
@@ -241,7 +243,8 @@ def test_http_flode_register_samtycke_token_mcp(tmp_path, monkeypatch):
     assert meta.status_code == 200 and meta.json()["code_challenge_methods_supported"] == ["S256"]
 
     reg = client.post("/oauth/register", json={
-        "client_name": "TestAI", "redirect_uris": ["https://ai.example/cb"]})
+        "client_name": "TestAI", "redirect_uris": ["https://ai.example/cb"],
+        "token_endpoint_auth_method": "none"})
     assert reg.status_code == 201
     cid = reg.json()["client_id"]
     verifier, challenge = _pkce()
