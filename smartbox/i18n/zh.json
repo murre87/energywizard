@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "加熱熱水",
   "Öka": "增加",
   "Minska": "減少",
-  "dolda": "已隱藏"
+  "dolda": "已隱藏",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "点按一次即可保存找到的所有设备 — 下面的步骤供想自己检查的人使用。控制从影子模式开始，验证通过后才会正式启用。",
+  "Sökningen misslyckades. Ingenting är sparat.": "搜索失败。没有任何内容被保存。"
 }

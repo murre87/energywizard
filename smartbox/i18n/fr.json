@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "chauffe l'eau",
   "Öka": "Augmenter",
   "Minska": "Diminuer",
-  "dolda": "masquées"
+  "dolda": "masquées",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "Un appui enregistre tout ce qui a été trouvé — les étapes ci-dessous sont pour ceux qui veulent vérifier eux-mêmes. Le contrôle démarre en mode ombre et ne devient actif que lorsque la vérification est verte.",
+  "Sökningen misslyckades. Ingenting är sparat.": "La recherche a échoué. Rien n'est enregistré."
 }

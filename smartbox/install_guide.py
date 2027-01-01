@@ -132,6 +132,91 @@ def _price_area_suggestion(country, lat, lon):
     return price_area_guess.suggest(country, lat, lon, entities)
 
 
+
+# ------------------------------------------------- ett tryck (punkt 2)
+# Bara 3 av 454 nya hus fick utrustning sparad: guiden ställde sex
+# frågor och sparknappen satt i sista steget, trots att skanningen
+# redan hittat utrustningen och kryssen var förvalda. Förslaget nedan
+# är det systemet hittat själv, med verkliga namn/värden ur
+# skanningen, så guiden kan visa "Vi hittade: ..." överst med ett
+# tryck som sparar allt. Stegen finns kvar för den som vill
+# kontrollera själv. Ingenting här sparar eller styr: det är bara
+# förslaget användaren godkänner, och sparandet går samma väg som
+# förut (en ägare per enhet, skuggläge tills verifieringen är grön).
+_PROPOSAL_KINDS = (
+    ("heat_pump", "värmepump", "varme"),
+    ("solar", "solceller", "sol_batteri"),
+    ("battery", "husbatteri", "sol_batteri"),
+    ("spa", "spabad", "sol_batteri"),
+    ("power_meter", "elmätare", "huvudmatare"),
+)
+
+
+def _proposal_name(item: dict, fallback: str) -> str:
+    for key in ("device_name", "name", "driver"):
+        value = str(item.get(key) or "").strip()
+        if value:
+            return value
+    return fallback
+
+
+def proposal(discovery: dict | None) -> dict:
+    """Hittad utrustning som ett godkänn-förslag med verkliga värden.
+
+    Varje rad: kind (svensk nyckel som redan finns i i18n), name
+    (skanningens verkliga namn, aldrig påhittat), detail (drivrutin/
+    entitet/batteristorlek som skanningen faktiskt läste, annars
+    tom), step (guidesteget raden hör till) och needs_input (bil
+    utan känd batteristorlek: storleken gissas aldrig, så ett tryck
+    pekar till bilsteget i stället för att spara fel).
+    one_press är sant bara när något hittats och inget saknar
+    användarens enda nödvändiga uppgift.
+    """
+    d = discovery if isinstance(discovery, dict) else {}
+    rows = []
+    for key, kind, step in _PROPOSAL_KINDS:
+        item = d.get(key)
+        if not isinstance(item, dict) or not item:
+            continue
+        detail = ""
+        entities = item.get("entities")
+        if isinstance(entities, dict):
+            detail = str(entities.get("import_w")
+                         or entities.get("power_w") or "")
+        if not detail:
+            for field in ("pv_power_entity", "soc_entity",
+                          "current_temp_entity", "driver"):
+                if item.get(field):
+                    detail = str(item[field])
+                    break
+        rows.append({"kind": kind, "step": step,
+                     "name": _proposal_name(item, kind),
+                     "detail": detail, "needs_input": False})
+    for car in d.get("cars") or []:
+        if not isinstance(car, dict):
+            continue
+        kwh = car.get("configured_kwh") or car.get("battery_kwh_suggestion")
+        rows.append({"kind": "elbil", "step": "bil_laddare",
+                     "name": _proposal_name(car, "elbil"),
+                     "detail": f"{kwh} kWh" if kwh else "",
+                     "needs_input": not bool(kwh)})
+    for charger in d.get("chargers") or []:
+        if isinstance(charger, dict):
+            rows.append({"kind": "laddbox", "step": "bil_laddare",
+                         "name": _proposal_name(charger, "laddbox"),
+                         "detail": str(charger.get("driver") or ""),
+                         "needs_input": False})
+    for radiator in d.get("radiators") or []:
+        if isinstance(radiator, dict):
+            rows.append({"kind": "element/luft-luft", "step": "varme",
+                         "name": _proposal_name(radiator,
+                                                "element/luft-luft"),
+                         "detail": str(radiator.get("area") or ""),
+                         "needs_input": False})
+    return {"rows": rows, "found": len(rows),
+            "one_press": bool(rows) and not any(
+                r["needs_input"] for r in rows)}
+
 def normalize_progress(body) -> dict:
     """Sparat läge i checklistan: vilket steg man är på och vilka som är klara.
 
@@ -172,5 +257,6 @@ def build_guide(discovery: dict | None = None, known: dict | None = None,
     }
     steps = [{**s, "found": found[s["id"]]} for s in STEPS]
     return {"steps": steps, "known": known, "meters": meters,
+            "proposal": proposal(d),
             "recommended_meter": recommended_meter(d.get("power_sensors") or []),
             "progress": normalize_progress(progress)}

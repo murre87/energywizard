@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "給湯を加熱",
   "Öka": "増やす",
   "Minska": "減らす",
-  "dolda": "非表示"
+  "dolda": "非表示",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "ワンタップで見つかったものすべてを保存します — 下のステップは自分で確認したい人向けです。制御はシャドーモードで始まり、検証がグリーンになって初めて本格稼働します。",
+  "Sökningen misslyckades. Ingenting är sparat.": "検索に失敗しました。何も保存されていません。"
 }

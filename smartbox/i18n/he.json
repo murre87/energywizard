@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "מחמם מים",
   "Öka": "הגדלה",
   "Minska": "הקטנה",
-  "dolda": "מוסתרים"
+  "dolda": "מוסתרים",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "לחיצה אחת שומרת את כל מה שנמצא — השלבים למטה הם למי שרוצה לבדוק בעצמו. הבקרה מתחילה במצב צל והופכת לפעילה רק כשהאימות ירוק.",
+  "Sökningen misslyckades. Ingenting är sparat.": "החיפוש נכשל. שום דבר לא נשמר."
 }

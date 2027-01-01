@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "يسخّن الماء",
   "Öka": "زيادة",
   "Minska": "إنقاص",
-  "dolda": "مخفية"
+  "dolda": "مخفية",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "نقرة واحدة تحفظ كل ما تم العثور عليه — الخطوات أدناه لمن يريد التحقق بنفسه. يبدأ التحكم في وضع الظل ولا يصبح فعليًا إلا عندما يكون التحقق أخضر.",
+  "Sökningen misslyckades. Ingenting är sparat.": "فشل البحث. لم يتم حفظ أي شيء."
 }

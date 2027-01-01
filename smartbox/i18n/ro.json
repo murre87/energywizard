@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "încălzește apa",
   "Öka": "Mărește",
   "Minska": "Micșorează",
-  "dolda": "ascunse"
+  "dolda": "ascunse",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "O apăsare salvează tot ce a fost găsit — pașii de mai jos sunt pentru cine vrea să verifice singur. Controlul începe în modul umbră și devine activ abia când verificarea este verde.",
+  "Sökningen misslyckades. Ingenting är sparat.": "Căutarea a eșuat. Nimic nu este salvat."
 }
