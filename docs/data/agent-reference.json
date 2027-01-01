@@ -495,6 +495,24 @@
    },
    {
     "method": "GET",
+    "path": "/api/lamp-menu",
+    "handler": "lamp_menu_get",
+    "summary": "Oregistrerad ägare ser sina grupper men kan inte ändra dem."
+   },
+   {
+    "method": "POST",
+    "path": "/api/lamp-menu",
+    "handler": "lamp_menu_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/lamp-menu/entities",
+    "handler": "lamp_menu_entities",
+    "summary": ""
+   },
+   {
+    "method": "GET",
     "path": "/api/lights",
     "handler": "lights",
     "summary": ""
@@ -885,6 +903,12 @@
    },
    {
     "method": "GET",
+    "path": "/api/why",
+    "handler": "why_api",
+    "summary": "Varför gjorde huset så här? Beslut per enhet + senaste växlingarna."
+   },
+   {
+    "method": "GET",
     "path": "/api/widget/summary",
     "handler": "widget_summary_endpoint",
     "summary": ""
@@ -971,6 +995,18 @@
     "method": "GET",
     "path": "/planskyline.js",
     "handler": "planskyline_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/stram.css",
+    "handler": "stramcss",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/stram.js",
+    "handler": "stramjs",
     "summary": ""
    },
    {

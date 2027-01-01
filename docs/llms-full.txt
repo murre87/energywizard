@@ -117,7 +117,7 @@ https://murre87.github.io/energywizard/demo/ — Runs the production battery pla
 
 The app (ewapp) and web dashboard HTTP routes below are the product's own login-protected UI APIs, listed for orientation and debugging. They are not a stable public API and require the house login and role. Agents acting for a user must use MCP above, never the user's password.
 
-### App (ewapp) (132 routes)
+### App (ewapp) (138 routes)
 
 - GET / (index)
 - GET /.well-known/oauth-authorization-server (ai_oauth_metadata)
@@ -169,6 +169,9 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - POST /api/home/{what} (home_action)
 - GET /api/journal (journal_api) — Installationens logg (smartbox/ew_journal.py) - bara ägaren.
 - GET /api/journal/download (journal_download)
+- GET /api/lamp-menu (lamp_menu_get) — Oregistrerad ägare ser sina grupper men kan inte ändra dem.
+- POST /api/lamp-menu (lamp_menu_save)
+- GET /api/lamp-menu/entities (lamp_menu_entities)
 - GET /api/lights (lights)
 - POST /api/lights (lights_action)
 - GET /api/log (get_log)
@@ -234,6 +237,7 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - POST /api/update-trial-rollback (api_update_trial_rollback)
 - POST /api/update-trial-start (api_update_trial_start)
 - GET /api/version (version)
+- GET /api/why (why_api) — Varför gjorde huset så här? Beslut per enhet + senaste växlingarna.
 - GET /api/widget/summary (widget_summary_endpoint)
 - GET /app.js (appjs)
 - GET /driver_catalog.js (driver_catalog_js)
@@ -249,6 +253,8 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - POST /oauth/token (ai_token)
 - GET /planclock.js (planclock_js)
 - GET /planskyline.js (planskyline_js)
+- GET /stram.css (stramcss)
+- GET /stram.js (stramjs)
 - GET /style.css (css)
 - GET /sw.js (sw)
 
