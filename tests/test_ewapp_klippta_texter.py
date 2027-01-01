@@ -90,7 +90,9 @@ def test_versionsrad_synlig_och_tryckbar_app_och_wd():
     uppdatera. Förr syntes version bara i Inställningar (app) resp.
     som banner när huset låg >2 versioner efter och inte avfärdat (WD).
     Nu: versionsrad alltid i appens huvud + Inställningar och på WD:s
-    Översikt, tryckbar med provkörning/rollback när nyare finns."""
+    Översikt, tryckbar med provkörning/rollback när nyare finns.
+    Emil 2027-01-01: diskret i headern (vX ✓ / ⬆ vX → vY), stora
+    Översikt-kortet bara när nyare version väntar."""
     js = open(os.path.join(ROOT, "ewapp", "static", "app.js"),
               encoding="utf-8").read()
     assert "function verText()" in js
@@ -100,7 +102,8 @@ def test_versionsrad_synlig_och_tryckbar_app_och_wd():
     wd = open(os.path.join(ROOT, "webdashboard", "static", "app.js"),
               encoding="utf-8").read()
     assert "const verRow =" in wd and "<span>senaste</span>" in wd
-    assert "const slim =" in wd
+    assert "Versionsraden bor diskret i headern" in wd
+    assert 'badge.textContent = (status === "update_available" ? "⬆ v" : "v")' in wd
     assert 'id="updnow"' in wd and "api/update-trial-start" in wd
     # nya texter i alla 14 kataloger (sv är källspråk, 15 totalt)
     import glob

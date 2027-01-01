@@ -2070,8 +2070,11 @@ async function renderOversikt() {
     // tryckbar och uppdaterar med provkörning/rollback (updnow nedan);
     // avfärdad banner eller <=2 versioner efter ger en smal rad i stället
     // för ingenting.
-    const slim = !st.outdated || !st.latest || st.banner_due === false
-      || localStorage.getItem("ew_update_dismissed_" + st.latest) === "1";
+    // Versionsraden bor diskret i headern (Emil 2027-01-01); kort på Översikt
+    // bara när en nyare version faktiskt väntar och bannern är förfallen.
+    if (!st.outdated || !st.latest || st.banner_due === false
+      || localStorage.getItem("ew_update_dismissed_" + st.latest) === "1") return;
+    const slim = false;
     const verRow = `<span>Du kör</span> v${esc(st.running || "?")}${st.latest ? ` · <span>senaste</span> v${esc(st.latest)}${st.outdated ? "" : " ✓"}` : ""}`;
     const how = st.kind === "addon" ? "Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera" : st.install === "commit" ? "docker pull ghcr.io/murre87/energywizard:latest och starta om containern (eller Watchtower)" : "docker compose pull (eller Watchtower)";
     const behind = st.versions_behind != null ? ` <span>Du ligger ${st.versions_behind} versioner efter.</span>` : "";
@@ -2118,11 +2121,7 @@ async function renderOversikt() {
       // kör/senaste och Uppdatera-knappen ska alltid finnas kvar.
       localStorage.setItem("ew_update_dismissed_" + st.latest, "1");
       const card = document.getElementById("updbanner");
-      if (card) {
-        card.style.borderColor = ""; card.style.padding = "10px 14px";
-        const leadEl = card.querySelector("b"); if (leadEl) leadEl.innerHTML = verRow;
-        disBtn.remove();
-      }
+      if (card) card.remove();   // versionsraden i headern finns alltid kvar
     };
   }).catch(() => {});
   const loadShadow = (attempt = 0) => api("api/shadow").then((sh) => {                       // skuggläget syns i sin plats överst, så ingen tror att huset styrs
@@ -4042,7 +4041,17 @@ function setupVisible() {
   const f = document.getElementById("setupform");
   return !!(f && f.style.display !== "none");
 }
-async function api(path, opts) {
+const _apiInFlight = new Map();
+function api(path, opts) {
+  // Samma GET samtidigt (Översikt hämtade api/overview tre gånger parallellt:
+  // klassiska vyn, wd2-huvudet och header-temperaturerna) delar ett anrop.
+  const isGet = !opts || !opts.method || opts.method === "GET";
+  if (isGet && _apiInFlight.has(path)) return _apiInFlight.get(path);
+  const p = _apiFetch(path, opts);
+  if (isGet) { _apiInFlight.set(path, p); const done = () => { if (_apiInFlight.get(path) === p) _apiInFlight.delete(path); }; p.then(done, done); }
+  return p;
+}
+async function _apiFetch(path, opts) {
   const r = await fetch(path, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts });
   // Batch 3 punkt 3: en 401 under första installationen får aldrig kasta
   // användaren ur setupflödet till login (formuläret försvann mitt i).
@@ -9390,7 +9399,13 @@ function showRunningVersion(running, status = "unknown") {
     unknown: "Versionsstatus okänd",
   };
   const label = `${running} · ${I18N.tr(labels[status] || labels.unknown)}`;
-  badge.textContent = /^[0-9a-f]{40}$/.test(running) ? running.slice(0, 7) : running;
+  const shown = /^[0-9a-f]{40}$/.test(running) ? running.slice(0, 7) : running;
+  badge.textContent = (status === "update_available" ? "⬆ v" : "v") + shown + (status === "up_to_date" ? " ✓" : "");
+  badge.style.cursor = status === "update_available" ? "pointer" : "";
+  badge.onclick = status === "update_available" ? () => {
+    const b = document.getElementById("updnow");
+    if (b) b.click(); else openPage("system");
+  } : null;
   badge.dataset.running = running;
   badge.dataset.status = status;
   badge.title = label;

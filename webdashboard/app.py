@@ -1595,7 +1595,7 @@ def _comfort_payload(cfg):
 
 
 @app.get("/api/verification")
-async def verification_get(request: Request):
+def verification_get(request: Request):
     """Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet
     är alltid på — det ingår som egen post och väntar aldrig på verifieringen."""
     import shadow
@@ -3731,7 +3731,7 @@ def _hot_water(row) -> dict:
 
 
 @app.get("/api/overview")
-async def overview(request: Request):
+def overview(request: Request):
     """Fas B, sida 1 (Översikt): beslutsbanner + de åtta nyckeltalen, portade från
     smartdashboard/app.py:s page_overview() (samma SQL, samma fält - bara flyttat
     bakom ett JSON-API istället för Streamlit-rendering)."""
@@ -4692,6 +4692,10 @@ async def api_plan():
             return plan_service.compute(c, now or _wall)
     from starlette.concurrency import run_in_threadpool            # klientens nätanrop (högst 1,5 s) ska inte blockera webbens händelseslinga
     base = await run_in_threadpool(lambda: core_read.serve("plan", "plan", local, plain=contracts.plain))
+    return await run_in_threadpool(lambda: _plan_tail(base, now, nordpool, plan_service))
+
+
+def _plan_tail(base, now, nordpool, plan_service):
     with ENGINE.connect() as c:
         prices = plan_service.load_prices(c)
         try:                       # bilarnas mål till planklockan: närmaste påslagna schema idag eller imorgon
@@ -4739,7 +4743,7 @@ def _car_goals(sched, now):
 
 
 @app.get("/api/flow")
-async def api_flow():
+def api_flow():
     """Översiktens levande bild: vad som drar/ger el just nu, bara det huset har (read_services.py / live_flow.py)."""
     import read_services
     with ENGINE.connect() as c:
@@ -4862,7 +4866,7 @@ def _house_parts():
 
 
 @app.get("/api/planclock")
-async def api_planclock():
+def api_planclock():
     """Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som mobilappen)."""
     import read_services
     cars, _spa, _heat = _house_parts()
@@ -4976,7 +4980,7 @@ async def api_hidden_loads_marks(request: Request):
 
 
 @app.get("/api/consumption")
-async def api_consumption():
+def api_consumption():
     """Elförbrukning-sidan: fasströmmar/effekt just nu + senaste förklarade uppdelningen
     (load_breakdown - EV/pump/spa/oförklarat) och effektvaktens status."""
     with ENGINE.connect() as c:
