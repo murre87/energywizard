@@ -213,6 +213,12 @@
    },
    {
     "method": "GET",
+    "path": "/.well-known/oauth-protected-resource/mcp",
+    "handler": "ai_resource_metadata",
+    "summary": ""
+   },
+   {
+    "method": "GET",
     "path": "/ai_assistant.js",
     "handler": "ai_assistant_js",
     "summary": ""
@@ -954,6 +960,12 @@
    {
     "method": "GET",
     "path": "/.well-known/oauth-protected-resource",
+    "handler": "ai_resource_metadata_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/.well-known/oauth-protected-resource/mcp",
     "handler": "ai_resource_metadata_wd",
     "summary": ""
    },

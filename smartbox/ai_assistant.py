@@ -105,7 +105,8 @@ def scrub_payload(obj, _depth=0):
 _DDL = [
     """CREATE TABLE IF NOT EXISTS ai_clients (
         client_id TEXT PRIMARY KEY, name TEXT NOT NULL,
-        redirect_uris TEXT NOT NULL, created_at BIGINT NOT NULL)""",
+        redirect_uris TEXT NOT NULL, created_at BIGINT NOT NULL,
+        client_secret_hash TEXT, auth_method TEXT NOT NULL DEFAULT 'none')""",
     """CREATE TABLE IF NOT EXISTS ai_auth_requests (
         id TEXT PRIMARY KEY, client_id TEXT NOT NULL, redirect_uri TEXT NOT NULL,
         state TEXT, code_challenge TEXT NOT NULL, scopes TEXT NOT NULL,
@@ -137,6 +138,14 @@ _DDL = [
 def ensure_tables(conn):
     for ddl in _DDL:
         conn.execute(text(ddl))
+    # Migrering för befintliga installationer (konfidentiella klienter, 2027-01-01):
+    # Muse m.fl. kräver client_secret-flöde, publika PKCE-klienter ska fortsätta funka.
+    for col in ("client_secret_hash TEXT", "auth_method TEXT NOT NULL DEFAULT 'none'"):
+        try:
+            with conn.begin_nested():
+                conn.execute(text(f"ALTER TABLE ai_clients ADD COLUMN {col}"))
+        except Exception:
+            pass  # kolumnen finns redan
 
 
 def audit(conn, grant, tool, ok, detail=""):
@@ -164,24 +173,104 @@ def _valid_redirect(uri):
     return u.scheme == "http" and u.hostname in ("localhost", "127.0.0.1", "::1")
 
 
+AUTH_METHODS = ("none", "client_secret_basic", "client_secret_post")
+
+
 def register_client(conn, body):
     ensure_tables(conn)
     uris = [str(u) for u in (body.get("redirect_uris") or []) if _valid_redirect(u)]
     if not uris:
         raise ValueError("redirect_uris must contain at least one https (or localhost) URI")
     name = str(body.get("client_name") or "AI-assistent")[:80]
+    # RFC 7591: utelämnad metod = client_secret_basic. Vissa AI (Muse) vägrar
+    # publik klient och kräver Klient-id manuellt om bara "none" erbjuds.
+    method = str(body.get("token_endpoint_auth_method") or "client_secret_basic")
+    if method not in AUTH_METHODS:
+        raise ValueError(f"token_endpoint_auth_method must be one of {AUTH_METHODS}")
     cid = "ewai_" + secrets.token_urlsafe(18)
-    conn.execute(text("INSERT INTO ai_clients (client_id, name, redirect_uris, created_at) "
-                      "VALUES (:c, :n, :u, :t)"),
-                 {"c": cid, "n": name, "u": json.dumps(uris), "t": _now()})
-    return {"client_id": cid, "client_name": name, "redirect_uris": uris,
-            "grant_types": ["authorization_code", "refresh_token"],
-            "response_types": ["code"], "token_endpoint_auth_method": "none"}
+    secret = None if method == "none" else secrets.token_urlsafe(32)
+    now = _now()
+    conn.execute(text("INSERT INTO ai_clients (client_id, name, redirect_uris, created_at, "
+                      "client_secret_hash, auth_method) VALUES (:c, :n, :u, :t, :h, :m)"),
+                 {"c": cid, "n": name, "u": json.dumps(uris), "t": now,
+                  "h": _hash(secret) if secret else None, "m": method})
+    out = {"client_id": cid, "client_id_issued_at": now, "client_name": name,
+           "redirect_uris": uris,
+           "grant_types": ["authorization_code", "refresh_token"],
+           "response_types": ["code"], "token_endpoint_auth_method": method,
+           "scope": " ".join(parse_scopes(body.get("scope")) if body.get("scope")
+                             else ALL_SCOPES)}
+    if secret:
+        out["client_secret"] = secret
+        out["client_secret_expires_at"] = 0
+    return out
+
+
+def _check_client_auth(conn, client_id, form):
+    """Konfidentiell klient måste visa sin secret (form eller Basic via form-fälten)."""
+    row = conn.execute(text("SELECT client_secret_hash, auth_method FROM ai_clients "
+                            "WHERE client_id = :c"), {"c": client_id or ""}).mappings().first()
+    if not row:
+        raise ValueError("invalid_client: unknown client_id")
+    if row["auth_method"] != "none":
+        given = str(form.get("client_secret") or "")
+        if not given or not hmac.compare_digest(_hash(given), str(row["client_secret_hash"] or "")):
+            raise ValueError("invalid_client: client authentication failed")
 
 
 def parse_scopes(raw):
     asked = [s for s in str(raw or "").split() if s in ALL_SCOPES]
     return asked or list(DEFAULT_SCOPES)
+
+
+def _fetch_cimd(client_id):
+    """Client ID Metadata Document (Claude m.fl.): client_id är en https-URL
+    till klientens metadata. Hämtas med SSRF-skydd, cachas som registrerad klient."""
+    import ipaddress
+    import socket
+    import urllib.request
+    u = urlparse(client_id)
+    if u.scheme != "https" or not u.hostname or u.username or u.password:
+        raise ValueError("unknown client_id")
+    try:
+        infos = socket.getaddrinfo(u.hostname, 443, proto=socket.IPPROTO_TCP)
+    except Exception:
+        raise ValueError("unknown client_id")
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            raise ValueError("unknown client_id")
+    req = urllib.request.Request(client_id, headers={"Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:  # noqa: S310 - validerad https ovan
+            doc = json.loads(r.read(65536).decode("utf-8"))
+    except Exception:
+        raise ValueError("unknown client_id")
+    if doc.get("client_id") != client_id:
+        raise ValueError("unknown client_id")
+    uris = [str(x) for x in (doc.get("redirect_uris") or []) if _valid_redirect(x)]
+    if not uris:
+        raise ValueError("unknown client_id")
+    method = str(doc.get("token_endpoint_auth_method") or "none")
+    if method not in AUTH_METHODS:
+        method = "none"
+    return {"name": str(doc.get("client_name") or u.hostname)[:80],
+            "redirect_uris": uris, "auth_method": method}
+
+
+def _ensure_client(conn, client_id):
+    row = conn.execute(text("SELECT name, redirect_uris FROM ai_clients WHERE client_id = :c"),
+                       {"c": client_id or ""}).mappings().first()
+    if row:
+        return row
+    if str(client_id or "").startswith("https://"):
+        meta = _fetch_cimd(str(client_id))
+        conn.execute(text("INSERT INTO ai_clients (client_id, name, redirect_uris, created_at, "
+                          "client_secret_hash, auth_method) VALUES (:c, :n, :u, :t, NULL, :m)"),
+                     {"c": client_id, "n": meta["name"], "u": json.dumps(meta["redirect_uris"]),
+                      "t": _now(), "m": meta["auth_method"]})
+        return {"name": meta["name"], "redirect_uris": json.dumps(meta["redirect_uris"])}
+    return None
 
 
 def create_auth_request(conn, params):
@@ -191,8 +280,7 @@ def create_auth_request(conn, params):
         raise ValueError("response_type must be code")
     if params.get("code_challenge_method") != "S256" or not params.get("code_challenge"):
         raise ValueError("PKCE with S256 is required")
-    row = conn.execute(text("SELECT name, redirect_uris FROM ai_clients WHERE client_id = :c"),
-                       {"c": params.get("client_id") or ""}).mappings().first()
+    row = _ensure_client(conn, params.get("client_id") or "")
     if not row:
         raise ValueError("unknown client_id")
     if params.get("redirect_uri") not in json.loads(row["redirect_uris"]):
@@ -219,7 +307,7 @@ def get_auth_request(conn, rid):
     return dict(row)
 
 
-def approve_auth_request(conn, rid, nonce, *, scopes, days, max_control_per_day, approved_by):
+def approve_auth_request(conn, rid, nonce, *, scopes, days, max_control_per_day, approved_by, issuer=None):
     """Ägarens samtycke -> grant + engångskod. Returnerar redirect-URL."""
     req = get_auth_request(conn, rid)
     if not req or not hmac.compare_digest(str(nonce or ""), str(req["nonce"])):
@@ -248,24 +336,28 @@ def approve_auth_request(conn, rid, nonce, *, scopes, days, max_control_per_day,
     conn.execute(text("DELETE FROM ai_auth_requests WHERE id = :i"), {"i": rid})
     sep = "&" if "?" in req["redirect_uri"] else "?"
     url = f"{req['redirect_uri']}{sep}code={code}"
+    from urllib.parse import quote
     if req.get("state"):
-        from urllib.parse import quote
         url += f"&state={quote(str(req['state']))}"
+    if issuer:
+        url += f"&iss={quote(str(issuer), safe='')}"
     audit(conn, {"id": gid, "client_name": req["client_name"]}, "oauth_approve", True,
           " ".join(granted))
     return url
 
 
-def deny_auth_request(conn, rid, nonce):
+def deny_auth_request(conn, rid, nonce, issuer=None):
     req = get_auth_request(conn, rid)
     if not req or not hmac.compare_digest(str(nonce or ""), str(req["nonce"])):
         raise ValueError("Samtycket har gått ut. Börja om i AI-appen.")
     conn.execute(text("DELETE FROM ai_auth_requests WHERE id = :i"), {"i": rid})
     sep = "&" if "?" in req["redirect_uri"] else "?"
     url = f"{req['redirect_uri']}{sep}error=access_denied"
+    from urllib.parse import quote
     if req.get("state"):
-        from urllib.parse import quote
         url += f"&state={quote(str(req['state']))}"
+    if issuer:
+        url += f"&iss={quote(str(issuer), safe='')}"
     audit(conn, {"client_name": req["client_name"]}, "oauth_deny", False, "")
     return url
 
@@ -299,6 +391,7 @@ def exchange_code(conn, form):
         raise ValueError("invalid_grant: code is invalid, used or expired")
     if form.get("client_id") != row["client_id"] or form.get("redirect_uri") != row["redirect_uri"]:
         raise ValueError("invalid_grant: client or redirect_uri mismatch")
+    _check_client_auth(conn, row["client_id"], form)
     verifier = str(form.get("code_verifier") or "")
     import base64
     challenge = base64.urlsafe_b64encode(
@@ -323,6 +416,7 @@ def refresh_tokens(conn, form):
     grant = _live_grant(conn, row["grant_id"])
     if not grant or form.get("client_id") not in (None, "", grant["client_id"]):
         raise ValueError("invalid_grant: access was revoked or expired")
+    _check_client_auth(conn, grant["client_id"], form)
     conn.execute(text("UPDATE ai_tokens SET used_at = :t WHERE token_hash = :h"),
                  {"t": _now(), "h": row["token_hash"]})  # rotation: gammal dör
     return _issue_tokens(conn, grant)
@@ -498,10 +592,27 @@ def _control_count_today(conn, gid):
         "AND ok = 1 AND ts > :s"), {"g": gid, "s": since}).scalar() or 0)
 
 
+_TITLES = {"ew_get_live": "Live house status", "ew_get_plan": "Steering plan",
+           "ew_get_history": "Energy history", "ew_get_health": "House health",
+           "ew_get_diagnostics": "Diagnostics", "ew_control_car": "Control car charging",
+           "ew_propose_change": "Propose a change",
+           "ew_get_proposal_status": "Proposal status"}
+
+
 def tools_for(grant):
-    return [{"name": name, "description": desc, "inputSchema": schema}
-            for name, (scope, desc, schema) in TOOLS.items()
-            if scope in grant["scope_list"]]
+    # Annoteringar krävs av AI-katalogerna (Claude/OpenAI): läs/skriv ärligt märkt.
+    out = []
+    for name, (scope, desc, schema) in TOOLS.items():
+        if scope not in grant["scope_list"]:
+            continue
+        read = scope != SCOPE_CONTROL or name == "ew_get_proposal_status"
+        out.append({"name": name, "title": _TITLES.get(name, name),
+                    "description": desc, "inputSchema": schema,
+                    "annotations": {"title": _TITLES.get(name, name),
+                                    "readOnlyHint": read,
+                                    "destructiveHint": not read,
+                                    "openWorldHint": False}})
+    return out
 
 
 def call_tool(conn, grant, name, args, providers):
