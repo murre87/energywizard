@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-31",
+ "updated": "2027-01-01",
  "installations": 154,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 17
+    "n": 18
    },
    {
     "name": "Thermia",
@@ -98,16 +98,16 @@
     "n": 3
    },
    {
-    "name": "Ferroamp",
-    "n": 2
-   },
-   {
     "name": "Sigenergy",
     "n": 2
    },
    {
     "name": "Victron",
     "n": 2
+   },
+   {
+    "name": "Ferroamp",
+    "n": 1
    },
    {
     "name": "FoxESS",
@@ -137,11 +137,11 @@
    },
    {
     "name": "Charge Amps",
-    "n": 2
+    "n": 3
    },
    {
     "name": "Garo",
-    "n": 2
+    "n": 1
    }
   ],
   "car": [
@@ -201,7 +201,7 @@
    },
    {
     "name": "HomeWizard",
-    "n": 8
+    "n": 7
    },
    {
     "name": "Remne",
@@ -233,10 +233,6 @@
    },
    {
     "name": "Sonnen",
-    "n": 1
-   },
-   {
-    "name": "Sungrow",
     "n": 1
    }
   ]
