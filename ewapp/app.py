@@ -532,6 +532,8 @@ async def mobile_push_info(request: Request):
     with ENGINE.begin() as conn:
         mine = push_notify.list_meta(conn, user_name=info["user"])
     return {"ok": True, "transport": push_notify.TRANSPORT_UNIFIEDPUSH,
+            "transports": [push_notify.TRANSPORT_FCM,
+                           push_notify.TRANSPORT_UNIFIEDPUSH],
             "vapid_public_key": push_notify.vapid_public_key(), "subscriptions": mine}
 
 
@@ -545,12 +547,15 @@ async def mobile_push_register(request: Request):
     keys = body.get("keys") or {}
     try:
         with ENGINE.begin() as conn:
+            transport = str(body.get("transport") or push_notify.TRANSPORT_UNIFIEDPUSH)
             meta = push_notify.register(
-                conn, endpoint=body.get("endpoint", ""),
+                conn,
+                endpoint=(body.get("fcm_token") or body.get("endpoint", ""))
+                if transport == push_notify.TRANSPORT_FCM else body.get("endpoint", ""),
                 p256dh=keys.get("p256dh") or body.get("p256dh"),
                 auth=keys.get("auth") or body.get("auth"),
                 user_name=info["user"], role=info["role"], token_id=info.get("id"),
-                device_name=body.get("device_name"))
+                device_name=body.get("device_name"), transport=transport)
     except ValueError as e:
         raise HTTPException(400, str(e))
     logact(request, f"Pushnotiser påslagna för en telefon ({info['user']})")
