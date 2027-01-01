@@ -709,3 +709,80 @@ def test_alias_hus_far_inget_eget_nyinstallationsmejl(monkeypatch):
     sent = []
     actions = mod._new_install_tick(now=now, send=lambda s, b: sent.append(s) or True)
     assert not any(old[:8] in a for a in actions)
+
+
+
+def test_blockerat_spokhus_kastar_ingest_men_riktiga_huset_orort(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    real, ghost = "1111111111111111", "2222222222222222"
+    for h, v in ((real, "1.1005"), (ghost, "unknown")):
+        _seed_house(mod, h, v, _EMIL_FP,
+                    (now - timedelta(days=30)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        assert mod._link_house_alias(db, ghost, real, "test")["ok"]
+        db.execute("INSERT INTO errors (received_at, house, version, module, error_type) "
+                   "VALUES (?, ?, 'unknown', 'homeassistant.call_service', 'ConnectionError')",
+                   (now.isoformat(), ghost))
+        assert mod._block_house(db, ghost, "spökhus", created_by="emil")["ok"]
+    # Spökets historiska fel räknas inte längre på det riktiga huset.
+    eg = c.get("/api/error-groups").json()["groups"]
+    assert not any(g["key"] == "homeassistant.call_service: ConnectionError" for g in eg)
+    stats = c.get("/api/stats").json()
+    assert stats["blocked_houses"] == 1 and stats["active"] == 1
+    # Ny automatisk telemetri kastas med ok-svar, ingenting lagras.
+    r = c.post("/ingest/drivers", json={"house": ghost, "version": "unknown",
+                                        "drivers": ["meter:ha"]})
+    assert r.status_code == 200 and r.json().get("blocked") is True
+    r = c.post("/ingest/error", json={"house": ghost, "version": "unknown",
+                                      "module": "homeassistant.call_service",
+                                      "error_type": "ConnectionError"})
+    assert r.status_code == 200 and r.json().get("blocked") is True
+    # Riktiga huset rapporterar som vanligt.
+    r = c.post("/ingest/drivers", json={"house": real, "version": "1.1005",
+                                        "drivers": ["meter:ha"]})
+    assert r.status_code == 200 and not r.json().get("blocked")
+    with mod._db() as db:
+        assert db.execute("SELECT count(*) FROM driver_snapshots WHERE house = ?",
+                          (ghost,)).fetchone()[0] == 1      # bara den seedade
+        assert db.execute("SELECT count(*) FROM errors WHERE house = ?",
+                          (ghost,)).fetchone()[0] == 1      # rådata kvar
+        assert db.execute("SELECT count(*) FROM driver_snapshots WHERE house = ?",
+                          (real,)).fetchone()[0] == 2
+        dropped = db.execute("SELECT dropped FROM blocked_houses WHERE house = ?",
+                             (ghost,)).fetchone()[0]
+        assert dropped == 2                                  # kastet går att bevisa
+        # Reversibelt: avblockning släpper igenom och räkningen återställs.
+        assert mod._unblock_house(db, ghost)["ok"]
+    r = c.post("/ingest/error", json={"house": ghost, "version": "unknown",
+                                      "module": "homeassistant.toggle_spa_plug",
+                                      "error_type": "ConnectionError"})
+    assert r.status_code == 200 and not r.json().get("blocked")
+    eg = c.get("/api/error-groups").json()["groups"]
+    assert any(g["key"] == "homeassistant.call_service: ConnectionError" for g in eg)
+
+
+def test_kanoniskt_hus_och_delade_markorer_kan_inte_blockeras(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    real, ghost = "3333333333333333", "4444444444444444"
+    for h, v in ((real, "1.1005"), (ghost, "unknown")):
+        _seed_house(mod, h, v, _EMIL_FP,
+                    (now - timedelta(days=30)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        assert mod._link_house_alias(db, ghost, real, "test")["ok"]
+        # Det riktiga (kanoniska) huset får aldrig blockeras av misstag.
+        assert mod._block_house(db, real, "fel hus")["error"] == "canonical_house"
+        # Delade markörer/ogiltiga ID:n blockeras aldrig.
+        for bad in ("homey", "unknown", "", "xyz"):
+            assert mod._block_house(db, bad, "x")["error"] == "invalid_house"
+        # Alias får inte pekas till ett blockerat (fristående) hus.
+        assert mod._block_house(db, ghost, "spökhus")["ok"]
+        other, blocked_alone = "5555555555555555", "6666666666666666"
+        for h in (other, blocked_alone):
+            db.execute("INSERT OR IGNORE INTO known_houses (house, first_seen) VALUES (?, ?)",
+                       (h, now.isoformat()))
+        assert mod._block_house(db, blocked_alone, "spökhus")["ok"]
+        assert mod._link_house_alias(db, other, blocked_alone, "test")["error"] == "canonical_blocked"

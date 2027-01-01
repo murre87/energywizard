@@ -366,6 +366,15 @@ def _db():
             created_by TEXT, active INTEGER NOT NULL DEFAULT 1)""")
         # Misstänkta dubbletter som INTE är bevisat samma hus flaggas här
         # för Emil i stället för att slås ihop automatiskt.
+        # Blockerade spökhus (veckokoll punkt 4): en gammal identitet som
+        # fortfarande rapporterar automatisk telemetri (snapshot/fel) fast
+        # den inte är ett riktigt hus längre. Blocken är en flagga, aldrig
+        # en radering: råa rader behålls, ingest kastas (bara en räknare
+        # ökas) och avblockning (active=0) återställer allt.
+        conn.execute("""CREATE TABLE IF NOT EXISTS blocked_houses (
+            house TEXT PRIMARY KEY, reason TEXT, created_at TEXT,
+            created_by TEXT, active INTEGER NOT NULL DEFAULT 1,
+            dropped INTEGER NOT NULL DEFAULT 0, last_dropped_at TEXT)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS duplicate_flags (
             house_a TEXT, house_b TEXT, parts INTEGER, rare_parts INTEGER,
             first_seen TEXT, last_seen TEXT, status TEXT DEFAULT 'open',
@@ -1850,13 +1859,14 @@ def _new_install_tick(now: datetime | None = None, send=None,
     with _db() as c:
         houses = c.execute("SELECT house, first_seen FROM known_houses").fetchall()
         amap = _alias_map(c)
+        blocked = _blocked_set(c)
         sent_rows = {(r[0], r[1]): r for r in c.execute(
             "SELECT house, stage, sent_at, status, log_request_id, ref, claimed_at "
             "FROM new_install_mails").fetchall()}
     for house, first_seen_raw in houses:
         house = str(house or "").lower()
-        if house in amap:
-            continue            # dubbelidentitet: det kanoniska huset mejlas en gång
+        if house in amap or house in blocked:
+            continue            # dubbelidentitet/blockerat spöke: mejlas aldrig eget
         first_seen = _parse_ts(first_seen_raw)
         if not first_seen or not _hex_id(house, 16):
             continue
@@ -2004,10 +2014,71 @@ async def _new_install_loop():
         await asyncio.sleep(60)
 
 
+# ---- Blockerade spökhus: reversibel ingest-block (punkt 4) -----------------
+# Bara den AUTOMATISKA telemetrin blockeras (/ingest/drivers + /ingest/error,
+# inkl. funnel och livstecken som följer med drivers). Det en människa själv
+# trycker iväg (supportlogg, Homey-logg, HA-ögonblicksbild) och den anonyma
+# genomlysningen (eget ID, går inte att koppla till huset) rörs inte.
+# Svaret är ok så den gamla klienten inte fel-loopar eller försöker igen;
+# ingenting lagras utom en räknare, så blocken går att bevisa i efterhand.
+
+def _blocked_set(c) -> set:
+    try:
+        return {r[0] for r in c.execute(
+            "SELECT house FROM blocked_houses WHERE active = 1")}
+    except Exception:
+        return set()
+
+
+def _block_house(c, house: str, reason: str,
+                 created_by: str = "admin") -> dict:
+    """Blockera ett hus automatiska telemetri. Bara riktiga 16-teckens
+    hus-ID:n (aldrig delade markörer som "homey"/"unknown") och aldrig det
+    kanoniska huset bakom ett aktivt alias -- det riktiga huset ska inte
+    kunna stängas av av misstag när spöket är målet."""
+    house = str(house or "").strip().lower()
+    if not _is_real_house(house):
+        return {"ok": False, "error": "invalid_house"}
+    if house in set(_alias_map(c).values()):
+        return {"ok": False, "error": "canonical_house"}
+    now = datetime.now(timezone.utc).isoformat()
+    c.execute(
+        "INSERT INTO blocked_houses (house, reason, created_at, created_by, "
+        "active) VALUES (?, ?, ?, ?, 1) "
+        "ON CONFLICT(house) DO UPDATE SET reason = excluded.reason, "
+        "created_at = excluded.created_at, created_by = excluded.created_by, "
+        "active = 1",
+        (house, reason[:200], now, created_by[:40]))
+    return {"ok": True, "house": house}
+
+
+def _unblock_house(c, house: str) -> dict:
+    house = str(house or "").strip().lower()
+    cur = c.execute("UPDATE blocked_houses SET active = 0 "
+                    "WHERE house = ? AND active = 1", (house,))
+    return {"ok": bool(cur.rowcount), "house": house}
+
+
+def _ingest_blocked(house: str) -> bool:
+    """True om husets automatiska telemetri ska kastas. Räknar kastet
+    (antal + senast) men lagrar aldrig själva rapporten."""
+    house = str(house or "").strip().lower()
+    if not _is_real_house(house):
+        return False
+    with _db() as c:
+        cur = c.execute(
+            "UPDATE blocked_houses SET dropped = dropped + 1, "
+            "last_dropped_at = ? WHERE house = ? AND active = 1",
+            (datetime.now(timezone.utc).isoformat(), house))
+        return bool(cur.rowcount)
+
+
 @app.post("/ingest/drivers")
 async def ingest_drivers(request: Request):
     body = await request.json()
     house = _str_field(body, "house", 64)
+    if _ingest_blocked(house):
+        return {"ok": True, "blocked": True}
     if not ingest_allowed("/ingest/drivers", house, datetime.now(timezone.utc).timestamp()):
         return JSONResponse({"error": "rate_limited"}, status_code=429)
     version = _str_field(body, "version", 64)
@@ -2066,6 +2137,8 @@ async def ingest_drivers(request: Request):
 async def ingest_error(request: Request):
     body = await request.json()
     house = _str_field(body, "house", 64)
+    if _ingest_blocked(house):
+        return {"ok": True, "blocked": True}
     if not ingest_allowed("/ingest/error", house, datetime.now(timezone.utc).timestamp()):
         return JSONResponse({"error": "rate_limited"}, status_code=429)
     version = _str_field(body, "version", 64)
@@ -2582,6 +2655,8 @@ def _link_house_alias(c, alias: str, canonical: str, reason: str,
         return {"ok": False, "error": "same_house"}
     if not c.execute("SELECT 1 FROM known_houses WHERE house = ?", (canonical,)).fetchone():
         return {"ok": False, "error": "canonical_unknown"}
+    if canonical in _blocked_set(c):
+        return {"ok": False, "error": "canonical_blocked"}
     now = datetime.now(timezone.utc).isoformat()
     # Alias som pekade på det gamla ID:t pekas om till det kanoniska, så
     # ingen kedja uppstår. Själva aliasraden skrivs/återaktiveras.
@@ -2613,11 +2688,12 @@ def _duplicate_scan(c, now: datetime | None = None) -> dict:
     för Emil. Redan länkade par rörs inte."""
     import itertools
     now = now or datetime.now(timezone.utc)
+    blocked = _blocked_set(c)
     latest = {}
     for house, version, drivers, received in c.execute(
             "SELECT house, version, drivers, received_at FROM driver_snapshots "
             "WHERE id IN (SELECT MAX(id) FROM driver_snapshots GROUP BY house)"):
-        if _is_real_house(house) and drivers and drivers != PING_MARK:
+        if _is_real_house(house) and house not in blocked and drivers and drivers != PING_MARK:
             latest[house] = (version, [d for d in drivers.split(",") if d], received)
     first = {h: t for h, t in c.execute("SELECT house, first_seen FROM known_houses")
              if _is_real_house(h)}
@@ -2730,6 +2806,39 @@ async def house_alias_link(request: Request):
 
 
 
+@app.get("/api/house-blocks")
+async def house_blocks_api(request: Request):
+    if not _token_ok(request):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    with _db() as c:
+        blocks = [{"house": h[:8], "reason": r, "created_at": t, "created_by": by,
+                   "active": bool(act), "dropped": d, "last_dropped_at": ld}
+                  for h, r, t, by, act, d, ld in c.execute(
+                      "SELECT house, reason, created_at, created_by, active, "
+                      "dropped, last_dropped_at FROM blocked_houses "
+                      "ORDER BY created_at")]
+    return {"blocked_houses": blocks}
+
+
+@app.post("/api/house-block")
+async def house_block(request: Request):
+    """Blockera/avblockera ett spökhus automatiska telemetri (Emils beslut).
+    Token krävs; fullt 16-teckens ID, svaret visar bara prefix."""
+    if not _token_ok(request):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    body = await request.json()
+    with _db() as c:
+        if body.get("unblock"):
+            r = _unblock_house(c, _str_field(body, "house", 64))
+        else:
+            r = _block_house(c, _str_field(body, "house", 64),
+                             _str_field(body, "reason", 200) or "manuell",
+                             created_by=_admin_name(request) or "admin")
+    if not r.get("ok"):
+        return JSONResponse(r, status_code=400)
+    return {"ok": True, "house": r["house"][:8]}
+
+
 @app.get("/api/funnel")
 async def funnel_api(request: Request):
     """Installationsfunnel + kommandokvitto (variant A "Funnel först").
@@ -2744,10 +2853,11 @@ async def funnel_api(request: Request):
     now = datetime.now(timezone.utc)
     with _db() as c:
         amap = _alias_map(c)
+        blocked = _blocked_set(c)
         reports = {}
         for house, received, version, mode, steps, commands, scan, approve in c.execute(
                 "SELECT house, received_at, version, mode, steps, commands, scan, approve FROM funnel_reports"):
-            if not _is_real_house(house):
+            if not _is_real_house(house) or house in blocked:
                 continue
             try:
                 canon = _canonical_house(amap, house)
@@ -2763,7 +2873,7 @@ async def funnel_api(request: Request):
         latest = {}
         for house, version, drivers, received, sanity in c.execute(
                 "SELECT house, version, drivers, received_at, sanity FROM driver_snapshots ORDER BY id"):
-            if _is_real_house(house) and drivers != PING_MARK:
+            if _is_real_house(house) and house not in blocked and drivers != PING_MARK:
                 canon = _canonical_house(amap, house)
                 if canon in latest and house != canon:
                     latest[canon]["last_seen"] = max(latest[canon]["last_seen"], received)
@@ -2775,7 +2885,7 @@ async def funnel_api(request: Request):
         next_step_first, connected_first = {}, {}
         for house, drivers, received in c.execute(
                 "SELECT house, drivers, received_at FROM driver_snapshots ORDER BY id"):
-            if not _is_real_house(house) or not drivers:
+            if not _is_real_house(house) or house in blocked or not drivers:
                 continue
             canon = _canonical_house(amap, house)
             if "planner:next_step_shown" in drivers and canon not in next_step_first:
@@ -2784,7 +2894,7 @@ async def funnel_api(request: Request):
                 connected_first[canon] = received
         first = {}
         for h, t in c.execute("SELECT house, first_seen FROM known_houses"):
-            if _is_real_house(h):
+            if _is_real_house(h) and h not in blocked:
                 canon = _canonical_house(amap, h)
                 first[canon] = min(first.get(canon) or t, t)
         vfirst = {v: t for v, t in c.execute(
@@ -2980,12 +3090,14 @@ async def stats(request: Request, me: str = ""):
     since = (datetime.now(timezone.utc) - timedelta(days=ACTIVE_DAYS)).isoformat()
     with _db() as c:
         amap = _alias_map(c)
-        known = [r[0] for r in c.execute("SELECT house FROM known_houses")]
+        blocked = _blocked_set(c)
+        known = [r[0] for r in c.execute("SELECT house FROM known_houses")
+                 if r[0] not in blocked]
         rows = c.execute(
             "SELECT house, version, drivers, received_at, savings, sanity FROM driver_snapshots WHERE received_at >= ? ORDER BY id", (since,)).fetchall()
         first = {}
         for r in c.execute("SELECT house, first_seen FROM known_houses"):
-            if not _is_real_house(r[0]):
+            if not _is_real_house(r[0]) or r[0] in blocked:
                 continue
             canon = _canonical_house(amap, r[0])
             first[canon] = min(first.get(canon) or r[1], r[1])
@@ -2994,12 +3106,12 @@ async def stats(request: Request, me: str = ""):
         # (smartbox/telemetry.py ERROR_REPEAT), så det som inte setts på 75 minuter har upphört
         recent = (datetime.now(timezone.utc) - timedelta(minutes=75)).isoformat()
         for h, ver, mod, et in c.execute("SELECT DISTINCT house, version, module, error_type FROM errors WHERE received_at >= ?", (recent,)):
-            if et in ENV_ERROR_TYPES:                      # användarens miljö, inte ett fel hos oss
+            if et in ENV_ERROR_TYPES or h in blocked:      # miljöfel/spökhus, inte ett fel hos oss
                 continue
             errs.setdefault(_canonical_house(amap, h), []).append((ver, f"{mod}: {et}"))
     latest, last_seen, saved, sanity_by_house = {}, {}, {}, {}
     for house, version, drivers, at, sv, sanity_raw in rows:
-        if not _is_real_house(house):
+        if not _is_real_house(house) or house in blocked:
             continue
         canon = _canonical_house(amap, house)
         is_alias = canon != house
@@ -3028,7 +3140,7 @@ async def stats(request: Request, me: str = ""):
         egroups = {}
         recent48 = (datetime.now(timezone.utc) - timedelta(hours=48)).isoformat()
         for h, ver, mod, et, rec in c.execute("SELECT house, version, module, error_type, received_at FROM errors WHERE received_at >= ?", (recent48,)):
-            if not _is_real_house(h) or et in ENV_ERROR_TYPES:
+            if not _is_real_house(h) or h in blocked or et in ENV_ERROR_TYPES:
                 continue
             g = egroups.setdefault(f"{mod}: {et}", {"key": f"{mod}: {et}", "houses": set(), "versions": set(), "last": rec, "reports": 0})
             g["houses"].add(_canonical_house(amap, h)); g["versions"].add(ver or "okänd"); g["reports"] += 1; g["last"] = max(g["last"], rec)
@@ -3186,6 +3298,7 @@ async def stats(request: Request, me: str = ""):
         "new_last_7d": sum(1 for h, f in first.items() if f >= week)
                        - sum(1 for v in merged.values() for o in v if (first.get(o) or "") >= week),
         "house_aliases": len(amap),
+        "blocked_houses": len(blocked),
         "merged_reinstalls": sum(len(v) for v in merged.values()),
         "current_versions": sum(1 for v in latest.values() if _current(v[0])),
         "error_groups": sorted(({"key": g["key"], "houses": len(g["houses"]), "versions": sorted(g["versions"]), "last": g["last"],
@@ -3210,9 +3323,10 @@ async def error_groups(request: Request, days: int = 14):
     groups = {}
     with _db() as c:
         amap = _alias_map(c)
+        blocked = _blocked_set(c)
         for rec, house, version, module, et in c.execute(
                 "SELECT received_at, house, version, module, error_type FROM errors WHERE received_at >= ? ORDER BY id", (since,)):
-            if not _is_real_house(house) or et in ENV_ERROR_TYPES:
+            if not _is_real_house(house) or house in blocked or et in ENV_ERROR_TYPES:
                 continue
             g = groups.setdefault(f"{module}: {et}", {"module": module, "error_type": et, "houses": set(), "versions": set(),
                                                       "first": rec, "last": rec, "count": 0, "support": ""})
@@ -3222,7 +3336,10 @@ async def error_groups(request: Request, days: int = 14):
             g["count"] += 1
         # Senaste supportutdraget per (module, error_type), utan hus-ID i svaret
         for module, et, support in c.execute(
-                "SELECT module, error_type, support FROM error_support WHERE received_at >= ? ORDER BY id DESC",
+                "SELECT module, error_type, support FROM error_support "
+                "WHERE received_at >= ? AND house NOT IN "
+                "(SELECT house FROM blocked_houses WHERE active = 1) "
+                "ORDER BY id DESC",
                 (since,)):
             key = f"{module}: {et}"
             if key in groups and not groups[key]["support"] and support:
