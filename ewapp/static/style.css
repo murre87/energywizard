@@ -1295,13 +1295,13 @@ html[data-glass] .big.nocable, html[data-glass] .mini.nocable { background:var(-
 .panel .segtabs button { flex:none; padding:9px 4px; white-space:normal; line-height:1.15; }
 #sheet .panel { max-height:calc(94 * var(--u)); }
 
-/* Död yta (Emil 2027-01-01): på Hem delar korten överskottshöjden så
-   flödesbilden fyller skärmen. Bara Hem: samma regel på alla sidor
-   sträckte kompaktkortet på Bil (Nissan Leaf-rubrik + tom yta under,
-   v1.1037-skärmbild). På Bil växer i stället hero-kortet, övriga kort
-   behåller naturlig höjd. Aldrig krympning under innehållet - sidan
-   scrollar som förut när innehållet är högre än skärmen. */
-.page[data-p="hem"].tscroll > .card, .page[data-p="hem"].tscroll > .grid2 { flex:1 0 auto; }
-.page.tscroll > .hero { flex:1 0 auto; }
-.page.tscroll > .flowcard { display:flex; flex-direction:column; }
-.page.tscroll > .flowcard svg { margin-block:auto; }
+/* Död yta (Emil 2027-01-01, v1.1039-skärmbild): flex:1 på alla Hem-kort
+   sträckte varje kort över sin naturliga höjd och tomrummet hamnade
+   INUTI korten - under flödesbilden på Hem, under Nissan Leaf på Bil.
+   Skärmtest 412x915 reproducerade det: flödeskortet 496->530 px med
+   centrerad svg och död yta över/under. Korten behåller nu naturlig
+   höjd på alla skärmar; nästa kort följer direkt. Finns överskottshöjd
+   hamnar den som ett gap före Anpassa-raden längst ner (margin-top:auto,
+   kollapsar till 0 när sidan scrollar), aldrig inuti ett kort. Även Bil-hero
+   sträcktes med död yta inuti (skärmtest) och växer inte längre. */
+.page.tscroll > .cardeditrow { margin-top:auto; }
