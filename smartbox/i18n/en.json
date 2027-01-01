@@ -6989,5 +6989,11 @@
   "Muse skickar en anslutningslänk. Öppna den och skriv parningskoden.": "Muse sends a connection link. Open it and enter the pairing code.",
   "Öppna Antigravitys MCP-inställningar (Manage MCP Servers).": "Open Antigravity's MCP settings (Manage MCP Servers).",
   "Lägg till en anpassad server med adressen nedan som URL.": "Add a custom server with the address below as URL.",
-  "Namnen i Antigravity kan skilja sig — vi har inte verifierat stegen där ännu.": "The names in Antigravity may differ — we have not verified the steps there yet."
+  "Namnen i Antigravity kan skilja sig — vi har inte verifierat stegen där ännu.": "The names in Antigravity may differ — we have not verified the steps there yet.",
+  "Vanligt hushåll utan styrning": "Typical household without control",
+  "Ditt hus betalade": "Your house paid",
+  "Idag hittills": "Today so far",
+  "Senaste 7 dagarna": "Last 7 days",
+  "Denna månad hittills": "This month so far",
+  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "Same purchased electricity. Electricity price incl. VAT only — grid fee and tax are added equally for both."
 }

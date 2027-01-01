@@ -1307,3 +1307,16 @@ html[data-glass] .big.nocable, html[data-glass] .mini.nocable { background:var(-
    kollapsar till 0 när sidan scrollar), aldrig inuti ett kort. Även Bil-hero
    sträcktes med död yta inuti (skärmtest) och växer inte längre. */
 .page.tscroll > .cardeditrow { margin-top:auto; }
+
+/* Sparat-jämförelse + inställningsflikar (Emil 2027-01-01) */
+.svcompare { flex-basis:100%; display:grid; gap:6px; margin-top:10px; }
+.svrow { display:flex; align-items:center; gap:10px; font-size:.85rem; }
+.svrow > span:first-child { flex:0 1 46%; min-width:0; }
+.svrow b { flex:none; font-variant-numeric:tabular-nums; }
+.svbar { flex:1; height:10px; border-radius:999px; background:var(--sunken-bg, rgba(128,128,128,.18)); overflow:hidden; }
+.svbar i { display:block; height:100%; border-radius:999px; background:var(--acc); }
+.svbar.mut i { background:var(--mut); opacity:.55; }
+.panel .segtabs button { white-space:normal; overflow:visible; text-overflow:clip; word-break:keep-all; hyphens:none; font-size:.78rem; padding:9px 2px; min-width:0; }
+.panel h3 { line-height:1.35; padding-top:4px; }
+#sheet .panel { padding-top:calc(18px + env(safe-area-inset-top)); }
+@media (max-width:380px) { .panel .segtabs button { font-size:.7rem; } }

@@ -742,10 +742,22 @@ function svLine() {                                       // besparingen på en 
   // Saknas köpta kWh är avg_net null och raden visas inte (aldrig 0); negativt visas ärligt.
   const avgNet = SV.money && SV.money[svPeriod] ? SV.money[svPeriod].avg_net : null;
   const avgNetHtml = avgNet == null ? "" : `<div class="note" style="flex-basis:100%"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
-  const sliderPct = !useHero && p.pct != null ? Math.max(4, Math.min(100, 100 - p.pct)) : null;
-  const slider = sliderPct == null ? "" : `<div class="slider" aria-hidden="true"><i style="width:${sliderPct}%"></i><em style="left:${sliderPct}%"></em></div><div class="sliderlbl"><span>Vanligt hushåll</span><span>Ditt hus</span></div>`;
+  // Jämförelsen med båda beloppen (Emil 2027-01-01: stapeln gick ej förstå):
+  // samma köpta el, bara elpriset inkl. moms. paid_kr = ditt hus, +saved_kr = vanligt hushåll.
+  const periodLbl = { today: "Idag hittills", week: "Senaste 7 dagarna", month: "Denna månad hittills", all: "Sedan start" }[svPeriod] || "";
+  let compare = "";
+  if (!useHero && p.paid_kr != null && p.saved_kr != null) {
+    const paid = p.paid_kr, would = paid + p.saved_kr, mx = Math.max(Math.abs(paid), Math.abs(would), 1);
+    const bar = (v, cls) => paid < 0 || would < 0 ? "" : `<span class="svbar ${cls}"><i style="width:${Math.max(2, Math.round(100 * v / mx))}%"></i></span>`;
+    const amt = (v) => `<b data-noi18n>${v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${u}</b>`;
+    compare = `<div class="svcompare">
+      <div class="svrow"><span>Vanligt hushåll utan styrning</span>${bar(would, "mut")}${amt(would)}</div>
+      <div class="svrow"><span>Ditt hus betalade</span>${bar(paid, "")}${amt(paid)}</div>
+      <div class="note"><span>Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.</span> <span data-noi18n>(${f1(p.kwh || 0, 0)} kWh)</span></div>
+    </div>`;
+  }
   return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--ok, var(--acc))" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>${avgNetHtml}
-    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${slider}${pills}${useHero ? "" : svSince()}</section>`;
+    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${useHero ? "" : `<div class="note" style="flex-basis:100%">${periodLbl}${p.days > 1 ? ` · ${p.days} dagar med data` : ""}</div>`}${compare}${pills}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
   const a = SV && SV.periods && SV.periods.all;
@@ -2660,7 +2672,7 @@ async function settingsSheet() {
   if (setSec === "logg" && LOGREQ === null && ER() === "owner") { LOGREQ = undefined; api("support-approval").then((d) => { LOGREQ = d; settingsSheet(); }).catch(() => { LOGREQ = { approval_required: false, pending: null }; settingsSheet(); }); }
   const v = SET.values, R = SET.rules, off = (k) => k === "power_limit_kw" && !v.peak_shaving_enabled, row = (k, label, unit) => { const r = R[k]; return `<div class="setrow${off(k) ? " dim" : ""}"${off(k) ? ' title="Gäller bara när effektvakten är på"' : ""}><span>${label}${off(k) ? ' <span class="note">(effektvakt av)</span>' : ""}</span>${r[0] === "bool" ? `<button class="sw ${v[k] ? "on" : ""}" data-set="${k}" data-bool="1" aria-label="${esc(label)}"></button>` : `<div class="step"><button data-set="${k}" data-d="-${r[3]}" ${off(k) ? "disabled" : ""}>−</button><span>${f1(v[k], r[3] < 1 ? 1 : 0)}${unit}</span><button data-set="${k}" data-d="${r[3]}" ${off(k) ? "disabled" : ""}>+</button></div>`}</div>`; };
   const standalone = isStandalone();
-  const owner = ER() === "owner", secs = [...(owner ? [["effekt", "Effekt"], ["grid", "Grid Rewards"], ["ai", "AI-assistent"], ["notiser", "Notiser"], ["logg", "Logg"]] : []), ["utrustning", "Utrustning"], ["appen", "Appen"], ["konto", "Konto"]];
+  const owner = ER() === "owner", secs = [...(owner ? [["effekt", "Effekt"], ...(SET.has_tibber ? [["grid", "Grid Rewards"]] : []), ["ai", "AI-assistent"], ["notiser", "Notiser"], ["logg", "Logg"]] : []), ["utrustning", "Utrustning"], ["appen", "Appen"], ["konto", "Konto"]];
   if (!secs.some(([s]) => s === setSec)) setSec = secs[0][0];
   const tabs = `<div class="seg segtabs">${secs.map(([s, l]) => `<button data-s="sec:${s}" class="${setSec === s ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const body = {

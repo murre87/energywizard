@@ -6989,5 +6989,11 @@
   "Muse skickar en anslutningslänk. Öppna den och skriv parningskoden.": "Museが接続リンクを送ります。開いてペアリングコードを入力します。",
   "Öppna Antigravitys MCP-inställningar (Manage MCP Servers).": "AntigravityのMCP設定（Manage MCP Servers）を開きます。",
   "Lägg till en anpassad server med adressen nedan som URL.": "下のアドレスをURLとしてカスタムサーバーを追加します。",
-  "Namnen i Antigravity kan skilja sig — vi har inte verifierat stegen där ännu.": "Antigravityの名称は異なる場合があります。そちらの手順はまだ検証していません。"
+  "Namnen i Antigravity kan skilja sig — vi har inte verifierat stegen där ännu.": "Antigravityの名称は異なる場合があります。そちらの手順はまだ検証していません。",
+  "Vanligt hushåll utan styrning": "制御なしの一般家庭",
+  "Ditt hus betalade": "あなたの家が支払った額",
+  "Idag hittills": "今日これまで",
+  "Senaste 7 dagarna": "過去7日間",
+  "Denna månad hittills": "今月これまで",
+  "Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.": "同じ購入電力量です。電気料金（税込）のみ — 託送料金と税金はどちらにも同じだけ加わります。"
 }

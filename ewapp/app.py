@@ -2810,7 +2810,20 @@ def get_settings():
         values["nordpool_vat_enabled"] = _np.prices_include_vat()
     except Exception:
         values["nordpool_vat_enabled"] = None
-    return {"values": values, "rules": {k: list(v) for k, v in {**SETTING_RULES, **SETTING_RULES_HA_BACKED}.items()}}
+    # Grid Rewards-fliken visas bara när Tibber faktiskt finns i huset
+    # (Pulse-mätare, opt-in eller enhet som Tibber äger) — annars döljs den.
+    has_tibber = False
+    try:
+        import grid_rewards as _gr
+        _cfg = HC.load_house_config(HOUSE_CONFIG_PATH)
+        _pm = _cfg.get("power_meter") or {}
+        _grc = _gr.load_with_fallback(HC.grid_rewards_config(_cfg))
+        has_tibber = bool(_pm.get("driver") == "tibber_pulse" or _grc.get("opt_in")
+                          or any((d or {}).get("owner") in ("tibber", "manual")
+                                 for d in (_grc.get("devices") or [])))
+    except Exception:
+        has_tibber = False
+    return {"values": values, "has_tibber": has_tibber, "rules": {k: list(v) for k, v in {**SETTING_RULES, **SETTING_RULES_HA_BACKED}.items()}}
 
 
 @app.post("/api/settings")
