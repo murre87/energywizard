@@ -2683,7 +2683,7 @@ async function settingsSheet() {
         <div class="note" style="margin-top:8px">${esc(GRD.info.premium)} ${esc(GRD.info.likely_label)} ${esc(GRD.info.no_password)}</div>
         <div class="setrow" style="margin-top:10px"><span>Aktiv styrning<div class="note">På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.</div><div class="note">${SHD && SHD.active ? (Array.isArray(SHD.scoped_controls) && SHD.scoped_controls.length ? `Övriga enheter planeras bara, men ${SHD.scoped_controls.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : s).join(" och ")} styrs SKARPT även i skuggläge (separat intygat).` : "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden.") : !(SHD && SHD.planner_cloud && SHD.planner_cloud.active) ? "Skuggläge gäller tills du slår på aktiv styrning." : (Array.isArray(SHD && SHD.shadowed_controls) && SHD.shadowed_controls.includes("heat_pump") ? "Skarp styrning är på, men värmepumpen väntar på bekräftelse i webdashboarden och styrs inte skarpt än." : "Skarp styrning är på.")}</div></span><button class="sw${SHD && !SHD.active && SHD.planner_cloud && SHD.planner_cloud.active ? " on" : ""}" data-s="gr:shadow" aria-label="Aktiv styrning"></button></div>`;
     },
-    ai: () => `<div id="aicard"></div>`,
+    ai: () => `<div id="aicard"></div><div id="aicard-gw" style="margin-top:18px"></div>`,
     utrustning: () => `<div id="catalogcard"></div>`,
     notiser: () => pushTestRow() + (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
       + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${H && H.has_spa === false ? "" : row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${H && H.has_spa === false ? "" : row("notify_spa_open", "Avisera: spalocket öppet")}`
@@ -2703,6 +2703,7 @@ async function settingsSheet() {
   }[setSec]();
   sheet(`<h3>Inställningar</h3>${tabs}${body}${versionFooter()}`);
   if (setSec === "ai" && window.EWAiCard) EWAiCard.mount(document.getElementById("aicard"), (action, b) => api("ai" + (action ? "/" + action : ""), b), toast);
+  if (setSec === "ai" && window.EWAiGatewayCard) EWAiGatewayCard.mount(document.getElementById("aicard-gw"), (action, b) => api("ai/gateway" + (action ? "/" + action : ""), b), toast);
   if (setSec === "utrustning" && window.EWDriverCatalog) EWDriverCatalog.mount(document.getElementById("catalogcard"), () => api("driver-catalog"));
   $("#sheet").onclick = async (e) => {
     if (e.target.id === "sheet") return closeSheet();

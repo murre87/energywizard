@@ -604,6 +604,39 @@ async def ai_revoke_wd(request: Request):
     return await _ewapp_proxy("/api/ai/revoke", await request.json())
 
 
+@app.get("/api/ai/gateway")
+async def ai_gateway_overview_wd(request: Request):
+    _require_token_owner(request)
+    try:
+        r = requests.get(f"{EWAPP_URL}/api/ai/gateway", cookies={"ew": _ewapp_cookie()}, timeout=25)
+        return JSONResponse(r.json(), status_code=r.status_code)
+    except Exception:
+        return JSONResponse({"detail": "Nådde inte ewapp"}, status_code=502)
+
+
+@app.post("/api/ai/gateway/enable")
+async def ai_gateway_enable_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/enable", await request.json())
+
+
+@app.post("/api/ai/gateway/pairing")
+async def ai_gateway_pairing_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/pairing", await request.json())
+
+
+@app.post("/api/ai/gateway/revoke")
+async def ai_gateway_revoke_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/revoke", await request.json())
+
+
+@app.post("/api/ai/gateway/decide")
+async def ai_gateway_decide_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/decide", await request.json())
+
 @app.post("/api/ai/decide")
 async def ai_decide_wd(request: Request):
     _require_token_owner(request)
@@ -4901,6 +4934,12 @@ def driver_catalog_js_wd():
     return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "driver_catalog.js"),
                         media_type="application/javascript",
                         headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/ai_gateway.js")
+def ai_gateway_js_wd():
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_gateway.js"),
+                        media_type="application/javascript")
 
 
 @app.get("/ai_assistant.js")

@@ -6888,8 +6888,6 @@ async function mountControlOwners() {
         await postJSON("api/control-owners", { id: b.dataset.co, choice: b.dataset.choice });
         toast("Sparat");
         mountControlOwners();
-  if (window.EWAiCard) EWAiCard.mount(document.getElementById("aicard"), (action, b) => api("/api/ai" + (action ? "/" + action : ""), b ? { method: "POST", body: JSON.stringify(b) } : undefined), (m) => { const t = document.getElementById("toast"); if (t) { t.textContent = m; t.className = "show"; setTimeout(() => t.className = "", 3000); } });
-  if (window.EWDriverCatalog) EWDriverCatalog.mount(document.getElementById("catalogcard"), () => api("/api/driver-catalog"));
         if (b.dataset.co.startsWith("car:") || b.dataset.co === "battery") mountGridRewards();
       } catch (e) { toast(userErr(e)); b.disabled = false; }
     };
@@ -7781,6 +7779,7 @@ async function renderInstallningar() {
       <div id="gridrewardsbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
     <div class="card" style="margin-bottom:16px" id="aicard"></div>
+    <div class="card" style="margin-bottom:16px" id="aicard-gw"></div>
     <div class="card" style="margin-bottom:16px" id="catalogcard"></div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
@@ -7932,6 +7931,9 @@ async function renderInstallningar() {
   mountGenomlysning();
   mountShadow();
   mountControlOwners();
+  if (window.EWAiCard) EWAiCard.mount(document.getElementById("aicard"), (action, b) => api("/api/ai" + (action ? "/" + action : ""), b ? { method: "POST", body: JSON.stringify(b) } : undefined), (m) => { const t = document.getElementById("toast"); if (t) { t.textContent = m; t.className = "show"; setTimeout(() => t.className = "", 3000); } });
+  if (window.EWAiGatewayCard) EWAiGatewayCard.mount(document.getElementById("aicard-gw"), (action, b) => api("/api/ai/gateway" + (action ? "/" + action : ""), b ? { method: "POST", body: JSON.stringify(b) } : undefined), (m) => { const t = document.getElementById("toast"); if (t) { t.textContent = m; t.className = "show"; setTimeout(() => t.className = "", 3000); } });
+  if (window.EWDriverCatalog) EWDriverCatalog.mount(document.getElementById("catalogcard"), () => api("/api/driver-catalog"));
   mountMeterEditor();
   mountGridRewards();
   mountPumpControl();
