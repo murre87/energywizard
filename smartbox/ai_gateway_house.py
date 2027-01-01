@@ -370,13 +370,24 @@ class GatewayError(Exception):
         self.status = status
 
 
-def _gateway_call(settings_get, method, path, body=None, timeout=15):
-    token = ""
+def planner_token(settings_get=None):
+    """Husets tenant-nyckel mot planeraren: sparad planner_token, annars
+    EW_PLANNER_TOKEN ur miljön. Adminhus (Emil) har nyckeln bara i
+    compose-env — samma fallback som planner_bridge.Bridge redan läser —
+    annars säger AI-kortet "inte kopplat" fast molnet styr. Nyckeln
+    används bara som Bearer mot planeraren, aldrig mot webbläsaren."""
     if settings_get is not None:
         try:
             token = str(settings_get("planner_token") or "").strip()
         except Exception:
             token = ""
+        if token:
+            return token
+    return os.environ.get("EW_PLANNER_TOKEN", "").strip()
+
+
+def _gateway_call(settings_get, method, path, body=None, timeout=15):
+    token = planner_token(settings_get)
     if not token:
         raise GatewayError("Huset är inte kopplat till molnplaneraren ännu", 409)
     req = urllib.request.Request(

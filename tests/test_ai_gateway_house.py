@@ -145,7 +145,8 @@ def test_expired_car_not_executed():
         assert gw.unsent_results(c)[0]["status"] == "rejected"
 
 
-def test_gateway_client_requires_token_and_url():
+def test_gateway_client_requires_token_and_url(monkeypatch):
+    monkeypatch.delenv("EW_PLANNER_TOKEN", raising=False)
     get = lambda k: None  # noqa: E731
     assert gw.mcp_url(get) == "https://energywizzard.profitalgos.com/planner/mcp"
     try:
@@ -153,3 +154,104 @@ def test_gateway_client_requires_token_and_url():
         raise AssertionError("no token must fail honestly")
     except gw.GatewayError as e:
         assert e.status == 409
+
+
+# ---- halvor efter #1425 (2027-01-01): WD-import, env-token, autostart ----
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def _load_app(name, relpath, chdir_rel):
+    """Importera ewapp/WD app.py som test_natt_c gör (ingen bevakning)."""
+    import importlib.util
+    import os
+    for key, value in (("POSTGRES_USER", "u"), ("POSTGRES_PASSWORD", "p"),
+                       ("POSTGRES_DB", "d"), ("DASHBOARD_PASSWORD", "test"),
+                       ("EW_NO_WATCH", "1")):
+        os.environ.setdefault(key, value)
+    from starlette.staticfiles import StaticFiles
+    original = StaticFiles.__init__
+    StaticFiles.__init__ = lambda self, *a, **kw: original(
+        self, *a, **{**kw, "check_dir": False})
+    cwd = os.getcwd()
+    os.chdir(ROOT / chdir_rel)
+    try:
+        spec = importlib.util.spec_from_file_location(name, ROOT / relpath)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        os.chdir(cwd)
+        StaticFiles.__init__ = original
+    return mod
+
+
+def test_wd_ai_gateway_js_route_serves_file():
+    """Halva 1: /ai_gateway.js i WD saknade import plan_clock -> 500,
+    AI-kortet syntes aldrig i webben. Rutten ska ge den riktiga filen."""
+    mod = _load_app("wd_ai_gateway_halvor", "webdashboard/app.py", "webdashboard")
+    resp = mod.ai_gateway_js_wd()
+    assert pathlib.Path(resp.path).name == "ai_gateway.js"
+    assert pathlib.Path(resp.path).is_file()
+
+
+def test_env_token_fallback_for_gateway_call_and_flag(monkeypatch):
+    """Halva 2: adminhus har tenant-nyckeln bara i EW_PLANNER_TOKEN.
+    _gateway_call ska använda den och cloud_planner-flaggan (samma
+    planner_token-hjälpare) ska säga True — annars "inte kopplat" fast
+    molnet styr. Sparad nyckel vinner; utan båda är det ärligt 409."""
+    import urllib.request
+    monkeypatch.setenv("EW_PLANNER_TOKEN", "env-nyckel")
+    assert gw.planner_token(lambda k: None) == "env-nyckel"
+    assert bool(gw.planner_token(lambda k: None)) is True     # cloud_planner
+    assert gw.planner_token(lambda k: "sparad") == "sparad"
+    seen = {}
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, _n=-1):
+            return b'{"grants": []}'
+
+    def fake_urlopen(req, timeout=None):
+        seen["auth"] = req.headers.get("Authorization")
+        seen["url"] = req.full_url
+        return _Resp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    assert gw.list_grants(lambda k: None) == []
+    assert seen["auth"] == "Bearer env-nyckel"
+    assert seen["url"].endswith("/mcp/grants")
+    monkeypatch.delenv("EW_PLANNER_TOKEN")
+    assert gw.planner_token(lambda k: None) == ""
+    # ewapp-kortets flagga läser samma hjälpare, inte bara inställningen
+    ewapp_src = (ROOT / "ewapp" / "app.py").read_text(encoding="utf-8")
+    assert '"cloud_planner": bool(_gw.planner_token(_gw_settings_get))' in ewapp_src
+    # compose: ewapp får tokenen (annars död fallback), WD får den aldrig
+    compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    ewapp_block = compose.split("\n  ewapp:\n", 1)[1].split("\n  webdashboard:\n", 1)[0]
+    wd_block = compose.split("\n  webdashboard:\n", 1)[1].split("\n  ha-gateway:\n", 1)[0]
+    assert "EW_PLANNER_TOKEN=${EW_PLANNER_TOKEN:-}" in ewapp_block
+    assert "EW_PLANNER_TOKEN" not in wd_block
+
+
+def test_snapshot_loop_autostarts_when_gateway_enabled(monkeypatch):
+    """Halva 3: efter omstart förnyades snapshoten först när AI-kortet
+    öppnades. Lifespan ska autostarta loopen när gatewayn är påslagen —
+    och inte starta den när den är avslagen."""
+    mod = _load_app("ewapp_ai_gateway_halvor", "ewapp/app.py", "ewapp")
+    started = []
+    monkeypatch.setattr(mod, "_gw_start", lambda: started.append(True))
+    monkeypatch.setattr(mod, "_gw_settings_get",
+                        lambda k: True if k == gw.ENABLED_SETTING else None)
+    mod._gw_autostart()
+    assert started == [True]
+    monkeypatch.setattr(mod, "_gw_settings_get", lambda k: None)
+    mod._gw_autostart()
+    assert started == [True]          # avslagen: ingen ny start
+    ewapp_src = (ROOT / "ewapp" / "app.py").read_text(encoding="utf-8")
+    lifespan = ewapp_src.split("async def _lifespan", 1)[1].split("yield", 1)[0]
+    assert "_gw_autostart()" in lifespan

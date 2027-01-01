@@ -199,11 +199,12 @@ def test_planner_env_remote_utan_url_ar_inte_moln(monkeypatch):
 def test_compose_planner_env_nar_motor_och_webb():
     """Molnet styrde hos Emil men knappen sa "Moln av": EW_PLANNER_MODE/URL
     fanns bara i smartbox-containern. Compose ska skicka läge+URL till
-    smartbox, ewapp och webdashboard (token bara till motorn)."""
+    smartbox, ewapp och webdashboard (token till motor + ewapp, där
+    AI-gateway-kortet kör parning/grants; aldrig till webdashboarden)."""
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     assert compose.count("EW_PLANNER_MODE=${EW_PLANNER_MODE:-}") == 3
     assert compose.count("EW_PLANNER_URL=${EW_PLANNER_URL:-}") == 3
-    assert compose.count("EW_PLANNER_TOKEN=${EW_PLANNER_TOKEN:-}") == 1
+    assert compose.count("EW_PLANNER_TOKEN=${EW_PLANNER_TOKEN:-}") == 2
 
 
 def test_topbar_hus_id_trunkeras_inte_over_knappar():

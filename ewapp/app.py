@@ -240,6 +240,7 @@ def _ct_eq(a, b) -> bool:
 @asynccontextmanager
 async def _lifespan(_app):
     _start_watch()
+    _gw_autostart()      # definierad längre ned; anropas först vid uppstart
     yield
 
 
@@ -1326,13 +1327,24 @@ def _gw_start():
     threading.Thread(target=_gw_loop, daemon=True, name="ew-ai-gateway").start()
 
 
+def _gw_autostart():
+    """Vid uppstart: är gatewayn påslagen ska snapshot-loopen igång direkt,
+    utan att ägaren först öppnar AI-kortet — annars förnyas snapshoten
+    aldrig efter en omstart och AI:n läser gammalt/ingenting."""
+    try:
+        if _gw is not None and _gw.gateway_enabled(_gw_settings_get):
+            _gw_start()
+    except Exception as e:
+        print(f"AI-gateway autostart: {type(e).__name__}: {str(e)[:120]}", flush=True)
+
+
 @app.get("/api/ai/gateway")
 def ai_gateway_overview(request: Request):
     _gw_owner(request)
     _gw_start()
     enabled = _gw.gateway_enabled(_gw_settings_get)
     out = {"ok": True, "enabled": enabled, "mcp_url": _gw.mcp_url(_gw_settings_get),
-           "cloud_planner": bool(str(_gw_settings_get("planner_token") or "").strip()),
+           "cloud_planner": bool(_gw.planner_token(_gw_settings_get)),
            "grants": [], "grants_error": None, "pending": [], "snapshot_ts": None}
     with ENGINE.begin() as conn:
         _gw.ensure_tables(conn)

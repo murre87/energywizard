@@ -86,7 +86,7 @@ services:
       - NOTIFY_TARGET=${NOTIFY_TARGET:-}
       # Molnoptimeraren (premium/admin): samma läge/URL måste nå motorn OCH
       # webben, annars styr molnet men knappen visar "Moln av" (Emil 2026-12-18).
-      # Token bara till motorn; webben behöver bara läge+URL för status.
+      # Token till motorn och ewapp (AI-kortet); webdashboarden får bara läge+URL.
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
       - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
       - TZ=${TZ:-Europe/Stockholm}
@@ -128,12 +128,15 @@ services:
       - HA_IP=${HA_IP:-}
       - HA_URL=${HA_URL:-}
       - HA_TOKEN=${HA_TOKEN:-}
-      # Molnstatus: samma läge/URL som motorn (ingen token här).
+      # Molnstatus: samma läge/URL som motorn. Tokenen behövs här sedan
+      # AI-gateway-kortet (parning/grants mot planeraren körs i ewapp med
+      # husets tenant-nyckel; den skickas aldrig till webbläsaren).
       - EW_UPDATE_TRIAL=${EW_UPDATE_TRIAL:-}
       - EW_AUTO_UPDATE=${EW_AUTO_UPDATE:-}
       - TZ=${TZ:-Europe/Stockholm}
       - EW_PLANNER_MODE=${EW_PLANNER_MODE:-}
       - EW_PLANNER_URL=${EW_PLANNER_URL:-}
+      - EW_PLANNER_TOKEN=${EW_PLANNER_TOKEN:-}
       # Pumpadressen som motorn använder: verifieringen läser H66:ans
       # registerkarta härifrån. Utan den står kortet overifierat/blockerande
       # och "Verifiera igen" kommer tillbaka trots giltigt kvitto (Emil 2026-12-18).
