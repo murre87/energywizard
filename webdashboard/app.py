@@ -4938,6 +4938,7 @@ def driver_catalog_js_wd():
 
 @app.get("/ai_gateway.js")
 def ai_gateway_js_wd():
+    import plan_clock
     return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_gateway.js"),
                         media_type="application/javascript")
 
