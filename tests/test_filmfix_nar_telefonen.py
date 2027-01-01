@@ -36,7 +36,23 @@ def test_nocable_vinner_over_mjuktemats_big_regel():
     assert CSS.rindex(nocable) > CSS.index("html:not([data-classic]):not([data-flat]):not([data-glass]) .big {")
 
 
-def test_dod_yta_bara_hem_delar_hojd_bil_hero_vaxer():
+def test_dod_yta_inga_kort_stracks():
+    # v1.1039 (Emils skärmbild): flex:1 på alla Hem-kort sträckte varje
+    # kort och tomrummet hamnade inuti korten, under flödesbilden.
+    # Skärmtest 412x915 reproducerade det. Inga kort sträcks längre;
+    # överskottshöjd blir gap före Anpassa-raden, aldrig inuti ett kort.
     assert ".page.tscroll > .card, .page.tscroll > .grid2 { flex:1 0 auto; }" not in CSS
-    assert ".page[data-p=\"hem\"].tscroll > .card" in CSS
-    assert ".page.tscroll > .hero { flex:1 0 auto; }" in CSS
+    assert ".page[data-p=\"hem\"].tscroll > .card" not in CSS
+    assert ".page.tscroll > .cardeditrow { margin-top:auto; }" in CSS
+    assert ".page.tscroll > .hero { flex:1 0 auto; }" not in CSS
+
+
+def test_ai_steg_per_ai_med_kopiering():
+    # Emil 2027-01-01: allmänna AI-instruktioner var obegripliga. Varje
+    # AI har egen knapp med exakta steg; adressen kopieras med knapp.
+    js = (ROOT / "smartbox/static/ai_assistant.js").read_text()
+    for ai in ("Muse", "ChatGPT", "Gemini", "Claude", "Cursor"):
+        assert f'"{ai}"' in js, ai
+    assert "data-ai-guide" in js and "data-ai-steps" in js
+    assert "data-ai-copy" in js
+    assert "Så kopplar du:" not in js
