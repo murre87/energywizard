@@ -6886,7 +6886,7 @@
   "Autouppdatering": "עדכונים אוטומטיים",
   "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "גרסאות חדשות מותקנות אוטומטית בלילה ונבדקות. אם משהו משתבש, ההתקנה חוזרת בעצמה לגרסה הישנה. כבו כאן אם אתם מעדיפים לעדכן בעצמכם.",
   "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "גרסאות חדשות מותקנות אוטומטית בלילה דרך Home Assistant, עם גיבוי קודם. אם משהו משתבש, משחזרים את הגיבוי ב־Home Assistant. כבו כאן אם אתם מעדיפים לעדכן בעצמכם.",
-  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "עדכונים אוטומטיים מופעלים כברירת מחדל, אבל עדיין לא הופעלו לכל הבתים.",
+  "Autouppdatering är avstängd i den här installationen.": "העדכונים האוטומטיים כבויים בהתקנה זו.",
   "Autouppdatering på": "עדכונים אוטומטיים מופעלים",
   "Autouppdatering av": "עדכונים אוטומטיים כבויים",
   "autouppdatering": "עדכון אוטומטי",

@@ -335,7 +335,7 @@ fun SettingsScreen(
                                     )
                                     Text(
                                         text = stringResource(R.string.auto_update_desc) +
-                                            if (!autoActive) " " + stringResource(R.string.auto_update_not_active) else "",
+                                            if (!autoActive && autoUpdate != false) " " + stringResource(R.string.auto_update_not_active) else "",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = EwColors.TextSecondary,
                                     )

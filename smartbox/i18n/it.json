@@ -6886,7 +6886,7 @@
   "Autouppdatering": "Aggiornamenti automatici",
   "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "Le nuove versioni vengono installate automaticamente di notte e provate. Se qualcosa va storto, l’installazione torna da sola alla vecchia versione. Disattiva qui se preferisci aggiornare tu.",
   "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "Le nuove versioni vengono installate automaticamente di notte tramite Home Assistant, prima con un backup. Se qualcosa va storto, ripristini il backup in Home Assistant. Disattiva qui se preferisci aggiornare tu.",
-  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Gli aggiornamenti automatici sono attivi per impostazione predefinita, ma non ancora per tutte le case.",
+  "Autouppdatering är avstängd i den här installationen.": "Gli aggiornamenti automatici sono disattivati in questa installazione.",
   "Autouppdatering på": "Aggiornamenti automatici attivi",
   "Autouppdatering av": "Aggiornamenti automatici disattivati",
   "autouppdatering": "aggiornamento automatico",

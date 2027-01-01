@@ -6886,7 +6886,7 @@
   "Autouppdatering": "التحديثات التلقائية",
   "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "تُثبَّت الإصدارات الجديدة تلقائيًا ليلًا وتُختبر. إذا حدث خطأ، تعود المنظومة بنفسها إلى الإصدار القديم. أوقف هذا هنا إذا كنت تفضّل التحديث بنفسك.",
   "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "تُثبَّت الإصدارات الجديدة تلقائيًا ليلًا عبر Home Assistant، مع نسخة احتياطية أولًا. إذا حدث خطأ، تستعيد النسخة الاحتياطية في Home Assistant. أوقف هذا هنا إذا كنت تفضّل التحديث بنفسك.",
-  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "التحديثات التلقائية مفعّلة افتراضيًا، لكنها لم تُفعَّل بعد لجميع المنازل.",
+  "Autouppdatering är avstängd i den här installationen.": "التحديثات التلقائية متوقفة في هذا التثبيت.",
   "Autouppdatering på": "التحديثات التلقائية مفعّلة",
   "Autouppdatering av": "التحديثات التلقائية متوقفة",
   "autouppdatering": "تحديث تلقائي",

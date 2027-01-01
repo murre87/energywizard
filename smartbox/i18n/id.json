@@ -6886,7 +6886,7 @@
   "Autouppdatering": "Pembaruan otomatis",
   "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "Versi baru dipasang otomatis pada malam hari dan diuji. Jika ada yang salah, instalasi kembali sendiri ke versi lama. Matikan di sini jika Anda lebih suka memperbarui sendiri.",
   "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "Versi baru dipasang otomatis pada malam hari melalui Home Assistant, dengan cadangan terlebih dahulu. Jika ada yang salah, Anda memulihkan cadangan di Home Assistant. Matikan di sini jika Anda lebih suka memperbarui sendiri.",
-  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "Pembaruan otomatis aktif secara bawaan, tetapi belum diaktifkan untuk semua rumah.",
+  "Autouppdatering är avstängd i den här installationen.": "Pembaruan otomatis dimatikan di instalasi ini.",
   "Autouppdatering på": "Pembaruan otomatis aktif",
   "Autouppdatering av": "Pembaruan otomatis mati",
   "autouppdatering": "pembaruan otomatis",

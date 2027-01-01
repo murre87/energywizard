@@ -41,15 +41,16 @@ Then open `http://your-computer:8503`. The setup wizard does the rest (pick **En
 2. **Connect Home Assistant.** Enter the address and paste a token. The wizard tests the connection before saving.
 3. **Pick your devices.** The entity picker finds them in Home Assistant. Tick what you have and press **Save and start**.
 
-No file needs editing. Everything is stored in `~/energywizard/data`. The bundled
-Watchtower updates EnergyWizard every six hours to the latest version, without
-asking and without automatic rollback if a version misbehaves. To decide
-yourself: remove the `watchtower` service and the
-`com.centurylinklabs.watchtower.enable=true` label from `docker-compose.yml` and
-update with `docker compose pull && docker compose up -d`, or pin a version in
-the image line (e.g. `ghcr.io/murre87/energywizard:1.2.355`) so you can go
-back. The website generates a compose file where automatic updates are an
-explicit choice (default: no).
+No file needs editing. Everything is stored in `~/energywizard/data`.
+Automatic updates are on by default: the bundled update guard installs new
+versions at night 02–05, tests them and rolls back by itself (automatic
+rollback) if a version misbehaves; a version that failed is never retried
+automatically and shadow mode is never flipped to sharp control. To decide
+yourself: turn automatic updates off in the app settings (or remove the
+`updater` service from `docker-compose.yml`) and update with
+`docker compose pull && docker compose up -d`. If you already run Watchtower
+against EnergyWizard, turn it off for those containers — the guard refuses to
+race it.
 
 🕶️ **Want to try it safely first?** Turn on **Shadow mode** under Settings. EnergyWizard then calculates and plans as usual
 next to your current system, but sends nothing to your devices, and shows a list of what it *would* have done.
@@ -60,8 +61,8 @@ Prefer doing it yourself? `docker-compose.enkel.yml` is enough - save it as `doc
 **Developers, running from the clone:** copy `.env.example` to `.env`, create `config/house_config.yaml`
 (see `config/house_config.example.yaml`) and set `HOUSE_CONFIG_HOST_PATH=./config/house_config.yaml`.
 Then `docker compose --profile webdashboard up -d --build`. Without `--build` Docker runs the published
-image and ignores the clone. Do not run Watchtower against these containers while testing your own code,
-or it replaces the local image. A driver you added has to be registered in `smartbox/house_config.py`
+image and ignores the clone. Turn automatic updates off (or stop the `updater` service) while testing your own code,
+or the guard replaces the local image at night. A driver you added has to be registered in `smartbox/house_config.py`
 under the same name as `heat_pump.driver` (or the matching registry), with `enabled: true`. An unknown
 name is read and then does nothing. In the wizard, **Create house_config.yaml from these choices** builds
 a new file from the ticks. It is not the file the engine reads. Heat pump and fuse written in

@@ -6886,7 +6886,7 @@
   "Autouppdatering": "自動更新",
   "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.": "新しいバージョンは夜間に自動でインストールされ、テストされます。問題が起きたら、インストールは自動で古いバージョンに戻ります。自分で更新したい場合はここでオフにしてください。",
   "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv.": "新しいバージョンは夜間にHome Assistant経由で自動インストールされ、まずバックアップが取られます。問題が起きたら、Home Assistantでバックアップを復元します。自分で更新したい場合はここでオフにしてください。",
-  "Autouppdatering är på som standard, men ännu inte aktiverad för alla hus.": "自動更新は標準でオンですが、まだすべての家で有効になっていません。",
+  "Autouppdatering är avstängd i den här installationen.": "このインストールでは自動更新がオフになっています。",
   "Autouppdatering på": "自動更新オン",
   "Autouppdatering av": "自動更新オフ",
   "autouppdatering": "自動更新",
