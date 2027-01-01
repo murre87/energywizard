@@ -1,6 +1,6 @@
 /* Stram: appens nya utseende. Används i stället för style.css när <html data-stram> är satt (index.html, applyLook).
    Skarpa hörn 4-6 px, 1 px linjer, inga skuggor, minst 12 px text och 44 px tryckyta. Endast systemtypsnitt. */
-:root { --u:1dvh; --page:#070a0f; --bg:#090d13; --card:#10161f; --card2:#151d28; --soft:#151d28; --line:rgba(255,255,255,.11); --line2:rgba(255,255,255,.24); --txt:#eef2f6; --mut:#9aa7b7;
+:root { --top:60px; --u:1dvh; --page:#070a0f; --bg:#090d13; --card:#10161f; --card2:#151d28; --soft:#151d28; --line:rgba(255,255,255,.11); --line2:rgba(255,255,255,.24); --txt:#eef2f6; --mut:#9aa7b7;
   --acc:#38bdf8; --acc2:#38bdf8; --accent:#38bdf8; --acs:rgba(56,189,248,.13); --ok:#10b981; --oks:rgba(16,185,129,.14); --warn:#f59e0b; --warns:rgba(245,158,11,.13); --bad:#f87171; --bads:rgba(248,113,113,.13);
   --nav:#0d121a; --barc:#4a5767; --on:#06131c; --flowline:var(--line2); --r:6px; color-scheme:dark; }
 @media (prefers-color-scheme: light) { :root:not([data-theme]) { --page:#e3e9ef; --bg:#f4f6f8; --card:#fff; --card2:#f5f8fa; --soft:#f5f8fa; --line:rgba(15,23,42,.13); --line2:rgba(15,23,42,.3); --txt:#0f172a; --mut:#4f5d70;
@@ -22,7 +22,7 @@ b, strong, .v, .v2 { overflow-wrap:break-word; }
 .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); } .mu, .mut { color:var(--mut); } .nw { white-space:nowrap; } .r { text-align:right; }
 
 /* sidhuvud */
-.top { flex:none; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:60px; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--nav); }
+.top { flex:none; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:var(--top); padding:6px 14px; border-bottom:1px solid var(--line); background:var(--nav); }
 .greet { min-width:0; } .greet strong { display:block; font-size:16px; line-height:1.3; }
 .greet small { display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; font-size:12px; color:var(--mut); } .greet small.bad { color:var(--bad); }
 .sq { width:8px; height:8px; background:var(--ok); border-radius:1px; } .bad .sq { background:var(--bad); } .mu .sq { background:var(--mut); }
@@ -99,7 +99,7 @@ svg { max-width:100%; } .card > svg, .chart svg { display:block; width:100%; hei
 /* ark och inställningar */
 #sheet { position:fixed; inset:0; z-index:20; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.6); }
 .panel { width:100%; max-width:560px; max-height:calc(90 * var(--u)); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; display:flex; flex-direction:column; gap:12px; padding:18px 14px calc(18px + env(safe-area-inset-bottom)); background:var(--bg); border:1px solid var(--line2); border-bottom:0; border-radius:6px 6px 0 0; } .panel > * { flex:none; } .panel > .mini { width:100%; }
-#sheet.stfull { top:calc(60px + env(safe-area-inset-top)); bottom:calc(59px + env(safe-area-inset-bottom)); background:var(--bg); align-items:stretch; z-index:6; } #sheet.stfull .panel { max-height:none; border:0; border-radius:0; padding:12px 14px 28px; } html[data-native-nav] #sheet.stfull { bottom:0; }
+#sheet.stfull { top:calc(var(--top) + env(safe-area-inset-top)); bottom:calc(59px + env(safe-area-inset-bottom)); background:var(--bg); align-items:stretch; z-index:6; } #sheet.stfull .panel { max-height:none; border:0; border-radius:0; padding:12px 14px 28px; } html[data-native-nav] #sheet.stfull { bottom:0; }
 .bk { display:flex; align-items:center; gap:12px; } .bk h2 { margin:0; font-size:18px; min-width:0; } .bk .mini { flex:none; width:auto; } .grp { display:grid; gap:8px; margin-top:4px; }
 #toast { position:fixed; left:50%; bottom:calc(74px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:40; max-width:calc(100vw - 28px); width:max-content; padding:11px 14px; border:1px solid var(--line2); border-radius:4px; background:var(--txt); color:var(--bg); font-size:14px; opacity:0; pointer-events:none; transition:opacity .15s; } #toast.show { opacity:1; }
 #instp, #stylenote, #sponsp { position:fixed; inset:0; z-index:30; display:grid; place-items:center; padding:16px; background:rgba(0,0,0,.65); } .instbox { position:relative; width:100%; max-width:400px; max-height:90vh; overflow:auto; display:grid; gap:12px; padding:20px 16px; border:1px solid var(--line2); border-radius:6px; background:var(--card); text-align:center; } .instbox p, .instbox h3 { margin:0; } .insti { width:64px; margin:auto; } .instx { position:absolute; top:4px; right:4px; width:44px; height:44px; border:0; background:none; color:var(--mut); font-size:22px; } .snprev { display:none; }
@@ -120,3 +120,5 @@ section.newsline { flex-direction:row; } a[href*="journal/download"] { display:i
 .key i.dash { width:0; height:12px; border-left:1px dashed var(--mut); }
 /* diagram och flöde läses alltid från vänster till höger, även på arabiska och hebreiska */
 svg, .chx, .lane > div, .ax { direction:ltr; } .step button { flex:none; } .step span { white-space:nowrap; }
+/* Android-appen har egen topplist med namn och inställningar: här visas bara statusraden */
+html[data-native] { --top:46px; } html[data-native] .greet strong { display:none; }

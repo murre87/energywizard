@@ -212,6 +212,7 @@ function checkScreenshotCards(lang,tr) {
     loadGreeting() {}, loadClock() {}, sheetOpen: () => false, render() {}, checkVersion() {}, openStream() {},
     OFFLINE: false, CACHED: false, H: null, LJ: null, svPending: false, svAt: 0, ljPending: false,
     can: () => true, cacheState() {}, restoreCachedState: () => false,
+    STRAM: () => false,
     isOfflineErr: e => !!(e && (e.offline || e.status >= 500)), showOffline() {}, showLogin() {},
     api: async path => {
       requests.push(path);

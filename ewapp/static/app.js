@@ -3012,7 +3012,7 @@ function scaleFix() {                       // Chrome i "Datoranpassad webbplats
 const todOf = (h) => (h >= 5 && h < 10 ? "morning" : h >= 10 && h < 16 ? "day" : h >= 16 && h < 21 ? "evening" : "night");
 function applyLook() {
   const de = document.documentElement, q = new URLSearchParams(location.search).get("look") || "", pv = q.split(",");
-  const stram = STRAM(), wasStram = de.hasAttribute("data-stram"), css = (n) => document.querySelector(`link[href^="${n}"]`);
+  const stram = STRAM(), wasStram = !!de.hasAttribute && de.hasAttribute("data-stram"), css = (n) => document.querySelector(`link[href^="${n}"]`);
   stram ? de.setAttribute("data-stram", "1") : de.removeAttribute("data-stram");
   if (css("stram.css")) { css("stram.css").media = stram ? "all" : "not all"; css("style.css").media = stram ? "not all" : "all"; }   // en stilmall i taget
   if (stram) { ["classic", "flat", "glass", "ambient", "tod"].forEach((k) => de.removeAttribute("data-" + k)); return; }
