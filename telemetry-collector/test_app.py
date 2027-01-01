@@ -726,3 +726,28 @@ def test_alias_hus_far_inget_eget_nyinstallationsmejl(monkeypatch):
     sent = []
     actions = mod._new_install_tick(now=now, send=lambda s, b: sent.append(s) or True)
     assert not any(old[:8] in a for a in actions)
+
+
+def test_tom_start_raknas_inte_som_anvandare(monkeypatch):
+    # Tomma vagen 2027-01-01: 588 identiska tomma starter.
+    client, mod = _client(monkeypatch)
+    empty = ["price:elprisetjustnu", "country:SE", "area:SE3",
+             "mode:shadow", "planner:waiting",
+             "entityhealth:sakring:default_unconfirmed"]
+    assert mod._empty_start_profile(empty)
+    assert not mod._empty_start_profile(empty + ["city:Visby"])
+    assert not mod._empty_start_profile(empty + ["heatpump:nibe"])
+    assert mod._looks_like_test_house(
+        {"tags": empty, "steps": {"installed": 0, "shadow": 0}})
+    for i in range(3):
+        client.post("/ingest/drivers", json={
+            "house": f"{i:016x}", "version": "1.1009", "drivers": empty})
+    client.post("/ingest/drivers", json={
+        "house": "aaaaaaaaaaaaaaaa", "version": "1.1009",
+        "drivers": ["heatpump:nibe", "city:Visby", "mode:shadow"]})
+    s = client.get("/api/stats").json()
+    assert s["active"] == 1
+    assert s["total_known"] == 1
+    assert s["new_last_7d"] == 1
+    assert s["empty_starts"] == 3
+    assert s["empty_known"] == 3

@@ -177,7 +177,7 @@ def _connect(post, url, key, echo) -> dict:
 
 
 def ensure_connected(get=None, update=None, environ=None, post=None,
-                     house_hash=None, echo=print) -> dict:
+                     house_hash=None, echo=print, first_call=False) -> dict:
     """Koppla på molnplaneringen anonymt om den inte redan är på.
 
     Returnerar {ok, connected, status, reason|error} — aldrig nyckeln.
@@ -219,6 +219,12 @@ def ensure_connected(get=None, update=None, environ=None, post=None,
                 if not get("planner_status"):
                     values["planner_status"] = "waiting"
                 update(**values)
+            if not first_call:
+                # Tomma vagen 2027-01-01: inget /connect vid vanlig
+                # start. Nyckeln finns; forsta plananropet aktiverar.
+                return {"ok": True, "connected": True, "status": "waiting",
+                        "connect": "deferred", "reason": "already_connected",
+                        **({"lifted": True} if lift else {})}
             result = _connect(post, url, key, echo)
             if result.get("connect") == "payment_required":
                 update(planner_status="payment_required")
@@ -275,6 +281,9 @@ def ensure_connected(get=None, update=None, environ=None, post=None,
         echo("🧭 Molnplaneringen kopplades på automatiskt (anonymt, "
              "gratis under öppen beta). Första anropet görs nu; "
              "husets skugg-/skarpläge ändras inte av detta.")
+        if not first_call:
+            return {"ok": True, "connected": True, "status": "waiting",
+                    "connect": "deferred", "plan": plan}
         result = _connect(post, url, key, echo)
         if result.get("connect") == "payment_required":
             update(planner_status="payment_required")
@@ -310,17 +319,21 @@ def opt_in(get=None, update=None, environ=None, post=None,
         values["portal_signup"] = {**portal, "dismissed": False}
     update(**values)
     return ensure_connected(get=get, update=update, environ=environ,
-                            post=post, house_hash=house_hash, echo=echo)
+                            post=post, house_hash=house_hash, echo=echo,
+                            first_call=True)
 
 
-def run_forever(ensure=None, sleep=time.sleep, echo=print) -> dict:
+def run_forever(ensure=None, sleep=time.sleep, echo=print,
+                first_call=False) -> dict:
     """Bakgrundsförsök tills molnplaneringen är ansluten (första
     anropet gjort eller ärligt väntande vid 404/402) eller
     ägaren/miljön sagt nej. already_connected är inte terminalt i
     sig — det är connect-försöket i ensure_connected som avgör.
     Nätverksfel försöks igen med befintliga pauser. Blockerar
     aldrig huvudloopen — körs i egen tråd."""
-    ensure = ensure_connected if ensure is None else ensure
+    if ensure is None:
+        ensure = lambda echo=print: ensure_connected(  # noqa: E731
+            echo=echo, first_call=first_call)
     attempt = 0
     while True:
         try:
@@ -331,7 +344,7 @@ def run_forever(ensure=None, sleep=time.sleep, echo=print) -> dict:
             result = {"ok": False, "connected": False, "status": "error",
                       "error": type(e).__name__}
         if result.get("reason") in _TERMINAL_REASONS or \
-                result.get("connect") in _TERMINAL_CONNECT or \
+                result.get("connect") in _TERMINAL_CONNECT + ("deferred",) or \
                 (result.get("connected")
                  and result.get("status") != "error"):
             return result
@@ -354,7 +367,7 @@ def telemetry_tag(get=None, environ=None) -> str:
     return "planner:waiting"
 
 
-def start_background_thread(echo=print):
+def start_background_thread(echo=print, first_call=False):
     """Startar bakgrundstråden direkt vid uppstart, före väntan på
     Home Assistant, så kopplingen sker redan vid installationen.
     En tråd i taget; när den är klar (kopplad eller ägaren/miljön
@@ -368,7 +381,7 @@ def start_background_thread(echo=print):
     def _run():
         global _thread_running
         try:
-            run_forever(echo=echo)
+            run_forever(echo=echo, first_call=first_call)
         finally:
             with _thread_lock:
                 _thread_running = False
@@ -384,4 +397,4 @@ def ensure_on_sharp(echo=print):
     direkt, inte först vid nästa omstart (Emil 2026-12-27).
     Uttrycklig avstängning och uttrycklig miljö respekteras av
     skip_reason som vanligt."""
-    return start_background_thread(echo=echo)
+    return start_background_thread(echo=echo, first_call=True)

@@ -1578,6 +1578,37 @@ def _synthetic_test_profile(tags) -> bool:
         and len(unavailable) >= 4)
 
 
+_EQUIPMENT_PREFIXES = ("heatpump:", "solar:", "battery:", "car:",
+                       "charger:", "meter:", "spa:", "lamp",
+                       "platform:homey", "found:", "approved:")
+_EMPTY_ALLOWED_PREFIXES = ("price:", "country:", "area:", "mode:",
+                           "planner:", "entityhealth:", "size:")
+
+
+def _empty_start_profile(tags) -> bool:
+    """Tom start 2027-01-01: installationen har bara startat med
+    standardvarden (SE3, skugglage, ingen utrustning, ingen ort).
+    588 identiska sadana hus 30 dec-1 jan fran en omstartsloop.
+    Ett riktigt hus som valt ort eller sparat utrustning matchar
+    aldrig. Tomma starter raknas inte som anvandare/aktiva och
+    far ingen nyinstallationsdigest; datan sparas for support."""
+    tags = set(tags or [])
+    if "mode:shadow" not in tags:
+        return False
+    if not any(t.startswith("price:") for t in tags):
+        return False
+    if not any(t.startswith("area:") for t in tags):
+        return False
+    if not any(t.startswith("planner:") for t in tags):
+        return False
+    if any(t.startswith("city:") for t in tags):
+        return False
+    if any(t.startswith(_EQUIPMENT_PREFIXES) for t in tags):
+        return False
+    return all(t.startswith(_EMPTY_ALLOWED_PREFIXES)
+               or t == "indoor:none" for t in tags)
+
+
 def _looks_like_test_house(f: dict) -> bool:
     """Agenternas provkörningar på nucen startar smartbox med färsk
     datamapp -> nytt telemetri-id -> "nytt hus" i samlaren. 2026-12-27
@@ -1589,6 +1620,8 @@ def _looks_like_test_house(f: dict) -> bool:
     mot förmodan blivit ett riktigt hus med ort och riktiga tider."""
     tags, steps = set(f["tags"]), f["steps"]
     if _synthetic_test_profile(tags):
+        return True
+    if _empty_start_profile(tags) and "equipment_saved" not in steps:
         return True
     return bool(
         len(steps) >= 3
@@ -3021,6 +3054,10 @@ async def stats(request: Request, me: str = ""):
     trials = [h for h in latest if _is_trial(first.get(h) or "", last_seen.get(h) or "")]
     for h in trials:                                    # kortlivade testkörningar räknas inte som hus
         latest.pop(h)
+    empty_starts = [h for h in latest
+                    if _empty_start_profile(latest[h][1])]
+    for h in empty_starts:                              # tomma starter ar inga anvandare
+        latest.pop(h)
     merged = _merge_reinstalls(latest, first, last_seen)
     # När varje version först sågs (hos något hus): de som dök upp inom 2 dygn från den nyaste räknas som aktuella
     with _db() as c:
@@ -3168,6 +3205,14 @@ async def stats(request: Request, me: str = ""):
         if not t["collecting_houses"]:
             del t["collecting_houses"]
     week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    with _db() as c:
+        empty_ever = {
+            _canonical_house(amap, h)
+            for h, drv in c.execute(
+                "SELECT house, drivers FROM driver_snapshots WHERE id IN "
+                "(SELECT MAX(id) FROM driver_snapshots GROUP BY house)")
+            if _is_real_house(h) and _empty_start_profile(
+                [d for d in (drv or "").split(",") if d])}
     label_of = {h: f"Hus {i}" for i, h in enumerate(sorted(latest, key=lambda x: since[x]), start=1)}
     dups = [{"a": label_of[a], "b": label_of[b], "parts": n} for a, b, n in _suspected_duplicates(latest, first)]
     shadow_houses = sum(1 for hh in houses if not hh["ping_only"] and hh["shadow"] is True)
@@ -3179,11 +3224,15 @@ async def stats(request: Request, me: str = ""):
         "shadow_houses": shadow_houses,
         "unknown_mode_houses": unknown_mode_houses,
         "trial_runs": len(trials),
+        "empty_starts": len(empty_starts),
+        "empty_known": len(empty_ever),
         "suspected_duplicates": dups,
         "active_days": ACTIVE_DAYS,
-        "total_known": len({_canonical_house(amap, h) for h in known if _is_real_house(h)})
+        "total_known": len({_canonical_house(amap, h) for h in known
+                            if _is_real_house(h)} - empty_ever)
                        - sum(len(v) for v in merged.values()),
-        "new_last_7d": sum(1 for h, f in first.items() if f >= week)
+        "new_last_7d": sum(1 for h, f in first.items()
+                           if f >= week and h not in empty_ever)
                        - sum(1 for v in merged.values() for o in v if (first.get(o) or "") >= week),
         "house_aliases": len(amap),
         "merged_reinstalls": sum(len(v) for v in merged.values()),
