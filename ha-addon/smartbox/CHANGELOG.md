@@ -2,6 +2,11 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.499 (2027-01-02)
+- **Tydligare laddplan på Bil.** Den valda timmen visar om bilen laddar eller inte, i stället för vad värmen gör, och siffrorna vid stapeldiagrammet trängs inte längre.
+- **Utetemperaturen på statusraden.** Den står till höger på raden "Huset svarar" på alla sidor och är samma siffra som i väderraden.
+- **Nattens autouppdatering hittar sina containrar igen (Docker).** När en ny version hade hämtats stannade uppdateringen med "Hittade inga EnergyWizard-containrar att uppdatera" och huset låg kvar på den gamla. HA-tillägget var inte berört.
+
 ## 1.2.498 (2027-01-02)
 - **Bevisföring: facit i efterhand och varför.** Sparat-kortet i appen och webdashboarden visar hur nära bästa möjliga tajmning styrningen låg senaste 30 dygn (samma köpta el och timpriser, billigaste timmarna i efterhand), och "Varför gjorde huset så här?" visar beslut per enhet och senaste beslutsväxlingarna. Ingen siffra visas utan tillräckligt mätunderlag.
 

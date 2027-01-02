@@ -1,1 +1,0 @@
-- **Nattens autouppdatering hittar sina containrar igen (Docker).** När en ny version hade hämtats stannade uppdateringen med "Hittade inga EnergyWizard-containrar att uppdatera" och huset låg kvar på den gamla. HA-tillägget var inte berört.

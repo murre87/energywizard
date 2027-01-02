@@ -1,1 +1,0 @@
-- **Tydligare laddplan på Bil.** Den valda timmen visar om bilen laddar eller inte, i stället för vad värmen gör, och siffrorna vid stapeldiagrammet trängs inte längre.
