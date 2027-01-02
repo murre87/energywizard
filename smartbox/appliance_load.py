@@ -11,11 +11,34 @@ grova) och nollas när statusen säger att programmet inte kör eller
 räknaren nollställs till nästa program. Det är en beräknad effekt,
 inte en mätning - den används bara för att förklara last, aldrig
 för styrning eller besparing.
+
+På/av-givare med känd märkeffekt (#1336) räknas likadant: på ger
+rated_w, av ger 0, okänt läge ger ingen siffra.
 """
 
 RUNNING_STATES = {"in_use", "running", "on", "washing", "drying", "program_running"}
 HOLD_S = 360.0          # håll senaste uppskattning 6 min efter senaste energisteg
 MAX_W = 4000.0          # tak: ett steg på kort tid ska inte ge orimlig effekt
+ON_STATES = {"on", "true", "home", "open", "playing"}
+OFF_STATES = {"off", "false", "closed", "idle", "standby", "not_home"}
+
+
+def on_off_power_w(state, rated_w):
+    """Beräknad effekt ur på/av och märkeffekt. Okänt läge ger None, ingen gissning."""
+    try:
+        watts = float(rated_w)
+    except (TypeError, ValueError):
+        return None
+    if watts != watts or watts <= 0:
+        return None
+    if state is None:
+        return None
+    text = str(state).strip().lower()
+    if text in ON_STATES:
+        return watts
+    if text in OFF_STATES:
+        return 0.0
+    return None
 
 
 class EnergyPowerEstimator:

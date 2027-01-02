@@ -164,6 +164,10 @@ ev_planning:
 
 # Kända laster utan effektsensor: Miele tvättmaskin ger bara status + energiräknare
 # i HA. Effekten beräknas ur räknaren så tvätten inte larmar som oförklarad last.
+# På/av med känd märkeffekt, t.ex. utomhusbelysning på ett Shelly-relä:
+#   - name: Utomhusbelysning
+#     switch: switch.utomhusbelysning
+#     rated_w: 120
 loads:
   - name: Tvättmaskin
     energy: sensor.tvattmaskin_energiforbrukning

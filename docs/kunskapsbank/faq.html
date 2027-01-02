@@ -83,7 +83,9 @@
 
   <h3>Kan jag se mina egna prylar i "Vad drar strömmen"?</h3>
   <p>Ja. Lägg prylar med en effektsensor (t.ex. smartpluggar på tvättmaskin eller bastu) under <code>loads:</code> i
-  installationen. De syns som egna rader och räknas bort från det oförklarade. Se README.</p>
+  installationen. De syns som egna rader och räknas bort från det oförklarade. Saknar Home Assistant effekt men
+  säger på eller av, till exempel utomhusbelysning på ett Shelly-relä, ange <code>switch</code> och <code>rated_w</code>
+  så räknas märkeffekten när lasten är på. Se README.</p>
   <h3>Bilen laddar långsammare än planen. Varför?</h3>
   <p>Drar bilen tydligt mindre ström än EnergyWizard beställt i fem minuter visas en förklaring överst i appen och på
   webben. Oftast är det laddboxens lastbalansering (Easee Equalizer eller kretsens gräns) som tar ner strömmen när resten

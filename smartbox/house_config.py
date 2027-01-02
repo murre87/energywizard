@@ -1174,6 +1174,17 @@ def build_battery_driver(cfg: dict) -> BatteryDriver:
     return driver_cls()
 
 
+def _rated_w(value):
+    """Märkeffekt i watt. Ogiltigt, noll eller orimligt högt ger None, ingen gissning."""
+    try:
+        watts = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(watts) or watts <= 0 or watts > 50_000:
+        return None
+    return watts
+
+
 def custom_loads(cfg: dict) -> list:
     """#192 (Lars): egna laster med effektsensor, t.ex. smartpluggar på tvättmaskin eller bastu.
         loads:
@@ -1186,8 +1197,14 @@ def custom_loads(cfg: dict) -> list:
           - name: Tvättmaskin
             energy: sensor.tvattmaskin_energiforbrukning   # kWh per program
             status: sensor.tvattmaskin                     # in_use när den kör
-    Returnerar [{"name", "entities": [...], "energy": ent|None, "status": ent|None}].
-    Poster utan namn eller sensor och dubblettnamn hoppas över."""
+    På/av utan effektsensor (#1336), t.ex. utomhusbelysning på ett Shelly-relä:
+          - name: Utomhusbelysning
+            switch: switch.utomhusbelysning
+            rated_w: 120
+    Nyckeln heter switch, inte on: YAML läser on som sant/falskt.
+    Returnerar [{"name", "entities": [...], "energy": ent|None, "status": ent|None,
+    "on": ent|None, "rated_w": float|None}].
+    Poster utan namn eller givare och dubblettnamn hoppas över."""
     out, seen = [], set()
     for item in (cfg or {}).get("loads") or []:
         if not isinstance(item, dict):
@@ -1200,10 +1217,18 @@ def custom_loads(cfg: dict) -> list:
         energy = energy.strip() if isinstance(energy, str) and "." in energy else None
         status = item.get("status")
         status = status.strip() if isinstance(status, str) and "." in status else None
-        if not name or (not ents and not energy) or name.lower() in seen:
+        # YAML 1.1 gör nyckeln on till True. switch är den dokumenterade nyckeln;
+        # on och True tas emot så en redan skriven fil inte tyst hoppas över.
+        on = item.get("switch", item.get("on", item.get(True)))
+        on = on.strip() if isinstance(on, str) and "." in on else None
+        rated = _rated_w(item.get("rated_w")) if on else None
+        if on and rated is None:
+            on = None
+        if not name or (not ents and not energy and not on) or name.lower() in seen:
             continue
         seen.add(name.lower())
-        out.append({"name": name[:40], "entities": ents, "energy": energy, "status": status})
+        out.append({"name": name[:40], "entities": ents, "energy": energy, "status": status,
+                    "on": on, "rated_w": rated})
     return out
 
 
