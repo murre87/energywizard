@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "heats hot water",
   "Öka": "Increase",
   "Minska": "Decrease",
-  "dolda": "hidden"
+  "dolda": "hidden",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "One tap saves everything found — the steps below are for anyone who wants to check for themselves. Control starts in shadow mode and only goes sharp once verification is green.",
+  "Sökningen misslyckades. Ingenting är sparat.": "The search failed. Nothing is saved."
 }

@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "ohřívá vodu",
   "Öka": "Zvýšit",
   "Minska": "Snížit",
-  "dolda": "skryto"
+  "dolda": "skryto",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "Jedno klepnutí uloží vše nalezené — kroky níže jsou pro ty, kdo si chtějí vše zkontrolovat sami. Řízení začíná ve stínovém režimu a ostré bude až po zeleném ověření.",
+  "Sökningen misslyckades. Ingenting är sparat.": "Hledání se nezdařilo. Nic není uloženo."
 }

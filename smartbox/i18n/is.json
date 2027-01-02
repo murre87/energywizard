@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "hitar vatn",
   "Öka": "Auka",
   "Minska": "Minnka",
-  "dolda": "falin"
+  "dolda": "falin",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "Einn smellur vistar allt sem fannst — skrefin hér að neðan eru fyrir þá sem vilja athuga sjálfir. Stýringin byrjar í skuggaham og verður skörp fyrst þegar sannprófunin er græn.",
+  "Sökningen misslyckades. Ingenting är sparat.": "Leitin mistókst. Ekkert er vistað."
 }

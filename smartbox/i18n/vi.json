@@ -7061,5 +7061,7 @@
   "värmer varmvatten": "đun nước nóng",
   "Öka": "Tăng",
   "Minska": "Giảm",
-  "dolda": "đã ẩn"
+  "dolda": "đã ẩn",
+  "Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.": "Một lần chạm sẽ lưu mọi thứ tìm thấy — các bước bên dưới dành cho ai muốn tự kiểm tra. Điều khiển bắt đầu ở chế độ bóng và chỉ hoạt động thật khi xác minh xanh.",
+  "Sökningen misslyckades. Ingenting är sparat.": "Tìm kiếm thất bại. Chưa có gì được lưu."
 }

@@ -1714,7 +1714,20 @@ async function mountApproveCard(d) {
     window._ewAutoScanDone = true;
     slot.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="placeholder">Söker efter din utrustning i Home Assistant...</div></div>`;
     try { search = await postJSON("api/home-search", { ha_only: true }); }
-    catch (e) { slot.innerHTML = ""; return; }
+    catch (e) {
+      // Aldrig tystnad: ett misslyckat auto-sok sag forut ut som
+      // "ingenting att gora" och huset fastnade osparat.
+      slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+        <div style="font-size:1.1rem;font-weight:700">🏠 <span>Sökningen misslyckades. Ingenting är sparat.</span></div>
+        <button class="icobtn" id="approveretry" style="font-weight:700;margin-top:10px">Försök igen</button></div>`;
+      slot.querySelector("#approveretry").onclick = () => {
+        window._ewAutoScanDone = false;
+        delete slot.dataset.done;
+        slot.innerHTML = "";
+        mountApproveCard(d);
+      };
+      return;
+    }
   }
   if (!slot.isConnected) return;
   const plan = (search && search.approval) || { recommended: [], uncertain: [] };
@@ -8701,6 +8714,51 @@ function mountInstallGuide(d) {
       if (chose) done.add(id); else done.delete(id);
       paint(); save();
     }));
+  // Punkt 2: systemet har redan hittat utrustningen och kryssen ar
+  // forvalda - visa fynden med verkliga namn/varde overst och lat
+  // ett tryck spara allt, i stallet for sex fragor fore sparknappen
+  // i sista steget. Stegen finns kvar for den som vill kontrollera
+  // sjalv. Sparandet gar samma vag som forut (generateConfig):
+  // en agare per enhet, skugglage tills verifieringen ar gron.
+  const proposal = guide.proposal || { rows: [] };
+  if ((proposal.rows || []).length) {
+    const box = document.createElement("div");
+    box.className = "card guide-proposal-all";
+    box.style.marginBottom = "16px";
+    box.innerHTML = `
+      <div style="font-size:1.1rem;font-weight:700">🏠 <span>${esc(I18N.tr("Vi hittade"))}</span></div>
+      ${proposal.rows.map((r) => `<div class="note" style="margin-top:4px">✓ <span>${esc(I18N.tr(r.kind))}</span>: <b data-noi18n>${esc(r.name)}</b>${r.detail ? ` · <span data-noi18n>${esc(r.detail)}</span>` : ""}</div>`).join("")}
+      <div class="note" style="margin-top:8px"><span>Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.</span></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button type="button" class="icobtn" id="guide-save-all" style="font-weight:700"><span>Spara och starta</span></button>
+        <button type="button" class="icobtn" id="guide-check-self"><span>Visa varje enhet och välj själv</span></button>
+      </div>`;
+    shell.querySelector(".guide-main").prepend(box);
+    box.querySelector("#guide-check-self").onclick = () => {
+      shell.querySelector(".guide-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    box.querySelector("#guide-save-all").onclick = async (ev) => {
+      const needs = proposal.rows.find((r) => r.needs_input);
+      if (needs) {
+        // Bilens batteristorlek gissas aldrig: ett tryck pekar till
+        // bilsteget med exakt vad som saknas, sedan sparar samma
+        // knapp allt.
+        go(GUIDE_STEPS.findIndex((st) => st.id === needs.step), false);
+        why("Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.");
+        return;
+      }
+      go(GUIDE_STEPS.length - 1, false);
+      const saveBtn = document.getElementById("savebtn");
+      if (saveBtn && saveBtn.style.display !== "none") {
+        ev.currentTarget.disabled = true;
+        await generateConfig(true);
+        ev.currentTarget.disabled = false;
+      }
+      // Inte skrivbar installation: sista steget visar
+      // nedladdningsknappen i stallet - knappen lovar aldrig ett
+      // sparande som inte kan ske.
+    };
+  }
   paint();
 }
 
