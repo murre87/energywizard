@@ -696,6 +696,32 @@ def test_generiskt_fingeravtryck_flaggas_men_lankas_aldrig(monkeypatch):
     assert flags >= 1
 
 
+def test_avfardad_dubbelflagga_ateroppnas_aldrig_av_skanningen(monkeypatch):
+    # Punkt 6 2027-01-01: 2 av 7 par bedömdes som olika hus och avfärdades.
+    # Timskanningen återöppnade dem (bara 'linked' bevarades) -- beslutet
+    # ska stå sig tills Emil själv ändrar det.
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    generic = ("battery:generic,meter:ha,solar:generic_number,country:SE,"
+               "size:battery_10-15kWh,heatpump:generic_climate,charger:generic")
+    for i, h in enumerate(("cccccccccccccccc", "dddddddddddddddd")):
+        _seed_house(mod, h, "unknown" if i else "1.1000", generic,
+                    (now - timedelta(days=20)).isoformat(), now.isoformat())
+    for i in range(60):
+        _seed_house(mod, f"{1000 + i:016x}", "1.1000", generic,
+                    (now - timedelta(days=10)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        mod._duplicate_scan(db, now)
+        db.execute("UPDATE duplicate_flags SET status = 'dismissed' WHERE status = 'open'")
+        scan = mod._duplicate_scan(db, now + timedelta(hours=1))
+        assert db.execute(
+            "SELECT count(*) FROM duplicate_flags WHERE status = 'open'").fetchone()[0] == 0
+        assert db.execute(
+            "SELECT count(*) FROM duplicate_flags WHERE status = 'dismissed'").fetchone()[0] >= 1
+        assert scan["flagged"] == []
+
+
 def test_tva_aktiva_riktiga_hus_lankas_aldrig_automatiskt(monkeypatch):
     from datetime import datetime, timedelta, timezone
     c, mod = _client(monkeypatch)

@@ -2732,14 +2732,21 @@ def _duplicate_scan(c, now: datetime | None = None) -> dict:
                     linked.append({"alias": alias[:8], "canonical": canonical[:8],
                                    "parts": len(fp), "rare_parts": rare, "reason": proof})
                     continue
+            # Emils avfärdande (status='dismissed', olika hus) är ett beslut:
+            # timskanningen får aldrig återöppna det. Samma för 'linked'.
+            _prev = c.execute(
+                "SELECT status FROM duplicate_flags WHERE house_a = ? AND house_b = ?",
+                (a, b)).fetchone()
             c.execute(
                 "INSERT INTO duplicate_flags (house_a, house_b, parts, rare_parts, "
                 "first_seen, last_seen, status) VALUES (?, ?, ?, ?, ?, ?, 'open') "
                 "ON CONFLICT(house_a, house_b) DO UPDATE SET parts = excluded.parts, "
                 "rare_parts = excluded.rare_parts, last_seen = excluded.last_seen, "
-                "status = CASE WHEN duplicate_flags.status = 'linked' THEN 'linked' ELSE 'open' END",
+                "status = CASE WHEN duplicate_flags.status IN ('linked', 'dismissed') "
+                "THEN duplicate_flags.status ELSE 'open' END",
                 (a, b, len(fp), rare, now.isoformat(), now.isoformat()))
-            flagged.append({"a": a[:8], "b": b[:8], "parts": len(fp), "rare_parts": rare})
+            if not (_prev and _prev[0] in ("linked", "dismissed")):
+                flagged.append({"a": a[:8], "b": b[:8], "parts": len(fp), "rare_parts": rare})
     return {"linked": linked, "flagged": flagged}
 
 
