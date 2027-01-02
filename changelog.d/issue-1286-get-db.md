@@ -1,0 +1,1 @@
+- **Huvudloopen fastnar inte i databasens anslutningskoll (#1286).** När databasen tog emot en anslutning men inte svarade kunde `get_db` vänta upp till frågetaket fem minuter per lån, och styrningen stod still. Kollen ger upp efter två sekunder, och ett lån ur poolen väntar högst tio sekunder som övriga databasvägar.
