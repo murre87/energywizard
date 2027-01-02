@@ -1,0 +1,1 @@
+- **Veckans självtest av planeringen startar inte när databasen strular (#1208).** Kunde motorn inte läsa hur gammalt det förra testet var, tolkades det som att testet aldrig körts och 30 dygn räknades om. Nu hoppas det över tills åldern går att läsa, och åldern frågas inte om varje minut.
