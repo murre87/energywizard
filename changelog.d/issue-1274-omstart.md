@@ -1,0 +1,1 @@
+- **Laddningen startar inte om direkt efter ett stopp (#1274).** Efter att EnergyWizard stoppat laddningen väntar nästa start fem minuter, så en laddbox som Zaptec inte låser sig av täta starter. Säkringsskyddet stoppar fortfarande direkt.

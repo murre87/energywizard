@@ -937,6 +937,7 @@ def _log_charger_status_if_changed(car_id, charger_data):
 import ev_hold as _ev_hold_mod
 import ev_missed as _ev_missed_mod
 import ev_stop as _ev_stop_mod   # #802: senaste laddstoppets skäl / varför bilen väntar
+import ev_restart as _ev_restart_mod   # #1274: minsta tid mellan laddstopp och ny start
 import ev_completed as _ev_completed_mod   # completed-bevis över omstart (Anton: full Kia utan SOC planerades om)
 import ev_stall as _ev_stall_mod           # stall-vaktens backoff/larm (Anton: 58 turn_on på en natt, larmet nåddes aldrig)
 _goal_risk_alerted = {}   # #390: bil -> mål (klar-tid) som det redan aviserats om
@@ -960,6 +961,8 @@ _ev_hold = _ev_hold_mod.HoldWatch()
 _ev_hold_now: dict = {}
 _ev_hold_state = {"stored": None}
 _ev_stop = _ev_stop_mod.StopWatch()
+_ev_restart = _ev_restart_mod.RestartHold()
+_ev_restart_logged = set()
 
 
 def _charger_data_age_min(car_id, now_dt):
@@ -1320,6 +1323,8 @@ def _clear_shadow_fake_success_caches():
     global last_sent_operating_mode, last_sent_solar_limit, last_spa_send_at
     last_sent_ev_limit.clear()
     _ev_limit_pending.clear()
+    _ev_restart.clear()
+    _ev_restart_logged.clear()
     _phase_switch_gate.clear()  # skuggförsök skickades aldrig; första skarpa försöket ska gå direkt
     last_sent_temp = last_sent_water = None
     last_sent_spa_target = last_sent_spa_eco = None
@@ -1835,6 +1840,7 @@ def _run_fast_tick(now):
             _reason = f"Säkringsskydd: fas över {fuse_guard.TRIP_FACTOR} × säkringen"
             if charger_set_limit(_fuse_charger_ids[_car], _amps, reason=_reason):
                 last_sent_ev_limit[_car] = _amps
+                _ev_restart.note_sent(_car, _amps, time.time())
                 print(f"🚨 {_reason} - stryper {_car} till {_amps} A direkt.")
     except Exception as _fe:
         print(f"⚠️ Säkringsskyddets nödbroms hoppade över: {_fe}")
@@ -3655,6 +3661,7 @@ while True:
                     if _dev["kind"] == "car" and grid_rewards.effective_owner(_gr_cfg_now, _dev["id"], _gr_now_ts) == "none":
                         _gr_hold[_dev["id"]] = True   # ingen styr bilen: GPM planerar den inte
                         last_sent_ev_limit[_dev["id"]] = None
+                        _ev_restart.clear(_dev["id"])
                 _gr_ha = {}
                 _gr_ents = {}
                 _gr_tibber_w = 0.0
@@ -3674,6 +3681,7 @@ while True:
                         _meas_w = float(_cd.get("power_kw") or 0) * 1000.0
                         _gr_tibber_w += max(0.0, _meas_w)
                         last_sent_ev_limit[_did] = None   # nödbromsen ska inte tro att vi beställt ström
+                        _ev_restart.clear(_did)
                         _gr_hold[_did] = True             # GPM planerar inte en Tibber-ägd bil
                         _spec = CAR_SPECS.get(_did) or {}
                         _phases = 1 if str(_spec.get("phases")) == "1" else 3
@@ -3879,6 +3887,7 @@ while True:
                         applied=bool(_ok) and not shadow.active())
                     if _ok:
                         last_sent_ev_limit[_act["device"]] = None
+                        _ev_restart.clear(_act["device"])
                         _gr_events.append({
                             "ts": _gr_now_ts, "device": _act["device"],
                             "kind": "handover_cap",
@@ -4541,6 +4550,19 @@ while True:
                     print(f"⚡ {(CAR_SPECS.get(car_id) or {}).get('name') or car_id}: {_note}")
                 _switch_only_blocked[car_id] = _note
 
+            # #1274: efter ett stopp väntar nästa start, så laddboxen inte låser sig.
+            # Säkringsstopp och strömsänkning går fortfarande direkt.
+            for car_id in car_ids:
+                _held, _left = _ev_restart.hold(car_id, ev_amps.get(car_id, 0), time.time())
+                if _left is None:
+                    _ev_restart_logged.discard(car_id)
+                    continue
+                ev_amps[car_id] = _held
+                ev_reason_stop[car_id] = _ev_restart.reason(_left)
+                if car_id not in _ev_restart_logged:
+                    print(f"⚡ {car_id}: {ev_reason_stop[car_id]}")
+                    _ev_restart_logged.add(car_id)
+
             current_chosen_temp = (int(gpm_actions["pump_target_temp"] * 10)
                                    if gpm_actions.get("pump_target_temp") is not None else None)
             current_chosen_water = decisions.WATER_ON if gpm_actions.get("pump_run_water") else decisions.WATER_OFF
@@ -4574,6 +4596,7 @@ while True:
                 threading.Thread(target=phase_switch_async).start()
                 for car_id in cars_switching:
                     last_sent_ev_limit[car_id] = 0
+                    _ev_restart.note_sent(car_id, 0, time.time(), phase_switch=True)
                     ev_phase_switch_active[car_id] = True
 
             # EV Limit
@@ -4620,11 +4643,13 @@ while True:
                                 if not shadow.active():
                                     _ramp.grant("ev", _full_a - (last_sent_ev_limit.get(car_id) or 0))
                                 last_sent_ev_limit[car_id] = _full_a
+                                _ev_restart.note_sent(car_id, _full_a, time.time())
                         elif ev_amps[car_id] != last_sent_ev_limit.get(car_id):
                             if charger_set_limit(charger_id, ev_amps[car_id], reason=ev_reason_stop.get(car_id)):
                                 if not shadow.active():
                                     _ramp.grant("ev", ev_amps[car_id] - (last_sent_ev_limit.get(car_id) or 0))
                                 last_sent_ev_limit[car_id] = ev_amps[car_id]
+                                _ev_restart.note_sent(car_id, ev_amps[car_id], time.time())
                         if ev_amps[car_id] > 0 and charger_data.get("status") in ["awaiting_start", "paused", "off"]:
                             charger_turn_on(charger_id)
                         _check_ev_stall(car_id, ev_amps[car_id], charger_data, charger_id, ev_phase_switch_active[car_id], now)
@@ -4662,6 +4687,8 @@ while True:
                 else:
                     last_sent_ev_limit[car_id] = None
                     _ev_limit_pending.pop(car_id, None)
+                    _ev_restart.clear(car_id)
+                    _ev_restart_logged.discard(car_id)
                     _phase_switch_gate.clear(car_id)  # ny inkoppling = nytt fasbytesförsök
                     if all_overrides.get(f"{car_id}_limit_note"):
                         logger.set_override(f"{car_id}_limit_note", "")
