@@ -14,6 +14,70 @@ CRIT_FREE_GB = 1.0
 KEEP_SAMPLES = 14
 
 
+def _existing_path(path):
+    """Närmaste sökväg som finns, så PGDATA kan mätas innan katalogen skapats."""
+    import os
+    if not path:
+        return None
+    p = os.path.abspath(path)
+    while True:
+        if os.path.exists(p):
+            return p
+        parent = os.path.dirname(p)
+        if parent == p:
+            return None
+        p = parent
+
+
+def disk_candidates():
+    """Sökvägar vars filsystem kan stoppa databasen.
+
+    HA-tillägget lägger Postgres i /config, enkel Docker i /data. Overlay-/
+    kan se ledig ut medan den monterade datavolymen är full (#457).
+    """
+    import os
+    raw = []
+    pgdata = os.environ.get("PGDATA")
+    if pgdata:
+        raw.append(pgdata)
+    settings = os.environ.get("EW_SETTINGS_PATH", "/data/energywizard.json")
+    raw.append(os.path.dirname(settings) or "/data")
+    raw.extend(("/config", "/data", "/"))
+    seen = set()
+    out = []
+    for item in raw:
+        path = _existing_path(item)
+        if path and path not in seen:
+            seen.add(path)
+            out.append(path)
+    return out
+
+
+def measure_disk():
+    """Användning för det mest fyllda relevanta filsystemet.
+
+    Returnerar samma named tuple som shutil.disk_usage. Faller tillbaka
+    på / om ingen kandidat går att läsa.
+    """
+    import shutil
+    worst = None
+    worst_pct = -1.0
+    for path in disk_candidates():
+        try:
+            usage = shutil.disk_usage(path)
+        except OSError:
+            continue
+        if usage.total <= 0:
+            continue
+        pct = usage.used / usage.total * 100.0
+        if worst is None or pct > worst_pct or (pct == worst_pct and usage.free < worst.free):
+            worst = usage
+            worst_pct = pct
+    if worst is None:
+        return shutil.disk_usage("/")
+    return worst
+
+
 def level(disk_pct, free_gb) -> str:
     if disk_pct is None or free_gb is None:
         return "unknown"

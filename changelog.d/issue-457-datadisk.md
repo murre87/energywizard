@@ -1,0 +1,1 @@
+- **Databasfel när datadisken är full (#457).** Diskvakten läste bara containerns `/`, medan databasen i tillägget ligger i `/config` och i enkel Docker i `/data`. En full datadisk kunde därför rapporteras som att databasen var nere. Vakten och varningen läser nu disken där databasen och inställningarna ligger.

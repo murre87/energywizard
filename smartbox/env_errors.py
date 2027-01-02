@@ -25,10 +25,12 @@ DB_GROUP = ("database", "DatabaseUnavailable")      # ett samlat felärende när
 
 def _disk_critical() -> bool:
     """Disken i praktiken full (>=95 % eller <1 GB ledigt, samma kritiska
-    gräns som storage_watch)? Läsfel ger False - då rapporteras som förut."""
+    gräns som storage_watch)? Mäter datavolymen (/config, /data, PGDATA),
+    inte bara overlay-/: tilläggets databas ligger inte på / (#457).
+    Läsfel ger False - då rapporteras som förut."""
     try:
-        import shutil
-        d = shutil.disk_usage("/")
+        import storage_watch
+        d = storage_watch.measure_disk()
         return d.used / d.total * 100 >= 95.0 or d.free / 1e9 < 1.0
     except Exception:
         return False

@@ -6541,10 +6541,10 @@ async def api_storage_health():
         return hit[1]
 
     def _load():
-        import shutil
         info = {}
         try:
-            disk = shutil.disk_usage("/")
+            import storage_watch
+            disk = storage_watch.measure_disk()
             info.update(disk_pct=disk.used / disk.total * 100, disk_free_gb=disk.free / 1e9)
         except Exception:
             pass
@@ -6613,8 +6613,8 @@ async def api_connection_health():
 
 def _disk_free_ok() -> bool:
     try:
-        import shutil
-        return shutil.disk_usage("/").free > 200 * 1024 * 1024
+        import storage_watch
+        return storage_watch.measure_disk().free > 200 * 1024 * 1024
     except Exception:
         return True
 
