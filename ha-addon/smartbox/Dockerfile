@@ -33,6 +33,8 @@ ARG BUILD_VERSION=
 # använd den som version, så telemetrin aldrig rapporterar okänd version (2026-12-17).
 ENV APP_VERSION=${ENERGYWIZARD_COMMIT:-$BUILD_VERSION}
 LABEL org.opencontainers.image.revision=${ENERGYWIZARD_COMMIT:-$BUILD_VERSION}
+# Plug-and-play versionskontroll: bilden vet själv vad den heter.
+ENV EW_UPDATE_IMAGE=ghcr.io/murre87/energywizard:latest EW_UPDATE_SERVICE=energywizard
 ADD https://github.com/murre87/energywizard/commits/main.atom /tmp/energywizard-main.json
 # Med ENERGYWIZARD_COMMIT (CI) checkas exakt den commiten ut, så att den färdiga bilden för en version innehåller den
 # kod versionen byggdes från även om main hunnit flytta sig under bygget.

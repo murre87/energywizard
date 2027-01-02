@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy - EnergyWizard</title>
+<meta name="description" content="How EnergyWizard handles your data: read-only AI access by default, no ads, no sale of user data.">
+<link rel="icon" type="image/png" href="../../energywizard-icon-512.png">
+<link rel="stylesheet" href="../../style.css?v=3">
+<script src="../../lang-choice.js?v=1" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="dot"></span> EnergyWizard</a>
+    <nav class="top"><a href="../ai-assistant/">AI assistant</a> <a href="../support/">Support</a> <a href="../privacy/">Privacy</a> <a href="../terms/">Terms</a> <span class="langswitch"><a class="on" href="#">EN</a><a href="../../privacy/">SV</a></span></nav>
+  </div>
+</header>
+<div class="wrap">
+<article class="post">
+  <h1>Privacy policy</h1>
+  <div class="meta">Applies to the EnergyWizard app, cloud planning (Premium) and the AI assistant connection (MCP). Updated 2027-01-01.</div>
+
+  <h2>Principle</h2>
+  <p>EnergyWizard shows and steers your own house. We never sell your data, show no ads and do not
+  share house data with third parties for marketing. The open base (AGPL) runs locally in your house
+  with the house's safety guards; cloud planning (Premium) is optional.</p>
+
+  <h2>The AI assistant connection</h2>
+  <p>When you connect an AI assistant (for example Claude, ChatGPT, Gemini, Cursor, Muse or
+  Antigravity) to your house, the following always applies:</p>
+  <ul>
+    <li><strong>Read-only by default.</strong> The default scope lets the assistant read live power,
+    energy flows, tonight's plan and why, history, house health and labelled savings figures.
+    It cannot change anything.</li>
+    <li><strong>Diagnostics and control are separate scopes</strong> that you grant individually,
+    each with an expiry. Control means temporary actions, for example starting EV charging now.
+    When the time runs out, the scope ends automatically.</li>
+    <li><strong>Persistent changes are never applied directly by the AI.</strong> They become
+    proposals you confirm in the EnergyWizard app. Without your confirmation, nothing happens.</li>
+    <li><strong>Revoke at any time</strong> in the app. A revoked token is refused immediately.</li>
+    <li>The assistant only sees the house you chose and only what the scope covers. What the
+    assistant's provider does with what it reads is governed by that provider's own terms —
+    choose your assistant accordingly.</li>
+  </ul>
+
+  <h2>What is stored where</h2>
+  <ul>
+    <li><strong>Locally in the house:</strong> drivers, safety guards and steering run locally
+    (Home Assistant/Homey). Safety never depends on the cloud.</li>
+    <li><strong>Cloud planning (Premium):</strong> to plan the day, the house sends the measurements
+    planning needs (power, temperatures, charge status and similar) to the planner, which replies
+    with a plan. The planner is used only for your house's planning.</li>
+    <li><strong>Account and payment:</strong> email address for the account and receipts. Payment is
+    handled by Stripe; card details are never stored by EnergyWizard.</li>
+    <li><strong>Customer email:</strong> email EnergyWizard sends to you as a customer (for example
+    the monthly letter, payment and cancellation notices) is sent with a blind copy (BCC) to
+    EnergyWizard's operator, so sends can be checked and faults caught. This covers only email we
+    send — never your replies or your other email.</li>
+    <li><strong>Telemetry:</strong> anonymous operational telemetry is always on in our own builds
+    and cannot be switched off there. It contains manufacturer and device counts — never model,
+    name, address or who the house belongs to. It is used to see which brands exist in houses and
+    to catch faults.</li>
+  </ul>
+
+  <h2>Savings figures</h2>
+  <p>Figures are labelled honestly and never mixed unlabelled: steering savings, solar value and
+  total benefit are shown separately, and electricity support (elstöd) is labelled as estimated
+  support. Total benefit is never called just &quot;savings&quot;.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>Revoke AI access at any time in the app (Settings → AI assistant).</li>
+    <li>Cancel Premium at any time; cloud planning then moves to shadow mode at the end of the
+    period. The open base keeps running for free.</li>
+    <li>Unsubscribe from the monthly letter via the link in the email.</li>
+    <li>Questions about your data: see <a href="../support/">Support</a>.</li>
+  </ul>
+  <p>See also <a href="../terms/">Terms</a> and <a href="../ai-assistant/">AI assistant</a>.</p>
+</article>
+</div>
+<script src="../../chat-widget.js?v=3" defer></script>
+</body>
+</html>

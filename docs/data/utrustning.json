@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-31",
- "installations": 154,
+ "updated": "2027-01-02",
+ "installations": 103,
  "equipment": {
   "heatpump": [
    {
@@ -9,7 +9,7 @@
    },
    {
     "name": "Thermia",
-    "n": 6
+    "n": 7
    },
    {
     "name": "Mitsubishi Electric",
@@ -86,10 +86,6 @@
     "n": 4
    },
    {
-    "name": "Huawei",
-    "n": 3
-   },
-   {
     "name": "Solis",
     "n": 3
    },
@@ -98,7 +94,7 @@
     "n": 3
    },
    {
-    "name": "Ferroamp",
+    "name": "Huawei",
     "n": 2
    },
    {
@@ -108,6 +104,10 @@
    {
     "name": "Victron",
     "n": 2
+   },
+   {
+    "name": "Ferroamp",
+    "n": 1
    },
    {
     "name": "FoxESS",
@@ -129,7 +129,7 @@
   "charger": [
    {
     "name": "Easee",
-    "n": 19
+    "n": 16
    },
    {
     "name": "Zaptec",
@@ -137,11 +137,11 @@
    },
    {
     "name": "Charge Amps",
-    "n": 2
+    "n": 3
    },
    {
     "name": "Garo",
-    "n": 2
+    "n": 1
    }
   ],
   "car": [
@@ -155,14 +155,14 @@
    },
    {
     "name": "Volvo",
-    "n": 7
-   },
-   {
-    "name": "Volkswagen",
-    "n": 5
+    "n": 6
    },
    {
     "name": "Nissan",
+    "n": 4
+   },
+   {
+    "name": "Volkswagen",
     "n": 4
    },
    {
@@ -175,7 +175,11 @@
    },
    {
     "name": "Zeekr",
-    "n": 3
+    "n": 2
+   },
+   {
+    "name": "Škoda",
+    "n": 2
    },
    {
     "name": "Audi",
@@ -184,24 +188,16 @@
    {
     "name": "Polestar",
     "n": 1
-   },
-   {
-    "name": "Renault",
-    "n": 1
-   },
-   {
-    "name": "Škoda",
-    "n": 1
    }
   ],
   "meter": [
    {
     "name": "Tibber",
-    "n": 30
+    "n": 27
    },
    {
     "name": "HomeWizard",
-    "n": 8
+    "n": 7
    },
    {
     "name": "Remne",
@@ -233,10 +229,6 @@
    },
    {
     "name": "Sonnen",
-    "n": 1
-   },
-   {
-    "name": "Sungrow",
     "n": 1
    }
   ]

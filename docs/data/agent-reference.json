@@ -1,0 +1,2726 @@
+{
+ "name": "EnergyWizard",
+ "kind": "agent-reference",
+ "generated_by": "scripts/generate_agent_docs.py",
+ "generated_from": [
+  "smartbox/ai_assistant.py",
+  "ewapp/app.py",
+  "webdashboard/app.py",
+  "docs/data/driver-catalog.json"
+ ],
+ "site": "https://murre87.github.io/energywizard/",
+ "repository": "https://github.com/murre87/energywizard",
+ "license_note": "Open local base (AGPL); premium cloud planner is a paid add-on. Never claim the base is crippled or that premium is required to steer.",
+ "honesty_rules": [
+  "Savings figures must keep their labels: estimated vs verified; total benefit is never unlabelled 'savings'.",
+  "elstöd (electricity support) is estimated support, never 'stödtjänster' (ancillary services).",
+  "Shadow mode means planning only: no steering happens, and control attempts are rejected.",
+  "Driver proof levels are exact: ew_hardware, ftw_hardware, simulator, shadow, unproven, read_only, missing. Never upgrade a proof level in prose.",
+  "The demo runs the real battery planner module in the browser on fake data. It is not connected to any house and its numbers are not a savings promise."
+ ],
+ "mcp": {
+  "transport": "Streamable HTTP, JSON-RPC 2.0",
+  "endpoint": "/mcp (on the house's own EnergyWizard app origin)",
+  "auth": "OAuth 2.1 authorization code + PKCE (S256 required), dynamic client registration (public client, exact redirect_uri, https or localhost). Consent only by the owner in the app. The AI gets its own scope-bound token (stored only as SHA-256 hash); existing passwords/tokens are never handed out.",
+  "discovery": [
+   "/.well-known/oauth-authorization-server",
+   "/.well-known/oauth-protected-resource"
+  ],
+  "oauth_endpoints": [
+   "POST /oauth/register",
+   "GET /oauth/authorize",
+   "POST /oauth/authorize",
+   "POST /oauth/token"
+  ],
+  "scopes": {
+   "ew.read": "Default. Live picture, plan, history, health. Read-only.",
+   "ew.diagnostics": "Separate owner-granted scope: scrubbed journal warnings/errors and version.",
+   "ew.control": "Separate owner-granted scope with expiry (max 90 days) and a daily action limit. Temporary car control applies directly within limits; persistent changes only become proposals the owner confirms in the app."
+  },
+  "limits": {
+   "access_token_ttl_s": 3600,
+   "auth_code_ttl_s": 600,
+   "max_control_days": 90,
+   "default_max_control_per_day": 10,
+   "hard_max_control_per_day": 50,
+   "rate_limit_per_min": 120
+  },
+  "tools": [
+   {
+    "name": "ew_control_car",
+    "scope": "ew.control",
+    "description": "Temporary car charging control within the owner's limits: start charging now, stop, or back to automatic. Rejected honestly in shadow mode. Requires the control scope.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "car": {
+       "type": "string"
+      },
+      "action": {
+       "type": "string",
+       "enum": [
+        "start",
+        "stop",
+        "auto"
+       ]
+      }
+     },
+     "required": [
+      "car",
+      "action"
+     ],
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "ew_get_diagnostics",
+    "scope": "ew.diagnostics",
+    "description": "Diagnostics for troubleshooting: recent warnings/errors from the installation journal (scrubbed of secrets) and version. Requires the diagnostics scope the owner granted separately.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "hours": {
+       "type": "number",
+       "minimum": 1,
+       "maximum": 72,
+       "default": 24
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "ew_get_health",
+    "scope": "ew.read",
+    "description": "House health: missing/unavailable equipment, shadow or active steering, sharp-gate pauses. Read-only.",
+    "input_schema": {
+     "type": "object",
+     "properties": {},
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "ew_get_history",
+    "scope": "ew.read",
+    "description": "Energy history: totals and power over time for the chosen range. Read-only.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "range": {
+       "type": "string",
+       "enum": [
+        "24h",
+        "7d",
+        "30d"
+       ],
+       "default": "24h"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "ew_get_live",
+    "scope": "ew.read",
+    "description": "Live picture of the house right now: power flow (grid, solar, battery, cars, heat), car charge state and current prices. Read-only.",
+    "input_schema": {
+     "type": "object",
+     "properties": {},
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "ew_get_plan",
+    "scope": "ew.read",
+    "description": "The steering plan ahead in plain language: what EnergyWizard plans to do and why, plus cloud planner and shadow/active mode status. Read-only.",
+    "input_schema": {
+     "type": "object",
+     "properties": {},
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "ew_get_proposal_status",
+    "scope": "ew.control",
+    "description": "Status of a proposed persistent change: pending, confirmed, rejected or expired.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "proposal_id": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "proposal_id"
+     ],
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "ew_propose_change",
+    "scope": "ew.control",
+    "description": "Propose a persistent change. It is NOT applied: the owner confirms or rejects it in the EnergyWizard app. Kinds: shadow_mode {active: bool}, temperatures {temp_cheap, temp_expensive, indoor_min, indoor_max in °C}. Requires the control scope.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "type": "string",
+       "enum": [
+        "shadow_mode",
+        "temperatures"
+       ]
+      },
+      "params": {
+       "type": "object"
+      }
+     },
+     "required": [
+      "kind",
+      "params"
+     ],
+     "additionalProperties": false
+    }
+   }
+  ],
+  "safety": [
+   "Only the named tools exist; there is no general API access, no SSH, no entity secrets.",
+   "Tool output is scrubbed (secret keys removed, strings scrubbed).",
+   "Every tool call is audit-logged without payload secrets.",
+   "Revocation in app/web kills access and refresh tokens immediately.",
+   "Errors never lie: denied scope/limit/expired token is stated plainly, and failed control changes nothing."
+  ]
+ },
+ "http_api": {
+  "note": "The app (ewapp) and web dashboard HTTP routes below are the product's own login-protected UI APIs, listed for orientation and debugging. They are not a stable public API and require the house login and role. Agents acting for a user must use MCP above, never the user's password.",
+  "app_routes": [
+   {
+    "method": "GET",
+    "path": "/",
+    "handler": "index",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/.well-known/oauth-authorization-server",
+    "handler": "ai_oauth_metadata",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/.well-known/oauth-protected-resource",
+    "handler": "ai_resource_metadata",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/.well-known/oauth-protected-resource/mcp",
+    "handler": "ai_resource_metadata",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/ai_assistant.js",
+    "handler": "ai_assistant_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/ai_gateway.js",
+    "handler": "ai_gateway_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai",
+    "handler": "ai_overview",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/decide",
+    "handler": "ai_decide",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/gateway",
+    "handler": "ai_gateway_overview",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/decide",
+    "handler": "ai_gateway_decide",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/enable",
+    "handler": "ai_gateway_enable",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/pairing",
+    "handler": "ai_gateway_pairing",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/revoke",
+    "handler": "ai_gateway_revoke",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/revoke",
+    "handler": "ai_revoke",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/approve-all",
+    "handler": "approve_all_post",
+    "summary": "Ett tryck sparar allt och startar aktiv styrning som standard"
+   },
+   {
+    "method": "GET",
+    "path": "/api/approve-card",
+    "handler": "approve_card_get",
+    "summary": "Godkänn-planen ur senaste sökningen, eller ok:false om ingen"
+   },
+   {
+    "method": "POST",
+    "path": "/api/approve-owner",
+    "handler": "approve_owner_post",
+    "summary": "Spara ändå i skuggläge för EN osäker enhet, direkt i appen."
+   },
+   {
+    "method": "POST",
+    "path": "/api/approve-scan",
+    "handler": "approve_scan_post",
+    "summary": "Auto-skanning (bara Home Assistant, läsande) från appen."
+   },
+   {
+    "method": "POST",
+    "path": "/api/approve-undo",
+    "handler": "approve_undo_post",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/auto-sharp/activate-now",
+    "handler": "auto_sharp_activate_now",
+    "summary": "'Slå på skarpt nu' i nedräkningskortet: motorn kör"
+   },
+   {
+    "method": "POST",
+    "path": "/api/auto-sharp/opt-out",
+    "handler": "auto_sharp_opt_out",
+    "summary": "'Stanna i skuggläge' i nedräkningskortet (auto_sharp.py):"
+   },
+   {
+    "method": "POST",
+    "path": "/api/battery/full-charge",
+    "handler": "battery_full_charge",
+    "summary": "Periodisk full laddning: av eller var 14:e/30:e/90:e dag (ägaren)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/battery/topup",
+    "handler": "battery_topup",
+    "summary": "#396: \"Toppa husbatteriet nu till X %\" (0 = avbryt). Motorn laddar inom säkringen tills målet eller 6 h."
+   },
+   {
+    "method": "POST",
+    "path": "/api/billing/checkout",
+    "handler": "billing_checkout",
+    "summary": "Köpknapp: checkout-session kopplad till huset via planeraren."
+   },
+   {
+    "method": "POST",
+    "path": "/api/billing/portal",
+    "handler": "billing_portal",
+    "summary": "Kundportalknapp: portal-session direkt för huset, utan e-postkod."
+   },
+   {
+    "method": "POST",
+    "path": "/api/car/{car}/access",
+    "handler": "car_access",
+    "summary": "Bilens lås och luckor (om de är valda i installationen). what: lock | unlock | trunk | frunk."
+   },
+   {
+    "method": "POST",
+    "path": "/api/car/{car}/action",
+    "handler": "action",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/car/{car}/entities",
+    "handler": "car_entities",
+    "summary": "Alla Home Assistant-entiteter för en bil, grupperade, med validering (giltigt värde + färskhet). Visas bara på begäran (Alla data); nyckeltal på första sidan kommer ur de validerade."
+   },
+   {
+    "method": "POST",
+    "path": "/api/car/{car}/guest",
+    "handler": "car_guest",
+    "summary": "Gästbil på den här bilens laddbox: {\"kwh\": 20, \"until\": \"07:00\" | null} eller {\"off\": true} (#131)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/car/{car}/press",
+    "handler": "car_press",
+    "summary": "Bilens knappar (blinka, tuta, väck, uppdatera data, start laddning i bilen). Fjärrstart/övrigt kräver inte lösenord; lås/luckor har egen spärr."
+   },
+   {
+    "method": "POST",
+    "path": "/api/car/{key}/trip",
+    "handler": "car_trip",
+    "summary": "Resplan: engångsmål idag/imorgon med laddnivå (trip_plan.py). {\"clear\": true} tar bort den."
+   },
+   {
+    "method": "POST",
+    "path": "/api/clienterr",
+    "handler": "clienterr",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/control-journal",
+    "handler": "api_control_journal",
+    "summary": "Höll vi planen? Per enhet för ett dygn (0 = idag, 1 = igår), smartbox/control_journal.py - samma i appen och webben."
+   },
+   {
+    "method": "GET",
+    "path": "/api/driver-catalog",
+    "handler": "driver_catalog_api",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/electricity-support-rule",
+    "handler": "electricity_support_rule_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/electricity-support-rule",
+    "handler": "electricity_support_rule_set",
+    "summary": "Ägaren ändrar elstödsregeln (tröskel/tak/månader) utan ny release. Ogiltigt avvisas."
+   },
+   {
+    "method": "GET",
+    "path": "/api/energy",
+    "handler": "energy",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/energy/{what}",
+    "handler": "energy_action",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/energyhistory",
+    "handler": "energyhistory",
+    "summary": "Historik-fliken: energisummor + effekt över tid (smartbox/energy_history.py, samma som webben)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/ev-cost",
+    "handler": "api_ev_cost",
+    "summary": "Elbilsladdningens energi och kostnad idag, veckan, månaden (smartbox/ev_cost.py) - samma i appen och webben."
+   },
+   {
+    "method": "GET",
+    "path": "/api/flow",
+    "handler": "api_flow",
+    "summary": "Hemskärmens \"Just nu\": vad som ger och drar el, samma bild som webbens Översikt (read_services.py / live_flow.py). Inloggning: mellanlagret."
+   },
+   {
+    "method": "GET",
+    "path": "/api/greeting",
+    "handler": "greeting",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/grid-rewards",
+    "handler": "grid_rewards_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/grid-rewards",
+    "handler": "grid_rewards_post",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/history",
+    "handler": "history",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/home",
+    "handler": "home",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/home/spa_ready",
+    "handler": "spa_ready",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/home/{what}",
+    "handler": "home_action",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/journal",
+    "handler": "journal_api",
+    "summary": "Installationens logg (smartbox/ew_journal.py) - bara ägaren."
+   },
+   {
+    "method": "GET",
+    "path": "/api/journal/download",
+    "handler": "journal_download",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/lamp-menu",
+    "handler": "lamp_menu_get",
+    "summary": "Oregistrerad ägare ser sina grupper men kan inte ändra dem."
+   },
+   {
+    "method": "POST",
+    "path": "/api/lamp-menu",
+    "handler": "lamp_menu_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/lamp-menu/entities",
+    "handler": "lamp_menu_entities",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/lights",
+    "handler": "lights",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/lights",
+    "handler": "lights_action",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/log",
+    "handler": "get_log",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/login",
+    "handler": "login",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/logout",
+    "handler": "logout",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/mobile/ping",
+    "handler": "mobile_ping",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/mobile/push",
+    "handler": "mobile_push_info",
+    "summary": "VAPID-nyckeln appen registrerar sig med + egna prenumerationer (metadata, aldrig endpoint)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/mobile/push",
+    "handler": "mobile_push_register",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/mobile/push/test",
+    "handler": "mobile_push_test",
+    "summary": "Testnotis till den egna användarens telefoner, högst en per minut."
+   },
+   {
+    "method": "POST",
+    "path": "/api/mobile/push/unregister",
+    "handler": "mobile_push_unregister",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/mobile/session",
+    "handler": "mobile_session",
+    "summary": "Växlar en giltig Bearer-token mot en 24 h ew-kaka för WebViewn. Sätter aldrig ew2."
+   },
+   {
+    "method": "GET",
+    "path": "/api/monthly-reports/{month}",
+    "handler": "api_monthly_report",
+    "summary": "#957: notisen om månadsrapporten öppnar just den månaden i appen."
+   },
+   {
+    "method": "GET",
+    "path": "/api/news",
+    "handler": "news_state",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/news/cancel",
+    "handler": "news_cancel",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/news/dismiss",
+    "handler": "news_dismiss",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/news/issues",
+    "handler": "news_issues",
+    "summary": "Fliken Nyheter: de utskickade veckobreven. Publikt innehåll, så alla inloggade roller får se det."
+   },
+   {
+    "method": "POST",
+    "path": "/api/news/subscribe",
+    "handler": "news_subscribe",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/notify-log",
+    "handler": "api_notify_log",
+    "summary": "Aviseringshistorik med leveransstatus (smartbox/notify_log.py) - samma i appen och webben."
+   },
+   {
+    "method": "GET",
+    "path": "/api/notify-prefs",
+    "handler": "notify_prefs_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/notify-prefs",
+    "handler": "notify_prefs_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/onboarding-reminder",
+    "handler": "onboarding_reminder_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/onboarding-reminder/dismiss",
+    "handler": "onboarding_reminder_dismiss",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/onboarding-reminder/reply",
+    "handler": "onboarding_reminder_reply",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ping",
+    "handler": "ping",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/plan",
+    "handler": "plan_api",
+    "summary": "Hem- och Plan-fliken: planen framåt i klartext (smartbox/plan_brief.py, samma som webben). Räknas i smartbox/plan_service.py, och kan läsas från"
+   },
+   {
+    "method": "GET",
+    "path": "/api/planclock",
+    "handler": "planclock_api",
+    "summary": "Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som webben)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/planner/next-step-dismiss",
+    "handler": "planner_next_step_dismiss_post",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/planner/opt-in",
+    "handler": "planner_opt_in_post",
+    "summary": "Slå på molnplaneringen igen från appen, samma proxy och"
+   },
+   {
+    "method": "POST",
+    "path": "/api/planner/opt-out",
+    "handler": "planner_opt_out_post",
+    "summary": "Stäng av molnplaneringen från appen: proxat till webdashboarden"
+   },
+   {
+    "method": "POST",
+    "path": "/api/portal/register",
+    "handler": "portal_register",
+    "summary": "Mejl/konto-steget i premiumkortet: samma registrering som WD"
+   },
+   {
+    "method": "POST",
+    "path": "/api/pump-address",
+    "handler": "pump_address_post",
+    "summary": "Spara Husdata-boxens adress från appen: proxat till"
+   },
+   {
+    "method": "POST",
+    "path": "/api/pump-search",
+    "handler": "pump_search_post",
+    "summary": "Sök Husdata på nätverket från appen (pumpadress-kortet):"
+   },
+   {
+    "method": "GET",
+    "path": "/api/report",
+    "handler": "report",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/rooms",
+    "handler": "rooms",
+    "summary": "Rummen = de valda innegivarna, live ur HA (homeassistant.room_temps) - inga fasta rum i koden."
+   },
+   {
+    "method": "GET",
+    "path": "/api/savings",
+    "handler": "savings_api",
+    "summary": "Hem-fliken: besparing Idag/7 dagar/Månad (read_services.py / savings.py, samma formel som webben)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/schedule",
+    "handler": "get_schedule",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/schedule",
+    "handler": "set_schedule",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/schedule/climate",
+    "handler": "get_climate_schedule",
+    "summary": "Kupévärme till ett klockslag (#233). Samma climate_schedule som motorn läser."
+   },
+   {
+    "method": "POST",
+    "path": "/api/schedule/climate",
+    "handler": "set_climate_schedule",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/secure",
+    "handler": "secure",
+    "summary": "Lås upp och öppna luckor kräver lösenordet igen (10 minuters fönster): den som bara har telefonen upplåst kommer inte åt bilen."
+   },
+   {
+    "method": "GET",
+    "path": "/api/settings",
+    "handler": "get_settings",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/settings",
+    "handler": "set_setting",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/shadow",
+    "handler": "shadow_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/shadow",
+    "handler": "shadow_post",
+    "summary": "Slå på skuggläge går alltid. Stänga av (skarp styrning) kräver samma"
+   },
+   {
+    "method": "POST",
+    "path": "/api/shadow-report/dismiss",
+    "handler": "shadow_report_dismiss",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/shadow-report/extend",
+    "handler": "shadow_report_extend",
+    "summary": "'Stanna i skuggläge 14 dygn till' från mobilen: samma utgångsdatum"
+   },
+   {
+    "method": "POST",
+    "path": "/api/spa_bath",
+    "handler": "spa_bath_set",
+    "summary": "Badtider för spabadet (smartbox/spa_bath.py, samma som webben). Bara ägaren."
+   },
+   {
+    "method": "GET",
+    "path": "/api/state",
+    "handler": "state",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/stream",
+    "handler": "stream",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/support-approval",
+    "handler": "support_approval_get",
+    "summary": "#559: om en begärd fullständig logg ska fråga ägaren, och om en begäran väntar."
+   },
+   {
+    "method": "POST",
+    "path": "/api/support-approval",
+    "handler": "support_approval_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/support/log-text",
+    "handler": "support_log_text",
+    "summary": "Kopiera logg-fallbacken: exakt den sanerade text felrapporten"
+   },
+   {
+    "method": "POST",
+    "path": "/api/support/request",
+    "handler": "support_request_answer",
+    "summary": "Ägaren skickar eller avvisar en begärd fullständig logg. Avvisa skickar ingen text."
+   },
+   {
+    "method": "POST",
+    "path": "/api/support/send",
+    "handler": "support_send",
+    "summary": "Skicka felrapport (Emil 2026-12-21, bygger på #559): samma flöde"
+   },
+   {
+    "method": "GET",
+    "path": "/api/timeline",
+    "handler": "timeline_api",
+    "summary": "Historik → Elpris: uppmätt 24 h bakåt och elpriserna framåt så långt leverantören har publicerat."
+   },
+   {
+    "method": "GET",
+    "path": "/api/tokens",
+    "handler": "list_device_tokens",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/tokens",
+    "handler": "create_device_token",
+    "summary": ""
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/tokens/{token_id}",
+    "handler": "delete_device_token",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/trip",
+    "handler": "trip",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/update-status",
+    "handler": "api_update_status",
+    "summary": "Finns en nyare EnergyWizard eller Android-app? (smartbox/update_check.py) - samma i appen och webben."
+   },
+   {
+    "method": "GET",
+    "path": "/api/update-trial",
+    "handler": "api_update_trial",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/update-trial-auto",
+    "handler": "api_update_trial_auto",
+    "summary": "Autouppdatering på som standard (opt-out). Bara ägaren ändrar."
+   },
+   {
+    "method": "POST",
+    "path": "/api/update-trial-rollback",
+    "handler": "api_update_trial_rollback",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/update-trial-start",
+    "handler": "api_update_trial_start",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/version",
+    "handler": "version",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/why",
+    "handler": "why_api",
+    "summary": "Varför gjorde huset så här? Beslut per enhet + senaste växlingarna."
+   },
+   {
+    "method": "GET",
+    "path": "/api/widget/summary",
+    "handler": "widget_summary_endpoint",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/app.js",
+    "handler": "appjs",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/driver_catalog.js",
+    "handler": "driver_catalog_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/ew_common.js",
+    "handler": "ew_common_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/journal.js",
+    "handler": "journal_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/liveflow.js",
+    "handler": "liveflow_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/manifest.webmanifest",
+    "handler": "manifest",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/mcp",
+    "handler": "ai_mcp_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/mcp",
+    "handler": "ai_mcp",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/oauth/authorize",
+    "handler": "ai_authorize",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/oauth/authorize",
+    "handler": "ai_authorize_post",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/oauth/register",
+    "handler": "ai_register",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/oauth/token",
+    "handler": "ai_token",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/planclock.js",
+    "handler": "planclock_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/planskyline.js",
+    "handler": "planskyline_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/stram.css",
+    "handler": "stramcss",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/stram.js",
+    "handler": "stramjs",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/style.css",
+    "handler": "css",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/sw.js",
+    "handler": "sw",
+    "summary": ""
+   }
+  ],
+  "web_routes": [
+   {
+    "method": "GET",
+    "path": "/.well-known/oauth-authorization-server",
+    "handler": "ai_oauth_metadata_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/.well-known/oauth-protected-resource",
+    "handler": "ai_resource_metadata_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/.well-known/oauth-protected-resource/mcp",
+    "handler": "ai_resource_metadata_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/ai_assistant.js",
+    "handler": "ai_assistant_js_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/ai_gateway.js",
+    "handler": "ai_gateway_js_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai",
+    "handler": "ai_overview_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/decide",
+    "handler": "ai_decide_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/gateway",
+    "handler": "ai_gateway_overview_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/decide",
+    "handler": "ai_gateway_decide_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/enable",
+    "handler": "ai_gateway_enable_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/pairing",
+    "handler": "ai_gateway_pairing_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/gateway/revoke",
+    "handler": "ai_gateway_revoke_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/revoke",
+    "handler": "ai_revoke_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/auto-found",
+    "handler": "api_auto_found",
+    "summary": "Hittat men inte sparat, med verkliga värden för verifieringskortet."
+   },
+   {
+    "method": "POST",
+    "path": "/api/auto-found/accept",
+    "handler": "api_auto_found_accept",
+    "summary": "Verifieringsknappen: räkna om förslaget ur en färsk sökning på"
+   },
+   {
+    "method": "POST",
+    "path": "/api/auto-found/dismiss",
+    "handler": "api_auto_found_dismiss",
+    "summary": "Nej tack: kom ihåg valet för just den sensorn, tjata inte igen."
+   },
+   {
+    "method": "GET",
+    "path": "/api/auto-sharp",
+    "handler": "auto_sharp_get",
+    "summary": "Auto-skarpt om 7 dagar (auto_sharp.py, Emil 2026-12-27): kortets"
+   },
+   {
+    "method": "POST",
+    "path": "/api/auto-sharp/activate-now",
+    "handler": "auto_sharp_activate_now",
+    "summary": "'Slå på skarpt nu' i nedräkningskortet: samma grind som"
+   },
+   {
+    "method": "POST",
+    "path": "/api/auto-sharp/opt-out",
+    "handler": "auto_sharp_opt_out",
+    "summary": "'Stanna i skuggläge': permanent opt-out, nedräkningen startar"
+   },
+   {
+    "method": "POST",
+    "path": "/api/battery-invert",
+    "handler": "battery_invert",
+    "summary": "Vänder tecknet på batteriets effekt (ew_settings, gäller om house_config.yaml inte anger power_invert)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/battery-plan-settings",
+    "handler": "api_battery_plan_settings",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/battery-plan-settings",
+    "handler": "api_battery_plan_settings_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/battery-power-test",
+    "handler": "api_battery_power_test",
+    "summary": "Batteriets effekttest (smartbox/battery_power_test.py): senaste uppmätta effekt, förlopp och om det nattliga provet är på."
+   },
+   {
+    "method": "POST",
+    "path": "/api/battery-power-test/settings",
+    "handler": "api_battery_power_test_settings",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/battery-power-test/start",
+    "handler": "api_battery_power_test_start",
+    "summary": "Begär provet nu (bara ägaren, med uttrycklig bekräftelse). Motorn startar det inom några sekunder."
+   },
+   {
+    "method": "POST",
+    "path": "/api/billing/checkout",
+    "handler": "api_billing_checkout",
+    "summary": "Köpknapp: checkout-session kopplad till huset via planeraren."
+   },
+   {
+    "method": "POST",
+    "path": "/api/billing/portal",
+    "handler": "api_billing_portal",
+    "summary": "Kundportalknapp: portal-session direkt för huset, utan e-postkod."
+   },
+   {
+    "method": "GET",
+    "path": "/api/capacity-tariff",
+    "handler": "capacity_tariff_get",
+    "summary": "Effektavgift efter månadens högsta timmar (#141): inställningen och läget just nu (smartbox/capacity_tariff.py)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/capacity-tariff",
+    "handler": "capacity_tariff_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/car",
+    "handler": "api_car",
+    "summary": "Elbil-sidan: SoC/laddstatus för båda bilarna + dagens schema (ev_charging_schedule)"
+   },
+   {
+    "method": "POST",
+    "path": "/api/car/{car}/action",
+    "handler": "proxy_car_action",
+    "summary": "Elbil-sidan: start/max/stop/auto-laddning + värm/stoppa klimatet - ewapp:s egen"
+   },
+   {
+    "method": "GET",
+    "path": "/api/charger-history",
+    "handler": "api_charger_history",
+    "summary": "Månadshistorik ur Home Assistants långtidsstatistik (#988). Ingen vendor-inloggning."
+   },
+   {
+    "method": "GET",
+    "path": "/api/connection-health",
+    "handler": "api_connection_health",
+    "summary": "#1021: kvitto per koppling i UI - svarar elmätare/bil/laddbox/sol just nu?"
+   },
+   {
+    "method": "GET",
+    "path": "/api/consumption",
+    "handler": "api_consumption",
+    "summary": "Elförbrukning-sidan: fasströmmar/effekt just nu + senaste förklarade uppdelningen"
+   },
+   {
+    "method": "GET",
+    "path": "/api/consumption-year",
+    "handler": "api_consumption_year",
+    "summary": "Årets förbrukning (#603): köpt och använd el per månad, fördelning, kostnad per del och ett spann för hela året."
+   },
+   {
+    "method": "POST",
+    "path": "/api/consumption-year/history",
+    "handler": "api_consumption_year_history",
+    "summary": "Läser in månader ur mallens CSV. replace=true ersätter allt inskrivet, annars läggs månaderna till."
+   },
+   {
+    "method": "GET",
+    "path": "/api/control-alerts",
+    "handler": "control_alerts",
+    "summary": "Enheter som inte gör det EnergyWizard säger åt dem (smartbox/control_alerts.py, samma som appen) - visas överst."
+   },
+   {
+    "method": "GET",
+    "path": "/api/control-journal",
+    "handler": "api_control_journal",
+    "summary": "Höll vi planen? Per enhet för ett dygn (0 = idag, 1 = igår), smartbox/control_journal.py - samma i appen och webben."
+   },
+   {
+    "method": "GET",
+    "path": "/api/control-owners",
+    "handler": "api_control_owners",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/control-owners",
+    "handler": "api_control_owners_save",
+    "summary": "Ett tryck = sparat. {id, choice}: car:<id>/battery = ew|tibber|none,"
+   },
+   {
+    "method": "GET",
+    "path": "/api/curves",
+    "handler": "api_curves",
+    "summary": "Kurvlabb (wd2): ett dygn timme för timme - elpris, rumstemp, börvärde, utetemp och värmepumpens gång."
+   },
+   {
+    "method": "POST",
+    "path": "/api/discover",
+    "handler": "api_discover",
+    "summary": "Entitetsväljare (Inställningar-sidan): skannar husets riktiga Home Assistant"
+   },
+   {
+    "method": "POST",
+    "path": "/api/discover-modbus",
+    "handler": "api_discover_modbus",
+    "summary": "Eget, valfritt steg - söker efter en Husdata-värmepump på det lokala nätverket"
+   },
+   {
+    "method": "POST",
+    "path": "/api/discover/form",
+    "handler": "api_discover_form",
+    "summary": "#173: guidens val (ikryssat, bilnamn, batteristorlek) sparas när man sparar installationen."
+   },
+   {
+    "method": "GET",
+    "path": "/api/discover/last",
+    "handler": "api_discover_last",
+    "summary": "Senaste skanningens resultat (sparat på servern, #168) - eller ok: False om ingen skanning gjorts."
+   },
+   {
+    "method": "GET",
+    "path": "/api/distribution-schedules",
+    "handler": "distribution_schedules",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/driver-catalog",
+    "handler": "driver_catalog_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/easee-history",
+    "handler": "api_easee_history",
+    "summary": "Laddboxens egen månadshistorik från Easee. Lösenord och token lämnar inte svaret (#605)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/easee-history",
+    "handler": "api_easee_history_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/economy",
+    "handler": "api_economy",
+    "summary": "Ekonomi-sidan: vad elen kostar att köpa idag (min/medel/max, inkl. avgifter) och"
+   },
+   {
+    "method": "GET",
+    "path": "/api/economy/arbitrage",
+    "handler": "api_arbitrage_preview",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/economy/arbitrage",
+    "handler": "save_arbitrage_settings",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/economy/electricity-support",
+    "handler": "api_electricity_support",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/electricity-support-rule",
+    "handler": "proxy_electricity_support_rule",
+    "summary": "Elstödsregeln ändras i ewapp (samma validering/lagring som mobilen)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/energy-action/{what}",
+    "handler": "proxy_energy_action",
+    "summary": "Solceller-sidan: manuell exportgräns, prisgolv, avisering på/av - ewapp:s"
+   },
+   {
+    "method": "GET",
+    "path": "/api/energyhistory",
+    "handler": "api_energyhistory",
+    "summary": "Historik-sidan: energisummor Idag/7 dagar/30 dagar + effekt över tid + senaste värden"
+   },
+   {
+    "method": "GET",
+    "path": "/api/ev-cost",
+    "handler": "api_ev_cost",
+    "summary": "Elbilsladdningens energi och kostnad idag, veckan, månaden (smartbox/ev_cost.py) - samma i appen och webben."
+   },
+   {
+    "method": "GET",
+    "path": "/api/ev-rules",
+    "handler": "api_ev_rules",
+    "summary": "Per bil: bara sol / maxpris för laddning från nätet (#427, #429),"
+   },
+   {
+    "method": "POST",
+    "path": "/api/ev-rules",
+    "handler": "api_ev_rules_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ferroamp-commissioning",
+    "handler": "api_ferroamp_commissioning",
+    "summary": "#1049: Ferroamp EnergyHub-kortet i Inställningar (driftsättning utan YAML)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/ferroamp-commissioning",
+    "handler": "api_ferroamp_commissioning_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/flow",
+    "handler": "api_flow",
+    "summary": "Översiktens levande bild: vad som drar/ger el just nu, bara det huset har (read_services.py / live_flow.py)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/forecast",
+    "handler": "api_forecast",
+    "summary": "Prognos-sidan: kommande väder (weather_forecast) och kommande elpriser (elpriser) -"
+   },
+   {
+    "method": "GET",
+    "path": "/api/ftw-drivers",
+    "handler": "ftw_drivers",
+    "summary": "Sourcefuls FTW-drivrutiner som följer med (smartbox/ftw_drivers) och installationens egna (EW_FTW_USER_DRIVERS):"
+   },
+   {
+    "method": "POST",
+    "path": "/api/generate-house-config",
+    "handler": "api_generate_house_config",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/genomlysning",
+    "handler": "genomlysning_get",
+    "summary": "#986: anonym felrapportering — på/av och exakt nästa rapport (utan id, nyckel och signatur)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/genomlysning",
+    "handler": "genomlysning_set",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/genomlysning/seen",
+    "handler": "genomlysning_seen",
+    "summary": "Kortet med exakt innehåll har visats. Först därefter får motorn skicka."
+   },
+   {
+    "method": "GET",
+    "path": "/api/grid-operators",
+    "handler": "grid_operators_get",
+    "summary": "#1022: nätbolag föreslås ur postnummer/ort med avgifter ur bolagets"
+   },
+   {
+    "method": "POST",
+    "path": "/api/grid-operators/confirm",
+    "handler": "grid_operators_confirm",
+    "summary": "#1022: användaren bekräftar nätbolag (inte öre/kWh). Värdena hämtas ur"
+   },
+   {
+    "method": "GET",
+    "path": "/api/grid-rewards",
+    "handler": "api_grid_rewards",
+    "summary": "Opt-in-läge, status, guide och bokföring. Utan premium visas ägarskapet och"
+   },
+   {
+    "method": "POST",
+    "path": "/api/grid-rewards",
+    "handler": "api_grid_rewards_save",
+    "summary": "Sparar opt-in och ägarskap per enhet (vem/varför/till när i info-texten)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/grid-rewards/compensation",
+    "handler": "api_grid_rewards_compensation",
+    "summary": "Bokför bekräftad ersättning (premium). Detektion bokförs aldrig."
+   },
+   {
+    "method": "POST",
+    "path": "/api/grid-rewards/takeover",
+    "handler": "api_grid_rewards_takeover",
+    "summary": "Manuell övertagning (tar tillbaka enheten med tidsgräns) eller lämna tillbaka."
+   },
+   {
+    "method": "GET",
+    "path": "/api/ha-auth",
+    "handler": "api_ha_auth",
+    "summary": "#1021: tar Home Assistant emot token? Ett utgånget token ska synas i UI med en väg ut, inte bara i loggen."
+   },
+   {
+    "method": "GET",
+    "path": "/api/ha-support",
+    "handler": "ha_support_get",
+    "summary": "Supportåtkomst till Home Assistant i läsläge: status för ägaren."
+   },
+   {
+    "method": "POST",
+    "path": "/api/ha-support/case",
+    "handler": "ha_support_case",
+    "summary": "Variant A: supportkortet under felvarningen. Ett tryck (efter bekräftelse"
+   },
+   {
+    "method": "POST",
+    "path": "/api/ha-support/grant",
+    "handler": "ha_support_grant",
+    "summary": "Ägaren ger tidsbegränsad supportåtkomst (24 timmar eller 7 dygn). HA-token"
+   },
+   {
+    "method": "POST",
+    "path": "/api/ha-support/revoke",
+    "handler": "ha_support_revoke",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ha-support/send-now",
+    "handler": "ha_support_send_now",
+    "summary": "Ägaren skickar en HA-ögonblicksbild direkt, utan att ge stående åtkomst."
+   },
+   {
+    "method": "GET",
+    "path": "/api/heat-feedback",
+    "handler": "api_heat_feedback",
+    "summary": "Rumsåterkoppling för värmepumpen (gpm.py Prio 5b): av / skugga / på."
+   },
+   {
+    "method": "POST",
+    "path": "/api/heat-feedback",
+    "handler": "api_heat_feedback_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/hidden-loads",
+    "handler": "api_hidden_loads",
+    "summary": "Dolda laster (#1174): kliv mot utetemperatur + alltid-på-last ur historiken."
+   },
+   {
+    "method": "POST",
+    "path": "/api/hidden-loads/marks",
+    "handler": "api_hidden_loads_marks",
+    "summary": "Användaren namnger/avfärdar en insikt (bara ägaren). Sparas lokalt och"
+   },
+   {
+    "method": "GET",
+    "path": "/api/history-import",
+    "handler": "api_history_import",
+    "summary": "#1020: husets förbrukning ur Home Assistants timstatistik, dag 1."
+   },
+   {
+    "method": "GET",
+    "path": "/api/historylog",
+    "handler": "api_historylog",
+    "summary": "Historik-sidan: ew_log (familjelogg + systemhändelser) - de senaste 80 posterna,"
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-action/{what}",
+    "handler": "proxy_home_action",
+    "summary": "Spabad-sidan: spa_heat/spa_auto/spa_eco, Värmepump-sidan: heat/hotwater/away - ewapp:s"
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-search",
+    "handler": "api_home_search",
+    "summary": "En knapp: Sök i mitt hem. Kräver uttryckligt samtycke i kroppen,"
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-search/approve-all",
+    "handler": "api_home_search_approve_all",
+    "summary": "Godkänn-allt (Emil 2026-12-24 punkt 1, aktiv standard"
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-search/compare-meters",
+    "handler": "api_home_search_compare_meters",
+    "summary": "#1014: vilken kandidat beter sig som huvudmätare respektive delmätare, ur gårdagens kurvor."
+   },
+   {
+    "method": "GET",
+    "path": "/api/home-search/demo",
+    "handler": "api_home_search_demo",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-search/history-proof",
+    "handler": "api_home_search_history",
+    "summary": "24 h-repris för en vald givare före Spara (#1014)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/home-search/last",
+    "handler": "api_home_search_last",
+    "summary": "Senaste sökningen med godkänn-plan, utan ny skanning (punkt 2):"
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-search/owner",
+    "handler": "api_home_search_owner_choice",
+    "summary": "En enhets ägarval = spara den enheten i house_config (punkt 3:"
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-search/restore",
+    "handler": "api_home_search_restore",
+    "summary": "Ångra: återställ house_config, ägarval och skuggläge till"
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-search/sum-helper",
+    "handler": "api_home_search_sum_helper",
+    "summary": "Summa-hjälpare: förhandsvisning först, skapande bara på godkännande"
+   },
+   {
+    "method": "POST",
+    "path": "/api/home-search/support-package",
+    "handler": "api_home_search_support",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/homey-devices",
+    "handler": "api_homey_devices",
+    "summary": "#1046: Homey-enheter EnergyWizard kan använda, med förslag på configutdrag."
+   },
+   {
+    "method": "GET",
+    "path": "/api/hot-water-control-status",
+    "handler": "api_hot_water_control_status",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/hot-water-shadow-status",
+    "handler": "api_hot_water_shadow_status",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/house-config-status",
+    "handler": "api_house_config_status",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/house-config/car-phases",
+    "handler": "api_set_car_phases",
+    "summary": "Fasval 1/3 för generic bil (Emil 2026-12-17: användaren väljer själv)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/house-config/car-soc",
+    "handler": "api_set_car_soc",
+    "summary": "#596: byt bilens laddnivåsensor utan att skriva om resten av house_config.yaml."
+   },
+   {
+    "method": "GET",
+    "path": "/api/house-config/cars",
+    "handler": "api_configured_cars",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/house-config/charger-phases-learned",
+    "handler": "api_charger_phases_learned",
+    "summary": "#1025: laddfaserna mätta ur huvudmätarens fasströmmar senaste 14 dygnen. Bara förslag."
+   },
+   {
+    "method": "GET",
+    "path": "/api/house-config/file",
+    "handler": "api_house_config_file",
+    "summary": "#869: filen motorn faktiskt läser, oförändrad. Guidens skapade fil byggs från kryssen"
+   },
+   {
+    "method": "POST",
+    "path": "/api/house-config/husdata",
+    "handler": "api_adopt_husdata",
+    "summary": "#1012: Husdata-pumpen som sökningen hittade sparas direkt (ingen .env, ingen omstart)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/house-config/manual-car",
+    "handler": "api_add_manual_car",
+    "summary": "Bil utan HA-integration (t.ex. Zeekr): namn, kWh, manuell laddnivå och"
+   },
+   {
+    "method": "POST",
+    "path": "/api/house-config/manual-car-remove",
+    "handler": "api_remove_manual_car",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/house-config/manual-car-soc",
+    "handler": "api_set_manual_car_soc",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/house-config/ocpp-charger",
+    "handler": "api_add_ocpp_charger",
+    "summary": "Lägg till en uppkopplad OCPP-laddbox med ett tryck (ägaren)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/hw-ml",
+    "handler": "api_hw_ml",
+    "summary": "ML-styrt varmvatten (hw_ml.py): av / skugga / på."
+   },
+   {
+    "method": "POST",
+    "path": "/api/hw-ml",
+    "handler": "api_hw_ml_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/image-updates",
+    "handler": "image_updates",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/install-guide",
+    "handler": "api_install_guide",
+    "summary": "Guidens läge utan ny skanning (kända fakta + var man var)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/install-guide/progress",
+    "handler": "api_install_guide_progress",
+    "summary": "Spara var i checklistan man är, så guiden minns det till nästa gång."
+   },
+   {
+    "method": "GET",
+    "path": "/api/installs",
+    "handler": "installs",
+    "summary": "System-sidan: hur många som kör EnergyWizard och med vilken utrustning (från telemetrisamlaren)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/installs/support",
+    "handler": "installs_support",
+    "summary": "Sanerade loggutdrag för en felgrupp (\"modul: feltyp\") ur samlaren, för flottvyn. Hämtas med den här installationens"
+   },
+   {
+    "method": "GET",
+    "path": "/api/journal",
+    "handler": "api_journal",
+    "summary": "Installationens logg (smartbox/ew_journal.py): allt motorn, appen och webben skrivit - nyast först. Bara ägaren."
+   },
+   {
+    "method": "GET",
+    "path": "/api/journal/download",
+    "handler": "api_journal_download",
+    "summary": "Supportfil: hela loggen de senaste dygnen som text - att bifoga i en issue (granska den först)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/lamp-menu",
+    "handler": "api_lamp_menu",
+    "summary": "Menyns läge. Oregistrerad ägare får förklaringen + sin befintliga konfig att se,"
+   },
+   {
+    "method": "POST",
+    "path": "/api/lamp-menu",
+    "handler": "api_lamp_menu_save",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/lamp-menu/action",
+    "handler": "api_lamp_menu_action",
+    "summary": "Tänd/släck en grupp direkt från menyn (testknapp), med night_skip/skip som schemana."
+   },
+   {
+    "method": "GET",
+    "path": "/api/lamp-menu/entities",
+    "handler": "api_lamp_menu_entities",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/learned-house",
+    "handler": "api_learned_house",
+    "summary": "#1025: vad huset lärt sig själv ur historiken — förslag med osäkerhet."
+   },
+   {
+    "method": "POST",
+    "path": "/api/learned-house/correction",
+    "handler": "api_learned_house_correction",
+    "summary": "Användarens rättelse av en inlärd uppgift. Vinner alltid; inlärningen"
+   },
+   {
+    "method": "POST",
+    "path": "/api/login",
+    "handler": "login",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/logout",
+    "handler": "logout",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/me",
+    "handler": "me",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/meter-editor",
+    "handler": "api_meter_editor",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/meter-editor",
+    "handler": "api_meter_editor_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/meter-editor/entities",
+    "handler": "api_meter_editor_entities",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/modbus-current",
+    "handler": "api_modbus_current",
+    "summary": "Aktuell Modbus-anslutning (Emil 2026-12-17: kortet ska visa vad som"
+   },
+   {
+    "method": "GET",
+    "path": "/api/monthly-reports",
+    "handler": "monthly_reports_list",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/monthly-reports/mail-settings",
+    "handler": "monthly_report_mail_settings",
+    "summary": "Koppla en egen mailtjänst (SMTP) för månadsrapporten. Bara ägaren;"
+   },
+   {
+    "method": "GET",
+    "path": "/api/monthly-reports/{month}",
+    "handler": "monthly_report_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/monthly-reports/{month}/email",
+    "handler": "monthly_report_email",
+    "summary": "'Skicka till min e-post' i rapporten: adressen sparas för kommande"
+   },
+   {
+    "method": "GET",
+    "path": "/api/monthly-reports/{month}/pdf",
+    "handler": "monthly_report_pdf",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/mqtt-settings",
+    "handler": "mqtt_get",
+    "summary": "Inställningar -> Home Assistant via MQTT (smartbox/mqtt_bridge.py). Lösenordet skickas aldrig tillbaka."
+   },
+   {
+    "method": "POST",
+    "path": "/api/mqtt-settings",
+    "handler": "mqtt_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/news",
+    "handler": "api_news_state",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/news/cancel",
+    "handler": "api_news_cancel",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/news/issues",
+    "handler": "api_news_issues",
+    "summary": "Fliken Nyheter: de utskickade veckobreven. Publikt innehåll, så alla inloggade roller får se det."
+   },
+   {
+    "method": "POST",
+    "path": "/api/news/subscribe",
+    "handler": "api_news_subscribe",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/notifications",
+    "handler": "api_notifications",
+    "summary": "Aviseringar-sidan: nuvarande på/av-läge för varje aviseringstyp (overrides-"
+   },
+   {
+    "method": "POST",
+    "path": "/api/notifications/{key}",
+    "handler": "set_notification",
+    "summary": "Växlar en aviseringstyp - samma overrides-tabell/semantik som ewapp:s notify-"
+   },
+   {
+    "method": "GET",
+    "path": "/api/notify-log",
+    "handler": "api_notify_log",
+    "summary": "Aviseringshistorik med leveransstatus (smartbox/notify_log.py) - samma i appen och webben."
+   },
+   {
+    "method": "GET",
+    "path": "/api/notify-prefs",
+    "handler": "notify_prefs_get",
+    "summary": "Notiskategorierna och om de är på (smartbox/notify_prefs.py) - alla notiser går att stänga av."
+   },
+   {
+    "method": "POST",
+    "path": "/api/notify-prefs",
+    "handler": "notify_prefs_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/notify-target",
+    "handler": "notify_target_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/notify-target",
+    "handler": "notify_target_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ocpp",
+    "handler": "api_ocpp_status",
+    "summary": "Inbyggd OCPP-server: anslutna laddboxar + adressen att skriva i boxen."
+   },
+   {
+    "method": "GET",
+    "path": "/api/onboarding-reminder",
+    "handler": "api_onboarding_reminder",
+    "summary": "Påminnelse efter 1 dygn utan mål + auto-skanning ska köra eller ej."
+   },
+   {
+    "method": "POST",
+    "path": "/api/onboarding-reminder/dismiss",
+    "handler": "api_onboarding_reminder_dismiss",
+    "summary": "Ägaren avstår medvetet (t.ex. vill köra skuggläge): aldrig mer."
+   },
+   {
+    "method": "POST",
+    "path": "/api/onboarding-reminder/reply",
+    "handler": "api_onboarding_reminder_reply",
+    "summary": "Svarsrutan: användaren skriver sin utrustning/fråga, svaret går"
+   },
+   {
+    "method": "GET",
+    "path": "/api/overview",
+    "handler": "overview",
+    "summary": "Fas B, sida 1 (Översikt): beslutsbanner + de åtta nyckeltalen, portade från"
+   },
+   {
+    "method": "GET",
+    "path": "/api/ping",
+    "handler": "ping",
+    "summary": "Bevisar att databaskopplingen fungerar - samma ENGINE-mönster som ewapp/smartbox."
+   },
+   {
+    "method": "GET",
+    "path": "/api/plan",
+    "handler": "api_plan",
+    "summary": "Planen framåt i klartext: elbilens laddpass + värmepumpens grundläge enligt elpriset."
+   },
+   {
+    "method": "GET",
+    "path": "/api/planclock",
+    "handler": "api_planclock",
+    "summary": "Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som mobilappen)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/planner/next-step-dismiss",
+    "handler": "planner_next_step_dismiss",
+    "summary": "Ägaren avstår nästa-steg-kortet för molnplaneringen: stängs för"
+   },
+   {
+    "method": "POST",
+    "path": "/api/planner/opt-in",
+    "handler": "planner_opt_in",
+    "summary": "Ägaren slår på molnplaneringen igen: tidigare nej rensas och"
+   },
+   {
+    "method": "POST",
+    "path": "/api/planner/opt-out",
+    "handler": "planner_opt_out",
+    "summary": "Ägaren stänger av aktiv styrning (Emil 2026-12-27: skarp och moln"
+   },
+   {
+    "method": "POST",
+    "path": "/api/planner/portal",
+    "handler": "planner_portal",
+    "summary": "Öppnar Stripes kundportal (kortbyte/kvitton/uppsägning) när Stripe är påslaget på planner-servern."
+   },
+   {
+    "method": "POST",
+    "path": "/api/planner/register",
+    "handler": "planner_register",
+    "summary": "1-klicks gratis beta-registrering mot EnergyWizards molnoptimerare (energywizard-planner)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/planner/status",
+    "handler": "planner_status",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/portal",
+    "handler": "api_portal_state",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/portal/dismiss",
+    "handler": "api_portal_dismiss",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/portal/register",
+    "handler": "api_portal_register",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/price-contract/confirm",
+    "handler": "price_contract_confirm",
+    "summary": "Ett tryck bekräftar husets egna pristillägg (planner-lärdom 3)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/price-entities",
+    "handler": "price_entities",
+    "summary": "Prissensorer i Home Assistant med dygnets priser (Nord Pool, ENTSO-e, EPEX Spot, Energi Data Service, Octopus,"
+   },
+   {
+    "method": "GET",
+    "path": "/api/price-settings",
+    "handler": "price_settings_get",
+    "summary": "Inställningar -> Elpris och avgifter: gällande värden, länderna och ett räkneexempel."
+   },
+   {
+    "method": "POST",
+    "path": "/api/price-settings",
+    "handler": "price_settings_set",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/price-source",
+    "handler": "price_source_set",
+    "summary": "Väljer prissensor i HA (tom = standard: elprisetjustnu.se i Sverige) och om priset i den är inklusive moms."
+   },
+   {
+    "method": "GET",
+    "path": "/api/pump-control",
+    "handler": "api_pump_control",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/pump-control",
+    "handler": "api_pump_control_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/pump-modes",
+    "handler": "api_pump_modes",
+    "summary": "Värmepumpens driftläge per tiominuters ruta ur sensor_log: tillsats 2 > tillsats 1 > HGW > varmvatten > värme > övrigt > vilar."
+   },
+   {
+    "method": "POST",
+    "path": "/api/save-house-config",
+    "handler": "api_save_house_config",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/savings",
+    "handler": "api_savings",
+    "summary": "Besparingskortet: per dag de senaste ~40 dygnen + Idag / 7 dagar / Månad. Samma formel"
+   },
+   {
+    "method": "GET",
+    "path": "/api/schedule",
+    "handler": "schedule_get",
+    "summary": "Laddschemat för hela veckan per bil (mobilappens /api/schedule)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/schedule",
+    "handler": "proxy_schedule",
+    "summary": "Elbil-sidan: redigera laddschemat (klar kl/nivå per veckodag) - ewapp:s"
+   },
+   {
+    "method": "GET",
+    "path": "/api/schedule/climate",
+    "handler": "climate_schedule_get",
+    "summary": "Kupévärme till ett klockslag (#233), samma svar som mobilappen."
+   },
+   {
+    "method": "POST",
+    "path": "/api/schedule/climate",
+    "handler": "proxy_climate_schedule",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/secure",
+    "handler": "secure",
+    "summary": "Lösenordet igen innan ett lås-/luckokommando går igenom - samma 10-minutersfönster"
+   },
+   {
+    "method": "GET",
+    "path": "/api/sensors",
+    "handler": "sensors_get",
+    "summary": "Temperatur- och fuktgivare i Home Assistant med förslag (innegivare, utegivare), plus nuvarande val."
+   },
+   {
+    "method": "POST",
+    "path": "/api/sensors",
+    "handler": "sensors_set",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/settings-action",
+    "handler": "proxy_setting",
+    "summary": "Elförbrukning-sidan (effektvakt på/av + effektgräns) och Värmepump-sidan"
+   },
+   {
+    "method": "POST",
+    "path": "/api/setup/ha",
+    "handler": "api_setup_ha",
+    "summary": "Testar och sparar adress + token till Home Assistant (bara ägaren)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/setup/ha-suggest",
+    "handler": "api_setup_ha_suggest",
+    "summary": "#1013: Home Assistant hittad i lokala nätet (Docker-drift), som förslag till adressfältet. Sparas aldrig här."
+   },
+   {
+    "method": "POST",
+    "path": "/api/setup/password",
+    "handler": "api_setup_password",
+    "summary": "Första lösenordet. Går bara när inget lösenord finns; loggar in direkt."
+   },
+   {
+    "method": "GET",
+    "path": "/api/setup/status",
+    "handler": "api_setup_status",
+    "summary": "Vad som saknas. Öppen före inloggning, men avslöjar inget utöver ja/nej."
+   },
+   {
+    "method": "GET",
+    "path": "/api/shadow",
+    "handler": "shadow_get",
+    "summary": "Skuggläget (smartbox/shadow.py): på/av och vad EnergyWizard hade gjort de senaste dygnen."
+   },
+   {
+    "method": "POST",
+    "path": "/api/shadow",
+    "handler": "shadow_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/shadow-report",
+    "handler": "shadow_report_get",
+    "summary": "Skugglägesrapporten (shadow_report.py): beslutet efter 14 dygn i skuggläge"
+   },
+   {
+    "method": "POST",
+    "path": "/api/shadow-report/dismiss",
+    "handler": "shadow_report_dismiss",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/shadow-report/extend",
+    "handler": "shadow_report_extend",
+    "summary": "'Stanna i skuggläge 14 dygn till': utgångsdatumet flyttas fram och"
+   },
+   {
+    "method": "GET",
+    "path": "/api/sign-settings",
+    "handler": "sign_settings_get",
+    "summary": "#171: effektgivarnas tecken (batteri, nät) - valen i webben, och om house_config.yaml låser dem."
+   },
+   {
+    "method": "POST",
+    "path": "/api/sign-settings",
+    "handler": "sign_settings_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/smart-plug-status",
+    "handler": "api_smart_plug_status",
+    "summary": "#217: read-only status/besparing för inskrivna smarta kontakter (smartbox/smart_plug_status.py)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/snapshot-status",
+    "handler": "api_snapshot_status",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/solar",
+    "handler": "api_solar",
+    "summary": "Solceller-sidan: produktion, dagens energi, exportgräns och husbatteriet - allt"
+   },
+   {
+    "method": "GET",
+    "path": "/api/solar-forecast-settings",
+    "handler": "solar_forecast_settings_get",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/solar-forecast-settings",
+    "handler": "solar_forecast_settings_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/solar-order",
+    "handler": "api_solar_order",
+    "summary": "#430: ordningen för solöverskottet. #984: laster huset inte har märks"
+   },
+   {
+    "method": "POST",
+    "path": "/api/solar-order",
+    "handler": "api_solar_order_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/solar-payback",
+    "handler": "api_solar_payback",
+    "summary": "Solcellernas nytta månad för månad, per år och totalt, med återbetalning (#599, #602)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/solar-payback/history",
+    "handler": "api_solar_payback_history",
+    "summary": "Läser in månader ur mallens CSV. replace=true ersätter allt inskrivet, annars läggs/ersätts bara månaderna i filen."
+   },
+   {
+    "method": "POST",
+    "path": "/api/solar-payback/settings",
+    "handler": "api_solar_payback_settings",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/spa",
+    "handler": "api_spa",
+    "summary": "Spabad-sidan: temperatur, mål, värmarstatus och signalstyrka (RF-kanal till"
+   },
+   {
+    "method": "POST",
+    "path": "/api/spa-bath",
+    "handler": "spa_bath_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/storage-health",
+    "handler": "api_storage_health",
+    "summary": "#1021: disk och databas, med varning långt före full disk. Bara läsning, cachas tio minuter."
+   },
+   {
+    "method": "GET",
+    "path": "/api/support-approval",
+    "handler": "support_approval_get",
+    "summary": "#559: om en begärd fullständig logg ska fråga ägaren, och om en begäran väntar."
+   },
+   {
+    "method": "POST",
+    "path": "/api/support-approval",
+    "handler": "support_approval_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/support-diag",
+    "handler": "support_diag_get",
+    "summary": "#227: felsökningsutdrag vid fel — på som standard, kan stängas av."
+   },
+   {
+    "method": "POST",
+    "path": "/api/support-diag",
+    "handler": "support_diag_set",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/support-quarters",
+    "handler": "api_support_quarters",
+    "summary": "#386: felsökning per kvart - beställt mot uppmätt per enhet, pris, uppmätt energi och täckning (bara läsning)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/support/log-text",
+    "handler": "api_support_log_text",
+    "summary": "Kopiera logg-fallbacken: exakt den sanerade text felrapporten"
+   },
+   {
+    "method": "POST",
+    "path": "/api/support/request",
+    "handler": "api_support_request",
+    "summary": "Ägaren skickar eller avvisar en begärd fullständig logg. Avvisa skickar ingen text."
+   },
+   {
+    "method": "POST",
+    "path": "/api/support/send",
+    "handler": "api_support_send",
+    "summary": "Skicka felrapport (Emil 2026-12-21, bygger på #559): frivilligt"
+   },
+   {
+    "method": "GET",
+    "path": "/api/system_test",
+    "handler": "api_system_test",
+    "summary": "\"Testa ditt system\": vilka tester som finns och hur det gick (smartbox/system_test.py). Motorn skriver förloppet i"
+   },
+   {
+    "method": "POST",
+    "path": "/api/system_test/start",
+    "handler": "api_system_test_start",
+    "summary": "Begär testet (bara ägaren, och bara med uttryckligt bekräftande). Läsningarna körs alltid; styrtesterna väljs i tests."
+   },
+   {
+    "method": "GET",
+    "path": "/api/temperatures",
+    "handler": "api_temperatures",
+    "summary": "Temperaturer-sidan: rummen är de valda innegivarna (homeassistant.room_temps, samma som appens /api/rooms)."
+   },
+   {
+    "method": "POST",
+    "path": "/api/tesla/access",
+    "handler": "proxy_tesla_access",
+    "summary": "Lås/lås upp bilen, öppna/stäng luckor - ewapp:s /api/tesla/access. Allt utom 'lock'"
+   },
+   {
+    "method": "GET",
+    "path": "/api/tesla/access-state",
+    "handler": "tesla_access_state",
+    "summary": "Lås-/luckostatus (låst/upplåst, bak-/frontlucka öppen) för Elbil-sidan - ewapp:s"
+   },
+   {
+    "method": "GET",
+    "path": "/api/timeline",
+    "handler": "api_timeline",
+    "summary": "Dygnet timme för timme: uppmätt 24 h bakåt och framåt så långt elpriserna räcker (timeline.py)."
+   },
+   {
+    "method": "GET",
+    "path": "/api/tokens",
+    "handler": "list_device_tokens",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/tokens",
+    "handler": "create_device_token",
+    "summary": ""
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/tokens/{token_id}",
+    "handler": "delete_device_token",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/ui-prefs",
+    "handler": "api_ui_prefs",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/ui-prefs",
+    "handler": "api_ui_prefs_save",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/update-status",
+    "handler": "api_update_status",
+    "summary": "Finns en nyare EnergyWizard? (smartbox/update_check.py) - samma i appen och webben. None = inte känt än."
+   },
+   {
+    "method": "GET",
+    "path": "/api/update-trial",
+    "handler": "api_update_trial",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/update-trial-auto",
+    "handler": "api_update_trial_auto",
+    "summary": "Autouppdatering på som standard (opt-out). Bara ägaren ändrar."
+   },
+   {
+    "method": "POST",
+    "path": "/api/update-trial-rollback",
+    "handler": "api_update_trial_rollback",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/api/update-trial-start",
+    "handler": "api_update_trial_start",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/api/updates",
+    "handler": "updates",
+    "summary": "System-sidan: vilka containrar på hela NUC:en (inte bara EnergyWizard) har en"
+   },
+   {
+    "method": "GET",
+    "path": "/api/verification",
+    "handler": "verification_get",
+    "summary": "Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet"
+   },
+   {
+    "method": "POST",
+    "path": "/api/verification/activate",
+    "handler": "verification_activate",
+    "summary": "Starta skarp styrning (topp 3 punkt 3): bakgrundsverifieringen är"
+   },
+   {
+    "method": "POST",
+    "path": "/api/verification/comfort",
+    "handler": "verification_comfort",
+    "summary": "#980: Ändra gränser i komfortkortet sparar server-side (ew_settings"
+   },
+   {
+    "method": "POST",
+    "path": "/api/verification/draft",
+    "handler": "verification_draft",
+    "summary": "Spara delbekräftelser server-side så de överlever omladdning/omstart och"
+   },
+   {
+    "method": "POST",
+    "path": "/api/verification/fuse",
+    "handler": "verification_fuse",
+    "summary": "Entitetshälsa A: huvudsäkringens storlek vald i verifieringskortet"
+   },
+   {
+    "method": "POST",
+    "path": "/api/verification/sanity",
+    "handler": "verification_sanity",
+    "summary": "Planner-lärdom 1+5: ägarens svar på en sanity-fråga i"
+   },
+   {
+    "method": "GET",
+    "path": "/api/version",
+    "handler": "api_version",
+    "summary": "Running dashboard build and freshness for the configured release channel."
+   },
+   {
+    "method": "GET",
+    "path": "/driver_catalog.js",
+    "handler": "driver_catalog_js_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/ew_common.js",
+    "handler": "ew_common_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/journal.js",
+    "handler": "journal_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/liveflow.js",
+    "handler": "liveflow_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/mobile",
+    "handler": "mobile_redirect",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/oauth/register",
+    "handler": "ai_register_wd",
+    "summary": ""
+   },
+   {
+    "method": "POST",
+    "path": "/oauth/token",
+    "handler": "ai_token_wd",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/planclock.js",
+    "handler": "planclock_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/planskyline.js",
+    "handler": "planskyline_js",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/wd2",
+    "handler": "wd2_redirect",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/wd2/",
+    "handler": "wd2_spa",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/wd2/{sub:path}",
+    "handler": "wd2_spa",
+    "summary": ""
+   },
+   {
+    "method": "GET",
+    "path": "/{full_path:path}",
+    "handler": "spa",
+    "summary": ""
+   }
+  ]
+ },
+ "driver_catalog": {
+  "url": "https://murre87.github.io/energywizard/data/driver-catalog.json",
+  "generated_from": [
+   "smartbox/brand_control.py",
+   "smartbox/ftw_drivers/*.lua",
+   "tests/simulator/"
+  ],
+  "summary": {
+   "total": 281,
+   "brand_rows": 179,
+   "ftw_drivers": 102,
+   "by_proof": {
+    "ew_hardware": 9,
+    "ftw_hardware": 5,
+    "simulator": 11,
+    "shadow": 135,
+    "unproven": 42,
+    "read_only": 78,
+    "missing": 1
+   },
+   "by_control": {
+    "control": 179,
+    "read": 87,
+    "missing": 1,
+    "unknown": 14
+   },
+   "by_role": {
+    "heatpump": 27,
+    "battery": 68,
+    "solar": 55,
+    "meter": 50,
+    "car": 37,
+    "charger": 59,
+    "spa": 10,
+    "other": 21
+   }
+  },
+  "proof_levels": [
+   "ew_hardware",
+   "ftw_hardware",
+   "simulator",
+   "shadow",
+   "unproven",
+   "read_only",
+   "missing"
+  ],
+  "note": "Search brand/model before installation. Control vs read-only and the proof level are per entry; FTW production proof is not 'proven sharp' in EnergyWizard, and a simulator proof for a protocol does not prove a brand."
+ },
+ "error_codes": [
+  {
+   "code": "-32600",
+   "surface": "mcp",
+   "meaning": "JSON-RPC Invalid Request: the MCP request body was not a valid JSON-RPC request.",
+   "agent_action": "Fix the request envelope; do not retry unchanged."
+  },
+  {
+   "code": "-32601",
+   "surface": "mcp",
+   "meaning": "JSON-RPC Method not found: only the named EnergyWizard tools exist; there is no general API access via MCP.",
+   "agent_action": "Call tools/list and use a listed tool."
+  },
+  {
+   "code": "unknown_tool",
+   "surface": "mcp",
+   "meaning": "Tool result isError with 'Unknown tool: … Only the listed EnergyWizard tools exist'.",
+   "agent_action": "Use a tool from tools/list."
+  },
+  {
+   "code": "scope_missing",
+   "surface": "mcp",
+   "meaning": "Tool result isError: the connection lacks the scope the tool needs (ew.read / ew.diagnostics / ew.control).",
+   "agent_action": "Ask the owner to grant that scope in the app; never work around it."
+  },
+  {
+   "code": "rate_limited",
+   "surface": "mcp",
+   "meaning": "Tool result isError: rate limit reached for this connection.",
+   "agent_action": "Wait a minute and retry."
+  },
+  {
+   "code": "daily_control_limit",
+   "surface": "mcp",
+   "meaning": "Tool result isError: the owner's daily control-action limit is reached. Nothing was changed.",
+   "agent_action": "Stop controlling; tell the user the limit was reached."
+  },
+  {
+   "code": "shadow_mode",
+   "surface": "mcp",
+   "meaning": "Direct control is rejected while the house is in shadow mode (planning only, no steering).",
+   "agent_action": "Report that shadow mode blocks control; propose a change instead if the owner wants it."
+  },
+  {
+   "code": "access_denied",
+   "surface": "oauth",
+   "meaning": "OAuth redirect error=access_denied: the owner did not approve the connection.",
+   "agent_action": "Do not retry silently; the owner must approve in the app."
+  },
+  {
+   "code": "invalid_client_metadata",
+   "surface": "oauth",
+   "meaning": "HTTP 400 from POST /oauth/register: client metadata rejected (e.g. redirect_uri not https/localhost).",
+   "agent_action": "Fix registration metadata; exact redirect_uri, https or localhost."
+  },
+  {
+   "code": "401",
+   "surface": "http",
+   "meaning": "Not logged in, or wrong credentials. App/web APIs require the house login; agents should use MCP with an owner-granted token instead.",
+   "agent_action": "Use the MCP OAuth flow; never ask the user for their password."
+  },
+  {
+   "code": "403",
+   "surface": "http",
+   "meaning": "Logged in but the role may not do this (guest is read-only; some pages are owner/admin only).",
+   "agent_action": "Report the role limit; do not try another endpoint to bypass it."
+  },
+  {
+   "code": "409",
+   "surface": "http",
+   "meaning": "Conflict with current state, e.g. approving a device that is no longer in the latest scan. Nothing was saved.",
+   "agent_action": "Re-read current state before retrying."
+  },
+  {
+   "code": "429",
+   "surface": "http",
+   "meaning": "Too many attempts; wait a few minutes.",
+   "agent_action": "Back off and retry later."
+  },
+  {
+   "code": "502",
+   "surface": "http",
+   "meaning": "The app could not reach the house web dashboard; nothing was saved.",
+   "agent_action": "Retry later; never claim the change was saved."
+  },
+  {
+   "code": "503",
+   "surface": "http",
+   "meaning": "Feature not available in this version/installation (e.g. AI assistant, mobile API, push).",
+   "agent_action": "Tell the user it is unavailable here; suggest updating."
+  },
+  {
+   "code": "EW-XXXXX",
+   "surface": "support",
+   "meaning": "Support reference code (e.g. EW-7K3F2) shown after a support log was confirmed stored. It is a receipt for admins, not an error code and not a credential.",
+   "agent_action": "Quote it to support if asked; it grants no access."
+  }
+ ],
+ "demo": {
+  "url": "https://murre87.github.io/energywizard/demo/",
+  "what": "Runs the production battery planner (smartbox/battery_plan.py, copied verbatim to docs/demo/planner/) in the browser via Pyodide on fake price/solar/load/EV data.",
+  "never": "No real house, no account, no secrets, nothing is sent anywhere; all computation is local in the tab."
+ },
+ "languages": [
+  "sv",
+  "en",
+  "de",
+  "fr",
+  "it",
+  "pt",
+  "cs",
+  "ro",
+  "is",
+  "ar",
+  "he",
+  "id",
+  "vi",
+  "ja",
+  "zh"
+ ]
+}

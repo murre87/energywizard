@@ -25,7 +25,7 @@ def _meta(driver, **kw):
 
 def test_katalogen_laser_alla_buntade_drivrutiner():
     cat = fd.catalog()
-    assert len(cat) == 102
+    assert len(cat) == 103  # + goodwe_string (ftw-sync 2026-12-31)
     by = {m["driver"]: m for m in cat}
     assert by["sungrow"]["manufacturer"] == "Sungrow"
     assert by["sungrow"]["port"] == 502

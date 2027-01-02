@@ -28,6 +28,7 @@ sys.path.insert(0, "/opt/energywizard/smartbox" if os.path.isdir("/opt/energywiz
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from sqlalchemy import create_engine, text
 
 import webauth
@@ -218,6 +219,10 @@ async def _lifespan(_app):
 
 app = FastAPI(title="EnergyWizard Webdashboard", docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=_lifespan)
+# Laddtid (Emil 2026-12-31): JS/CSS skickades okomprimerade (app.js 727 kB)
+# genom proxyn, vars gzip bara täckte text/html. Komprimera här i stället,
+# så alla installationer får det utan proxykonfiguration.
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 
 async def _start_image_checks():
@@ -318,11 +323,14 @@ async def guard(request: Request, call_next):
     resp.headers.update(webauth.SECURITY_HEADERS)
     if request.url.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
-    elif request.url.path.startswith("/static/") or request.url.path == "/":
-        # Statiska filer (JS/CSS/HTML) ska alltid hämtas om - annars ser man kvarbliven
-        # gammal kod efter en uppdatering tills man själv tömmer webbläsarens cache
-        # (upptäckt 2026-10-31 - samma fix som ewapp redan hade för sina statiska filer).
-        resp.headers["Cache-Control"] = "no-cache"
+    elif request.url.path.startswith("/static/") or request.url.path == "/" or request.url.path.endswith(".js"):
+        # Versionsmärkta filer (?v=innehållshash) kan cachas för evigt: ny
+        # version = ny URL. Omärkta hämtas alltid om, annars ser man kvarbliven
+        # gammal kod efter en uppdatering (2026-10-31).
+        if request.query_params.get("v"):
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            resp.headers["Cache-Control"] = "no-cache"
     return resp
 
 
@@ -494,6 +502,147 @@ async def delete_device_token(token_id: str, request: Request):
     if not revoked:
         raise HTTPException(404, "Token hittades inte eller är redan återkallad")
     return {"ok": True}
+
+# ---------- AI-assistent med scope: hanteringen proxas till ewapp ----------
+# Samma kort som i appen (smartbox/static/ai_assistant.js); ewapp äger
+# MCP/OAuth och verkställandet, webben duplicerar ingen logik.
+def _ai_forwarded_headers(request: Request) -> dict:
+    """Så ewapp kan bygga MCP-adressen på den adress ägaren faktiskt
+    öppnar webben på, inte den interna containeradressen."""
+    return {
+        "x-forwarded-proto": request.headers.get("x-forwarded-proto") or request.url.scheme,
+        "x-forwarded-host": request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc,
+        "x-forwarded-prefix": (request.headers.get("x-forwarded-prefix")
+                               or request.headers.get("x-ingress-path") or "").rstrip("/"),
+    }
+
+
+@app.get("/api/driver-catalog")
+async def driver_catalog_wd(request: Request):
+    # Samma genererade katalog som i appen och på sajten, direkt ur
+    # registren — webben duplicerar ingen lista.
+    import driver_catalog
+    return driver_catalog.build_catalog()
+
+
+@app.get("/api/ai")
+async def ai_overview_wd(request: Request):
+    _require_token_owner(request)
+    try:
+        r = requests.get(f"{EWAPP_URL}/api/ai", cookies={"ew": _ewapp_cookie()},
+                         headers=_ai_forwarded_headers(request), timeout=25)
+        return JSONResponse(r.json(), status_code=r.status_code)
+    except Exception:
+        return JSONResponse({"detail": "Nådde inte ewapp"}, status_code=502)
+
+
+async def _ai_proxy(request: Request, path: str) -> Response:
+    """MCP/OAuth proxas rakt till ewapp så kundens AI når /mcp på samma
+    adress som webben. Ingen WD-inloggning krävs här: AI:n har sin egen
+    OAuth-token som ewapp validerar. Bara samtycket (/oauth/authorize)
+    får en ägarkaka, och bara när WD-sessionen verkligen är ägaren —
+    annars svarar ewapp ärligt att ägaren ska logga in först."""
+    body = await request.body()
+    headers = _ai_forwarded_headers(request)
+    for h in ("content-type", "authorization", "accept"):
+        if request.headers.get(h):
+            headers[h] = request.headers[h]
+    cookies = {}
+    if path.startswith("/oauth/authorize"):
+        role, _user = AUTH.session(request)
+        if role == "owner":
+            cookies = {"ew": _ewapp_cookie()}
+    url = f"{EWAPP_URL}{path}"
+    if request.url.query:
+        url += f"?{request.url.query}"
+    try:
+        r = await asyncio.to_thread(
+            requests.request, request.method, url, headers=headers,
+            cookies=cookies, data=body or None, allow_redirects=False, timeout=25)
+    except requests.RequestException:
+        return JSONResponse({"detail": "Nådde inte ewapp"}, status_code=502)
+    out = {h: r.headers[h] for h in ("location", "www-authenticate", "cache-control")
+           if r.headers.get(h)}
+    return Response(content=r.content, status_code=r.status_code, headers=out,
+                    media_type=r.headers.get("content-type"))
+
+
+@app.get("/.well-known/oauth-authorization-server")
+async def ai_oauth_metadata_wd(request: Request):
+    return await _ai_proxy(request, "/.well-known/oauth-authorization-server")
+
+
+@app.get("/.well-known/oauth-protected-resource")
+@app.get("/.well-known/oauth-protected-resource/mcp")
+async def ai_resource_metadata_wd(request: Request):
+    return await _ai_proxy(request, "/.well-known/oauth-protected-resource")
+
+
+@app.post("/oauth/register")
+async def ai_register_wd(request: Request):
+    return await _ai_proxy(request, "/oauth/register")
+
+
+@app.api_route("/oauth/authorize", methods=["GET", "POST"])
+async def ai_authorize_wd(request: Request):
+    return await _ai_proxy(request, "/oauth/authorize")
+
+
+@app.post("/oauth/token")
+async def ai_token_wd(request: Request):
+    return await _ai_proxy(request, "/oauth/token")
+
+
+@app.api_route("/mcp", methods=["GET", "POST"])
+async def ai_mcp_wd(request: Request):
+    return await _ai_proxy(request, "/mcp")
+
+
+@app.post("/api/ai/revoke")
+async def ai_revoke_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/revoke", await request.json())
+
+
+@app.get("/api/ai/gateway")
+async def ai_gateway_overview_wd(request: Request):
+    _require_token_owner(request)
+    try:
+        r = requests.get(f"{EWAPP_URL}/api/ai/gateway", cookies={"ew": _ewapp_cookie()}, timeout=25)
+        return JSONResponse(r.json(), status_code=r.status_code)
+    except Exception:
+        return JSONResponse({"detail": "Nådde inte ewapp"}, status_code=502)
+
+
+@app.post("/api/ai/gateway/enable")
+async def ai_gateway_enable_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/enable", await request.json())
+
+
+@app.post("/api/ai/gateway/pairing")
+async def ai_gateway_pairing_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/pairing", await request.json())
+
+
+@app.post("/api/ai/gateway/revoke")
+async def ai_gateway_revoke_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/revoke", await request.json())
+
+
+@app.post("/api/ai/gateway/decide")
+async def ai_gateway_decide_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/gateway/decide", await request.json())
+
+@app.post("/api/ai/decide")
+async def ai_decide_wd(request: Request):
+    _require_token_owner(request)
+    return await _ewapp_proxy("/api/ai/decide", await request.json())
+
+
 
 
 # ---------- Startguiden: lösenord, Home Assistant, prylar (allt i webben) ----------
@@ -1127,12 +1276,24 @@ async def shadow_get():
     import sharp_gate
     sharp_gate_state = sharp_gate.public_state(
         ew_settings.get("sharp_gate_state"), shadow.active())
+    # Döda givare (punkt 3): motorns varningstillstånd, läst ur
+    # ew_settings — webben räknar aldrig om givarna själv. Visas även
+    # i skuggläge (till skillnad från skarp-grinden): en död givare
+    # blockerar verifiering/skarp oavsett läge, och varningen rensas
+    # av motorn när givaren svarar igen.
+    try:
+        import dead_sensors
+        dead_sensors_state = dead_sensors.validate_public(
+            ew_settings.get(dead_sensors.SETTING_KEY))
+    except Exception:
+        dead_sensors_state = None
     return {"ok": True, "active": shadow.active(), "forced_by_env": os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"),
             "no_equipment": any(m["id"] == "utrustning"
                                 for m in (_onboarding_missing() or [])),
             "scoped_controls": scopes,
             "shadowed_controls": shadowed,
             "sharp_gate": sharp_gate_state,
+            "dead_sensors": dead_sensors_state,
             "actions": [{"ts": str(r[0])[:16], "what": r[1], "detail": r[2]} for r in rows]}
 
 
@@ -1480,7 +1641,7 @@ def _comfort_payload(cfg):
 
 
 @app.get("/api/verification")
-async def verification_get(request: Request):
+def verification_get(request: Request):
     """Verifiering A (#953): poster, läge och sparat kvitto. Säkringsskyddet
     är alltid på — det ingår som egen post och väntar aldrig på verifieringen."""
     import shadow
@@ -2790,6 +2951,67 @@ def api_update_status():
             "version": os.environ.get("APP_VERSION") or None}
 
 
+# --- Provkörning med automatisk återgång (Emil 2026-12-31, steg 2) ---------
+# Samma API i webben och appen. Bara ägaren får starta/avbryta.
+
+@app.get("/api/update-trial")
+def api_update_trial(request: Request):
+    import update_trial
+    if AUTH.session(request)[0] != "owner":
+        return {"ok": True, "enabled": False}
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-start")
+async def api_update_trial_start(request: Request):
+    import update_check
+    import update_trial
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Bara ägaren kan uppdatera"}, status_code=403)
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    st = update_check.status() or {}
+    trial, err = update_trial.start(st.get("running"), st.get("latest"),
+                                    drill=bool((body or {}).get("drill")))
+    if err:
+        return JSONResponse({"detail": err}, status_code=409)
+    if trial["kind"] == "addon" and not trial["drill"]:
+        ok, err = update_trial.addon_start_update()
+        if not ok:
+            update_trial.transition("failed", err)
+            return JSONResponse({"detail": err}, status_code=409)
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-auto")
+async def api_update_trial_auto(request: Request):
+    """Autouppdatering på som standard (opt-out). Bara ägaren ändrar."""
+    import update_trial
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Bara ägaren kan ändra autouppdatering"}, status_code=403)
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    update_trial.set_auto_update(bool((body or {}).get("enabled", True)))
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-rollback")
+def api_update_trial_rollback(request: Request):
+    import update_trial
+    if AUTH.session(request)[0] != "owner":
+        return JSONResponse({"detail": "Bara ägaren kan avbryta uppdateringen"}, status_code=403)
+    _trial, err = update_trial.request_rollback()
+    if err:
+        return JSONResponse({"detail": err}, status_code=409)
+    return {"ok": True, **update_trial.public_status()}
+
+
 @app.get("/api/version")
 def api_version():
     """Running dashboard build and freshness for the configured release channel."""
@@ -3555,7 +3777,7 @@ def _hot_water(row) -> dict:
 
 
 @app.get("/api/overview")
-async def overview(request: Request):
+def overview(request: Request):
     """Fas B, sida 1 (Översikt): beslutsbanner + de åtta nyckeltalen, portade från
     smartdashboard/app.py:s page_overview() (samma SQL, samma fält - bara flyttat
     bakom ett JSON-API istället för Streamlit-rendering)."""
@@ -3600,7 +3822,7 @@ async def overview(request: Request):
         "ok": True,
         "mode": mode,
         "heat_mode": ov.get("heat", "auto"), "hotwater_mode": ov.get("hotwater", "auto"),
-        "away": bool(cfg.get("away_mode_enabled")), "away_target": _n(cfg.get("away_target_temp")) or 15.0, "away_why": _away_why(ov), "away_hw_block": ew_settings.get("away_hw_block_status") if ew_settings else None, "away_return": (cfg["away_return_date"].astimezone(installation_timezone()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
+        "has_spa": _house_parts()[1], "away": bool(cfg.get("away_mode_enabled")), "away_target": _n(cfg.get("away_target_temp")) or 15.0, "away_why": _away_why(ov), "away_hw_block": ew_settings.get("away_hw_block_status") if ew_settings else None, "away_return": (cfg["away_return_date"].astimezone(installation_timezone()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
         "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1],
         "indoor_min": _comfort_band(cfg)[0], "indoor_max": _comfort_band(cfg)[1],   # #884: bandet som gäller
         "legionella_days": _n(cfg.get("legionella_days")) or 14, "legionella_temp": _n(cfg.get("legionella_temp")) or 60.0,
@@ -4527,6 +4749,10 @@ async def api_plan():
             return plan_service.compute(c, now or _wall)
     from starlette.concurrency import run_in_threadpool            # klientens nätanrop (högst 1,5 s) ska inte blockera webbens händelseslinga
     base = await run_in_threadpool(lambda: core_read.serve("plan", "plan", local, plain=contracts.plain))
+    return await run_in_threadpool(lambda: _plan_tail(base, now, nordpool, plan_service))
+
+
+def _plan_tail(base, now, nordpool, plan_service):
     with ENGINE.connect() as c:
         prices = plan_service.load_prices(c)
         try:                       # bilarnas mål till planklockan: närmaste påslagna schema idag eller imorgon
@@ -4574,7 +4800,7 @@ def _car_goals(sched, now):
 
 
 @app.get("/api/flow")
-async def api_flow():
+def api_flow():
     """Översiktens levande bild: vad som drar/ger el just nu, bara det huset har (read_services.py / live_flow.py)."""
     import read_services
     with ENGINE.connect() as c:
@@ -4697,7 +4923,7 @@ def _house_parts():
 
 
 @app.get("/api/planclock")
-async def api_planclock():
+def api_planclock():
     """Den dragbara planklockan: en rad per kvart 24 h framåt (read_services.py / plan_clock.py, samma som mobilappen)."""
     import read_services
     cars, _spa, _heat = _house_parts()
@@ -4724,6 +4950,28 @@ async def journal_js():
     import plan_clock
     return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "journal.js"),
                         media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+@app.get("/driver_catalog.js")
+def driver_catalog_js_wd():
+    import plan_clock
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "driver_catalog.js"),
+                        media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/ai_gateway.js")
+def ai_gateway_js_wd():
+    import plan_clock
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_gateway.js"),
+                        media_type="application/javascript")
+
+
+@app.get("/ai_assistant.js")
+def ai_assistant_js_wd():
+    import plan_clock
+    return FileResponse(os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_assistant.js"),
+                        media_type="application/javascript")
+
 
 
 @app.get("/liveflow.js")
@@ -4796,7 +5044,7 @@ async def api_hidden_loads_marks(request: Request):
 
 
 @app.get("/api/consumption")
-async def api_consumption():
+def api_consumption():
     """Elförbrukning-sidan: fasströmmar/effekt just nu + senaste förklarade uppdelningen
     (load_breakdown - EV/pump/spa/oförklarat) och effektvaktens status."""
     with ENGINE.connect() as c:
@@ -5276,19 +5524,8 @@ async def api_lamp_menu_entities(request: Request):
     if (bad := _lamp_guard(request)) is not None:
         return bad
     ents = await asyncio.to_thread(discovery.read_all_entities)
-    out = [{"entity": e["e"], "name": e.get("n") or e["e"], "area": e.get("a"), "state": e.get("st"),
-            "members": e.get("members")}
-           for e in ents if str(e.get("e", "")).startswith(("light.", "switch."))]
-    out.sort(key=lambda e: (e["area"] or "", e["name"].lower()))
-    # HA:s egna grupper: light-entiteter med medlemmar + områden med lampor.
-    groups = [{"name": e["name"], "entities": [m for m in e["members"] if str(m).startswith(("light.", "switch."))]}
-              for e in out if isinstance(e.get("members"), list) and len(e["members"]) > 1]
-    areas = {}
-    for e in out:
-        if e["area"] and not (isinstance(e.get("members"), list) and len(e["members"]) > 1):
-            areas.setdefault(e["area"], []).append(e["entity"])
-    groups += [{"name": a, "entities": v} for a, v in sorted(areas.items()) if len(v) > 1]
-    return {"ok": True, "entities": out, "ha_groups": groups}
+    import lamp_menu
+    return {"ok": True, **lamp_menu.choices(ents)}
 
 
 @app.post("/api/lamp-menu")
@@ -8174,10 +8411,24 @@ def _auto_found_proposals(fresh: bool = False) -> list:
                         not in ("unavailable", "unknown", "none", "")}
     except Exception:
         live = None
+    # Döda/frusna givare ur motorns tillstånd (punkt 3): en frusen
+    # solmätare/innegivare ser levande ut i live, så bytet mot en
+    # levande givare föreslogs aldrig för den. Motorn äger sanningen;
+    # svarar givaren igen rensar den tillståndet och förslaget
+    # försvinner av sig självt.
+    dead = set()
+    try:
+        import dead_sensors
+        _ds = dead_sensors.validate_public(
+            ew_settings.get(dead_sensors.SETTING_KEY))
+        dead = {r["entity"] for r in (_ds or {}).get("rows") or []
+                if r.get("entity")}
+    except Exception:
+        dead = set()
     return auto_found.proposals(
         cfg, _auto_found_cache["result"],
         dismissed=ew_settings.get("auto_found_dismissed") or [],
-        settings=ew_settings.load(), live=live)
+        settings=ew_settings.load(), live=live, dead=dead)
 
 
 @app.get("/api/auto-found")
@@ -8378,13 +8629,24 @@ def _index_html() -> str:
     import hashlib
     assets = ("app.js", "charts.js", "news_systest.js", "style.css", "wd2/wd2.css", "wd2/wd2.js",
               "verification.css", "verification.js")
-    files = ("static/index.html", *(f"static/{name}" for name in assets))
-    key = tuple(os.path.getmtime(f) for f in files)
+    shared = ("ew_common.js", "planclock.js", "planskyline.js", "liveflow.js",
+              "journal.js", "ai_assistant.js", "driver_catalog.js")
+    shared_dir = next((d for d in ("/opt/energywizard/smartbox/static", "/smartbox/static",
+                                   "../smartbox/static") if os.path.isdir(d)), None)
+    files = ("static/index.html", *(f"static/{name}" for name in assets),
+             *([os.path.join(shared_dir, name) for name in shared] if shared_dir else []))
+    key = tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in files)
     if _INDEX_CACHE["key"] != key:
         html = open(files[0], encoding="utf-8").read()
         for name in assets:
             v = hashlib.sha1(open(f"static/{name}", "rb").read()).hexdigest()[:10]
             html = html.replace(f'"static/{name}"', f'"static/{name}?v={v}"')
+        if shared_dir:
+            for name in shared:
+                path = os.path.join(shared_dir, name)
+                if os.path.exists(path):
+                    v = hashlib.sha1(open(path, "rb").read()).hexdigest()[:10]
+                    html = html.replace(f'"{name}"', f'"{name}?v={v}"')
         _INDEX_CACHE.update(key=key, html=html)
     return _INDEX_CACHE["html"]
 

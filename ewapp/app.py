@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 sys.path.insert(0, "/opt/energywizard/smartbox" if os.path.isdir("/opt/energywizard/smartbox") else "/smartbox")
 import requests
 from fastapi import FastAPI, HTTPException, Request
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, text
@@ -239,11 +240,19 @@ def _ct_eq(a, b) -> bool:
 @asynccontextmanager
 async def _lifespan(_app):
     _start_watch()
+    _gw_autostart()      # definierad längre ned; anropas först vid uppstart
     yield
 
 
+try:
+    import update_trial as _update_trial
+    _update_trial.boot_self_check(os.environ.get("APP_VERSION", ""))
+except Exception:
+    pass
+
 app = FastAPI(title="EnergyWizard Mobil", docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=_lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=500)
 try:
     import ew_journal
     ew_journal.install("app")                  # installationens logg (smartbox/ew_journal.py)
@@ -393,7 +402,7 @@ async def guard(request: Request, call_next):
         if role == "guest" and request.method != "GET" and p not in ("/api/clienterr", "/api/mobile/session"):
             return JSONResponse({"detail": "Gästläge: du kan bara titta, inte ändra något"}, status_code=403)
         if role == "guest" and request.method == "GET" and p.startswith(
-                ("/api/settings", "/api/log", "/api/tokens", "/api/installs",
+                ("/api/settings", "/api/log", "/api/tokens", "/api/installs", "/api/ai",
                  "/api/support", "/api/export", "/api/easee")):
             return JSONResponse({"detail": "Gästläge: den här sidan är bara för ägaren"}, status_code=403)
         if role == "family" and request.method != "GET" and p != "/api/mobile/session" and not (p.startswith(("/api/car/", "/api/tesla/", "/api/lights", "/api/trip", "/api/schedule", "/api/secure", "/api/clienterr", "/api/mobile/push"))):
@@ -523,6 +532,8 @@ async def mobile_push_info(request: Request):
     with ENGINE.begin() as conn:
         mine = push_notify.list_meta(conn, user_name=info["user"])
     return {"ok": True, "transport": push_notify.TRANSPORT_UNIFIEDPUSH,
+            "transports": [push_notify.TRANSPORT_FCM,
+                           push_notify.TRANSPORT_UNIFIEDPUSH],
             "vapid_public_key": push_notify.vapid_public_key(), "subscriptions": mine}
 
 
@@ -536,12 +547,15 @@ async def mobile_push_register(request: Request):
     keys = body.get("keys") or {}
     try:
         with ENGINE.begin() as conn:
+            transport = str(body.get("transport") or push_notify.TRANSPORT_UNIFIEDPUSH)
             meta = push_notify.register(
-                conn, endpoint=body.get("endpoint", ""),
+                conn,
+                endpoint=(body.get("fcm_token") or body.get("endpoint", ""))
+                if transport == push_notify.TRANSPORT_FCM else body.get("endpoint", ""),
                 p256dh=keys.get("p256dh") or body.get("p256dh"),
                 auth=keys.get("auth") or body.get("auth"),
                 user_name=info["user"], role=info["role"], token_id=info.get("id"),
-                device_name=body.get("device_name"))
+                device_name=body.get("device_name"), transport=transport)
     except ValueError as e:
         raise HTTPException(400, str(e))
     logact(request, f"Pushnotiser påslagna för en telefon ({info['user']})")
@@ -856,6 +870,550 @@ async def delete_device_token(token_id: str, request: Request):
     logact(request, "Enhetstoken återkallad")
     return {"ok": True}
 
+
+# -- AI-assistent med scope (MCP + OAuth, Emil 2026-12-31) ------------------------------------
+# Kundens egen AI (ChatGPT/Claude/Cursor) ansluter till /mcp efter ägarens
+# samtycke på /oauth/authorize. Kärnan (scope, gränser, audit, förslag) ligger
+# i smartbox/ai_assistant.py; här bara HTTP + husets datakällor. Ingen
+# godtycklig API-läsning, inga befintliga tokens ut, ingen SSH.
+def _ai_enabled() -> bool:
+    """AI-kopplingen är av som standard och slås på per hus med
+    EW_AI_ASSISTANT=1 (Emils hus först, Emil 2026-12-31). Utan flaggan
+    svarar alla AI-vägar 503 och kortet döljs i app/webb."""
+    return os.environ.get("EW_AI_ASSISTANT", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+try:
+    import ai_assistant
+except ImportError:                   # äldre smartbox/ på värden: AI-assistenten är av
+    ai_assistant = None
+if not _ai_enabled():
+    ai_assistant = None
+
+
+def _ai_base(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    prefix = request.headers.get("x-forwarded-prefix", "").rstrip("/")
+    if host.split(":")[0] in ("ewapp", "webdashboard", "smartbox", "localhost", "127.0.0.1"):
+        # Intern containeradress når aldrig kundens AI (film 2027-01-01).
+        # Utan publik värd: säg det ärligt i stället för en död adress.
+        return os.environ.get("EW_PUBLIC_BASE_URL", "").rstrip("/")
+    return f"{proto}://{host}{prefix}"
+
+
+def _ai_providers():
+    def live():
+        import read_services
+        with ENGINE.connect() as c:
+            res = read_services.compute_flow(c, house_config_path=HOUSE_CONFIG_PATH,
+                                             include_battery_plan=True)
+        if isinstance(res, dict):
+            raise ValueError("No live data yet in this house.")
+        out, _row = res
+        st = state(_FakeReq())
+        return {"flow": out, "cars": st.get("cars") or [], "price": st.get("price") or {},
+                "solar_w": st.get("solar_w"), "health": st.get("health") or [],
+                "ts": st.get("ts")}
+
+    def health():
+        import shadow
+        st = state(_FakeReq())
+        return {"ok": st.get("ok"), "problems": st.get("health") or [],
+                "shadow_mode": shadow.active(),
+                "steering": "shadow (plans only, sends nothing)" if shadow.active() else "active"}
+
+    def diagnostics(hours):
+        import ew_journal
+        with ENGINE.connect() as c:
+            rows = ew_journal.read(c, since_h=hours, lvl="fel", limit=100)
+            warns = ew_journal.read(c, since_h=hours, lvl="varning", limit=100)
+        return {"version": os.environ.get("APP_VERSION", "dev"),
+                "errors": rows, "warnings": warns, "hours": hours}
+
+    def control_car(car, action):
+        import shadow
+        if action not in ("start", "stop", "auto"):
+            raise ValueError("action must be start, stop or auto")
+        if car not in CARS:
+            raise ValueError("Unknown car. Known cars: " + ", ".join(sorted(CARS)) or "none")
+        if shadow.active():
+            raise ValueError("Shadow mode is on: EnergyWizard plans but sends nothing to "
+                             "equipment, so AI control is rejected. The owner can turn on "
+                             "active steering in the app.")
+        try:
+            out = car_command(car, action, {})
+        except HTTPException as e:
+            raise ValueError(str(e.detail))
+        if not out or not out.get("ok"):
+            raise ValueError((out or {}).get("msg") or "The charger did not answer. Nothing was changed.")
+        return {"ok": True, "car": car, "action": action, "msg": out.get("msg")}
+
+    return {"live": live, "plan": plan_api, "history": energyhistory,
+            "health": health, "diagnostics": diagnostics, "control_car": control_car}
+
+
+class _FakeReq:
+    """state() vill ha en request för rollen; AI-vägen visar aldrig kronor/roll."""
+    cookies = {}
+    headers = {}
+
+
+def _ai_apply_change(kind, params):
+    """Ägarens bekräftelse i appen verkställer förslaget — samma regler som
+    appens egna knappar (verifieringsgrind för skarp styrning, komfortband)."""
+    if kind == "shadow_mode":
+        active = params["active"] is True
+        if not active:
+            import verification
+            if os.environ.get("SHADOW_MODE", "").lower() in ("1", "true", "ja", "yes"):
+                raise ValueError(verification.LEAVE_SHADOW_ERROR["sv"])
+            err = verification.gate_error("sv", HOUSE_CONFIG_PATH)
+            if err:
+                raise ValueError(err)
+        if ew_settings is None:
+            raise ValueError("Inställningarna är inte tillgängliga i den här versionen")
+        was = bool(ew_settings.get("shadow_mode", False))
+        ew_settings.update(shadow_mode=True if active else None,
+                           shadow_choice={"mode": "shadow" if active else "active",
+                                          "via": "ai_proposal_confirmed",
+                                          "at": int(time.time()), "explicit": True})
+        if active and not was:
+            import shadow_report
+            shadow_report.start_period()
+        if not active:
+            try:
+                import planner_auto
+                planner_auto.ensure_on_sharp()
+            except Exception:
+                pass
+        return "Skuggläge på" if active else "Skarp styrning på"
+    if kind == "temperatures":
+        cfg = get_settings_row()
+        merged = {k: params.get(k, cfg.get(k)) for k in
+                  ("temp_cheap", "temp_expensive", "indoor_min", "indoor_max")}
+        cheap = float(merged["temp_cheap"] if merged["temp_cheap"] is not None else 22.0)
+        exp = float(merged["temp_expensive"] if merged["temp_expensive"] is not None else 20.0)
+        lo = float(merged["indoor_min"] if merged["indoor_min"] is not None else 19.0)
+        hi = float(merged["indoor_max"]) if merged["indoor_max"] is not None else _effective_indoor_max(cfg)
+        if exp >= cheap:
+            raise ValueError("Dyrt-temperaturen måste vara lägre än billigt-temperaturen")
+        if lo >= hi or hi < cheap + 1.0:
+            raise ValueError("Komfortbandet går inte ihop: lägst under högst, och högst minst billigt + 1 °C")
+        with ENGINE.begin() as c:
+            for k, v in params.items():
+                c.execute(SETTING_UPDATES[k], {"v": float(v)})
+        return "Temperaturer uppdaterade: " + ", ".join(f"{k}={v:g} °C" for k, v in params.items())
+    raise ValueError("Okänd ändring")
+
+
+@app.get("/.well-known/oauth-authorization-server")
+def ai_oauth_metadata(request: Request):
+    base = _ai_base(request)
+    return {"issuer": base, "authorization_endpoint": base + "/oauth/authorize",
+            "token_endpoint": base + "/oauth/token",
+            "registration_endpoint": base + "/oauth/register",
+            "response_types_supported": ["code"],
+            "grant_types_supported": ["authorization_code", "refresh_token"],
+            "code_challenge_methods_supported": ["S256"],
+            "authorization_response_iss_parameter_supported": True,
+            "client_id_metadata_document_supported": True,
+            "token_endpoint_auth_methods_supported": ["none", "client_secret_basic", "client_secret_post"],
+            "scopes_supported": list(ai_assistant.ALL_SCOPES) if ai_assistant else []}
+
+
+@app.get("/.well-known/oauth-protected-resource")
+@app.get("/.well-known/oauth-protected-resource/mcp")
+def ai_resource_metadata(request: Request):
+    base = _ai_base(request)
+    return {"resource": base + "/mcp", "authorization_servers": [base],
+            "scopes_supported": list(ai_assistant.ALL_SCOPES) if ai_assistant else [],
+            "bearer_methods_supported": ["header"]}
+
+
+@app.post("/oauth/register")
+async def ai_register(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    try:
+        with ENGINE.begin() as conn:
+            return JSONResponse(ai_assistant.register_client(conn, body or {}), status_code=201)
+    except ValueError as e:
+        return JSONResponse({"error": "invalid_client_metadata", "error_description": str(e)},
+                            status_code=400)
+
+
+@app.get("/oauth/authorize")
+def ai_authorize(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    if _ai_cookie_owner(request) is None:
+        return Response("<!doctype html><meta charset=utf-8><title>EnergyWizard</title>"
+                        "<p>Logga in som ägare i EnergyWizard-appen först och öppna sedan "
+                        "länken från din AI igen.</p>", media_type="text/html", status_code=401)
+    try:
+        with ENGINE.begin() as conn:
+            rid = ai_assistant.create_auth_request(conn, dict(request.query_params))
+            req = ai_assistant.get_auth_request(conn, rid)
+    except ValueError as e:
+        return Response(f"<!doctype html><meta charset=utf-8><p>{_esc(str(e))}</p>",
+                        media_type="text/html", status_code=400)
+    import i18n_py
+    lang = i18n_py.language()
+    tr = lambda s: _esc(i18n_py.tr(s, lang))  # noqa: E731
+    asked = req["scopes"].split()
+    name = _esc(req["client_name"])
+    html = f"""<!doctype html><html lang="{_esc(lang)}"><head><meta charset=utf-8>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{tr("AI-assistent")}</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:560px;margin:24px auto;padding:0 16px;line-height:1.5}}
+label{{display:block;margin:12px 0}}button{{min-height:48px;padding:0 20px;font-size:1rem;border-radius:12px}}
+.note{{opacity:.75}}</style></head><body>
+<h1>{tr("AI-assistent")}</h1>
+<p><b>{name}</b> {tr("vill ansluta till ditt EnergyWizard-hus.")}</p>
+<p class="note">{tr("Standard är bara läsning: live, plan, historik och hälsa. Diagnostik och styrning är separata tillstånd som du aktivt kryssar i. Bestående ändringar bekräftar du alltid själv i appen. Du kan återkalla åtkomsten när som helst i appen eller på webben.")}</p>
+<form method="post" action="authorize">
+<input type="hidden" name="rid" value="{_esc(rid)}">
+<input type="hidden" name="nonce" value="{_esc(req['nonce'])}">
+<label><input type="checkbox" checked disabled> {tr("Läsa live, plan, historik och hälsa")}</label>
+<label><input type="checkbox" name="scope_diagnostics" {"checked" if ai_assistant.SCOPE_DIAGNOSTICS in asked else ""}> {tr("Läsa diagnostik (fel och varningar ur loggen, sanerade)")}</label>
+<label><input type="checkbox" name="scope_control" {"checked" if ai_assistant.SCOPE_CONTROL in asked else ""}> {tr("Styra tillfälligt (bil start/stopp/auto) och föreslå bestående ändringar som du bekräftar i appen")}</label>
+<label>{tr("Gäller i")} <select name="days">
+<option value="7">7 {tr("dygn")}</option><option value="30" selected>30 {tr("dygn")}</option>
+<option value="90">90 {tr("dygn")}</option><option value="365">365 {tr("dygn")}</option></select>
+<span class="note">{tr("Styrning gäller högst 90 dygn.")}</span></label>
+<label>{tr("Högst styråtgärder per dygn")} <input type="number" name="max_control" value="10" min="1" max="50"></label>
+<p><button name="decision" value="approve">{tr("Godkänn")}</button>
+<button name="decision" value="deny">{tr("Avvisa")}</button></p>
+</form></body></html>"""
+    return Response(html, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+def _ai_form(body: bytes) -> dict:
+    """application/x-www-form-urlencoded utan python-multipart (finns inte i bilden)."""
+    from urllib.parse import parse_qs
+    return {k: v[0] for k, v in parse_qs(body.decode("utf-8", "replace")).items()}
+
+
+def _ai_cookie_owner(request: Request):
+    """Ägare via sessionskakan bara — en enhetstoken (Bearer) får aldrig
+    godkänna AI-åtkomst eller hantera den."""
+    v = request.cookies.get("ew", "")
+    try:
+        exp, role, user, sig = v.split(".", 3)
+        if int(exp) > time.time() and role == "owner" and _ct_eq(
+                sig, hmac.new(SECRET, f"{exp}.{role}.{user}".encode(), hashlib.sha256).hexdigest()):
+            return user
+    except Exception:
+        pass
+    return None
+
+
+def _esc(s):
+    return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;"))
+
+
+@app.post("/oauth/authorize")
+async def ai_authorize_post(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    user = _ai_cookie_owner(request)
+    if user is None:
+        raise HTTPException(401, "Logga in som ägare först")
+    form = _ai_form(await request.body())
+    try:
+        with ENGINE.begin() as conn:
+            if form.get("decision") == "approve":
+                scopes = [ai_assistant.SCOPE_READ]
+                if form.get("scope_diagnostics"):
+                    scopes.append(ai_assistant.SCOPE_DIAGNOSTICS)
+                if form.get("scope_control"):
+                    scopes.append(ai_assistant.SCOPE_CONTROL)
+                url = ai_assistant.approve_auth_request(
+                    conn, form.get("rid"), form.get("nonce"), scopes=scopes,
+                    days=int(form.get("days") or 30),
+                    max_control_per_day=int(form.get("max_control") or 10),
+                    approved_by=user, issuer=_ai_base(request))
+            else:
+                url = ai_assistant.deny_auth_request(conn, form.get("rid"), form.get("nonce"), issuer=_ai_base(request))
+    except ValueError as e:
+        return Response(f"<!doctype html><meta charset=utf-8><p>{_esc(str(e))}</p>",
+                        media_type="text/html", status_code=400)
+    logact(request, "AI-assistent: samtycke " + ("godkänt" if form.get("decision") == "approve" else "avvisat"))
+    return Response(status_code=302, headers={"Location": url, "Cache-Control": "no-store"})
+
+
+@app.post("/oauth/token")
+async def ai_token(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    form = _ai_form(await request.body())
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("basic "):
+        import base64 as _b64
+        from urllib.parse import unquote_plus as _uq
+        try:
+            cid, _, sec = _b64.b64decode(auth[6:]).decode().partition(":")
+            form.setdefault("client_id", _uq(cid))
+            form["client_secret"] = _uq(sec)
+        except Exception:
+            pass
+    try:
+        with ENGINE.begin() as conn:
+            if form.get("grant_type") == "authorization_code":
+                out = ai_assistant.exchange_code(conn, form)
+            elif form.get("grant_type") == "refresh_token":
+                out = ai_assistant.refresh_tokens(conn, form)
+            else:
+                raise ValueError("unsupported_grant_type")
+    except ValueError as e:
+        return JSONResponse({"error": "invalid_grant", "error_description": str(e)}, status_code=400)
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/mcp")
+async def ai_mcp(request: Request):
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    auth = request.headers.get("authorization", "")
+    bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+    with ENGINE.begin() as conn:
+        grant = ai_assistant.authenticate(conn, bearer)
+    if grant is None:
+        base = _ai_base(request)
+        return JSONResponse(
+            {"error": "invalid_token",
+             "error_description": "No valid AI access. The owner must approve this AI in EnergyWizard."},
+            status_code=401,
+            headers={"WWW-Authenticate":
+                     f'Bearer resource_metadata="{base}/.well-known/oauth-protected-resource"'})
+    try:
+        msg = await request.json()
+    except Exception:
+        return JSONResponse({"jsonrpc": "2.0", "id": None,
+                             "error": {"code": -32700, "message": "Parse error"}}, status_code=400)
+    providers = _ai_providers()
+    with ENGINE.begin() as conn:
+        if isinstance(msg, list):
+            out = [r for r in (ai_assistant.mcp_handle(conn, grant, m, providers) for m in msg)
+                   if r is not None]
+            return JSONResponse(out, headers={"Cache-Control": "no-store"})
+        out = ai_assistant.mcp_handle(conn, grant, msg, providers)
+    if out is None:
+        return Response(status_code=202)
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/mcp")
+def ai_mcp_get():
+    return JSONResponse({"error": "method_not_allowed",
+                         "error_description": "Use POST (Streamable HTTP, stateless)."},
+                        status_code=405)
+
+
+def _ai_owner(request: Request) -> str:
+    user = _ai_cookie_owner(request)
+    if user is None:
+        raise HTTPException(403, "Det här kan bara administratören ändra")
+    if ai_assistant is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    return user
+
+
+@app.get("/api/driver-catalog")
+def driver_catalog_api(request: Request):
+    # Katalogen genereras vid anrop ur registren (brand_control +
+    # FTW-drivrutiner + simulatorbevis) — samma data som sajtens
+    # genererade JSON, aldrig en handskriven lista som ruttnar.
+    # Publik information om stöd, så även gäst får se den före
+    # installation; inloggning krävs som för resten av appen.
+    import driver_catalog
+    return driver_catalog.build_catalog()
+
+
+@app.get("/api/ai")
+def ai_overview(request: Request):
+    _ai_owner(request)
+    with ENGINE.begin() as conn:
+        base = _ai_base(request)
+        return {"ok": True, "mcp_url": (base + "/mcp") if base else "",
+                "grants": ai_assistant.list_grants(conn),
+                "pending": ai_assistant.list_pending(conn),
+                "audit": ai_assistant.list_audit(conn)}
+
+
+@app.post("/api/ai/revoke")
+async def ai_revoke(request: Request):
+    user = _ai_owner(request)
+    body = await request.json()
+    with ENGINE.begin() as conn:
+        ok = ai_assistant.revoke_grant(conn, str(body.get("id") or ""), user)
+    if not ok:
+        raise HTTPException(404, "Åtkomsten hittades inte eller är redan återkallad")
+    logact(request, "AI-assistent: åtkomst återkallad")
+    return {"ok": True}
+
+
+@app.post("/api/ai/decide")
+async def ai_decide(request: Request):
+    user = _ai_owner(request)
+    body = await request.json()
+    try:
+        with ENGINE.begin() as conn:
+            out = ai_assistant.decide_proposal(
+                conn, str(body.get("id") or ""), approve=body.get("approve") is True,
+                decided_by=user, apply_fn=_ai_apply_change)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    logact(request, "AI-förslag " + ("bekräftat" if body.get("approve") else "avvisat"))
+    return out
+
+
+# -- Gemensam MCP-gateway: husets sida (2027-01-01) -----------------------------------
+# Samma AI-kort i ewapp och WD (smartbox/static/ai_gateway.js). Ägaren slår på
+# gatewayn, hämtar parningskod och hanterar grants här; huset begär koden från
+# planeraren med sin tenant-nyckel (nyckeln lämnar aldrig huset). Snapshot upp
+# och kommandokö ned går via decide (planner_bridge + ai_gateway_house);
+# verkställande sker här via samma car_command/förslagsväg som appen.
+try:
+    import ai_gateway_house as _gw
+except ImportError:                   # äldre smartbox/: gatewayn är av, ärligt
+    _gw = None
+
+_gw_thread_started = False
+
+
+def _gw_settings_get(key):
+    return ew_settings.get(key) if ew_settings is not None else None
+
+
+def _gw_owner(request: Request):
+    user = _ai_cookie_owner(request)
+    if user is None:
+        raise HTTPException(403, "Det här kan bara administratören ändra")
+    if _gw is None:
+        raise HTTPException(503, "AI-assistenten är inte tillgänglig i den här versionen")
+    return user
+
+
+def _gw_loop():
+    """Snapshot var 60:e s (bara påslagen) + bilkommandon var 5:e s.
+    Fel loggas kort och fäller aldrig appen; inget verkställs i skuggläge."""
+    import shadow as _shadow_mod
+    n = 0
+    while True:
+        try:
+            if _gw.gateway_enabled(_gw_settings_get):
+                if n % 12 == 0:
+                    snap = _gw.build_snapshot(_ai_providers(), _shadow_mod.active(),
+                                              os.environ.get("APP_VERSION", "dev"))
+                    with ENGINE.begin() as conn:
+                        _gw.save_snapshot(conn, snap)
+                with ENGINE.begin() as conn:
+                    _gw.process_inbox(conn, _ai_providers()["control_car"],
+                                      _shadow_mod.active)
+        except Exception as e:
+            print(f"AI-gateway: {type(e).__name__}: {str(e)[:120]}", flush=True)
+        n += 1
+        time.sleep(5)
+
+
+def _gw_start():
+    global _gw_thread_started
+    if _gw is None or _gw_thread_started or os.environ.get("EW_NO_WATCH") == "1":
+        return
+    _gw_thread_started = True
+    import threading
+    threading.Thread(target=_gw_loop, daemon=True, name="ew-ai-gateway").start()
+
+
+def _gw_autostart():
+    """Vid uppstart: är gatewayn påslagen ska snapshot-loopen igång direkt,
+    utan att ägaren först öppnar AI-kortet — annars förnyas snapshoten
+    aldrig efter en omstart och AI:n läser gammalt/ingenting."""
+    try:
+        if _gw is not None and _gw.gateway_enabled(_gw_settings_get):
+            _gw_start()
+    except Exception as e:
+        print(f"AI-gateway autostart: {type(e).__name__}: {str(e)[:120]}", flush=True)
+
+
+@app.get("/api/ai/gateway")
+def ai_gateway_overview(request: Request):
+    _gw_owner(request)
+    _gw_start()
+    enabled = _gw.gateway_enabled(_gw_settings_get)
+    out = {"ok": True, "enabled": enabled, "mcp_url": _gw.mcp_url(_gw_settings_get),
+           "cloud_planner": bool(_gw.planner_token(_gw_settings_get)),
+           "grants": [], "grants_error": None, "pending": [], "snapshot_ts": None}
+    with ENGINE.begin() as conn:
+        _gw.ensure_tables(conn)
+        out["pending"] = _gw.pending_proposals(conn)
+        _snap, out["snapshot_ts"] = _gw.read_snapshot(conn, max_age_s=10 ** 9)
+    if out["cloud_planner"]:
+        try:
+            out["grants"] = _gw.list_grants(_gw_settings_get)
+        except _gw.GatewayError as e:
+            out["grants_error"] = str(e)     # ärligt fel i kortet, ingen tom lista som sanning
+    return out
+
+
+@app.post("/api/ai/gateway/enable")
+async def ai_gateway_enable(request: Request):
+    _gw_owner(request)
+    body = await request.json()
+    if ew_settings is None:
+        raise HTTPException(503, "Inställningarna är inte tillgängliga i den här versionen")
+    ew_settings.update(**{_gw.ENABLED_SETTING: True if body.get("enabled") is True else None})
+    _gw_start()
+    logact(request, "AI-gateway: " + ("påslagen" if body.get("enabled") else "avslagen"))
+    return {"ok": True, "enabled": body.get("enabled") is True}
+
+
+@app.post("/api/ai/gateway/pairing")
+async def ai_gateway_pairing(request: Request):
+    _gw_owner(request)
+    if not _gw.gateway_enabled(_gw_settings_get):
+        raise HTTPException(409, "Slå på AI-anslutningen först")
+    try:
+        out = _gw.request_pairing_code(_gw_settings_get)
+    except _gw.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    logact(request, "AI-gateway: parningskod begärd")
+    return {"ok": True, "pairing_code": out.get("pairing_code"),
+            "expires_in": out.get("expires_in"), "mcp_url": _gw.mcp_url(_gw_settings_get)}
+
+
+@app.post("/api/ai/gateway/revoke")
+async def ai_gateway_revoke(request: Request):
+    _gw_owner(request)
+    body = await request.json()
+    try:
+        _gw.revoke_grant(_gw_settings_get, str(body.get("id") or ""))
+    except _gw.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    logact(request, "AI-gateway: åtkomst återkallad")
+    return {"ok": True}
+
+
+@app.post("/api/ai/gateway/decide")
+async def ai_gateway_decide(request: Request):
+    _gw_owner(request)
+    body = await request.json()
+    try:
+        with ENGINE.begin() as conn:
+            out = _gw.decide_proposal(conn, str(body.get("id") or ""),
+                                      approve=body.get("approve") is True,
+                                      apply_fn=_ai_apply_change)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    logact(request, "AI-förslag (gateway) " + ("bekräftat" if body.get("approve") else "avvisat"))
+    return out
 
 # -- data --------------------------------------------------------------------------------------------------------------
 def states() -> dict:
@@ -1411,6 +1969,69 @@ def api_update_status():
     return {"ok": True, "status": update_check.status(block=True), "android": update_check.android_status(block=True)}
 
 
+# --- Provkörning med automatisk återgång (Emil 2026-12-31, steg 2) ---------
+# Samma API i appen och webben. Bara ägaren (kaka eller ägar-enhetstoken,
+# t.ex. Android-appen) får starta/avbryta; familj/gäst ser ingenting.
+
+@app.get("/api/update-trial")
+def api_update_trial(request: Request):
+    import update_trial
+    if _role(request) != "owner":
+        return {"ok": True, "enabled": False}
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-start")
+async def api_update_trial_start(request: Request):
+    import update_check
+    import update_trial
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan uppdatera")
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    st = update_check.status() or {}
+    trial, err = update_trial.start(st.get("running"), st.get("latest"),
+                                    drill=bool((body or {}).get("drill")))
+    if err:
+        raise HTTPException(409, err)
+    if trial["kind"] == "addon" and not trial["drill"]:
+        ok, err = update_trial.addon_start_update()
+        if not ok:
+            update_trial.transition("failed", err)
+            raise HTTPException(409, err)
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-auto")
+async def api_update_trial_auto(request: Request):
+    """Autouppdatering på som standard (opt-out). Bara ägaren ändrar.
+    Android-appen triggar samma API; servern/vakten gör själva jobbet."""
+    import update_trial
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan ändra autouppdatering")
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    update_trial.set_auto_update(bool((body or {}).get("enabled", True)))
+    return {"ok": True, **update_trial.public_status()}
+
+
+@app.post("/api/update-trial-rollback")
+def api_update_trial_rollback(request: Request):
+    import update_trial
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren kan avbryta uppdateringen")
+    _trial, err = update_trial.request_rollback()
+    if err:
+        raise HTTPException(409, err)
+    return {"ok": True, **update_trial.public_status()}
+
+
 @app.get("/api/control-journal")
 def api_control_journal(back: int = 1):
     """Höll vi planen? Per enhet för ett dygn (0 = idag, 1 = igår), smartbox/control_journal.py - samma i appen och webben."""
@@ -1447,6 +2068,20 @@ def state(request: Request):
         v = val(st, e)
         if v is None:
             health.append(("Saknas i Home Assistant: " if e not in st else "Otillgänglig: ") + e)
+    # Döda givare (punkt 3): samma varning som webdashboardens Översikt,
+    # ur motorns persisterade tillstånd — appen räknar aldrig om själv,
+    # och varningen försvinner här samtidigt som på webben när givaren
+    # svarar igen. Bara ägaren: entitets-id och åtgärd är ägarens sak.
+    if _session(request)[1] == "owner" and ew_settings is not None:
+        try:
+            import dead_sensors
+            _ds = dead_sensors.validate_public(
+                ew_settings.get(dead_sensors.SETTING_KEY))
+            for _row in (_ds or {}).get("rows") or []:
+                if _row["message"] not in health:
+                    health.append(_row["message"])
+        except Exception:
+            pass
     return {**currency, "ok": True, "role": _role(request), "user": _session(request)[1], "ts": int(time.time()), "version": os.environ.get("APP_VERSION", "dev"), "cars": [car_state(k, st, ov) for k in CARS], "price": prices(), "health": health,
             "solar_w": first_num(st, SOLAR["pv"])}
 
@@ -1847,7 +2482,7 @@ def home():
     ov = overrides()
     cfg = get_settings_row()
     _eco_manual = timed_override.spa_eco_manual(ov, time.time())
-    return {"ok": True,
+    return {"ok": True, "has_spa": bool((HC.load_house_config(HOUSE_CONFIG_PATH).get("spa") or {}).get("enabled")),
             "away": bool(cfg.get("away_mode_enabled")), "away_target": float(cfg["away_target_temp"]) if cfg.get("away_target_temp") is not None else 15.0, "away_why": _away_why(ov), "away_hw_block": ew_settings.get("away_hw_block_status") if ew_settings else None, "away_return": (cfg["away_return_date"].astimezone(tz()).strftime("%Y-%m-%dT%H:%M") if cfg.get("away_return_date") else None),
             "heat": {"inside": num(st, "sensor.smartbox_inomhustemp"), "target": num(st, "sensor.smartbox_maltemperatur"), "outside": num(st, "sensor.smartbox_utetemperatur"), "mode": ov.get("heat", "auto"),
                      "pump_w": num(st, "sensor.smartbox_effekt_varmepump"), "price_mode": val(st, "sensor.smartbox_lage"), "cop": num(st, "sensor.smartbox_cop"), "temp_cheap": _effective_temp_pair(cfg)[0], "temp_expensive": _effective_temp_pair(cfg)[1], "aux": _aux_heat(),
@@ -2189,8 +2824,25 @@ def get_settings():
     # Nuvarande VAT-läge går inte att läsa tillbaka från HA på något sätt (varken config
     # entry eller sensorattribut avslöjar det) - alltid None/"okänt" i gränssnittet,
     # aldrig en gissning. Se homeassistant.get_nordpool_config().
-    values["nordpool_vat_enabled"] = None
-    return {"values": values, "rules": {k: list(v) for k, v in {**SETTING_RULES, **SETTING_RULES_HA_BACKED}.items()}}
+    try:
+        import nordpool as _np
+        values["nordpool_vat_enabled"] = _np.prices_include_vat()
+    except Exception:
+        values["nordpool_vat_enabled"] = None
+    # Grid Rewards-fliken visas bara när Tibber faktiskt finns i huset
+    # (Pulse-mätare, opt-in eller enhet som Tibber äger) — annars döljs den.
+    has_tibber = False
+    try:
+        import grid_rewards as _gr
+        _cfg = HC.load_house_config(HOUSE_CONFIG_PATH)
+        _pm = _cfg.get("power_meter") or {}
+        _grc = _gr.load_with_fallback(HC.grid_rewards_config(_cfg))
+        has_tibber = bool(_pm.get("driver") == "tibber_pulse" or _grc.get("opt_in")
+                          or any((d or {}).get("owner") in ("tibber", "manual")
+                                 for d in (_grc.get("devices") or [])))
+    except Exception:
+        has_tibber = False
+    return {"values": values, "has_tibber": has_tibber, "rules": {k: list(v) for k, v in {**SETTING_RULES, **SETTING_RULES_HA_BACKED}.items()}}
 
 
 @app.post("/api/settings")
@@ -2473,6 +3125,41 @@ async def electricity_support_rule_set(request: Request):
     return {"ok": True, "rule": clean, "msg": "Elstödsregeln är sparad"}
 
 
+# ---- Lampgrupper (appens Inställningar → Lampor): samma konfig och regler som webbens lampmeny ----
+def _lamp_owner(request: Request):
+    import lamp_menu
+    if (bad := lamp_menu.authorize(_role(request))) is not None:
+        raise HTTPException(*bad)
+    return lamp_menu
+
+
+@app.get("/api/lamp-menu")
+def lamp_menu_get(request: Request):
+    """Oregistrerad ägare ser sina grupper men kan inte ändra dem."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Bara ägaren")
+    import lamp_menu
+    import portal_signup
+    return {"ok": True, "entitled": portal_signup.state()["entitled"], "config": lamp_menu.load()}
+
+
+@app.get("/api/lamp-menu/entities")
+def lamp_menu_entities(request: Request):
+    lamp_menu = _lamp_owner(request)
+    import discovery
+    return {"ok": True, **lamp_menu.choices(discovery.read_all_entities())}
+
+
+@app.post("/api/lamp-menu")
+async def lamp_menu_save(request: Request):
+    lamp_menu = _lamp_owner(request)
+    body = await request.json()
+    try:
+        return {"ok": True, "config": lamp_menu.save((body or {}).get("config"))}
+    except lamp_menu.LampError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.post("/api/shadow-report/dismiss")
 def shadow_report_dismiss(request: Request):
     if _role(request) != "owner":
@@ -2740,6 +3427,27 @@ def planclock_js(request: Request):
 def journal_js(request: Request):
     import plan_clock
     return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "journal.js"),
+                            "application/javascript")
+
+
+@app.get("/driver_catalog.js")
+def driver_catalog_js(request: Request):
+    import plan_clock
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "driver_catalog.js"),
+                            "application/javascript")
+
+
+@app.get("/ai_gateway.js")
+def ai_gateway_js(request: Request):
+    import plan_clock
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_gateway.js"),
+                            "application/javascript")
+
+
+@app.get("/ai_assistant.js")
+def ai_assistant_js(request: Request):
+    import plan_clock
+    return _static_response(request, os.path.join(os.path.dirname(plan_clock.__file__), "static", "ai_assistant.js"),
                             "application/javascript")
 
 
@@ -3947,6 +4655,16 @@ def appjs(request: Request):
     return _static_response(request, "static/app.js", "application/javascript")
 
 
+@app.get("/stram.js")
+def stramjs(request: Request):
+    return _static_response(request, "static/stram.js", "application/javascript")
+
+
+@app.get("/stram.css")
+def stramcss(request: Request):
+    return _static_response(request, "static/stram.css", "text/css")
+
+
 @app.get("/style.css")
 def css(request: Request):
     return _static_response(request, "static/style.css", "text/css")
@@ -3960,8 +4678,8 @@ def index(request: Request):
     # (checkVersion laddar dessutom om sidan när VERSION bytts).
     with open("static/index.html", encoding="utf-8") as f:
         html = f.read()
-    for asset in ("style.css", "i18n/i18n.js", "ew_common.js", "planclock.js",
-                  "planskyline.js", "liveflow.js", "journal.js", "app.js"):
+    for asset in ("style.css", "stram.css", "stram.js", "i18n/i18n.js", "ew_common.js", "planclock.js",
+                  "planskyline.js", "liveflow.js", "journal.js", "driver_catalog.js", "app.js"):
         html = html.replace(f'"{asset}"', f'"{asset}?v={VERSION}"')
     raw = html.encode("utf-8")
     gz = gzip.compress(raw, compresslevel=6) if len(raw) > 1024 else None

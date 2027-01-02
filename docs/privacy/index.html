@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integritetspolicy - EnergyWizard</title>
+<meta name="description" content="Så hanterar EnergyWizard dina data: läsande AI-åtkomst som standard, ingen reklam, ingen dataförsäljning.">
+<link rel="icon" type="image/png" href="../energywizard-icon-512.png">
+<link rel="stylesheet" href="../style.css?v=3">
+<script src="../lang-choice.js?v=1" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="dot"></span> EnergyWizard</a>
+    <nav class="top"><a href="../ai-assistent/">AI-assistent</a> <a href="../support/">Support</a> <a href="../privacy/">Integritet</a> <a href="../terms/">Villkor</a> <span class="langswitch"><a class="on" href="#">SV</a><a href="../en/privacy/">EN</a></span></nav>
+  </div>
+</header>
+<div class="wrap">
+<article class="post">
+  <h1>Integritetspolicy</h1>
+  <div class="meta">Gäller EnergyWizard-appen, molnplaneringen (Premium) och AI-assistentanslutningen (MCP). Uppdaterad 2027-01-01.</div>
+
+  <h2>Grundprincip</h2>
+  <p>EnergyWizard visar och styr ditt eget hus. Vi säljer aldrig dina data, visar ingen reklam
+  och delar inte husdata med tredje part för marknadsföring. Den öppna grunden (AGPL) körs lokalt
+  i ditt hus med husets säkerhetsspärrar; molnplaneringen (Premium) är ett tillval.</p>
+
+  <h2>AI-assistentanslutningen</h2>
+  <p>När du kopplar en AI-assistent (till exempel Claude, ChatGPT, Gemini, Cursor, Muse eller
+  Antigravity) till ditt hus gäller följande, alltid:</p>
+  <ul>
+    <li><strong>Läsande som standard (read-only).</strong> Standardbehörigheten låter assistenten läsa
+    live-effekt, energiflöden, nattens plan och varför, historik, husets hälsa och märkta
+    besparingssiffror. Den kan inte ändra något.</li>
+    <li><strong>Diagnostik och styrning är separata behörigheter</strong> som du beviljar var för sig,
+    var och en med en utgångstid. Styrning betyder tillfälliga åtgärder, till exempel att starta
+    billaddningen nu. När tiden går ut upphör behörigheten automatiskt.</li>
+    <li><strong>Bestående ändringar verkställs aldrig direkt av AI:n.</strong> De blir förslag som du
+    bekräftar i EnergyWizard-appen. Utan din bekräftelse händer ingenting.</li>
+    <li><strong>Återkallelse när som helst</strong> i appen. En återkallad token nekas direkt.</li>
+    <li>Assistenten ser bara det hus du valt och bara det behörigheten omfattar. Vad assistentens
+    leverantör gör med det den läser styrs av den leverantörens egna villkor — välj assistent därefter.</li>
+  </ul>
+
+  <h2>Vad som lagras var</h2>
+  <ul>
+    <li><strong>Lokalt i huset:</strong> drivrutiner, säkerhetsspärrar och styrning körs lokalt
+    (Home Assistant/Homey). Säkerheten är aldrig beroende av molnet.</li>
+    <li><strong>Molnplanering (Premium):</strong> för att planera dygnet skickar huset de mätvärden
+    planeringen behöver (effekt, temperaturer, laddstatus och liknande) till planeraren, som svarar
+    med en plan. Planeraren används bara för ditt hus planering.</li>
+    <li><strong>Konto och betalning:</strong> e-postadress för konto och kvitton. Betalning sker via
+    Stripe; kortuppgifter lagras aldrig hos EnergyWizard.</li>
+    <li><strong>Kundmejl:</strong> mejl som EnergyWizard skickar till dig som kund (till exempel
+    månadsbrev, betalnings- och avslutningsbesked) skickas med dold kopia (BCC) till EnergyWizards
+    driftansvarige, så att utskick kan kontrolleras och fel upptäckas. Det gäller bara mejl vi själva
+    skickar — aldrig dina svar eller din övriga e-post.</li>
+    <li><strong>Telemetri:</strong> anonym drifttelemetri är alltid på i egna byggen och kan inte
+    stängas av där. Den innehåller tillverkare och antal enheter — aldrig modell, namn, adress eller
+    vem huset tillhör. Den används för att se vilka märken som finns i husen och upptäcka fel.</li>
+  </ul>
+
+  <h2>Besparingssiffror</h2>
+  <p>Siffror märks ärligt och blandas aldrig ihop omärkta: styrningens besparing, solelens värde och
+  total nytta visas var för sig, och elstöd märks som uppskattat stöd. Total nytta kallas aldrig
+  bara &quot;besparing&quot;.</p>
+
+  <h2>Dina val</h2>
+  <ul>
+    <li>Återkalla AI-åtkomst när som helst i appen (Inställningar → AI-assistent).</li>
+    <li>Säg upp Premium när som helst; molnplaneringen går då till skuggläge vid periodens slut.
+    Den öppna grunden fortsätter gratis.</li>
+    <li>Avregistrera månadsbrevet via länken i mejlet.</li>
+    <li>Frågor om dina data: se <a href="../support/">Support</a>.</li>
+  </ul>
+  <p>Se även <a href="../terms/">Villkor</a> och <a href="../ai-assistent/">AI-assistent</a>.</p>
+</article>
+</div>
+<script src="../chat-widget.js?v=3" defer></script>
+</body>
+</html>

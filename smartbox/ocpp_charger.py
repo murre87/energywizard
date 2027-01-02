@@ -43,6 +43,7 @@ med verifiering som vanligt.
 """
 from __future__ import annotations
 
+import datetime
 import time
 
 import ocpp_server
@@ -57,7 +58,14 @@ def _profile_payload(station, amps: float, phases: int | None) -> dict:
     period = {"startPeriod": 0, "limit": float(amps)}
     if phases in (1, 3):
         period["numberPhases"] = phases
-    schedule = {"chargingRateUnit": "A", "chargingSchedulePeriod": [period]}
+    # Absolute-profiler kräver startSchedule i OCPP 1.6; utan den accepterar
+    # boxen profilen men tillämpar den aldrig (upptäckt mot Sourcefuls
+    # enhetssimulator 2026-12-31: 10 A-gräns svarade Accepted, bilen drog
+    # ändå 16 A). En minut bakåt så boxens klocka inte gör den framtida.
+    start = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=1)
+    schedule = {"chargingRateUnit": "A",
+                "startSchedule": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "chargingSchedulePeriod": [period]}
     if station is not None and station.transaction_id is not None:
         profile = {"chargingProfileId": 2, "stackLevel": 2,
                    "chargingProfilePurpose": "TxProfile",

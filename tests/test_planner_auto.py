@@ -60,11 +60,26 @@ def _never_post(url, json=None, timeout=None, headers=None):
     raise AssertionError("ska inte anropas")
 
 
-def _ensure(post=_never_post, environ=None, logs=None):
+def _ensure(post=_never_post, environ=None, logs=None, first_call=True):
     return pa.ensure_connected(
         environ={} if environ is None else environ, post=post,
-        house_hash=lambda: "abc123abc123abcd",
+        house_hash=lambda: "abc123abc123abcd", first_call=first_call,
         echo=(logs.append if logs is not None else lambda *a: None))
+
+
+def test_start_utan_first_call_registrerar_men_connectar_inte():
+    # Tomma vagen 2027-01-01: vanlig start (tomt hus, guiden ej klar)
+    # registrerar pending men gor inget /connect. Forsta plananropet
+    # aktiverar hos planeraren.
+    seen = {}
+    r = _ensure(post=_ok_post(seen), first_call=False)
+    assert r["connected"] is True and r["connect"] == "deferred"
+    assert [c["url"].rsplit("/", 1)[-1] for c in seen["calls"]] == ["register"]
+    seen2 = {}
+    r2 = _ensure(post=_ok_post(seen2), first_call=False)
+    assert r2["reason"] == "already_connected"
+    assert r2["connect"] == "deferred"
+    assert "calls" not in seen2
 
 
 # ---- skip-fall: ägarens nej och uttrycklig miljö respekteras alltid ----
@@ -433,3 +448,14 @@ def test_bakgrund_avslutas_vid_opt_out():
                                   "status": "skipped", "reason": "opt_out"},
         sleep=sleeps.append, echo=lambda *a: None)
     assert r["reason"] == "opt_out" and sleeps == []
+
+
+def test_provkorning_registrerar_aldrig_hos_planeraren():
+    """EW_TEST_INSTALL=1: telemetrin är tyst, och planeraren ska vara
+    det också — tomma engångsstarter skapade hundratals anonyma
+    planerarhus 2026-12-27–2027-01-01."""
+    assert pa.skip_reason(ew_settings.get,
+                          environ={"EW_TEST_INSTALL": "1"}) == "test_install"
+    r = pa.ensure_connected(post=_never_post,
+                            environ={"EW_TEST_INSTALL": "1"})
+    assert r["status"] == "skipped" and r["reason"] == "test_install"

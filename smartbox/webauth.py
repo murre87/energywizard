@@ -48,7 +48,7 @@ GUEST_DENIED_GET_PREFIXES = (
     "/api/installs", "/api/support", "/api/meter-editor",
     "/api/lamp-menu", "/api/control-owners", "/api/grid-rewards",
     "/api/house-config", "/api/discover", "/api/home-search",
-    "/api/setup/ha", "/api/easee", "/api/export",
+    "/api/setup/ha", "/api/easee", "/api/export", "/api/ai",
 )
 
 

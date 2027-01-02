@@ -225,12 +225,13 @@ function ring(pct, color) { const r = 84, C = 2 * Math.PI * r, v = pct == null ?
 function actions(c, big) {
   const can = c.home && c.plugged;
   if (c.charging || c.mode === "manual") return `<button class="${big ? "big stop" : "mini"}" data-a="stop" data-c="${c.key}">${big ? "Stoppa laddning" : "Stoppa"}</button>`;
-  return `<button class="${big ? "big" : "mini"}" data-a="start" data-c="${c.key}" ${can ? "" : "disabled"}>${big ? "Ladda nu" : "Ladda"}</button>`;
+  if (!can) return `<button class="${big ? "big nocable" : "mini nocable"}" disabled aria-disabled="true">${c.home ? "Sätt i kabeln för att ladda" : "Bilen är inte hemma"}</button>`;
+  return `<button class="${big ? "big" : "mini"}" data-a="start" data-c="${c.key}">${big ? "Ladda nu" : "Ladda"}</button>`;
 }
 const awayFuture = (v) => { try { return v && new Date(v) > new Date() ? v : ""; } catch { return ""; } };
 const nowLocalMin = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const ageTxt = (h) => (h < 1 ? Math.round(h * 60) + " min" : h < 48 ? Math.round(h) + " h" : Math.round(h / 24) + " dygn");
-const staleChip = (c) => (c.age_h != null && c.age_h > 2 ? `<button class="chip warn" data-a="cardata" data-c="${c.key}" title="Bilen har inte skickat nya värden. Öppna för att väcka den och uppdatera.">Data ${ageTxt(c.age_h)} gammal</button>` : "");
+const staleChip = (c) => (c.age_h != null && c.age_h > 2 ? `<button class="chip warn" data-a="cardata" data-c="${c.key}" title="Bilen har inte skickat nya värden. Öppna för att väcka den och uppdatera.">Data ${ageTxt(c.age_h)} gammal · tryck för att väcka bilen</button>` : "");
 const chargerStaleChip = (c) => (c.charger_age_h != null && c.charger_age_h > 0.5 ? `<span class="chip warn" title="Laddboxen har inte rapporterat ny status. Det som visas om laddboxen kan vara inaktuellt.">Laddboxdata ${ageTxt(c.charger_age_h)} gammal</span>` : "");
 const stopNote = (c) => {           // #802: senaste laddstoppets skäl / varför bilen väntar, med tid och ev. Easee-diagnostik
   const n = c.stop_note; if (!n || !n.text) return "";
@@ -336,11 +337,12 @@ function isCardHidden(id, prefs) {
 }
 function allCardDefs() {
   CARD_DEFS = {}; CARD_SEQ = 0;
+  if (STRAM()) { EWStram.cardDefs(); return CARD_DEFS; }
   [hemCardDefs, bilCardDefs, husCardDefs, planCardDefs, historikCardDefs, nyheterCardDefs]
     .forEach((f) => { try { f(); } catch {} });
   return CARD_DEFS;
 }
-const cardScreen = (id, prefs) => (prefs[id] && prefs[id].screen) || CARD_DEFS[id].home;
+const cardScreen = (id, prefs) => (!STRAM() && prefs[id] && prefs[id].screen) || CARD_DEFS[id].home;
 function cardsOnScreen(screen, prefs) {
   return Object.keys(CARD_DEFS)
     .filter((id) => cardScreen(id, prefs) === screen && TABS[ER()].includes(screen))
@@ -356,7 +358,7 @@ function cardsHtml(screen) {
   allCardDefs();
   const prefs = cardPrefs();
   const allIds = cardsOnScreen(screen, prefs);
-  if (cardEditMode && canCards()) {
+  if (cardEditMode && canCards() && !STRAM()) {
     const bar = `<div class="card cardeditbar"><span class="note">🔒 <span>Drift och varningar ligger alltid kvar. Dra i</span> <b>⋮⋮</b> <span>eller välj kort nedan.</span></span><div class="cardeditbar-b"><button class="mini" data-a="cardreset">Återställ</button><button class="mini on" data-a="cardedit">✓ <span>Klar</span></button></div></div>`;
     const list = allIds.map((id, idx) => {
       const d = CARD_DEFS[id], hid = isCardHidden(id, prefs);
@@ -386,7 +388,7 @@ function cardsHtml(screen) {
       html += `<div class="grid2">${h}${next[1]}</div>`; i++;
     } else html += h;
   }
-  const btn = canCards() ? `<div class="cardeditrow"><button class="mini cardeditbtn" data-a="cardedit">✎ <span>Anpassa</span></button><button class="mini cardeditbtn" data-a="cards">Ändra kort</button></div>` : "";
+  const btn = STRAM() ? EWStram.cardsButton(screen) : canCards() ? `<div class="cardeditrow"><button class="mini cardeditbtn" data-a="cardedit">✎ <span>Anpassa</span></button><button class="mini cardeditbtn" data-a="cards">Ändra kort</button></div>` : "";
   return html + btn;
 }
 function moveCardInline(id, delta) {
@@ -408,7 +410,7 @@ function toggleCardInline(id) {
   saveCardPrefs(prefs); render();
 }
 function wireCardEdit() {
-  if (!canCards() || typeof document.querySelectorAll !== "function") return;
+  if (STRAM() || !canCards() || typeof document.querySelectorAll !== "function") return;
   if (!cardEditMode) {
     document.querySelectorAll(".page .card").forEach((card) => {
       let tmr = null, sx = 0, sy = 0;
@@ -594,7 +596,7 @@ function auxNote(a) {
 function awayNote(H) {
   if (H.away_why === "manual") return "Pumpen står i manuellt driftläge. Frostskyddet skickas inte till pumpen förrän det är av.";
   if (H.away_why === "shadow") return "Skuggläge är på. Läget sparas, men börvärdena skickas inte.";
-  return `Borta frostskyddar huset till ${H.away_target ?? 15} °C, ${H.away_hw_block === "blocked" || H.away_hw_block === "user_block" ? "spärrar varmvattnet i pumpen" : "låter varmvattnet vila med sänkta temperaturer"} och låter spabadet svalna. Hemma följer planen igen.${H.away_hw_block === "release_failed" ? " Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen." : ""}`;
+  return `Borta frostskyddar huset till ${H.away_target ?? 15} °C, ${H.away_hw_block === "blocked" || H.away_hw_block === "user_block" ? "spärrar varmvattnet i pumpen" : "låter varmvattnet vila med sänkta temperaturer"}${H.has_spa === false ? "" : " och låter spabadet svalna"}. Hemma följer planen igen.${H.away_hw_block === "release_failed" ? " Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen." : ""}`;
 }
 function dialCard(h) {
   // Mockens ratt: nedsänkt ränna med tick-märken, upphöjd inre skiva, ring-knopp.
@@ -648,7 +650,7 @@ function husCardDefs() {
     : [["hus-ratt", "Måltemperatur", t.ratt], ["hus-varmvatten", "Varmvatten", t.varmvatten, true, false, true],
        ["hus-spabad", "Spabad", t.spabad, true, false, true], ["hus-borta", "Hemma eller borta", t.borta],
        ["hus-effekt", "Effekt nu", t.effekt]];
-  registerCards("hus", defs);
+  registerCards("hus", H && H.has_spa === false ? defs.filter((d) => d[0] !== "hus-spabad") : defs);
 }
 function pageHus() {
   if (!H) return `<div class="note" style="text-align:center;margin-top:20dvh">Laddar…</div>`;
@@ -735,18 +737,30 @@ function svLine() {                                       // besparingen på en 
   const pillHtml = b ? savPills(b, u) : "";
   const pills = pillHtml
     ? pillHtml.replace("</div>", `<button class="link" data-a="benefit" style="margin-left:auto">Se alla poster</button></div>`)
-    : (useHero && b ? `<div class="note" style="flex-basis:100%"><button class="link" data-a="benefit">Se alla poster</button></div>` : "");
+    : (useHero && b ? `<div class="note svperiod"><button class="link" data-a="benefit">Se alla poster</button></div>` : "");
   const title = useHero ? (hasBenSup ? "Total ekonomisk nytta inkl. solel och elstöd" : "Total ekonomisk nytta inkl. solel") : "Sparat mot ett vanligt hushåll";
   // Netto-snittpris för vald period: (köpt kr inkl. avgifter − sålt kr) / köpta kWh, samma som wd.
   // Saknas köpta kWh är avg_net null och raden visas inte (aldrig 0); negativt visas ärligt.
   const avgNet = SV.money && SV.money[svPeriod] ? SV.money[svPeriod].avg_net : null;
-  const avgNetHtml = avgNet == null ? "" : `<div class="note" style="flex-basis:100%"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
-  const sliderPct = !useHero && p.pct != null ? Math.max(4, Math.min(100, 100 - p.pct)) : null;
-  const slider = sliderPct == null ? "" : `<div class="slider" aria-hidden="true"><i style="width:${sliderPct}%"></i><em style="left:${sliderPct}%"></em></div><div class="sliderlbl"><span>Vanligt hushåll</span><span>Ditt hus</span></div>`;
+  const avgNetHtml = avgNet == null ? "" : `<div class="note svperiod"><span>snittpris efter såld el</span> <span data-noi18n>${f1(avgNet, 2)} ${u}/kWh</span></div>`;
+  // Jämförelsen med båda beloppen (Emil 2027-01-01: stapeln gick ej förstå):
+  // samma köpta el, bara elpriset inkl. moms. paid_kr = ditt hus, +saved_kr = vanligt hushåll.
+  const periodLbl = { today: "Idag hittills", week: "Senaste 7 dagarna", month: "Denna månad hittills", all: "Sedan start" }[svPeriod] || "";
+  let compare = "";
+  if (!useHero && p.paid_kr != null && p.saved_kr != null) {
+    const paid = p.paid_kr, would = paid + p.saved_kr, mx = Math.max(Math.abs(paid), Math.abs(would), 1);
+    const bar = (v, cls) => paid < 0 || would < 0 ? "" : `<span class="svbar ${cls}"><i style="width:${Math.max(2, Math.round(100 * v / mx))}%"></i></span>`;
+    const amt = (v) => `<b data-noi18n>${v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${u}</b>`;
+    compare = `<div class="svcompare">
+      <div class="svrow"><span>Vanligt hushåll utan styrning</span>${bar(would, "mut")}${amt(would)}</div>
+      <div class="svrow"><span>Ditt hus betalade</span>${bar(paid, "")}${amt(paid)}</div>
+      <div class="note"><span>Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.</span> <span data-noi18n>(${f1(p.kwh || 0, 0)} kWh)</span></div>
+    </div>`;
+  }
   const hs = SV.hindsight;
-  const hsHtml = hs && hs.pct != null ? `<div class="note" style="flex-basis:100%"><span>Facit i efterhand</span>: <b data-noi18n>${f1(hs.pct, 0)} %</b> <span>av bästa möjliga tajmning senaste dygn <span data-noi18n>(${hs.days})</span></span> <button class="link" data-a="why">Varför gjorde huset så här?</button></div>` : `<div class="note" style="flex-basis:100%"><button class="link" data-a="why">Varför gjorde huset så här?</button></div>`;
+  const hsHtml = hs && hs.pct != null ? `<div class="note svperiod"><span>Facit i efterhand</span>: <b data-noi18n>${f1(hs.pct, 0)} %</b> <span>av bästa möjliga tajmning senaste dygn <span data-noi18n>(${hs.days})</span></span> <button class="link" data-a="why">Varför gjorde huset så här?</button></div>` : `<div class="note svperiod"><button class="link" data-a="why">Varför gjorde huset så här?</button></div>`;
   return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--ok, var(--acc))" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>${avgNetHtml}
-    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${slider}${pills}${hsHtml}${useHero ? "" : svSince()}</section>`;
+    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${useHero ? "" : `<div class="note svperiod">${periodLbl}${p.days > 1 ? ` · ${p.days} dagar med data` : ""}</div>`}${compare}${pills}${hsHtml}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
   const a = SV && SV.periods && SV.periods.all;
@@ -755,9 +769,23 @@ function svSince() {                                      // sparat sedan Energy
   if (b && savPills(b, moneyUnit())) return "";  // redan visat i sv-pills ovan
   const hasSup = Boolean(b && b.items && b.items.some((it) => it.key === "support"));
   const v = b ? b.total_kr : a.saved_kr, lbl = b ? (hasSup ? "Total nytta inkl. solel och elstöd sedan start" : "Total nytta inkl. solel sedan start") : "Sedan start";
-  return `<div class="note" style="flex-basis:100%">${lbl}${a.since ? " (" + a.since + ")" : ""}: <b style="color:${v >= 0 ? "var(--ok, var(--acc))" : "var(--bad)"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${moneyUnit()}</b>${b ? ` <button class="link" data-a="benefit">Se alla poster</button>` : ""}</div>`;
+  return `<div class="note svperiod">${lbl}${a.since ? " (" + a.since + ")" : ""}: <b style="color:${v >= 0 ? "var(--ok, var(--acc))" : "var(--bad)"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${moneyUnit()}</b>${b ? ` <button class="link" data-a="benefit">Se alla poster</button>` : ""}</div>`;
 }
 const BEN_LBL = { timing: ["Prisstyrning av köpt el", "mot vanligt hushåll + kvällsladdning (17–21)"], solar_self: ["Solel som huset använt", "värderad till fullt köppris (nät, skatt, moms)"], solar_sold: ["Såld solel", "intäkt för el som exporterats"], spa_eco: ["Spabadets eco-styrning", "sparade kWh vid badtider (inkl. nät, skatt, moms)"], neg_export: ["Undviken minusprisexport", "strypt export när spotpriset var negativt"], support: ["Uppskattat elstöd", "ersättning för köpt el, betalas ut separat"] };
+async function whySheet() {                        // bevisföring: facit + varför, på begäran
+  const hs = SV && SV.hindsight;
+  let d = null;
+  try { d = await api("why"); } catch (e) { d = null; }
+  const item = (it) => `<div class="plrow"><div class="plw">${esc(it.icon || "")}</div><div><b>${esc(it.label || "")}</b><div class="note">${esc(it.text || "")}</div></div></div>`;
+  const cur = d && d.current && d.current.length ? d.current.map(item).join("") : `<div class="note">Inga beslut ännu. När motorn utvärderat huset visas besluten här.</div>`;
+  const ch = d && d.changes && d.changes.length ? `<h4 style="margin-top:10px">Senaste beslutsväxlingarna</h4>` + d.changes.map((c) => `<div class="note" style="margin-top:6px"><b data-noi18n>${esc(String(c.at || "").slice(5, 16).replace("T", " "))}</b></div>` + (c.items || []).map(item).join("")).join("") : "";
+  sheet(`<h3>Varför gjorde huset så här?</h3>
+    ${hs && hs.pct != null ? `<div class="v" style="color:var(--acc)"><span data-noi18n>${f1(hs.pct, 0)} %</span><small> <span>av bästa möjliga tajmning senaste dygn <span data-noi18n>(${hs.days})</span></span></small></div>
+    <div class="note">Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.</div>` : ""}
+    ${d && d.shadow ? `<div class="note" style="margin-top:6px">Skuggläge: besluten simuleras, ingenting skickas skarpt.</div>` : ""}
+    <div style="margin-top:8px">${cur}</div>${ch}
+    <button class="mini" data-a="closesheet">Stäng</button>`);
+}
 function benefitSheet() {
   const b = SV && SV.benefit; if (!b) return;
   const sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
@@ -774,20 +802,6 @@ function benefitSheet() {
     <div class="note" style="margin-top:6px">Prisstyrning och eco-styrning är det EnergyWizard styr. Solposterna är vad solcellerna ger, och summan lägger ihop alla poster.</div>
     ${b.support_pending ? `<div class="note" style="margin-top:6px">Spotpriserna saknades för minst en månad med elstöd, och den är inte med i summan.</div>` : ""}
     ${supportRuleText()}
-    <button class="mini" data-a="closesheet">Stäng</button>`);
-}
-async function whySheet() {                        // bevisföring: facit + varför, på begäran
-  const hs = SV && SV.hindsight;
-  let d = null;
-  try { d = await api("why"); } catch (e) { d = null; }
-  const item = (it) => `<div class="plrow"><div class="plw">${esc(it.icon || "")}</div><div><b>${esc(it.label || "")}</b><div class="note">${esc(it.text || "")}</div></div></div>`;
-  const cur = d && d.current && d.current.length ? d.current.map(item).join("") : `<div class="note">Inga beslut ännu. När motorn utvärderat huset visas besluten här.</div>`;
-  const ch = d && d.changes && d.changes.length ? `<h4 style="margin-top:10px">Senaste beslutsväxlingarna</h4>` + d.changes.map((c) => `<div class="note" style="margin-top:6px"><b data-noi18n>${esc(String(c.at || "").slice(5, 16).replace("T", " "))}</b></div>` + (c.items || []).map(item).join("")).join("") : "";
-  sheet(`<h3>Varför gjorde huset så här?</h3>
-    ${hs && hs.pct != null ? `<div class="v" style="color:var(--acc)"><span data-noi18n>${f1(hs.pct, 0)} %</span><small> <span>av bästa möjliga tajmning senaste dygn <span data-noi18n>(${hs.days})</span></span></small></div>
-    <div class="note">Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.</div>` : ""}
-    ${d && d.shadow ? `<div class="note" style="margin-top:6px">Skuggläge: besluten simuleras, ingenting skickas skarpt.</div>` : ""}
-    <div style="margin-top:8px">${cur}</div>${ch}
     <button class="mini" data-a="closesheet">Stäng</button>`);
 }
 function autoSharpCard() {                            // auto-skarpt om 7 dagar (auto_sharp.py), bara ägaren via SV
@@ -1873,22 +1887,29 @@ function pageHistorik() {
 // ---- ram, render, laddning ----------------------------------------------------------------------------------------------------------
 // Version i sidhuvudet: "✓ senaste" bara när det är bekräftat, annars en knapp om en nyare finns (update_check.py)
 let UPD = null, updAt = 0;
-let NEWS = null, newsAt = 0;            // veckobrevet: {status: none|pending|confirmed, email, dismissed} (api/news, bara ägaren)
-function verBadge() {
-  const u = UPD && UPD.status, v = (u && u.running) || (S && S.version);
-  if (u && u.outdated && u.latest && u.banner_due !== false
-      && LS.get("ew_update_dismissed_" + u.latest, "") !== "1")
-    return `<button class="ver" data-a="update" style="color:var(--warn);background:none;border:0;padding:0;font:inherit;cursor:pointer">⬆️ Ny version ${esc(u.latest)} · tryck här</button>`;
-  // Ingen versionstext på Hem (varken native eller webbläsare): versionen står
-  // längst ner i Inställningar (versionFooter). Bara uppdateringsknappen ovan
-  // visas här, när den behövs.
-  return "";
-}
-function versionFooter() {                             // versionen längst ner i Inställningar, inte på Hem
+let NEWS = null, newsAt = 0;
+let AUTOUPD = null;            // autouppdatering (api/update-trial): på som standard för alla, opt-out            // veckobrevet: {status: none|pending|confirmed, email, dismissed} (api/news, bara ägaren)
+function verText() {                                   // versionsrad kör/senaste (Emil 2026-12-31: ska alltid framgå)
   const u = UPD && UPD.status, v = (u && u.running) || (S && S.version);
   if (!v || ["dev", "local", "unknown"].includes(String(v).toLowerCase())) return "";
   const shown = /^[0-9a-f]{40}$/.test(v) ? v.slice(0, 7) : v;
-  return `<div class="note" style="text-align:center;margin-top:10px">EnergyWizard v${esc(shown)}${u && u.latest && !u.outdated ? " ✓ senaste" : ""}</div>`;
+  const latest = u && u.latest ? ` · <span>senaste</span> v${esc(u.latest)}${u.outdated ? "" : " ✓"}` : "";
+  return `<span>Du kör</span> v${esc(shown)}${latest}`;
+}
+function verBadge() {   // diskret i headern (Emil 2027-01-01): v1.1034 ✓, eller ⬆ v1.1034 → v1.1035 tryckbar
+  const u = UPD && UPD.status, v = (u && u.running) || (S && S.version);
+  if (!v || ["dev", "local", "unknown"].includes(String(v).toLowerCase())) return "";
+  const shown = /^[0-9a-f]{40}$/.test(v) ? v.slice(0, 7) : v;
+  if (u && u.outdated && u.latest)
+    return `<button class="ver" data-a="update" title="tryck för att uppdatera" style="color:var(--warn);background:none;border:0;padding:0;font:inherit;font-size:.72rem;cursor:pointer">⬆ v${esc(shown)} → v${esc(u.latest)}</button>`;
+  return `<span class="ver note" style="font-size:.72rem">v${esc(shown)}${u && u.latest ? " ✓" : ""}</span>`;
+}
+function versionFooter() {                             // versionsrad längst ner i Inställningar; tryck uppdaterar (provkörning/rollback)
+  const u = UPD && UPD.status, t = verText();
+  if (!t) return "";
+  if (u && u.outdated && u.latest)
+    return `<button class="mini" data-a="update" style="width:100%;margin-top:10px;display:block;text-align:center;line-height:1.45;white-space:normal;padding:12px 14px">⬆️ ${t} · <span>tryck för att uppdatera</span></button>`;
+  return `<div class="note" style="text-align:center;margin-top:10px">EnergyWizard · ${t}</div>`;
 }
 // ---- Android-appen: ny version (Emil 2026-12-28) ----------------------------------------------------------------------------------
 // Appen skickar sin version i user agent ("EnergyWizardAndroid/0.3.4"); servern vet senaste GitHub-release
@@ -1921,14 +1942,29 @@ function updateSheet() {
   const u = (UPD && UPD.status) || {};
   const how = u.kind === "addon" ? "Öppna Home Assistant → <b>Inställningar → Tillägg → ⋮ → Sök efter uppdateringar</b>, öppna sedan <b>EnergyWizard</b> och tryck <b>Uppdatera</b>." : u.install === "commit" ? "<span>Hämta den nya bilden och starta om containern, eller låt Watchtower göra det:</span> <code>docker pull ghcr.io/murre87/energywizard:latest</code>" : "Hämta den nya bilden (<code>docker compose pull</code> och starta om) eller låt Watchtower göra det.";
   const behind = u.versions_behind != null ? ` <span>Du ligger ${u.versions_behind} versioner efter.</span>` : "";
-  sheet(`<h3><span>Ny version: ${esc(u.latest || "")}</span></h3><div class="note" style="margin-bottom:8px"><span>Du kör ${esc(u.running || "en äldre version")}.</span>${behind} <span>Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</span></div><p>${how}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a><button class="mini" data-a="updatedismiss">Visa inte igen för den här versionen</button></div>`);
+  sheet(`<h3><span>Ny version: ${esc(u.latest || "")}</span></h3><div class="note" style="margin-bottom:8px"><span>Du kör ${esc(u.running || "en äldre version")}.</span>${behind} <span>Nya versioner har rättningar och förbättringar, och fel som redan är rättade försvinner först när du uppdaterat.</span></div><p id="updtrialhow">${how}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" id="updtrial" hidden style="font-weight:700">Uppdatera med provkörning</button><a class="mini" href="${esc(u.changelog || "")}" target="_blank" rel="noopener">Vad är nytt</a><button class="mini" data-a="updatedismiss">Visa inte igen för den här versionen</button></div>`);
+  api("update-trial").then((tr) => {
+    if (!tr || !tr.enabled) return;
+    const btn = document.getElementById("updtrial");
+    const howEl = document.getElementById("updtrialhow");
+    if (!btn) return;
+    btn.hidden = false;
+    if (howEl) howEl.textContent = tr.automatic_rollback
+      ? "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen."
+      : "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.";
+    btn.onclick = async () => {
+      btn.disabled = true; btn.textContent = "Provkörning pågår";
+      try { await api("update-trial-start", {}); }
+      catch (e) { btn.disabled = false; btn.textContent = "Uppdatera med provkörning"; toast("⚠ " + (e.message || "Uppdateringen startade inte."), 6000); }
+    };
+  }).catch(() => {});
 }
 // unslop 2026-11: överst priset just nu och hur det ligger (i stället för en slumpad rad)
 function priceCard() {
   const g = EN && EN.grid; if (!g) return "";
   const perKwh = (v) => v == null ? "–" : `${f1(v, 2)} <small>${moneyUnit()}/kWh</small>`;
   const weather = GR && GR.weather ? `<div class="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 12 3.5 3.5 0 0 0 7 18z"/></svg><span>${esc(GR.weather)}</span></div>` : "";
-  return `<section class="card pricecard"><div><div class="small mut">Spotpris</div><div class="big spot">${perKwh(g.spot_price)}</div><div class="mut sub2">just nu</div></div><div><div class="small mut">Totalt pris</div><div class="big">${perKwh(g.total_purchase_price)}</div><div class="mut sub2">med avgifter</div></div>${weather}</section>`;
+  return `<section class="card pricecard"><div><div class="small mut">Spotpris inkl. moms</div><div class="big spot">${perKwh(g.spot_price)}</div><div class="mut sub2">just nu</div></div><div><div class="small mut">Totalt pris</div><div class="big">${perKwh(g.total_purchase_price)}</div><div class="mut sub2">inkl. nät, skatt och moms</div></div>${weather}</section>`;
 }
 function merJustNu() {
   // Mockens "Mer just nu": förbrukarna som inte står i flödet (varmvatten + bilar),
@@ -1964,6 +2000,7 @@ function priceLine() {
     <span><strong>Totalt pris</strong> ${perKwh(g.total_purchase_price)}</span></span>`;
 }
 const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Mjuk (standard), Platt eller Klassisk (före unslop)
+const STRAM = () => LS.get("ew_style", "new") === "stram" && typeof window !== "undefined" && !!window.EWStram;   // ny kantig stil (stram.js/stram.css), ritar egna skärmar
 const FLAT = () => LS.get("ew_style", "new") === "flat";     // Platt = Nordisk blå utan mjuka skuggor (standard 2026-11-13 till 2026-12-28)
 // Godkänn/spara (Emil 2026-12-24 punkt 6): samma godkänn-kort som
 // Översikt, direkt i appen. Visas när ingen utrustning är sparad —
@@ -2156,10 +2193,11 @@ function wireReminder() {
 }
 function render() {
   if (_cardDragging) return;
-  if (page === "bil" && !primary() && S && S.cars.length) return chooseCar();
+  const stram = STRAM();
+  if (!stram && page === "bil" && !primary() && S && S.cars.length) return chooseCar();
   const warn = S && S.health && S.health.length;
   if (!TABS[ER()].includes(page) && !(page === "historik" && mrMonth)) page = "bil";
-  const body = { hem: pageHem, bil: pageBil, hus: pageHus, plan: pagePlan, historik: pageHistorik, nyheter: pageNyheter }[page]();
+  const body = { hem: pageHem, bil: pageBil, hus: pageHus, plan: pagePlan, historik: pageHistorik, nyheter: pageNyheter, ...(stram ? EWStram.pages : {}) }[page]();
   const ok = S ? S.ok : true;
   const tabs = TABS[ER()].map((k) => [k, TABNAME[k]]);
   // Scrollar sidan (stor text, tscroll) ska omritningen var 5:e sekund inte kasta en tillbaka till toppen
@@ -2170,7 +2208,7 @@ function render() {
   const topLeft = CL() || page === "hem"
     ? `<b><span class="dot ${ok ? "" : "off"}"></span>${greetHtml()}</b>${aktivPill()}${CL() ? priceLine() : ""}${CL() ? (GR ? `<span class="gl">${esc([GR.weather, GR.line].filter(Boolean).join(" · "))}</span>` : "") : `${GR && GR.line ? `<span class="gl">${esc(GR.line)}</span>` : ""}`}${verBadge()}`
     : `<b class="pagetitle">${TABNAME[page] || ""}</b>${pageSub ? `<span class="gl">${pageSub}</span>` : ""}${verBadge()}`;
-  app.innerHTML = `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet">${topLeft}</div>${topSeg}<div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${appUpdateBar()}${approveCard()}${reminderCard()}${body}`;
+  app.innerHTML = `${stram ? EWStram.top() : `<div class="top"><div class="greet" role="button" tabindex="0" data-a="greet">${topLeft}</div>${topSeg}<div class="tools"><button class="icobtn" data-a="theme" aria-label="Byt tema">${themeIcon()}</button>${warn ? `<button class="icobtn warn" data-a="health">⚠ ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings" aria-label="Inställningar">${ICON.gear}</button>`}</div></div>`}${ROLE === "owner" && VIEWAS ? `<button class="vastrip" data-a="viewas" data-v="">Visar som ${VIEWAS === "family" ? "familj" : "gäst"} · tryck för att avsluta</button>` : ER() === "guest" ? `<div class="vastrip">Gästläge · bara titta</div>` : ""}${needInstall() && page === "bil" ? `<button class="installbar" data-a="installapp"><b>Installera som app</b><span>${installEvt ? "Ett tryck" : "Så gör du"}</span></button>` : ""}${OFFLINE || CACHED ? `<div class="offlinebar" role="alert"><span><b>${OFFLINE ? "Ingen kontakt med servern" : "Laddar…"}</b> – visar senast kända data.${lastOkAt ? ` Senast uppdaterad ${new Date(lastOkAt).toTimeString().slice(0, 5)}.` : ""} Data kan vara gammal.</span>${OFFLINE ? `<button class="mini" id="offretry" type="button">Försök igen</button>` : ""}</div>` : ""}${appUpdateBar()}${approveCard()}${reminderCard()}${body}`;
   const _off = $("#offretry"); if (_off) _off.onclick = () => load();
   wireApprove();
   wireReminder();
@@ -2183,8 +2221,8 @@ function render() {
     const tb = $("#tabs"); if (tb) tb.remove();   // native NavigationBar äger navigeringen (batch 3)
   } else {
     let tb = $("#tabs"); if (!tb) { tb = document.createElement("nav"); tb.id = "tabs"; tb.className = "tabs"; document.body.insertBefore(tb, $("#toast")); }
-    tb.style.setProperty("--ntabs", tabs.length);
-    tb.innerHTML = tabs.map(([k, l]) => `<button class="tab ${page === k ? "on" : ""}" data-a="tab" data-v="${k}">${ICON[k]}<span>${l}</span></button>`).join("");
+    tb.style.setProperty("--ntabs", stram ? tabs.filter(([k]) => k !== "nyheter").length : tabs.length);
+    tb.innerHTML = stram ? EWStram.tabs() : tabs.map(([k, l]) => `<button class="tab ${page === k ? "on" : ""}" data-a="tab" data-v="${k}">${ICON[k]}<span>${l}</span></button>`).join("");
   }
   reportNativeTab();
   const pcs = $("#pcslot");
@@ -2206,6 +2244,7 @@ function overflows(pg) {
 }
 function fit() {                                           // krymper innehållet steg för steg tills inget sticker ut eller överlappar (stora typsnitt, små skärmar)
   const pg = document.querySelector(".page"); if (!pg) return;
+  if (STRAM()) return;                                     // stram stil scrollar, krymper aldrig
   const st = pg.scrollTop;                                 // omräkningen får inte nollställa scrollen
   pg.classList.remove("t1", "t2", "t3", "t4", "t5", "tscroll");   // t5 också: annars satt den kvar och dolde "Just nu"-raderna
   if (!CL() || page === "hem" || page === "bil" || page === "hus" || page === "plan") {
@@ -2316,7 +2355,7 @@ function hotwaterSheet() {
     buzz(); try { const r = await api("home/hotwater", { value: "on", minutes: +b.dataset.x || null }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } };
 }
 function awaySheet() {
-  sheet(`<h3>Sätt huset i Borta-läge?</h3><div class="note">Borta frostskyddar huset till ${(H && H.away_target) ?? 15} °C, låter varmvattnet vila (spärras i pumpen där det stöds) och låter spabadet svalna. Du kan alltid byta tillbaka till Hemma.</div>
+  sheet(`<h3>Sätt huset i Borta-läge?</h3><div class="note">Borta frostskyddar huset till ${(H && H.away_target) ?? 15} °C, låter varmvattnet vila (spärras i pumpen där det stöds)${H && H.has_spa === false ? "" : " och låter spabadet svalna"}. Du kan alltid byta tillbaka till Hemma.</div>
     <label class="note" style="display:block;margin-top:8px"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return-sheet" value="${esc(awayFuture(H && H.away_return))}" min="${nowLocalMin()}" style="max-width:100%"></label>
     <div class="note">Huset värms upp i tid före hemkomsten.</div>
     <button class="mini" data-x="yes" style="width:100%;margin-top:10px">Sätt i Borta-läge</button>
@@ -2442,7 +2481,7 @@ async function load() {
     if (Date.now() - updAt > 3600000) { updAt = Date.now(); api("update-status").then((d) => { UPD = d; render(); }).catch(() => {}); }
     if (page === "bil" && Date.now() - ecAt > 300000) { ecAt = Date.now(); api("ev-cost").then((d) => { EC = d; if (page === "bil") render(); }).catch(() => {}); }
     if (page === "plan") {
-      if (planView === "plan") {
+      if (planView === "plan" || STRAM()) {
         [PL, EN] = await Promise.all([api("plan").catch(() => PL), api("energy").catch(() => EN)]);
         loadSavings();
       } else {
@@ -2461,6 +2500,7 @@ async function load() {
       else if (!HIST) HIST = await api("history?hours=24");
       if (!EN) EN = await api("energy").catch(() => null);
     }
+    if (STRAM()) await EWStram.load(page);
     await loadMovedCards();
     OFFLINE = false;
     if (freshState) CACHED = false;   // cachad vy ersatt av färsk data först när state faktiskt svarat
@@ -2481,11 +2521,11 @@ async function load() {
   }
 }
 const sheetOpen = () => !$("#sheet").hidden;
-function sheet(html) { const _t = $("#toast"); if (_t) _t.classList.remove("show"); const s = $("#sheet"); const wasOpen = !s.hidden; s.innerHTML = `<div class="panel">${html}</div>`; s.hidden = false; if (wasOpen) return; try { history.pushState({ s: 1, page }, ""); } catch (e) {} /* omritning av ett öppet blad behåller dess klickhanterare (annars dör knapparna efter första trycket) */ s.onclick = (e) => { if (e.target === s) closeSheet(); }; }
-function hideSheet() { $("#sheet").hidden = true; render(); }
+function sheet(html) { const _t = $("#toast"); if (_t) _t.classList.remove("show"); const s = $("#sheet"); const wasOpen = !s.hidden; if (STRAM()) EWStram.onSheet(s, wasOpen); s.innerHTML = `<div class="panel">${html}</div>`; s.hidden = false; if (wasOpen) return; try { history.pushState({ s: 1, page }, ""); } catch (e) {} /* omritning av ett öppet blad behåller dess klickhanterare (annars dör knapparna efter första trycket) */ s.onclick = (e) => { if (e.target === s) closeSheet(); }; }
+function hideSheet() { $("#sheet").hidden = true; if (STRAM()) EWStram.closed(); render(); }
 function closeSheet() { if (history.state && history.state.s) history.back(); else hideSheet(); }           // bakåtknappen stänger bladet; stängknappen gör samma sak (ingen kvarglömd historikpost)
 window.addEventListener("popstate", (e) => {                                                                // bakåt på telefonen: stäng blad eller gå till förra fliken, lämna inte appen
-  if (!$("#sheet").hidden) { hideSheet(); return; }
+  if (!$("#sheet").hidden) { if (STRAM() && EWStram.onBack()) return; hideSheet(); return; }
   const st = e.state; if (st && st.page && st.page !== page && !st.s) { page = st.page; LS.set("ew_page", page); render(); load(); }
 });
 function powerSheet(key) {
@@ -2642,25 +2682,28 @@ let NL = null;                                 // skickade aviseringar (smartbox
 let LG = null, LGL = "";                        // loggen (smartbox/ew_journal.py)
 let LOGREQ = null;                               // #559: väntande begäran om fullständig logg
 // Native-menyns "Inställningar för huset" öppnar samma ark som kugghjulet gjorde i webbläsaren.
-window.__ewOpenHouseSettings = () => { NL = null; settingsSheet(); };
+window.__ewOpenHouseSettings = () => { NL = null; return STRAM() ? EWStram.go("") : settingsSheet(); };
+const settingsAgain = () => { if (!STRAM() || EWStram.isSettings()) settingsSheet(); };   // sena svar får inte rita över ett ark som öppnats ovanpå
 async function settingsSheet() {
   if (!SET) { try { SET = await api("settings"); } catch (e) { return toast(e.message); } }
   if (!NP && ER() === "owner") { try { NP = (await api("notify-prefs")).categories; } catch (e) { NP = null; } }
-  if (setSec === "notiser" && NL === null && ER() === "owner") { NL = undefined; api("notify-log?days=7").then((d) => { NL = d; settingsSheet(); }).catch(() => { NL = { rows: [] }; settingsSheet(); }); }
-  if (setSec === "grid" && GRD === null && ER() === "owner") { GRD = undefined; Promise.all([api("grid-rewards"), api("shadow")]).then(([g, sh]) => { GRD = g; SHD = sh; settingsSheet(); }).catch((e) => { GRD = { devices: [], error: e.message }; settingsSheet(); }); }
-  if (setSec === "logg" && LG === null && ER() === "owner") { LG = undefined; api("journal?hours=6&lvl=" + LGL).then((d) => { LG = d.rows || []; settingsSheet(); }).catch(() => { LG = []; settingsSheet(); }); }
-  if (setSec === "logg" && LOGREQ === null && ER() === "owner") { LOGREQ = undefined; api("support-approval").then((d) => { LOGREQ = d; settingsSheet(); }).catch(() => { LOGREQ = { approval_required: false, pending: null }; settingsSheet(); }); }
-  const v = SET.values, R = SET.rules, off = (k) => k === "power_limit_kw" && !v.peak_shaving_enabled, row = (k, label, unit) => { const r = R[k]; return `<div class="setrow${off(k) ? " dim" : ""}"${off(k) ? ' title="Gäller bara när effektvakten är på"' : ""}><span>${label}${off(k) ? ' <span class="note">(effektvakt av)</span>' : ""}</span>${r[0] === "bool" ? `<button class="sw ${v[k] ? "on" : ""}" data-set="${k}" data-bool="1"></button>` : `<div class="step"><button data-set="${k}" data-d="-${r[3]}" ${off(k) ? "disabled" : ""}>−</button><span>${f1(v[k], r[3] < 1 ? 1 : 0)}${unit}</span><button data-set="${k}" data-d="${r[3]}" ${off(k) ? "disabled" : ""}>+</button></div>`}</div>`; };
+  if (AUTOUPD === null && ER() === "owner") { try { AUTOUPD = await api("update-trial"); } catch (e) { AUTOUPD = {}; } }
+  if (setSec === "notiser" && NL === null && ER() === "owner") { NL = undefined; api("notify-log?days=7").then((d) => { NL = d; settingsAgain(); }).catch(() => { NL = { rows: [] }; settingsAgain(); }); }
+  if (setSec === "grid" && GRD === null && ER() === "owner") { GRD = undefined; Promise.all([api("grid-rewards"), api("shadow")]).then(([g, sh]) => { GRD = g; SHD = sh; settingsAgain(); }).catch((e) => { GRD = { devices: [], error: e.message }; settingsAgain(); }); }
+  if (setSec === "logg" && LG === null && ER() === "owner") { LG = undefined; api("journal?hours=6&lvl=" + LGL).then((d) => { LG = d.rows || []; settingsAgain(); }).catch(() => { LG = []; settingsAgain(); }); }
+  if (setSec === "logg" && LOGREQ === null && ER() === "owner") { LOGREQ = undefined; api("support-approval").then((d) => { LOGREQ = d; settingsAgain(); }).catch(() => { LOGREQ = { approval_required: false, pending: null }; settingsAgain(); }); }
+  const v = SET.values, R = SET.rules, off = (k) => k === "power_limit_kw" && !v.peak_shaving_enabled, row = (k, label, unit) => { const r = R[k]; return `<div class="setrow${off(k) ? " dim" : ""}"${off(k) ? ' title="Gäller bara när effektvakten är på"' : ""}><span>${label}${off(k) ? ' <span class="note">(effektvakt av)</span>' : ""}</span>${r[0] === "bool" ? `<button class="sw ${v[k] ? "on" : ""}" data-set="${k}" data-bool="1" aria-label="${esc(label)}"></button>` : `<div class="step"><button data-set="${k}" data-d="-${r[3]}" ${off(k) ? "disabled" : ""}>−</button><span>${f1(v[k], r[3] < 1 ? 1 : 0)}${unit}</span><button data-set="${k}" data-d="${r[3]}" ${off(k) ? "disabled" : ""}>+</button></div>`}</div>`; };
   const standalone = isStandalone();
-  const owner = ER() === "owner", secs = [...(owner ? [["effekt", "Effekt"], ["grid", "Grid Rewards"], ["notiser", "Notiser"], ["logg", "Logg"]] : []), ["appen", "Appen"], ["konto", "Konto"]];
-  if (!secs.some(([s]) => s === setSec)) setSec = secs[0][0];
+  const owner = ER() === "owner", secs = [...(owner ? [["effekt", "Effekt"], ...(SET.has_tibber ? [["grid", "Grid Rewards"]] : []), ["ai", "AI-assistent"], ["notiser", "Notiser"], ["logg", "Logg"]] : []), ["utrustning", "Utrustning"], ["appen", "Appen"], ["konto", "Konto"]];
+  if (!STRAM() && !secs.some(([s]) => s === setSec)) setSec = secs[0][0];
   const tabs = `<div class="seg segtabs">${secs.map(([s, l]) => `<button data-s="sec:${s}" class="${setSec === s ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  const body = {
-    effekt: () => `${row("peak_shaving_enabled", "Effektvakt (peak shaving)")}${row("power_limit_kw", "Effektgräns", " kW")}${row("fuse_size_a", "Huvudsäkring", " A")}${row("temp_cheap", "Värmare vid billig el", "°")}${row("temp_expensive", "Sänkt värme vid dyr el", "°")}${row("indoor_min", "Komfortband lägst", "°")}${row("indoor_max", "Komfortband högst", "°")}${row("spa_normal_temp", "Spabad normal", "°")}${row("spa_low_temp", "Spabad eco-golv", "°")}` +
-      `<div class="setrow"><span>Spabadets badtider<div class="note">När ni brukar bada - utanför dem får badet svalna till eco-golvet</div></span><button class="mini" data-a="spabath">Ställ in</button></div>` +
-      `<div class="setrow"><span>Elpriser inkl. moms${v.nordpool_vat_enabled == null ? ' <span class="note">(nuvarande läge okänt)</span>' : ""}</span><button class="sw${v.nordpool_vat_enabled ? " on" : ""}" data-set="nordpool_vat_enabled" data-bool="1">${v.nordpool_vat_enabled == null ? "?" : ""}</button></div>` +
-      `<div class="note">Styr Home Assistants egen Nord Pool-integration direkt (radera+återskapa, ingen enkel "ändra ett fält"-knapp finns i HA) - priserna växlar om efter några sekunder. Kan inte visa nuvarande läge förrän du växlat minst en gång härifrån.</div>`,
-    grid: () => {
+  const styr = () => `<div class="setrow" style="margin-top:10px"><span>Aktiv styrning<div class="note">På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.</div><div class="note">${SHD && SHD.active ? (Array.isArray(SHD.scoped_controls) && SHD.scoped_controls.length ? `Övriga enheter planeras bara, men ${SHD.scoped_controls.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : s).join(" och ")} styrs SKARPT även i skuggläge (separat intygat).` : "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden.") : !(SHD && SHD.planner_cloud && SHD.planner_cloud.active) ? "Skuggläge gäller tills du slår på aktiv styrning." : (Array.isArray(SHD && SHD.shadowed_controls) && SHD.shadowed_controls.includes("heat_pump") ? "Skarp styrning är på, men värmepumpen väntar på bekräftelse i webdashboarden och styrs inte skarpt än." : "Skarp styrning är på.")}</div></span><button class="sw${SHD && !SHD.active && SHD.planner_cloud && SHD.planner_cloud.active ? " on" : ""}" data-s="gr:shadow" aria-label="Aktiv styrning"></button></div>`;
+  const bodies = {
+    effekt: () => `${row("peak_shaving_enabled", "Effektvakt (peak shaving)")}${row("power_limit_kw", "Effektgräns", " kW")}${row("fuse_size_a", "Huvudsäkring", " A")}${row("temp_cheap", "Värmare vid billig el", "°")}${row("temp_expensive", "Sänkt värme vid dyr el", "°")}${row("indoor_min", "Komfortband lägst", "°")}${row("indoor_max", "Komfortband högst", "°")}${H && H.has_spa === false ? "" : `${row("spa_normal_temp", "Spabad normal", "°")}${row("spa_low_temp", "Spabad eco-golv", "°")}`}` +
+      (H && H.has_spa === false ? "" : `<div class="setrow"><span>Spabadets badtider<div class="note">När ni brukar bada - utanför dem får badet svalna till eco-golvet</div></span><button class="mini" data-a="spabath">Ställ in</button></div>`) +
+      `<div class="setrow"><span>Elpriser inkl. moms${v.nordpool_vat_enabled == null ? ' <span class="note">(nuvarande läge okänt)</span>' : v.nordpool_vat_enabled ? ' <span class="note">(på)</span>' : ' <span class="note">(av)</span>'}</span><button class="sw${v.nordpool_vat_enabled ? " on" : ""}" data-set="nordpool_vat_enabled" data-bool="1">${v.nordpool_vat_enabled == null ? "?" : ""}</button></div>` +
+      `<div class="note">Styr Home Assistants egen Nord Pool-integration direkt (radera+återskapa, ingen enkel "ändra ett fält"-knapp finns i HA) - priserna växlar om efter några sekunder. Läget ovan är det motorn räknar med (Nord Pool i HA har moms som standard).</div>`,
+    grid: (bare) => {
       if (!GRD) return `<div class="note">Laddar…</div>`;
       if (GRD.error) return `<div class="note">${esc(GRD.error)}</div>`;
       const ownerName = { ew: "EnergyWizard styr", tibber: "Tibber styr (Grid Rewards)", manual: "Du har tagit tillbaka styrningen", none: "Ingen styr" };
@@ -2671,26 +2714,35 @@ async function settingsSheet() {
         <div class="note" style="margin:4px 0 8px">${esc(GRD.info.who)} ${esc(GRD.info.why)}</div>
         <div class="setrow"><span>Grid Rewards påslaget<div class="note">${esc(GRD.info.until)}</div></span><button class="sw${GRD.opt_in ? " on" : ""}" data-s="gr:optin" aria-label="Grid Rewards påslaget"></button></div>
         ${(GRD.devices || []).map(dev).join("") || `<div class="note">Ingen bil eller batteri registrerad.</div>`}
-        ${GRD.shift && GRD.shift.active ? `<div class="note" style="margin-top:8px">${esc(GRD.shift.reason)} Värme och spabad flyttas undan inom dina komfortgränser; Tibbers enhet rörs aldrig.</div>` : ""}
+        ${GRD.shift && GRD.shift.active ? `<div class="note" style="margin-top:8px">${esc(GRD.shift.reason)} inom dina komfortgränser; Tibbers enhet rörs aldrig.</div>` : ""}
         <div class="note" style="margin-top:8px">${esc(GRD.info.premium)} ${esc(GRD.info.likely_label)} ${esc(GRD.info.no_password)}</div>
-        <div class="setrow" style="margin-top:10px"><span>Aktiv styrning<div class="note">På: huset styrs skarpt med molnplaneringen. Av: skuggläge — EnergyWizard räknar och visar men skickar ingenting till prylarna.</div><div class="note">${SHD && SHD.active ? (Array.isArray(SHD.scoped_controls) && SHD.scoped_controls.length ? `Övriga enheter planeras bara, men ${SHD.scoped_controls.map((s) => s === "battery" ? "batteriet (Ferroamp)" : s === "hot_water" ? "varmvattnet (Nibe)" : s).join(" och ")} styrs SKARPT även i skuggläge (separat intygat).` : "EnergyWizard planerar men skickar ingenting till prylarna. Skarp styrning startas efter verifieringen i webdashboarden.") : !(SHD && SHD.planner_cloud && SHD.planner_cloud.active) ? "Skuggläge gäller tills du slår på aktiv styrning." : (Array.isArray(SHD && SHD.shadowed_controls) && SHD.shadowed_controls.includes("heat_pump") ? "Skarp styrning är på, men värmepumpen väntar på bekräftelse i webdashboarden och styrs inte skarpt än." : "Skarp styrning är på.")}</div></span><button class="sw${SHD && !SHD.active && SHD.planner_cloud && SHD.planner_cloud.active ? " on" : ""}" data-s="gr:shadow" aria-label="Aktiv styrning"></button></div>`;
+        ${bare ? "" : styr()}`;
     },
+    ai: () => `<div id="aicard"></div><div id="aicard-gw" style="margin-top:18px"></div>`,
+    utrustning: () => `<div id="catalogcard"></div>`,
     notiser: () => pushTestRow() + (NP ? NP.map((c) => `<div class="setrow"><span>${esc(c.label)}<div class="note">${esc(c.desc)}</div></span><button class="sw${c.on ? " on" : ""}" data-s="np:${esc(c.key)}" aria-label="${esc(c.label)}"></button></div>`).join("") : `<div class="note">Laddar…</div>`)
-      + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${row("notify_spa_open", "Avisera: spalocket öppet")}`
+      + `<div class="note" style="margin-top:10px">Fler val inom kategorierna:</div>${H && H.has_spa === false ? "" : row("notify_spa_ready", "Avisera: spabadet klart")}${row("notify_ev_start", "Avisera: elbil startar")}${row("notify_washer_start", "Avisera: tvätt startar")}${H && H.has_spa === false ? "" : row("notify_spa_open", "Avisera: spalocket öppet")}`
       + (NL && window.EWJournal ? `<div style="margin-top:14px">${EWJournal.notifyHtml(NL, { compact: true })}</div>` : `<div class="note" style="margin-top:14px">Hämtar skickade aviseringar…</div>`),
     logg: () => `<div class="seg">${[["", "Allt"], ["fel", "Fel"], ["varning", "Varningar"], ["notis", "Notiser"]].map(([v, t]) => `<button data-s="lg:${v}" class="${LGL === v ? "on" : ""}">${t}</button>`).join("")}</div>
       <div class="note">Allt EnergyWizard läst in, bestämt, skickat och fått för fel de senaste 6 timmarna. <a href="api/journal/download?days=2">Ladda ner 2 dygn</a> (att bifoga i en issue).</div>
       <div class="setrow"><span>Skicka felrapport<div class="note">Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.</div></span><button class="mini" data-a="sendlog">Skicka felrapport</button></div><div class="note" id="lgref"></div>
-      ${LOGREQ ? `<div class="setrow"><span>Kräv mitt godkännande<div class="note">När en administratör ber om den fullständiga loggen (14 dygn, sanerad) skickas den direkt. Kryssa i om appen ska fråga dig först. Loggen raderas efter 7 dagar.</div></span><button class="sw${LOGREQ.approval_required ? " on" : ""}" data-a="logapproval"></button></div>${LOGREQ.pending ? `<div class="note">En administratör har bett om den fullständiga loggen (14 dygn, sanerad). Den raderas efter 7 dagar.</div><div class="seg"><button class="mini" data-a="logsend">Skicka loggen</button><button class="mini" data-a="logdeny">Avvisa</button></div>` : ""}` : `<div class="note">Laddar…</div>`}
+      ${LOGREQ ? `<div class="setrow"><span>Kräv mitt godkännande<div class="note">När en administratör ber om den fullständiga loggen (14 dygn, sanerad) skickas den direkt. Kryssa i om appen ska fråga dig först. Loggen raderas efter 7 dagar.</div></span><button class="sw${LOGREQ.approval_required ? " on" : ""}" data-a="logapproval" aria-label="Kräv mitt godkännande"></button></div>${LOGREQ.pending ? `<div class="note">En administratör har bett om den fullständiga loggen (14 dygn, sanerad). Den raderas efter 7 dagar.</div><div class="seg"><button class="mini" data-a="logsend">Skicka loggen</button><button class="mini" data-a="logdeny">Avvisa</button></div>` : ""}` : `<div class="note">Laddar…</div>`}
       ${LG ? (LG.length ? LG.map((r) => `<div class="plrow" style="display:block;font-size:.8rem"><span class="note">${esc(new Date(r.ts).toLocaleTimeString(((window.I18N && window.I18N.locale) || "sv-SE")))} · ${esc(r.lvl)} · ${esc(r.src)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.msg)}</div></div>`).join("") : `<div class="note">Inget i loggen.</div>`) : `<div class="note">Laddar…</div>`}`,
-    appen: () => `${canCards() ? `<div class="setrow"><span>Ändra kort<div class="note">Vilka kort som visas, i vilken ordning och på vilken skärm</div></span><button class="mini" data-a="cards">Ändra kort</button></div>` : ""}<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${!CL() && !FLAT() ? "on" : ""}">Mjuk (standard)</button><button data-s="style:flat" class="${FLAT() ? "on" : ""}">Platt</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
-      <div class="note" style="margin-top:6px">Språk / Language</div><div class="seg" data-noi18n>${Object.entries(I18N.languages).map(([k, v]) => `<button data-s="lang:${k}" class="${I18N.lang === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
+    appen: () => `${canCards() ? `<div class="setrow"><span>Ändra kort<div class="note">Vilka kort som visas, i vilken ordning och på vilken skärm</div></span><button class="mini" data-a="cards">Ändra kort</button></div>` : ""}<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${!CL() && !FLAT() ? "on" : ""}">Mjuk (standard)</button><button data-s="style:flat" class="${FLAT() ? "on" : ""}">Platt</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button><button data-s="style:stram">Stram (ny)</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
+      <div class="note" style="margin-top:6px">Språk / Language</div><div class="seg langseg" data-noi18n>${Object.entries(I18N.languages).map(([k, v]) => `<button data-s="lang:${k}" class="${I18N.lang === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
       <div class="note" style="margin-top:6px">Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.</div><div class="seg"><a class="mini" href="${DISCORD_URL}" target="_blank" rel="noopener">💬 Gå med i Discord</a><a class="mini" href="${I18N.TRANSLATE_URL}" target="_blank" rel="noopener">Hjälp till att översätta</a><a class="mini" href="${SPONSOR_URL}" target="_blank" rel="noopener">❤️ Sponsra EnergyWizard</a></div>
+      ${ER() === "owner" && AUTOUPD ? `<div class="setrow"><span>Autouppdatering<div class="note">${AUTOUPD.kind === "addon" ? "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv." : "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv."}${(AUTOUPD.auto_active || AUTOUPD.auto_update === false) ? "" : " Autouppdatering är avstängd i den här installationen."}</div></span><button class="sw${AUTOUPD.auto_update !== false ? " on" : ""}" data-s="autoupd" aria-label="Autouppdatering"></button></div>` : ""}
       ${ER() === "owner" ? `<div class="setrow"><span>Veckobrev med nyheter<div class="note">${NEWS && NEWS.status === "confirmed" ? "Du får det varje torsdag kl 11" : NEWS && NEWS.status === "pending" ? "Väntar på att du bekräftar via mejlet" : "Varje torsdag kl 11, via e-post"}</div></span><button class="mini" data-a="newsopen">${NEWS && NEWS.status !== "none" ? "Visa" : "Anmäl"}</button></div>` : ""}
       ${ER() === "owner" ? `<div class="seg"><button data-s="sponsornotice" class="${SPONSOR && SPONSOR.enabled ? "on" : ""}">Påminn mig en gång i månaden</button></div>` : ""}`,
     konto: () => `${ROLE === "owner" ? `<div class="seg"><button data-a="viewas" data-v="" class="${!VIEWAS ? "on" : ""}">Jag (admin)</button><button data-a="viewas" data-v="family" class="${VIEWAS === "family" ? "on" : ""}">Visa som familj</button><button data-a="viewas" data-v="guest" class="${VIEWAS === "guest" ? "on" : ""}">Visa som gäst</button></div>` : ""}${ER() !== "owner" ? `<div class="note">${ER() === "guest" ? "Gästläge: du kan titta på allt men inte ändra." : "Dina inställningar är bara bil, schema och ljus."}</div>` : ""}<button class="mini" data-a="log">Visa familjelogg</button><div class="note" style="text-align:center">Inloggad som ${esc(ME === "owner" ? "ägare" : ME)}</div><div class="seg"><button data-s="logout">Logga ut</button></div>`,
-  }[setSec]();
-  sheet(`<h3>Inställningar</h3>${tabs}${body}${versionFooter()}`);
+  };
+  if (STRAM()) EWStram.settings({ ...bodies, styr });
+  else {
+    sheet(`<h3>Inställningar</h3>${tabs}${bodies[setSec]()}${versionFooter()}`);
+  }
+  if (setSec === "ai" && window.EWAiCard) EWAiCard.mount(document.getElementById("aicard"), (action, b) => api("ai" + (action ? "/" + action : ""), b), toast);
+  if (setSec === "ai" && window.EWAiGatewayCard) EWAiGatewayCard.mount(document.getElementById("aicard-gw"), (action, b) => api("ai/gateway" + (action ? "/" + action : ""), b), toast);
+  if (setSec === "utrustning" && window.EWDriverCatalog) EWDriverCatalog.mount(document.getElementById("catalogcard"), () => api("driver-catalog"));
   $("#sheet").onclick = async (e) => {
     if (e.target.id === "sheet") return closeSheet();
     const x = e.target.closest("[data-set]");
@@ -2703,6 +2755,7 @@ async function settingsSheet() {
         else if (parts[1] === "handback") GRD = await api("grid-rewards", { action: "hand_back", device: parts[2] });
         else if (parts[1] === "shadow") {
           const aktivNu = SHD && !SHD.active && SHD.planner_cloud && SHD.planner_cloud.active;
+          if (aktivNu && STRAM()) { EWStram.confirmOff(); return; }   // bekräftas innan styrningen stängs av
           if (aktivNu) {
             SHD = await api("shadow", { active: true, lang: I18N.lang });
             toast("Aktiv styrning är avstängd. Huset är i skuggläge och ingenting styrs.");
@@ -2734,6 +2787,7 @@ async function settingsSheet() {
       settingsSheet(); return;
     }
     if (s.startsWith("lang:")) { const l = s.slice(5); if (ER() === "owner") { try { await api("setup/language", { language: l }); } catch {} } I18N.set(l); return; }
+    if (s === "autoupd") { try { AUTOUPD = await api("update-trial-auto", { enabled: !(AUTOUPD && AUTOUPD.auto_update !== false) }); toast(AUTOUPD.auto_update ? "Autouppdatering på" : "Autouppdatering av"); } catch (er) { toast(er.message); } settingsSheet(); return; }
     if (s === "sponsornotice") { try { const r = await api("sponsor/notice", { enabled: !(SPONSOR && SPONSOR.enabled) }); SPONSOR = { ...(SPONSOR || {}), enabled: r.enabled }; } catch (er) { toast(er.message); } settingsSheet(); return; }
     if (s.startsWith("style:")) { LS.set("ew_style", s.slice(6)); applyLook(); render(); settingsSheet(); return; }
     if (s === "glass" || s === "ambient") { LS.set("ew_" + s, LS.get("ew_" + s, CL() ? "1" : "0") === "1" ? "0" : "1"); applyLook(); }
@@ -2779,6 +2833,7 @@ document.addEventListener("click", async (e) => {
   if (jb) { jBack = +jb.dataset.jback; JR = await api("control-journal?back=" + jBack).catch(() => JR); return render(); }
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
   const a = b.dataset.a, c = b.dataset.c, v = b.dataset.v;
+  if (STRAM() && EWStram.click(a, b, c, v)) return;
   if (!can(a)) { toast(ER() === "guest" ? "Gästläge – du kan bara titta" : "Det här kan bara administratören ändra"); return; }
   if (a === "tab") return switchTab(v);
   if (a === "planlist") return planSheet(c);
@@ -2974,6 +3029,11 @@ function scaleFix() {                       // Chrome i "Datoranpassad webbplats
 const todOf = (h) => (h >= 5 && h < 10 ? "morning" : h >= 10 && h < 16 ? "day" : h >= 16 && h < 21 ? "evening" : "night");
 function applyLook() {
   const de = document.documentElement, q = new URLSearchParams(location.search).get("look") || "", pv = q.split(",");
+  const stram = STRAM(), wasStram = !!de.hasAttribute && de.hasAttribute("data-stram"), css = (n) => document.querySelector(`link[href^="${n}"]`);
+  stram ? de.setAttribute("data-stram", "1") : de.removeAttribute("data-stram");
+  if (css("stram.css")) { css("stram.css").media = stram ? "all" : "not all"; css("style.css").media = stram ? "not all" : "all"; }   // en stilmall i taget
+  if (stram) { ["classic", "flat", "glass", "ambient", "tod"].forEach((k) => de.removeAttribute("data-" + k)); return; }
+  if (wasStram && window.EWStram) EWStram.closed();
   const dflt = CL() ? "1" : "0";        // klassisk stil: glas och dygnsfärger på som förut; mjuk/platt stil: av tills man slår på dem
   CL() ? de.setAttribute("data-classic", "1") : de.removeAttribute("data-classic");
   (FLAT() || pv.includes("flat")) ? de.setAttribute("data-flat", "1") : de.removeAttribute("data-flat");
@@ -3026,7 +3086,7 @@ function maybeStyleNotice() {
   if (verNewer(appVersion(), "0.3.99")) { LS.set("ew_style_notice_soft", "1"); return; }
   if (document.getElementById("lf")) { setTimeout(maybeStyleNotice, 4000); return; }      // vänta tills man loggat in
   if (isNativeApp() && !UPD && !_snWaited) { _snWaited = true; setTimeout(maybeStyleNotice, 2500); return; }
-  if (CL() || FLAT()) { LS.set("ew_style_notice_soft", "1"); return; }
+  if (CL() || FLAT() || STRAM()) { LS.set("ew_style_notice_soft", "1"); return; }
   const u = androidUpdate();
   const o = document.createElement("div"); o.id = "stylenote";
   o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-labelledby="stylenote-h">

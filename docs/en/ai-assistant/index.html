@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI assistant - EnergyWizard</title>
+<meta name="description" content="Connect Claude, ChatGPT, Gemini, Cursor, Muse or Antigravity to your house via MCP. Read-only by default.">
+<link rel="icon" type="image/png" href="../../energywizard-icon-512.png">
+<link rel="stylesheet" href="../../style.css?v=3">
+<style>table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:.45rem .35rem;overflow-wrap:break-word}th:first-child,td:first-child{width:27%}th:last-child,td:last-child{width:24%}</style>
+<script src="../../lang-choice.js?v=1" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="dot"></span> EnergyWizard</a>
+    <nav class="top"><a href="../ai-assistant/">AI assistant</a> <a href="../support/">Support</a> <a href="../privacy/">Privacy</a> <a href="../terms/">Terms</a> <span class="langswitch"><a class="on" href="#">EN</a><a href="../../ai-assistent/">SV</a></span></nav>
+  </div>
+</header>
+<div class="wrap">
+<article class="post">
+  <h1>AI assistant: ask your house</h1>
+  <div class="meta">Updated 2027-01-01. About the MCP connection between your AI assistant and your own house.</div>
+  <p>EnergyWizard steers heating, hot water, EV charging and — if the house has one — a home battery
+  to the cheapest hours, without giving up comfort. With the AI connection you can ask in plain
+  language: how much power the house is drawing right now, where the power is coming from, what the
+  plan is tonight and why, what steering has saved this month, and whether anything in the house
+  looks unhealthy.</p>
+
+  <h2>Scopes — honest and simple</h2>
+  <table>
+    <tr><th>Scope</th><th>What the assistant may do</th><th>Default?</th></tr>
+    <tr><td><strong>Read</strong></td><td>Live power and energy flows, tonight's plan and why,
+    history, house health, labelled savings figures.</td><td>Yes — the default</td></tr>
+    <tr><td><strong>Diagnostics</strong></td><td>Deeper troubleshooting data about the house's devices.</td>
+    <td>No — you grant it separately, with an expiry</td></tr>
+    <tr><td><strong>Control (temporary)</strong></td><td>Temporary actions, for example
+    &quot;start charging the car now&quot;.</td><td>No — you grant it separately, with an expiry</td></tr>
+    <tr><td><strong>Persistent changes</strong></td><td>Never directly. They become a proposal you
+    confirm in the EnergyWizard app.</td><td>Always your confirmation</td></tr>
+  </table>
+  <p>Access is owner-approved and can be <strong>revoked at any time</strong> in the app
+  (Settings → AI assistant). A revoked token is refused immediately. The connection costs nothing
+  extra; the open AGPL base is free forever and Premium (cloud planning) is free for at least
+  30 days and then SEK 49/month or SEK 399/year, only once a saving shows. No ads, no sale of user
+  data — see the <a href="../privacy/">privacy policy</a>.</p>
+
+  <h2>Example questions</h2>
+  <ul>
+    <li>&quot;How much power is the house drawing right now, and where is it coming from?&quot; (read)</li>
+    <li>&quot;What is the plan tonight, and why?&quot; (read)</li>
+    <li>&quot;How much has steering saved this month?&quot; (read)</li>
+    <li>&quot;Is anything unhealthy in the house right now?&quot; (read/diagnostics)</li>
+    <li>&quot;Show my energy history for the last 7 days.&quot; (read)</li>
+    <li>&quot;Start charging the car now.&quot; (control scope only)</li>
+    <li>&quot;Suggest a lower indoor temperature at night.&quot; (proposal — you confirm in the app)</li>
+  </ul>
+
+  <h2>Connect your assistant</h2>
+  <p>The common MCP address for every house is <code>https://energywizzard.profitalgos.com/planner/mcp</code>.
+  The pairing code in the EnergyWizard app under Settings → AI assistant decides which house is connected.
+  Never share the pairing code publicly and never paste tokens into chats.
+  The steps below follow the same pattern everywhere: add EnergyWizard as an MCP server in the
+  assistant, sign in, choose your house and approve read-only access. Diagnostics and control are
+  granted afterwards, separately and with an expiry, if you want them.</p>
+  <ul>
+    <li><strong>Claude:</strong> Add it as a custom connector with the common MCP address, sign in and approve read-only access.</li>
+    <li><strong>ChatGPT:</strong> Add the MCP server with the common address where ChatGPT offers
+    custom apps/connectors, sign in and approve read-only access.</li>
+    <li><strong>Gemini:</strong> Connect the MCP server with the common address in Gemini's
+    connection settings, sign in and approve read-only access.</li>
+    <li><strong>Cursor:</strong> Add the server in Cursor's MCP settings (<code>mcp.json</code>) with
+    the common address, sign in and approve read-only access.</li>
+    <li><strong>Muse:</strong> Add the connector with the common MCP address in Muse's settings,
+    sign in and approve read-only access.</li>
+    <li><strong>Antigravity:</strong> Open Plugins → Installed → MCP Servers → Add MCP Server →
+    Custom (if MCP Servers is hidden: Settings → General → Interface Layout → Software Engineering),
+    paste the common MCP address, choose Authenticate and approve read-only access. In the
+    Antigravity CLI, <code>agy mcp add</code> with the same address also works. Antigravity is a
+    developer environment — the same scopes apply: read-only by default, the rest separate with
+    an expiry.</li>
+  </ul>
+  <p><strong>Honest status:</strong> catalog listings (ready-made &quot;Connect&quot; buttons in the
+  assistants' catalogs) are being prepared, but until they are published the route above — a custom
+  MCP server with the common address — is the one that applies. If a catalog ever promises more
+  than this page, this page is the one that is right.</p>
+
+  <h2>Safety in practice</h2>
+  <ul>
+    <li>Grant only the scopes you need; control with a short expiry is usually enough.</li>
+    <li>Persistent changes always require your confirmation in the app — an assistant can never
+    slip them in.</li>
+    <li>Revoke access for assistants you no longer use.</li>
+    <li>Unverified hardware runs in shadow mode first; the assistant should say so when it applies.</li>
+  </ul>
+  <p>Problems? See <a href="../support/">Support</a>. Terms: <a href="../terms/">Terms</a>.</p>
+</article>
+</div>
+<script src="../../chat-widget.js?v=3" defer></script>
+</body>
+</html>

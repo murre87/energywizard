@@ -23,7 +23,7 @@ def test_plug_and_play_hogt_upp_bada_sprak():
         # plug-and-play före funktionsraderna och utrustningslistan
         assert text.index('id="plugandplay"') < text.index('id="funktioner"')
         assert text.index('id="plugandplay"') < text.index('id="utrustning"')
-    for needle in ("102 drivrutiner provas läsande", "Verifiering före skarp styrning",
+    for needle in ("103 drivrutiner provas läsande", "Verifiering före skarp styrning",
                    "Skuggrapport efter 14 dagar", "Aldrig dubbel styrning"):
         assert needle in sv, needle
     for needle in ("102 drivers probed read-only", "Verification before sharp control",
@@ -53,20 +53,30 @@ def test_premiumtabell_grunden_aldrig_stympad():
 
 
 def test_stodlista_komplett_och_arligt_markt():
+    # Stödlistan är sedan steg 4 genererad ur registren
+    # (docs/data/driver-catalog.json via driver-catalog.js), inte
+    # handskrivna chips i HTML som ruttnar och överdriver.
+    import json
     sv, en = _read("index.html"), _read("en/index.html")
-    for brand in ("Zaptec", "Polestar", "Zeekr", "Qvantum", "Sigrin", "F370",
-                  "Homey", "Broadlink", "Grid Rewards"):
-        assert brand in sv, brand
-        assert brand in en, brand
-    # overifierat sägs rakt ut, skuggläge först
-    assert sv.count("overifierad") >= 6
-    assert en.count("unverified") >= 6
-    assert "skuggläge först" in sv and "shadow" in en.lower()
+    assert "driver-catalog.js" in sv and "driver-catalog.js" in en
+    assert 'class="eq-chip' not in sv and 'class="eq-chip' not in en
+    catalog = json.loads(_read("data/driver-catalog.json"))
+    blob = json.dumps(catalog, ensure_ascii=False)
+    for brand in ("Zaptec", "Polestar", "Zeekr", "Qvantum", "Sigrin",
+                  "F370", "Homey", "Broadlink"):
+        assert brand in blob, brand
+    assert "Grid Rewards" in sv and "Grid Rewards" in en
+    # overifierat sägs rakt ut, skuggläge först (katalogtexterna)
+    js = _read("driver-catalog.js")
+    assert "ej hårdvaruprovad" in js and "not hardware-proven" in js
+    assert "skuggläge först" in js and "shadow mode first" in js
     # lampor finns men påstås aldrig prisstyrda
-    assert "ej prisstyrda" in sv and "not price-controlled" in en
-    # Ferroamp får inte stå som ren läsning längre, men heller inte verifierad
-    assert "Ferroamp <small>kan styra, overifierad" in sv
-    assert "Ferroamp <small>can control, unverified" in en
+    assert "ej prisstyrda" in blob
+    # Ferroamp: simulatorprovad egen drivrutin, aldrig provad skarp
+    ferro = [e for e in catalog["entries"]
+             if e["brand"] == "Ferroamp" and e["source"] == "brand"]
+    assert ferro and all(e["proof"] != "ew_hardware" for e in ferro)
+    assert any(e["proof"] == "simulator" for e in ferro)
 
 
 def test_klarsprak_inte_mpc_forst():

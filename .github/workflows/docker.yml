@@ -15,6 +15,7 @@ env:
 permissions:
   contents: read
   packages: write
+  id-token: write   # cosign nyckellös signering (provkörningens signaturkrav)
 jobs:
   tester:
     permissions:
@@ -58,9 +59,16 @@ jobs:
         run: |
           docker tag "$EW_IMAGE:$EW_COMMIT" "$EW_IMAGE:latest"
           docker tag "$EW_IMAGE:$EW_COMMIT" "$EW_IMAGE:dev"       # kanalen dev (steg 7b): samma som latest, men ett uttryckligt namn
-          docker push "$EW_IMAGE:$EW_COMMIT"
-          docker push "$EW_IMAGE:latest"
-          docker push "$EW_IMAGE:dev"
+          for i in 1 2 3; do docker push "$EW_IMAGE:$EW_COMMIT" && break; sleep 20; [ $i = 3 ] && exit 1; done
+          for i in 1 2 3; do docker push "$EW_IMAGE:latest" && break; sleep 20; [ $i = 3 ] && exit 1; done
+          for i in 1 2 3; do docker push "$EW_IMAGE:dev" && break; sleep 20; [ $i = 3 ] && exit 1; done
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Signera bilden (cosign, nyckellöst)
+        env:
+          EW_IMAGE: ghcr.io/murre87/energywizard-${{ matrix.app }}
+          EW_COMMIT: ${{ github.sha }}
+        run: cosign sign --yes "$EW_IMAGE:$EW_COMMIT"
 
   # Allt i en bild (motor, databas, webben och mobilappen), samma som HA-tillägget. Fristående:
   #   docker run -d -p 8503:8503 -p 8502:8502 -v energywizard:/data ghcr.io/murre87/energywizard
@@ -131,6 +139,12 @@ jobs:
             "ghcr.io/murre87/energywizard:$EW_COMMIT-amd64" \
             "ghcr.io/murre87/energywizard:$EW_COMMIT-arm64"
 
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Signera allt-i-ett-bilden (cosign, nyckellöst)
+        env:
+          EW_COMMIT: ${{ github.sha }}
+        run: cosign sign --yes "ghcr.io/murre87/energywizard:$EW_COMMIT"
+
   # HA-tillägget som FÄRDIG bild (2026-11-06): config.yaml pekar på ghcr.io/murre87/energywizard och Supervisor
   # hämtar <bild>:<version> i stället för att bygga själv (tog lång tid och kunde misslyckas på svaga maskiner).
   # Versionen höjs HÄR, efter att bilden finns: överst i CHANGELOG.md står nästa version ("## 1.2.17 (...)"). Är den
@@ -162,3 +176,38 @@ jobs:
       # byggda commiten, eller, när PR:en lagt fragment i changelog.d/, från fragmenten (de slås ihop till nästa version och tas bort).
       - name: Tagga bilden med tilläggets version och höj versionen i config.yaml
         run: bash scripts/tillagg.sh "${{ github.sha }}"
+
+  # Uppdateringsvakten (provkörning med automatisk återgång): liten bild
+  # med cosign, standardtjänst i compose-filerna.
+  vakt:
+    needs: tester
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./updater/Dockerfile
+          pull: true
+          load: true
+          push: false
+          tags: ghcr.io/murre87/energywizard-updater:${{ github.sha }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicera och signera vakten
+        env:
+          EW_COMMIT: ${{ github.sha }}
+        run: |
+          docker tag "ghcr.io/murre87/energywizard-updater:$EW_COMMIT" ghcr.io/murre87/energywizard-updater:latest
+          for i in 1 2 3; do docker push "ghcr.io/murre87/energywizard-updater:$EW_COMMIT" && break; sleep 20; [ $i = 3 ] && exit 1; done
+          for i in 1 2 3; do docker push ghcr.io/murre87/energywizard-updater:latest && break; sleep 20; [ $i = 3 ] && exit 1; done
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Signera vakten (cosign, nyckellöst)
+        env:
+          EW_COMMIT: ${{ github.sha }}
+        run: cosign sign --yes "ghcr.io/murre87/energywizard-updater:$EW_COMMIT"

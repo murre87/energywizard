@@ -450,6 +450,23 @@ def test_flik_nyheter_visar_bara_utskickade_utgavor_pa_ratt_sprak(monkeypatch, t
     assert mod.news.issue_time("skräp") is None and mod.news.issue_time("2026-w48").isoformat().startswith("2026-11-26T11:00")
 
 
+def test_extrautgava_med_published_at_visas_forst_och_fore_tiden_aldrig(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    client, mod = _client(monkeypatch)
+    (tmp_path / "2026-w48.json").write_text(_json.dumps({"id": "2026-w48", "period": {"sv": "p"},
+                                                          "items": {"sv": [["Veckans", "text"]]}}), encoding="utf-8")
+    (tmp_path / "2027-01-01-claude.json").write_text(_json.dumps(
+        {"id": "2027-01-01-claude", "published_at": "2027-01-01T18:47:00+01:00", "period": {"sv": "1 januari 2027"},
+         "items": {"sv": [["Claude", "text"]]}}), encoding="utf-8")
+    (tmp_path / "trasig-extra.json").write_text(_json.dumps(
+        {"id": "trasig-extra", "published_at": "inte-en-tid", "items": {"sv": [["x", "y"]]}}), encoding="utf-8")
+    mod.news.NEWS_DIR = str(tmp_path); import news_core as _nc; _nc.NEWS_DIR = str(tmp_path)
+    fore = datetime(2027, 1, 1, 17, 0, tzinfo=timezone.utc)            # 18:00 svensk tid: extrautgåvan inte ute än
+    assert [i["id"] for i in mod.news.published_issues("sv", now=fore)] == ["2026-w48"]
+    efter = datetime(2027, 1, 1, 18, 0, tzinfo=timezone.utc)           # 19:00 svensk tid: extrautgåvan överst
+    assert [i["id"] for i in mod.news.published_issues("sv", now=efter)] == ["2027-01-01-claude", "2026-w48"]
+
+
 def test_felstrypning_pooltimeout_huset(monkeypatch):
     """2026-12-17: hus 556484fe på gammal version skickade PoolTimeout från ~15
     moduler varje timme i en månad (11 364 rapporter). Samlaren ska slå ihop
@@ -679,6 +696,32 @@ def test_generiskt_fingeravtryck_flaggas_men_lankas_aldrig(monkeypatch):
     assert flags >= 1
 
 
+def test_avfardad_dubbelflagga_ateroppnas_aldrig_av_skanningen(monkeypatch):
+    # Punkt 6 2027-01-01: 2 av 7 par bedömdes som olika hus och avfärdades.
+    # Timskanningen återöppnade dem (bara 'linked' bevarades) -- beslutet
+    # ska stå sig tills Emil själv ändrar det.
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    generic = ("battery:generic,meter:ha,solar:generic_number,country:SE,"
+               "size:battery_10-15kWh,heatpump:generic_climate,charger:generic")
+    for i, h in enumerate(("cccccccccccccccc", "dddddddddddddddd")):
+        _seed_house(mod, h, "unknown" if i else "1.1000", generic,
+                    (now - timedelta(days=20)).isoformat(), now.isoformat())
+    for i in range(60):
+        _seed_house(mod, f"{1000 + i:016x}", "1.1000", generic,
+                    (now - timedelta(days=10)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        mod._duplicate_scan(db, now)
+        db.execute("UPDATE duplicate_flags SET status = 'dismissed' WHERE status = 'open'")
+        scan = mod._duplicate_scan(db, now + timedelta(hours=1))
+        assert db.execute(
+            "SELECT count(*) FROM duplicate_flags WHERE status = 'open'").fetchone()[0] == 0
+        assert db.execute(
+            "SELECT count(*) FROM duplicate_flags WHERE status = 'dismissed'").fetchone()[0] >= 1
+        assert scan["flagged"] == []
+
+
 def test_tva_aktiva_riktiga_hus_lankas_aldrig_automatiskt(monkeypatch):
     from datetime import datetime, timedelta, timezone
     c, mod = _client(monkeypatch)
@@ -709,3 +752,146 @@ def test_alias_hus_far_inget_eget_nyinstallationsmejl(monkeypatch):
     sent = []
     actions = mod._new_install_tick(now=now, send=lambda s, b: sent.append(s) or True)
     assert not any(old[:8] in a for a in actions)
+
+
+def test_tom_start_raknas_inte_som_anvandare(monkeypatch):
+    # Tomma vagen 2027-01-01: 588 identiska tomma starter.
+    client, mod = _client(monkeypatch)
+    empty = ["price:elprisetjustnu", "country:SE", "area:SE3",
+             "mode:shadow", "planner:waiting",
+             "entityhealth:sakring:default_unconfirmed"]
+    assert mod._empty_start_profile(empty)
+    assert not mod._empty_start_profile(empty + ["city:Visby"])
+    assert not mod._empty_start_profile(empty + ["heatpump:nibe"])
+    assert mod._looks_like_test_house(
+        {"tags": empty, "steps": {"installed": 0, "shadow": 0}})
+    for i in range(3):
+        client.post("/ingest/drivers", json={
+            "house": f"{i:016x}", "version": "1.1009", "drivers": empty})
+    client.post("/ingest/drivers", json={
+        "house": "aaaaaaaaaaaaaaaa", "version": "1.1009",
+        "drivers": ["heatpump:nibe", "city:Visby", "mode:shadow"]})
+    s = client.get("/api/stats").json()
+    assert s["active"] == 1
+    assert s["total_known"] == 1
+    assert s["new_last_7d"] == 1
+    assert s["empty_starts"] == 3
+    assert s["empty_known"] == 3
+
+
+def test_engangsinstallationer_skrivs_av_arligt(monkeypatch):
+    """Veckokoll punkt 5: tomma engångsstarter (en rapport, ingen
+    utrustning/ort, planner:waiting, sedan tyst) är ingen
+    versionspridning och inga hus långt efter — de skrivs av separat
+    i funnel och stats. Ett tomt hus som återkommer skrivs inte av."""
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    empty = ["price:elprisetjustnu", "country:SE", "area:SE3", "mode:shadow",
+             "planner:waiting", "entityhealth:sakring:default_unconfirmed"]
+    funnel = {"steps": {"installed": 0, "shadow": 0}, "commands": {},
+              "mode": "shadow"}
+    one_off, returning, real = "a" * 16, "b" * 16, "c" * 16
+    for h in (one_off, returning):
+        c.post("/ingest/drivers", json={"house": h, "version": "1.1009",
+                                        "drivers": empty, "funnel": funnel})
+    c.post("/ingest/drivers", json={"house": returning, "version": "1.1009",
+                                    "drivers": empty, "funnel": funnel})
+    c.post("/ingest/drivers", json={"house": real, "version": "1.1046",
+                                    "drivers": ["heatpump:thermia_husdata",
+                                                "city:Jönköping", "mode:shadow",
+                                                "planner:connected"],
+                                    "funnel": funnel})
+    # Engången hördes för två dygn sedan och aldrig igen.
+    old = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    with sqlite3.connect(mod.DB_PATH) as db:
+        db.execute("UPDATE driver_snapshots SET received_at = ? WHERE house = ?",
+                   (old, one_off))
+        db.execute("UPDATE known_houses SET first_seen = ? WHERE house = ?",
+                   (old, one_off))
+        db.execute("UPDATE funnel_reports SET received_at = ? WHERE house = ?",
+                   (old, one_off))
+    f = c.get("/api/funnel").json()
+    assert f["one_off_written_off"] == 1
+    assert f["total_houses"] == 2 and f["measured_houses"] == 2
+    assert f["versions_active"].get("1.1009") == 1  # bara det återkommande
+    s = c.get("/api/stats").json()
+    assert s["one_off_written_off"] == 1
+    assert s["total_known"] == 2 and s["new_last_7d"] == 2
+
+
+
+def test_blockerat_spokhus_kastar_ingest_men_riktiga_huset_orort(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    real, ghost = "1111111111111111", "2222222222222222"
+    for h, v in ((real, "1.1005"), (ghost, "unknown")):
+        _seed_house(mod, h, v, _EMIL_FP,
+                    (now - timedelta(days=30)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        assert mod._link_house_alias(db, ghost, real, "test")["ok"]
+        db.execute("INSERT INTO errors (received_at, house, version, module, error_type) "
+                   "VALUES (?, ?, 'unknown', 'homeassistant.call_service', 'ConnectionError')",
+                   (now.isoformat(), ghost))
+        assert mod._block_house(db, ghost, "spökhus", created_by="emil")["ok"]
+    # Spökets historiska fel räknas inte längre på det riktiga huset.
+    eg = c.get("/api/error-groups").json()["groups"]
+    assert not any(g["key"] == "homeassistant.call_service: ConnectionError" for g in eg)
+    stats = c.get("/api/stats").json()
+    assert stats["blocked_houses"] == 1 and stats["active"] == 1
+    # Ny automatisk telemetri kastas med ok-svar, ingenting lagras.
+    r = c.post("/ingest/drivers", json={"house": ghost, "version": "unknown",
+                                        "drivers": ["meter:ha"]})
+    assert r.status_code == 200 and r.json().get("blocked") is True
+    r = c.post("/ingest/error", json={"house": ghost, "version": "unknown",
+                                      "module": "homeassistant.call_service",
+                                      "error_type": "ConnectionError"})
+    assert r.status_code == 200 and r.json().get("blocked") is True
+    # Riktiga huset rapporterar som vanligt.
+    r = c.post("/ingest/drivers", json={"house": real, "version": "1.1005",
+                                        "drivers": ["meter:ha"]})
+    assert r.status_code == 200 and not r.json().get("blocked")
+    with mod._db() as db:
+        assert db.execute("SELECT count(*) FROM driver_snapshots WHERE house = ?",
+                          (ghost,)).fetchone()[0] == 1      # bara den seedade
+        assert db.execute("SELECT count(*) FROM errors WHERE house = ?",
+                          (ghost,)).fetchone()[0] == 1      # rådata kvar
+        assert db.execute("SELECT count(*) FROM driver_snapshots WHERE house = ?",
+                          (real,)).fetchone()[0] == 2
+        dropped = db.execute("SELECT dropped FROM blocked_houses WHERE house = ?",
+                             (ghost,)).fetchone()[0]
+        assert dropped == 2                                  # kastet går att bevisa
+        # Reversibelt: avblockning släpper igenom och räkningen återställs.
+        assert mod._unblock_house(db, ghost)["ok"]
+    r = c.post("/ingest/error", json={"house": ghost, "version": "unknown",
+                                      "module": "homeassistant.toggle_spa_plug",
+                                      "error_type": "ConnectionError"})
+    assert r.status_code == 200 and not r.json().get("blocked")
+    eg = c.get("/api/error-groups").json()["groups"]
+    assert any(g["key"] == "homeassistant.call_service: ConnectionError" for g in eg)
+
+
+def test_kanoniskt_hus_och_delade_markorer_kan_inte_blockeras(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    now = datetime.now(timezone.utc)
+    real, ghost = "3333333333333333", "4444444444444444"
+    for h, v in ((real, "1.1005"), (ghost, "unknown")):
+        _seed_house(mod, h, v, _EMIL_FP,
+                    (now - timedelta(days=30)).isoformat(), now.isoformat())
+    with mod._db() as db:
+        assert mod._link_house_alias(db, ghost, real, "test")["ok"]
+        # Det riktiga (kanoniska) huset får aldrig blockeras av misstag.
+        assert mod._block_house(db, real, "fel hus")["error"] == "canonical_house"
+        # Delade markörer/ogiltiga ID:n blockeras aldrig.
+        for bad in ("homey", "unknown", "", "xyz"):
+            assert mod._block_house(db, bad, "x")["error"] == "invalid_house"
+        # Alias får inte pekas till ett blockerat (fristående) hus.
+        assert mod._block_house(db, ghost, "spökhus")["ok"]
+        other, blocked_alone = "5555555555555555", "6666666666666666"
+        for h in (other, blocked_alone):
+            db.execute("INSERT OR IGNORE INTO known_houses (house, first_seen) VALUES (?, ?)",
+                       (h, now.isoformat()))
+        assert mod._block_house(db, blocked_alone, "spökhus")["ok"]
+        assert mod._link_house_alias(db, other, blocked_alone, "test")["error"] == "canonical_blocked"

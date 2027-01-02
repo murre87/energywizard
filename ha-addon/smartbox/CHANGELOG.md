@@ -2,6 +2,48 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.496 (2027-01-01)
+- **Ny stil i appen: Stram.** Ett nytt kantigt utseende med fast meny längst ner, inställningar som en lista och raka staplar med belopp i kronor. Välj det under Inställningar, Appen, Stil. Dagens utseende är oförändrat.
+- **Facit i efterhand och "Varför gjorde huset så här?" i appen.** I stilen Stram visar Historik hur nära bästa möjliga tajmning huset kom och vilka beslut som togs.
+- **Lampgrupper i appen.** I stilen Stram väljer du under Inställningar, Lampor vilka grupper som ska gå att tända och släcka från Hem.
+
+## 1.2.495 (2027-01-01)
+- **Autouppdatering påslaget som standard för alla.** Nya versioner installeras på natten, provas och rullas själv tillbaka om en version krånglar; en version som fallit provas aldrig automatiskt igen och skuggläget flippas aldrig till skarpt. Opt-out-brytaren i appen/webben finns kvar för den som hellre uppdaterar själv. Docker får uppdateringsvakten som standardtjänst i compose-filerna i stället för Watchtower, och HA-tillägget installerar via Home Assistant med backup först.
+
+## 1.2.494 (2026-12-31)
+- **Snabbare webb och automatisk versionskontroll.** Webbens filer skickas nu komprimerade och versionsmärkta filer cachas i webbläsaren, så Översikt laddar märkbart snabbare. Versionskontrollen på System är konfigurerad automatiskt från start — ingen manuell image/digest behöver anges — och autouppdateringsraden klipps inte längre på smala skärmar.
+
+## 1.2.493 (2026-12-31)
+- **Inställningsknapparna får plats och versionsraden syns alltid.** Flikraden i Inställningar blåste upp panelens bredd så knapparna såg högerställda och tomma ut och språkvalet klipptes av bottenmenyn; nu är texten centrerad, alla knappar syns och språkvalet radbryts tre per rad. Versionsraden "Du kör vX · senaste vY" syns alltid i appen och på webdashboardens Översikt, och ett tryck uppdaterar med provkörning och automatisk återgång vid fel.
+
+## 1.2.492 (2026-12-31)
+- **Koppla din egen AI når fram via webben.** MCP/OAuth proxas nu genom webdashboarden så adressen i AI-kortet fungerar utifrån, med kopiera-knapp och tre steg i AI-kortet under Inställningar. Kopplingen är av som standard och slås på per hus med EW_AI_ASSISTANT=1.
+- **Versionerat kontrakt mellan molnplaneraren och huset.** Planeraren föreslår, huset validerar och bestämmer, och säkerhetsspärrarna är alltid lokala. En plan med fel kontraktversion eller som blivit för gammal avvisas ärligt (orsaken syns i appen) och den lokala grunden styr i stället — en gammal plan förlängs aldrig tyst när molnet är tyst.
+
+## 1.2.491 (2026-12-31)
+- **Agentvänlig dokumentation och riktig demo.** Sajten har nu llms.txt, en maskinläsbar referens (MCP-verktyg, API-karta, drivrutinskatalog, felkoder) genererad ur källkoden, och en demo där den riktiga batteriplaneraren körs i webbläsaren på fejkdata — inget hus kopplat, på alla 15 språk.
+
+## 1.2.490 (2026-12-31)
+- Drivrutinskatalog med ärlig status: sök märke/modell på sajten, i appen och på webben före installation och se vad som styrs, vad som bara läses och hur det är bevisat (riktig hårdvara, FTW-verifiering, simulator eller skuggläge först). Katalogen genereras ur drivrutinsregistren så den inte ruttnar, på alla 15 språk.
+
+## 1.2.489 (2026-12-31)
+- **Autouppdatering på som standard (opt-out).** Nya versioner installeras automatiskt på natten (02–05) och provas: i Docker hämtar uppdateringsvakten själv bilderna och rullar tillbaka vid fel, som HA-tillägg installeras via Home Assistant med backup först (ingen automatisk återgång där). Brytare i appen, webben och Android-appen för den som hellre uppdaterar själv. Ännu grindad av flagga och bara aktiv i testhuset tills den godkänts för alla hus.
+
+## 1.2.488 (2026-12-31)
+- **Drivrutinerna provas mot simulerade enheter i CI.** Ferroamp (Modbus och MQTT), Thermia/Husdata, NIBE och OCPP-laddboxar körs nu mot simulerade enheter över riktiga protokoll i varje CI-körning, och FTW-drivrutinerna plus en simulerad OCPP-box mot Sourcefuls enhetssimulator (MIT) även på pull requests. Teckenfel (laddning/urladdning, produktion, fasströmmar), registerfel och tysta enheter fångas utan hårdvara; avvikelser rapporteras öppet i stället för att passera tyst. Simulatorn hittade direkt ett riktigt fel: OCPP-gränsen saknade startSchedule, så en box kunde svara Accepted men aldrig tillämpa gränsen - nu skickas den med.
+
+## 1.2.487 (2026-12-31)
+- Uppdateringsknappen kan provköra nya versionen och själv rulla tillbaka vid krasch, fel eller provtidens slut (bakom flagga, avstängt som standard; Docker via uppdateringsvakten, HA-tillägget med backup först).
+
+## 1.2.486 (2026-12-31)
+- **AI-assistent med scope.** Koppla din egen AI (ChatGPT, Claude eller Cursor) till huset via MCP-adressen under Inställningar → AI-assistent (appen och webben). Standard är bara läsning (live, plan, historik, hälsa); diagnostik och styrning ger du separat tillstånd till med utgångstid och gränser, bestående ändringar bekräftar du alltid själv i appen, och åtkomsten kan återkallas när som helst.
+
+## 1.2.485 (2026-12-31)
+- **Ingen spatext för hus utan spabad.** Borta-texten, inställningar, notisval och spabadskortet i appen och webdashboarden nämner bara spabadet när huset har ett, och beslutsloggen säger inte längre "Spabad i dvala" för hus utan bad. Idé från larsfrisk, tack!
+
+## 1.2.484 (2026-12-31)
+- **Installationsdigesten säger rätt sak om fastnade hus.** Utrustning och mätare som syns i telemetrin räknas som sparade även när steget saknas från en gammal klient, tysta hus beskrivs som tysta först, och varje rad visar exakt vad som saknas.
+
 ## 1.2.483 (2026-12-30)
 - **Tvångsvärme med tillfällig temperatur och sluttid.** När du slår på spabadets tvångsvärme i appen eller webdashboarden väljer du nu vilken temperatur badet ska värmas till och när tvångsvärmen ska sluta. Den tillfälliga temperaturen och sluttiden visas tydligt, du kan avbryta när som helst, och när tiden gått ut följer badet sitt schema igen. Temperaturen kan aldrig sättas över badets max.
 

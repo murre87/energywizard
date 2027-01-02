@@ -58,6 +58,16 @@ def service():
 
 
 # ---- A: tjänsten ----
+
+
+def _stamped(decision, wire):
+    """Fejkplaneraren stämplar kontraktkuvertet som den riktiga."""
+    import plan_contract
+    req = (wire or {}).get("contract") or {}
+    return plan_contract.stamp(decision, "1.0", "1.8.0",
+                               req.get("request_id"))
+
+
 def test_the_service_gives_exactly_the_same_decisions_as_the_old_path_over_real_http(service):
     url, planner, srv = service
     import gpm
@@ -148,17 +158,17 @@ def test_local_mode_does_nothing_but_the_old_call():
 def test_shadow_returns_exactly_the_old_decision_and_counts_identical_and_different_ones():
     eng = FakeEngine()
     got = []
-    b = _bridge(mode="shadow", warmup=0, post=lambda p, w: got.append(w) or {"pump_mode": "CHEAP", "log": ["a"]})
+    b = _bridge(mode="shadow", warmup=0, post=lambda p, w: got.append(w) or _stamped({"pump_mode": "CHEAP", "log": ["a"]}, w))
     assert b.evaluate(eng, {"car_ids": ["a"]}) is eng.out
-    assert _wait(b, "identical") and b.stats["diffs"] == 0 and got == [{"car_ids": ["a"]}]
-    b2 = _bridge(mode="shadow", warmup=0, post=lambda p, w: {"pump_mode": "EXPENSIVE", "log": ["a", "b"]})
+    assert _wait(b, "identical") and b.stats["diffs"] == 0 and got[0]["input"] == {"car_ids": ["a"]} and got[0]["contract"]["accepts"] == ["1.0"]
+    b2 = _bridge(mode="shadow", warmup=0, post=lambda p, w: _stamped({"pump_mode": "EXPENSIVE", "log": ["a", "b"]}, w))
     b2.evaluate(eng, {})
     assert _wait(b2, "diffs") and b2.stats["last_diff"][0][0] in ("log[len]", "pump_mode") and b2.stats["identical"] == 0
     assert {p for p, _, _ in b2.stats["last_diff"]} == {"pump_mode", "log[len]"}
 
 
 def test_warmup_differences_are_counted_separately():
-    b = _bridge(mode="shadow", warmup=2, post=lambda p, w: {"pump_mode": "EXPENSIVE", "log": ["a"]})
+    b = _bridge(mode="shadow", warmup=2, post=lambda p, w: _stamped({"pump_mode": "EXPENSIVE", "log": ["a"]}, w))
     eng = FakeEngine()
     for _ in range(4):
         b.evaluate(eng, {})
@@ -245,7 +255,7 @@ def test_a_failing_spawn_is_recorded_not_raised():
 
 def test_periodic_report_and_rate_limited_logging():
     said, t = [], [0.0]
-    b = pb.Bridge(mode="shadow", spawn=False, clock=lambda: t[0], post=lambda p, w: {"pump_mode": "X", "log": []}, warmup=0, echo=said.append, report_every_s=900)
+    b = pb.Bridge(mode="shadow", spawn=False, clock=lambda: t[0], post=lambda p, w: _stamped({"pump_mode": "X", "log": []}, w), warmup=0, echo=said.append, report_every_s=900)
     eng = FakeEngine()
     for i in range(3):
         b.evaluate(eng, {})

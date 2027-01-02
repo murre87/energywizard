@@ -1242,3 +1242,82 @@ html[data-classic] .climwaves { opacity:.9; }
 @keyframes climwave { from { background-position-x:0; } to { background-position-x:60px; } }
 .mini.waiting { opacity:.55; }
 @media (prefers-reduced-motion:reduce) { .climwaves i { animation:none !important; } }
+
+/* Inställningspanelen (Emils skärmbild 2026-12-31): flikraden (.segtabs)
+   har 8 knappar utan krympning och overflow-x:auto, men panelens gridkolumn
+   växte ändå till flikradens min-bredd (mätt 1133 px i Chromium 390 px).
+   Alla andra .seg-rader sträcktes till samma bredd: knapparna blev
+   370-1126 px breda, texten centrerad utanför skärmen (såg högerställd ut)
+   och de övriga knapparna tomma utanför kanten. Kolumnen ska aldrig bli
+   bredare än panelen; flikraden scrollar i sidled inom panelen. */
+.panel { grid-template-columns:minmax(0, 1fr); }
+.panel > * { min-width:0; }
+.panel .segtabs { max-width:100%; }
+.panel .seg button { text-align:center; }
+/* Språkvalet: 15 språk på en rad klipptes till oläsliga remsor; radbryt
+   till tre per rad med full tryckyta och centrerad text. */
+.panel .seg.langseg { flex-wrap:wrap; gap:6px; }
+.panel .seg.langseg button { flex:1 1 30%; min-height:44px; }
+/* Native-appens bottenmeny ligger över webbvyns nederkant (toasten har
+   samma 86 px): panelens sista rader (språkvalet) ska kunna scrollas
+   fram ovanför menyn i stället för att klippas av den. */
+html[data-native] .panel { padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+
+/* Samma felklass i hela appen (Emil 2026-12-31: flera ställen får ej plats):
+   gridkolumn-skydd - gridbarn får krympa under sitt innehålls min-bredd,
+   annars blåser långt/nowrap-innehåll upp kolumnen som flikraden gjorde
+   i Inställningar. Gäller alla skärmtyper: Hem, Bil, Hus, Plan, Historik. */
+.grid2 > *, .sched > *, .charts > *, .login > *, .ljrow > *, .cn-tg > *,
+.pricecard > *, .kv > *, .qgrid > *, .carsrow > *, .card-editing > *,
+.hxtot > *, .plannow > *, .nyh > *, .insl > *, .tabs > * { min-width:0; }
+.setrow > span { min-width:0; }
+.setrow .mini, .setrow .sw { flex:none; }
+/* Native bottenmeny ligger UNDER webbvyn (egen rad i Android-layouten),
+   inte över den: ingen extra bottenreservation i #app. 96px-reservationen
+   dubbelräknade menyn och gav en död yta under sista kortet, som klipptes
+   mot den (Emil v1.1040-skärmbild, skärmtest 412x716 reproducerade). */
+html[data-native-nav] #app { padding-bottom:8px; }
+
+/* Emils film 2027-01-01: Ladda nu utan kabel såg aktiv ut (ljusblå, bara
+   45 % opacity). Utan kabel: grå, ingen accent, ärlig text. */
+html .big.nocable, html .mini.nocable,
+html:not([data-classic]) .big.nocable, html:not([data-classic]) .mini.nocable,
+html:not([data-classic]):not([data-flat]):not([data-glass]) .big.nocable,
+html:not([data-classic]):not([data-flat]):not([data-glass]) .mini.nocable,
+html[data-classic] .big.nocable, html[data-classic] .mini.nocable,
+html[data-flat] .big.nocable, html[data-flat] .mini.nocable,
+html[data-glass] .big.nocable, html[data-glass] .mini.nocable { background:var(--card); color:var(--mut); box-shadow:none; border:1px solid var(--line); opacity:1; }
+/* Specificiteten ovan är avsiktlig (Emil 2027-01-01, v1.1037-skärmbild):
+   mjuktemats .big-regel (html:not x3) slog den enkla nocable-regeln, så
+   knappen förblev helblå trots disabled. Regeln måste vinna i alla teman. */
+/* Inställningar: 8 flikar scrollade i sidled utan synlig ledtråd - bara 4
+   syntes och panelen överlappade Hem. Flikarna radbryter nu 4 per rad,
+   alla synliga, och arket tar nästan hela höjden på mobil. */
+.panel .segtabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); overflow:visible; }
+.panel .segtabs button { flex:none; padding:9px 4px; white-space:normal; line-height:1.15; }
+#sheet .panel { max-height:calc(94 * var(--u)); }
+
+/* Död yta (Emil 2027-01-01, v1.1039-skärmbild): flex:1 på alla Hem-kort
+   sträckte varje kort över sin naturliga höjd och tomrummet hamnade
+   INUTI korten - under flödesbilden på Hem, under Nissan Leaf på Bil.
+   Skärmtest 412x915 reproducerade det: flödeskortet 496->530 px med
+   centrerad svg och död yta över/under. Korten behåller nu naturlig
+   höjd på alla skärmar; nästa kort följer direkt. Finns överskottshöjd
+   hamnar den som ett gap före Anpassa-raden längst ner (margin-top:auto,
+   kollapsar till 0 när sidan scrollar), aldrig inuti ett kort. Även Bil-hero
+   sträcktes med död yta inuti (skärmtest) och växer inte längre. */
+.page.tscroll > .cardeditrow { margin-top:auto; }
+
+/* Sparat-jämförelse + inställningsflikar (Emil 2027-01-01) */
+.svcompare { flex-basis:100%; display:grid; gap:6px; margin-top:10px; }
+.svrow { display:flex; align-items:center; gap:10px; font-size:.85rem; }
+.svrow > span:first-child { flex:0 1 46%; min-width:0; }
+.svrow b { flex:none; font-variant-numeric:tabular-nums; }
+.svbar { flex:1; height:10px; border-radius:999px; background:var(--sunken-bg, rgba(128,128,128,.18)); overflow:hidden; }
+.svbar i { display:block; height:100%; border-radius:999px; background:var(--acc); }
+.svbar.mut i { background:var(--mut); opacity:.55; }
+.panel .segtabs button { white-space:normal; overflow:visible; text-overflow:clip; word-break:keep-all; hyphens:none; font-size:.78rem; padding:9px 2px; min-width:0; }
+.panel h3 { line-height:1.35; padding-top:4px; }
+#sheet .panel { padding-top:calc(18px + env(safe-area-inset-top)); }
+@media (max-width:380px) { .panel .segtabs button { font-size:.7rem; } }
+.svperiod { flex-basis:100%; }

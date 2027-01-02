@@ -1,12 +1,22 @@
 name: simulator
-# FTW-drivrutinerna (smartbox/ftw_drivers) genom vår Lua-brygga mot Sourcefuls enhetssimulator (MIT,
-# srcfl/device-simulator). Simulatorn byggs och körs bara här i GitHub Actions - aldrig på EnergyWizard-servern.
-# Blockerar inte bilderna (eget arbetsflöde); rapporten laddas upp som artefakt.
+# Drivrutinerna mot simulerade enheter, utan hårdvara:
+# - FTW:s Lua-drivrutiner (smartbox/ftw_drivers) genom vår Lua-brygga och en
+#   simulerad OCPP-laddbox mot Sourcefuls enhetssimulator
+#   (srcfl/device-simulator, MIT, Copyright (c) 2026 Sourceful Labs AB;
+#   låst version nedan, ingen FTW-kod kopieras in i repot).
+# - Våra egna Python-drivrutiner (Ferroamp Modbus/MQTT, Thermia/Husdata,
+#   NIBE, OCPP) mot våra egna fake-enheter i tests/simulator/fake_devices.py
+#   (samma tester körs också i vanlig CI, tester.yml).
+# Simulatorn byggs och körs bara här i GitHub Actions - aldrig på
+# EnergyWizard-servern. Blockerar inte bilderna (eget arbetsflöde);
+# rapporten laddas upp som artefakt.
 
 on:
   push:
     branches: [main]
-    paths: ["smartbox/lua_host.py", "smartbox/ftw_drivers/**", "smartbox/drivers/ftw_device.py", "tests/simulator/**", ".github/workflows/simulator.yml"]
+    paths: ["smartbox/lua_host.py", "smartbox/ftw_drivers/**", "smartbox/drivers/ftw_device.py", "smartbox/drivers/battery_ferroamp.py", "smartbox/drivers/solar_ferroamp.py", "smartbox/drivers/ferroamp_modbus.py", "smartbox/drivers/ferroamp_mqtt.py", "smartbox/drivers/thermia_pump.py", "smartbox/drivers/nibe_space_modbus.py", "smartbox/ocpp_server.py", "smartbox/ocpp_charger.py", "tests/simulator/**", ".github/workflows/simulator.yml"]
+  pull_request:
+    paths: ["smartbox/lua_host.py", "smartbox/ftw_drivers/**", "smartbox/drivers/ftw_device.py", "smartbox/drivers/battery_ferroamp.py", "smartbox/drivers/solar_ferroamp.py", "smartbox/drivers/ferroamp_modbus.py", "smartbox/drivers/ferroamp_mqtt.py", "smartbox/drivers/thermia_pump.py", "smartbox/drivers/nibe_space_modbus.py", "smartbox/ocpp_server.py", "smartbox/ocpp_charger.py", "tests/simulator/**", ".github/workflows/simulator.yml"]
   workflow_dispatch:
 
 permissions:
@@ -43,8 +53,8 @@ jobs:
           pip --disable-pip-version-check install lupa pymodbus requests pytest paho-mqtt websocket-client cryptography pyyaml
       - name: Starta en simulerad växelriktare per drivrutin
         run: bash tests/simulator/start_sims.sh "$GITHUB_WORKSPACE/devsim/simulator"
-      - name: FTW-drivrutinerna mot simulatorn
-        run: PYTHONPATH=smartbox python -m pytest -q -rxs tests/simulator --noconftest -p no:cacheprovider
+      - name: Drivrutinerna mot simulatorerna
+        run: PYTHONPATH=smartbox EW_DEVSIM_BIN="$GITHUB_WORKSPACE/devsim/simulator" python -m pytest -q -rxs tests/simulator --noconftest -p no:cacheprovider
       - name: Rapport
         if: always()
         run: cat tests/simulator/out/report.json || true

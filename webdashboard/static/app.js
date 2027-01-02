@@ -592,6 +592,8 @@ function premiumFallbackCauseHtml(planner) {
     invalid: "Orsak: planerarens svar gick inte att lita på och avvisades.",
     payment: "Orsak: prenumerationen är inaktiv.",
     starting: "Orsak: planeraren höll på att starta.",
+    incompatible: "Orsak: planeraren och huset talar olika kontraktversioner, så planen avvisades.",
+    stale: "Orsak: planen var för gammal och avvisades i stället för att användas.",
     error: "Orsak: ett fel gjorde att planeringen inte kunde räknas.",
   };
   return `<span>${texts[planner && planner.last_fallback_why] || texts.error}</span>`;
@@ -1734,7 +1736,20 @@ async function mountApproveCard(d) {
     window._ewAutoScanDone = true;
     slot.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="placeholder">Söker efter din utrustning i Home Assistant...</div></div>`;
     try { search = await postJSON("api/home-search", { ha_only: true }); }
-    catch (e) { slot.innerHTML = ""; return; }
+    catch (e) {
+      // Aldrig tystnad: ett misslyckat auto-sok sag forut ut som
+      // att inget fanns att gora, och huset fastnade osparat.
+      slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
+        <div style="font-size:1.1rem;font-weight:700">🏠 <span>Sökningen misslyckades. Ingenting är sparat.</span></div>
+        <button class="icobtn" id="approveretry" style="font-weight:700;margin-top:10px">Försök igen</button></div>`;
+      slot.querySelector("#approveretry").onclick = () => {
+        window._ewAutoScanDone = false;
+        delete slot.dataset.done;
+        slot.innerHTML = "";
+        mountApproveCard(d);
+      };
+      return;
+    }
   }
   if (!slot.isConnected) return;
   const plan = (search && search.approval) || { recommended: [], uncertain: [] };
@@ -1989,6 +2004,7 @@ async function renderOversikt() {
     <div id="autosharpslot"></div>
     <div id="shadowreportslot"></div>
     <div id="autofoundslot"></div>
+    <div id="deadslot"></div>
     <div id="alertslot"></div>
     <div id="diskslot"></div>
     <div id="tokenslot"></div>
@@ -2084,32 +2100,76 @@ async function renderOversikt() {
   api("api/update-status").then((u) => {                // uppdateringstryck (punkt 2): banner först när huset ligger >2 versioner efter
     const st = u && u.status;
     window._ewUpdateStatus = st || null;                // guideknuffen i tom skanning läser samma svar
-    if (!st || !st.outdated || !st.latest || st.banner_due === false) return;
-    if (localStorage.getItem("ew_update_dismissed_" + st.latest) === "1") return;
+    if (!st) return;
+    // Versionsraden ska alltid synas på Översikt (Emil 2026-12-31): vilken
+    // version man kör och vilken som är senaste. Är en nyare ute är raden
+    // tryckbar och uppdaterar med provkörning/rollback (updnow nedan);
+    // avfärdad banner eller <=2 versioner efter ger en smal rad i stället
+    // för ingenting.
+    // Versionsraden bor diskret i headern (Emil 2027-01-01); kort på Översikt
+    // bara när en nyare version faktiskt väntar och bannern är förfallen.
+    if (!st.outdated || !st.latest || st.banner_due === false
+      || localStorage.getItem("ew_update_dismissed_" + st.latest) === "1") return;
+    const slim = false;
+    const verRow = `<span>Du kör</span> v${esc(st.running || "?")}${st.latest ? ` · <span>senaste</span> v${esc(st.latest)}${st.outdated ? "" : " ✓"}` : ""}`;
     const how = st.kind === "addon" ? "Home Assistant → Inställningar → Tillägg → ⋮ → Sök efter uppdateringar, öppna sedan EnergyWizard → Uppdatera" : st.install === "commit" ? "docker pull ghcr.io/murre87/energywizard:latest och starta om containern (eller Watchtower)" : "docker compose pull (eller Watchtower)";
     const behind = st.versions_behind != null ? ` <span>Du ligger ${st.versions_behind} versioner efter.</span>` : "";
-    const lead = u.nudge && u.nudge.text ? esc(u.nudge.text)
-      : `Ny version ${esc(st.latest)} (du kör ${esc(st.running || "en äldre")}).`;
-    if (!fillBanner("updslot", `<div class="card" id="updbanner" style="margin-bottom:16px;border-color:var(--warn)">
+    const lead = slim ? verRow
+      : (u.nudge && u.nudge.text ? esc(u.nudge.text)
+      : `Ny version ${esc(st.latest)} (du kör ${esc(st.running || "en äldre")}).`);
+    if (!fillBanner("updslot", `<div class="card" id="updbanner" style="margin-bottom:16px${slim ? ";padding:10px 14px" : ";border-color:var(--warn)"}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-        <div>⬆️ <b>${lead}</b>${behind}
+        <div>${slim && !st.outdated ? "✓" : "⬆️"} <b>${lead}</b>${slim ? "" : behind}
           <div class="note" id="updhow" hidden style="margin-top:4px"><span>Uppdatera:</span> ${how}. <a href="${esc(st.changelog)}" target="_blank" rel="noopener">Vad är nytt</a></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="icobtn" id="updnow" style="font-weight:700">Uppdatera nu</button>
-          <button type="button" class="icobtn" id="upddismiss" style="opacity:.8">Visa inte igen för den här versionen</button>
+          ${st.outdated && st.latest ? `<button type="button" class="icobtn" id="updnow" style="font-weight:700">Uppdatera nu</button>` : ""}
+          ${slim ? "" : `<button type="button" class="icobtn" id="upddismiss" style="opacity:.8">Visa inte igen för den här versionen</button>`}
         </div>
       </div></div>`)) return;
-    document.getElementById("updnow").onclick = () => {
-      const el = document.getElementById("updhow");
-      if (el) el.hidden = !el.hidden;
+    const updBtn = document.getElementById("updnow");
+    if (updBtn) updBtn.onclick = async () => {
+      // Provkörning med automatisk återgång (bakom flagga, ägaren): knappen
+      // uppdaterar hela installationen och rullar själv tillbaka vid fel.
+      // Utan flagga/vakt visas den gamla ärliga instruktionen som förut.
+      const tr = await api("api/update-trial").catch(() => null);
+      if (!tr || !tr.enabled) {
+        const el = document.getElementById("updhow");
+        if (el) el.hidden = !el.hidden;
+        return;
+      }
+      const note = tr.automatic_rollback
+        ? "Den nya versionen provas. Kraschar den eller bevisas den inte frisk i tid går installationen själv tillbaka till den gamla versionen."
+        : "Home Assistant tar en backup först. Går något fel återställer du backupen i Home Assistant.";
+      if (!confirm(note)) return;
+      const btn = document.getElementById("updnow");
+      btn.disabled = true; btn.textContent = "Provkörning pågår";
+      try {
+        await api("api/update-trial-start", { method: "POST", body: JSON.stringify({}) });
+        btn.textContent = "Provkörning pågår";
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "Uppdatera nu";
+        alert(e.message || "Uppdateringen startade inte.");
+      }
     };
-    document.getElementById("upddismiss").onclick = () => {
+    const disBtn = document.getElementById("upddismiss");
+    if (disBtn) disBtn.onclick = () => {
+      // Avfärda krymper bannern till den smala versionsraden - raden med
+      // kör/senaste och Uppdatera-knappen ska alltid finnas kvar.
       localStorage.setItem("ew_update_dismissed_" + st.latest, "1");
-      const slot = document.getElementById("updslot");
-      if (slot) slot.innerHTML = "";
+      const card = document.getElementById("updbanner");
+      if (card) card.remove();   // versionsraden i headern finns alltid kvar
     };
   }).catch(() => {});
   const loadShadow = (attempt = 0) => api("api/shadow").then((sh) => {                       // skuggläget syns i sin plats överst, så ingen tror att huset styrs
+    // Döda givare (punkt 3): exakt vilken givare som saknas, vad det
+    // betyder och vad som försökts — även i skuggläge. Motorn rensar
+    // tillståndet när givaren svarar igen, så kortet försvinner då.
+    const deadRows = (sh && sh.dead_sensors && sh.dead_sensors.rows) || [];
+    setBanner("deadslot", deadRows.length ? `<div class="card" id="deadbanner" style="margin-bottom:16px;border-color:var(--warn)">
+      <div>⚠️ <b>Givare som inte svarar</b></div>
+      ${deadRows.map((r) => `<div style="margin-top:6px">${esc(I18N.tr(r.message))}</div>`).join("")}
+      <div style="margin-top:8px">${sendLogBtn()}</div>
+    </div>` : "");
     // #1121: även när huset styrs skarpt ska en obekräftad overifierad
     // värmepump synas här - den simuleras bara tills ägaren bekräftar.
     const pumpShadowed = sh && Array.isArray(sh.shadowed_controls) && sh.shadowed_controls.includes("heat_pump");
@@ -4026,7 +4086,17 @@ function setupVisible() {
   const f = document.getElementById("setupform");
   return !!(f && f.style.display !== "none");
 }
-async function api(path, opts) {
+const _apiInFlight = new Map();
+function api(path, opts) {
+  // Samma GET samtidigt (Översikt hämtade api/overview tre gånger parallellt:
+  // klassiska vyn, wd2-huvudet och header-temperaturerna) delar ett anrop.
+  const isGet = !opts || !opts.method || opts.method === "GET";
+  if (isGet && _apiInFlight.has(path)) return _apiInFlight.get(path);
+  const p = _apiFetch(path, opts);
+  if (isGet) { _apiInFlight.set(path, p); const done = () => { if (_apiInFlight.get(path) === p) _apiInFlight.delete(path); }; p.then(done, done); }
+  return p;
+}
+async function _apiFetch(path, opts) {
   const r = await fetch(path, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts });
   // Batch 3 punkt 3: en 401 under första installationen får aldrig kasta
   // användaren ur setupflödet till login (formuläret försvann mitt i).
@@ -5508,7 +5578,7 @@ async function renderVarmepump() {
         <div class="note" style="margin-bottom:8px">Auto = EnergyWizard styr efter elpriset (normalläget). Tvinga PÅ/AV gäller i högst 6 timmar, sedan går det tillbaka till Auto av sig självt.</div>
         <div class="seg" id="heatseg">${["auto", "on", "off"].map(m => `<button data-m="${m}" class="${d.heat_mode === m ? "on" : ""}">${{ auto: "Auto", on: "Tvinga PÅ", off: "Tvinga AV" }[m]}</button>`).join("")}</div>
         <h3 style="margin:14px 0 4px;font-size:15px">Hemma eller borta</h3>
-        <div class="note" style="margin-bottom:8px">${d.away_why === "manual" ? "Pumpen står i manuellt driftläge. Frostskyddet skickas inte till pumpen förrän det är av." : d.away_why === "shadow" ? "Skuggläge är på. Läget sparas, men börvärdena skickas inte." : `Borta frostskyddar huset till ${d.away_target ?? 15} °C, ${d.away_hw_block === "blocked" || d.away_hw_block === "user_block" ? "spärrar varmvattnet i pumpen" : "låter varmvattnet vila med sänkta temperaturer"} och låter spabadet svalna. Hemma följer planen igen.${d.away_hw_block === "release_failed" ? " Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen." : ""}`}</div>
+        <div class="note" style="margin-bottom:8px">${d.away_why === "manual" ? "Pumpen står i manuellt driftläge. Frostskyddet skickas inte till pumpen förrän det är av." : d.away_why === "shadow" ? "Skuggläge är på. Läget sparas, men börvärdena skickas inte." : `Borta frostskyddar huset till ${d.away_target ?? 15} °C, ${d.away_hw_block === "blocked" || d.away_hw_block === "user_block" ? "spärrar varmvattnet i pumpen" : "låter varmvattnet vila med sänkta temperaturer"}${d.has_spa === false ? "" : " och låter spabadet svalna"}. Hemma följer planen igen.${d.away_hw_block === "release_failed" ? " Varmvatten-spärren kunde inte hävas ännu. EnergyWizard försöker igen." : ""}`}</div>
         <div class="seg" id="awayseg">${[["home", "Hemma"], ["away", "Borta"]].map(([m, l]) => `<button data-m="${m}" class="${(d.away ? "away" : "home") === m ? "on" : ""}">${l}</button>`).join("")}</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><label class="note"><span>Hemkomst (valfritt)</span> <input type="datetime-local" id="away-return" value="${esc(d.away_return || "")}" style="max-width:100%"></label>
         <button class="icobtn" id="away-return-save">Spara hemkomst</button>${d.away_return ? `<button class="icobtn" id="away-return-clear">Ta bort hemkomst</button>` : ""}</div>
@@ -5897,6 +5967,7 @@ async function loadImageUpdates(force) {
   try {
     const d = await api(`api/image-updates${force ? "?force=1" : ""}`);
     const us = await api("api/update-status").catch(() => null);          // vilken version som körs (tillägget eller Docker)
+    const tr = await api("api/update-trial").catch(() => null);           // autouppdatering: på som standard, opt-out
     const ver = us && ((us.status && us.status.running) || us.version);
     const labels = {checking: "Kontrollerar uppdateringar…", up_to_date: "Du kör senaste versionen", update_available: "Ny version tillgänglig",
       error: "Kunde inte kontrollera uppdateringar", not_configured: "Versionskontroll är inte konfigurerad"};
@@ -5905,11 +5976,13 @@ async function loadImageUpdates(force) {
       <h2>EnergyWizard – uppdateringar</h2>${ver && ver !== "dev" && ver !== "local" ? `<div style="font-size:1.4rem;font-weight:800;margin:6px 0"><span>Version</span> ${esc(ver)}</div>` : ""}<b>${esc(labels[d.status] || labels.error)}</b>
       <div class="note"><span>Senast kontrollerad utan fel</span>: ${esc(when)}</div>
       ${d.image ? `<div class="note">${esc(d.image)}</div>` : ""}
-      ${d.status === "not_configured" ? '<div class="note">Installationen behöver ange image och körande digest. Se guiden för versionskontroll.</div>' : ""}
       ${d.error ? `<div class="note">${esc(d.error)}</div>` : ""}
       ${d.interval_seconds ? `<div class="note">Automatisk kontroll var ${d.interval_seconds / 3600} timme. Manuella kontroller har 30 sekunders väntetid.</div>` : ""}
+      ${tr ? `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:10px"><span style="flex:1 1 220px;min-width:0"><b>Autouppdatering</b><div class="note">${tr.kind === "addon" ? "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv." : "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv."}${(tr.auto_active || tr.auto_update === false) ? "" : " Autouppdatering är avstängd i den här installationen."}</div></span><button type="button" class="icobtn" style="flex:0 1 auto;max-width:100%;white-space:normal;text-align:center" id="autoupdbtn" aria-pressed="${tr.auto_update !== false}">${tr.auto_update !== false ? "Autouppdatering på" : "Autouppdatering av"}</button></div>` : ""}
       <button class="icobtn" id="imagechecknow" style="margin-top:10px" ${d.status === "not_configured" ? "disabled" : ""}>Sök efter uppdateringar</button>
     </div>`;
+    const autoBtn = panel.querySelector("#autoupdbtn");
+    if (autoBtn) autoBtn.onclick = async () => { autoBtn.disabled = true; try { await api("api/update-trial-auto", { method: "POST", body: JSON.stringify({ enabled: !(tr && tr.auto_update !== false) }) }); loadImageUpdates(false); } catch (e) { autoBtn.disabled = false; alert(e.message || "Autouppdatering av"); } };
     const checkBtn = panel.querySelector("#imagechecknow");          // sidan kan ha bytts medan svaret hämtades: då finns ingen knapp att koppla
     if (checkBtn) checkBtn.onclick = () => loadImageUpdates(true);
     if (d.status === "checking") setTimeout(() => {
@@ -7750,6 +7823,9 @@ async function renderInstallningar() {
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Detaljer för den som vill: mål, avfärdstid, ersättning och exakta siffror via Home Assistant. Det vanliga valet gör du under Vem styr vad? ovan.</span></div>
       <div id="gridrewardsbody" style="margin-top:10px"><div class="note">Laddar…</div></div>
     </div>
+    <div class="card" style="margin-bottom:16px" id="aicard"></div>
+    <div class="card" style="margin-bottom:16px" id="aicard-gw"></div>
+    <div class="card" style="margin-bottom:16px" id="catalogcard"></div>
     <div class="card" style="margin-bottom:16px" id="mqttcard" hidden>
       <div style="font-size:1.1rem;font-weight:700">📡 Home Assistant via MQTT</div>
       <div class="note" style="margin-top:4px;line-height:1.5"><span>Med MQTT blir EnergyWizard en riktig enhet i Home Assistant: sensorerna behåller sina namn, går att redigera och finns kvar när HA startar om, och du kan slå på/av skuggläget och den automatiska exportstyrningen från HA.</span>
@@ -7900,6 +7976,9 @@ async function renderInstallningar() {
   mountGenomlysning();
   mountShadow();
   mountControlOwners();
+  if (window.EWAiCard) EWAiCard.mount(document.getElementById("aicard"), (action, b) => api("/api/ai" + (action ? "/" + action : ""), b ? { method: "POST", body: JSON.stringify(b) } : undefined), (m) => { const t = document.getElementById("toast"); if (t) { t.textContent = m; t.className = "show"; setTimeout(() => t.className = "", 3000); } });
+  if (window.EWAiGatewayCard) EWAiGatewayCard.mount(document.getElementById("aicard-gw"), (action, b) => api("/api/ai/gateway" + (action ? "/" + action : ""), b ? { method: "POST", body: JSON.stringify(b) } : undefined), (m) => { const t = document.getElementById("toast"); if (t) { t.textContent = m; t.className = "show"; setTimeout(() => t.className = "", 3000); } });
+  if (window.EWDriverCatalog) EWDriverCatalog.mount(document.getElementById("catalogcard"), () => api("/api/driver-catalog"));
   mountMeterEditor();
   mountGridRewards();
   mountPumpControl();
@@ -8667,6 +8746,51 @@ function mountInstallGuide(d) {
       if (chose) done.add(id); else done.delete(id);
       paint(); save();
     }));
+  // Punkt 2: systemet har redan hittat utrustningen och kryssen ar
+  // forvalda - visa fynden med verkliga namn/varde overst och lat
+  // ett tryck spara allt, i stallet for sex fragor fore sparknappen
+  // i sista steget. Stegen finns kvar for den som vill kontrollera
+  // sjalv. Sparandet gar samma vag som forut (generateConfig):
+  // en agare per enhet, skugglage tills verifieringen ar gron.
+  const proposal = guide.proposal || { rows: [] };
+  if ((proposal.rows || []).length) {
+    const box = document.createElement("div");
+    box.className = "card guide-proposal-all";
+    box.style.marginBottom = "16px";
+    box.innerHTML = `
+      <div style="font-size:1.1rem;font-weight:700">🏠 <span>${esc(I18N.tr("Vi hittade"))}</span></div>
+      ${proposal.rows.map((r) => `<div class="note" style="margin-top:4px">✓ <span>${esc(I18N.tr(r.kind))}</span>: <b data-noi18n>${esc(r.name)}</b>${r.detail ? ` · <span data-noi18n>${esc(r.detail)}</span>` : ""}</div>`).join("")}
+      <div class="note" style="margin-top:8px"><span>Ett tryck sparar allt hittat — stegen nedan är för den som vill kontrollera själv. Styrningen börjar i skuggläge och blir skarp först när verifieringen är grön.</span></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button type="button" class="icobtn" id="guide-save-all" style="font-weight:700"><span>Spara och starta</span></button>
+        <button type="button" class="icobtn" id="guide-check-self"><span>Visa varje enhet och välj själv</span></button>
+      </div>`;
+    shell.querySelector(".guide-main").prepend(box);
+    box.querySelector("#guide-check-self").onclick = () => {
+      shell.querySelector(".guide-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    box.querySelector("#guide-save-all").onclick = async (ev) => {
+      const needs = proposal.rows.find((r) => r.needs_input);
+      if (needs) {
+        // Bilens batteristorlek gissas aldrig: ett tryck pekar till
+        // bilsteget med exakt vad som saknas, sedan sparar samma
+        // knapp allt.
+        go(GUIDE_STEPS.findIndex((st) => st.id === needs.step), false);
+        why("Fyll i bilens batteristorlek i kWh först (t.ex. 11,26 för en Kia Optima SW PHEV) — EnergyWizard gissar inte 60 kWh.");
+        return;
+      }
+      go(GUIDE_STEPS.length - 1, false);
+      const saveBtn = document.getElementById("savebtn");
+      if (saveBtn && saveBtn.style.display !== "none") {
+        ev.currentTarget.disabled = true;
+        await generateConfig(true);
+        ev.currentTarget.disabled = false;
+      }
+      // Inte skrivbar installation: sista steget visar
+      // nedladdningsknappen i stallet - knappen lovar aldrig ett
+      // sparande som inte kan ske.
+    };
+  }
   paint();
 }
 
@@ -9367,7 +9491,13 @@ function showRunningVersion(running, status = "unknown") {
     unknown: "Versionsstatus okänd",
   };
   const label = `${running} · ${I18N.tr(labels[status] || labels.unknown)}`;
-  badge.textContent = /^[0-9a-f]{40}$/.test(running) ? running.slice(0, 7) : running;
+  const shown = /^[0-9a-f]{40}$/.test(running) ? running.slice(0, 7) : running;
+  badge.textContent = (status === "update_available" ? "⬆ v" : "v") + shown + (status === "up_to_date" ? " ✓" : "");
+  badge.style.cursor = status === "update_available" ? "pointer" : "";
+  badge.onclick = status === "update_available" ? () => {
+    const b = document.getElementById("updnow");
+    if (b) b.click(); else openPage("system");
+  } : null;
   badge.dataset.running = running;
   badge.dataset.status = status;
   badge.title = label;

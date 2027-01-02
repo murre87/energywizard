@@ -58,8 +58,8 @@ def subject(issue, lang):
     return pick(issue.get("subject"), lang, "EnergyWizard")
 
 
-def _btn(url, label, bg="#04ce78", fg="#04210f"):
-    return (f'<table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table;margin:4px 6px 4px 0"><tr><td style="background:{bg};border-radius:12px">'
+def _btn(url, label, bg="#0369a1", fg="#ffffff"):
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table;margin:4px 6px 4px 0"><tr><td style="background:{bg};border-radius:4px">'
             f'<a href="{url}" style="display:inline-block;padding:12px 20px;{F};font-size:15px;font-weight:700;color:{fg};text-decoration:none">{e(label)}</a></td></tr></table>')
 
 
@@ -71,18 +71,18 @@ def build_html(issue, lang, unsub_url):
     sub = " · ".join(x for x in (period, ("version " + issue["versions"]) if issue.get("versions") else "") if x)
     rows = "".join(f'<tr><td style="padding:0 26px 14px;{F}"><div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:3px">{e(a)}</div>'
                    f'<div style="font-size:14px;line-height:1.55;color:#475569">{e(b)}</div></td></tr>' for a, b in items)
-    proj = "".join(f'<tr><td style="padding:6px 0;{F};font-size:13px;line-height:1.5;color:#475569"><a href="{u}" style="color:#02915a;font-weight:700;text-decoration:none">{e(n)}</a> &middot; {e(L["proj"][n])}</td></tr>' for n, u in PROJECTS)
+    proj = "".join(f'<tr><td style="padding:6px 0;{F};font-size:13px;line-height:1.5;color:#475569"><a href="{u}" style="color:#0369a1;font-weight:700;text-decoration:none">{e(n)}</a> &middot; {e(L["proj"][n])}</td></tr>' for n, u in PROJECTS)
     return f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>{e(subject(issue, lang))}</title></head>
-<body style="margin:0;padding:0;background:#f1f5f9"><span style="display:none;max-height:0;overflow:hidden;opacity:0">{e(pick(issue.get("preheader"), lang))}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9"><tr><td align="center" style="padding:24px 10px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td style="padding:0 6px 12px;{F};font-size:22px;font-weight:700;color:#0f172a">Energy<span style="color:#04ce78">Wizard</span></td></tr>
-<tr><td style="background:#fff;border:1px solid #e8eef3;border-radius:18px;overflow:hidden"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td style="padding:28px 26px 14px;{F}"><div style="font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#02915a">{e(L["kick"])}</div>
+<body style="margin:0;padding:0;background:#f4f6f8"><span style="display:none;max-height:0;overflow:hidden;opacity:0">{e(pick(issue.get("preheader"), lang))}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8"><tr><td align="center" style="padding:24px 10px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td style="padding:0 6px 12px;{F};font-size:22px;font-weight:700;color:#0f172a">Energy<span style="color:#0369a1">Wizard</span></td></tr>
+<tr><td style="background:#fff;border:1px solid #e8eef3;border-radius:6px;overflow:hidden"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr><td style="padding:28px 26px 14px;{F}"><div style="font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0369a1">{e(L["kick"])}</div>
 <div style="font-size:28px;line-height:1.2;font-weight:800;color:#0f172a;margin:6px 0 6px">{e(L["h"])}</div>
 <div style="font-size:13px;color:#64748b">{e(sub)}</div></td></tr>
 {rows}
-<tr><td style="padding:6px 26px 14px;{F}"><div style="border:1px solid #bff0d8;border-radius:16px;padding:16px 20px;background:#e7f9f0">
-<div style="font-size:15px;font-weight:700;color:#063a22;margin-bottom:4px">{e(L["how"])}</div><div style="font-size:14px;line-height:1.5;color:#063a22">{e(L["how_t"])}</div></div></td></tr>
+<tr><td style="padding:6px 26px 14px;{F}"><div style="border:1px solid #d7dee6;border-radius:6px;padding:16px 20px;background:#eef4fa">
+<div style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:4px">{e(L["how"])}</div><div style="font-size:14px;line-height:1.5;color:#0f172a">{e(L["how_t"])}</div></div></td></tr>
 <tr><td style="padding:0 26px 18px;{F}">{_btn(CHANGELOG, L["more"])}{_btn(SITE, L["site"], "#0f172a", "#ffffff")}</td></tr>
 <tr><td style="padding:0 26px 22px;{F};font-size:13px;line-height:1.5;color:#475569;border-top:1px solid #eef2f6"><div style="padding-top:16px">{e(L["sponsor"])}</div><div style="padding-top:8px">{_btn(SPONSOR, L["sponsor_btn"], "#f1f5f9", "#0f172a")}</div></td></tr>
 </table></td></tr>

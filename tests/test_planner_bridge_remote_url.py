@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "smartbox"))
+import plan_contract
 import planner_bridge
 
 
@@ -30,7 +31,11 @@ def test_remote_url_sends_bearer_token_and_never_spawns():
             seen["auth"] = self.headers.get("Authorization")
             n = int(self.headers.get("Content-Length") or 0)
             seen["body"] = json.loads(self.rfile.read(n).decode("utf-8"))
-            resp = json.dumps({"pump_mode": "CHEAP", "target_room_temp": 21.0, "log": []}).encode("utf-8")
+            decision = plan_contract.stamp(
+                {"pump_mode": "CHEAP", "target_room_temp": 21.0, "log": []},
+                "1.0", "1.8.0",
+                (seen["body"].get("contract") or {}).get("request_id"))
+            resp = json.dumps(decision).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(resp)))

@@ -29,6 +29,8 @@ from datetime import datetime, timezone
 FRESH_S = 1800
 
 _WHY_CATEGORIES = (
+    ("inkompatibel", "incompatible"),
+    ("gammal plan", "stale"),
     ("prenumeration", "payment"),
     ("startar", "starting"),
     ("ogiltigt", "invalid"),
@@ -86,7 +88,7 @@ def _house_hash(get):
 def _why_category(why):
     text = str(why or "").strip().lower()
     if text in ("payment", "starting", "invalid", "http", "timeout",
-                "unreachable", "error"):
+                "unreachable", "error", "incompatible", "stale"):
         return text                      # redan en sparad kategori
     for needle, category in _WHY_CATEGORIES:
         if needle in text:

@@ -151,3 +151,52 @@ def test_concurrent_check_does_not_start_another_request():
         c.session.get.assert_not_called()
     finally:
         c.lock.release()
+
+
+def _config_response(version):
+    return response({'config': {'Env': [f'APP_VERSION={version}']}})
+
+
+def test_version_fallback_without_digest_is_plug_and_play():
+    # Baked image + APP_VERSION only: no manual digest configuration.
+    cfg = {'config': {'Env': ['APP_VERSION=1.1040']}}
+    m = {'schemaVersion': 2, 'mediaType': 'application/vnd.oci.image.manifest.v1+json',
+         'config': {'digest': digest(cfg)}, 'layers': []}
+    session = Mock()
+    session.get.side_effect = [response(m), _config_response('1.1040')]
+    env = {'EW_UPDATE_IMAGE': 'registry.example/team/ew:latest', 'APP_VERSION': '1.1031',
+           'EW_UPDATER_HEARTBEAT': '/nonexistent/updater_heartbeat.json'}
+    c = ImageUpdates(env, session, Mock(return_value=1000))
+    result = c.check()
+    assert result['status'] == 'update_available'
+    assert result['latest_version'] == '1.1040'
+
+
+def test_version_fallback_up_to_date_and_sha_equality():
+    cfg = {'config': {'Env': ['APP_VERSION=abc123']}}
+    m = {'schemaVersion': 2, 'mediaType': 'application/vnd.oci.image.manifest.v1+json',
+         'config': {'digest': digest(cfg)}, 'layers': []}
+    session = Mock()
+    session.get.side_effect = [response(m), _config_response('abc123')]
+    env = {'EW_UPDATE_IMAGE': 'registry.example/team/ew:latest', 'APP_VERSION': 'abc123',
+           'EW_UPDATER_HEARTBEAT': '/nonexistent/updater_heartbeat.json'}
+    c = ImageUpdates(env, session, Mock(return_value=1000))
+    assert c.check()['status'] == 'up_to_date'
+
+
+def test_running_digest_discovered_from_updater_heartbeat(tmp_path):
+    m = manifest()
+    heartbeat = tmp_path / 'updater_heartbeat.json'
+    heartbeat.write_text(json.dumps({'t': 1, 'containers': [
+        {'service': 'ewapp', 'repo': 'registry.example/team/ewapp',
+         'running_digest': 'sha256:' + 'b' * 64},
+        {'service': 'webdashboard', 'repo': 'registry.example/team/ew',
+         'running_digest': digest(m)}]}))
+    session = Mock()
+    session.get.side_effect = [response(m)]
+    env = {'EW_UPDATE_SERVICE': 'webdashboard', 'EW_UPDATER_HEARTBEAT': str(heartbeat)}
+    c = ImageUpdates(env, session, Mock(return_value=1000))
+    result = c.check()
+    assert result['status'] == 'up_to_date'
+    assert result['image'] == 'registry.example/team/ew:latest'
+    assert result['running_digest'] == digest(m)

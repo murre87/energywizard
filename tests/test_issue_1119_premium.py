@@ -23,6 +23,15 @@ def _premium(**extra):
             "planner_status": "active", "planner_email": "a@b.se", **extra}
 
 
+
+
+def _stamped(decision, wire):
+    """Fejkplaneraren stämplar kontraktkuvertet som den riktiga."""
+    import plan_contract
+    req = (wire or {}).get("contract") or {}
+    return plan_contract.stamp(decision, "1.0", "1.8.0",
+                               req.get("request_id"))
+
 def test_arbetar_bara_med_farsk_plan():
     out = _status(_premium(planner_last_ok_at=(NOW - timedelta(minutes=4)).isoformat(),
                            planner_last_ok_mode="remote"))
@@ -146,7 +155,7 @@ def test_bryggan_sparar_bevis_vid_svar_och_fallback(monkeypatch):
             return {"pump_target_temp": 21.0, "log": []}
 
     ok = planner_bridge.Bridge(mode="remote", url="https://x", token="t",
-                               post=lambda path, wire: {"pump_target_temp": 20.0, "log": []},
+                               post=lambda path, wire: _stamped({"pump_target_temp": 20.0, "log": []}, wire),
                                clock=lambda: 1000.0, echo=lambda *a: None)
     ok._set_planner_status = lambda s: None
     ok.evaluate(Engine(), {"current_price": 1.0})

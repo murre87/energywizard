@@ -118,3 +118,63 @@ def test_webben_har_checklista_till_vanster_och_jag_vet_inte():
     # Ingen Avancerat-sektion i guiden.
     assert "Avancerat" not in APP_JS[APP_JS.index("Installationsguide A"):
                                      APP_JS.index("async function runDiscovery")]
+
+
+# Punkt 2: guiden hittar utrustning sjalv, ett tryck godkar med
+# verkliga varden. Bara 3 av 454 nya hus fick utrustning sparad nar
+# sparknappen satt i sista av sex fragesteg.
+def test_forslag_hittad_utrustning_verkliga_namn_ett_tryck():
+    prop = install_guide.proposal({
+        "heat_pump": {"device_name": "Nibe S1255", "driver": "nibe"},
+        "solar": {"pv_power_entity": "sensor.sol_effekt"},
+        "power_meter": {"driver": "tibber_pulse",
+                        "entities": {"import_w": "sensor.pulse_effekt"}},
+        "cars": [{"device_name": "Kia Optima", "configured_kwh": 11.26}],
+        "chargers": [{"device_name": "Easee Home", "driver": "easee"}],
+    })
+    assert prop["found"] == 5 and prop["one_press"] is True
+    names = [r["name"] for r in prop["rows"]]
+    assert "Nibe S1255" in names and "Kia Optima" in names
+    car = next(r for r in prop["rows"] if r["kind"] == "elbil")
+    assert car["detail"] == "11.26 kWh" and car["needs_input"] is False
+    meter = next(r for r in prop["rows"] if r["kind"] == "elmätare")
+    assert meter["detail"] == "sensor.pulse_effekt"
+
+
+def test_forslag_bil_utan_kwh_gissas_aldrig():
+    prop = install_guide.proposal(
+        {"cars": [{"device_name": "Zeekr 001"}]})
+    assert prop["one_press"] is False
+    assert prop["rows"][0]["needs_input"] is True
+    assert prop["rows"][0]["step"] == "bil_laddare"
+
+
+def test_forslag_tom_skanning_ingen_banner():
+    assert install_guide.proposal({}) == {
+        "rows": [], "found": 0, "one_press": False}
+    guide = install_guide.build_guide({}, known={}, progress=None)
+    assert guide["proposal"]["found"] == 0
+
+
+def test_guide_banner_ett_tryck_och_tyst_fel_borta():
+    assert "guide-save-all" in APP_JS
+    assert "Ett tryck sparar allt hittat" in APP_JS
+    # Misslyckad auto-sokning far aldrig tystna kortet.
+    assert "Sökningen misslyckades. Ingenting är sparat." in APP_JS
+    assert "approveretry" in APP_JS
+
+
+def test_nya_texter_finns_pa_alla_sprak():
+    import json
+    texts = [
+        "Ett tryck sparar allt hittat — stegen nedan är för den som "
+        "vill kontrollera själv. Styrningen börjar i skuggläge och "
+        "blir skarp först när verifieringen är grön.",
+        "Sökningen misslyckades. Ingenting är sparat.",
+    ]
+    for lang in ("ar", "cs", "de", "en", "fr", "he", "id", "is",
+                 "it", "ja", "pt", "ro", "vi", "zh"):
+        data = json.loads((ROOT / "smartbox" / "i18n"
+                           / f"{lang}.json").read_text(encoding="utf-8"))
+        for text in texts:
+            assert data.get(text), (lang, text)

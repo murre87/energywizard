@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-assistent - EnergyWizard</title>
+<meta name="description" content="Koppla Claude, ChatGPT, Gemini, Cursor, Muse eller Antigravity till ditt hus via MCP. Läsande som standard.">
+<link rel="icon" type="image/png" href="../energywizard-icon-512.png">
+<link rel="stylesheet" href="../style.css?v=3">
+<style>table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:.45rem .35rem;overflow-wrap:break-word}th:first-child,td:first-child{width:27%}th:last-child,td:last-child{width:24%}</style>
+<script src="../lang-choice.js?v=1" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="dot"></span> EnergyWizard</a>
+    <nav class="top"><a href="../ai-assistent/">AI-assistent</a> <a href="../support/">Support</a> <a href="../privacy/">Integritet</a> <a href="../terms/">Villkor</a> <span class="langswitch"><a class="on" href="#">SV</a><a href="../en/ai-assistant/">EN</a></span></nav>
+  </div>
+</header>
+<div class="wrap">
+<article class="post">
+  <h1>AI-assistent: fråga ditt hus</h1>
+  <div class="meta">Uppdaterad 2027-01-01. Gäller MCP-anslutningen mellan din AI-assistent och ditt eget hus.</div>
+  <p>EnergyWizard styr värme, varmvatten, elbilsladdning och — om huset har ett — husbatteri till de
+  billigaste timmarna, utan att ge upp komforten. Med AI-anslutningen kan du fråga på vanlig svenska:
+  hur mycket huset drar just nu, var elen kommer ifrån, vad planen är i natt och varför, vad
+  styrningen har sparat den här månaden och om något i huset ser osunt ut.</p>
+
+  <h2>Behörigheter — ärligt och enkelt</h2>
+  <table>
+    <tr><th>Typ</th><th>Vad assistenten får göra</th><th>Standard?</th></tr>
+    <tr><td><strong>Läs (read)</strong></td><td>Live-effekt och energiflöden, nattens plan och varför,
+    historik, husets hälsa, märkta besparingssiffror.</td><td>Ja — standard</td></tr>
+    <tr><td><strong>Diagnostik</strong></td><td>Djupare felsökningsdata om husets enheter.</td>
+    <td>Nej — du beviljar separat, med utgångstid</td></tr>
+    <tr><td><strong>Styrning (tillfällig)</strong></td><td>Tillfälliga åtgärder, till exempel
+    &quot;starta billaddningen nu&quot;.</td><td>Nej — du beviljar separat, med utgångstid</td></tr>
+    <tr><td><strong>Bestående ändringar</strong></td><td>Aldrig direkt. Blir ett förslag som du
+    bekräftar i EnergyWizard-appen.</td><td>Alltid din bekräftelse</td></tr>
+  </table>
+  <p>Åtkomsten är ägargodkänd och kan <strong>återkallas när som helst</strong> i appen
+  (Inställningar → AI-assistent). En återkallad token nekas direkt. Anslutningen kostar inget extra;
+  den öppna AGPL-grunden är gratis för alltid och Premium (molnplanering) är gratis i minst 30 dagar
+  och därefter 49 kr/månad eller 399 kr/år, först när en besparing syns. Ingen reklam, ingen
+  dataförsäljning — se <a href="../privacy/">integritetspolicyn</a>.</p>
+
+  <h2>Exempelfrågor</h2>
+  <ul>
+    <li>&quot;Hur mycket drar huset just nu, och var kommer elen ifrån?&quot; (läs)</li>
+    <li>&quot;Vad är planen i natt, och varför?&quot; (läs)</li>
+    <li>&quot;Vad har styrningen sparat den här månaden?&quot; (läs)</li>
+    <li>&quot;Ser något osunt ut i huset just nu?&quot; (läs/diagnostik)</li>
+    <li>&quot;Visa min energihistorik för de senaste 7 dagarna.&quot; (läs)</li>
+    <li>&quot;Starta billaddningen nu.&quot; (endast med styrningsbehörighet)</li>
+    <li>&quot;Föreslå lägre innetemperatur på natten.&quot; (förslag — du bekräftar i appen)</li>
+  </ul>
+
+  <h2>Anslut din assistent</h2>
+  <p>Den gemensamma MCP-adressen för alla hus är <code>https://energywizzard.profitalgos.com/planner/mcp</code>.
+  Parningskoden i EnergyWizard-appen under Inställningar → AI-assistent avgör vilket hus som kopplas.
+  Dela aldrig parningskoden offentligt och klistra aldrig in tokens i chattar.
+  Stegen nedan är samma mönster överallt: lägg till EnergyWizard som MCP-server i assistenten,
+  logga in, välj hus och godkänn läsande åtkomst. Diagnostik och styrning beviljar du efteråt,
+  separat och med utgångstid, om du vill.</p>
+  <ul>
+    <li><strong>Claude:</strong> Lägg till som egen connector (custom connector) med den gemensamma MCP-adressen, logga in och godkänn läsande åtkomst.</li>
+    <li><strong>ChatGPT:</strong> Lägg till MCP-servern med den gemensamma adressen där ChatGPT erbjuder
+    egna appar/connectors, logga in och godkänn läsande åtkomst.</li>
+    <li><strong>Gemini:</strong> Anslut MCP-servern med den gemensamma adressen i Geminis
+    anslutningsinställningar, logga in och godkänn läsande åtkomst.</li>
+    <li><strong>Cursor:</strong> Lägg till servern i Cursors MCP-inställningar
+    (<code>mcp.json</code>) med den gemensamma adressen, logga in och godkänn läsande åtkomst.</li>
+    <li><strong>Muse:</strong> Lägg till connectorn med den gemensamma MCP-adressen i Muse-inställningarna,
+    logga in och godkänn läsande åtkomst.</li>
+    <li><strong>Antigravity:</strong> Öppna Plugins → Installed → MCP Servers → Add MCP Server →
+    Custom (syns inte MCP Servers: Settings → General → Interface Layout → Software Engineering),
+    klistra in den gemensamma MCP-adressen, välj Authenticate och godkänn läsande åtkomst. I Antigravity CLI
+    går det också med <code>agy mcp add</code> mot samma adress. Antigravity är en utvecklarmiljö —
+    samma behörigheter gäller: läsande som standard, resten separat med utgångstid.</li>
+  </ul>
+  <p><strong>Ärligt om läget:</strong> kataloglistningar (färdiga &quot;Anslut&quot;-knappar i
+  assistenternas kataloger) förbereds, men tills de är publicerade är vägen ovan — egen
+  MCP-server med den gemensamma adressen — den som gäller. Lovar en katalog något annat än den här sidan,
+  är det den här sidan som stämmer.</p>
+
+  <h2>Säkerhet i praktiken</h2>
+  <ul>
+    <li>Ge bara de behörigheter du behöver; styrning med kort utgångstid räcker oftast.</li>
+    <li>Bestående ändringar kräver alltid din bekräftelse i appen — en assistent kan aldrig
+    smyga in dem.</li>
+    <li>Återkalla åtkomst för assistenter du slutat använda.</li>
+    <li>Overifierad hårdvara körs i skuggläge först; assistenten ska säga det när det gäller.</li>
+  </ul>
+  <p>Problem? Se <a href="../support/">Support</a>. Villkor: <a href="../terms/">Villkor</a>.</p>
+</article>
+</div>
+<script src="../chat-widget.js?v=3" defer></script>
+</body>
+</html>

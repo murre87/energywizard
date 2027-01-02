@@ -316,6 +316,9 @@ _SUMMARY_MISSING = decision_summary.missing_devices(
 _spa_filter = spa_filter.Policy(((house_cfg.get("spa") or {}).get("filter")))
 import contact_watch as _contact_watch_mod   # larm när bil/laddbox/sol/elmätare tystnar (robusthet 2026-12-18)
 _contact_watch = _contact_watch_mod.ContactWatch()
+import dead_sensors as _dead_sensors   # döda givare sol/värme/inne/laddbox: upptäck, väck läsande, rensa varning (punkt 3)
+_dead_watch = _dead_sensors.WakeWatch()
+_dead_state_key = None   # senast skrivna varningstillstånd (utan ts), skriv bara vid ändring
 if _spa_filter.enabled:
     print(f"Spabadets filtercykel: {'styr' if _spa_filter.control else 'skugga'}")
 battery_driver = _build_or_null("Batteriet", house_config.build_battery_driver, house_config.NullBatteryDriver)
@@ -2352,7 +2355,13 @@ while True:
                 pass
             _publish_ftw_status()                           # FTW-enheter som inte svarar syns på Översikt (#184-#186)
             try:
+                import update_trial
+                update_trial.boot_self_check(os.environ.get("APP_VERSION", ""))
                 import update_check
+                # Autouppdatering på som standard för alla (opt-out):
+                # tillägget ber HA installera med backup i lugnt nattfönster.
+                # Docker sköts av uppdateringsvakten, aldrig härifrån.
+                update_trial.maybe_auto_addon(update_check.status())
                 update_check.notify_if_new()                # en avisering per ny version (kollas högst var sjätte timme)
                 update_check.notify_android_if_new()        # ny Android-APK aviseras en gång per version
             except Exception:
@@ -3098,6 +3107,39 @@ while True:
                             homeassistant.sensor_config().get("indoor") or []))
             except Exception as _sge:
                 print(f"⚠️ Skarp-grinden hoppade över: {_sge}")
+            # Döda givare (punkt 3): sol/värme/innetemp/laddbox som är
+            # unavailable/frusna. Räknas om varje varv; varningen skrivs
+            # till ew_settings så webb/app visar samma sanning och den
+            # försvinner av sig själv när givaren svarar med levande,
+            # rörligt värde. Väckningen är bara läsning
+            # (homeassistant.update_entity i tråd, nådatid + backoff i
+            # dead_sensors) — ingen styrning, så den sker även i
+            # skuggläge. Okänt läge (inga HA-states) rör ingenting:
+            # ingen varning rensas på gissning.
+            try:
+                _dead_findings = _dead_sensors.find(
+                    house_cfg, homeassistant.states_snapshot(fetch=False),
+                    indoor_sensors=_indoor_sensors)
+                if _dead_findings is not None:
+                    _dead_out = _dead_watch.update(_dead_findings)
+                    for _ent in _dead_out["wake"]:
+                        print(f"📡 Död givare: ber Home Assistant läsa av {_ent} igen")
+                        threading.Thread(
+                            target=homeassistant.refresh_entity,
+                            args=(_ent,), daemon=True).start()
+                    for _rec in _dead_out["recovered"]:
+                        print(f"✅ {_rec.get('label') or _rec.get('entity')} "
+                              "svarar igen — varningen är rensad.")
+                    _dead_public = _dead_sensors.public_state(
+                        _dead_findings, _dead_out["attempts"])
+                    _dead_key = repr(
+                        (_dead_public or {}).get("rows"))
+                    if _dead_key != _dead_state_key:
+                        _dead_state_key = _dead_key
+                        _ew_settings.update(
+                            **{_dead_sensors.SETTING_KEY: _dead_public})
+            except Exception as _dse:
+                print(f"⚠️ Döda-givare-vakten hoppade över: {_dse}")
             # Pumpen lever om den svarar med något mätvärde - inte bara utetemperatur (#204: en climate-pump utan utegivare
             # räknades som tappad kontakt i all evighet, och vakthunden tvingade 21 °C och visade det som status)
             _pump_ok = bool(pump_data) and any(isinstance(v, (int, float)) and not isinstance(v, bool)

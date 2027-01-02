@@ -5,4 +5,7 @@
     <string name="widget_energy_desc">Visar aktuellt elpris, live-flöde och besparing.</string>
     <string name="widget_car_label">EnergyWizard – Elbil</string>
     <string name="widget_car_desc">Visar bilens laddnivå, nästa laddfönster och snabbknappar för laddning.</string>
+    <string name="auto_update_title">Autouppdatering</string>
+    <string name="auto_update_desc">Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv.</string>
+    <string name="auto_update_not_active">Autouppdatering är avstängd i den här installationen.</string>
 </resources>

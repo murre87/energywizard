@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=3"><link rel="stylesheet" href="site.css?v=3">
 </head>
 <body class="site">
-<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1D6FB8"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#FFFFFF"/></svg> EnergyWizard</a><nav class="links"><a href="#plugandplay">Plug and play</a><a href="#funktioner">Funktioner</a><a href="#besparing">Siffror</a><a href="#utrustning">Utrustning</a><a href="#premium">Premium</a><a href="#installera">Installera</a><a href="#android">App</a><a href="nyheter.html">Changelog</a><a href="kunskapsbank/">Kunskapsbank</a><a href="homey.html">Homey</a><a href="homey-guide.html">Homey-guide</a></nav><details class="langmenu"><summary aria-label="Language">🌐 <span class="langname">Svenska</span><span class="langcode">SV</span></summary><nav class="langlist" aria-label="Language"><a class="lang" href="en/">English</a> <a class="lang" href="fr/">Français</a> <a class="lang" href="it/">Italiano</a> <a class="lang" href="he/">עברית</a> <a class="lang" href="ja/">日本語</a> <a class="lang" href="ro/">Română</a> <a class="lang" href="zh/">繁體中文</a> <a class="lang" href="is/">Íslenska</a> <a class="lang" href="de/">Deutsch</a> <a class="lang" href="ar/">العربية</a> <a class="lang" href="id/">Bahasa Indonesia</a> <a class="lang" href="vi/">Tiếng Việt</a> <a class="lang" href="pt/">Português</a> <a class="lang" href="cs/">Čeština</a></nav></details><a class="btn2 small" href="#beta">Bli betatestare</a></div></header>
+<header class="top2"><div class="top-in"><a class="brand2" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1D6FB8"/><path d="M18.5 5 9 18h6l-1.5 9L23 14h-6z" fill="#FFFFFF"/></svg> EnergyWizard</a><nav class="links"><a href="#plugandplay">Plug and play</a><a href="#funktioner">Funktioner</a><a href="#besparing">Siffror</a><a href="#utrustning">Utrustning</a><a href="#premium">Premium</a><a href="#installera">Installera</a><a href="#android">App</a><a href="nyheter.html">Changelog</a><a href="kunskapsbank/">Kunskapsbank</a><a href="homey.html">Homey</a><a href="homey-guide.html">Homey-guide</a><a href="demo/">Demo</a></nav><details class="langmenu"><summary aria-label="Language">🌐 <span class="langname">Svenska</span><span class="langcode">SV</span></summary><nav class="langlist" aria-label="Language"><a class="lang" href="en/">English</a> <a class="lang" href="fr/">Français</a> <a class="lang" href="it/">Italiano</a> <a class="lang" href="he/">עברית</a> <a class="lang" href="ja/">日本語</a> <a class="lang" href="ro/">Română</a> <a class="lang" href="zh/">繁體中文</a> <a class="lang" href="is/">Íslenska</a> <a class="lang" href="de/">Deutsch</a> <a class="lang" href="ar/">العربية</a> <a class="lang" href="id/">Bahasa Indonesia</a> <a class="lang" href="vi/">Tiếng Việt</a> <a class="lang" href="pt/">Português</a> <a class="lang" href="cs/">Čeština</a></nav></details><a class="btn2 small" href="#beta">Bli betatestare</a></div></header>
 <style>
 .a17hero{background:#0b2239;color:#fff;border-bottom:1px solid #0b2239}
 .a17hero .hero-in{max-width:var(--max);margin:0 auto;padding:56px var(--gut) 48px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;box-sizing:border-box}
@@ -139,7 +139,7 @@
     <p class="note">Du ska inte behöva veta vilka entiteter som är rätt. EnergyWizard söker, föreslår och förklarar varför — och säger rakt ut när något är overifierat.</p>
     <div class="grid cols-2">
       <div class="card"><h3>🔎 Sök i mitt hem</h3><div class="note">En knapp söker i Home Assistant, MQTT, Modbus och på det lokala nätverket. Samma enhet som hittas på flera vägar blir <b>ett kort</b> med en rekommendation och en mening om varför just den vägen väljs. Aldrig dubbel styrning: en väg styr, övriga läser eller ligger i reserv. Vill du välja givare själv gör du det <b>i samma kort</b> — det finns ingen separat, gömd väg.</div></div>
-      <div class="card"><h3>🧪 102 drivrutiner provas läsande</h3><div class="note">De inbyggda drivrutinerna provas mot enheterna på ditt nätverk <b>utan att skriva något</b>. Träffen visar uppmätta värden, så du ser att det är rätt enhet innan du godkänner. Overifierad drivrutin märks som overifierad och börjar alltid i skuggläge.</div></div>
+      <div class="card"><h3>🧪 103 drivrutiner provas läsande</h3><div class="note">De inbyggda drivrutinerna provas mot enheterna på ditt nätverk <b>utan att skriva något</b>. Träffen visar uppmätta värden, så du ser att det är rätt enhet innan du godkänner. Overifierad drivrutin märks som overifierad och börjar alltid i skuggläge.</div></div>
       <div class="card"><h3>✅ Verifiering före skarp styrning</h3><div class="note">Innan systemet får styra skarpt går du igenom en checklista med de faktiska värdena: mäter, styr, skydd och avtal. Saknas en lastmätare stoppas skarp styrning; saknas en innegivare varnas det men du kan godkänna. Knappen för skarp styrning sitter alltid uppe till höger, även i skuggläge.</div></div>
       <div class="card"><h3>🌗 Skuggrapport efter 14 dagar</h3><div class="note">Börja i skuggläge: systemet planerar men rör ingenting. Efter 14 dagar får du beslutet först — vad styrningen hade sparat, märkt som simulering med osäkerhetsintervall, styrning och solel var för sig. Sedan väljer du: gå skarpt eller stanna 14 dagar till.</div></div>
       <div class="card"><h3>🩹 Fel hittas och förklaras</h3><div class="note">Det som finns idag: <b>Sök i mitt hem</b> körs när du trycker, en <b>förkontroll</b> (token, klocka, version, länkar) visar vad som hindrar installationen, en <b>diskvakt</b> varnar långt före full disk, och vid fel finns <b>Skicka loggen</b> där felet visas. Automatisk omsökning efter uppdatering och att systemet själv följer en entitet som bytt namn är <b>inte byggt än</b> (öppen issue #1021) — det lovar vi inte förrän det finns.</div></div>
@@ -222,142 +222,7 @@
       <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Overifierad</b> — skuggläge först tills den bevisats på hårdvara</span>
       <span class="eq-legend-item"><i class="eq-dot read"></i> <b>Läser</b> — visar &amp; planerar (styr ej)</span>
     </div>
-    <div class="eq-grid" id="eqgrid">
-      <div class="card eq-card wide" data-cat="battery">
-        <div class="eq-card-head"><h3>🔋 Husbatteri</h3><span class="eq-count">Styr &amp; läser</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>SAJ <small>H2/HS2/HS3 (läser hårdvaruverifierat)</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solax <small>Gen2 &amp; Gen4–6</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Growatt</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>FoxESS</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solis <small>solis_modbus</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fronius Gen24</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>HomeWizard <small>Plug-In Battery</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>GoodWe</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>SolarEdge</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Huawei Luna <small>egen drivrutin med håll, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sonnen</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Victron ESS</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow SH <small>även dubbla växelriktare, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sigenergy</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Solinteg</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Emaldo</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Kostal Plenticore <small>bara håll</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tesla Powerwall <small>laddar fullt</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Enphase IQ <small>laddar fullt</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Felicity</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>GivEnergy</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Ferroamp <small>kan styra, overifierad — skuggläge först, opt-in</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Pixii</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Deye / Sunsynk <small>Modbus/FTW</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Atmoce · Sofar · KSTAR · VARTA · AlphaESS <small>Modbus/FTW</small></span>
-        </div>
-        <div class="eq-callout">
-          <span><b>Batteriet bakom växelriktaren</b> (Pylontech, BYD, Dyness …) styrs via växelriktaren, inte batterimärket.</span>
-          <a href="kunskapsbank/husbatteri.html">Se hela batteritabellen →</a>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="heatpump">
-        <div class="eq-card-head"><h3>🌡️ Värmepump</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Thermia <small>Husdata H66</small></span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Alla med <code>climate</code> <small>Home Assistant</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE S-serien <small>lokalt API</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>NIBE <small>nibegw / myUplink</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Bosch · Atlantic · Daikin <small>myUplink</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>IVT / Bosch Rego 6xx <small>Husdata</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Panasonic Aquarea <small>HeishaMon</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Thermia <small>ThermIQ</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Thermia Sigrin / Calibra / Atlas <small>overifierad — skuggläge först</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Qvantum QE-6 <small>overifierad — skuggläge först</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>NIBE F370 / F730 <small>preset, overifierad — skuggläge först</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Direktel / luft-luft <small>via HA, komfortband</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="solar">
-        <div class="eq-card-head"><h3>☀️ Solceller</h3><span class="eq-count">Läser &amp; exportgräns</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>SolarEdge <small>HA</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Huawei SUN2000</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Growatt</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Sungrow</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Fronius</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Solis · Solplanet · Sigenergy <small>exportgräns</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>SMA · Enphase · GoodWe · APsystems · Kostal</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Deye · Victron · Ferroamp · Solax</span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>SAJ · Solinteg · Atmoce · Sofar · KSTAR · AlphaESS <small>FTW</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>OpenDTU / Hoymiles <small>FTW</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="car">
-        <div class="eq-card-head"><h3>🚗 Elbil</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Tesla</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Nissan</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Polestar <small>läser via HA, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zeekr 7X <small>via HA, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Alla bilar i HA <small>Volvo, VW, Škoda, Kia …</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="charger">
-        <div class="eq-card-head"><h3>🔌 Laddbox</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Easee</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>OCPP <small>Charge Amps, cFos, FoxESS …</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Sungrow <small>ha-modbus-manager</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Generisk <small>switch / number</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Zaptec <small>max laddström + laddeffekt, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Fox ESS A-serien <small>OCPP 1.6J eller Modbus, overifierad</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>go-e <small>via HA</small></span>
-          <span class="eq-chip read"><i class="eq-dot read"></i>Alfen · KEBA · Mennekes · Zappi <small>FTW-drivrutin, läser</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="meter">
-        <div class="eq-card-head"><h3>⚡ Elmätare</h3><span class="eq-count">Läser</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Tibber Pulse</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>HomeWizard P1</span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>P1 / HAN-mätare <small>effekt i HA</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="spa">
-        <div class="eq-card-head"><h3>🛁 Spabad</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Gecko</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Balboa</span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Shelly-relä</span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="other">
-        <div class="eq-card-head"><h3>💡 Lampor &amp; smarta uttag</h3><span class="eq-count">Styr</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip live"><i class="eq-dot live"></i>Lampor i HA <small>egen flik + appknappar, ej prisstyrda</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Smarta uttag <small>opt-in-grupper, kritiska laster undantas</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Broadlink RM4 Mini <small>via SmartIR, läge antas</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-card" data-cat="other">
-        <div class="eq-card-head"><h3>🏠 Homey &amp; samordning</h3><span class="eq-count">Beta</span></div>
-        <div class="eq-chips">
-          <span class="eq-chip read"><i class="eq-dot read"></i>Homey <small>beta, overifierad, skuggläge först — aldrig lås/larm</small></span>
-          <span class="eq-chip ctrl"><i class="eq-dot ctrl"></i>Tibber Grid Rewards <small>samordning med premium + opt-in, se Premium</small></span>
-          <span class="eq-chip live"><i class="eq-dot live"></i>Månadsrapport <small>kvitto per månad, PDF; mejl kräver egen SMTP</small></span>
-        </div>
-      </div>
-
-      <div class="card eq-empty" id="eqempty" hidden>Inga märken matchade din sökning.</div>
-    </div>
-    <h3 style="margin-top:28px" id="fabrikat">Alla fabrikat</h3>
-    <p class="note">Bara tillverkarna, utan modellnamn. Vad som styrs och vad som bara läses står i korten ovan.</p>
-    <div class="card"><div class="tier"><b>🌡️ Värmepump</b><span>Atlantic · Bosch · Daikin · IVT · NIBE (även F370/F730) · Panasonic · Qvantum · Thermia (även Sigrin) · direktel/luft-luft · alla med en klimatentitet i Home Assistant</span><b>🔋 Husbatteri</b><span>AlphaESS · Deye · Emaldo · Enphase · Ferroamp · Fox ESS · Fronius · GivEnergy · GoodWe · Growatt · HomeWizard · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Sonnen · Sungrow · Sunsynk · Tesla · Varta · Victron</span><b>☀️ Solceller</b><span>AlphaESS · APsystems · Deye · Enphase · Ferroamp · Fox ESS · Fronius · GoodWe · Growatt · Hoymiles · Huawei · Kostal · KSTAR · Pixii · SAJ · Sigenergy · SMA · Sofar · SolarEdge · Solax · Solinteg · Solis · Solplanet · Sungrow · Victron</span><b>⚡ Elmätare</b><span>HomeWizard · Tibber · alla P1/HAN-mätare som finns i Home Assistant</span><b>🚗 Elbil</b><span>Nissan · Polestar · Tesla · Zeekr · alla bilar som finns i Home Assistant (t.ex. Kia, Škoda, Volkswagen, Volvo)</span><b>🔌 Laddbox</b><span>Charge Amps · cFos · Easee · Fox ESS · go-e · Sungrow · Zaptec · alla OCPP-laddboxar</span><b>💡 Övrigt</b><span>lampor och smarta uttag i Home Assistant · Broadlink (SmartIR) · Homey (beta)</span><b>🛁 Spabad</b><span>Balboa · Gecko · Shelly (relä)</span></div></div>
+    <div class="eq-grid" id="eqgrid"><noscript><div class="card eq-card wide"><p class="note"><a href="https://github.com/murre87/energywizard/blob/main/docs/markeslista.md">markeslista.md</a></p></div></noscript></div>
     <h3 style="margin-top:28px">Vad som faktiskt körs</h3>
     <p class="note" id="equipnote">Märken hos installationerna, ur den anonyma telemetrin (bara tillverkare och antal, aldrig modell eller vem).
       Märket kommer från Home Assistants enhetsregister: det visar vad som finns i husen, inte att allt styrs.</p>
@@ -420,9 +285,9 @@
     <div class="kicker">Installera</div>
     <h2>Installera på 2 minuter, utan att skriva YAML själv.</h2>
     <p class="note">Svara på frågorna så skrivs en docker-compose.yml åt dig, med rätt nätverk från början. Allt räknas i din webbläsare, inga svar skickas någonstans.</p>
-    <form id="composeForm" class="compose-form"><fieldset class="compose-q"><legend>Kör du Home Assistant?</legend><label><input type="radio" name="ha" value="haos" checked> <span>Ja, Home Assistant OS eller Supervised</span></label><label><input type="radio" name="ha" value="docker"> <span>Ja, i Docker på samma dator</span></label><label><input type="radio" name="ha" value="other"> <span>Ja, på en annan dator</span></label><label><input type="radio" name="ha" value="none"> <span>Nej</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>MQTT, så att EnergyWizard syns som enheter i Home Assistant?</legend><label><input type="radio" name="mqtt" value="ha" checked> <span>Använd den broker jag redan har</span></label><label><input type="radio" name="mqtt" value="new"> <span>Starta en egen broker här</span></label><label><input type="radio" name="mqtt" value="none"> <span>Ingen MQTT</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Ska EnergyWizard själv leta upp utrustning på ditt nätverk?</legend><label><input type="radio" name="lan" value="yes" checked> <span>Ja (rekommenderas, host-nätverk)</span></label><label><input type="radio" name="lan" value="no"> <span>Nej, bara de portar jag öppnar</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Uppdatera automatiskt?</legend><label><input type="radio" name="update" value="no" checked> <span>Nej, jag uppdaterar själv</span></label><label><input type="radio" name="update" value="yes"> <span>Ja, var sjätte timme till senaste versionen (ingen automatisk återställning om en version krånglar)</span></label></fieldset></form>
+    <form id="composeForm" class="compose-form"><fieldset class="compose-q"><legend>Kör du Home Assistant?</legend><label><input type="radio" name="ha" value="haos" checked> <span>Ja, Home Assistant OS eller Supervised</span></label><label><input type="radio" name="ha" value="docker"> <span>Ja, i Docker på samma dator</span></label><label><input type="radio" name="ha" value="other"> <span>Ja, på en annan dator</span></label><label><input type="radio" name="ha" value="none"> <span>Nej</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>MQTT, så att EnergyWizard syns som enheter i Home Assistant?</legend><label><input type="radio" name="mqtt" value="ha" checked> <span>Använd den broker jag redan har</span></label><label><input type="radio" name="mqtt" value="new"> <span>Starta en egen broker här</span></label><label><input type="radio" name="mqtt" value="none"> <span>Ingen MQTT</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Ska EnergyWizard själv leta upp utrustning på ditt nätverk?</legend><label><input type="radio" name="lan" value="yes" checked> <span>Ja (rekommenderas, host-nätverk)</span></label><label><input type="radio" name="lan" value="no"> <span>Nej, bara de portar jag öppnar</span></label></fieldset><fieldset class="compose-q compose-docker-only"><legend>Uppdatera automatiskt?</legend><label><input type="radio" name="update" value="yes" checked> <span>Ja, på som standard: nya versioner installeras på natten, provas och rullas själv tillbaka om en version krånglar</span></label><label><input type="radio" name="update" value="no"> <span>Nej, jag uppdaterar själv</span></label></fieldset></form>
     <div id="composeHaos" class="card" hidden><h3>Tillägget i Home Assistant</h3><div class="note" data-haos-text></div><div class="btnrow" style="margin-top:12px"><a class="btn2" id="composeAddon" href="#" rel="noopener">Lägg till i Home Assistant</a></div></div>
-    <p class="note">Uppdaterar du själv väljer du version och tidpunkt. Automatisk uppdatering (Watchtower) hämtar senaste versionen var sjätte timme utan att fråga och utan automatisk återställning — vill du kunna gå tillbaka, pinna en version i compose-filen (t.ex. <code>ghcr.io/murre87/energywizard:1.2.355</code>) i stället för <code>latest</code>. Tillägget i Home Assistant stöder amd64 och aarch64 (64-bitars Raspberry Pi), inte 32-bitars armv7, och har ännu inte körts mot en riktig Supervisor-installation — det är märkt overifierat tills en HAOS-testare bevisat flödet. <b>Avinstallera:</b> slå först på skuggläge (eller stäng av styrningen) och låt systemet släppa prylarna innan du tar bort containern/tillägget — annars kan en laddbox eller pump stå kvar i det läge EnergyWizard senast satte.</p>
+    <p class="note">Autouppdatering är påslaget som standard: nya versioner installeras på natten, provas och rullas själv tillbaka (automatisk återställning) om en version krånglar, och en version som fallit provas aldrig automatiskt igen. Stäng av i appens inställningar om du hellre väljer version och tidpunkt själv. Tillägget i Home Assistant stöder amd64 och aarch64 (64-bitars Raspberry Pi), inte 32-bitars armv7, och har ännu inte körts mot en riktig Supervisor-installation — det är märkt overifierat tills en HAOS-testare bevisat flödet. <b>Avinstallera:</b> slå först på skuggläge (eller stäng av styrningen) och låt systemet släppa prylarna innan du tar bort containern/tillägget — annars kan en laddbox eller pump stå kvar i det läge EnergyWizard senast satte.</p>
     <div id="composeOut"><pre id="composeYaml" class="compose-yaml" aria-label="Genererad docker-compose.yml"></pre>
       <div class="btnrow"><button type="button" class="btn2" id="composeCopy">Kopiera</button> <a class="btn2 ghost" id="composeDownload" download="docker-compose.yml" href="#">Ladda ner docker-compose.yml</a></div></div>
   </section>
@@ -497,10 +362,13 @@
 </main>
 <footer>
     EnergyWizard byggs med fokus på lägsta möjliga snittpris utan komforttapp – öppen kärna och drivrutiner på
-    <a href="https://github.com/murre87/energywizard">GitHub</a> · <a href="privacy.html">Integritetspolicy</a>.
+    <a href="https://github.com/murre87/energywizard">GitHub</a>.<br>
+    <a href="ai-assistent/">AI-assistent</a> · <a href="support/">Support</a> ·
+    <a href="privacy/">Integritet</a> · <a href="terms/">Villkor</a>
   </footer>
 
 <script src="app.js"></script>
+<script src="driver-catalog.js"></script>
 <script src="compose.js"></script>
 <div class="a17sticky"><span>−17 % på elen i ett riktigt hus</span><a href="#installera">Kom igång</a></div>
 <script src="chat-widget.js?v=3" defer></script>

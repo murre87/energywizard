@@ -1,34 +1,34 @@
 {
-  "generated_at": "2026-12-31T04:21:15.869428Z",
+  "generated_at": "2027-01-02T04:20:56.740132Z",
   "since": "2026-03-26",
-  "days_covered": 266,
-  "total_kwh_bought": 12126.0,
-  "price_timing_saved_kr": 2853.0,
+  "days_covered": 268,
+  "total_kwh_bought": 12294.0,
+  "price_timing_saved_kr": 2863.0,
   "price_timing_pct_cheaper": 16.0,
   "method": "total_benefit_incl_vat",
   "solar": {
-    "value_kr": 2550.0,
-    "kwh": 1824.0
+    "value_kr": 2532.0,
+    "kwh": 1810.0
   },
   "solar_flexible_load": {
-    "ev_kwh": 253.0,
+    "ev_kwh": 245.0,
     "spa_kwh": 47.0,
-    "value_kr": 208.0
+    "value_kr": 204.0
   },
   "benefit_items": [
     {
       "key": "timing",
-      "kr": 2853.0,
-      "kwh": 12126.0
+      "kr": 2863.0,
+      "kwh": 12294.0
     },
     {
       "key": "solar_self",
-      "kr": 4623.0,
-      "kwh": 3734.0
+      "kr": 4627.0,
+      "kwh": 3736.0
     },
     {
       "key": "solar_sold",
-      "kr": 3317.0,
+      "kr": 3284.0,
       "kwh": 7596.0
     },
     {
@@ -39,14 +39,14 @@
     {
       "key": "support",
       "kr": 914.0,
-      "kwh": 5675.0
+      "kwh": 5744.0
     }
   ],
-  "steering_kr": 3161.0,
-  "total_saved_kr": 12015.0,
+  "steering_kr": 3171.0,
+  "total_saved_kr": 11996.0,
   "savings_level": "fixed",
-  "saved_kr_per_month_avg": 1293.0,
-  "steering_kr_per_month_avg": 368.0,
+  "saved_kr_per_month_avg": 1280.0,
+  "steering_kr_per_month_avg": 366.0,
   "saved_kr_per_year_avg": null,
   "heating": {
     "generated_at": "2026-12-20T17:38:15.623325+00:00",
@@ -75,13 +75,13 @@
     },
     {
       "month": "2026-06",
-      "timing_kr": 69.0,
-      "solar_kr": 54.0
+      "timing_kr": 68.0,
+      "solar_kr": 35.0
     },
     {
       "month": "2026-07",
       "timing_kr": -6.0,
-      "solar_kr": 389.0
+      "solar_kr": 385.0
     },
     {
       "month": "2026-08",
@@ -105,8 +105,13 @@
     },
     {
       "month": "2026-12",
-      "timing_kr": 634.0,
-      "solar_kr": 151.0
+      "timing_kr": 643.0,
+      "solar_kr": 153.0
+    },
+    {
+      "month": "2027-01",
+      "timing_kr": 2.0,
+      "solar_kr": 2.0
     }
   ]
 }

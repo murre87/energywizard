@@ -23,6 +23,15 @@ import planner_throttle  # noqa: E402
 
 # ---------- 2: guard ----------
 
+
+
+def _stamped(decision, wire):
+    """Fejkplaneraren stämplar kontraktkuvertet som den riktiga."""
+    import plan_contract
+    req = (wire or {}).get("contract") or {}
+    return plan_contract.stamp(decision, "1.0", "1.8.0",
+                               req.get("request_id"))
+
 def test_guard_stops_after_threshold_not_170():
     now = [1000.0]
     g = command_guard.CommandGuard(clock=lambda: now[0])
@@ -234,7 +243,7 @@ def _state(**over):
 def _bridge(throttle, clock, calls):
     def post(path, wire):
         calls.append(path)
-        return {"pump_mode": "EXPENSIVE", "pump_target_temp": 20.0, "log": []}
+        return _stamped({"pump_mode": "EXPENSIVE", "pump_target_temp": 20.0, "log": []}, wire)
     return planner_bridge.Bridge(mode="remote", spawn=False, post=post,
                                  clock=lambda: clock[0], echo=lambda *a: None,
                                  throttle=throttle)

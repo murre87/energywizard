@@ -186,47 +186,8 @@ async function loadEquipment() {
 loadStats();
 loadEquipment();
 
-(function initEquipmentFilter() {
-  const search = document.getElementById("eqsearch");
-  const tabs = document.querySelectorAll(".eq-tab");
-  const cards = document.querySelectorAll("#eqgrid .eq-card");
-  const empty = document.getElementById("eqempty");
-  if (!search || !cards.length) return;
-  let activeCat = "all";
-
-  function apply() {
-    const q = search.value.trim().toLowerCase();
-    let visibleCards = 0;
-    cards.forEach((card) => {
-      const cat = card.dataset.cat;
-      const catOk = activeCat === "all" || cat === activeCat;
-      if (!catOk) { card.hidden = true; return; }
-      const chips = card.querySelectorAll(".eq-chip");
-      let shown = 0;
-      chips.forEach((ch) => {
-        const hit = !q || ch.textContent.toLowerCase().includes(q) || card.querySelector("h3").textContent.toLowerCase().includes(q);
-        ch.hidden = !hit;
-        if (hit) shown++;
-      });
-      card.hidden = shown === 0;
-      if (shown > 0) visibleCards++;
-    });
-    if (empty) empty.hidden = visibleCards > 0;
-  }
-
-  search.addEventListener("input", apply);
-  tabs.forEach((btn) => btn.addEventListener("click", () => {
-    activeCat = btn.dataset.cat || "all";
-    tabs.forEach((b) => b.classList.toggle("on", b === btn));
-    apply();
-  }));
-  document.querySelectorAll(".works a.p[data-q]").forEach((a) => a.addEventListener("click", () => {
-    search.value = a.dataset.q || "";
-    activeCat = "all";
-    tabs.forEach((b) => b.classList.toggle("on", b.dataset.cat === "all"));
-    apply();
-  }));
-})();
+// Sök/filter för utrustningskatalogen bor i driver-catalog.js
+// (genererad data, ärlig bevisnivå per rad).
 
 
 // Betalningslänkarna måste bära husets id när det är känt: kommer
@@ -255,4 +216,17 @@ loadEquipment();
       a.href = href;
     });
   } catch (e) { /* generisk länk kvarstår, webhook kopplar via e-post */ }
+})();
+
+
+// Google Analytics (GA4)
+(function () {
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=G-JJNP7H7CHL';
+  document.head.appendChild(s);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'}); gtag('js', new Date());
+  gtag('config', 'G-JJNP7H7CHL');
 })();

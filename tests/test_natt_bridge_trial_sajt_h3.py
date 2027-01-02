@@ -14,6 +14,15 @@ def _decision(**over):
     return d
 
 
+
+
+def _stamped(decision, wire):
+    """Fejkplaneraren stämplar kontraktkuvertet som den riktiga."""
+    import plan_contract
+    req = (wire or {}).get("contract") or {}
+    return plan_contract.stamp(decision, "1.0", "1.8.0",
+                               req.get("request_id"))
+
 def test_trial_metadata_strippas_och_beslutet_godkanns(tmp_path, monkeypatch):
     import ew_settings
     import planner_bridge
@@ -24,7 +33,7 @@ def test_trial_metadata_strippas_och_beslutet_godkanns(tmp_path, monkeypatch):
                        trial_state="active")
     bridge = planner_bridge.Bridge(
         mode="remote", spawn=False, echo=lines.append,
-        post=lambda path, wire: dict(remote))
+        post=lambda path, wire: _stamped(dict(remote), wire))
     out = bridge._remote({}, _decision())
     assert "trial_until" not in out
     assert "trial_days_left" not in out and "trial_state" not in out

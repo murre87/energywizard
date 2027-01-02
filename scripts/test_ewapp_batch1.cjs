@@ -33,14 +33,15 @@ function makeCtx(ua) {
 const BROWSER_UA = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36';
 const NATIVE_UA = BROWSER_UA + ' EnergyWizardAndroid/0.2.0';
 
-// --- native: ingen versionstext, ingen nyhetsbanner, data-native satt, husinställnings-hook finns ---
+// --- native: versionsrad alltid synlig (Emil 2026-12-31), ingen nyhetsbanner, data-native satt ---
 let { ctx } = makeCtx(NATIVE_UA);
 assert.equal(vm.runInContext('document.documentElement.dataset.native', ctx), '1');
 vm.runInContext('S = { version: "1.2.3" }; UPD = null; NEWS = { status: "none" }; ROLE = "owner"; VIEWAS = "";', ctx);
-assert.equal(vm.runInContext('verBadge()', ctx), '', 'native: ingen versionstext');
+assert.match(vm.runInContext('verBadge()', ctx), />v1\.2\.3</, 'native: versionsraden syns alltid');
 assert.equal(vm.runInContext('newsLine()', ctx), '', 'native: ingen nyhetsbrevsbanner på Hem');
 vm.runInContext('UPD = { status: { outdated: true, latest: "1.2.4", running: "1.2.3" } };', ctx);
-assert.match(vm.runInContext('verBadge()', ctx), /Ny version 1\.2\.4/, 'native: uppdateringsknappen står kvar');
+assert.match(vm.runInContext('verBadge()', ctx), /⬆ v1\.2\.3 → v1\.2\.4/, 'native: kör + senaste i raden');
+assert.match(vm.runInContext('verBadge()', ctx), /tryck för att uppdatera/, 'native: raden är tryckbar');
 assert.equal(vm.runInContext('typeof window.__ewOpenHouseSettings', ctx), 'function',
   'native-menyn kan öppna husinställningarna');
 
@@ -48,8 +49,8 @@ assert.equal(vm.runInContext('typeof window.__ewOpenHouseSettings', ctx), 'funct
 ({ ctx } = makeCtx(BROWSER_UA));
 assert.equal(vm.runInContext('document.documentElement.dataset.native', ctx), undefined);
 vm.runInContext('S = { version: "1.2.3" }; UPD = null; NEWS = { status: "none" }; ROLE = "owner"; VIEWAS = "";', ctx);
-assert.equal(vm.runInContext('verBadge()', ctx), '', 'webbläsare: ingen versionstext på Hem heller');
-assert.match(vm.runInContext('versionFooter()', ctx), /EnergyWizard v1\.2\.3/, 'versionen står i Inställningar');
+assert.match(vm.runInContext('verBadge()', ctx), />v1\.2\.3</, 'webbläsare: versionsraden syns på Hem');
+assert.match(vm.runInContext('versionFooter()', ctx), /Du kör<\/span> v1\.2\.3/, 'versionsraden står i Inställningar');
 assert.match(vm.runInContext('newsLine()', ctx), /Anmäl/);
 
 // --- fit(): nya stilen (mock exakt) scrollar på alla skärmar; klassisk Plan scrollar också (planklockan kollapsade i t5) ---
