@@ -1,0 +1,1 @@
+- **Stillestånd i huvudloopen namnger det långsamma steget (#1208).** När ett varv tagit över en kvart syntes bara den avslutande pausen. Loggen skriver nu vilka delar av varvet som tog mer än fem sekunder, så nästa rapport pekar på det som faktiskt väntade.
