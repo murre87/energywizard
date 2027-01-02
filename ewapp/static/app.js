@@ -34,7 +34,7 @@ const LS = {
 };
 let FL = null;                     // "Just nu"-flödet på Hem (api/flow, samma som webbens Översikt)
 let PC = null, PCAt = 0, PCNEW = false, PCEL = null, PCH = null;   // planklockan (planclock.js) - samma DOM-nod mellan omritningar så att visaren inte hoppar
-let LJ = null, VIEWAS = LS.get("ew_viewas", ""), GR = null, ME = "", ROLE = "owner", EN = null, S = null, H = null, page = LS.get("ew_page", "bil"), busy = false, timer = null, installEvt = null, SCH = null, CLIM = null, schCar = "", HIST = null, SET = null, PL = null, SV = null, HX = null, JR = null, jBack = 1, EC = null, ecAt = 0, TL = null, TLAt = 0;
+let LJ = null, VIEWAS = LS.get("ew_viewas", ""), GR = null, ME = "", ROLE = "owner", EN = null, S = null, H = null, page = LS.get("ew_page", "bil"), busy = false, timer = null, installEvt = null, SCH = null, CLIM = null, schCar = "", HIST = null, SET = null, PL = null, SV = null, HX = null, JR = null, jBack = 1, EC = null, ecAt = 0, TL = null, TLAt = 0, HL = null;
 let GRD = null, SHD = null;   // Tibber Grid Rewards + skuggläge i Inställningar (#930/#953)
 let mrMonth = "", MR = null;     // #957: månadsrapporten notisen pekar på
 let svPeriod = LS.get("ew_sv_period", "week"), hxPeriod = LS.get("ew_hx_period", "today"), hxRange = LS.get("ew_hx_range", "24h");
@@ -1875,7 +1875,56 @@ function historikCardDefs() {
     <button class="link" data-a="peaks" style="padding:0;font-size:.8rem;text-align:left">Effekttoppar denna månad</button></section>`;
     }],
     ["hist-journal", "Höll vi planen?", () => (histView === "energi" && window.EWJournal && JR && JR.ok ? `<section class="card" id="journalcard">${EWJournal.html(JR, { compact: true, back: jBack })}</section>` : "")],
+    ["hist-dolda", "Dolda laster", () => hiddenLoadsHtml(HL)],
   ]);
+}
+// Dolda laster (#1174): samma insikt som webben, bara läsning. Ägaren kan
+// namnge eller avfärda. Kortet stänger aldrig av något.
+function hiddenLoadsHtml(d) {
+  const tr = (text) => (window.I18N ? I18N.tr(text) : text);
+  const plain = (v, digits) => (Number.isFinite(v) ? v.toFixed(digits).replace(".", ",") : "–");
+  const money = (v) => (Number.isFinite(v) ? `${plain(v, 0)} ${moneyUnit()}` : null);
+  const cov = (d && d.coverage) || {};
+  const head = `<h3 style="margin:0 0 6px">${esc(tr("Dolda laster"))}</h3>`;
+  if (!d) return `<section class="card" id="hiddenloadscard" data-noi18n>${head}<div class="note">${esc(tr("Laddar…"))}</div></section>`;
+  if (d.state === "unavailable")
+    return `<section class="card" id="hiddenloadscard" data-noi18n>${head}<div class="note">${esc(tr("Historiken kunde inte läsas just nu, så inga siffror visas. Försök igen om en stund."))}</div></section>`;
+  if (d.state === "no_data" || (!d.step && !d.always_on))
+    return `<section class="card" id="hiddenloadscard" data-noi18n>${head}<div class="note">${esc(tr("Inte tillräckligt med historik ännu för att hitta dolda laster. EnergyWizard samlar förbrukning och utetemperatur och visar insikter här när det finns tillräckligt att jämföra - det fungerar även i skuggläge."))}</div><div class="note" style="margin-top:6px">${esc(tr(`Historik hittills: ${cov.days || 0} dygn.`))}</div></section>`;
+  const owner = ER() === "owner";
+  const markRow = (key, insight) => {
+    if (!owner) return "";
+    if (insight.dismissed)
+      return `<div class="note" style="margin-top:8px">${esc(tr("Avfärdad av dig."))} <button class="mini" data-a="hlshow" data-v="${key}">${esc(tr("Visa igen"))}</button></div>`;
+    return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input id="hlname-${key}" maxlength="60" value="${esc(insight.name || "")}" placeholder="${esc(tr("Vad är det? Namnge den"))}" style="flex:1;min-width:140px"><button class="mini" data-a="hlsave" data-v="${key}">${esc(tr("Spara namn"))}</button><button class="mini" data-a="hldismiss" data-v="${key}">${esc(tr("Avfärda"))}</button></div>`;
+  };
+  let body = "";
+  const st = d.step;
+  if (st) {
+    const signed = (st.threshold_c < 0 ? "-" : "+") + plain(Math.abs(st.threshold_c), 1);
+    const cost = money(st.est_money_per_year);
+    body += `<div style="border-top:1px solid var(--line);padding-top:10px"><div><b>${esc(st.name || tr("Okänd last"))}</b></div><div style="margin-top:4px">${esc(tr(`Något börjar dra ungefär ${plain(st.step_w, 0)} W när det är under ${signed} °C ute. Vet du vad det är?`))}</div><div class="note" style="margin-top:4px">${esc(tr(`Uppskattning: ${plain(st.est_kwh_per_year, 0)} kWh per år${cost ? `, ungefär ${cost} per år` : ""}, räknat med husets verkliga elpris under timmarna under tröskeln och ${cov.span_days || 0} dygns historik. Osäkerhet ungefär ±${plain(st.uncertainty_w, 0)} W.`))}</div><div class="note" style="margin-top:4px">${esc(tr("EnergyWizard stänger aldrig av den här lasten. Är det frostskydd, till exempel en värmekabel på ett vattenrör, ska den inte pausas utan en lokal fallback som fungerar även om EnergyWizard stannar - rör kan frysa."))}</div>${markRow("step", st)}</div>`;
+  }
+  const ao = d.always_on;
+  if (ao) {
+    const cost = money(ao.money_per_year);
+    body += `<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><div><b>${esc(ao.name || tr("Alltid på / standby"))}</b></div><div style="margin-top:4px">${esc(tr(`Husets lägsta stadiga nattförbrukning är ungefär ${plain(ao.w, 0)} W. Det motsvarar ungefär ${plain(ao.kwh_per_year, 0)} kWh per år${cost ? `, ungefär ${cost} per år` : ""} med husets verkliga elpris.`))}</div>${ao.rising ? `<div style="margin-top:4px;color:var(--warn)"><b>${esc(tr(`Varning: nattminimum har stigit från ungefär ${plain(ao.earlier_w, 0)} W till ${plain(ao.recent_w, 0)} W. Något kan ha gått sönder eller glömts på, till exempel en kyl som går hela tiden eller en värmare.`))}</b></div>` : ""}<div class="note" style="margin-top:4px">${esc(tr(`Mätt som nattminimum under ${ao.nights} nätter, kända laster som värmepump, spa och elbil borträknade där de mäts. EnergyWizard visar bara detta - okända laster stängs aldrig av automatiskt.`))}</div>${markRow("always_on", ao)}</div>`;
+  }
+  return `<section class="card" id="hiddenloadscard" data-noi18n>${head}<div class="note" style="margin-bottom:6px">${esc(tr("Hittat i husets egen historik. Bara en insikt - du bestämmer om något ska ändras."))}</div>${body}<div class="note" id="hlmsg" style="margin-top:8px"></div></section>`;
+}
+async function saveHiddenLoadMarks(mutate) {
+  if (!HL) return;
+  const marks = JSON.parse(JSON.stringify(HL.marks || {}));
+  mutate(marks);
+  try {
+    await api("hidden-loads/marks", marks);
+    HL = await api("hidden-loads");
+    render();
+  } catch (e) {
+    const msg = document.getElementById("hlmsg");
+    if (msg) msg.textContent = e.message;
+    else toast(e.message);
+  }
 }
 function pageHistorik() {
   const report = reportOpenedHtml();
@@ -2499,6 +2548,7 @@ async function load() {
       else if (histView === "pris") { if (!TL || Date.now() - TLAt > 60000) { TL = await api("timeline").catch(() => TL); if (TL) TLAt = Date.now(); } }
       else if (!HIST) HIST = await api("history?hours=24");
       if (!EN) EN = await api("energy").catch(() => null);
+      HL = await api("hidden-loads").catch(() => ({ state: "unavailable", coverage: {}, step: null, always_on: null }));
     }
     if (STRAM()) await EWStram.load(page);
     await loadMovedCards();
@@ -2969,6 +3019,24 @@ document.addEventListener("click", async (e) => {
   }
   if (a === "planall") { sheet(`<h3>Planen framåt</h3>${(PL.items || []).map((i) => `<div class="plrow"><div class="plw">${esc(i.when)}</div><div><b>${esc(i.title)}</b><div class="note">${esc(i.detail)}</div></div></div>`).join("")}<button class="mini" data-a="closesheet">Stäng</button>`); return; }
   if (a === "histview") { histView = v; LS.set("ew_hist_view", v); render(); return load(); }
+  if (a === "hlsave") {
+    const key = v, name = ((document.getElementById("hlname-" + key) || {}).value || "").trim();
+    return saveHiddenLoadMarks((marks) => {
+      marks[key] = { ...(marks[key] || {}), name, dismissed: false };
+      if (key === "step" && HL && HL.step) marks[key].threshold_c = HL.step.threshold_c;
+    });
+  }
+  if (a === "hldismiss") {
+    const key = v;
+    return saveHiddenLoadMarks((marks) => {
+      marks[key] = { ...(marks[key] || {}), dismissed: true };
+      if (key === "step" && HL && HL.step) marks[key].threshold_c = HL.step.threshold_c;
+    });
+  }
+  if (a === "hlshow") {
+    const key = v;
+    return saveHiddenLoadMarks((marks) => { if (marks[key]) marks[key].dismissed = false; });
+  }
   if (a === "hp") { hxPeriod = v; LS.set("ew_hx_period", v); return render(); }
   if (a === "bigchart") return bigChartSheet();
   if (a === "bigrange") { hxRange = v; LS.set("ew_hx_range", v); try { HX = await api("energyhistory?range=" + v); } catch (er) { toast(er.message); } if (bigChartSheet.redraw) bigChartSheet.redraw(); return; }

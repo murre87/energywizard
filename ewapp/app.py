@@ -3015,6 +3015,49 @@ def energyhistory(range: str = "24h"):
         return energy_history.history_payload(c, range)
 
 
+def _hidden_loads_payload(request: Request):
+    """Samma insikt som webben (#1174). Kronor bara för ägaren."""
+    import hidden_loads
+    import nordpool
+    nordpool.set_cost_settings_override(nordpool.cost_settings())
+    try:
+        with ENGINE.connect() as c:
+            data = hidden_loads.payload(c, tz=tz(), price_fn=nordpool.full_buy_cost)
+    finally:
+        nordpool.set_cost_settings_override(None)
+    if _role(request) != "owner":
+        for key in ("step", "always_on"):
+            row = data.get(key)
+            if isinstance(row, dict):
+                row["est_money_per_year"] = None
+                row["money_per_year"] = None
+    return data
+
+
+@app.get("/api/hidden-loads")
+def hidden_loads_api(request: Request):
+    """Dolda laster på Historik (#1174): kliv mot utetemperatur och alltid-på.
+    Bara läsning ur historiken, fungerar i skuggläge, styr ingenting."""
+    return _hidden_loads_payload(request)
+
+
+@app.post("/api/hidden-loads/marks")
+async def hidden_loads_marks(request: Request):
+    """Ägaren namnger eller avfärdar en insikt. Sparas lokalt, styr ingenting."""
+    if _role(request) != "owner":
+        raise HTTPException(403, "Det här kan bara administratören ändra")
+    import hidden_loads
+    try:
+        body = await request.json()
+    except Exception:
+        body = None
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Ogiltig begäran")
+    with ENGINE.begin() as c:
+        marks = hidden_loads.write_marks(c, body)
+    return {"ok": True, "marks": marks}
+
+
 @app.get("/api/savings")
 def savings_api(request: Request):
     """Hem-fliken: besparing Idag/7 dagar/Månad (read_services.py / savings.py, samma formel som webben).

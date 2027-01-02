@@ -1,8 +1,8 @@
 # Dolda laster: kliv mot utetemperatur och alltid-på-last (#1174)
 
-Insiktskort på Historik-sidan i webben, byggt enbart på läsning ur husets
-egen historik (`sensor_log`). Det fungerar i skuggläge, skriver aldrig till
-någon enhet och stänger aldrig av något.
+Insiktskort på Historik-sidan i webben och i appen (ewapp), byggt enbart på
+läsning ur husets egen historik (`sensor_log`). Det fungerar i skuggläge,
+skriver aldrig till någon enhet och stänger aldrig av något.
 
 ## Vad kortet visar
 
