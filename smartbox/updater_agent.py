@@ -120,7 +120,15 @@ def ew_containers(docker):
         labels = c.get("Labels") or {}
         service = labels.get("com.docker.compose.service", "")
         name = (c.get("Names") or [""])[0].lstrip("/")
-        repo = _image_repo(c.get("Image"))
+        image = c.get("Image")
+        if str(image or "").startswith("sha256:") or "/" not in str(image or ""):
+            # Har :latest hämtats på nytt pekar namnet på den nya bilden och listan
+            # visar bara ett id för den som kör. Namnet den skapades med finns kvar.
+            try:
+                image = (docker.inspect(c["Id"]).get("Config") or {}).get("Image") or image
+            except Exception:
+                pass
+        repo = _image_repo(image)
         if repo not in ALLOWED_IMAGES:
             continue
         if service and service not in ALLOWED_SERVICES:
@@ -128,7 +136,7 @@ def ew_containers(docker):
         if name in ("energywizard-updater",) or service == "updater":
             continue
         out.append({"id": c["Id"], "name": name, "service": service or name,
-                    "image": c.get("Image"), "repo": repo,
+                    "image": image, "repo": repo,
                     "labels": labels, "state": c.get("State")})
     return out
 
