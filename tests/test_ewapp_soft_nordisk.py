@@ -23,7 +23,7 @@ def test_vernewer_och_android_uppdatering_via_node():
     assert "energywizard-android.apk" in js
     assert "murre87.github.io/energywizard/downloads/energywizard-android.apk" in js
     sw = SW.read_text(encoding="utf-8")
-    assert '"ew-shell-v98"' in sw and "style.css" not in sw
+    assert '"ew-shell-v99"' in sw and "style.css" not in sw
 
     # Kör verNewer direkt i Node så versionsjämförelsen (0.3.10 > 0.3.9, v-prefix, -beta) testas på riktigt.
     start = js.index("function verNewer(")
