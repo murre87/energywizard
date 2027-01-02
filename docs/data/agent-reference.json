@@ -1011,12 +1011,6 @@
    },
    {
     "method": "GET",
-    "path": "/style.css",
-    "handler": "css",
-    "summary": ""
-   },
-   {
-    "method": "GET",
     "path": "/sw.js",
     "handler": "sw",
     "summary": ""
