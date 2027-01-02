@@ -94,7 +94,7 @@ def test_alltid_pa_nattminimum_med_arskostnad():
     ao = r["always_on"]
     assert ao is not None
     assert abs(ao["w"] - 300) <= 60
-    assert ao["nights"] == 30
+    assert 7 <= ao["nights"] <= 30
     assert abs(ao["kwh_per_year"] - ao["w"] * 8.76) <= 10
     assert abs(ao["money_per_year"] - 2 * ao["kwh_per_year"]) <= 3
     assert ao["rising"] is False
@@ -161,7 +161,7 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
             timestamp TIMESTAMPTZ, house_consumption_w NUMERIC, net_power NUMERIC,
             pv_power_w NUMERIC, battery_power_w NUMERIC, outdoor_temp NUMERIC,
             price NUMERIC, compressor_power_w NUMERIC, spa_power_w NUMERIC,
-            ev_power_kw NUMERIC, ev_carport_power_kw NUMERIC)"""))
+            ev_power_kw NUMERIC, ev_carport_power_kw NUMERIC, avg_w_tot NUMERIC)"""))
         conn.execute(text("""CREATE TEMP TABLE overrides (
             device TEXT PRIMARY KEY, mode TEXT, updated_at TIMESTAMPTZ)"""))
         start = datetime(2026, 11, 1, tzinfo=TZ)
@@ -176,7 +176,7 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
                              "temp": temp, "battery": battery, "net": house + battery,
                              "stored_house": house if d % 2 == 0 else None})
         conn.execute(text("""INSERT INTO sensor_log VALUES
-            (:t, :stored_house, :net, 0, :battery, :temp, 1.0, 800, 200, 3.0, 0)"""), rows)
+            (:t, :stored_house, :net, 0, :battery, :temp, 1.0, 800, 200, 3.0, 0, 800)"""), rows)
         now = start + timedelta(days=61)
         hours = hl.load_hours(conn, now=now)
         assert len(hours) == len(rows)
@@ -194,7 +194,7 @@ def test_db_lasning_drar_bort_kanda_laster_och_sparar_marks(db):
 
 
 class _FakeConn:
-    """load_hours SQL-svar utan databas: (h, hus, ute, spot, komp, spa, ev_kw, n)."""
+    """load_hours SQL-svar utan databas: (h, hus, ute, spot, komp, spa, ev_kw, avg_w_tot, n)."""
     def __init__(self, rows):
         self._rows = rows
     def execute(self, *a, **k):
@@ -213,7 +213,7 @@ def _battery_rows(days=60, charge_w=4000.0, step_w=0.0, charge_after=None):
             temp = -8.0 + (d % 16) * 0.9
             house = 400 + (step_w if temp < -1 else 0)
             rows.append((start + timedelta(days=d, hours=hour), float(house),
-                         temp, 1.0, None, None, 0.0, 60))
+                         temp, 1.0, None, None, 0.0, None, 60))
     return rows, start
 
 
@@ -235,3 +235,61 @@ def test_kliv_hittas_aven_nar_batteriet_laddar_kalla_natter_1188():
     assert r["step"] is not None
     assert abs(r["step"]["step_w"] - 1100) <= 150
     assert r["always_on"] is not None and r["always_on"]["rising"] is False
+
+
+def _winter_hours(days=30, house_w=2404.0, temp_c=0.0, pump_w=None, start=None):
+    """Vinternätter som i #1222: huset ligger stilla runt 2,4 kW."""
+    start = start or datetime(2026, 11, 23, tzinfo=TZ)
+    out = []
+    for d in range(days):
+        for hour in range(24):
+            t = start + timedelta(days=d, hours=hour)
+            residual = house_w - (pump_w or 0.0)
+            out.append({"t": t, "house_w": house_w, "residual_w": residual,
+                        "outdoor_c": temp_c, "price": 2.0,
+                        "pump_known": pump_w is not None})
+    return out
+
+
+def test_vintervarme_blir_inte_standby_1222():
+    # Rapporten: 2404 W nattminimum blev 21055 kWh/år, 81 % av årsförbrukningen.
+    r = hl.analyze(_winter_hours())
+    assert r["always_on"] is None
+    assert r["always_on_blocked"] == "heating"
+    assert r["night_floor_w"] == 2404
+    assert r["state"] == "ok"
+
+
+def test_pumpeffekt_dras_bort_sa_standby_syns_1222():
+    r = hl.analyze(_winter_hours(pump_w=2000.0))
+    ao = r["always_on"]
+    assert ao is not None and r["always_on_blocked"] is None
+    assert abs(ao["w"] - 404) <= 5
+    assert ao["kwh_per_year"] < 4000
+    assert ao["kwh_per_year"] != 21055
+
+
+def test_varma_natter_ger_standby_aven_utan_pumpmatare_1222():
+    hours = _winter_hours(days=20, house_w=2404.0, temp_c=0.0)
+    hours += _winter_hours(days=20, house_w=350.0, temp_c=16.0,
+                           start=datetime(2026, 7, 1, tzinfo=TZ))
+    r = hl.analyze(hours)
+    ao = r["always_on"]
+    assert ao is not None and r["always_on_blocked"] is None
+    assert abs(ao["w"] - 350) <= 5
+    assert ao["kwh_per_year"] < 4000
+
+
+def test_avg_w_tot_anvands_nar_kompressor_saknas_1222():
+    start = datetime(2026, 11, 23, tzinfo=TZ)
+    rows = []
+    for d in range(30):
+        for hour in range(24):
+            rows.append((start + timedelta(days=d, hours=hour), 2404.0,
+                         0.0, 1.0, None, None, 0.0, 2000.0, 60))
+    hours = hl.load_hours(_FakeConn(rows), now=start + timedelta(days=31))
+    assert hours[0]["residual_w"] == 404.0 and hours[0]["pump_known"] is True
+    r = hl.analyze(hours)
+    assert r["always_on"] is not None
+    assert abs(r["always_on"]["w"] - 404) <= 5
+    assert r["always_on"]["kwh_per_year"] < 4000

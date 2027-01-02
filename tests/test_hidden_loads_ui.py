@@ -45,6 +45,11 @@ for (const lang of ['en','cs','de']) {
   assert(dismissed.includes(dict['Visa igen']));
   const unavailable = context.hiddenLoadsHtml({state:'unavailable', coverage:{}, step:null, always_on:null});
   assert(!unavailable.includes('1100'));
+  const blocked = context.hiddenLoadsHtml({state:'ok', coverage:{days:30}, step:null,
+    always_on:null, always_on_blocked:'heating', night_floor_w:2404});
+  assert(blocked.includes(dict['Alltid-på går inte att skilja från värme ännu. Nattminimum innehåller uppvärmning som inte mäts separat, så ingen standby-siffra per år visas.']));
+  assert(!blocked.includes('21055'));
+  assert(!blocked.includes('2404'));
 }
 '''
     result = subprocess.run(['node', '-e', script], cwd=Path(__file__).resolve().parents[1],

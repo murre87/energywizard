@@ -14,8 +14,12 @@ någon enhet och stänger aldrig av något.
    om tröskeln och är minst fyra gånger sin osäkerhet. Exempel: en värmekabel
    som drar ~1,1 kW under −1 °C.
 2. **Alltid-på-last / standby.** Lägsta stadiga nattförbrukning (nattminimum
-   00–04 per natt, median över senaste 30 nätterna), med varning om den stigit
-   minst 50 W och 20 % mot föregående period (trasig kyl, glömd värmare).
+   00–04 per natt). Nivån tas från nätter på minst 12 °C när det finns minst
+   sju sådana, annars från de 30 varmaste nätterna, så vintervärme inte blir
+   standby (#1222). Värmepumpens effekt dras bort när den finns
+   (`compressor_power_w`, annars `avg_w_tot`). Går värmen inte att skilja
+   från standby visas ingen årsiffra. Varning om nattminimum stigit minst
+   50 W och 20 % mot föregående period (trasig kyl, glömd värmare).
 
 Årskostnaden räknas med husets verkliga köpkostnad per kWh
 (`nordpool.full_buy_cost`: spot + moms + nätöverföring + skatt + tidstariff)
