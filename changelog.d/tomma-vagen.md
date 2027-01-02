@@ -1,1 +1,0 @@
-- Tomma starter (ingen utrustning, guiden ej klar) räknas inte längre som användare/aktiva hus och får ingen nyinstallationsdigest. Molnplaneringen registrerar huset som väntande vid start men gör inget första anrop förrän huset slås skarpt eller planerar på riktigt, så provperioden bränns inte av en tom start.

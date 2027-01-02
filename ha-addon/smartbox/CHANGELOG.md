@@ -2,6 +2,11 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.497 (2027-01-02)
+- **Döda givare upptäcks, väcks och varnas exakt.** En vald solmätare, värmepumpsgivare, innegivare eller laddbox som slutat svara eller frusit visas nu på Översikt och i appen med exakt entitet, hur länge den varit tyst, vad EnergyWizard inte kan göra tills den svarar och vad du kan kontrollera. EnergyWizard ber Home Assistant läsa av givaren igen automatiskt (bara läsning, även i skuggläge) och varningen försvinner av sig själv när givaren svarar igen. Sol på 0 W en vinternatt räknas inte längre som frusen givare.
+- **Ärligare flottstatistik.** Tomma engångsinstallationer som aldrig återkommer räknas inte längre som hus på gammal version, och provkörningar registrerar sig inte hos planeraren.
+- Tomma starter (ingen utrustning, guiden ej klar) räknas inte längre som användare/aktiva hus och får ingen nyinstallationsdigest. Molnplaneringen registrerar huset som väntande vid start men gör inget första anrop förrän huset slås skarpt eller planerar på riktigt, så provperioden bränns inte av en tom start.
+
 ## 1.2.496 (2027-01-01)
 - **Ny stil i appen: Stram.** Ett nytt kantigt utseende med fast meny längst ner, inställningar som en lista och raka staplar med belopp i kronor. Välj det under Inställningar, Appen, Stil. Dagens utseende är oförändrat.
 - **Facit i efterhand och "Varför gjorde huset så här?" i appen.** I stilen Stram visar Historik hur nära bästa möjliga tajmning huset kom och vilka beslut som togs.
