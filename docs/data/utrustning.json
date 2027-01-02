@@ -1,15 +1,15 @@
 {
- "updated": "2027-01-01",
- "installations": 154,
+ "updated": "2027-01-02",
+ "installations": 103,
  "equipment": {
   "heatpump": [
    {
     "name": "NIBE",
-    "n": 18
+    "n": 17
    },
    {
     "name": "Thermia",
-    "n": 6
+    "n": 7
    },
    {
     "name": "Mitsubishi Electric",
@@ -86,16 +86,16 @@
     "n": 4
    },
    {
-    "name": "Huawei",
-    "n": 3
-   },
-   {
     "name": "Solis",
     "n": 3
    },
    {
     "name": "Sungrow",
     "n": 3
+   },
+   {
+    "name": "Huawei",
+    "n": 2
    },
    {
     "name": "Sigenergy",
@@ -129,7 +129,7 @@
   "charger": [
    {
     "name": "Easee",
-    "n": 19
+    "n": 16
    },
    {
     "name": "Zaptec",
@@ -155,14 +155,14 @@
    },
    {
     "name": "Volvo",
-    "n": 7
-   },
-   {
-    "name": "Volkswagen",
-    "n": 5
+    "n": 6
    },
    {
     "name": "Nissan",
+    "n": 4
+   },
+   {
+    "name": "Volkswagen",
     "n": 4
    },
    {
@@ -175,7 +175,11 @@
    },
    {
     "name": "Zeekr",
-    "n": 3
+    "n": 2
+   },
+   {
+    "name": "Škoda",
+    "n": 2
    },
    {
     "name": "Audi",
@@ -184,20 +188,12 @@
    {
     "name": "Polestar",
     "n": 1
-   },
-   {
-    "name": "Renault",
-    "n": 1
-   },
-   {
-    "name": "Škoda",
-    "n": 1
    }
   ],
   "meter": [
    {
     "name": "Tibber",
-    "n": 30
+    "n": 27
    },
    {
     "name": "HomeWizard",
