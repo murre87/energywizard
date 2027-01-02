@@ -2,6 +2,9 @@
 
 ❤️ EnergyWizard är gratis och öppet. Om det sparar pengar hemma hos dig kan du hålla det så med en sponsring (runt 10 USD i månaden räcker långt): https://github.com/sponsors/murre87
 
+## 1.2.498 (2027-01-02)
+- **Bevisföring: facit i efterhand och varför.** Sparat-kortet i appen och webdashboarden visar hur nära bästa möjliga tajmning styrningen låg senaste 30 dygn (samma köpta el och timpriser, billigaste timmarna i efterhand), och "Varför gjorde huset så här?" visar beslut per enhet och senaste beslutsväxlingarna. Ingen siffra visas utan tillräckligt mätunderlag.
+
 ## 1.2.497 (2027-01-02)
 - **Döda givare upptäcks, väcks och varnas exakt.** En vald solmätare, värmepumpsgivare, innegivare eller laddbox som slutat svara eller frusit visas nu på Översikt och i appen med exakt entitet, hur länge den varit tyst, vad EnergyWizard inte kan göra tills den svarar och vad du kan kontrollera. EnergyWizard ber Home Assistant läsa av givaren igen automatiskt (bara läsning, även i skuggläge) och varningen försvinner av sig själv när givaren svarar igen. Sol på 0 W en vinternatt räknas inte längre som frusen givare.
 - **Ärligare flottstatistik.** Tomma engångsinstallationer som aldrig återkommer räknas inte längre som hus på gammal version, och provkörningar registrerar sig inte hos planeraren.
