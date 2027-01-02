@@ -4,12 +4,17 @@ En ny installation har ingen egen logg. Home Assistant har ofta redan
 månader av timstatistik för nätimporten (energipanelen), så översikten kan
 visa husets förbrukning direkt i stället för efter 30 dygn.
 
-Bara läsning. Sensorn tas ur energipanelens val (flow_from.stat_energy_from),
-aldrig en gissning på entity-id. Enheten tas ur statistikens metadata
-(charger_history.read_statistics). Allt märks som importerad historik, och
-inga kronor räknas ut här: förbrukningen är uppmätt, besparing är det inte.
+Bara läsning. Sensorn tas ur energipanelens val (flow_from.stat_energy_from).
+Saknas nätimport i panelen används Tibber Pulse ackumulerade förbrukning när
+Home Assistant har exakt en sådan statistikserie (#1020). Flera Pulse-mätare
+gissas inte. Timsensorn som nollställs varje timme räknas inte. Enheten tas
+ur statistikens metadata (charger_history.read_statistics). Allt märks som
+importerad historik, och inga kronor räknas ut här: förbrukningen är
+uppmätt, besparing är det inte.
 """
 
+import json
+import re
 from datetime import datetime, timedelta, timezone
 
 import charger_history
@@ -18,6 +23,51 @@ DAYS = 30
 MIN_FULL_DAYS = 3
 _CACHE: dict = {}
 _TTL_S = 3600
+# Livstidssumman, inte aktuell timme (den nollställs och ger negativ change).
+_TIBBER_TOTAL = re.compile(
+    r"^sensor\.[A-Za-z0-9_\-]+_(?:ackumulerad_forbrukning|accumulated_consumption)$")
+
+
+def tibber_import_ids(listed) -> list[str]:
+    """Tibber Pulse livstidssummor ur recorder/list_statistic_ids."""
+    out = []
+    for row in listed or []:
+        if not isinstance(row, dict):
+            continue
+        sid = row.get("statistic_id")
+        unit = row.get("unit_of_measurement") or row.get("statistics_unit_of_measurement")
+        if not isinstance(sid, str) or not _TIBBER_TOTAL.match(sid):
+            continue
+        if row.get("has_sum") is False or unit not in charger_history._FACTOR:
+            continue
+        if row.get("source") not in (None, "recorder"):
+            continue
+        if sid not in out:
+            out.append(sid)
+    return out
+
+
+def list_statistic_ids(*, url, token, connect):
+    """Metadata från recorder/list_statistic_ids. Token stannar i auth-ramen."""
+    if not url or not token:
+        raise charger_history.HistoryError("statistik")
+    ws = connect(url)
+    try:
+        hello = json.loads(ws.recv())
+        if not isinstance(hello, dict) or hello.get("type") != "auth_required":
+            raise charger_history.HistoryError("statistik")
+        ws.send(json.dumps({"type": "auth", "access_token": token}))
+        auth = json.loads(ws.recv())
+        if not isinstance(auth, dict) or auth.get("type") != "auth_ok":
+            raise charger_history.HistoryError("statistik")
+        ws.send(json.dumps({"id": 1, "type": "recorder/list_statistic_ids"}))
+        listed = charger_history._recv_result(ws, 1) or []
+        return listed if isinstance(listed, list) else []
+    finally:
+        try:
+            ws.close()
+        except Exception:
+            pass
 
 
 def grid_import_ids(prefs) -> list[str]:
@@ -120,8 +170,20 @@ def fetch(*, url, token, connect, tz, today, days=DAYS, prefs_reader=None):
     except Exception:
         prefs = None
     ids = grid_import_ids(prefs)
+    source = "home_assistant_statistics"
     if not ids:
-        return {"ok": False, "why": "no_grid_in_energy_panel"}
+        try:
+            listed = list_statistic_ids(url=url, token=token, connect=connect)
+        except charger_history.HistoryError:
+            return {"ok": False, "why": "statistics"}
+        tibber = tibber_import_ids(listed)
+        if len(tibber) > 1:
+            return {"ok": False, "why": "ambiguous_tibber"}
+        if len(tibber) == 1:
+            ids = tibber
+            source = "tibber_pulse"
+        else:
+            return {"ok": False, "why": "no_grid_in_energy_panel"}
     start = datetime(today.year, today.month, today.day, tzinfo=tz) - timedelta(days=days)
     end = datetime(today.year, today.month, today.day, tzinfo=tz) + timedelta(days=1)
     try:
@@ -134,6 +196,8 @@ def fetch(*, url, token, connect, tz, today, days=DAYS, prefs_reader=None):
         return {"ok": False, "why": "no_statistics"}
     out = summarize(rows, units, tz, today)
     out["statistic_ids"] = sorted(units)
+    if out.get("ok"):
+        out["source"] = source
     return out
 
 
