@@ -7083,5 +7083,6 @@
   "EnergyWizard ber Home Assistant läsa av givaren igen automatiskt.": "EnergyWizard demande automatiquement à Home Assistant de relire le capteur.",
   "EnergyWizard har bett Home Assistant läsa av givaren igen, men den svarar fortfarande inte.": "EnergyWizard a demandé à Home Assistant de relire le capteur, mais il ne répond toujours pas.",
   "Den här kopplingen kan EnergyWizard inte väcka själv.": "EnergyWizard ne peut pas réveiller cette connexion lui-même.",
-  "# dygn": "# jours"
+  "# dygn": "# jours",
+  "av bästa möjliga tajmning senaste dygn": "du meilleur timing possible sur les derniers jours"
 }

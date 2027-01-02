@@ -7083,5 +7083,6 @@
   "EnergyWizard ber Home Assistant läsa av givaren igen automatiskt.": "EnergyWizard 會自動請 Home Assistant 重新讀取感測器。",
   "EnergyWizard har bett Home Assistant läsa av givaren igen, men den svarar fortfarande inte.": "EnergyWizard 已請 Home Assistant 重新讀取感測器，但它仍沒有回應。",
   "Den här kopplingen kan EnergyWizard inte väcka själv.": "EnergyWizard 無法自行喚醒此連接。",
-  "# dygn": "# 天"
+  "# dygn": "# 天",
+  "av bästa möjliga tajmning senaste dygn": "占过去 天最佳时机的比例"
 }

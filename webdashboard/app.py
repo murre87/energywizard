@@ -4721,6 +4721,17 @@ async def api_savings():
     return await run_in_threadpool(lambda: core_read.serve("savings", "savings", local, plain=contracts.plain))
 
 
+@app.get("/api/why")
+async def api_why():
+    """Varför gjorde huset så här? Beslut per enhet + senaste växlingarna."""
+    import read_services
+    from starlette.concurrency import run_in_threadpool
+    def local():
+        with ENGINE.connect() as c:
+            return read_services.compute_why(c)
+    return await run_in_threadpool(local)
+
+
 @app.get("/api/plan")
 async def api_plan():
     """Planen framåt i klartext: elbilens laddpass + värmepumpens grundläge enligt elpriset.

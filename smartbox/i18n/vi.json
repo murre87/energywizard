@@ -7083,5 +7083,6 @@
   "EnergyWizard ber Home Assistant läsa av givaren igen automatiskt.": "EnergyWizard tự động yêu cầu Home Assistant đọc lại cảm biến.",
   "EnergyWizard har bett Home Assistant läsa av givaren igen, men den svarar fortfarande inte.": "EnergyWizard đã yêu cầu Home Assistant đọc lại cảm biến, nhưng nó vẫn không phản hồi.",
   "Den här kopplingen kan EnergyWizard inte väcka själv.": "EnergyWizard không thể tự đánh thức kết nối này.",
-  "# dygn": "# ngày"
+  "# dygn": "# ngày",
+  "av bästa möjliga tajmning senaste dygn": "của thời điểm tốt nhất có thể trong ngày qua"
 }

@@ -7083,5 +7083,6 @@
   "EnergyWizard ber Home Assistant läsa av givaren igen automatiskt.": "EnergyWizard cere automat Home Assistant să recitească senzorul.",
   "EnergyWizard har bett Home Assistant läsa av givaren igen, men den svarar fortfarande inte.": "EnergyWizard a cerut Home Assistant să recitească senzorul, dar tot nu răspunde.",
   "Den här kopplingen kan EnergyWizard inte väcka själv.": "EnergyWizard nu poate trezi singur această conexiune.",
-  "# dygn": "# zile"
+  "# dygn": "# zile",
+  "av bästa möjliga tajmning senaste dygn": "din cel mai bun timing posibil în ultimele zile"
 }

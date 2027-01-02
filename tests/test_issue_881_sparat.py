@@ -71,8 +71,10 @@ const month = {
     support_pending: true,
   },
   benefit: null,
+  hindsight: { pct: 42, days: 29 },
 };
 const card = savingsCardHtml(month);
+if (!card.includes("Facit i efterhand") || !card.includes("42 %") || !card.includes("Varför gjorde huset så här?")) throw new Error(card);
 if (!card.includes("Sparat genom smart tajmning")) throw new Error(card);
 const hero = card.match(/id="savnum" data-val="([^"]+)"/);
 if (!hero || !hero[1].startsWith("+40") || hero[1].includes("100")) throw new Error(card);
@@ -97,6 +99,7 @@ SV = {
     support_pending: true,
   },
   money: {},
+  hindsight: { pct: 42, days: 29 },
 };
 svPeriod = "month";
 const shown = svShown({ saved_kr: 40, support_kr: 60, pct: 12 });
@@ -105,10 +108,13 @@ if (svShown({ saved_kr: 0, support_kr: 60 }).kr !== 0) throw new Error("zero bec
 if (svShown({ saved_kr: -8, support_kr: 60 }).kr !== -8) throw new Error("negative became support");
 const line = svLine();
 if (!line.includes("Sparat mot ett vanligt hushåll") || !line.includes('data-val="+40"') || !line.includes("(+12 %)")) throw new Error(line);
-if (/elstöd/i.test(line) || line.includes("100")) throw new Error(line);
+if (!line.includes("Facit i efterhand") || !line.includes("42 %")) throw new Error(line);
+// 40 kr tajmning + 60 kr elstöd = 100: beloppet får aldrig visas. Bara "100" räcker inte
+// som förbud - stapelbredder är legitimt 100 %.
+if (/elstöd/i.test(line) || line.includes("+100") || line.includes("100 kr")) throw new Error(line);
 EN = { house: {} };
 const grid = quickGrid({}, {}, null, true);
-if (!grid.includes("Sparat · Månad") || !grid.includes("+40") || /elstöd/i.test(grid) || grid.includes("100")) throw new Error(grid);
+if (!grid.includes("Sparat · Månad") || !grid.includes("+40") || /elstöd/i.test(grid) || grid.includes("+100") || grid.includes("100 kr")) throw new Error(grid);
 `;
 
 const cardTail = `
@@ -117,7 +123,7 @@ cardObj._config = { language: "sv" };
 cardObj._period = "month";
 const ecoHtml = cardObj._body({ eco: { month: { saved: 40, support: 60, pct: 12, buy: 10, sell: 1, net: 9 } } }, EW_TEXT.sv, "kr");
 if (!ecoHtml.includes("Sparat genom tajmning") || !ecoHtml.includes("+40,00 kr") || !ecoHtml.includes("12 % billigare")) throw new Error(ecoHtml);
-if (ecoHtml.includes("100") || /elstöd/i.test(ecoHtml)) throw new Error(ecoHtml);
+if (ecoHtml.includes("+100") || ecoHtml.includes("100 kr") || ecoHtml.includes("100,00") || /elstöd/i.test(ecoHtml)) throw new Error(ecoHtml);
 `;
 
 const web = fs.readFileSync("webdashboard/static/app.js", "utf8").replace(/\nboot\(\);\s*$/, "");

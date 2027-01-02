@@ -757,8 +757,10 @@ function svLine() {                                       // besparingen på en 
       <div class="note"><span>Samma köpta el. Bara elpriset inkl. moms — nätavgift och skatt tillkommer lika för båda.</span> <span data-noi18n>(${f1(p.kwh || 0, 0)} kWh)</span></div>
     </div>`;
   }
+  const hs = SV.hindsight;
+  const hsHtml = hs && hs.pct != null ? `<div class="note svperiod"><span>Facit i efterhand</span>: <b data-noi18n>${f1(hs.pct, 0)} %</b> <span>av bästa möjliga tajmning senaste dygn <span data-noi18n>(${hs.days})</span></span> <button class="link" data-a="why">Varför gjorde huset så här?</button></div>` : `<div class="note svperiod"><button class="link" data-a="why">Varför gjorde huset så här?</button></div>`;
   return `<section class="card svline"><div><h4>${title}</h4><div class="v" style="color:${pos ? "var(--ok, var(--acc))" : "var(--bad)"}"><span id="ew-svnum" data-val="${numTxt}" data-noi18n>${numTxt}</span><small> ${u}${extra}</small></div></div>${avgNetHtml}
-    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${useHero ? "" : `<div class="note svperiod">${periodLbl}${p.days > 1 ? ` · ${p.days} dagar med data` : ""}</div>`}${compare}${pills}${useHero ? "" : svSince()}</section>`;
+    <div class="seg">${SVP.map(([k, l]) => `<button data-a="svp" data-v="${k}" class="${k === svPeriod ? "on" : ""}">${l}</button>`).join("")}</div>${useHero ? "" : `<div class="note svperiod">${periodLbl}${p.days > 1 ? ` · ${p.days} dagar med data` : ""}</div>`}${compare}${pills}${hsHtml}${useHero ? "" : svSince()}</section>`;
 }
 function svSince() {                                      // sparat sedan EnergyWizard startade, alltid synligt (samma för alla)
   const a = SV && SV.periods && SV.periods.all;
@@ -770,6 +772,20 @@ function svSince() {                                      // sparat sedan Energy
   return `<div class="note svperiod">${lbl}${a.since ? " (" + a.since + ")" : ""}: <b style="color:${v >= 0 ? "var(--ok, var(--acc))" : "var(--bad)"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${f1(Math.abs(v), 0)} ${moneyUnit()}</b>${b ? ` <button class="link" data-a="benefit">Se alla poster</button>` : ""}</div>`;
 }
 const BEN_LBL = { timing: ["Prisstyrning av köpt el", "mot vanligt hushåll + kvällsladdning (17–21)"], solar_self: ["Solel som huset använt", "värderad till fullt köppris (nät, skatt, moms)"], solar_sold: ["Såld solel", "intäkt för el som exporterats"], spa_eco: ["Spabadets eco-styrning", "sparade kWh vid badtider (inkl. nät, skatt, moms)"], neg_export: ["Undviken minusprisexport", "strypt export när spotpriset var negativt"], support: ["Uppskattat elstöd", "ersättning för köpt el, betalas ut separat"] };
+async function whySheet() {                        // bevisföring: facit + varför, på begäran
+  const hs = SV && SV.hindsight;
+  let d = null;
+  try { d = await api("why"); } catch (e) { d = null; }
+  const item = (it) => `<div class="plrow"><div class="plw">${esc(it.icon || "")}</div><div><b>${esc(it.label || "")}</b><div class="note">${esc(it.text || "")}</div></div></div>`;
+  const cur = d && d.current && d.current.length ? d.current.map(item).join("") : `<div class="note">Inga beslut ännu. När motorn utvärderat huset visas besluten här.</div>`;
+  const ch = d && d.changes && d.changes.length ? `<h4 style="margin-top:10px">Senaste beslutsväxlingarna</h4>` + d.changes.map((c) => `<div class="note" style="margin-top:6px"><b data-noi18n>${esc(String(c.at || "").slice(5, 16).replace("T", " "))}</b></div>` + (c.items || []).map(item).join("")).join("") : "";
+  sheet(`<h3>Varför gjorde huset så här?</h3>
+    ${hs && hs.pct != null ? `<div class="v" style="color:var(--acc)"><span data-noi18n>${f1(hs.pct, 0)} %</span><small> <span>av bästa möjliga tajmning senaste dygn <span data-noi18n>(${hs.days})</span></span></small></div>
+    <div class="note">Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.</div>` : ""}
+    ${d && d.shadow ? `<div class="note" style="margin-top:6px">Skuggläge: besluten simuleras, ingenting skickas skarpt.</div>` : ""}
+    <div style="margin-top:8px">${cur}</div>${ch}
+    <button class="mini" data-a="closesheet">Stäng</button>`);
+}
 function benefitSheet() {
   const b = SV && SV.benefit; if (!b) return;
   const sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
@@ -2923,6 +2939,7 @@ document.addEventListener("click", async (e) => {
   if (a === "trip") return tripSheet(c);
   if (a === "report") return reportSheet();
   if (a === "benefit") return benefitSheet();
+  if (a === "why") return whySheet();
   if (a === "supportrule") return supportRuleSheet();
   if (a === "awayreturn" || a === "awayreturnclear") { buzz(); try { const ret = a === "awayreturnclear" ? null : (($("#away-return") || {}).value || null); const r = await api("home/away_return", { return_at: ret }); toast(r.msg); H = await api("home"); render(); } catch (er) { toast(er.message); } return; }
   if (a === "autosharpoptout") { try { const r = await api("auto-sharp/opt-out", {}); if (SV) SV.auto_sharp = r; toast("Du stannar i skuggläge. Skarp styrning slås inte på automatiskt igen — du slår på den själv när du vill."); render(); } catch (er) { toast(er.message); } return; }

@@ -7083,5 +7083,6 @@
   "EnergyWizard ber Home Assistant läsa av givaren igen automatiskt.": "EnergyWizard automaticky požádá Home Assistant, aby čidlo znovu načetl.",
   "EnergyWizard har bett Home Assistant läsa av givaren igen, men den svarar fortfarande inte.": "EnergyWizard požádal Home Assistant, aby čidlo znovu načetl, ale stále neodpovídá.",
   "Den här kopplingen kan EnergyWizard inte väcka själv.": "Toto připojení EnergyWizard sám probudit nemůže.",
-  "# dygn": "# dny"
+  "# dygn": "# dny",
+  "av bästa möjliga tajmning senaste dygn": "z nejlepšího možného načasování za posledních dní"
 }

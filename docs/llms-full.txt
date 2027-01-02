@@ -258,7 +258,7 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - GET /style.css (css)
 - GET /sw.js (sw)
 
-### Web dashboard (255 routes)
+### Web dashboard (256 routes)
 
 - GET /.well-known/oauth-authorization-server (ai_oauth_metadata_wd)
 - GET /.well-known/oauth-protected-resource (ai_resource_metadata_wd)
@@ -502,6 +502,7 @@ The app (ewapp) and web dashboard HTTP routes below are the product's own login-
 - POST /api/verification/fuse (verification_fuse) — Entitetshälsa A: huvudsäkringens storlek vald i verifieringskortet
 - POST /api/verification/sanity (verification_sanity) — Planner-lärdom 1+5: ägarens svar på en sanity-fråga i
 - GET /api/version (api_version) — Running dashboard build and freshness for the configured release channel.
+- GET /api/why (api_why) — Varför gjorde huset så här? Beslut per enhet + senaste växlingarna.
 - GET /driver_catalog.js (driver_catalog_js_wd)
 - GET /ew_common.js (ew_common_js)
 - GET /journal.js (journal_js)
