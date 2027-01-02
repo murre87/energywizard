@@ -2477,6 +2477,12 @@
    },
    {
     "method": "GET",
+    "path": "/api/why",
+    "handler": "api_why",
+    "summary": "Varför gjorde huset så här? Beslut per enhet + senaste växlingarna."
+   },
+   {
+    "method": "GET",
     "path": "/driver_catalog.js",
     "handler": "driver_catalog_js_wd",
     "summary": ""
