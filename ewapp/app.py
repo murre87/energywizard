@@ -3958,7 +3958,8 @@ def greeting(request: Request):
     block = int(time.time() // 600)                               # ny mening var 10:e minut
     line = pool[int(hashlib.sha256(f"{user}|{block}".encode()).hexdigest(), 16) % len(pool)]
     anon = name in ("du", "you")      # inget namn: "God morgon!" i stället för "God morgon, du!"
-    return {"hello": f"{part}!" if anon else f"{part}, {name}!", "weather": " · ".join(b for b in bits if b), "line": line}
+    return {"hello": f"{part}!" if anon else f"{part}, {name}!", "weather": " · ".join(b for b in bits if b), "line": line,
+            "outdoor": round(float(_tnow)) if _tnow is not None else None}
 
 
 # -- Familjelogg ------------------------------------------------------------------------------------------------------------

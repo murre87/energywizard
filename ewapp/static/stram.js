@@ -31,8 +31,10 @@
   function top() {
     const s = OFFLINE ? ["bad", "Ingen kontakt"] : CACHED ? ["mu", "Laddar…"] : !S || S.ok === false ? ["bad", "Ingen kontakt"] : ["ok", "Huset svarar"];
     const t = OFFLINE || CACHED ? lastOkAt : S && S._t, warn = S && S.health && S.health.length;
-    return `<div class="top"><div class="greet"><strong>EnergyWizard</strong><small class="${s[0]}"><i class="sq"></i><span>${s[1]}</span>${t ? `<span data-noi18n>${hm(t)}</span>` : ""}${verBadge()}</small></div>
-      <div class="tools">${warn ? `<button class="icobtn warn" data-a="health"><span>Varningar</span> ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings">${GEAR}<span>Inställningar</span></button>`}</div></div>`;
+    // Utetemperaturen (Emil 2027-01-02): samma siffra som väderraden. Saknas den eller är kontakten bruten visas inget.
+    const out = s[0] === "ok" && GR && GR.outdoor != null ? `<span class="ute"><small>Ute</small> <b>${Number(GR.outdoor)}°</b></span>` : "";
+    return `<div class="top"><div class="greet"><strong>EnergyWizard${isNativeApp() ? "" : out}</strong><small class="${s[0]}"><i class="sq"></i><span>${s[1]}</span>${t ? `<span data-noi18n>${hm(t)}</span>` : ""}${verBadge()}</small></div>
+      <div class="tools">${isNativeApp() ? out : ""}${warn ? `<button class="icobtn warn" data-a="health"><span>Varningar</span> ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings">${GEAR}<span>Inställningar</span></button>`}</div></div>`;
   }
   const tabs = () => TABS[ER()].filter((k) => k !== "nyheter").map((k) => `<button class="tab ${page === k ? "on" : ""}" data-a="tab" data-v="${k}"${page === k ? ' aria-current="page"' : ""}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg><span>${TABNAME[k]}</span></button>`).join("");
 

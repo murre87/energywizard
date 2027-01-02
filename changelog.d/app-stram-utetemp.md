@@ -1,0 +1,1 @@
+- **Utetemperaturen på statusraden i stilen Stram.** Den står till höger på raden "Huset svarar" på alla sidor och är samma siffra som i väderraden.

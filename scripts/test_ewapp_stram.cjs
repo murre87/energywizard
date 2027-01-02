@@ -42,6 +42,12 @@ let html = c._app.innerHTML;
 assert.match(html, /Inställningar<\/span>/, 'Inställningar står i klartext');
 assert.ok(html.includes('Spabad'), 'varningen syns');
 assert.ok(!c._tabs.innerHTML.includes('data-v="nyheter"') && (c._tabs.innerHTML.match(/class="tab/g) || []).length === 5, 'fem flikar');
+// Utetemperaturen på statusraden: visas när den finns, även 0°, men aldrig som påhittat eller gammalt värde
+for (const [js, want] of [['GR.outdoor = -3', '-3°'], ['GR.outdoor = 0', '0°'], ['GR.outdoor = null', null], ['GR.outdoor = 5; OFFLINE = true', null]]) {
+  run(c, js + '; render()'); const m = /class="ute"[^]*?<b>([^<]*)<\/b>/.exec(c._app.innerHTML);
+  assert.equal(m && m[1], want, js);
+}
+run(c, 'OFFLINE = false; delete GR.outdoor; render()');
 // Dolt kort följer med och varningar kan inte döljas
 run(c, 'saveCardPrefs({ "hem-pris": { hidden: true }, "hem-varningar": { hidden: true }, "hem-korningar": { screen: "plan" } }); render()');
 html = c._app.innerHTML;

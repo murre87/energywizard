@@ -27,7 +27,7 @@ b, strong, .v, .v2 { overflow-wrap:break-word; }
 .greet small { display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; font-size:12px; color:var(--mut); } .greet small.bad { color:var(--bad); }
 .sq { width:8px; height:8px; background:var(--ok); border-radius:1px; } .bad .sq { background:var(--bad); } .mu .sq { background:var(--mut); }
 .ver { font-size:12px !important; color:var(--mut); } button.ver { min-height:24px; padding:0; border:0; background:none; color:var(--warn); }
-.tools { flex:none; display:flex; gap:8px; }
+.tools { flex:none; display:flex; align-items:center; gap:10px; } .ute { white-space:nowrap; } .ute small { font-size:12px; color:var(--mut); } .ute b { font-size:16px; font-variant-numeric:tabular-nums; } .greet .ute { margin-left:10px; } .greet .ute small { display:inline; } .greet .ute b { font-size:14px; }
 .icobtn { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 11px; border:1px solid var(--line2); border-radius:4px; background:transparent; color:var(--txt); font-size:13px; font-weight:600; }
 .icobtn svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; } .icobtn.warn { color:var(--warn); border-color:var(--warn); }
 
