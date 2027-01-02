@@ -3388,12 +3388,16 @@ async def stats(request: Request, me: str = ""):
         if not t["collecting_houses"]:
             del t["collecting_houses"]
     week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    # Tomma engangsstarter (en rapport, tom profil) ar inga kanda hus.
+    # Ett tomt hus som aterkommer ar en riktig anvandare som fastnat i
+    # onboardingen: kant/nytt, men inte aktivt (poppas ur latest ovan).
     with _db() as c:
         empty_ever = {
             _canonical_house(amap, h)
             for h, drv in c.execute(
                 "SELECT house, drivers FROM driver_snapshots WHERE id IN "
-                "(SELECT MAX(id) FROM driver_snapshots GROUP BY house)")
+                "(SELECT MAX(id) FROM driver_snapshots GROUP BY house "
+                "HAVING COUNT(*) = 1)")
             if _is_real_house(h) and _empty_start_profile(
                 [d for d in (drv or "").split(",") if d])}
     label_of = {h: f"Hus {i}" for i, h in enumerate(sorted(latest, key=lambda x: since[x]), start=1)}

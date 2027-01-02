@@ -1716,7 +1716,7 @@ async function mountApproveCard(d) {
     try { search = await postJSON("api/home-search", { ha_only: true }); }
     catch (e) {
       // Aldrig tystnad: ett misslyckat auto-sok sag forut ut som
-      // "ingenting att gora" och huset fastnade osparat.
+      // att inget fanns att gora, och huset fastnade osparat.
       slot.innerHTML = `<div class="card" id="approvecard" style="margin-bottom:16px;border-color:var(--warn,#f59e0b)">
         <div style="font-size:1.1rem;font-weight:700">🏠 <span>Sökningen misslyckades. Ingenting är sparat.</span></div>
         <button class="icobtn" id="approveretry" style="font-weight:700;margin-top:10px">Försök igen</button></div>`;
