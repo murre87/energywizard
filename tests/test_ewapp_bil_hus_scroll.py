@@ -11,7 +11,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 
 
 def test_hus_rutor_far_innehallshojd_nar_sidan_scrollar():
-    css = open(os.path.join(ROOT, "ewapp", "static", "style.css"), encoding="utf-8").read()
+    css = open(os.path.join(ROOT, "ewapp", "static", "stram.css"), encoding="utf-8").read()
     assert ".page.tscroll .grid2 { flex:none; height:auto; grid-auto-rows:auto; }" in css
     assert ".page.tscroll .chips.crowline { flex-wrap:wrap; }" in css
 

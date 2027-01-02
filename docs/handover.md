@@ -8,20 +8,16 @@ skrivs aldrig här. De finns i Emils privata handover och i projektets minne.
 > ("lös alla issues i en lämplig prioordning, 1 och en, merga själv").
 > Stoppar han igen: starta ingen ny loop utan ny order.
 
-## Pågående 2027-01-01: appens nya design "Stram" (Emils order)
-Emil: appen (`ewapp`) och Android byggs av samma sak, han testar själv först, sedan
-ska den nya stilen ersätta alla andra ("Allt annat ska bort").
-- Steg 1: Stram är ett eget val, Inställningar → Appen → Stil → "Stram (ny)"
-  (`ew_style=stram`). Koden ligger i `ewapp/static/stram.js` och `stram.css`, och
-  hakas in i `app.js` bakom `STRAM()`. Andra stilar ser ut som förut. Varje merge
-  till main når husen direkt, så standardstilen får inte ändras i det här steget.
-- Steg 2, först när Emil har testat och sagt ja: Stram blir enda stilen. Mjuk, Platt,
-  Klassisk, glasdesign och dygnsfärger tas bort, och testerna som låser det gamla
-  utseendet skrivs om medvetet.
-- Android (`energywizard-android`, 0.5.0): skalet har bara en stil, så dess PR får
-  inte släppas (tagg `v*`) före Emils ja. Provas via debug-APK från PR:ens CI.
-- Facit i efterhand: backend från #1401 ingår, #1401 själv är orörd.
-- Halvt: lampscheman ändras fortfarande bara i webbdashboarden.
+## Klart 2027-01-02: Stram är enda stilen (Emils ja)
+Emil: "Stram gäller. Alla andra ska bort."
+- Gjort: `STRAM()` ovillkorlig i ewapp, stilvalet (Mjuk/Platt/Klassisk), glasdesign
+  och dygnsfärger borttagna, `ewapp/static/style.css` raderad, WD:s Mjuk/Platt-
+  växlare borttagen. Tester som låste gamla utseendet omskrivna medvetet
+  (exakt-mock-testet raderat). Facit i efterhand + "Varför gjorde huset så här?"
+  syns i strama Historik/Plan (från #1401 + stram.js).
+- Android 0.5.0 släpps efter detta ja (se Android-repot).
+- Halvt: lampscheman ändras fortfarande bara i webbdashboarden; WD:s egen yta
+  är inte omritad i Stram, bara stilvalet är borttaget.
 
 ## Pågående 2026-12-19 kväll (#1115 Zaptec Go + #629 HTTPError, Emils order 19:19)
 Emil: "en PR, merga när CI grön, deploya nuc+Anton. Rör ej Pavan #1085."

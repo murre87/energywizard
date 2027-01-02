@@ -1,35 +1,29 @@
-"""Soft Nordisk i ewapp + direktuppdatering för Android-appen (Emil 2026-12-28)."""
+"""Gamla stilarna borttagna (Emil 2027-01-02): Stram är enda stilen.
+Före detta låste filen Soft Nordisk-tokens i style.css; den filen är
+raderad med Mjuk/Platt/Klassisk. Kvar: Android-uppdatering + verNewer."""
 from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-CSS = ROOT / "ewapp" / "static" / "style.css"
 JS = ROOT / "ewapp" / "static" / "app.js"
 SW = ROOT / "ewapp" / "static" / "sw.js"
 
 
-def test_soft_nordisk_tokens_och_kombo_regel():
-    css = CSS.read_text(encoding="utf-8")
-    assert "--bg:#E4EBF1" in css
-    assert "--bg:#18222E" in css
-    assert "--sn-up:7px 7px 16px var(--sd), -7px -7px 16px var(--sl)" in css
-    assert "--sn-in:inset 4px 4px 9px var(--sd), inset -4px -4px 9px var(--sl)" in css
-    assert "--sn-cvx:linear-gradient(145deg, var(--g1), var(--g2))" in css
-    # Platt och Klassisk finns kvar som val utan att krocka med Soft Nordisk.
-    assert ":not([data-classic]):not([data-flat]):not([data-glass])" in css
-    # Platt/Klassisk har egen yta men samma komponentlayout (skärmtest 2026-12-28)
-    assert ":root[data-flat]" in css and ":root[data-classic]" in css
-    assert ".pricecard .big { background:none" in css
+def test_gamla_stilarna_ar_borta():
+    assert not (ROOT / "ewapp" / "static" / "style.css").exists()
+    js = JS.read_text(encoding="utf-8")
+    for old in ("ew_style", "Mjuk (standard)", "style:flat", "style:classic",
+                "Glasdesign", "Dygnsfärger"):
+        assert old not in js, old
+    assert "const STRAM = () =>" in js and "EWStram" in js
 
 
 def test_vernewer_och_android_uppdatering_via_node():
     js = JS.read_text(encoding="utf-8")
-    assert "ew_style_notice_soft" in js
     assert "energywizard-android.apk" in js
-    assert 'data-s="style:flat"' in js and "Mjuk (standard)" in js
     assert "murre87.github.io/energywizard/downloads/energywizard-android.apk" in js
     sw = SW.read_text(encoding="utf-8")
-    assert '"ew-shell-v96"' in sw
+    assert '"ew-shell-v97"' in sw and "style.css" not in sw
 
     # Kör verNewer direkt i Node så versionsjämförelsen (0.3.10 > 0.3.9, v-prefix, -beta) testas på riktigt.
     start = js.index("function verNewer(")

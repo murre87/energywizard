@@ -75,7 +75,7 @@ def test_statiskt_gzip_och_versionscache():
         idx = ew.index(_req({}))
         html = idx.body.decode()
         assert f'app.js?v={ew.VERSION}"' in html
-        assert f'style.css?v={ew.VERSION}"' in html
+        assert f'stram.css?v={ew.VERSION}"' in html
         assert f'i18n/i18n.js?v={ew.VERSION}"' in html
         assert idx.headers["cache-control"] == "no-cache"
     finally:

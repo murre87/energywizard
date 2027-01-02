@@ -14,7 +14,7 @@ from pathlib import Path
 import mobile_proxy as mp
 
 ROOT = Path(__file__).resolve().parent.parent
-CSS = (ROOT / "ewapp/static/style.css").read_text()
+CSS = (ROOT / "ewapp/static/stram.css").read_text()
 
 
 def test_mobilproxyn_skickar_publik_vard_till_ewapp():
@@ -27,13 +27,12 @@ def test_mobilproxyn_skickar_publik_vard_till_ewapp():
     assert h["x-forwarded-proto"] == "https"
 
 
-def test_nocable_vinner_over_mjuktemats_big_regel():
-    # Mjuktemats regel har specificitet html + 3x:not + .big.
-    assert "html:not([data-classic]):not([data-flat]):not([data-glass]) .big { background:var(--acc)" in CSS
-    # Nocable måste finnas med minst samma specificitet, efter temareglerna.
-    nocable = "html:not([data-classic]):not([data-flat]):not([data-glass]) .big.nocable"
+def test_nocable_ar_gra_i_stram():
+    # Stram enda stilen: nocable-regeln efter .big-regeln, grå i alla teman.
+    assert ".big, .btn, .instgo { background:var(--acc)" in CSS
+    nocable = ".big.nocable, .mini.nocable { background:transparent;"
     assert nocable in CSS
-    assert CSS.rindex(nocable) > CSS.index("html:not([data-classic]):not([data-flat]):not([data-glass]) .big {")
+    assert CSS.rindex(nocable) > CSS.index(".big, .btn, .instgo { background:var(--acc)")
 
 
 def test_dod_yta_inga_kort_stracks():

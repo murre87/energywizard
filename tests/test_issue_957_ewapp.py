@@ -3,15 +3,15 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOKENS = ["#F4F7FA", "#142433", "#1D6FB8", "#0F4C81", "#E3EEF7", "#D6E2EC", "#0C1B29"]
+TOKENS = ["--bg:#f4f6f8", "--txt:#0f172a", "--acc:#0369a1", "--bg:#090d13"]
 
 
-def test_ewapp_ny_stil_har_samma_token_som_wd():
-    css = (ROOT / "ewapp/static/style.css").read_text(encoding="utf-8")
-    block = css[css.index("/* #957"):css.index("html:not([data-classic]):not([data-ambient])")]
+def test_ewapp_stram_tokens():
+    # Stram enda stilen (2027-01-02), style.css raderad.
+    css = (ROOT / "ewapp/static/stram.css").read_text(encoding="utf-8")
     for token in TOKENS:
-        assert token in block, token
-    assert "gradient(" not in block
+        assert token in css, token
+    assert "gradient(" not in css
 
 
 def test_android_skal_ar_nordisk_bla():

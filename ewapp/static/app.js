@@ -1999,9 +1999,8 @@ function priceLine() {
   return `<span class="gl gprice"><span><strong>Spotpris</strong> ${perKwh(g.spot_price)}</span>
     <span><strong>Totalt pris</strong> ${perKwh(g.total_purchase_price)}</span></span>`;
 }
-const CL = () => LS.get("ew_style", "new") === "classic";   // Inställningar → Appen → Stil: Mjuk (standard), Platt eller Klassisk (före unslop)
-const STRAM = () => LS.get("ew_style", "new") === "stram" && typeof window !== "undefined" && !!window.EWStram;   // ny kantig stil (stram.js/stram.css), ritar egna skärmar
-const FLAT = () => LS.get("ew_style", "new") === "flat";     // Platt = Nordisk blå utan mjuka skuggor (standard 2026-11-13 till 2026-12-28)
+const CL = () => false;   // Klassisk stil borttagen (Emil 2027-01-02): Stram är enda stilen
+const STRAM = () => typeof window !== "undefined" && !!window.EWStram;   // Stram (stram.js/stram.css) gäller för alla, inget stilval
 // Godkänn/spara (Emil 2026-12-24 punkt 6): samma godkänn-kort som
 // Översikt, direkt i appen. Visas när ingen utrustning är sparad —
 // auto-skanning (bara Home Assistant, läsande) om ingen sökning
@@ -2728,7 +2727,7 @@ async function settingsSheet() {
       <div class="setrow"><span>Skicka felrapport<div class="note">Frivilligt meddelande och kontakt, loggen (2 dygn, sanerad) bara om du kryssar i den. Du får en EW-kod som kvitto. Raderas efter 7 dagar.</div></span><button class="mini" data-a="sendlog">Skicka felrapport</button></div><div class="note" id="lgref"></div>
       ${LOGREQ ? `<div class="setrow"><span>Kräv mitt godkännande<div class="note">När en administratör ber om den fullständiga loggen (14 dygn, sanerad) skickas den direkt. Kryssa i om appen ska fråga dig först. Loggen raderas efter 7 dagar.</div></span><button class="sw${LOGREQ.approval_required ? " on" : ""}" data-a="logapproval" aria-label="Kräv mitt godkännande"></button></div>${LOGREQ.pending ? `<div class="note">En administratör har bett om den fullständiga loggen (14 dygn, sanerad). Den raderas efter 7 dagar.</div><div class="seg"><button class="mini" data-a="logsend">Skicka loggen</button><button class="mini" data-a="logdeny">Avvisa</button></div>` : ""}` : `<div class="note">Laddar…</div>`}
       ${LG ? (LG.length ? LG.map((r) => `<div class="plrow" style="display:block;font-size:.8rem"><span class="note">${esc(new Date(r.ts).toLocaleTimeString(((window.I18N && window.I18N.locale) || "sv-SE")))} · ${esc(r.lvl)} · ${esc(r.src)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.msg)}</div></div>`).join("") : `<div class="note">Inget i loggen.</div>`) : `<div class="note">Laddar…</div>`}`,
-    appen: () => `${canCards() ? `<div class="setrow"><span>Ändra kort<div class="note">Vilka kort som visas, i vilken ordning och på vilken skärm</div></span><button class="mini" data-a="cards">Ändra kort</button></div>` : ""}<div class="note" style="margin-top:2px">Stil</div><div class="seg"><button data-s="style:new" class="${!CL() && !FLAT() ? "on" : ""}">Mjuk (standard)</button><button data-s="style:flat" class="${FLAT() ? "on" : ""}">Platt</button><button data-s="style:classic" class="${CL() ? "on" : ""}">Klassisk</button><button data-s="style:stram">Stram (ny)</button></div><div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="glass" class="${LS.get("ew_glass", CL() ? "1" : "0") === "1" ? "on" : ""}">Glasdesign</button><button data-s="ambient" class="${LS.get("ew_ambient", CL() ? "1" : "0") === "1" ? "on" : ""}">Dygnsfärger</button></div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
+    appen: () => `${canCards() ? `<div class="setrow"><span>Ändra kort<div class="note">Vilka kort som visas, i vilken ordning och på vilken skärm</div></span><button class="mini" data-a="cards">Ändra kort</button></div>` : ""}<div class="seg">${((S && S.cars) || []).map((c) => `<button data-s="car:${esc(c.key)}" class="${primary() === c.key ? "on" : ""}">Huvudbil: ${esc(c.name)}</button>`).join("")}</div><div class="seg"><button data-s="simple" class="${LS.get("ew_simple", "") === "1" ? "on" : ""}">Enkel vy (bara huvudbilen)</button>${standalone ? "" : `<button data-s="install">${installEvt ? "Installera appen" : "Lägg till på hemskärmen"}</button>`}</div><div class="seg"><button data-s="reload">Ladda om appen</button></div>
       <div class="note" style="margin-top:6px">Språk / Language</div><div class="seg langseg" data-noi18n>${Object.entries(I18N.languages).map(([k, v]) => `<button data-s="lang:${k}" class="${I18N.lang === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div>
       <div class="note" style="margin-top:6px">Fråga andra användare, få hjälp och följ utvecklingen i EnergyWizards Discord.</div><div class="seg"><a class="mini" href="${DISCORD_URL}" target="_blank" rel="noopener">💬 Gå med i Discord</a><a class="mini" href="${I18N.TRANSLATE_URL}" target="_blank" rel="noopener">Hjälp till att översätta</a><a class="mini" href="${SPONSOR_URL}" target="_blank" rel="noopener">❤️ Sponsra EnergyWizard</a></div>
       ${ER() === "owner" && AUTOUPD ? `<div class="setrow"><span>Autouppdatering<div class="note">${AUTOUPD.kind === "addon" ? "Nya versioner installeras automatiskt på natten via Home Assistant, med backup först. Går något fel återställer du backupen i Home Assistant. Stäng av här om du hellre uppdaterar själv." : "Nya versioner installeras automatiskt på natten och provas. Går något fel går installationen själv tillbaka till den gamla versionen. Stäng av här om du hellre uppdaterar själv."}${(AUTOUPD.auto_active || AUTOUPD.auto_update === false) ? "" : " Autouppdatering är avstängd i den här installationen."}</div></span><button class="sw${AUTOUPD.auto_update !== false ? " on" : ""}" data-s="autoupd" aria-label="Autouppdatering"></button></div>` : ""}
@@ -2789,8 +2788,6 @@ async function settingsSheet() {
     if (s.startsWith("lang:")) { const l = s.slice(5); if (ER() === "owner") { try { await api("setup/language", { language: l }); } catch {} } I18N.set(l); return; }
     if (s === "autoupd") { try { AUTOUPD = await api("update-trial-auto", { enabled: !(AUTOUPD && AUTOUPD.auto_update !== false) }); toast(AUTOUPD.auto_update ? "Autouppdatering på" : "Autouppdatering av"); } catch (er) { toast(er.message); } settingsSheet(); return; }
     if (s === "sponsornotice") { try { const r = await api("sponsor/notice", { enabled: !(SPONSOR && SPONSOR.enabled) }); SPONSOR = { ...(SPONSOR || {}), enabled: r.enabled }; } catch (er) { toast(er.message); } settingsSheet(); return; }
-    if (s.startsWith("style:")) { LS.set("ew_style", s.slice(6)); applyLook(); render(); settingsSheet(); return; }
-    if (s === "glass" || s === "ambient") { LS.set("ew_" + s, LS.get("ew_" + s, CL() ? "1" : "0") === "1" ? "0" : "1"); applyLook(); }
     if (s.startsWith("car:")) LS.set("ew_primary", s.slice(4)); if (s === "simple") LS.set("ew_simple", LS.get("ew_simple", "") === "1" ? "" : "1");
     if (s === "install") { installApp(); return; }
     if (s === "reload") { hardReload(); return; }
@@ -3028,18 +3025,9 @@ function scaleFix() {                       // Chrome i "Datoranpassad webbplats
 // Utseende: glasdesign (frostat glas) och dygnsfärger (bakgrunden följer morgon/dag/kväll/natt). Båda valfria; ?look=glass,ambient,evening visar en förhandsvisning utan att spara.
 const todOf = (h) => (h >= 5 && h < 10 ? "morning" : h >= 10 && h < 16 ? "day" : h >= 16 && h < 21 ? "evening" : "night");
 function applyLook() {
-  const de = document.documentElement, q = new URLSearchParams(location.search).get("look") || "", pv = q.split(",");
-  const stram = STRAM(), wasStram = !!de.hasAttribute && de.hasAttribute("data-stram"), css = (n) => document.querySelector(`link[href^="${n}"]`);
-  stram ? de.setAttribute("data-stram", "1") : de.removeAttribute("data-stram");
-  if (css("stram.css")) { css("stram.css").media = stram ? "all" : "not all"; css("style.css").media = stram ? "not all" : "all"; }   // en stilmall i taget
-  if (stram) { ["classic", "flat", "glass", "ambient", "tod"].forEach((k) => de.removeAttribute("data-" + k)); return; }
-  if (wasStram && window.EWStram) EWStram.closed();
-  const dflt = CL() ? "1" : "0";        // klassisk stil: glas och dygnsfärger på som förut; mjuk/platt stil: av tills man slår på dem
-  CL() ? de.setAttribute("data-classic", "1") : de.removeAttribute("data-classic");
-  (FLAT() || pv.includes("flat")) ? de.setAttribute("data-flat", "1") : de.removeAttribute("data-flat");
-  const glass = pv.includes("glass") || (q === "" && LS.get("ew_glass", dflt) === "1"), amb = pv.includes("ambient") || (q === "" && LS.get("ew_ambient", dflt) === "1");      // båda på som standard; "0" = avstängd av användaren
-  glass ? de.setAttribute("data-glass", "1") : de.removeAttribute("data-glass");
-  if (amb) { de.setAttribute("data-ambient", "1"); de.setAttribute("data-tod", ["morning", "day", "evening", "night"].find((t) => pv.includes(t)) || todOf(new Date().getHours())); } else { de.removeAttribute("data-ambient"); de.removeAttribute("data-tod"); }
+  const de = document.documentElement;
+  de.setAttribute("data-stram", "1");
+  ["classic", "flat", "glass", "ambient", "tod"].forEach((k) => de.removeAttribute("data-" + k));
 }
 applyLook(); setInterval(applyLook, 600000);
 const resync = () => { scaleFix(); fit(); };
@@ -3070,7 +3058,7 @@ function maybeInstallPrompt() {
   if (dis && Date.now() - dis < 14 * 86400000) return;   // avvisad: fråga inte igen på två veckor
   _instShown = true;
   // Not on top of the login form (or the offline view): wait until signed in.
-  const later = () => { if (!needInstall()) return; if (document.getElementById("lf") || document.getElementById("offline") || document.getElementById("stylenote") || document.querySelector("[data-p]")) { setTimeout(later, 3000); return; } drawInstallPrompt(); };
+  const later = () => { if (!needInstall()) return; if (document.getElementById("lf") || document.getElementById("offline") || document.querySelector("[data-p]")) { setTimeout(later, 3000); return; } drawInstallPrompt(); };
   setTimeout(later, 1500);
 }
 window.addEventListener("beforeinstallprompt", () => { if (document.getElementById("instp")) setTimeout(drawInstallPrompt, 0); });
@@ -3078,34 +3066,6 @@ window.addEventListener("beforeinstallprompt", () => { if (document.getElementBy
 const SPONSOR_URL = "https://github.com/sponsors/murre87";
 const DISCORD_URL = "https://discord.gg/S5MfnN6YAB";
 let SPONSOR = null;
-// Engångsruta om det nya utseendet Soft Nordisk (Emil 2026-12-28): visas för alla som öppnar ewapp eller äldre
-// Android-appar (< 0.4.0; i 0.4.0+ visas appens egen nyhetsruta). Finns en nyare Android-APK visas en direktknapp.
-let _snWaited = false;
-function maybeStyleNotice() {
-  if (LS.get("ew_style_notice_soft", "") === "1") return;
-  if (verNewer(appVersion(), "0.3.99")) { LS.set("ew_style_notice_soft", "1"); return; }
-  if (document.getElementById("lf")) { setTimeout(maybeStyleNotice, 4000); return; }      // vänta tills man loggat in
-  if (isNativeApp() && !UPD && !_snWaited) { _snWaited = true; setTimeout(maybeStyleNotice, 2500); return; }
-  if (CL() || FLAT() || STRAM()) { LS.set("ew_style_notice_soft", "1"); return; }
-  const u = androidUpdate();
-  const o = document.createElement("div"); o.id = "stylenote";
-  o.innerHTML = `<div class="instbox" role="dialog" aria-modal="true" aria-labelledby="stylenote-h">
-    <div class="snprev" aria-hidden="true"><i></i><i></i><i></i></div>
-    <h3 id="stylenote-h">Nytt utseende: Soft Nordisk</h3>
-    <p>Mjukare kort i ljust och mörkt tema. Knappar och reglage som går att trycka på har djup, medan korten du läser är lugna och släta.</p>
-    ${u ? `<p><span>En ny Android-app finns att hämta</span> (${esc(u.latest)}).</p><a class="btn instgo" href="${esc(u.url)}" data-v="upd" style="text-decoration:none;display:grid;place-items:center;margin-bottom:8px">Uppdatera Android-appen</a>` : ""}
-    <p class="note">Du kan byta mellan Mjuk, Platt och Klassisk under Inställningar → Appen → Stil.</p>
-    <button class="${u ? "mini" : "btn instgo"}" data-v="keep" style="width:100%">Behåll det nya</button>
-    <button class="mini" data-v="flat" style="width:100%;margin-top:8px">Byt till platt stil</button></div>`;
-  document.body.appendChild(o);
-  o.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-v]"); if (!b) return;
-    if (b.dataset.v === "flat") { LS.set("ew_style", "flat"); applyLook(); render(); toast("Platt stil – ändra under Inställningar → Appen → Stil"); }
-    LS.set("ew_style_notice_soft", "1");
-    if (b.dataset.v !== "upd") o.remove(); else setTimeout(() => o.remove(), 300);
-  });
-}
-setTimeout(maybeStyleNotice, 1500);
 window.addEventListener("hashchange", () => { if (applyReportLink(location.hash)) { render(); load(); } });
 if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
   navigator.serviceWorker.addEventListener("message", (e) => {
@@ -3114,7 +3074,7 @@ if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
   });
 }
 async function maybeSponsor() {
-  if (document.getElementById("lf") || document.getElementById("instp") || document.getElementById("stylenote")) { setTimeout(maybeSponsor, 5000); return; }
+  if (document.getElementById("lf") || document.getElementById("instp")) { setTimeout(maybeSponsor, 5000); return; }
   try { const r = await fetch("api/sponsor?lang=" + I18N.lang); if (!r.ok) return; SPONSOR = await r.json(); } catch (e) { return; }
   if (!SPONSOR.show) return;
   const o = document.createElement("div"); o.id = "sponsp"; document.body.appendChild(o);

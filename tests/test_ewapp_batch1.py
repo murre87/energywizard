@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_JS = (ROOT / "ewapp" / "static" / "app.js").read_text(encoding="utf-8")
-CSS = (ROOT / "ewapp" / "static" / "style.css").read_text(encoding="utf-8")
+CSS = (ROOT / "ewapp" / "static" / "stram.css").read_text(encoding="utf-8")
 INDEX = (ROOT / "ewapp" / "static" / "index.html").read_text(encoding="utf-8")
 
 
@@ -49,7 +49,7 @@ def test_native_ager_insets_och_kugghjul():
                  "html[data-native] .panel { padding-bottom:calc(20px + env(safe-area-inset-bottom)); }"):
         assert rule in CSS
     # data-native sätts före CSS:en (index.html) så insets aldrig dubblas.
-    assert 'dataset.native="1"' in INDEX.split("style.css")[0]
+    assert 'dataset.native="1"' in INDEX.split("stram.css")[0]
     # Ett kugghjul: ewapps döljs i native, native-menyn öppnar husinställningarna.
     assert '${isNativeApp() ? "" : `<button class="icobtn" data-a="settings"' in APP_JS
     assert "window.__ewOpenHouseSettings" in APP_JS

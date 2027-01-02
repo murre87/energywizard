@@ -100,13 +100,6 @@ assert.match(two, /Andra/, 'två bilar: den andra ritas');
 console.log('ewapp batch 1 passed');
 
 // --- Bilvalet i sidhuvudet bredvid "Bil" (Emil 2026-12-29, gul markering) ---
-const _css = fs.readFileSync('ewapp/static/style.css', 'utf8');
-assert.match(_css, /\.top > \.carseg \{ flex:1 1 auto;/,
-  'bilval: carseg i sidhuvudet bredvid titeln');
-assert.match(_css, /\.page > \.carseg \{ position:sticky; top:0; z-index:6;/,
-  'bilval: klassisk stil behåller sticky i sidan');
-assert.match(_css, /\.page > \.planseg \{ position:sticky; top:0; z-index:6;/,
-  'plan: flikarna fast överst');
 const _app = fs.readFileSync('ewapp/static/app.js', 'utf8');
 assert.match(_app, /const topSeg = page === "bil" && !CL\(\) \? carSegHtml\(\) : "";/,
   'bilval: render lägger carseg i sidhuvudet på Bil-sidan');

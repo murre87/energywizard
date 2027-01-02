@@ -62,7 +62,7 @@ def test_husnoden_bar_utetemperatur_bara_nar_givaren_finns():
 
 def test_appen_har_vantelage_vagor_och_efteruppdatering():
     js = (ROOT / "ewapp/static/app.js").read_text()
-    css = (ROOT / "ewapp/static/style.css").read_text()
+    css = (ROOT / "ewapp/static/stram.css").read_text()
     assert "Bilen väcks…" in js and "Stänger av…" in js
     assert "CLIM_WAIT" in js and "climWaves" in js
     assert '[6000, 16000, 45000]' in js                       # efteruppdatering för värme

@@ -25,9 +25,9 @@ def test_ewapp_confirms_away_and_climall():
 
 
 def test_ewapp_touch_targets_and_web_sch_all_confirm():
-    css = (ROOT / "ewapp/static/style.css").read_text(encoding="utf-8")
-    assert ".mini { min-height:44px;" in css
-    assert ".seg button { min-height:44px;" in css
+    css = (ROOT / "ewapp/static/stram.css").read_text(encoding="utf-8")
+    assert ".mini, .big, .btn, .instgo, .link, .rbtn {" in css and "min-height:44px" in css
+    assert ".seg button, .seg a {" in css
     web_js = (ROOT / "webdashboard/static/app.js").read_text(encoding="utf-8")
     assert "Måndagens laddschema kommer att skriva över alla dagar i veckan. Fortsätta?" in web_js
 
