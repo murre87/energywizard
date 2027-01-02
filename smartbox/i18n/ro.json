@@ -2372,6 +2372,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "Prio # (SPA): surplus solar, dar spa se odihnește (cooldown) pentru a proteja releele.",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "Prio # (Bateria TERMALĂ): Putere liberă / surplus solar! Maximizarea încălzitorului de apă la # °C",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "Prio # (Bateria TERMALĂ): Putere liberă / surplus solar! Maximizarea încălzitorului de apă la # °C.",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (BATERIE TERMICĂ): Boilerul nu a ajuns la #°C (acum #°C). Revenire la controlul normal al apei calde ca să nu cicleze compresorul.",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (BATERIE TERMICĂ): Boilerul nu a ajuns la #°C (acum #°C). Revenire la controlul normal al apei calde ca să nu cicleze compresorul.",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "Prio # (FORCED HEAT): suprascriere manuală -> Încălzirea spa-ului imediat",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "Prio # (Focuri de armă): suprascriere manuală -> Încălzirea spa-ului imediat.",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "Prio # (HOT Water FailSAFE): Apa este extrem de rece (# °C). Forţarea apei calde indiferent de preţ şi capac de putere",

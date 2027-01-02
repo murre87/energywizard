@@ -2372,6 +2372,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "פריו # (SPA): עודף סולארי, אבל הספא הוא מנוחה (הירידה) כדי להגן על הממסרים.",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "פריו # (ה-RMAL BATTERY): חשמל חופשי / עודף סולארי!מקסים את חום המים ל- # °C",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "פריו # (ה-RMAL BATTERY): חשמל חופשי / עודף סולארי!מקסים את חום המים ל- # ° C.",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (סוללה תרמית): הדוד לא הגיע ל-#°C (כעת #°C). חוזרים לבקרת מים חמים רגילה כדי שהמדחס לא יפעל במחזורים קצרים.",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (סוללה תרמית): הדוד לא הגיע ל-#°C (כעת #°C). חוזרים לבקרת מים חמים רגילה כדי שהמדחס לא יפעל במחזורים קצרים.",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "פריו # (FORCED HEAT): מדריך רכוב > Heating theספא מיד",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "פריו # (FORCED HEAT): מדריך רכוב > הפעלת הספא באופן מיידי.",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "פריו # (HOT WATER FAILSAFE): המים מגניבים באופן ביקורתי ( # ° C) חסכוניים ללא קשר למחיר ולכסף כוח",

@@ -2372,6 +2372,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "أولوية # (SPA): فائض شمسي، لكن السبا يرتاح (تهدئة) لحماية المرحلات.",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "أولوية # (بطارية حرارية): كهرباء مجانية / فائض شمسي! تعظيم سخان الماء إلى #°C",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "أولوية # (بطارية حرارية): كهرباء مجانية / فائض شمسي! تعظيم سخان الماء إلى #°C.",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (بطارية حرارية): لم يصل الخزان إلى #°C (الآن #°C). العودة إلى التحكم العادي بالماء الساخن حتى لا يعمل الضاغط بدورات قصيرة.",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (بطارية حرارية): لم يصل الخزان إلى #°C (الآن #°C). العودة إلى التحكم العادي بالماء الساخن حتى لا يعمل الضاغط بدورات قصيرة.",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "أولوية # (حرارة قسرية): تجاوز يدوي -> تدفئة السبا فوراً",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "Prio # (FORCED HEAT): Manual override - ⁇ heating the spa immediately.",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "أولوية # (أمان الماء الساخن): الماء بارد بشكل حرج (#°C). فرض الماء الساخن بغض النظر عن السعر وسقف الطاقة",

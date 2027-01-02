@@ -2372,6 +2372,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "Prio # (SPA): Mặt trời dư, nhưng spa đang nghỉ ngơi (ngập xuống) để bảo vệ các rơle.",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "Prio # (RENMAL BATTERY: điện năng tự do / năng lượng mặt trời, phóng to máy sưởi tới #°C",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "Ưu tiên # (PIN NHIỆT): Điện miễn phí / thặng dư mặt trời! Tối đa hóa bình nước nóng tới #°C.",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (PIN NHIỆT): Bình không đạt #°C (hiện #°C). Trở lại điều khiển nước nóng bình thường để máy nén không chạy ngắt quãng.",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (PIN NHIỆT): Bình không đạt #°C (hiện #°C). Trở lại điều khiển nước nóng bình thường để máy nén không chạy ngắt quãng.",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "Prio # (OPRID HOT): iPP -> Đang điều khiển spa ngay lập tức",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "Prio # (PORCET: board -> Đang tiếp nhận spa ngay lập tức.",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "Ưu tiên # (FAILSAFE NƯỚC NÓNG): Nước lạnh nghiêm trọng (#°C). Cưỡng bức nước nóng bất kể giá và giới hạn công suất",

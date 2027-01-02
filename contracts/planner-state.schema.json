@@ -33,7 +33,11 @@
   "last_price_mode": {},
   "fb_ramp_sp": {},
   "fb_ramp_at": {},
-  "_over_fuse_note": {}
+  "_over_fuse_note": {},
+  "thermal_boost_since": {},
+  "thermal_peak_temp": {},
+  "thermal_peak_at": {},
+  "thermal_gave_up": {}
  },
  "additionalProperties": false
 }

@@ -51,6 +51,14 @@ def _is_expensive(price, all_prices):
 
 SPA_EV_PAUSE_MAX_DROP_C = 5.0      # badet pausas under bilens laddfönster så länge det är högst så här många grader under normaltemperaturen
 
+# #1301: termiskt batteri sätter 60 °C. Når beredaren inte dit och temperaturen står still,
+# kortcyklar kompressorn mot pumpens eget skydd. Golden-scenarierna är kortare än en timme.
+THERMAL_BATTERY_C = 60.0
+THERMAL_STALL_RUN = timedelta(minutes=60)
+THERMAL_STALL_FLAT = timedelta(minutes=30)
+THERMAL_STALL_RISE_C = 0.4
+THERMAL_REACHED_C = 1.0
+
 def _ev_fuse_room(state, house_excluding_ev):
     """Ledig ström för bilarna mot huvudsäkringen. Med färsk mätdata kommer taket från den termiska
     säkringsmodellen (fuse_guard.py, satt av main.py som 'ev_fuse_cap_a') - den tål korta toppar
@@ -294,6 +302,37 @@ class GlobalPriorityManager:
         w = state.get('spa_measured_w')
         return float(w) if w is not None and w > 1000.0 else 0.0
 
+    def _reset_thermal_stall(self):
+        for name in ("thermal_boost_since", "thermal_peak_temp", "thermal_peak_at", "thermal_gave_up"):
+            if hasattr(self, name):
+                delattr(self, name)
+
+    def _thermal_battery_stalled(self, water_temp, now, target):
+        """True när 60 °C-höjningen ska släppas: tanken når inte målet och temperaturen står still."""
+        if getattr(self, "thermal_gave_up", False):
+            return True
+        if not isinstance(water_temp, (int, float)) or water_temp != water_temp:
+            return False
+        water_temp = float(water_temp)
+        if getattr(self, "thermal_boost_since", None) is None:
+            self.thermal_boost_since = now
+            self.thermal_peak_temp = water_temp
+            self.thermal_peak_at = now
+            return False
+        peak = getattr(self, "thermal_peak_temp", water_temp)
+        if water_temp >= peak + THERMAL_STALL_RISE_C:
+            self.thermal_peak_temp = water_temp
+            self.thermal_peak_at = now
+            peak = water_temp
+        if water_temp >= target - THERMAL_REACHED_C:
+            return False
+        ran = now - self.thermal_boost_since
+        flat = now - (getattr(self, "thermal_peak_at", None) or self.thermal_boost_since)
+        if ran >= THERMAL_STALL_RUN and flat >= THERMAL_STALL_FLAT:
+            self.thermal_gave_up = True
+            return True
+        return False
+
     def _spa_solar_hold(self, avg_net, state, now, threshold):
         """Fortsätt solvärmen i spabadet: överskottet räknas UTAN badets egen värmare (annars stänger badet av sig
         självt när det börjar dra 3 kW, och slår på igen när det stängt - av/på med några minuters mellanrum,
@@ -378,10 +417,12 @@ class GlobalPriorityManager:
                     "ev_solar_last_eval_time", "ev_solar_target_amps", "ev_solar_target_phases", "ev_solar_charge_active", "ev_solar_phase_pause",
                     "ev_solar_started_at", "last_global_phase_switch", "avg_net_history", "spa_solar_since", "spa_cooldown_until",
                     "prio5_hysteresis_active", "no_sensor_lowered_since", "no_sensor_recover_until", "high_load_start_time", "high_load_notified",
-                    "hw_solar_since", "house_solar_since", "last_price_mode", "fb_ramp_sp", "fb_ramp_at", "_over_fuse_note")
+                    "hw_solar_since", "house_solar_since", "last_price_mode", "fb_ramp_sp", "fb_ramp_at", "_over_fuse_note",
+                    "thermal_boost_since", "thermal_peak_temp", "thermal_peak_at", "thermal_gave_up")
 
     # De som INTE sätts i __init__ (skapas först när en gren körs): saknas de i en ögonblicksbild tas de bort vid import.
-    DYNAMIC_STATE_FIELDS = ("ev_solar_started_at", "hw_solar_since", "house_solar_since", "last_price_mode", "_over_fuse_note")
+    DYNAMIC_STATE_FIELDS = ("ev_solar_started_at", "hw_solar_since", "house_solar_since", "last_price_mode", "_over_fuse_note",
+                            "thermal_boost_since", "thermal_peak_temp", "thermal_peak_at", "thermal_gave_up")
 
     @staticmethod
     def _enc_state(v):
@@ -1255,9 +1296,18 @@ class GlobalPriorityManager:
         elif not _hw_solar:
             self.hw_solar_since = None
         if price < 0 or _hw_solar:
-            actions["water_target_temp"] = 60.0
-            actions["pump_run_water"] = True
-            actions["log"].append("🔋 Prio 4.5 (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till 60°C.")
+            water_now = state.get("water_temp")
+            if self._thermal_battery_stalled(water_now, now, THERMAL_BATTERY_C):
+                shown = float(water_now) if isinstance(water_now, (int, float)) and water_now == water_now else 0.0
+                actions["log"].append(
+                    f"🔋 Prio 4.5 (TERMISKT BATTERI): Beredaren nådde inte {THERMAL_BATTERY_C:.0f}°C "
+                    f"(nu {shown:.1f}°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.")
+            else:
+                actions["water_target_temp"] = THERMAL_BATTERY_C
+                actions["pump_run_water"] = True
+                actions["log"].append("🔋 Prio 4.5 (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till 60°C.")
+        else:
+            self._reset_thermal_stall()
 
         if not actions.get("spa_solar_boost_active"):
             self.spa_solar_since = None   # en annan regel (bilen, bortaläge ...) tog över: solvärmen i badet räknas som avslutad

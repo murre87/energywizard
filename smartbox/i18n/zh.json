@@ -2372,6 +2372,8 @@
   "Prio # (SPA): Solöverskott, men badet vilar (cooldown) för att skydda reläer.": "Prio #(SPA):太陽能餘用,但溫泉正在休息(冷卻)以保護繼電器.",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C": "Prio #(THERMAL BATTERY):自由電/太陽能餘電!將熱水器最大化到# °C",
   "Prio # (TERMISKT BATTERI): Gratis el / Solöverskott! Maximerar varmvattenberedaren till #°C.": "Prio #(THERMAL BATTERY):自由動力/太陽能餘量! 將熱水器最大化到# °C.",
+  "Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "Prio # (熱電池): 水箱未達到 #°C (目前 #°C)。恢復正常熱水控制，以免壓縮機短循環。",
+  "🔋 Prio # (TERMISKT BATTERI): Beredaren nådde inte #°C (nu #°C). Återgår till normal varmvattenstyrning så kompressorn inte kortcyklar.": "🔋 Prio # (熱電池): 水箱未達到 #°C (目前 #°C)。恢復正常熱水控制，以免壓縮機短循環。",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart": "Prio #(強迫熱量):手動超載 - > 立即給溫泉加熱",
   "Prio # (TVÅNGSVÄRME): Manuell överstyrning -> Värmer bad omedelbart.": "Prio #(強迫熱):手動超能力 - > 立即給溫泉加熱。",
   "Prio # (VV-FAILSAFE): Vattnet är kritiskt svalt (#°C). Tvingar varmvatten oavsett elpris och effekttak": "Prio #(水分水價:水極冷(# °C)。",
