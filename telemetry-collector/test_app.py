@@ -751,3 +751,44 @@ def test_tom_start_raknas_inte_som_anvandare(monkeypatch):
     assert s["new_last_7d"] == 1
     assert s["empty_starts"] == 3
     assert s["empty_known"] == 3
+
+
+def test_engangsinstallationer_skrivs_av_arligt(monkeypatch):
+    """Veckokoll punkt 5: tomma engångsstarter (en rapport, ingen
+    utrustning/ort, planner:waiting, sedan tyst) är ingen
+    versionspridning och inga hus långt efter — de skrivs av separat
+    i funnel och stats. Ett tomt hus som återkommer skrivs inte av."""
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+    c, mod = _client(monkeypatch)
+    empty = ["price:elprisetjustnu", "country:SE", "area:SE3", "mode:shadow",
+             "planner:waiting", "entityhealth:sakring:default_unconfirmed"]
+    funnel = {"steps": {"installed": 0, "shadow": 0}, "commands": {},
+              "mode": "shadow"}
+    one_off, returning, real = "a" * 16, "b" * 16, "c" * 16
+    for h in (one_off, returning):
+        c.post("/ingest/drivers", json={"house": h, "version": "1.1009",
+                                        "drivers": empty, "funnel": funnel})
+    c.post("/ingest/drivers", json={"house": returning, "version": "1.1009",
+                                    "drivers": empty, "funnel": funnel})
+    c.post("/ingest/drivers", json={"house": real, "version": "1.1046",
+                                    "drivers": ["heatpump:thermia_husdata",
+                                                "city:Jönköping", "mode:shadow",
+                                                "planner:connected"],
+                                    "funnel": funnel})
+    # Engången hördes för två dygn sedan och aldrig igen.
+    old = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    with sqlite3.connect(mod.DB_PATH) as db:
+        db.execute("UPDATE driver_snapshots SET received_at = ? WHERE house = ?",
+                   (old, one_off))
+        db.execute("UPDATE known_houses SET first_seen = ? WHERE house = ?",
+                   (old, one_off))
+        db.execute("UPDATE funnel_reports SET received_at = ? WHERE house = ?",
+                   (old, one_off))
+    f = c.get("/api/funnel").json()
+    assert f["one_off_written_off"] == 1
+    assert f["total_houses"] == 2 and f["measured_houses"] == 2
+    assert f["versions_active"].get("1.1009") == 1  # bara det återkommande
+    s = c.get("/api/stats").json()
+    assert s["one_off_written_off"] == 1
+    assert s["total_known"] == 2 and s["new_last_7d"] == 2
