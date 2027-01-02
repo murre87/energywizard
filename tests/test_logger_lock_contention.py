@@ -61,7 +61,7 @@ def fake_db(monkeypatch):
     state = {"handler": lambda sql, params: None, "executed": [], "conns": []}
 
     @contextmanager
-    def get_db():
+    def get_db(timeout=None):
         conn = FakeConn(state["handler"], state["executed"])
         state["conns"].append(conn)
         yield conn
@@ -69,6 +69,7 @@ def fake_db(monkeypatch):
     monkeypatch.setattr(logger, "get_db", get_db)
     monkeypatch.setattr(logger, "_car_columns_ok", set())
     monkeypatch.setattr(logger, "_bool_columns", None)
+    monkeypatch.setattr(logger, "_load_breakdown_schema_ok", False)
     return state
 
 
@@ -194,6 +195,65 @@ def test_load_breakdown_annat_fel_ar_fortfarande_programfel(fake_db, capsys):
     fake_db["handler"] = handler
     assert logger.log_load_breakdown(2000, 500, 700, 300, 500) is False
     assert "❌" in capsys.readouterr().out
+
+
+def query_canceled():
+    err = psycopg.errors.QueryCanceled("canceling statement due to statement timeout")
+    return err
+
+
+def test_load_breakdown_insert_har_kort_tidsgrans(fake_db):
+    """#1219: INSERT:en får inte vänta anslutningens 5 min statement_timeout."""
+    fake_db["handler"] = lambda sql, params: (True, "load_breakdown_timestamp_idx") if "pg_attribute" in sql else None
+    assert logger.log_load_breakdown(2000, 500, 700, 300, 500) is True
+    executed = fake_db["executed"]
+    insert_at = next(i for i, s in enumerate(executed) if "INSERT INTO load_breakdown" in s)
+    before = executed[:insert_at]
+    assert any("statement_timeout" in s and "2s" in s for s in before)
+    assert any("lock_timeout" in s and "1000" in s for s in before)
+
+
+def test_load_breakdown_andra_minuten_fragar_inte_katalogen(fake_db):
+    fake_db["handler"] = lambda sql, params: (True, "load_breakdown_timestamp_idx") if "pg_attribute" in sql else None
+    assert logger.log_load_breakdown(2000, 500, 700, 300, 500) is True
+    fake_db["executed"].clear()
+    assert logger.log_load_breakdown(2100, 500, 700, 300, 500) is True
+    assert not any("pg_attribute" in s for s in fake_db["executed"])
+    assert any("INSERT INTO load_breakdown" in s for s in fake_db["executed"])
+
+
+def test_load_breakdown_statement_timeout_hoppar_over_minuten(fake_db, capsys):
+    def handler(sql, params):
+        if "INSERT INTO load_breakdown" in sql:
+            raise query_canceled()
+        return (True, "load_breakdown_timestamp_idx") if "pg_attribute" in sql else None
+    fake_db["handler"] = handler
+    assert logger.log_load_breakdown(2000, 500, 700, 300, 500) is False
+    out = capsys.readouterr().out
+    assert "⚠️" in out and "❌" not in out
+
+
+def test_load_breakdown_pool_timeout_ar_varning(fake_db, capsys, monkeypatch):
+    from psycopg_pool import PoolTimeout
+
+    @contextmanager
+    def boom(timeout=None):
+        raise PoolTimeout("pool exhausted")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(logger, "get_db", boom)
+    assert logger.log_load_breakdown(2000, 500, 700, 300, 500) is False
+    out = capsys.readouterr().out
+    assert "⚠️" in out and "❌" not in out
+
+
+def test_init_load_breakdown_statement_timeout_ar_varning(fake_db, capsys):
+    def handler(sql, params):
+        raise query_canceled()
+    fake_db["handler"] = handler
+    logger.init_load_breakdown_db()
+    out = capsys.readouterr().out
+    assert "⚠️" in out and "❌" not in out
 
 
 def test_init_load_breakdown_last_upptaget_ar_varning(fake_db, capsys):
