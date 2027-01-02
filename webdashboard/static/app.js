@@ -349,7 +349,7 @@ function hindsightHtml(d) {                        // bevisföring: facit i efte
   const hs = d && d.hindsight;
   const btn = `<button class="link" id="whybtn">Varför gjorde huset så här?</button>`;
   if (!hs || hs.pct == null) return `<div class="note" style="margin-top:6px">${btn}</div>`;
-  return `<div class="note" style="margin-top:6px"><span>Facit i efterhand</span>: <b data-noi18n>${hs.pct.toFixed(0)} %</b> <span>av bästa möjliga tajmning senaste ${hs.days} dygn</span> ${btn}</div>`;
+  return `<div class="note" style="margin-top:6px"><span>Facit i efterhand</span>: <b data-noi18n>${hs.pct.toFixed(0)} %</b> <span>av bästa möjliga tajmning senaste dygn <span data-noi18n>(${hs.days})</span></span> ${btn}</div>`;
 }
 async function whyPanel(slot) {
   let d = null;

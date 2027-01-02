@@ -6840,10 +6840,10 @@
   "Högst # – badets max. När tiden gått ut följer badet sitt schema igen.": "最大 # – スパの上限です。時間が過ぎるとスパは再びスケジュールに従います。",
   "· tillfällig #": "· 一時的 #",
   "Facit i efterhand": "振り返り結果",
-  "av bästa möjliga tajmning senaste # dygn": "過去#日間の最良のタイミングに対して",
   "Varför gjorde huset så här?": "なぜ家はそうしたのですか？",
   "Samma köpta el och samma timpriser, billigaste timmarna i efterhand med timtak som dagens högsta timme. Komfort, batterislitage och solel ingår inte.": "購入電力量と時間別価格は同じで、振り返って最も安い時間帯を使い、1時間の上限はその日の最大時間と同じです。快適さ、バッテリーの劣化、太陽光発電は含まれません。",
   "Skuggläge: besluten simuleras, ingenting skickas skarpt.": "シャドーモード：決定はシミュレーションされ、実際には何も送信されません。",
   "Senaste beslutsväxlingarna": "最新の決定変更",
-  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "まだ決定はありません。エンジンが家を評価すると、決定がここに表示されます。"
+  "Inga beslut ännu. När motorn utvärderat huset visas besluten här.": "まだ決定はありません。エンジンが家を評価すると、決定がここに表示されます。",
+  "av bästa möjliga tajmning senaste dygn": "過去日間の最良のタイミングに対して"
 }
