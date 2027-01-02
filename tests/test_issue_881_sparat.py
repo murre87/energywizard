@@ -128,7 +128,7 @@ if (ecoHtml.includes("+100") || ecoHtml.includes("100 kr") || ecoHtml.includes("
 
 const web = fs.readFileSync("webdashboard/static/app.js", "utf8").replace(/\nboot\(\);\s*$/, "");
 vm.runInContext(web + webTail, context());
-const app = fs.readFileSync("ewapp/static/app.js", "utf8").replace(/\nsetTimeout\(maybeStyleNotice[\s\S]*$/, "\n");
+const app = fs.readFileSync("ewapp/static/app.js", "utf8").replace(/\nsetTimeout\(maybeSponsor[\s\S]*$/, "\n");
 vm.runInContext(app + appTail, context());
 vm.runInContext(fs.readFileSync("ha-cards/energywizard-cards.js", "utf8") + cardTail, context());
 """

@@ -43,6 +43,19 @@ let html = c._app.innerHTML;
 assert.match(html, /Inställningar<\/span>/, 'Inställningar står i klartext');
 assert.ok(html.includes('Spabad'), 'varningen syns');
 assert.ok(!c._tabs.innerHTML.includes('data-v="nyheter"') && (c._tabs.innerHTML.match(/class="tab/g) || []).length === 5, 'fem flikar');
+// Utetemperaturen på statusraden: visas när den finns, även 0°, men aldrig som påhittat eller gammalt värde
+for (const [js, want] of [['GR.outdoor = -3', '-3°'], ['GR.outdoor = 0', '0°'], ['GR.outdoor = null', null], ['GR.outdoor = 5; OFFLINE = true', null]]) {
+  run(c, js + '; render()'); const m = /class="ute"[^]*?<b>([^<]*)<\/b>/.exec(c._app.innerHTML);
+  assert.equal(m && m[1], want, js);
+}
+run(c, 'OFFLINE = false; delete GR.outdoor; render()');
+// Bilens laddplan berättar bara om bilen: värmens besked hör hemma på Plan. Axelsiffrorna får inte trängas när priset är jämnt.
+run(c, `page = "bil"; PC = { cars: [], slots: [...Array(8)].map((_, i) => ({ t: new Date(1798880400000 + i * 3600e3).toISOString(), spot: i % 2 ? 1.92 : 1.59, price: 2.3, heat: "EXPENSIVE", ev: i === 0 ? { a: 3.6 } : {} })) };
+  S.cars[0].plan_all = { blocks: [{ start: "13:00", end: "13:15" }], kwh: 3 }; render()`);
+html = c._app.innerHTML;
+assert.ok(html.includes('data-stch="car"') && !html.includes('sänker värmen') && html.includes('<span>laddar</span></small>'), 'bara bilen i laddplanen');
+assert.ok(html.includes('>1,92<') && !html.includes('>1,59<'), 'inga trängda axelsiffror');
+run(c, 'PC = null; delete S.cars[0].plan_all; page = "hem"; render()');
 // Dolt kort följer med och varningar kan inte döljas
 run(c, 'saveCardPrefs({ "hem-pris": { hidden: true }, "hem-varningar": { hidden: true }, "hem-korningar": { screen: "plan" } }); render()');
 html = c._app.innerHTML;

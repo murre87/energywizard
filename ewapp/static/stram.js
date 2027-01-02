@@ -31,8 +31,10 @@
   function top() {
     const s = OFFLINE ? ["bad", "Ingen kontakt"] : CACHED ? ["mu", "Laddar…"] : !S || S.ok === false ? ["bad", "Ingen kontakt"] : ["ok", "Huset svarar"];
     const t = OFFLINE || CACHED ? lastOkAt : S && S._t, warn = S && S.health && S.health.length;
-    return `<div class="top"><div class="greet"><strong>EnergyWizard</strong><small class="${s[0]}"><i class="sq"></i><span>${s[1]}</span>${t ? `<span data-noi18n>${hm(t)}</span>` : ""}${verBadge()}</small></div>
-      <div class="tools">${warn ? `<button class="icobtn warn" data-a="health"><span>Varningar</span> ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings">${GEAR}<span>Inställningar</span></button>`}</div></div>`;
+    // Utetemperaturen (Emil 2027-01-02): samma siffra som väderraden. Saknas den eller är kontakten bruten visas inget.
+    const out = s[0] === "ok" && GR && GR.outdoor != null ? `<span class="ute"><small>Ute</small> <b>${Number(GR.outdoor)}°</b></span>` : "";
+    return `<div class="top"><div class="greet"><strong>EnergyWizard${isNativeApp() ? "" : out}</strong><small class="${s[0]}"><i class="sq"></i><span>${s[1]}</span>${t ? `<span data-noi18n>${hm(t)}</span>` : ""}${verBadge()}</small></div>
+      <div class="tools">${isNativeApp() ? out : ""}${warn ? `<button class="icobtn warn" data-a="health"><span>Varningar</span> ${S.health.length}</button>` : ""}${isNativeApp() ? "" : `<button class="icobtn" data-a="settings">${GEAR}<span>Inställningar</span></button>`}</div></div>`;
   }
   const tabs = () => TABS[ER()].filter((k) => k !== "nyheter").map((k) => `<button class="tab ${page === k ? "on" : ""}" data-a="tab" data-v="${k}"${page === k ? ' aria-current="page"' : ""}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg><span>${TABNAME[k]}</span></button>`).join("");
 
@@ -67,7 +69,8 @@
   const carName = (k) => { const c = ((S && S.cars) || []).find((x) => x.key === k) || ((PC && PC.cars) || []).find((x) => x.id === k); return c ? c.name : k; };
   const shortName = (n) => { const w = String(n).split(" "); return w.length > 1 && /^(nissan|kia|volvo|bmw|audi|vw|volkswagen|skoda|škoda|hyundai|polestar|renault|ford|toyota|mercedes)$/i.test(w[0]) ? w[1] : w[0]; };
   const HEAT = { CHEAP: ["ok", "laddar huset med värme"], EXPENSIVE: ["warn", "sänker värmen"], COMFORT: ["mid", "håller normal värme"], SOLAR: ["ok", "laddar huset med värme"] };
-  function doing(h) {
+  function doing(h, car) {
+    if (car) return h.ev[car] ? "<span>laddar</span>" : "<span>laddar inte</span>";   // bilens laddplan: bara bilen, inte husets värme (Emil 2027-01-02)
     const a = [];
     if (HEAT[h.heat]) a.push(`<span>${HEAT[h.heat][1]}</span>`);
     Object.keys(h.ev).forEach((c) => a.push(`<span><span>laddar</span> <span data-noi18n>${esc(shortName(carName(c)))}</span></span>`));
@@ -84,8 +87,8 @@
     const lane = (l, f, raw) => { const c = hs.map(f); return c.some(Boolean) ? `<div class="lane"><span${raw ? " data-noi18n" : ""}>${l}</span><div>${c.map((x, i) => x ? `<i style="left:${pc(i)}%;width:${pc(1)}%;background:var(--${x})"></i>` : "").join("")}</div></div>` : ""; };
     const day = new Date(hs[0].t).getDate(), mid = hs.findIndex((h) => new Date(h.t).getDate() !== day);
     const cars = [...new Set(hs.flatMap((h) => Object.keys(h.ev)))].filter((c) => mode !== "car" || c === car);
-    return `<div class="stch" data-stch="${mode}" data-car="${esc(car || "")}"><div class="sp"><span><b data-noi18n>${hm(sel.t)}–${hm(sel.t + 3600e3)}</b>${hr === 0 ? " <span>nu</span>" : ""}<br><small>${doing(sel)}</small></span><span class="r"><b>${f1(sel.spot, 2)} ${unit()}</b> <span>Spotpris</span><br><small><span>Totalt</span> ${f1(sel.tot, 2)} ${unit()}</small></span></div>
-      <div class="chx">${y(mx)}${mi > 0 && mx - mi > mx * 0.14 && mi > mx * 0.14 ? y(mi) : ""}${y(0)}<div class="px" data-sthr tabindex="0" role="slider" aria-label="Välj timme" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${hr}" aria-valuetext="${hm(sel.t)}, ${f1(sel.spot, 2)} ${unit()}">${hs.map((h, i) => `<i class="${i === hr ? "sel" : ""}" style="height:${Math.max(2, (ps[i] / mx) * 100).toFixed(1)}%;background:var(--${col(h)})"></i>`).join("")}${mid > 0 ? `<b class="mid" style="left:${pc(mid)}%"></b>` : ""}</div></div>
+    return `<div class="stch" data-stch="${mode}" data-car="${esc(car || "")}"><div class="sp"><span><b data-noi18n>${hm(sel.t)}–${hm(sel.t + 3600e3)}</b>${hr === 0 ? " <span>nu</span>" : ""}<br><small>${doing(sel, mode === "car" ? car : "")}</small></span><span class="r"><b>${f1(sel.spot, 2)} ${unit()}</b> <span>Spotpris</span><br><small><span>Totalt</span> ${f1(sel.tot, 2)} ${unit()}</small></span></div>
+      <div class="chx">${y(mx)}${mi > 0 && mx - mi > mx * 0.25 && mi > mx * 0.25 ? y(mi) : ""}${y(0)}<div class="px" data-sthr tabindex="0" role="slider" aria-label="Välj timme" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${hr}" aria-valuetext="${hm(sel.t)}, ${f1(sel.spot, 2)} ${unit()}">${hs.map((h, i) => `<i class="${i === hr ? "sel" : ""}" style="height:${Math.max(2, (ps[i] / mx) * 100).toFixed(1)}%;background:var(--${col(h)})"></i>`).join("")}${mid > 0 ? `<b class="mid" style="left:${pc(mid)}%"></b>` : ""}</div></div>
       ${mode === "plan" ? lane("Värme", (h) => HEAT[h.heat] && (HEAT[h.heat][0] === "mid" ? "barc" : HEAT[h.heat][0])) : ""}${cars.map((c) => lane(esc(shortName(carName(c))), (h) => h.ev[c] && "acc", true)).join("")}${mode === "plan" ? lane("Batteri", (h) => h.bat && (h.bat === "charge" ? "ok" : "warn")) + lane("Varmvatten", (h) => h.hw && "acc") + lane("Spabad", (h) => h.spa && "acc") : ""}
       <div class="ax" data-noi18n>${hs.map((h, i) => i % 4 === 0 ? `<span style="left:${pc(i)}%">${hm(h.t).slice(0, 2)}</span>` : "").join("")}</div>
       <div class="key">${mode === "plan" ? `<span><i style="background:var(--warn)"></i><span>sänker värmen</span></span><span><i style="background:var(--ok)"></i><span>laddar huset med värme</span></span>${cars.length ? `<span><i style="background:var(--acc)"></i><span>laddar</span></span>` : ""}` : `<span><i style="background:var(--acc)"></i><span>laddar</span></span>`}${mid > 0 ? `<span><i class="dash"></i><span>Imorgon</span></span>` : ""}</div></div>`;

@@ -115,6 +115,23 @@ def test_updater_only_touches_ew_containers():
     assert ua.watchtower_conflict(FakeDocker(), targets) is True
 
 
+def test_updater_finds_containers_after_the_tag_moved():
+    """2027-01-02: nattens uppdatering hämtade nya :latest, sedan visade Docker bara
+    ett bild-id för containrarna som körde och inget hittades att uppdatera."""
+    class Moved(FakeDocker):
+        def __init__(self):
+            super().__init__()
+            self.names = {c["Id"]: c["Image"] for c in self.cs}
+            for c in self.cs:
+                c["Image"] = "sha256:" + c["Id"]
+
+        def inspect(self, cid):
+            return {"Config": {"Image": self.names[cid]}}
+
+    targets = ua.ew_containers(Moved())
+    assert [(t["name"], t["repo"]) for t in targets] == [("smartbox", "ghcr.io/murre87/energywizard-smartbox")]
+
+
 def test_addon_start_without_entity_is_honest():
     class Resp:
         status_code = 200
