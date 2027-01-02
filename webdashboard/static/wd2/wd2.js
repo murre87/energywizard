@@ -88,13 +88,11 @@
       + groups.map((g) => (head ? `<div class="navgroup">${E(g.name)}</div>` : "") + g.pages.map((p) => navItem(p, currentPage)).join("")).join("")
       + `<div class="sub"><a class="w2-sub-mobile" href="mobile/">${ico("phone")}<span>Mobilappen</span></a>`
       + `<button type="button" class="w2-sub-mobile w2-sub-btn" id="w2-themebtn">${ico("moon")}<span>Växla tema</span></button>`
-      + `<button type="button" class="w2-sub-mobile w2-sub-btn" id="w2-mobstylebtn">${ico("sliders")}<span>${isFlatStyle() ? "Stil: Platt" : "Stil: Mjuk"}</span></button>`
       + `<button type="button" class="w2-sub-mobile w2-sub-btn" id="w2-logoutbtn">${ico("out")}<span>Logga ut</span></button>`
       + `<a href="./">${ico("back")}<span>Klassisk vy (wd)</span></a>`
       + `<a href="${typeof SPONSOR_URL !== "undefined" ? SPONSOR_URL : "https://github.com/sponsors/murre87"}" target="_blank" rel="noopener"><span>Sponsra EnergyWizard</span></a></div>`;
     nav.querySelectorAll(".navitem[data-page]").forEach((b) => (b.onclick = () => openPage(b.dataset.page)));
     const wt = $("w2-themebtn"); if (wt) wt.onclick = () => toggleTheme();
-    const ws = $("w2-mobstylebtn"); if (ws) ws.onclick = () => toggleStyle();
     const wl = $("w2-logoutbtn"); if (wl) wl.onclick = () => $("logoutbtn").click();
     const wh = $("w2-houseid"); if (wh) wh.onclick = copyHouseId;
     syncHouseId();
@@ -143,24 +141,7 @@
     renderKurvlabb();
   };
 
-  // ---------- Tema & Stil (synkas med /mobile via ew_theme och ew_style) ----------
-  function isFlatStyle() {
-    try { return localStorage.getItem("ew_style") === "flat"; } catch (e) { return false; }
-  }
-  function applyStyle() {
-    const flat = isFlatStyle();
-    if (flat) document.documentElement.setAttribute("data-flat", "1");
-    else document.documentElement.removeAttribute("data-flat");
-    const sb = $("w2-stylebtn");
-    if (sb) sb.innerHTML = `<span>${flat ? "Stil: Platt" : "Stil: Mjuk"}</span>`;
-    const msb = $("w2-mobstylebtn");
-    if (msb) msb.innerHTML = `${ico("sliders")}<span>${flat ? "Stil: Platt" : "Stil: Mjuk"}</span>`;
-  }
-  function toggleStyle() {
-    const next = isFlatStyle() ? "new" : "flat";
-    try { localStorage.setItem("ew_style", next); } catch (e) { /* */ }
-    applyStyle();
-  }
+  // ---------- Tema (synkas med /mobile via ew_theme; stilval borttaget 2027-01-02, Stram gäller) ----------
   function applyTheme(t) {
     if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     else document.documentElement.removeAttribute("data-theme");
@@ -176,7 +157,6 @@
       localStorage.setItem("ew_wd2_theme", saved);
     }
   } catch (e) { /* privat läge */ }
-  applyStyle();
   applyTheme(theme);
   function toggleTheme() {
     const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
@@ -193,7 +173,7 @@
   const mobA = document.querySelector('.topbar a[href="mobile/"]');
   if (mobA) mobA.setAttribute("aria-label", "Mobilappen");
   // Header A (mobil): titel + temperaturpill + en ⋯-knapp som öppnar Mer-menyn,
-  // där mobilapp/tema/stil/logga ut bor med textetiketter (se renderSidebar).
+  // där mobilapp/tema/logga ut bor med textetiketter (se renderSidebar).
   const moreBtn = document.createElement("button");
   moreBtn.type = "button";
   moreBtn.id = "w2-morebtn";
@@ -203,15 +183,6 @@
   moreBtn.onclick = () => { syncHouseId(); $("sidebar").classList.toggle("open"); $("sidebarbackdrop").classList.toggle("open"); };
   const topbar = document.querySelector(".topbar");
   if (topbar) topbar.appendChild(moreBtn);
-  const styleBtn = document.createElement("button");
-  styleBtn.type = "button";
-  styleBtn.id = "w2-stylebtn";
-  styleBtn.className = "icobtn";
-  styleBtn.title = "Växla stil (Mjuk / Platt)";
-  styleBtn.setAttribute("aria-label", "Växla stil");
-  styleBtn.onclick = toggleStyle;
-  if (topbar) topbar.insertBefore(styleBtn, $("themebtn") || null);
-  applyStyle();
   const hdrTemps = document.createElement("div");
   hdrTemps.id = "w2-temps";
   hdrTemps.className = "w2-hdr-temps";

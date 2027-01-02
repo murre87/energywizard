@@ -16,20 +16,16 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 
 
 def _css():
-    return open(os.path.join(ROOT, "ewapp", "static", "style.css"),
+    return open(os.path.join(ROOT, "ewapp", "static", "stram.css"),
                 encoding="utf-8").read()
 
 
 def test_link_tryckyta_vaxer_bara_pa_hojden():
-    m = re.search(r"\.link::after\s*\{([^}]*)\}", _css())
-    assert m, ".link::after saknas"
-    inset = re.search(r"inset:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?", m.group(1))
-    assert inset, ".link::after saknar inset"
-    vertikal, horisontell = int(inset.group(1)), int(inset.group(2))
-    assert vertikal < 0, "tryckytan ska fortfarande växa på höjden"
-    assert horisontell == 0, (
-        "tryckyta i sidled blåser upp scrollWidth och flaggas som "
-        "klippt text av självkontrollen")
+    # Stram: .link har 44 px tryckhöjd och ingen ::after som sticker ut i sidled.
+    css = _css()
+    assert ".link::after" not in css
+    m = re.search(r"\.link, \.rbtn \{([^}]*)\}", css)
+    assert m and "min-height:44px" in m.group(1)
 
 
 def test_de_fem_flaggade_ar_link_knappar():
@@ -52,10 +48,8 @@ def test_pnrow2_etikett_klipps_inte():
     css = _css()
     assert "grid-template-columns:64px 1fr" not in css
     assert "grid-template-columns:84px 1fr" not in css
-    assert css.count(
-        "grid-template-columns:minmax(64px,min(38%,150px)) 1fr") == 2
-    assert ".pnrow2 .pnk { color:var(--mut); min-width:0; " \
-        "overflow-wrap:anywhere; }" in css
+    assert "grid-template-columns:minmax(64px,min(38%,150px)) 1fr" in css
+    assert ".pnrow2 .pnk { color:var(--mut); min-width:0; overflow-wrap:anywhere; }" in css
     wd = open(os.path.join(ROOT, "webdashboard", "static", "app.js"),
               encoding="utf-8").read()
     assert 'style="min-width:0;overflow-wrap:anywhere"><b' in wd
@@ -71,14 +65,10 @@ def test_installningspanelen_blaser_inte_upp_bredden():
     panelens bredd, språkvalet radbrytas och native-panelen ha
     bottenluft över bottenmenyn."""
     css = _css()
-    assert ".panel { grid-template-columns:minmax(0, 1fr); }" in css
-    assert ".panel > * { min-width:0; }" in css
-    assert ".panel .segtabs { max-width:100%; }" in css
-    assert ".panel .seg button { text-align:center; }" in css
-    assert ".panel .seg.langseg { flex-wrap:wrap; gap:6px; }" in css
-    assert ".panel .seg.langseg button { flex:1 1 30%; min-height:44px; }" in css
-    assert ("html[data-native] .panel { padding-bottom:"
-            "calc(20px + env(safe-area-inset-bottom)); }") in css
+    # Stram-panelen: full bredd, aldrig sidscroll, bottenluft med safe-area.
+    assert ".panel { width:100%;" in css
+    assert "overflow-x:hidden" in css
+    assert "env(safe-area-inset-bottom)" in css
     js = open(os.path.join(ROOT, "ewapp", "static", "app.js"),
               encoding="utf-8").read()
     assert 'class="seg langseg" data-noi18n' in js

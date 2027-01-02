@@ -1,4 +1,4 @@
-// Stilen Stram (stram.js): valfri, ritar egna skärmar, samma kort-id och behörigheter som app.js.
+// Stilen Stram (stram.js): enda stilen (Emil 2027-01-02), ritar egna skärmar, samma kort-id och behörigheter som app.js.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const posted = [];
 function makeCtx(store, withStram = true) {
@@ -31,11 +31,12 @@ function makeCtx(store, withStram = true) {
 }
 const run = (c, s) => vm.runInContext(s, c);
 
-// Standardutseendet är orört när Stram inte är valt, och appen klarar att stram.js saknas.
-assert.equal(run(makeCtx({}), 'STRAM()'), false);
-assert.equal(run(makeCtx({ ew_style: 'stram' }, false), 'STRAM()'), false);
+// Stram gäller för alla oavsett gammalt sparat stilval; utan stram.js faller appen ärligt tillbaka.
+assert.equal(run(makeCtx({}), 'STRAM()'), true);
+assert.equal(run(makeCtx({ ew_style: 'classic' }), 'STRAM()'), true);
+assert.equal(run(makeCtx({}, false), 'STRAM()'), false);
 
-let c = makeCtx({ ew_style: 'stram', ew_page: 'hem' });
+let c = makeCtx({ ew_page: 'hem' });
 assert.equal(run(c, 'STRAM()'), true);
 run(c, 'page = "hem"; render()');
 let html = c._app.innerHTML;

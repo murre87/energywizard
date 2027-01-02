@@ -4666,9 +4666,6 @@ def stramcss(request: Request):
     return _static_response(request, "static/stram.css", "text/css")
 
 
-@app.get("/style.css")
-def css(request: Request):
-    return _static_response(request, "static/style.css", "text/css")
 
 
 @app.get("/")
@@ -4679,7 +4676,7 @@ def index(request: Request):
     # (checkVersion laddar dessutom om sidan när VERSION bytts).
     with open("static/index.html", encoding="utf-8") as f:
         html = f.read()
-    for asset in ("style.css", "stram.css", "stram.js", "i18n/i18n.js", "ew_common.js", "planclock.js",
+    for asset in ("stram.css", "stram.js", "i18n/i18n.js", "ew_common.js", "planclock.js",
                   "planskyline.js", "liveflow.js", "journal.js", "driver_catalog.js", "app.js"):
         html = html.replace(f'"{asset}"', f'"{asset}?v={VERSION}"')
     raw = html.encode("utf-8")

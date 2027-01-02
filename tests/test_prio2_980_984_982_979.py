@@ -132,7 +132,7 @@ def test_exportstyrning_utgraad_nar_ostyrbar():
     ejs = open(os.path.join(ROOT, "ewapp/static/app.js")).read()
     assert "sheet-disabled" in ejs and "can_limit" in ejs
     assert "Inte tillgänglig för din växelriktare" in ejs
-    ecss = open(os.path.join(ROOT, "ewapp/static/style.css")).read()
+    ecss = open(os.path.join(ROOT, "ewapp/static/stram.css")).read()
     assert ".sheet-disabled" in ecss
 
 

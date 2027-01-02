@@ -1,4 +1,4 @@
-"""Stilen Stram: eget val, samma regler som resten av appen."""
+"""Stilen Stram: enda stilen (Emil 2027-01-02), samma regler som resten av appen."""
 import os
 import re
 import subprocess
@@ -16,10 +16,14 @@ def test_stram_js():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_stilmallen_ar_avstangd_tills_man_valt_den():
+def test_stram_ar_enda_stilen():
     html = _read("ewapp", "static", "index.html")
-    assert '<link rel="stylesheet" href="style.css">' in html
-    assert '<link rel="stylesheet" href="stram.css" media="not all">' in html
+    assert '<link rel="stylesheet" href="stram.css">' in html
+    assert "style.css" not in html and "ew_style" not in html
+    assert not os.path.exists(os.path.join(ROOT, "ewapp", "static", "style.css"))
+    js = _read("ewapp", "static", "app.js") + _read("ewapp", "static", "stram.js")
+    for old in ("Mjuk (standard)", "style:flat", "style:classic", "ew_style"):
+        assert old not in js, old
     assert html.index('src="stram.js"') < html.index('src="app.js"')
 
 

@@ -4,7 +4,7 @@ gömmer beslutsrader eller letterboxar "Just nu"-flödet."""
 import re
 from pathlib import Path
 
-CSS = (Path(__file__).resolve().parent.parent / "ewapp" / "static" / "style.css").read_text(encoding="utf-8")
+CSS = (Path(__file__).resolve().parent.parent / "ewapp" / "static" / "stram.css").read_text(encoding="utf-8")
 
 
 def test_plannow_is_never_hidden_as_a_whole_at_large_text():

@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_JS = (ROOT / "ewapp" / "static" / "app.js").read_text(encoding="utf-8")
-CSS = (ROOT / "ewapp" / "static" / "style.css").read_text(encoding="utf-8")
+CSS = (ROOT / "ewapp" / "static" / "stram.css").read_text(encoding="utf-8")
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js required for mobile UI checks")
