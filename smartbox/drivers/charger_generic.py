@@ -126,13 +126,23 @@ class GenericChargerDriver(ChargerDriver):
             unit = str(((homeassistant._states_cache.get(power_e) or {}).get("attributes") or {}).get("unit_of_measurement") or "")
             if w is not None:
                 power_kw = w / 1000.0 if unit in ("W", "kW", "MW") or w > 100 else w
+        phase_a = []
+        for key in ("current_l1", "current_l2", "current_l3"):
+            ent = self._e.get(key)
+            phase_a.append(homeassistant._get_numeric_state(ent) if ent else None)
+        measured = [v for v in phase_a if v is not None]
+        current_a = homeassistant._get_numeric_state(import_e) if import_e else (
+            max(measured) if measured else
+            (homeassistant._get_numeric_state(current_e) if current_e else None))
         return {
             "status": normalize_status(raw),
             "status_raw": raw,
-            # current_a = uppmätt laddström (current_import); saknas den används den inställda gränsen (current_limit)
-            "current_a": homeassistant._get_numeric_state(import_e) if import_e else
-                         (homeassistant._get_numeric_state(current_e) if current_e else None),
-            "current_is_limit": not import_e and bool(current_e),
+            # current_a = uppmätt laddström (current_import eller fasströmmar); saknas de används gränsen
+            "current_a": current_a,
+            "current_is_limit": not import_e and not measured and bool(current_e),
+            "current_l1": phase_a[0],
+            "current_l2": phase_a[1],
+            "current_l3": phase_a[2],
             "power_kw": round(power_kw, 3) if power_kw is not None else None,
             "phases": None,
         }

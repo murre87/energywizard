@@ -702,6 +702,24 @@ def test_zaptec_engelska_namn_och_saknad_grans_namnges():
     assert "max laddström" in charger["note"]
 
 
+def test_zaptec_fasstrommar_kopplas_in_1274():
+    """#1274: utan current_phase_1..3 räknas bilens ström som huslast."""
+    dev = {"a": "Garage", "d": "dev_zaptec_go", "dn": "Garage", "m": "Zaptec", "mo": "Zaptec Go", "dc": None}
+    zaptec = [
+        {**dev, "e": "sensor.garage_charger_mode", "n": "Charger mode", "u": None, "st": "connected_charging"},
+        {**dev, "e": "switch.garage_charging", "n": "Charging", "u": None, "st": "on"},
+        {**dev, "e": "number.garage_charger_max_current", "n": "Charger max current", "u": "A", "st": "16"},
+        {**dev, "e": "sensor.garage_total_charge_power", "n": "Total charge power", "dc": "power", "u": "W", "st": "6000"},
+        {**dev, "e": "sensor.garage_current_phase_1", "n": "Current phase 1", "u": "A", "st": "8.7"},
+        {**dev, "e": "sensor.garage_current_phase_2", "n": "Current phase 2", "u": "A", "st": "8.6"},
+        {**dev, "e": "sensor.garage_current_phase_3", "n": "Current phase 3", "u": "A", "st": "8.7"},
+    ]
+    ents = discover_house(zaptec)["chargers"][0]["generic_suggestion"]["entities"]
+    assert ents["current_l1"] == "sensor.garage_current_phase_1"
+    assert ents["current_l2"] == "sensor.garage_current_phase_2"
+    assert ents["current_l3"] == "sensor.garage_current_phase_3"
+
+
 def test_zaptec_go_v088_charger_mode_hittas_1115():
     """#1115: custom-components/zaptec v0.8.8 kallar driftläget "Charger mode" (sensor.<laddbox>_charger_mode).
     Ingen sensor har "status" i namnet, så laddboxen hoppades över som en kontoenhet (laddare=[])."""

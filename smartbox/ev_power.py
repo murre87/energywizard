@@ -14,6 +14,58 @@ Rena funktioner utan I/O - testas i tests/test_ev_power.py.
 V_PHASE = 230.0
 
 
+def charger_phase_currents(state, house_a=None):
+    """Laddboxens ström per fas för säkringsskyddet (#1274).
+
+    Uppmätta current_l1/l2/l3 vinner. Saknas de uppskattas strömmen ur
+    uppmätt current_a eller laddeffekt. En inställd gräns (current_is_limit)
+    räknas inte som verklig ström. 3-fas läggs på alla faser; 1-fas eller
+    okänt lågt effektläge läggs på den mest belastade husfasen.
+    """
+    if not state:
+        return [0.0, 0.0, 0.0]
+    measured = [state.get(f"current_l{i}") for i in (1, 2, 3)]
+    if any(v is not None for v in measured):
+        out = []
+        for v in measured:
+            try:
+                out.append(max(0.0, float(v or 0.0)))
+            except (TypeError, ValueError):
+                out.append(0.0)
+        return out
+    amps = None
+    if not state.get("current_is_limit"):
+        try:
+            if state.get("current_a") is not None:
+                amps = float(state["current_a"])
+        except (TypeError, ValueError):
+            amps = None
+    power = None
+    try:
+        if state.get("power_kw") is not None:
+            power = float(state["power_kw"])
+    except (TypeError, ValueError):
+        power = None
+    phases = phase_count(state.get("phases"))
+    if (amps is None or amps <= 0) and power and power > 0:
+        if phases == 1 or (phases is None and power < 4.0):
+            amps = power * 1000.0 / V_PHASE
+            phases = 1
+        else:
+            amps = power * 1000.0 / (3.0 * V_PHASE)
+            phases = 3 if phases is None else phases
+    if amps is None or amps < 0.3:
+        return [0.0, 0.0, 0.0]
+    if phases == 3 or (phases is None and (power or 0) >= 4.0):
+        return [amps, amps, amps]
+    idx = 0
+    if house_a and len(house_a) >= 3 and all(x is not None for x in house_a[:3]):
+        idx = max(range(3), key=lambda i: float(house_a[i] or 0.0))
+    out = [0.0, 0.0, 0.0]
+    out[idx] = amps
+    return out
+
+
 def _pos(value):
     try:
         v = float(value)
