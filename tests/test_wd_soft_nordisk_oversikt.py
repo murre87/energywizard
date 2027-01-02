@@ -31,11 +31,10 @@ def test_wd_temasynk_kommande_korningar_och_ui_prefs():
     ewapp = _read("ewapp/static/app.js")
     app_py = _read("webdashboard/app.py")
 
-    # Tvåvägssynk av tema och stil mellan WD och /mobile
+    # Tvåvägssynk av tema mellan WD och /mobile. Stilvalet är borttaget (Emil 2027-01-02: bara Stram)
     assert 'localStorage.getItem("ew_theme") || localStorage.getItem("ew_wd2_theme")' in wd2
     assert 'localStorage.getItem("ew_theme") || localStorage.getItem("ew_wd2_theme")' in ewapp
-    assert 'localStorage.getItem("ew_style") === "flat"' in wd2
-    assert "w2-stylebtn" in wd2
+    assert "ew_style" not in wd2 and "w2-stylebtn" not in wd2
 
     # Kommande körningar (12 h) och Anpassa-läge på Översikten
     assert "function upcomingRunsHtml(" in wd2

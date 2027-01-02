@@ -58,7 +58,7 @@ const ctx = vm.createContext({
 ctx.window = ctx;
 ctx.addEventListener = () => {};
 ctx.removeEventListener = () => {};
-const app = fs.readFileSync("ewapp/static/app.js", "utf8").replace(/\nsetTimeout\(maybeStyleNotice[\s\S]*$/, "\n");
+const app = fs.readFileSync("ewapp/static/app.js", "utf8").replace(/\nsetTimeout\(maybeSponsor[\s\S]*$/, "\n");
 vm.runInContext(app, ctx);
 const tail = `
 if (monthFromLink("#/historik/manadsrapport/2026-11") !== "2026-11") throw new Error("month");
