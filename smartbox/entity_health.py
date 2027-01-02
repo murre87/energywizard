@@ -233,13 +233,22 @@ def assess(type_, label, entity, state, kind, now=None, *, noun=None):
 
     # Fruset värde: samma värde i timmar. Sol på exakt 0 över mer än ett
     # dygn är A-variantens exempel — natten förklarar timmar, inte dygn.
+    # Punkt 3: den generiska 6 h-gränsen för effekt flaggade ändå sol
+    # 0 W som frusen varje vinternatt (last_changed rör sig inte i
+    # mörkret), så 36 h-regeln måste gälla ensam för sol på 0. Samma
+    # sak laddbox på 0 W: en box i vila utan bil visar 0 i dygn och
+    # det går inte att skilja från en död givare — unavailable fångas
+    # ändå, frusen på 0 påstås aldrig.
     age = _age_hours(state, now)
     if age is not None and "wrong_unit" not in codes:
-        if type_ == "sol" and kind == "power_w" and value == 0 and age >= 36:
-            codes.append("frozen")
-            messages.append(
-                f"Din solmätare har visat 0 W i {_age_text(age)} — är det rätt "
-                "entitet? Även molniga dagar ger lite solel mitt på dagen.")
+        if type_ == "sol" and kind == "power_w" and value == 0:
+            if age >= 36:
+                codes.append("frozen")
+                messages.append(
+                    f"Din solmätare har visat 0 W i {_age_text(age)} — är det rätt "
+                    "entitet? Även molniga dagar ger lite solel mitt på dagen.")
+        elif type_ == "laddbox" and kind == "power_w" and value == 0:
+            pass
         elif age >= _FROZEN_HOURS.get(kind, 24.0):
             codes.append("frozen")
             messages.append(
